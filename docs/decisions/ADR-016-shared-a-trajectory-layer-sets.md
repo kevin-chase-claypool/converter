@@ -1,0 +1,60 @@
+# ADR-016: Share one A trajectory across separate layer files
+
+- Status: accepted and implemented
+- Date: 2026-12-02
+
+## Context
+
+Multi-pass SVG layers can share the same G54 page center and still fail to
+overlay because each file independently seeds the rotating-bed planner from its
+own ink geometry. In the Picture2Plotter four-layer workflow, Magenta reached
+approximately `-2541..+1945` motor degrees while drawing; Yellow stayed near
+zero. The same failure mode remained possible in the CMYK tab because each
+screen angle produced a different A trajectory even though the G54 frame was
+common.
+
+The page and bed boundary establish the geometric origin and reachable radius.
+They do not establish what bed angle the planner will command at each paper
+coordinate.
+
+## Decision
+
+The Convert page provides **Convert 4-Layer SVG Set...** for four external SVG
+layers in Cyan, Magenta, Yellow, Black order.
+
+- All four SVGs must declare the same physical page size.
+- One page-center frame and one scale are applied to every layer.
+- The planner evaluates the longest scanline from each layer and selects the
+  least-demanding non-stationary A trajectory.
+- Every layer samples that trajectory by paper X coordinate.
+- The normal machine reach, pen envelope, bed-step, A-rate, and path-tolerance
+  guards remain authoritative for every output file.
+- Four separate G-code files and a set manifest are written. They are not
+  concatenated.
+- The common A identity and page frame are recorded in every G-code header.
+
+## Consequences
+
+No layer can silently receive a more aggressive A schedule than the rest of
+the set. A physical bed error still affects the drawing, but it affects all
+four colors at the same coordinate instead of creating a Magenta-specific
+outlier.
+
+The selected trajectory is a software-coordinate contract. It does not prove
+pen-tip registration, ink spread, bed runout, backlash, or paper movement;
+those still require a physical four-color coupon and full print.
+
+## Verification
+
+- Synthetic four-layer tests prove every planned point samples the same
+  schedule and every emitted program remains inside the machine boundary.
+- A real four-layer smoke test using `pen1.svg` through `pen4.svg` produced
+  one fingerprint (`shared-a-02d6cbe18e57`), maximum path radius `162.8 mm`,
+  zero over-tolerance moves, and a `0.158 deg` bed-trajectory peak.
+- The full converter suite passes 750 tests with one expected skip.
+
+## Related records
+
+- `WSW-20261202-001`
+- ADR-010
+- ADR-013

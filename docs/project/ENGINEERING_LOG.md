@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261202-shared-a-trajectory-layer-set"></a>
+### 🟨 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Share one A trajectory across four SVG layer files
+
+- The owner established that Cyan and Yellow could print acceptably while
+  Magenta failed from the same independently converted Picture2Plotter set.
+  Magenta commanded roughly `-2541..+1945` motor degrees while drawing and
+  produced `0.796 mm` worst bed-path bow at the center-hold boundary.
+- Root cause: a common SVG page center and G54 frame did not make the four
+  programs use the same A trajectory. Each file's ink geometry could seed a
+  different rotating-bed plan.
+- Added **Convert 4-Layer SVG Set...** on the Convert page. It validates one
+  common SVG page size, derives one frame, selects one least-demanding
+  non-stationary A trajectory from all four layers, samples it by paper X in
+  every file, and writes four separate programs plus a shared manifest.
+- Every program still passes the existing reach, ink-envelope, bed-step,
+  A-rate, and path-tolerance checks. The real `pen1`-`pen4` smoke run produced
+  one trajectory identity, maximum path radius `162.8 mm`, zero over-tolerance
+  moves, and a `0.158 deg` trajectory peak.
+- Verification: 750 converter tests pass with one expected skip; the shared-A
+  synthetic and UI tests pass; documentation indexes validate.
+- Evidence: `WSW-20261202-001`, ADR-016, and
+  `docs/changes/windows-software/2026/2026-12-02-shared-a-trajectory-layer-sets.md`.
+- Category: windows-software, cmyk, multi-file, A-axis, trajectory,
+  registration, bed-boundary.
+
 <a id="elog-20261127-visible-live-pitch-wave-contrast"></a>
 ### dYY" 2026-11-27 - WINDOWS SOFTWARE/IMPLEMENTED - Make live-pitch contrast waves visibly wavy
 

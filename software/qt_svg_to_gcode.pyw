@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 from array import array
+from datetime import datetime
 
 from PySide6.QtCore import QObject, QPointF, QThread, QTimer, Qt, QRectF, Signal
 from PySide6.QtGui import (
@@ -1412,6 +1413,166 @@ class ConvertWorker(QObject):
             self.failed.emit(str(exc))
 
 
+class LayerSetWorker(QObject):
+    """Generate four separate G-code files with one shared A trajectory."""
+
+    progress = Signal(int, str)
+    notice = Signal(str)
+    finished = Signal(object)
+    failed = Signal(str)
+    cancelled = Signal()
+
+    def __init__(self, window, paths, output_stem, settings):
+        super().__init__()
+        self.window = window
+        self.paths = list(paths)
+        self.output_stem = str(output_stem)
+        self.settings = settings
+        self.cancel_event = threading.Event()
+
+    def cancel(self):
+        self.cancel_event.set()
+
+    def is_cancelled(self):
+        return self.cancel_event.is_set()
+
+    def run(self):
+        try:
+            channels = list(converter.CHANNELS)
+            layer_contours = {}
+            total = len(channels)
+            for index, (channel, path) in enumerate(
+                zip(channels, self.paths)
+            ):
+                converter.check_cancelled(self.is_cancelled)
+                label = converter.CHANNEL_LABELS[channel]
+                self.progress.emit(
+                    3 + int(42 * index / total),
+                    f"Reading {label} layer",
+                )
+                contours = self.window.load_contours(
+                    path,
+                    self.settings,
+                    self.is_cancelled,
+                    self.notice.emit,
+                )
+                if not contours:
+                    raise ValueError(
+                        f"{label} layer contains no drawable contours"
+                    )
+                layer_contours[channel] = contours
+
+            self.progress.emit(48, "Planning one shared A trajectory")
+            result = converter.plan_layer_set(
+                layer_contours,
+                self.settings,
+                self.is_cancelled,
+            )
+            converter.check_cancelled(self.is_cancelled)
+            self.progress.emit(82, "Writing four G-code files")
+
+            files = {}
+            staged = []
+            for channel, program in result["programs"].items():
+                label = converter.CHANNEL_LABELS[channel]
+                path = f"{self.output_stem}-{label}.gcode"
+                temporary = path + ".tmp"
+                staged.append((temporary, path))
+                try:
+                    with open(
+                        temporary,
+                        "w",
+                        encoding="utf-8",
+                        newline="\n",
+                    ) as handle:
+                        handle.write(program["gcode"])
+                except Exception:
+                    for staged_path, _target in staged:
+                        try:
+                            os.remove(staged_path)
+                        except FileNotFoundError:
+                            pass
+                    raise
+                files[channel] = path
+
+            manifest = {
+                "kind": "shared-a-layer-set",
+                "version": 1,
+                "created": datetime.now().isoformat(timespec="seconds"),
+                "sources": {
+                    channel: os.path.abspath(path)
+                    for channel, path in zip(channels, self.paths)
+                },
+                "frame_center_mm": list(
+                    result["set_identity"]["frame_center_mm"]
+                ),
+                "machine_reach_radius_mm": result["set_identity"][
+                    "machine_reach_radius_mm"
+                ],
+                "planning_radius_mm": result["set_identity"][
+                    "planning_radius_mm"
+                ],
+                "a_schedule_identity": result["a_schedule_identity"],
+                "shared_a_trajectory": {
+                    "fingerprint": result["schedule"]["fingerprint"],
+                    "peak_bed_deg": result["schedule"]["peak_deg"],
+                    "travel_bed_deg": result["schedule"]["travel_deg"],
+                    "max_step_deg": result["schedule"]["max_step_deg"],
+                },
+                "programs": {
+                    channel: {
+                        "path": files[channel],
+                        "drawing_moves": program["metrics"]["drawing"],
+                        "max_xy_radius_mm": program["metrics"][
+                            "max_xy_radius_mm"
+                        ],
+                        "max_ink_radius_mm": program["metrics"][
+                            "max_ink_radius_mm"
+                        ],
+                    }
+                    for channel, program in result["programs"].items()
+                },
+            }
+            manifest_path = self.output_stem + "-set.json"
+            temporary_manifest = manifest_path + ".tmp"
+            staged.append((temporary_manifest, manifest_path))
+            try:
+                with open(
+                    temporary_manifest,
+                    "w",
+                    encoding="utf-8",
+                    newline="\n",
+                ) as handle:
+                    json.dump(manifest, handle, indent=2)
+                    handle.write("\n")
+            except Exception:
+                for staged_path, _target in staged:
+                    try:
+                        os.remove(staged_path)
+                    except FileNotFoundError:
+                        pass
+                raise
+            for temporary, path in staged:
+                os.replace(temporary, path)
+
+            self.progress.emit(100, "Layer set complete")
+            self.finished.emit(
+                {
+                    "kind": "layer-set",
+                    "files": files,
+                    "manifest": manifest_path,
+                    "a_schedule_identity": result[
+                        "a_schedule_identity"
+                    ],
+                    "schedule": result["schedule"],
+                }
+            )
+        except converter.OperationCancelled:
+            self.cancelled.emit()
+        except Exception as exc:
+            self.failed.emit(str(exc))
+
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -1650,6 +1811,18 @@ class MainWindow(QMainWindow):
                     group_title in expanded_groups,
                 )
             )
+        self.layer_set_button = QPushButton(
+            "Convert 4-Layer SVG Set..."
+        )
+        self.layer_set_button.setToolTip(
+            "Select Cyan, Magenta, Yellow, and Black SVGs. One shared page "
+            "frame and A trajectory are applied before four separate files "
+            "are written."
+        )
+        self.layer_set_button.clicked.connect(
+            self.convert_layer_set
+        )
+        sidebar_layout.addWidget(self.layer_set_button)
         sidebar_layout.addStretch(1)
         sidebar_scroll = QScrollArea()
         self.sidebar_scroll = sidebar_scroll
@@ -2009,6 +2182,15 @@ class MainWindow(QMainWindow):
         open_action.setShortcut("Ctrl+O")
         open_action.triggered.connect(self.pick_svg)
         file_menu.addAction(open_action)
+        layer_set_action = QAction("Convert &4-Layer SVG Set...", self)
+        layer_set_action.setShortcut("Ctrl+Shift+O")
+        layer_set_action.setToolTip(
+            "Select Cyan, Magenta, Yellow, and Black SVGs in that order. "
+            "They share one page frame and one A-axis trajectory and are "
+            "written as four separate G-code files."
+        )
+        layer_set_action.triggered.connect(self.convert_layer_set)
+        file_menu.addAction(layer_set_action)
         output_action = QAction("Set G-code &Destination...", self)
         output_action.setShortcut("Ctrl+Shift+S")
         output_action.triggered.connect(self.pick_gcode)
@@ -2120,6 +2302,7 @@ class MainWindow(QMainWindow):
             self,
             "Keyboard Shortcuts",
             "Ctrl+O  Open artwork\n"
+            "Ctrl+Shift+O  Convert four SVG layers with one A trajectory\n"
             "Ctrl+Shift+S  Set G-code destination\n"
             "Ctrl+S  Save G-code\n"
             "Ctrl+T  All tools dashboard\n"
@@ -5018,6 +5201,157 @@ class MainWindow(QMainWindow):
             return
         self.convert()
 
+    def convert_layer_set(self):
+        """Generate four separate files with one shared page and A trajectory."""
+        if self.save_thread is not None:
+            self.status.setText("G-code generation is already running.")
+            return
+        if self.preview_thread is not None:
+            QMessageBox.information(
+                self,
+                "Preview running",
+                "Wait for the preview to finish or cancel it, then save.",
+            )
+            return
+        paths, _ = QFileDialog.getOpenFileNames(
+            self,
+            "Select Cyan, Magenta, Yellow, then Black SVG",
+            "",
+            "SVG files (*.svg);;All files (*.*)",
+        )
+        if not paths:
+            return
+        if len(paths) != 4:
+            QMessageBox.warning(
+                self,
+                "Four SVG layers required",
+                "Select exactly four SVGs in this order: Cyan, Magenta, "
+                "Yellow, Black.",
+            )
+            return
+        try:
+            settings = self.shared_layer_set_settings(paths)
+        except Exception as exc:
+            QMessageBox.critical(
+                self,
+                "Layer set is not aligned",
+                str(exc),
+            )
+            return
+
+        default_stem = os.path.splitext(paths[0])[0] + "-layer-set"
+        if getattr(self, "gcode_dir", ""):
+            output_stem = os.path.join(
+                self.gcode_dir,
+                os.path.basename(default_stem),
+            )
+        else:
+            selected, _ = QFileDialog.getSaveFileName(
+                self,
+                "Save four shared-trajectory G-code files",
+                default_stem + ".gcode",
+                "G-code files (*.gcode *.nc *.tap);;All files (*.*)",
+            )
+            if not selected:
+                return
+            output_stem = selected
+            for suffix in (".gcode", ".nc", ".tap"):
+                if output_stem.lower().endswith(suffix):
+                    output_stem = output_stem[: -len(suffix)]
+                    break
+
+        self._start_layer_set_worker(
+            paths,
+            output_stem,
+            settings,
+        )
+
+    def shared_layer_set_settings(self, paths):
+        """Return one settings object valid for every selected SVG layer."""
+        paths = list(paths)
+        if len(paths) != 4:
+            raise ValueError(
+                "select exactly four SVGs in Cyan, Magenta, Yellow, Black order"
+            )
+        first_page = converter.svg_page_size(paths[0])
+        if first_page[0] <= 0.0 or first_page[1] <= 0.0:
+            raise ValueError(
+                "the first SVG has no physical page size or viewBox"
+            )
+        for path in paths[1:]:
+            page = converter.svg_page_size(path)
+            if (
+                abs(page[0] - first_page[0]) > 1e-6
+                or abs(page[1] - first_page[1]) > 1e-6
+            ):
+                raise ValueError(
+                    "all layer SVGs must have the same page size; "
+                    f"{os.path.basename(path)} is "
+                    f"{page[0]:g} x {page[1]:g} mm, expected "
+                    f"{first_page[0]:g} x {first_page[1]:g} mm"
+                )
+        settings = self.settings()
+        settings = dataclasses.replace(
+            settings,
+            frame_center_mm=(
+                first_page[0] * 0.5 * settings.scale,
+                first_page[1] * 0.5 * settings.scale,
+            ),
+            fit_frame_mm=(
+                0.0,
+                0.0,
+                first_page[0],
+                first_page[1],
+            ),
+        )
+        return self.fitted_settings(
+            settings,
+            self.fit_frame_contours(settings),
+        )
+
+    def _start_layer_set_worker(self, paths, output_stem, settings):
+        self.save_started_at = time.monotonic()
+        self.save_thread = QThread(self)
+        self.save_worker = LayerSetWorker(
+            self,
+            paths,
+            output_stem,
+            settings,
+        )
+        self.save_worker.moveToThread(self.save_thread)
+        self.save_thread.started.connect(self.save_worker.run)
+        self.save_worker.progress.connect(self.save_progress)
+        self.save_worker.notice.connect(self.log.append)
+        self.save_worker.finished.connect(self.save_finished)
+        self.save_worker.failed.connect(self.save_failed)
+        self.save_worker.cancelled.connect(self.save_cancelled)
+        self.save_worker.finished.connect(self.save_thread.quit)
+        self.save_worker.failed.connect(self.save_thread.quit)
+        self.save_worker.cancelled.connect(self.save_thread.quit)
+        self.save_thread.finished.connect(self.save_worker.deleteLater)
+        self.save_thread.finished.connect(self.save_thread.deleteLater)
+        self.save_thread.finished.connect(self.save_thread_finished)
+        self.preview_button.setEnabled(False)
+        self.layer_set_button.setEnabled(False)
+        self.save_action.setEnabled(False)
+        self.cancel_preview_button.setText("Cancel save")
+        self.cancel_preview_button.setEnabled(True)
+        self.preview_build_bar.setRange(0, 100)
+        self.preview_build_bar.setValue(1)
+        self.preview_build_bar.setFormat("1%")
+        self.preview_build_bar.show()
+        self.preview_stage.setProperty("stage", "Preparing layer set")
+        self.preview_stage.setText("Preparing layer set | 0.0 s")
+        self.preview_stage.show()
+        self.status.setText(
+            "Planning one shared A trajectory for four SVG layers..."
+        )
+        self.log.append(
+            "Layer set: one page frame and one A trajectory; four output files."
+        )
+        self.preview_elapsed_timer.start(100)
+        self.save_thread.start()
+
     def convert(self):
         if self.save_thread is not None:
             self.status.setText("G-code generation is already running.")
@@ -5095,6 +5429,23 @@ class MainWindow(QMainWindow):
         self.status.setText(f"{stage}...")
 
     def save_finished(self, result):
+        if result.get("kind") == "layer-set":
+            files = result["files"]
+            self.log.append(
+                "Saved shared-A layer set as %d files; trajectory %s, "
+                "peak %.3f bed deg, manifest %s"
+                % (
+                    len(files),
+                    result["a_schedule_identity"],
+                    result["schedule"]["peak_deg"],
+                    result["manifest"],
+                )
+            )
+            self.status.setText(
+                "Saved Cyan, Magenta, Yellow, and Black with one shared "
+                "A trajectory."
+            )
+            return
         self.log.append(
             "Saved %d G-code lines from %d contours: %s"
             % (
@@ -5133,6 +5484,7 @@ class MainWindow(QMainWindow):
         self.preview_build_bar.hide()
         self.preview_stage.hide()
         self.preview_button.setEnabled(True)
+        self.layer_set_button.setEnabled(True)
         self.save_action.setEnabled(True)
         self.cancel_preview_button.setText("Cancel")
         self.cancel_preview_button.setEnabled(False)

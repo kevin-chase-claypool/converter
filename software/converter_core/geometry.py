@@ -168,6 +168,26 @@ def parse_length(value, default=0.0):
     return number * factors.get(unit, 1.0)
 
 
+def svg_page_size(svg_path):
+    """Return the SVG page size in millimetres.
+
+    Explicit physical width/height take precedence. A unitless SVG falls back
+    to its viewBox dimensions, which is the converter's existing unit model.
+    """
+    root = ET.parse(svg_path).getroot()
+    width = parse_length(root.get("width"), 0.0)
+    height = parse_length(root.get("height"), 0.0)
+    view_box = root.get("viewBox")
+    if view_box:
+        values = [float(value) for value in NUMBER_RE.findall(view_box)]
+        if len(values) == 4:
+            if width <= 0.0:
+                width = values[2]
+            if height <= 0.0:
+                height = values[3]
+    return float(width), float(height)
+
+
 def parse_points(points):
     nums = [float(x) for x in NUMBER_RE.findall(points or "")]
     return list(zip(nums[0::2], nums[1::2]))

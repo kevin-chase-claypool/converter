@@ -46,6 +46,32 @@ demanded, whether any pen-up move carries rotation as a bare `G0` rapid, and the
 worst commanded bed-path bow with its radius - measured from the file, so it
 answers "did this program get the guard?" without guessing.
 
+## Shared-A four-layer SVG sets
+
+The Convert page has **Convert 4-Layer SVG Set...** in the sidebar and
+**File > Convert 4-Layer SVG Set...** (`Ctrl+Shift+O`). Select four SVG files
+in Cyan, Magenta, Yellow, Black order. The files must declare the same page
+size.
+
+The action:
+
+1. Takes the page dimensions from the first SVG and applies that one frame
+   center and scale to all four layers.
+2. Plans candidate A trajectories from the longest scanline of each layer and
+   selects the least-demanding non-stationary trajectory.
+3. Samples that one coordinate-addressable trajectory for every layer, so a
+   bed position receives the same A command in every file.
+4. Runs the normal reach, ink-envelope, bed-step, A-rate, and path-tolerance
+   guards on every emitted program.
+5. Writes four separate `<base>-Cyan.gcode`, `-Magenta`, `-Yellow`, and
+   `-Black` files plus `<base>-set.json`, which records the common frame,
+   trajectory fingerprint, reach, and per-program bounds.
+
+This mode is for separately generated layer SVGs. It does not concatenate the
+colors into one file, and it does not make ink spread or mechanical following
+errors disappear; it makes the commanded frame and A trajectory identical so
+those effects have no per-ink scheduling outlier.
+
 ## ioSender configuration recovery
 
 The repository keeps a validated ioSender `App.config` recovery snapshot in

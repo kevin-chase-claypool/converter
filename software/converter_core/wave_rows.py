@@ -1,5 +1,7 @@
 """Shared bed-angle planning for equidistant rotating-bed Wave rows."""
 
+import hashlib
+
 import numpy as np
 
 from .geometry import WaveTrail
@@ -1804,6 +1806,163 @@ def wave_row_theta_schedule(
         "angle_deg": math.degrees(
             math.atan2(along_axis[1], along_axis[0])
         ),
+    }
+
+
+def build_shared_theta_schedule(
+    layer_contours,
+    settings,
+    center,
+    theta_planner,
+    cancel_check=None,
+):
+    """Build one coordinate-addressable A trajectory for a multi-file set.
+
+    Each candidate is the longest scanline from one layer. Candidates are
+    planned independently, then the least demanding non-stationary trajectory
+    is selected and shared by every layer. The schedule is sampled by paper
+    X, so two inks that pass through the same bed-frame coordinate receive the
+    same bed orientation even when their local waveform vertices differ.
+    """
+    center_x, center_y = (float(value) for value in center)
+    candidates = []
+    global_along_low = math.inf
+    global_along_high = -math.inf
+    for contours in layer_contours:
+        layer_candidates = []
+        for path in contours:
+            if len(path) < 2:
+                continue
+            along_values = [
+                float(point[0]) - center_x
+                for point in path
+            ]
+            if not along_values:
+                continue
+            global_along_low = min(
+                global_along_low,
+                min(along_values),
+            )
+            global_along_high = max(
+                global_along_high,
+                max(along_values),
+            )
+            layer_candidates.append(
+                (max(along_values) - min(along_values), path)
+            )
+        if layer_candidates:
+            candidates.append(
+                max(layer_candidates, key=lambda item: item[0])
+            )
+
+    if (
+        not candidates
+        or not math.isfinite(global_along_low)
+        or not math.isfinite(global_along_high)
+        or global_along_high - global_along_low <= 1e-9
+    ):
+        return None
+
+    evaluated = []
+    for _span, template in candidates:
+        check_cancelled(cancel_check)
+        screen_points = sorted(
+            (
+                float(point[0]) - center_x,
+                float(point[1]) - center_y,
+            )
+            for point in template
+        )
+        baseline = _median(value for _along, value in screen_points)
+        guide = [
+            (along, across - baseline)
+            for along, across in screen_points
+        ]
+        _extend_guide(guide, global_along_low, global_along_high)
+        thetas, _strategies = theta_planner(
+            guide,
+            settings,
+            None,
+            (0.0, 0.0),
+            None,
+            cancel_check,
+        )
+        if len(thetas) != len(guide):
+            continue
+        turns = round(thetas[0] / 360.0)
+        if turns:
+            thetas = [
+                theta - 360.0 * turns
+                for theta in thetas
+            ]
+        positions, values = _deduplicate_along(
+            guide,
+            thetas,
+            (1.0, 0.0),
+        )
+        if len(positions) < 2:
+            continue
+        peak = max(
+            (abs(value) for value in values),
+            default=0.0,
+        )
+        travel = sum(
+            abs(second - first)
+            for first, second in zip(values, values[1:])
+        )
+        evaluated.append(
+            {
+                "positions": tuple(positions),
+                "thetas": tuple(values),
+                "angle_deg": 0.0,
+                "max_step_deg": max(
+                    0.01,
+                    float(
+                        getattr(
+                            settings,
+                            "theta_max_step_deg",
+                            15.0,
+                        )
+                    ),
+                ),
+                "peak_deg": peak,
+                "travel_deg": travel,
+            }
+        )
+
+    if not evaluated:
+        return None
+    moving = [
+        candidate
+        for candidate in evaluated
+        if candidate["peak_deg"] > 1e-6
+    ]
+    selected = min(
+        moving or evaluated,
+        key=lambda candidate: (
+            candidate["peak_deg"],
+            candidate["travel_deg"],
+        ),
+    )
+    payload = ";".join(
+        "%.9f,%.9f" % pair
+        for pair in zip(
+            selected["positions"],
+            selected["thetas"],
+        )
+    )
+    fingerprint = hashlib.sha256(
+        payload.encode("utf-8")
+    ).hexdigest()[:12]
+    return {
+        "kind": "shared-a-trajectory",
+        "positions": selected["positions"],
+        "thetas": selected["thetas"],
+        "angle_deg": selected["angle_deg"],
+        "max_step_deg": selected["max_step_deg"],
+        "peak_deg": selected["peak_deg"],
+        "travel_deg": selected["travel_deg"],
+        "fingerprint": fingerprint,
     }
 
 

@@ -759,12 +759,26 @@ def plan_program(contours, settings, cancel_check=None):
     ordered_contours = planned_contours(
         clipped_contours, settings, center, cancel_check
     )
-    wave_row_schedule = wave_row_theta_schedule(
-        ordered_contours,
+    shared_theta_schedule = getattr(
         settings,
-        center,
-        plan_contour_thetas,
-        cancel_check,
+        "shared_theta_schedule",
+        None,
+    )
+    wave_row_schedule = (
+        None
+        if shared_theta_schedule is not None
+        else wave_row_theta_schedule(
+            ordered_contours,
+            settings,
+            center,
+            plan_contour_thetas,
+            cancel_check,
+        )
+    )
+    active_theta_schedule = (
+        shared_theta_schedule
+        if shared_theta_schedule is not None
+        else wave_row_schedule
     )
     planned_jobs = []
     previous_theta = None
@@ -773,10 +787,13 @@ def plan_program(contours, settings, cancel_check=None):
         check_cancelled(cancel_check)
         points = planned["path"]
         if (
-            wave_row_schedule is not None
-            and getattr(points, "wave_row_index", None) is not None
+            active_theta_schedule is not None
+            and (
+                shared_theta_schedule is not None
+                or getattr(points, "wave_row_index", None) is not None
+            )
         ):
-            thetas = wave_row_thetas(points, wave_row_schedule)
+            thetas = wave_row_thetas(points, active_theta_schedule)
             strategies = []
             for first, second, first_theta, second_theta in zip(
                 points,
@@ -821,6 +838,7 @@ def plan_program(contours, settings, cancel_check=None):
         "pen_radius_safety_margin_mm": pen_radius_margin,
         "machine_reach_radius_mm": reach,
         "wave_row_schedule": wave_row_schedule,
+        "shared_theta_schedule": shared_theta_schedule,
         "wave_baseline_grid": _wave_baseline_grid(
             planned_jobs,
             settings,
@@ -841,7 +859,9 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
             point, theta, center, bed_compensation
         )
     motion_label = bed_motion_label(settings)
-    if program_plan.get("wave_row_schedule"):
+    if program_plan.get("shared_theta_schedule"):
+        motion_label += ", shared A trajectory"
+    elif program_plan.get("wave_row_schedule"):
         motion_label += ", shared Wave row angles"
     wave_baseline_grid = program_plan.get("wave_baseline_grid")
     # Establish the drawing file's own units, distance, feed, plane, and work

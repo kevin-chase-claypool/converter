@@ -180,6 +180,12 @@ class Settings:
     row_lock_projection: object | None = field(
         default=None, repr=False, compare=False
     )
+    # A coordinate-addressable bed-angle schedule shared by a multi-file layer
+    # set. It is derived from the complete set, so every separate G-code file
+    # receives the same physical A trajectory while retaining its own X/Y ink.
+    shared_theta_schedule: object | None = field(
+        default=None, repr=False, compare=False
+    )
     # G-code identity for a multi-ink set's A-axis scheduling contract. The
     # per-ink row angles remain screen angles; this field identifies whether
     # every file used the shared Wave-row schedule family or one fixed bed
