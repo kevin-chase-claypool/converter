@@ -78,6 +78,44 @@ def _a_words(text):
     return values
 
 
+class ContourOrderCompletenessTests(unittest.TestCase):
+    def test_optimized_order_keeps_every_clipped_rim_scanline(self):
+        settings = dataclasses.replace(
+            converter.Settings(),
+            theta_center_hold_diameter_mm=60.0,
+            theta_reversal_park_mm=3.0,
+        )
+        radius = 178.7584
+        y_start = 177.411
+        y_step = 2.1375
+        contours = []
+        for index in range(167):
+            y = y_start - index * y_step
+            half_width = math.sqrt(radius * radius - y * y)
+            contours.append(
+                [
+                    (half_width, y),
+                    (-half_width, y),
+                ]
+                if index % 2 == 0
+                else [
+                    (-half_width, y),
+                    (half_width, y),
+                ]
+            )
+
+        ordered = converter.planned_contours(
+            contours,
+            settings,
+            (0.0, 0.0),
+        )
+
+        self.assertEqual(
+            {item["index"] for item in ordered},
+            set(range(len(contours))),
+        )
+
+
 class XyOnlyKinematicsTests(unittest.TestCase):
     def test_xy_only_emits_one_constant_angle(self):
         _settings, _plan, text = _emit("fixed")

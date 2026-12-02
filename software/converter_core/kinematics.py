@@ -1137,7 +1137,10 @@ def planned_contours(contours, settings, center, cancel_check=None):
     bed_radius = max(float(getattr(settings, "bed_diameter_mm", 457.2)), 1.0) / 2.0
     cell_size = max(bed_radius / 8.0, 1.0)
     cell_sq = cell_size * cell_size
-    max_ring = int(math.ceil(bed_radius / cell_size)) + 4
+    # The next active contour can be on the opposite side of the bed. Search
+    # the full bed diameter, not only one bed radius, before concluding that
+    # the spatial index has no candidates left.
+    max_ring = int(math.ceil(2.0 * bed_radius / cell_size)) + 4
 
     grid = {}
     active = [True] * len(items)

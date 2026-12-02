@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261202-picture2plotter-cyan-rim-completion"></a>
+### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Restore missing Picture2Plotter Cyan rim fill
+
+- The physical Yellow/Cyan pass exposed that Cyan drawing stopped at machine
+  Y `124.158 mm` while the other layers reached about `178 mm`.
+- The optimized contour planner had retained only 142 of 167 clipped Cyan
+  contours. Its spatial search used a one-bed-radius ring cap although the
+  next path could be across the full bed diameter.
+- Expanded the candidate search to the full bed diameter and added a 167-line
+  clipped-rim regression, which failed at 148 retained contours before the fix
+  and now retains all 167.
+- Generated
+  `Golden Sunset Winter Family Selfie-Cyan-FillCompletion.gcode`, containing
+  the 25 omitted Cyan rows. It uses the issued set's frame, compensation,
+  Xθ/Yθ mode, and shared-A identity `shared-a-c89aba93371f`.
+- The supplement spans drawing Y `125.4439..177.7583 mm`, passes the strict
+  motion checker with a `0.041 mm` worst bow, and must run on the mounted sheet
+  without another HOME/REGISTER.
+- Verification: full converter suite passes 753 tests with one expected OpenGL
+  skip; documentation indexes validate.
+- Evidence: `WSW-20261202-004` and ADR-016.
+- Category: windows-software, shared-A, contour-order, missing-fill,
+  Picture2Plotter.
+
 <a id="elog-20261202-picture2plotter-replacement-set"></a>
 ### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Replace the Picture2Plotter shared-A sample set
 
