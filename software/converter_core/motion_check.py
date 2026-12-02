@@ -108,12 +108,24 @@ def analyse_gcode(text, settings, tolerance=None):
                     if seconds > 0.0 and delta / seconds > worst_rate[0]:
                         worst_rate = (delta / seconds, number)
                 if delta > 1e-9:
-                    deviation = kinematics._polar_move_deviation(
+                    previous_theta = previous[2] / ratio
+                    point_theta = point[2] / ratio
+                    previous_bed = kinematics._machine_to_bed(
                         (previous[0], previous[1]),
-                        (point[0], point[1]),
+                        previous_theta,
                         (0.0, 0.0),
-                        previous[2] / ratio,
-                        point[2] / ratio,
+                    )
+                    point_bed = kinematics._machine_to_bed(
+                        (point[0], point[1]),
+                        point_theta,
+                        (0.0, 0.0),
+                    )
+                    deviation = kinematics._polar_move_deviation(
+                        previous_bed,
+                        point_bed,
+                        (0.0, 0.0),
+                        previous_theta,
+                        point_theta,
                     )
                     if deviation > tolerance + 1e-9:
                         over_tolerance += 1

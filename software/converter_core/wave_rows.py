@@ -1812,7 +1812,7 @@ def wave_row_theta_schedule(
 def build_shared_theta_schedule(
     layer_contours,
     settings,
-    center,
+    frame_center,
     theta_planner,
     cancel_check=None,
 ):
@@ -1824,7 +1824,7 @@ def build_shared_theta_schedule(
     X, so two inks that pass through the same bed-frame coordinate receive the
     same bed orientation even when their local waveform vertices differ.
     """
-    center_x, center_y = (float(value) for value in center)
+    frame_x, frame_y = (float(value) for value in frame_center)
     candidates = []
     global_along_low = math.inf
     global_along_high = -math.inf
@@ -1834,7 +1834,7 @@ def build_shared_theta_schedule(
             if len(path) < 2:
                 continue
             along_values = [
-                float(point[0]) - center_x
+                float(point[0]) - frame_x
                 for point in path
             ]
             if not along_values:
@@ -1868,8 +1868,8 @@ def build_shared_theta_schedule(
         check_cancelled(cancel_check)
         screen_points = sorted(
             (
-                float(point[0]) - center_x,
-                float(point[1]) - center_y,
+                float(point[0]) - frame_x,
+                float(point[1]) - frame_y,
             )
             for point in template
         )

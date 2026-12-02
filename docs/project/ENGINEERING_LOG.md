@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261202-picture2plotter-shared-a-output"></a>
+### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Correct and publish the Picture2Plotter shared-A output
+
+- Ran the current main Convert-page pipeline for the four Picture2Plotter
+  `pen1`-`pen4` SVGs using Manual `0.95` scale, `F2800`, Xθ/Yθ, and the existing
+  `f85ec410dbac` bed-compensation profile.
+- The first write exposed a frame mismatch: the shared schedule was planned in
+  raw page coordinates while emission sampled recentered contours, so all
+  drawing moves held at `A0`. The schedule had a real `2.475 motor deg` span
+  on the minimized regression but none reached the files.
+- Fixed `layer_set.py` and `wave_rows.py` to plan in the shared page frame.
+  Fixed `motion_check.py` to convert emitted machine points back into bed
+  coordinates before measuring path bow.
+- The corrected set has manifest kind `shared-a-layer-set`, identity
+  `shared-a-4ddcba5cf66b`, common frame center `(199.5, 282.15)`, and
+  Xθ/Yθ headers. A ranges are `-2.7304..0` Cyan, `-2.7349..0` Magenta,
+  `-2.7353..0` Yellow, and `-2.7353..0` Black motor degrees; no layer is an
+  outlier.
+- Verification: every G-code passes `tools/check_gcode_motion.py --strict`;
+  the full converter suite passes `752` tests with one expected OpenGL skip;
+  documentation indexes validate.
+- A fresh four-color physical coupon after one HOME + REGISTER remains the
+  final overlay acceptance test. This entry makes no physical-success claim.
+- Evidence: `WSW-20261202-002`, ADR-016, and
+  `docs/changes/windows-software/2026/2026-12-02-picture2plotter-shared-a-output.md`.
+- Category: windows-software, shared-A, sample-output, Picture2Plotter,
+  path-tolerance, registration.
+
 <a id="elog-20261202-shared-a-trajectory-layer-set"></a>
 ### 🟨 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Share one A trajectory across four SVG layer files
 

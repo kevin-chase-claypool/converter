@@ -51,10 +51,16 @@ those still require a physical four-color coupon and full print.
 - A real four-layer smoke test using `pen1.svg` through `pen4.svg` produced
   one fingerprint (`shared-a-02d6cbe18e57`), maximum path radius `162.8 mm`,
   zero over-tolerance moves, and a `0.158 deg` bed-trajectory peak.
-- The full converter suite passes 750 tests with one expected skip.
+- The Picture2Plotter page-frame regression run produced one non-stationary
+  schedule (`shared-a-4ddcba5cf66b`) with common A ranges across all four
+  layers and four strict motion-checker passes. It also proved that the
+  schedule and saved-program audit must operate in page-centered/bed-frame
+  coordinates respectively. See `WSW-20261202-002`.
+- The full converter suite passes 752 tests with one expected skip.
 
 ## Related records
 
 - `WSW-20261202-001`
+- `WSW-20261202-002`
 - ADR-010
 - ADR-013

@@ -2,6 +2,7 @@
 
 import dataclasses
 import math
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -46,6 +47,18 @@ def _settings(**overrides):
     )
     values.update(overrides)
     return dataclasses.replace(converter.Settings(), **values)
+
+
+def _emitted_drawing_a_values(gcode):
+    values = []
+    pattern = re.compile(r"(?<!\S)A(-?\d+(?:\.\d+)?)(?=\s|$)")
+    for line in gcode.splitlines():
+        if not line.startswith("G1 "):
+            continue
+        match = pattern.search(line)
+        if match is not None:
+            values.append(float(match.group(1)))
+    return values
 
 
 class SharedLayerTrajectoryTests(unittest.TestCase):
@@ -116,6 +129,33 @@ class SharedLayerTrajectoryTests(unittest.TestCase):
                 layers,
                 _settings(frame_center_mm=None),
             )
+
+    def test_page_offset_does_not_stationarize_emitted_a_motion(self):
+        center = (200.0, 300.0)
+        layers = {}
+        for channel, (row_gap, amplitude, phase) in {
+            "c": (4.0, 0.25, 0.0),
+            "m": (4.0, 1.8, 0.7),
+            "y": (4.0, 0.9, 1.4),
+            "k": (4.0, 0.4, 2.1),
+        }.items():
+            layers[channel] = [
+                [
+                    (x + center[0], y + center[1])
+                    for x, y in path
+                ]
+                for path in _wave_layer(row_gap, amplitude, phase)
+            ]
+
+        result = converter.plan_layer_set(
+            layers,
+            _settings(frame_center_mm=center),
+        )
+
+        for program in result["programs"].values():
+            a_values = _emitted_drawing_a_values(program["gcode"])
+            self.assertTrue(a_values)
+            self.assertGreater(max(a_values) - min(a_values), 0.1)
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ def plan_layer_set(layer_contours, settings, cancel_check=None):
     schedule = build_shared_theta_schedule(
         layers.values(),
         settings,
-        (0.0, 0.0),
+        settings.frame_center_mm,
         plan_contour_thetas,
         cancel_check,
     )

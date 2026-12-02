@@ -72,6 +72,12 @@ colors into one file, and it does not make ink spread or mechanical following
 errors disappear; it makes the commanded frame and A trajectory identical so
 those effects have no per-ink scheduling outlier.
 
+The shared schedule is built in the same page-centered coordinate frame that
+the individual programs use. A nonzero SVG page origin therefore cannot shift
+the schedule away from the recentered drawing and silently turn every emitted
+move into an `A0` hold. The set-level motion audit also converts each written
+machine X/Y/A point back into the bed frame before measuring path bow.
+
 ## ioSender configuration recovery
 
 The repository keeps a validated ioSender `App.config` recovery snapshot in

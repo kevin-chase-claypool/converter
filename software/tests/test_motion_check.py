@@ -45,6 +45,15 @@ class MotionCheckTests(unittest.TestCase):
         result = converter.analyse_gcode(text, settings)
         self.assertGreater(result["over_tolerance"], 0)
 
+    def test_rotated_machine_points_are_decoded_before_bow_check(self):
+        settings = converter.Settings(tolerance=0.05)
+        text = (
+            "G1 X-0.319092 Y56.775574 A49.8243 F700\n"
+            "G1 X3.498900 Y56.892690 A-42.3481 F700\n"
+        )
+        result = converter.analyse_gcode(text, settings)
+        self.assertEqual(result["over_tolerance"], 0)
+
     def test_file_wrapper_reads_the_same_text(self):
         settings = converter.Settings(theta_mode="fixed")
         text = "G1 X0 Y0 A0 F700\nG1 X10 Y0 A0 F700\n"
