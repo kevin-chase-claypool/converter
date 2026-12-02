@@ -1,12 +1,12 @@
 {
   "kind": "shared-a-layer-set",
   "version": 1,
-  "created": "2026-12-02T09:26:27",
+  "created": "2026-12-02T13:23:30",
   "sources": {
-    "c": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen1.svg",
-    "m": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen2.svg",
-    "y": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen3.svg",
-    "k": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen4.svg"
+    "c": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen1 (1).svg",
+    "m": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen2 (1).svg",
+    "y": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen3 (1).svg",
+    "k": "C:\\Users\\jacks\\Downloads\\Golden Sunset Winter Family Selfie-pen4 (1).svg"
   },
   "frame_center_mm": [
     199.5,
@@ -14,37 +14,37 @@
   ],
   "machine_reach_radius_mm": 180.0,
   "planning_radius_mm": 178.758,
-  "a_schedule_identity": "shared-a-4ddcba5cf66b",
+  "a_schedule_identity": "shared-a-c89aba93371f",
   "shared_a_trajectory": {
-    "fingerprint": "4ddcba5cf66b",
-    "peak_bed_deg": 0.2273105891892428,
-    "travel_bed_deg": 0.3250658920377907,
+    "fingerprint": "c89aba93371f",
+    "peak_bed_deg": 0.07342718414331265,
+    "travel_bed_deg": 0.07347250225121658,
     "max_step_deg": 15.0
   },
   "programs": {
     "c": {
       "path": "C:/Users/jacks/Documents/Claude/converter/samples/gcode/picture2plotter/Golden Sunset Winter Family Selfie-Cyan.gcode",
-      "drawing_moves": 496,
-      "max_xy_radius_mm": 179.17011960617205,
-      "max_ink_radius_mm": 179.27011960617205
+      "drawing_moves": 380,
+      "max_xy_radius_mm": 179.1726981408998,
+      "max_ink_radius_mm": 179.2726981408998
     },
     "m": {
       "path": "C:/Users/jacks/Documents/Claude/converter/samples/gcode/picture2plotter/Golden Sunset Winter Family Selfie-Magenta.gcode",
-      "drawing_moves": 82442,
-      "max_xy_radius_mm": 179.17023292692903,
-      "max_ink_radius_mm": 179.27023292692903
+      "drawing_moves": 89073,
+      "max_xy_radius_mm": 179.17194027213077,
+      "max_ink_radius_mm": 179.27194027213076
     },
     "y": {
       "path": "C:/Users/jacks/Documents/Claude/converter/samples/gcode/picture2plotter/Golden Sunset Winter Family Selfie-Yellow.gcode",
-      "drawing_moves": 109086,
-      "max_xy_radius_mm": 179.17051256906086,
-      "max_ink_radius_mm": 179.27051256906086
+      "drawing_moves": 116395,
+      "max_xy_radius_mm": 179.15536814778952,
+      "max_ink_radius_mm": 179.2553681477895
     },
     "k": {
       "path": "C:/Users/jacks/Documents/Claude/converter/samples/gcode/picture2plotter/Golden Sunset Winter Family Selfie-Black.gcode",
-      "drawing_moves": 87155,
-      "max_xy_radius_mm": 179.1709850363334,
-      "max_ink_radius_mm": 179.2709850363334
+      "drawing_moves": 81614,
+      "max_xy_radius_mm": 179.17090446501072,
+      "max_ink_radius_mm": 179.27090446501072
     }
   }
 }

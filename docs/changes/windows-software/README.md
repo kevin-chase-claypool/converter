@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-02 | `WSW-20261202-003` | implemented | [Replace the Picture2Plotter shared-A sample set](2026/2026-12-02-picture2plotter-replacement-set.md) | `shared-a`, `picture2plotter`, `replacement-output`, `sample-output` |
 | 2026-12-02 | `WSW-20261202-002` | implemented | [Correct and publish the Picture2Plotter shared-A set](2026/2026-12-02-picture2plotter-shared-a-output.md) | `shared-a`, `picture2plotter`, `regression`, `path-tolerance`, `sample-output` |
 | 2026-12-02 | `WSW-20261202-001` | implemented | [Shared A trajectory for four separate layer files](2026/2026-12-02-shared-a-trajectory-layer-sets.md) | `cmyk`, `a-axis`, `trajectory`, `registration`, `multi-file` |
 | 2026-11-27 | `WSW-20261127-010` | implemented | [Make live-pitch contrast waves visibly wavy](2026/2026-11-27-visible-live-pitch-wave-contrast.md) | `cmyk`, `wave-screen`, `fidelity`, `live-pitch`, `contrast`, `row-thinning`, `clearance`, `visible-wave` |

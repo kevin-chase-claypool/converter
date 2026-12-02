@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-02 | `WSW-20261202-003` | windows-software | implemented | [Replace the Picture2Plotter shared-A sample set](windows-software/2026/2026-12-02-picture2plotter-replacement-set.md) |
 | 2026-12-02 | `WSW-20261202-002` | windows-software | implemented | [Correct and publish the Picture2Plotter shared-A set](windows-software/2026/2026-12-02-picture2plotter-shared-a-output.md) |
 | 2026-12-02 | `WSW-20261202-001` | windows-software | implemented | [Shared A trajectory for four separate layer files](windows-software/2026/2026-12-02-shared-a-trajectory-layer-sets.md) |
 | 2026-11-27 | `WSW-20261127-010` | windows-software | implemented | [Make live-pitch contrast waves visibly wavy](windows-software/2026/2026-11-27-visible-live-pitch-wave-contrast.md) |

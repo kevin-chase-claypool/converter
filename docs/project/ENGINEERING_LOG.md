@@ -1,5 +1,23 @@
 # Engineering Log
 
+<a id="elog-20261202-picture2plotter-replacement-set"></a>
+### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Replace the Picture2Plotter shared-A sample set
+
+- Regenerated the five-file player set from the owner's newer
+  `Golden Sunset Winter Family Selfie-pen1 (1)` through `pen4 (1)` SVGs,
+  preserving the existing Manual `0.95`, `F2800`, Xθ/Yθ, tolerance, pen, and
+  `f85ec410dbac` compensation settings.
+- The new manifest is `shared-a-c89aba93371f` with page center
+  `(199.5, 282.15)`. Every layer emits A `0.0000..0.8547` motor degrees.
+- All four replacement programs pass `tools/check_gcode_motion.py --strict`;
+  worst bed-path bows are `0.111`, `0.003`, `0.001`, and `0.013 mm` for
+  Cyan, Magenta, Yellow, and Black respectively.
+- A fresh physical four-color coupon after one HOME + REGISTER remains the
+  final acceptance test.
+- Evidence: `WSW-20261202-003`, ADR-016, and
+  `docs/changes/windows-software/2026/2026-12-02-picture2plotter-replacement-set.md`.
+- Category: windows-software, shared-A, sample-output, Picture2Plotter.
+
 <a id="elog-20261202-picture2plotter-shared-a-output"></a>
 ### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Correct and publish the Picture2Plotter shared-A output
 
