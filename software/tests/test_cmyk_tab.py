@@ -3003,6 +3003,102 @@ class CmykTabTests(unittest.TestCase):
             len(converter.CHANNELS),
         )
 
+    def test_analysis_worker_shares_one_a_schedule_across_cmyk_layers(self):
+        from generator_tabs.cmyk_tab import ProgramAnalysisWorker
+
+        settings = dataclasses.replace(
+            converter.Settings(),
+            fit_mode="manual",
+            scale=1.0,
+            frame_center_mm=(50.0, 50.0),
+            tolerance=0.2,
+            feed_rate=1000.0,
+            travel_rate=3000.0,
+            theta_mode="optimized",
+            theta_center_hold_diameter_mm=0.0,
+            theta_reversal_park_mm=0.0,
+            bed_compensation_path="",
+            machine_reach_radius_mm=180.0,
+        )
+        host = SharedProgramHost(self.image_path)
+        entries = []
+        with tempfile.TemporaryDirectory(prefix="cmyk-shared-a-") as folder:
+            for index, channel in enumerate(converter.CHANNELS):
+                points = ["M20 %.3f" % (20.0 + index * 8.0)]
+                for step in range(1, 33):
+                    x = 20.0 + step * 2.0
+                    y = (
+                        20.0
+                        + index * 8.0
+                        + (2.0 + index) * math.sin(step * 0.35 + index)
+                    )
+                    points.append("L%.3f %.3f" % (x, y))
+                path = Path(folder) / f"layer-{channel}.svg"
+                path.write_text(
+                    '<svg xmlns="http://www.w3.org/2000/svg" '
+                    'width="100mm" height="100mm" viewBox="0 0 100 100">'
+                    '<path d="%s" fill="none" stroke="#000" '
+                    'stroke-width="0.3"/></svg>' % " ".join(points),
+                    encoding="utf-8",
+                )
+                entries.append((channel, str(path)))
+
+            worker = ProgramAnalysisWorker(
+                host,
+                settings,
+                converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+                entries,
+            )
+            results = {}
+            failures = []
+            captured = {}
+            worker.finished.connect(results.update)
+            worker.failed.connect(failures.append)
+
+            original_plan = converter.plan_shared_a_trajectory
+
+            def capture_shared(*args, **kwargs):
+                result = original_plan(*args, **kwargs)
+                captured.update(result)
+                return result
+
+            with mock.patch.object(
+                converter,
+                "plan_shared_a_trajectory",
+                side_effect=capture_shared,
+            ):
+                worker.run()
+
+        self.assertEqual(failures, [])
+        self.assertEqual(set(results), set(converter.CHANNELS))
+        self.assertIn("schedule", captured)
+        identities = {
+            record["a_schedule_identity"]
+            for record in results.values()
+        }
+        self.assertEqual(len(identities), 1)
+        self.assertTrue(next(iter(identities)).startswith("shared-a-"))
+        for record in results.values():
+            self.assertIn("shared A trajectory", record["gcode"])
+            self.assertIn(
+                "A schedule " + next(iter(identities)),
+                record["gcode"],
+            )
+
+        schedule = captured["schedule"]
+        self.assertGreater(schedule["peak_deg"], 0.0)
+        sampled = [
+            converter.wave_row_thetas(
+                [(50.0, 20.0 + index * 8.0)],
+                schedule,
+            )[0]
+            for index in range(len(converter.CHANNELS))
+        ]
+        self.assertLess(
+            max(sampled) - min(sampled),
+            1e-12,
+        )
+
     def test_analysis_worker_rejects_a_mismatched_set_frame(self):
         from generator_tabs.cmyk_tab import ProgramAnalysisWorker
 
@@ -3572,42 +3668,11 @@ class CmykTabTests(unittest.TestCase):
     def test_fixed_baseline_real_pipeline_save_records_final_scale(self):
         from generator_tabs.cmyk_tab import ProgramAnalysisWorker
 
-        host = FakeHost(self.image_path)
+        host = SharedProgramHost(self.image_path)
         host.settings_for_source = mock.Mock(
             return_value=converter.default_settings()
         )
 
-        def analyze_real_program(
-            svg_path,
-            settings,
-            cancel_check=None,
-        ):
-            contours = converter.read_svg(
-                svg_path,
-                settings,
-            )
-            plan = converter.plan_program(
-                contours,
-                settings,
-                cancel_check,
-            )
-            gcode = converter.contours_to_gcode(
-                contours,
-                settings,
-                plan,
-                {},
-            )
-            return {
-                "settings": settings,
-                "contours": plan["contours"],
-                "moves": [],
-                "gcode": gcode,
-                "stats": {},
-                "bed_compensation": plan["bed_compensation"],
-                "wave_baseline_grid": plan["wave_baseline_grid"],
-            }
-
-        host.analyze_program = analyze_real_program
         tab = self.make_tab(host)
         tab.style.setCurrentIndex(tab.style.findData("waves_fixed"))
         tab.contour_order.setCurrentIndex(
@@ -3640,7 +3705,7 @@ class CmykTabTests(unittest.TestCase):
             self.assertIn("period variation 35 %", text)
             self.assertIn("depth intensity 100 %", text)
             self.assertIn("row-locked projection", text)
-            self.assertIn("shared Wave row angles", text)
+            self.assertIn("shared A trajectory", text)
             self.assertGreater(
                 record["wave_baseline_grid"]["pitch_mm"],
                 0.0,
@@ -4131,22 +4196,50 @@ class CmykTabTests(unittest.TestCase):
             ),
             tuple(converter.SCREEN_ANGLES_DEG.values()),
         )
-        identity_gcode = {}
-        identity_grids = {}
+        layer_contours = {}
+        channel_settings = {}
         for channel in converter.CHANNELS:
             angle = converter.SCREEN_ANGLES_DEG[channel]
-            channel_settings = dataclasses.replace(
+            channel_setting = dataclasses.replace(
                 manifest_settings,
                 row_lock_screen_angle_deg=angle,
                 row_lock_projection=row_lock_set.for_screen_angle(angle),
             )
-            contours = converter.read_svg(
-                str(tab._layer_files[channel]), channel_settings
+            channel_settings[channel] = channel_setting
+            layer_contours[channel] = converter.read_svg(
+                str(tab._layer_files[channel]), channel_setting
             )
-            plan = converter.plan_program(contours, channel_settings)
+        shared = converter.plan_shared_a_trajectory(
+            layer_contours.values(),
+            dataclasses.replace(
+                manifest_settings,
+                row_locked_compensation=False,
+                row_lock_projection=None,
+            ),
+        )
+        schedule = shared["schedule"]
+        identity = shared["a_schedule_identity"]
+        trajectory = {
+            "fingerprint": schedule["fingerprint"],
+            "peak_bed_deg": schedule["peak_deg"],
+            "travel_bed_deg": schedule["travel_deg"],
+            "max_step_deg": schedule["max_step_deg"],
+            "angle_deg": schedule["angle_deg"],
+        }
+        identity_gcode = {}
+        identity_grids = {}
+        for channel in converter.CHANNELS:
+            locked = dataclasses.replace(
+                channel_settings[channel],
+                shared_theta_schedule=schedule,
+                a_schedule_identity=identity,
+                theta_wrap=False,
+            )
+            contours = layer_contours[channel]
+            plan = converter.plan_program(contours, locked)
             identity_grids[channel] = plan["wave_baseline_grid"]
             identity_gcode[channel] = converter.contours_to_gcode(
-                contours, channel_settings, plan
+                contours, locked, plan
             )
         results = {
             channel: {
@@ -4155,6 +4248,8 @@ class CmykTabTests(unittest.TestCase):
                 "checks": dict(checks),
                 "final_scale": manifest_settings.scale,
                 "frame_center_mm": manifest_settings.frame_center_mm,
+                "a_schedule_identity": identity,
+                "shared_a_trajectory": trajectory,
                 "wave_baseline_grid": identity_grids[channel],
                 "compensation": {
                     "mode": "row_locked_projection",
@@ -4181,7 +4276,15 @@ class CmykTabTests(unittest.TestCase):
         self.assertTrue(manifest.exists())
         data = json.loads(manifest.read_text(encoding="utf-8"))
         self.assertEqual(data["kind"], "cmyk-print-set")
-        self.assertEqual(data["version"], 6)
+        self.assertEqual(data["version"], 7)
+        self.assertTrue(
+            data["a_schedule_identity"].startswith("shared-a-")
+        )
+        self.assertEqual(
+            data["a_schedule_identity"],
+            "shared-a-"
+            + data["shared_a_trajectory"]["fingerprint"],
+        )
         self.assertAlmostEqual(data["pen_offsets_mm"]["m"][0], 0.75)
         self.assertEqual(set(data["preflight"]), set(converter.CHANNELS))
         self.assertEqual(
@@ -4386,12 +4489,24 @@ class CmykTabTests(unittest.TestCase):
             "minimum_clearance_scale": 1.0,
         }
         checks = self.clean_checks()
+        identity = "shared-a-0123456789ab"
+        trajectory = {
+            "fingerprint": "0123456789ab",
+            "peak_bed_deg": 0.25,
+            "travel_bed_deg": 0.5,
+            "max_step_deg": 0.1,
+            "angle_deg": 0.0,
+        }
         results = {}
         for channel in converter.CHANNELS:
             gcode = (
                 "(Wave fixed baselines: pitch 2.1290 mm, origin 50.0000 mm, "
                 "rows 48, screen angle -15.000 deg, row-local depth, "
                 "visible gaps vary by design)\n"
+                "(program scale 1.759500000, A schedule "
+                f"{identity})\n"
+                "(frame center 71.500,101.800 mm, bed motion x_theta/y_theta, "
+                "shared A trajectory)\n"
                 "M5\nM3\nG1 X0 Y0\nG1 X1 Y1\nM5\n"
             )
             results[channel] = {
@@ -4400,6 +4515,8 @@ class CmykTabTests(unittest.TestCase):
                 "checks": dict(checks),
                 "final_scale": 1.7595,
                 "frame_center_mm": (71.5, 101.8),
+                "a_schedule_identity": identity,
+                "shared_a_trajectory": trajectory,
                 "wave_baseline_grid": dict(grid),
             }
         written = []
@@ -4416,7 +4533,12 @@ class CmykTabTests(unittest.TestCase):
         manifest = tab._write_set_manifest(written, results)
         data = json.loads(manifest.read_text(encoding="utf-8"))
 
-        self.assertEqual(data["version"], 6)
+        self.assertEqual(data["version"], 7)
+        self.assertEqual(data["a_schedule_identity"], identity)
+        self.assertEqual(
+            data["shared_a_trajectory"]["fingerprint"],
+            trajectory["fingerprint"],
+        )
         self.assertEqual(data["screen"]["style"], "waves_fixed")
         self.assertAlmostEqual(
             data["screen"]["tab_effective_pitch_before_fit_mm"],
@@ -5291,6 +5413,50 @@ class FakeHost:
             self.saved_paths[label] = path
             written.append(path)
         return written
+
+
+class SharedProgramHost(FakeHost):
+    """Exercise the parse-once shared-A worker path without Qt planning."""
+
+    def fit_frame_contours(self, _settings):
+        return []
+
+    def fitted_settings(self, settings, _contours):
+        return settings
+
+    def load_contours(
+        self,
+        svg_path,
+        settings,
+        cancel_check=None,
+        notice=None,
+        fill=True,
+    ):
+        del cancel_check, notice, fill
+        return converter.read_svg(svg_path, settings)
+
+    def analyze_program(self, svg_path, settings, cancel_check=None):
+        contours = converter.read_svg(svg_path, settings)
+        plan = converter.plan_program(
+            contours,
+            settings,
+            cancel_check,
+        )
+        gcode = converter.contours_to_gcode(
+            contours,
+            settings,
+            plan,
+            {},
+        )
+        return {
+            "settings": settings,
+            "contours": plan["contours"],
+            "moves": [],
+            "gcode": gcode,
+            "stats": {},
+            "bed_compensation": plan["bed_compensation"],
+            "wave_baseline_grid": plan["wave_baseline_grid"],
+        }
 
 
 if __name__ == "__main__":

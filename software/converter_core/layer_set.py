@@ -43,6 +43,37 @@ def _fixed_schedule(settings):
     }
 
 
+def plan_shared_a_trajectory(layer_contours, settings, cancel_check=None):
+    """Return one shared A trajectory and identity for parsed paper layers.
+
+    The caller supplies contours in the final shared page frame. This helper
+    deliberately does not rewrite unrelated settings, so CMYK can retain its
+    per-ink screen-angle compensation projections while still sharing A.
+    """
+    layers = list(layer_contours)
+    if not layers:
+        raise ValueError("shared A trajectory has no layers")
+    frame_center = getattr(settings, "frame_center_mm", None)
+    if frame_center is None:
+        raise ValueError(
+            "shared A trajectory requires an explicit shared page frame"
+        )
+    schedule = build_shared_theta_schedule(
+        layers,
+        settings,
+        frame_center,
+        plan_contour_thetas,
+        cancel_check,
+    )
+    if schedule is None:
+        schedule = _fixed_schedule(settings)
+    identity = "shared-a-" + schedule["fingerprint"]
+    return {
+        "schedule": schedule,
+        "a_schedule_identity": identity,
+    }
+
+
 def plan_layer_set(layer_contours, settings, cancel_check=None):
     """Plan separate layers with one identical page-coordinate A trajectory.
 
@@ -62,17 +93,13 @@ def plan_layer_set(layer_contours, settings, cancel_check=None):
             "layer set requires an explicit shared page frame"
         )
 
-    schedule = build_shared_theta_schedule(
+    shared = plan_shared_a_trajectory(
         layers.values(),
         settings,
-        settings.frame_center_mm,
-        plan_contour_thetas,
         cancel_check,
     )
-    if schedule is None:
-        schedule = _fixed_schedule(settings)
-
-    identity = "shared-a-" + schedule["fingerprint"]
+    schedule = shared["schedule"]
+    identity = shared["a_schedule_identity"]
     locked_settings = dataclasses.replace(
         settings,
         shared_theta_schedule=schedule,

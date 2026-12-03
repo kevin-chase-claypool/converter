@@ -661,7 +661,12 @@ Current tools:
   The r-theta axis-cost solver and the M3/M5 pen contract are inherited
   unchanged, so each ink is as cost-efficient as a normal Convert program;
   the tab's **Bed motion** bullets (Xθ/Yθ or XY only) apply to all four ink
-  programs and to the calibration sheet.
+  programs and to the calibration sheet. For artwork, Save evaluates the four
+  screened layers together, selects
+  one least-demanding non-stationary trajectory, and samples that same
+  page-coordinate A schedule in every file. Per-ink screen angles continue to
+  control the visible screens and row-locked compensation; they no longer seed
+  four unrelated bed plans.
   The Kinematics group's **Center hold** (default 60 mm diameter, i.e. a
   30 mm radius) parks the bed for drawing inside that circle, where A-axis
   rate limiting and scrub otherwise make fine rows wobble; set `0` to let
@@ -694,6 +699,14 @@ Current tools:
   produce opposite row bands and alternate each row's drawing direction.
   Turning the spacing guard off, or selecting Planner optimized, retains the
   ordinary per-contour rotating-bed planner.
+  Across the complete CMYK save, all four selected inks use one
+  coordinate-addressable trajectory chosen from the four layers. The G-code
+  header names the same `shared-a-<fingerprint>` in every file, and save
+  preflight rejects a set if one ink lacks that identity or motion header.
+  The shared schedule is sampled by paper X, so different screen angles and
+  waveform vertices still receive the same commanded A at the same page
+  coordinate. This is the same set-level contract used by **Convert 4-Layer
+  SVG Set...** (ADR-016).
   The four programs share one **page frame**: they are planned around the
   page centre rather than each ink's own bounding box, so **Artwork scale**
   changes the printed size while leaving the four passes co-registered
@@ -756,12 +769,13 @@ Current tools:
   maximum point residual over `0.10 mm` or RMS over `0.05 mm`. Those are
   software-command limits; the printer's measured physical residual is larger,
   so they are not a physical-overlay promise.
-  A successful artwork save writes a version-6 `<name>-set.json` beside the
+  A successful artwork save writes a version-7 `<name>-set.json` beside the
   four files with the source hash, page and motion mode, bed-compensation
   profile, complete image/screen recipe, sharpening amount and radius, final
   fitted baseline pitch, per-ink row grids, pen offsets, `row_pitch_preflight`,
-  per-ink preflight results, SHA-256 hashes for all four G-code files, parsed
-  program identities, and the complete overlay/registration audit. The
+  the shared A trajectory fingerprint and peak/travel/max-step values, per-ink
+  preflight results, SHA-256 hashes for all four G-code files, parsed program
+  identities, and the complete overlay/registration audit. The
   `registration_audit` field records each ink's matched count, centroid, RMS,
   maximum residual, translation, rotation, scale, and pass/fail;
   `software_registration_passed` and `physical_overlay` keep those two claims
@@ -907,13 +921,15 @@ Current tools:
   Verify a saved set with
   `python ..\tools\check_cmyk_wave_spacing.py <name>-set.json`; it checks all
   four manifest hashes, the row-locked header and profile identity, the
-  version-6 zero shared-translation record, the final fitted pitch, and the
-  emitted fixed-baseline row metadata. For equidistant rows it measures the
-  final-paper adjacent-gap spread. For variable-depth rows it checks that the
-  baselines remain uniformly spaced while the actual row envelopes vary, and
-  verifies the final pen-plus-edge-gap clearance. For Xθ/Yθ it samples the
-  linear X/Y/A interpolation, rotates each point back onto the bed, and
-  requires the manifest and G-code to identify the shared row-angle lock. The current
+  version-7 zero shared-translation record, the common `shared-a-*` schedule
+  identity, the final fitted pitch, and the emitted fixed-baseline row
+  metadata. For equidistant rows it measures the final-paper adjacent-gap
+  spread. For variable-depth rows it checks that the baselines remain uniformly
+  spaced while the actual row envelopes vary, and verifies the final
+  pen-plus-edge-gap clearance. For Xθ/Yθ it samples the linear X/Y/A
+  interpolation, rotates each point back onto the bed, requires the manifest
+  and G-code to identify the shared A schedule, and still verifies the expected
+  per-ink row-angle lock. The current
   verified 199-column XY-only Ben2 spreads are `0.002448`, `0.002254`,
   `0.000149`, and `0.001541 mm` for cyan/magenta/yellow/black.
   Measure software fidelity against a source image with

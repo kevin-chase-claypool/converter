@@ -49,10 +49,11 @@ The converter emits:
 Unknown or unsupported commands must cause an explicit error during test, not
 silent motion.
 
-### Shared-A multi-file SVG sets
+### Shared-A multi-file output
 
 The Convert page may export four separate external SVG layers as one set. The
-files remain independent programs, but they share:
+Photo-based CMYK save path also exports its four screened inks as one set.
+The files remain independent programs, but they share:
 
 - one SVG page size from the first selected file;
 - one `frame_center_mm` and scale;
@@ -65,6 +66,13 @@ fingerprint, frame, reach, and per-program bounds. Every emitted file must pass
 the normal bed-step, A-rate, reach, pen-envelope, and path-tolerance guards.
 This guarantees the same commanded transform at a given bed coordinate; it is
 not physical registration evidence until a four-color coupon is printed.
+
+CMYK writes `kind: cmyk-print-set`, version 7, and records the same
+`a_schedule_identity` plus the shared trajectory fingerprint, peak, travel,
+and maximum interpolation step. Each G-code header must name that identity and
+the `shared A trajectory` motion label. CMYK screen angles remain per-ink
+geometry and row-lock compensation inputs; they are not independent A
+planning seeds.
 
 ## HMI to Pi-local settings
 
@@ -140,10 +148,10 @@ projection maximum, and per-ink row angle in its header. Its set manifest
 records `row_locked_projection` rather than claiming the raw field was applied.
 Fixed-baseline G-code also records the final fitted baseline pitch, origin,
 row count, effective screen angle, and a per-contour row/baseline annotation.
-Manifest version 6 records the pre-fit tab pitch separately from the measured
-final pitch and per-ink baseline grids. This makes the scale evidence survive
-global bed fit and the final `X/Y/A` transform instead of advertising the
-pre-fit recipe value.
+Manifest version 7 records the pre-fit tab pitch separately from the measured
+final pitch and per-ink baseline grids, plus the common A schedule identity and
+trajectory evidence. This makes the scale evidence survive global bed fit and
+the final `X/Y/A` transform instead of advertising the pre-fit recipe value.
 The fidelity mode skips light candidate rows rather than moving or removing
 their lattice coordinates. Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row

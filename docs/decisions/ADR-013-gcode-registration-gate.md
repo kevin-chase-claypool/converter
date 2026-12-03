@@ -72,7 +72,7 @@ Save runs this audit on planned program text before any target file is written.
 After transaction-style export, it re-reads all files from disk and runs the
 audit again. A pre-write failure writes nothing. A post-write failure leaves the
 files for diagnosis, marks the save as failed, and must not report a successful
-CMYK release. The overlay JSON and version-6 set manifest record each ink's
+CMYK release. The overlay JSON and version-7 set manifest record each ink's
 matched count, centroid, translation, rotation, scale, RMS, maximum residual,
 pen-offset error, and pass/fail state. The PNG adds mark centres and residual
 vectors.
@@ -87,7 +87,7 @@ vectors.
 - The audit uses the selected profile and row angle to reverse the same
   compensation transform that the planner applied. Header identity alone is
   not accepted as pointwise evidence.
-- Set manifests advance to version 6. Older manifests remain historical
+- Set manifests advance to version 7. Older manifests remain historical
   records; they do not satisfy the new release gate.
 - The software threshold is deliberately tighter than the machine's measured
   physical residual. Passing it means the G-code commands agree geometrically;

@@ -2,6 +2,7 @@
 
 - Status: accepted and implemented
 - Date: 2026-12-02
+- Extended: 2026-12-03
 
 ## Context
 
@@ -20,7 +21,8 @@ coordinate.
 ## Decision
 
 The Convert page provides **Convert 4-Layer SVG Set...** for four external SVG
-layers in Cyan, Magenta, Yellow, Black order.
+layers in Cyan, Magenta, Yellow, Black order. The Photo-based CMYK save path
+uses the same set-level trajectory contract for its four screened inks.
 
 - All four SVGs must declare the same physical page size.
 - One page-center frame and one scale are applied to every layer.
@@ -32,6 +34,10 @@ layers in Cyan, Magenta, Yellow, Black order.
 - Four separate G-code files and a set manifest are written. They are not
   concatenated.
 - The common A identity and page frame are recorded in every G-code header.
+- CMYK retains its per-ink screen angles and row-locked compensation
+  projections, but no longer lets those angles independently seed A planning.
+- CMYK set manifests advance to version 7 and record the actual shared
+  trajectory as well as its identity.
 
 ## Consequences
 
@@ -56,11 +62,17 @@ those still require a physical four-color coupon and full print.
   layers and four strict motion-checker passes. It also proved that the
   schedule and saved-program audit must operate in page-centered/bed-frame
   coordinates respectively. See `WSW-20261202-002`.
-- The full converter suite passes 752 tests with one expected skip.
+- The CMYK shared-A regression proves all four emitted headers carry one
+  `shared-a-*` identity and one schedule sample at a common paper coordinate.
+- A current MainWindow CMYK `waves_even` smoke run produced
+  `shared-a-597dc4ac571a` for Cyan, Magenta, Yellow, and Black; all four files
+  passed `tools/check_gcode_motion.py --strict`.
+- The full converter suite passes `754` tests with one expected skip.
 
 ## Related records
 
 - `WSW-20261202-001`
 - `WSW-20261202-002`
+- `WSW-20261203-001`
 - ADR-010
 - ADR-013

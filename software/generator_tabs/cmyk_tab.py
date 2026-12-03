@@ -8,8 +8,9 @@ through the layer checkboxes, and asks the host to analyze/save one complete
 G-code program per ink.
 
 The G-code itself is produced by the converter's normal pipeline - including
-the r-theta axis-cost solver - so each file carries the same cost-efficient
-motion planning as a Convert-tab program.
+the r-theta axis-cost solver. The four files share one paper-coordinate A
+trajectory, so the same page point receives the same commanded bed angle in
+every ink program.
 """
 
 from __future__ import annotations
@@ -82,7 +83,7 @@ def format_cost_summary(results):
 
 
 class ProgramAnalysisWorker(QObject):
-    """Plan one program per ink on a worker thread via the host analyzer."""
+    """Plan four ink programs around one shared A trajectory."""
 
     progress = Signal(int, str)
     finished = Signal(object)
@@ -103,9 +104,267 @@ class ProgramAnalysisWorker(QObject):
     def is_cancelled(self):
         return self.cancel_event.is_set()
 
+    def _channel_settings(self, settings, channel, row_lock_set):
+        screen_angle = converter.SCREEN_ANGLES_DEG[channel]
+        return dataclasses.replace(
+            settings,
+            row_lock_screen_angle_deg=screen_angle,
+            row_lock_projection=(
+                row_lock_set.for_screen_angle(screen_angle)
+                if row_lock_set is not None
+                else None
+            ),
+        )
+
+    def _can_plan_loaded_set(self):
+        """Whether the host exposes the operations needed to parse once."""
+        return all(
+            callable(getattr(self.host, name, None))
+            for name in (
+                "fit_frame_contours",
+                "fitted_settings",
+                "load_contours",
+            )
+        )
+
+    def _resolve_fit_settings(self, svg_path, settings):
+        """Apply the same one-time fit that ``analyze_program`` would use."""
+        auto_fit = (
+            str(getattr(settings, "fit_mode", "manual"))
+            .strip()
+            .lower()
+            in ("fill", "inside")
+        )
+        if not auto_fit:
+            return settings
+        fit_frame = self.host.fit_frame_contours(settings)
+        if fit_frame:
+            return self.host.fitted_settings(settings, fit_frame)
+        if converter.is_raster_image(svg_path):
+            fit_by_bounds = getattr(
+                self.host,
+                "fitted_settings_for_artwork_bounds",
+                None,
+            )
+            if callable(fit_by_bounds):
+                return fit_by_bounds(settings, svg_path)
+            return settings
+        outlines = self.host.load_contours(
+            svg_path,
+            settings,
+            self.is_cancelled,
+            fill=False,
+        )
+        if outlines:
+            return self.host.fitted_settings(settings, outlines)
+        fit_by_bounds = getattr(
+            self.host,
+            "fitted_settings_for_artwork_bounds",
+            None,
+        )
+        if callable(fit_by_bounds):
+            return fit_by_bounds(settings, svg_path)
+        return settings
+
+    def _record_program(self, data, fallback_settings):
+        final_settings = data.get("settings", fallback_settings)
+        moves = data["moves"]
+        estimate = converter.estimate_program_time(moves, self.scale)
+        counts = estimate["strategy_counts"]
+        lengths = estimate["strategy_mm"]
+        checks = converter.analyse_gcode(
+            data["gcode"], final_settings
+        )
+        record = {
+            "marks": len(data["contours"]),
+            "moves": len(moves),
+            "gcode": data["gcode"],
+            "identity": converter.gcode_program_identity(
+                data["gcode"]
+            ),
+            "lines": len(data["gcode"].splitlines()),
+            "x_count": counts.get("x_theta", 0),
+            "y_count": counts.get("y_theta", 0),
+            "x_mm": lengths.get("x_theta", 0.0),
+            "y_mm": lengths.get("y_theta", 0.0),
+            "draw_mm": estimate["draw_mm"],
+            "seconds": estimate["total_seconds"],
+            "checks": checks,
+            "final_scale": float(
+                getattr(final_settings, "scale", 1.0)
+            ),
+            "fit_mode": str(
+                getattr(final_settings, "fit_mode", "manual")
+            ),
+            "frame_center_mm": (
+                tuple(final_settings.frame_center_mm)
+                if getattr(
+                    final_settings,
+                    "frame_center_mm",
+                    None,
+                ) is not None
+                else None
+            ),
+            "a_schedule_identity": str(
+                getattr(
+                    final_settings,
+                    "a_schedule_identity",
+                    "per-contour",
+                )
+            ),
+            "wave_baseline_grid": data.get(
+                "wave_baseline_grid"
+            ),
+        }
+        trajectory = data.get("shared_a_trajectory")
+        if trajectory is not None:
+            record["shared_a_trajectory"] = dict(trajectory)
+        compensation = data.get("bed_compensation")
+        if getattr(compensation, "row_locked", False):
+            record["compensation"] = {
+                "mode": "row_locked_projection",
+                "profile_fingerprint": (
+                    compensation.full_profile_fingerprint
+                ),
+                "projected_max_correction_mm": (
+                    compensation.max_correction_mm
+                ),
+                "screen_angle_deg": compensation.screen_angle_deg,
+                "raw_translation_means_mm": [
+                    list(value)
+                    for value in compensation.raw_translation_means_mm
+                ],
+                "common_translation_mm": list(
+                    compensation.common_translation_mm
+                ),
+                "translation_domain_radius_mm": (
+                    compensation.translation_domain_radius_mm
+                ),
+                "translation_samples_per_axis": (
+                    compensation.translation_samples_per_axis
+                ),
+            }
+        return record
+
+    def _plan_shared_loaded_programs(self, row_lock_set):
+        """Evaluate the four layers together for one common A trajectory."""
+        if not self.entries:
+            return {}
+        fitted_settings = self._resolve_fit_settings(
+            self.entries[0][1],
+            self.settings,
+        )
+        # The host analyzer must use this resolved scale, not fit the already
+        # fitted page a second time when it parses each layer below.
+        fitted_settings = dataclasses.replace(
+            fitted_settings,
+            fit_mode="manual",
+        )
+        total = max(1, len(self.entries))
+        layer_contours = {}
+        channel_settings = {}
+        for index, (channel, svg_path) in enumerate(self.entries):
+            converter.check_cancelled(self.is_cancelled)
+            label = converter.CHANNEL_LABELS[channel]
+            self.progress.emit(
+                4 + int(42 * index / total),
+                f"Reading {label} layer...",
+            )
+            channel_setting = self._channel_settings(
+                fitted_settings,
+                channel,
+                row_lock_set,
+            )
+            contours = self.host.load_contours(
+                svg_path,
+                channel_setting,
+                self.is_cancelled,
+            )
+            if not contours:
+                raise ValueError(
+                    f"{label} layer contains no drawable contours"
+                )
+            layer_contours[channel] = contours
+            channel_settings[channel] = channel_setting
+
+        converter.check_cancelled(self.is_cancelled)
+        self.progress.emit(48, "Planning one shared A trajectory...")
+        schedule_settings = dataclasses.replace(
+            fitted_settings,
+            row_locked_compensation=False,
+            row_lock_projection=None,
+        )
+        shared = converter.plan_shared_a_trajectory(
+            layer_contours.values(),
+            schedule_settings,
+            self.is_cancelled,
+        )
+        schedule = shared["schedule"]
+        identity = shared["a_schedule_identity"]
+        trajectory_summary = {
+            "fingerprint": schedule["fingerprint"],
+            "peak_bed_deg": schedule["peak_deg"],
+            "travel_bed_deg": schedule["travel_deg"],
+            "max_step_deg": schedule["max_step_deg"],
+            "angle_deg": schedule["angle_deg"],
+        }
+
+        results = {}
+        for index, (channel, svg_path) in enumerate(self.entries):
+            converter.check_cancelled(self.is_cancelled)
+            label = converter.CHANNEL_LABELS[channel]
+            self.progress.emit(
+                52 + int(46 * index / total),
+                f"Planning {label}...",
+            )
+            locked_settings = dataclasses.replace(
+                channel_settings[channel],
+                shared_theta_schedule=schedule,
+                a_schedule_identity=identity,
+                theta_wrap=False,
+            )
+            data = self.host.analyze_program(
+                svg_path,
+                locked_settings,
+                self.is_cancelled,
+            )
+            data["shared_a_trajectory"] = dict(trajectory_summary)
+            results[channel] = self._record_program(
+                data,
+                locked_settings,
+            )
+        return results
+
+    def _plan_per_channel_programs(self, row_lock_set):
+        """Compatibility path for lightweight test hosts."""
+        results = {}
+        total = max(1, len(self.entries))
+        for index, (channel, svg_path) in enumerate(self.entries):
+            if self.is_cancelled():
+                self.cancelled.emit()
+                return None
+            self.progress.emit(
+                int(100 * index / total),
+                f"Planning {converter.CHANNEL_LABELS[channel]}...",
+            )
+            channel_settings = self._channel_settings(
+                self.settings,
+                channel,
+                row_lock_set,
+            )
+            data = self.host.analyze_program(
+                svg_path,
+                channel_settings,
+                self.is_cancelled,
+            )
+            results[channel] = self._record_program(
+                data,
+                data.get("settings", channel_settings),
+            )
+        return results
+
     def run(self):
         try:
-            results = {}
             base_profile = None
             row_lock_set = None
             if self.settings.bed_compensation_path:
@@ -126,96 +385,13 @@ class ProgramAnalysisWorker(QObject):
                         else None
                     ),
                 )
-            total = max(1, len(self.entries))
-            for index, (channel, svg_path) in enumerate(self.entries):
-                if self.is_cancelled():
-                    self.cancelled.emit()
-                    return
-                self.progress.emit(
-                    int(100 * index / total),
-                    f"Planning {converter.CHANNEL_LABELS[channel]}...",
-                )
-                screen_angle = converter.SCREEN_ANGLES_DEG[channel]
-                channel_settings = dataclasses.replace(
-                    self.settings,
-                    row_lock_screen_angle_deg=screen_angle,
-                    row_lock_projection=(
-                        row_lock_set.for_screen_angle(screen_angle)
-                        if row_lock_set is not None
-                        else None
-                    ),
-                )
-                data = self.host.analyze_program(
-                    svg_path, channel_settings, self.is_cancelled
-                )
-                final_settings = data.get("settings", channel_settings)
-                moves = data["moves"]
-                estimate = converter.estimate_program_time(moves, self.scale)
-                counts = estimate["strategy_counts"]
-                lengths = estimate["strategy_mm"]
-                checks = converter.analyse_gcode(
-                    data["gcode"], final_settings
-                )
-                record = {
-                    "marks": len(data["contours"]),
-                    "moves": len(moves),
-                    "gcode": data["gcode"],
-                    "identity": converter.gcode_program_identity(
-                        data["gcode"]
-                    ),
-                    "lines": len(data["gcode"].splitlines()),
-                    "x_count": counts.get("x_theta", 0),
-                    "y_count": counts.get("y_theta", 0),
-                    "x_mm": lengths.get("x_theta", 0.0),
-                    "y_mm": lengths.get("y_theta", 0.0),
-                    "draw_mm": estimate["draw_mm"],
-                    "seconds": estimate["total_seconds"],
-                    "checks": checks,
-                    "final_scale": float(
-                        getattr(final_settings, "scale", 1.0)
-                    ),
-                    "fit_mode": str(
-                        getattr(final_settings, "fit_mode", "manual")
-                    ),
-                    "frame_center_mm": (
-                        tuple(final_settings.frame_center_mm)
-                        if getattr(
-                            final_settings,
-                            "frame_center_mm",
-                            None,
-                        ) is not None
-                        else None
-                    ),
-                    "wave_baseline_grid": data.get(
-                        "wave_baseline_grid"
-                    ),
-                }
-                compensation = data.get("bed_compensation")
-                if getattr(compensation, "row_locked", False):
-                    record["compensation"] = {
-                        "mode": "row_locked_projection",
-                        "profile_fingerprint": (
-                            compensation.full_profile_fingerprint
-                        ),
-                        "projected_max_correction_mm": (
-                            compensation.max_correction_mm
-                        ),
-                        "screen_angle_deg": compensation.screen_angle_deg,
-                        "raw_translation_means_mm": [
-                            list(value)
-                            for value in compensation.raw_translation_means_mm
-                        ],
-                        "common_translation_mm": list(
-                            compensation.common_translation_mm
-                        ),
-                        "translation_domain_radius_mm": (
-                            compensation.translation_domain_radius_mm
-                        ),
-                        "translation_samples_per_axis": (
-                            compensation.translation_samples_per_axis
-                        ),
-                    }
-                results[channel] = record
+            results = (
+                self._plan_shared_loaded_programs(row_lock_set)
+                if self._can_plan_loaded_set()
+                else self._plan_per_channel_programs(row_lock_set)
+            )
+            if results is None:
+                return
             converter.validate_program_set_identity(
                 {
                     channel: record["gcode"]
@@ -1597,6 +1773,37 @@ class CmykTab(GeneratorTab):
 
     def _preflight_errors(self, results):
         problems = self._wave_output_preflight_errors(results)
+        shared_records = {
+            channel: record
+            for channel, record in results.items()
+            if record.get("shared_a_trajectory")
+        }
+        if shared_records and len(shared_records) != len(results):
+            problems.append(
+                "Not every ink used the set's shared A trajectory"
+            )
+        if shared_records:
+            identities = {
+                str(record.get("a_schedule_identity", ""))
+                for record in shared_records.values()
+            }
+            fingerprints = {
+                str(
+                    record["shared_a_trajectory"].get(
+                        "fingerprint",
+                        "",
+                    )
+                )
+                for record in shared_records.values()
+            }
+            if (
+                len(identities) != 1
+                or len(fingerprints) != 1
+                or not next(iter(identities), "").startswith("shared-a-")
+            ):
+                problems.append(
+                    "CMYK inks do not share one A trajectory identity"
+                )
         for channel, record in results.items():
             checks = record.get("checks")
             if not checks:
@@ -1827,9 +2034,15 @@ class CmykTab(GeneratorTab):
                 errors.append(
                     f"{label}: final G-code has no row-locked projection header"
                 )
-            if rotating_bed and "shared Wave row angles" not in text:
+            if rotating_bed and not any(
+                marker in text
+                for marker in (
+                    "shared A trajectory",
+                    "shared Wave row angles",
+                )
+            ):
                 errors.append(
-                    f"{label}: final G-code has no shared Wave row-angle header"
+                    f"{label}: final G-code has no shared A trajectory header"
                 )
         return errors
 
@@ -2671,6 +2884,22 @@ class CmykTab(GeneratorTab):
             and results[channel].get("compensation", {}).get("mode")
             == "row_locked_projection"
         }
+        a_schedule_identity = next(
+            (
+                record["a_schedule_identity"]
+                for record in results.values()
+                if record.get("a_schedule_identity")
+            ),
+            "",
+        )
+        shared_a_trajectory = next(
+            (
+                record["shared_a_trajectory"]
+                for record in results.values()
+                if record.get("shared_a_trajectory")
+            ),
+            None,
+        )
         translation_sample = next(
             iter(row_lock_records.values()), None
         )
@@ -2683,7 +2912,7 @@ class CmykTab(GeneratorTab):
         }[row_pitch_state]
         data = {
             "kind": "cmyk-print-set",
-            "version": 6,
+            "version": 7,
             "created": datetime.datetime.now().isoformat(timespec="seconds"),
             "source": {
                 "file": source_path.name if source_path else "",
@@ -2723,6 +2952,8 @@ class CmykTab(GeneratorTab):
                 ),
             },
             "bed_compensation_path": settings.bed_compensation_path,
+            "a_schedule_identity": a_schedule_identity,
+            "shared_a_trajectory": shared_a_trajectory,
             "bed_compensation": {
                 "mode": compensation_mode,
                 "profile_fingerprint": profile_fingerprint,

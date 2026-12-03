@@ -161,7 +161,7 @@ program unchanged.
   projection maximum, row angle, and `row_locked_projection` manifest mode.
   It must not be described as applying the raw two-dimensional field.
 - Variable-depth fixed-baseline G-code records the final fitted baseline pitch
-  rather than the tab-local pre-fit pitch. Manifest version 6 records that
+  rather than the tab-local pre-fit pitch. Manifest version 7 records that
   pitch, per-ink row grids, whether instantaneous gaps are expected to vary,
   and the pointwise software-registration report. The final-coordinate checker
   validates the baseline invariant and the physical pen clearance; variable

@@ -187,9 +187,8 @@ class Settings:
         default=None, repr=False, compare=False
     )
     # G-code identity for a multi-ink set's A-axis scheduling contract. The
-    # per-ink row angles remain screen angles; this field identifies whether
-    # every file used the shared Wave-row schedule family or one fixed bed
-    # orientation, so the final audit cannot mix motion plans silently.
+    # per-ink row angles remain screen and compensation angles; every CMYK
+    # file records the actual shared-a fingerprint used by the set.
     a_schedule_identity: str = "per-contour"
     # Per-ink paper-space corrections used by the CMYK registration audit.
     # This is derived from the tab recipe rather than a global converter option.

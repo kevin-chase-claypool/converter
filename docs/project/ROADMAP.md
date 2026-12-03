@@ -329,6 +329,14 @@ task rather than treated as the active production path.
   translation, rotation, scale, RMS, maximum residual, pen-offset error, and
   matched count. A software pass remains separate from the pending four-pen
   physical sheet.
+  Status 2026-12-03 shared A: the CMYK save pipeline evaluates all selected
+  layer SVGs together, selects one least-demanding coordinate-addressable
+  trajectory, and samples it by paper X in all four files. Per-ink screen angles still
+  drive screening and row-locked compensation, but no longer seed separate A
+  plans. Every file records the same `shared-a-<fingerprint>`; version-7 set
+  manifests and the Wave checker record and verify that identity. A fresh
+  four-color physical overlay after one registration remains the acceptance
+  gate.
   Acceptance: print a stationary edge-band verification covering 165.1 to
   184.15 mm at all eight calibrated angles, measure it with the existing photo
   pipeline, and show at most `0.35 mm` RMS / `0.90 mm` maximum with no angle

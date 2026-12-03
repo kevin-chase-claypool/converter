@@ -241,8 +241,11 @@ def _reregister_thetas(thetas, settings):
 
 
 def _wave_row_step_count(start_theta, end_theta, program_plan):
-    """Bound linear X/Y/A interpolation shrinkage between adjacent rows."""
-    schedule = program_plan.get("wave_row_schedule")
+    """Bound X/Y/A interpolation error for row or shared-A schedules."""
+    schedule = (
+        program_plan.get("shared_theta_schedule")
+        or program_plan.get("wave_row_schedule")
+    )
     if not schedule:
         return 1
     max_step = max(float(schedule.get("max_step_deg", 0.0)), 1e-9)

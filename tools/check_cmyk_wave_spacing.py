@@ -34,6 +34,10 @@ from converter_core.cmyk import (
 
 WORD = re.compile(r"([XYA])(-?\d+(?:\.\d+)?)", re.IGNORECASE)
 THETA_RATIO = re.compile(r"theta ratio\s+([\d.]+)", re.IGNORECASE)
+PROGRAM_A_SCHEDULE = re.compile(
+    r"\(program scale\s+[-\d.]+,\s*A schedule\s+([A-Za-z0-9_.-]+)\)",
+    re.IGNORECASE,
+)
 WAVE_ROW = re.compile(
     r"\(wave row\s+(\d+)\s+baseline\s+"
     r"(-?\d+(?:\.\d+)?)\s+mm\)",
@@ -61,6 +65,7 @@ def load_manifest(path: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("kind") != "cmyk-print-set":
         raise ValueError("not a CMYK print-set manifest")
+    version = int(data.get("version", 0))
     bed_motion = str(data.get("bed_motion", ""))
     rotating = "Xθ/Yθ" in bed_motion or "xtheta/ytheta" in bed_motion.lower()
     if not rotating and "XY only" not in bed_motion:
@@ -69,6 +74,22 @@ def load_manifest(path: Path) -> dict:
         raise ValueError(
             "rotating-bed manifest does not record the shared row-angle lock"
         )
+    if version >= 7:
+        identity = str(data.get("a_schedule_identity", ""))
+        trajectory = data.get("shared_a_trajectory")
+        if not identity.startswith("shared-a-"):
+            raise ValueError(
+                "manifest does not record a shared A trajectory identity"
+            )
+        if not isinstance(trajectory, dict):
+            raise ValueError(
+                "manifest has no shared A trajectory evidence"
+            )
+        fingerprint = str(trajectory.get("fingerprint", ""))
+        if not fingerprint or identity != "shared-a-" + fingerprint:
+            raise ValueError(
+                "manifest shared A identity does not match its trajectory"
+            )
     screen = data.get("screen", {})
     style = screen.get("style")
     if style not in ("waves_even", "waves_fixed", "waves_fidelity"):
@@ -135,7 +156,7 @@ def load_manifest(path: Path) -> dict:
                 raise ValueError(
                     f"row-locked projection is inactive for {channel}"
                 )
-        if int(data.get("version", 0)) >= 4:
+        if version >= 4:
             normalization = compensation.get(
                 "translation_normalization", {}
             )
@@ -613,6 +634,8 @@ def main(argv: list[str] | None = None) -> int:
     compensation = data.get("bed_compensation", {})
     compensation_active = bool(data.get("bed_compensation_path"))
     profile_fingerprint = str(compensation.get("profile_fingerprint", ""))
+    version = int(data.get("version", 0))
+    a_schedule_identity = str(data.get("a_schedule_identity", ""))
     failed = False
 
     for channel, label in LABELS.items():
@@ -631,10 +654,24 @@ def main(argv: list[str] | None = None) -> int:
                     raise ValueError(
                         f"{path.name} does not identify the active profile"
                     )
-            if rotating_bed and "shared Wave row angles" not in text:
-                raise ValueError(
-                    f"{path.name} has no shared rotating row-angle header"
-                )
+            if rotating_bed:
+                if version >= 7:
+                    if "shared A trajectory" not in text:
+                        raise ValueError(
+                            f"{path.name} has no shared A trajectory header"
+                        )
+                    match = PROGRAM_A_SCHEDULE.search(text)
+                    if (
+                        match is None
+                        or match.group(1) != a_schedule_identity
+                    ):
+                        raise ValueError(
+                            f"{path.name} A schedule does not match the set"
+                        )
+                elif "shared Wave row angles" not in text:
+                    raise ValueError(
+                        f"{path.name} has no shared rotating row-angle header"
+                    )
             channel_pitch = float(
                 per_channel_grid.get(channel, {}).get(
                     "pitch_mm",

@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-shared-a-trajectory"></a>
+### 🟩 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Align all CMYK files to one A trajectory
+
+- The CMYK tab shared a page frame but still planned A independently for the
+  cyan, magenta, yellow, and black screen angles. A retained sample set began
+  at `A-4.4`, `A-149.0`, `A0`, and `A-37.7` motor degrees.
+- CMYK Save now evaluates the four screened SVG layers together, selects one
+  least-demanding non-stationary
+  trajectory, and samples it by paper X in every program. Per-ink screen and
+  row-lock compensation angles remain in effect.
+- Every file records one `shared-a-<fingerprint>`; save and the Wave checker
+  reject mismatched identities. Set manifests advance to version 7 and record
+  the trajectory fingerprint, peak, travel, maximum step, and angle.
+- A real MainWindow `waves_even` run produced
+  `shared-a-597dc4ac571a` for all four inks. Each file passed
+  `tools/check_gcode_motion.py --strict`; emitted lower A bounds differed by
+  `1.19` motor degrees and upper bounds by `3.91`, with no schedule outlier.
+- Verification: complete converter discovery passes `754` tests with one
+  expected OpenGL skip; documentation indexes validate.
+- A fresh four-color physical overlay after one HOME + REGISTER remains the
+  acceptance test. This entry makes no physical-alignment claim.
+- Evidence: `WSW-20261203-001` and ADR-016.
+- Category: windows-software, cmyk, shared-A, A-axis, registration,
+  four-file-output.
+
 <a id="elog-20261202-picture2plotter-cyan-rim-completion"></a>
 ### 🟩 2026-12-02 - WINDOWS SOFTWARE/IMPLEMENTED - Restore missing Picture2Plotter Cyan rim fill
 

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-03 | `WSW-20261203-001` | implemented | [Share one A trajectory across CMYK ink files](2026/2026-12-03-cmyk-shared-a-trajectory.md) | `cmyk`, `shared-a`, `a-axis`, `registration`, `four-file-output` |
 | 2026-12-02 | `WSW-20261202-004` | implemented | [Restore the missing Picture2Plotter Cyan rim fill](2026/2026-12-02-picture2plotter-cyan-rim-completion.md) | `shared-a`, `picture2plotter`, `contour-order`, `missing-fill` |
 | 2026-12-02 | `WSW-20261202-003` | implemented | [Replace the Picture2Plotter shared-A sample set](2026/2026-12-02-picture2plotter-replacement-set.md) | `shared-a`, `picture2plotter`, `replacement-output`, `sample-output` |
 | 2026-12-02 | `WSW-20261202-002` | implemented | [Correct and publish the Picture2Plotter shared-A set](2026/2026-12-02-picture2plotter-shared-a-output.md) | `shared-a`, `picture2plotter`, `regression`, `path-tolerance`, `sample-output` |
