@@ -56,6 +56,7 @@ def screen(
     depth_intensity=1.0,
     angle_deg=0.0,
     style="waves_fixed",
+    depth_tone=None,
 ):
     """Screen a tone array through a production fixed-baseline path."""
     return screen_channel(
@@ -71,7 +72,7 @@ def screen(
         overdraw=1,
         solid=False,
         path_tolerance_mm=0.05,
-        depth_tone=tone,
+        depth_tone=tone if depth_tone is None else depth_tone,
         row_clearance_mm=pen_mm + WAVE_MIN_EDGE_GAP_MM,
         wave_period_pitches=period,
         wave_period_variation=period_variation,
@@ -232,6 +233,35 @@ class FixedBaselineProjectionTests(unittest.TestCase):
 
 
 class FixedBaselineCoverageTests(unittest.TestCase):
+    def test_adjacent_full_tone_rows_start_in_antiphase(self):
+        size = 96
+        tone = np.ones((size, size), dtype=np.float32)
+        marks = screen(
+            tone,
+            geometry(96.0, 96.0, size),
+            spacing_mm=4.0,
+            pen_mm=0.8,
+            period=2.0,
+            period_variation=0.4,
+            depth_intensity=1.0,
+        )
+        rows = [list(row) for row in marks]
+        self.assertGreaterEqual(len(rows), 2)
+        first, second = rows[0], rows[1]
+        self.assertEqual(len(first), len(second))
+        first_base = marks[0].wave_baseline_mm[1]
+        second_base = marks[1].wave_baseline_mm[1]
+        first_offsets = np.asarray([y - first_base for _x, y in first])
+        second_offsets = np.asarray([y - second_base for _x, y in second])
+        active = np.abs(first_offsets) >= 0.05
+        self.assertGreaterEqual(np.count_nonzero(active), 8)
+        residual = np.abs(first_offsets[active] + second_offsets[active])
+        self.assertLess(float(np.median(residual)), 1e-6)
+        self.assertTrue(
+            np.all(np.sign(first_offsets[active]) != np.sign(second_offsets[active])),
+            "adjacent rows must nest as crest-to-trough counterparts",
+        )
+
     def test_dark_region_draws_more_ink_than_light_region(self):
         size = 80
         tone = np.zeros((size, size), dtype=np.float32)
@@ -253,6 +283,45 @@ class FixedBaselineCoverageTests(unittest.TestCase):
             dark,
             flat,
             "dark region should exceed the flat-line coverage floor",
+        )
+
+    def test_vertical_tone_changes_local_cycle_density_at_live_pitch(self):
+        size = 128
+        yy, _xx = np.mgrid[0:size, 0:size]
+        coverage = np.ones((size, size), dtype=np.float32)
+        depth = (0.1 + 0.8 * yy / (size - 1)).astype(np.float32)
+        marks = screen(
+            coverage,
+            geometry(128.0, 128.0, size),
+            spacing_mm=2.2,
+            pen_mm=0.95,
+            period=2.0,
+            period_variation=1.0,
+            depth_intensity=2.0,
+            depth_tone=depth,
+        )
+        ordered = sorted(marks, key=lambda mark: mark.wave_row_index)
+        self.assertTrue(len(ordered) > 20)
+
+        def crossings(row):
+            baseline = row.wave_baseline_mm[1]
+            signs = [
+                1 if y_value >= baseline else -1
+                for _x, y_value in row
+            ]
+            return sum(
+                first != second
+                for first, second in zip(signs, signs[1:])
+            )
+
+        light = ordered[: max(1, len(ordered) // 4)]
+        dark = ordered[-max(1, len(ordered) // 4):]
+        light_cycles = float(np.median([crossings(row) for row in light]))
+        dark_cycles = float(np.median([crossings(row) for row in dark]))
+        self.assertGreater(
+            dark_cycles,
+            light_cycles + 4.0,
+            "local row tone must change cycle density, not only amplitude",
         )
 
 

@@ -90,12 +90,20 @@ class ProgramAnalysisWorker(QObject):
     failed = Signal(str)
     cancelled = Signal()
 
-    def __init__(self, host, settings, scale, entries):
+    def __init__(
+        self,
+        host,
+        settings,
+        scale,
+        entries,
+        shared_wave_rows=False,
+    ):
         super().__init__()
         self.host = host
         self.settings = settings
         self.scale = float(scale)
         self.entries = list(entries)
+        self.shared_wave_rows = bool(shared_wave_rows)
         self.cancel_event = threading.Event()
 
     def cancel(self):
@@ -105,7 +113,11 @@ class ProgramAnalysisWorker(QObject):
         return self.cancel_event.is_set()
 
     def _channel_settings(self, settings, channel, row_lock_set):
-        screen_angle = converter.SCREEN_ANGLES_DEG[channel]
+        screen_angle = (
+            0.0
+            if self.shared_wave_rows
+            else converter.SCREEN_ANGLES_DEG[channel]
+        )
         return dataclasses.replace(
             settings,
             row_lock_screen_angle_deg=screen_angle,
@@ -375,9 +387,14 @@ class ProgramAnalysisWorker(QObject):
                 self.settings.row_locked_compensation
                 and base_profile is not None
             ):
+                row_angles = (
+                    (0.0,)
+                    if self.shared_wave_rows
+                    else tuple(converter.SCREEN_ANGLES_DEG.values())
+                )
                 row_lock_set = converter.row_locked_bed_compensation_set(
                     base_profile,
-                    tuple(converter.SCREEN_ANGLES_DEG.values()),
+                    row_angles,
                     bed_angle_deg=(
                         float(self.settings.theta_offset)
                         if str(self.settings.theta_mode).strip().lower()
@@ -399,7 +416,11 @@ class ProgramAnalysisWorker(QObject):
                 },
                 expected_row_angles=(
                     {
-                        channel: converter.SCREEN_ANGLES_DEG[channel]
+                        channel: (
+                            0.0
+                            if self.shared_wave_rows
+                            else converter.SCREEN_ANGLES_DEG[channel]
+                        )
                         for channel in results
                     }
                     if row_lock_set is not None
@@ -640,8 +661,9 @@ class CmykTab(GeneratorTab):
         self.vary_wave_frequency.setToolTip(
             "Smoothly varies the Wave carrier frequency across the artwork. "
             "For equidistant rows the phase and displacement remain shared; "
-            "for fixed-baseline depth each row also responds to its local "
-            "scene depth. It does not apply to the legacy diagnostic."
+            "for fixed-baseline depth all four inks share one nested row "
+            "lattice and scene-tone response. It does not apply to the legacy "
+            "diagnostic."
         )
         screen.addRow("Wave carrier", self.vary_wave_frequency)
         self.wave_period = double_spin(
@@ -667,9 +689,11 @@ class CmykTab(GeneratorTab):
             " %",
         )
         self.wave_period_variation.setToolTip(
-            "How strongly local image depth changes each row's period. "
+            "How strongly shared scene-lightness depth changes each row's "
+            "period. "
             "Dark rows become shorter; light rows become longer. Higher "
-            "values add more depth but require more pen clearance."
+            "values add more depth; the amplitude budget is reduced as needed "
+            "so rows at different phases still keep the pen-plus-edge gap."
         )
         screen.addRow(
             "Period variation",
@@ -1938,9 +1962,10 @@ class CmykTab(GeneratorTab):
                     "Tone-density gating skips light candidate rows. "
                     if self.style.currentData() == "waves_fidelity"
                     else
-                    "PASS: row-local depth with fixed, equally spaced "
-                    "baselines is valid. Visible wavy gaps vary by design; "
-                    "row-lock bed compensation is enforced. "
+                    "PASS: all inks share one 0-degree nested scene-tone "
+                    "row family with fixed, equally spaced baselines. "
+                    "Visible wavy gaps vary by design; row-lock bed "
+                    "compensation is enforced. "
                 )
                 + (
                     "Base period %.1f x pitch; tone variation %.0f %%; "
@@ -2260,6 +2285,7 @@ class CmykTab(GeneratorTab):
         height = self.page_h.value()
         stroke = self.pen_width.value()
         style = self.style.currentData()
+        shared_wave_rows = style == "waves_fixed"
         layers = {}
         files = {}
         for index, channel in enumerate(converter.CHANNELS):
@@ -2269,19 +2295,23 @@ class CmykTab(GeneratorTab):
                 style=style,
                 spacing_mm=self.pitch.value(),
                 dot_scale=self.dot_size.value() / 100.0,
-                angle_deg=converter.SCREEN_ANGLES_DEG[channel],
-                seed=self.seed.value() + index,
+                angle_deg=(
+                    0.0
+                    if shared_wave_rows
+                    else converter.SCREEN_ANGLES_DEG[channel]
+                ),
+                seed=(
+                    self.seed.value()
+                    if shared_wave_rows
+                    else self.seed.value() + index
+                ),
                 max_marks=self.max_marks.value(),
                 pen_diameter_mm=self.pen_width.value(),
                 levels=self.levels.value(),
                 overdraw=self.overdraw.value(),
                 solid=self.solid_dots.isChecked(),
                 path_tolerance_mm=self.path_tolerance.value() / factor,
-                depth_tone=(
-                    tones[channel]
-                    if style == "waves_fixed"
-                    else tones.get("depth")
-                ),
+                depth_tone=tones.get("depth"),
                 row_clearance_mm=(
                     (self.pen_width.value() + converter.WAVE_MIN_EDGE_GAP_MM)
                     / factor
@@ -2467,7 +2497,13 @@ class CmykTab(GeneratorTab):
             else converter.DEFAULT_MOTION_ESTIMATE_SCALE
         )
         self._analysis_key = self._control_key()
-        self._worker = ProgramAnalysisWorker(self.host, settings, scale, entries)
+        self._worker = ProgramAnalysisWorker(
+            self.host,
+            settings,
+            scale,
+            entries,
+            shared_wave_rows=(self.style.currentData() == "waves_fixed"),
+        )
         self._thread = QThread(self)
         self._worker.moveToThread(self._thread)
         self._thread.started.connect(self._worker.run)
@@ -2959,7 +2995,16 @@ class CmykTab(GeneratorTab):
                 "profile_fingerprint": profile_fingerprint,
                 "full_max_correction_mm": full_max_correction_mm,
                 "screen_angles_deg": (
-                    dict(converter.SCREEN_ANGLES_DEG) if row_locked else {}
+                    (
+                        {
+                            channel: 0.0
+                            for channel in converter.CHANNELS
+                        }
+                        if style == "waves_fixed"
+                        else dict(converter.SCREEN_ANGLES_DEG)
+                    )
+                    if row_locked
+                    else {}
                 ),
                 "projection": (
                     {
@@ -3067,11 +3112,8 @@ class CmykTab(GeneratorTab):
                     and self._wave_spacing_guard_active()
                 ),
                 "wave_frequency_mode": (
-                    "row_local_depth_modulated"
-                    if (
-                        self._variable_wave_frequency_active()
-                        and style in ("waves_fixed", "waves_fidelity")
-                    )
+                    "shared_nested_scene_tone"
+                    if style == "waves_fixed"
                     else "shared_phase_modulated"
                     if self._variable_wave_frequency_active()
                     else "constant"
@@ -3091,8 +3133,10 @@ class CmykTab(GeneratorTab):
                 "wave_amplitude_mode": (
                     "row_local_luminance_adjacent_contrast"
                     if style == "waves_fidelity"
+                    else "shared_scene_luminance_depth"
+                    if style == "waves_fixed"
                     else "smoothed_row_depth"
-                    if style in ("waves", "waves_fixed", "waves_zero")
+                    if style in ("waves", "waves_zero")
                     else "translated_shared_carrier"
                     if style == "waves_even"
                     else "not_applicable"
@@ -3120,6 +3164,11 @@ class CmykTab(GeneratorTab):
                     if style == "waves_fidelity"
                     else None
                 ),
+                "wave_fixed_phase_amplitude_fraction": (
+                    converter.WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION
+                    if style == "waves_fixed"
+                    else None
+                ),
                 "base_wave_period_mm": (
                     final_baseline_pitch * self.wave_period.value()
                 ),
@@ -3140,13 +3189,25 @@ class CmykTab(GeneratorTab):
                 "solid_dots": self.solid_dots.isChecked(),
                 "seed": self.seed.value(),
                 "max_marks": self.max_marks.value(),
-                "screen_angles_deg": dict(converter.SCREEN_ANGLES_DEG),
+                "screen_angles_deg": (
+                    {
+                        channel: 0.0
+                        for channel in converter.CHANNELS
+                    }
+                    if style == "waves_fixed"
+                    else dict(converter.SCREEN_ANGLES_DEG)
+                ),
+                "wave_row_lattice_mode": (
+                    "shared_nested_scene_tone_rows"
+                    if style == "waves_fixed"
+                    else "per_ink_screen_angles"
+                ),
                 "wave_phase_mode": {
                     "waves": "bounded_row_depth",
                     "waves_even": "identical_translated_rows",
-                    "waves_fixed": "row_local_fixed_baseline_depth",
+                    "waves_fixed": "shared_nested_scene_tone_rows",
                     "waves_fidelity": (
-                        "row_local_fixed_baseline_depth_and_tone_density"
+                        "shared_phase_contrast_and_tone_density"
                     ),
                     "waves_zero": "shared_zero_anchored",
                 }.get(style),

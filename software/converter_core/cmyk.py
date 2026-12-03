@@ -40,6 +40,7 @@ from .wave_rows import (
     WAVE_DEPTH_ALONG_SMOOTHING_PITCHES,
     WAVE_DEPTH_ROW_WINDOW,
     WAVE_FIXED_FREQUENCY_TONE_GAIN,
+    WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION,
     WAVE_FREQUENCY_VARIATION,
     WAVE_MAX_ADJACENT_GAP_FRACTION,
     WAVE_MIN_EDGE_GAP_MM,
@@ -1080,8 +1081,8 @@ def screen_channel(
     costs one M3/M5 cycle), ``crosshatch`` (line families stacked by tone
     level), ``waves`` (sine rows whose amplitude follows tone), ``waves_even``
     (identical translated wave rows with exact instantaneous spacing),
-    ``waves_fixed`` (equal row baselines with tone-driven per-row amplitude,
-    phase, and phase rate), ``waves_fidelity`` (the same fixed baselines plus
+    ``waves_fixed`` (equal row baselines with antiphase rows and tone-driven
+    local amplitude and period), ``waves_fidelity`` (the same fixed baselines plus
     deterministic per-ink row-density gating and immediate per-row
     scene-luminance contrast spikes), ``waves_zero`` (shared phase with tone-driven row
     amplitude, variable spacing, and exact clearance; legacy diagnostic use
@@ -1102,7 +1103,8 @@ def screen_channel(
     lengthens light-row periods by up to that fractional amount.
     ``wave_depth_intensity`` applies a bounded contrast curve to the depth
     signal before it drives period and amplitude. In ``waves_fixed`` the
-    signal is each ink's locally smoothed depth. In ``waves_fidelity``,
+    signal is the supplied smoothed depth field; the CMYK tab supplies the
+    scene-luminance field shared by all four inks. In ``waves_fidelity``,
     absolute smoothed ink coverage controls row density while immediate
     adjacent scene-luminance contrast controls each row's amplitude; strong
     contrast cells retain alternating rows so the waveform can use the

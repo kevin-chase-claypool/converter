@@ -45,6 +45,10 @@ WAVE_ANALYTIC_CLEARANCE_MARGIN_MM = 0.001
 WAVE_FIDELITY_CLEARANCE_ENVELOPE_MARGIN_MM = 0.012
 WAVE_NESTED_PITCH_SAFETY_FACTOR = 1.05
 WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
+# Row-local tone can put adjacent periods at opposite phases. Giving each row
+# at most half of the remaining same-column clearance leaves room for the sum
+# of both crests before the exact segment-distance check is applied.
+WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION = 0.5
 # A rasterized stroke exposes less than its nominal width/pitch area because
 # only the stroke body covers a pixel. Compensate for that sampling floor so
 # the row-selection probability still maps light coverage below the continuous
@@ -76,10 +80,10 @@ def fixed_wave_minimum_pitch_mm(
     clearance_mm,
     **_options,
 ):
-    """Minimum effective pitch for nested fixed-baseline Wave rows.
+    """Minimum effective pitch for fixed-baseline Wave rows.
 
     The clearance margin alone only guarantees that rows can be built; the
-    ``1.05`` nesting factor additionally reserves a minimum step between
+    ``1.05`` safety factor additionally reserves a minimum step between
     adjacent amplitudes so the carrier is not flattened to invisibility when
     the pitch approaches the pen envelope.
     """
@@ -531,15 +535,16 @@ def _bound_fixed_baseline_amplitudes(
     amplitudes,
     maximum_step,
 ):
-    """Keep the shared-phase amplitude field within a row-gap budget.
+    """Keep the fixed-baseline amplitude field within a row-gap budget.
 
-    Consecutive fixed-baseline rows have the same phase, so their relative
-    displacement is ``(a_i - a_i+1) * sin(phase)``. Limiting that amplitude
-    difference bounds the relative motion at every along-row position. The
-    forward and backward passes construct the lowest amplitude field that is
-    both at least the tone-driven request and satisfies that bound. The
-    coverage mask still decides whether a row emits a mark; this envelope only
-    controls the relative motion of rows that do appear there.
+    Limiting the amplitude difference between consecutive rows preserves local
+    tonal contrast while bounding their relative motion. This remains useful
+    when each row has its own tone-driven phase: the exact segment-distance
+    check then handles the phase-dependent part of the clearance. The forward
+    and backward passes construct the lowest amplitude field that is both at
+    least the tone-driven request and satisfies that bound. The coverage mask
+    still decides whether a row emits a mark; this envelope only controls the
+    relative motion of rows that do appear there.
     """
     maximum_step = max(0.0, float(maximum_step))
     bounded = [0.0] * len(amplitudes)
@@ -704,7 +709,7 @@ def _clearance_limited_wave_amplitude(
     maximum_amplitude_difference,
     maximum_phase_slope,
 ):
-    """Limit a shared carrier so its steep flanks stay outside the pen gap.
+    """Limit a carrier so its steep flanks stay outside the pen gap.
 
     Equal fixed-baseline rows are parallel curves. At phase zero their
     perpendicular separation is smaller than their vertical separation, while
@@ -798,8 +803,9 @@ def _wave_rows(
     keeps one phase carrier across all rows and varies only their amplitude
     from scene depth. The equidistant mode translates one common waveform with
     no row-specific movement. The fixed-baseline mode keeps the equal row
-    lattice but lets local depth vary each row's amplitude, phase, and phase
-    rate. All modes use the final shortest-segment check to preserve the
+    lattice, starts neighbouring rows in antiphase, and lets the supplied
+    depth vary local amplitude and period. All modes use the final
+    shortest-segment check to preserve the
     configured pen envelope.
 
     The fidelity variant keeps that same baseline lattice but applies a stable
@@ -853,8 +859,8 @@ def _wave_rows(
     if fixed_baseline_depth:
         # Keep crest height proportional to wavelength so a long period still
         # reads as a wave instead of a near-straight line. Cap at one row
-        # pitch so the fixed baselines stay legible; adjacent rows share the
-        # same phase carrier, so equal amplitude never changes the row gap.
+        # pitch so the fixed baselines stay legible. The row-local phase path
+        # applies a separate arbitrary-phase amplitude budget below.
         wave_amplitude = (
             min(spacing, wavelength * WAVE_AMPLITUDE_FRACTION)
             * amplitude_scale
@@ -1269,7 +1275,7 @@ def _wave_rows(
                 )
             )
 
-        nested_phases = [common_phase_offset]
+        common_phases = [common_phase_offset]
         for x_index in range(1, len(x_values)):
             delta_x = x_values[x_index] - x_values[x_index - 1]
             common_variation = common_frequency_variation(
@@ -1283,10 +1289,47 @@ def _wave_rows(
                 + period_variation
                 * (shared_tone[x_index] - 0.5),
             )
-            nested_phases.append(
-                nested_phases[-1]
+            common_phases.append(
+                common_phases[-1]
                 + radians_per_mm * frequency_scale * delta_x
             )
+        row_phases = None
+        if not fidelity_row_density:
+            # The common carrier keeps the image-wide frequency modulation
+            # coherent. Each row's own smoothed tone then drives its local
+            # winding rate, so a dark row really does use a shorter period
+            # than a light row on the same page. The amplitude below reserves
+            # enough same-column travel for any pair of row phases to remain
+            # outside the pen envelope; the exact segment check remains the
+            # final authority for sloped or fragmented runs.
+            row_phases = []
+            for row_index, row_tone in enumerate(smoothed_tone):
+                # Neighbouring rows start in antiphase. At full amplitude one
+                # row's crest nests in the other row's trough instead of all
+                # rows translating as parallel curves. The half-gap amplitude
+                # budget below keeps that nesting from becoming a crossing,
+                # including after the rows accumulate different local periods.
+                phases = [
+                    common_phase_offset
+                    + (math.pi if row_index % 2 else 0.0)
+                ]
+                for x_index in range(1, len(x_values)):
+                    delta_x = x_values[x_index] - x_values[x_index - 1]
+                    frequency_scale = max(
+                        0.5,
+                        1.0
+                        + common_frequency_variation(
+                            x_index,
+                            common_phase_offset,
+                        )
+                        + period_variation
+                        * (row_tone[x_index] - 0.5),
+                    )
+                    phases.append(
+                        phases[-1]
+                        + radians_per_mm * frequency_scale * delta_x
+                    )
+                row_phases.append(phases)
 
         analytic_clearance = (
             clearance_target
@@ -1305,6 +1348,17 @@ def _wave_rows(
             0.0 if fidelity_row_density else available_step,
             radians_per_mm * max_frequency_scale,
         )
+        if not fidelity_row_density:
+            # Row-local periods can put two adjacent rows at opposite phases.
+            # Their worst relative displacement is then the sum of their
+            # crests, not just their amplitude difference. Halving the
+            # remaining same-column gap lets local period variation coexist
+            # with the shared amplitude budget without crossing a baseline.
+            wave_amplitude = min(
+                wave_amplitude,
+                WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION
+                * available_step,
+            )
         if fidelity_row_density:
             fidelity_depth_gain = 0.82 + 0.22 * min(
                 1.0,
@@ -1388,7 +1442,13 @@ def _wave_rows(
                     offset = (
                         row_scales[row_index]
                         * bounded_amplitudes[row_index][x_index]
-                        * math.sin(nested_phases[x_index])
+                        * math.sin(
+                            (
+                                row_phases[row_index]
+                                if row_phases is not None
+                                else common_phases
+                            )[x_index]
+                        )
                     )
                     positions[row_index][x_index] = (x, y + offset)
             if fidelity_row_density:

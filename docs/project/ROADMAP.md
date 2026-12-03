@@ -331,12 +331,13 @@ task rather than treated as the active production path.
   physical sheet.
   Status 2026-12-03 shared A: the CMYK save pipeline evaluates all selected
   layer SVGs together, selects one least-demanding coordinate-addressable
-  trajectory, and samples it by paper X in all four files. Per-ink screen angles still
-  drive screening and row-locked compensation, but no longer seed separate A
-  plans. Every file records the same `shared-a-<fingerprint>`; version-7 set
-  manifests and the Wave checker record and verify that identity. A fresh
-  four-color physical overlay after one registration remains the acceptance
-  gate.
+  trajectory, and samples it by paper X in all four files. Per-ink screen
+  angles still drive ordinary CMYK styles; fixed-baseline nested Wave instead
+  shares one 0-degree row family. Neither path uses screen angle as an
+  independent A-planning seed. Every file records the same
+  `shared-a-<fingerprint>`; version-7 set manifests and the Wave checker
+  record and verify that identity. A fresh four-color physical overlay after
+  one registration remains the acceptance gate.
   Acceptance: print a stationary edge-band verification covering 165.1 to
   184.15 mm at all eight calibrated angles, measure it with the existing photo
   pipeline, and show at most `0.35 mm` RMS / `0.90 mm` maximum with no angle
@@ -614,8 +615,9 @@ task rather than treated as the active production path.
   Status 2026-11-27 wave amplitude: `WSW-20261127-004` sizes the fixed-baseline
   crest from the wavelength (`min(pitch, 0.25 x wavelength)` x Dot size) rather
   than a fixed half-pitch, so the owner's `4 x pitch` period reads as a wave
-  instead of straight lines. The shared nested phase carrier and fixed
-  baselines are unchanged, and the Wave screening machinery moved from
+  instead of straight lines. That revision retained the then-current shared
+  nested phase carrier and fixed baselines, and moved the Wave screening
+  machinery from
   `cmyk.py` to `wave_rows.py`. On the source photo at the failure-state
   settings the full-tone crest doubles from `1.61` to `3.22 mm`; cyan/magenta/
   yellow rows now swing about `6.4 mm` peak-to-peak. Black stays flat only
@@ -650,6 +652,20 @@ task rather than treated as the active production path.
   the `0.50 mm` wave gate. Color/luminance/structure/coverage gates, physical
   ink spread, and registration remain open; the local density tradeoff is
   explicit.
+  Status 2026-12-03 nested scene tone: the owner's reference illustrates
+  brightness-driven sine rows whose wavelength tightens in dark areas and
+  stretches in light areas. `WSW-20261203-002` gives fixed-baseline Wave one
+  shared scene-luminance depth field, one shared 0-degree row family, one
+  shared seed, and antiphase adjacent rows. This removes the four
+  intersecting screen-angle families and makes each crest nest toward its
+  neighbour's trough. Per-ink coverage remains the draw mask, so GCR changes
+  where ink appears without changing the wave lattice. A vertical tone
+  gradient now produces different cycle counts, not only taller versus
+  flatter rows. At tight pitch, each row's crest is capped to half the
+  remaining same-column clearance; the exact finite-segment pen-plus-edge
+  check remains mandatory. The live `2.20 mm` preview now shows the nested
+  horizontal lattice without cross-angle weave; the regenerated physical
+  coupon remains the acceptance test.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

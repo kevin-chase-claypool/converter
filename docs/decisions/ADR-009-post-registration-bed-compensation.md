@@ -46,11 +46,18 @@ CMYK has two production Wave contracts. **Wave screen - equidistant rows**
 treats exact adjacent-row pitch as a hard geometry constraint.
 **Variable-depth Wave - fixed baselines** instead treats the equal row-baseline
 lattice as the hard constraint and permits the visible instantaneous gaps to
-vary with row-local depth. Its base period is operator-controlled in row
-pitches, and each separated ink channel's local coverage after GCR varies both
-its period and amplitude. The four independent waveforms combine in the final
-print. A user-selectable depth-intensity curve controls how strongly light and
-dark channel tone affect that amplitude/period drive. Depth tone is box-smoothed
+vary with tone. Its base period is operator-controlled in row pitches. The
+CMYK tab passes one shared scene-luminance depth field to all four inks, uses
+one shared 0-degree row family and one shared phase seed, and starts adjacent
+rows in antiphase so their waves nest. Each ink's separated coverage remains
+the mask that decides where that pen draws; GCR changes ink presence rather
+than creating a different wave lattice. A vertical tone change therefore
+alters the rendered cycle count rather than only the crest height. Because
+adjacent rows may accumulate slightly different local periods, each row is
+limited to half the remaining same-column clearance before the exact
+segment-distance check. A user-selectable depth-intensity curve controls how
+strongly light and dark tone affect that amplitude/period drive. Depth tone is
+box-smoothed
 across rows and along each row by `1.5` row pitches before the intensity curve,
 so source ink texture cannot turn into a second high-frequency waveform. Above
 `100 %`, depth intensity uses a bounded smooth-step that makes narrow tonal

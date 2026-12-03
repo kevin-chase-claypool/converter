@@ -1,5 +1,40 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-nested-shared-wave-lattice"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Nest fixed Wave rows on shared scene tone
+
+- The owner reported that `waves_fixed` sinusoids still had long periods and
+  that vertical image tone changed only how tall or flat each row looked. The
+  saved controls were style `waves_fixed`, pitch `2.00 mm`, period `2 x
+  pitch`, variation `100 %`, and depth intensity `200 %`.
+- Root cause: fixed-baseline phase advanced from `shared_tone`, the average
+  depth across every row at each X. It removed per-row tonal frequency
+  response even though the UI, README, and ADR described row-local periods.
+- A first row-local correction exposed the second defect: four CMYK screen
+  angles and independent seeds produced intersecting color families instead
+  of nested sinusoids. The owner rejected that woven-grid preview.
+- Fixed-baseline Wave now uses one shared 0-degree row family, one phase seed,
+  and one scene-luminance depth field for all four inks. Adjacent rows start
+  in antiphase; each row accumulates local period from shared scene tone.
+- Each ink's separated coverage remains its draw mask. GCR therefore changes
+  where ink appears, not the wave lattice.
+- Differing row phases can approach each other. The fixed branch now reserves
+  at most half of the remaining same-column clearance for each crest, then
+  keeps the exact finite-segment pen-plus-edge check as the final authority.
+- A live-pitch vertical-gradient fixture requires a material cycle-count
+  change, not amplitude alone. A second fixture requires equal-tone adjacent
+  rows to start crest-to-trough.
+- Focused verification: screening `66 / 66`, geometry `21 / 21`, and fidelity
+  oracle `20 / 20` pass. The live `2.20 mm` preview at period `2`, variation
+  `100 %`, and depth intensity `200 %` shows one horizontal nested lattice
+  with no cross-angle weave. Complete converter discovery passes `756` tests
+  with one expected OpenGL skip.
+- The selected recipe was saved to the image sidecar. A physical nested-wave
+  coupon remains the acceptance test.
+- Evidence: `WSW-20261203-002` and ADR-009.
+- Category: windows-software, cmyk, wave-screen, fixed-baselines,
+  nested-rows, shared-scene-tone, antiphase, tone-frequency, sine, clearance.
+
 <a id="elog-20261203-cmyk-shared-a-trajectory"></a>
 ### 🟩 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Align all CMYK files to one A trajectory
 
@@ -9,7 +44,8 @@
 - CMYK Save now evaluates the four screened SVG layers together, selects one
   least-demanding non-stationary
   trajectory, and samples it by paper X in every program. Per-ink screen and
-  row-lock compensation angles remain in effect.
+  row-lock compensation angles remain in effect for ordinary CMYK styles;
+  nested fixed Wave later uses one shared 0-degree lattice.
 - Every file records one `shared-a-<fingerprint>`; save and the Wave checker
   reject mismatched identities. Set manifests advance to version 7 and record
   the trajectory fingerprint, peak, travel, maximum step, and angle.

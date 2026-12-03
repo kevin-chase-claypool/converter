@@ -454,14 +454,23 @@ def _screen_one_channel(payload):
     tones, geometry, recipe, channel, index, intensity = payload
     try:
         factor = max(0.01, float(recipe["scale"]))
+        shared_nested_rows = recipe["style"] == "waves_fixed"
         marks = converter.screen_channel(
             tones[channel],
             geometry,
             style=recipe["style"],
             spacing_mm=recipe["pitch"],
             dot_scale=recipe["dot_size"],
-            angle_deg=converter.SCREEN_ANGLES_DEG[channel],
-            seed=recipe["seed"] + index,
+            angle_deg=(
+                0.0
+                if shared_nested_rows
+                else converter.SCREEN_ANGLES_DEG[channel]
+            ),
+            seed=(
+                recipe["seed"]
+                if shared_nested_rows
+                else recipe["seed"] + index
+            ),
             max_marks=recipe["max_marks"],
             pen_diameter_mm=recipe["pen_width"],
             levels=recipe["levels"],
@@ -470,7 +479,7 @@ def _screen_one_channel(payload):
             path_tolerance_mm=recipe["path_tolerance"] / factor,
             depth_tone=(
                 tones["depth"]
-                if recipe["style"] == "waves_fidelity"
+                if recipe["style"] in ("waves_fixed", "waves_fidelity")
                 else tones[channel]
             ),
             row_clearance_mm=(

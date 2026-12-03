@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-03 | `WSW-20261203-002` | windows-software | implemented | [Nest fixed-baseline CMYK sinusoids on shared scene tone](windows-software/2026/2026-12-03-cmyk-nested-shared-wave-lattice.md) |
 | 2026-12-03 | `WSW-20261203-001` | windows-software | implemented | [Share one A trajectory across CMYK ink files](windows-software/2026/2026-12-03-cmyk-shared-a-trajectory.md) |
 | 2026-12-02 | `WSW-20261202-004` | windows-software | implemented | [Restore the missing Picture2Plotter Cyan rim fill](windows-software/2026/2026-12-02-picture2plotter-cyan-rim-completion.md) |
 | 2026-12-02 | `WSW-20261202-003` | windows-software | implemented | [Replace the Picture2Plotter shared-A sample set](windows-software/2026/2026-12-02-picture2plotter-replacement-set.md) |

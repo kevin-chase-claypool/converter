@@ -70,9 +70,10 @@ not physical registration evidence until a four-color coupon is printed.
 CMYK writes `kind: cmyk-print-set`, version 7, and records the same
 `a_schedule_identity` plus the shared trajectory fingerprint, peak, travel,
 and maximum interpolation step. Each G-code header must name that identity and
-the `shared A trajectory` motion label. CMYK screen angles remain per-ink
-geometry and row-lock compensation inputs; they are not independent A
-planning seeds.
+the `shared A trajectory` motion label. Fixed-baseline nested Wave uses one
+0-degree row family for all four inks; the other CMYK styles retain per-ink
+screen angles as geometry and row-lock compensation inputs. Neither path uses
+the screen angles as independent A planning seeds.
 
 ## HMI to Pi-local settings
 
@@ -152,6 +153,17 @@ Manifest version 7 records the pre-fit tab pitch separately from the measured
 final pitch and per-ink baseline grids, plus the common A schedule identity and
 trajectory evidence. This makes the scale evidence survive global bed fit and
 the final `X/Y/A` transform instead of advertising the pre-fit recipe value.
+Fixed-baseline wrappers record one shared 0-degree row family, one shared phase
+seed, and one shared scene-luminance depth field for all four inks. Each ink's
+channel coverage remains its draw mask. Adjacent rows start in antiphase so
+their crests and troughs nest, while **Wave period** supplies the common base
+frequency and **Period variation** tightens or stretches the local cycle with
+scene tone. The screen reserves half the available same-column clearance per
+row because adjacent local phases may differ, then applies the exact
+finite-segment pen-plus-edge check. The manifest records
+`wave_phase_mode: shared_nested_scene_tone_rows`,
+`wave_row_lattice_mode: shared_nested_scene_tone_rows`, zero-degree
+`screen_angles_deg` for every ink, and the fixed-phase amplitude fraction.
 The fidelity mode skips light candidate rows rather than moving or removing
 their lattice coordinates. Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row

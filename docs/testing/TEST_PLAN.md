@@ -599,11 +599,19 @@ Acceptance:
   deeper, with light portions longer and flatter within the same patch.
 - **Depth intensity** visibly increases the light-versus-dark amplitude and
   period contrast without moving any row baseline.
-- Each ink uses its own post-GCR channel density. Changing GCR moves waveform
-  depth between black and CMY rather than keeping all four colors on one
-  common waveform.
-- Row-local amplitude and winding rate visibly differ across the patch.
+- A vertical tone gradient changes the **number of visible cycles** between
+  light and dark rows; amplitude-only variation is a failure.
+- Adjacent rows visibly nest crest-to-trough instead of translating as
+  parallel curves or crossing.
+- All four inks share the same 0-degree row family and phase seed. Different
+  ink coverage may open or close a line, but the four color layers do not
+  form intersecting screen-angle families.
+- Each ink's post-GCR channel coverage controls where it draws. Changing GCR
+  moves ink presence between black and CMY without changing the shared scene
+  tone that drives period and amplitude.
 - No adjacent rows touch or cross, including under Xθ/Yθ interpolation.
+- At a tight pen-clearance pitch, gentler crests are accepted to make room for
+  differing row phases; the exact pen-plus-edge check remains mandatory.
 - The rotating-bed half produces the same row-baseline pitch and no additional
   contact defect relative to the XY-only half.
 

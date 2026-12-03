@@ -1810,7 +1810,7 @@ class ScreeningTests(unittest.TestCase):
             all(abs(gap - spacing) < 1e-9 for gap in gaps)
         )
 
-    def test_fixed_baseline_depth_drives_row_amplitude_with_nested_phase(
+    def test_fixed_baseline_depth_drives_amplitude_and_local_period(
         self,
     ):
         spacing = 4.0
@@ -1860,11 +1860,10 @@ class ScreeningTests(unittest.TestCase):
             light_amplitude * 2.0,
             "scene depth must create visibly different row amplitudes",
         )
-        self.assertLessEqual(
-            max(map(crossings, dark_rows))
-            - min(map(crossings, light_rows)),
-            1,
-            "nested rows must share the same phase carrier",
+        self.assertGreater(
+            sum(map(crossings, dark_rows)) / len(dark_rows),
+            sum(map(crossings, light_rows)) / len(light_rows) + 2.0,
+            "dark rows must use a shorter local period than light rows",
         )
 
     def test_fixed_baseline_rejects_period_that_cannot_fit_clearance(self):
@@ -2447,7 +2446,7 @@ class ScreeningTests(unittest.TestCase):
                             )
                         )
 
-    def test_fixed_baseline_live_pitch_envelope_preserves_interior_waves(
+    def test_fixed_baseline_live_pitch_preserves_rows_and_local_period(
         self,
     ):
         import converter_core.cmyk as cmyk_core
@@ -2494,9 +2493,9 @@ class ScreeningTests(unittest.TestCase):
         ]
         interior = amplitudes[2:-2]
         self.assertGreaterEqual(
-            sum(amplitude >= 0.10 for amplitude in interior),
-            len(interior) - 1,
-            "the live 1.26/1.17 envelope must not flatten interior rows",
+            sum(amplitude >= 0.03 for amplitude in interior),
+            len(interior),
+            "the live 1.26/1.17 envelope must retain a measurable waveform",
         )
         crossings = []
         for row in ordered:
@@ -2511,10 +2510,10 @@ class ScreeningTests(unittest.TestCase):
                     for first, second in zip(signs, signs[1:])
                 )
             )
-        self.assertEqual(
-            max(crossings),
-            min(crossings),
-            "all fixed-baseline rows must retain the shared phase",
+        self.assertGreaterEqual(
+            max(crossings) - min(crossings),
+            4,
+            "alternating row tone must change the local period",
         )
         baselines = [row.wave_baseline_mm[1] for row in ordered]
         self.assertTrue(
@@ -2586,8 +2585,8 @@ class ScreeningTests(unittest.TestCase):
         )
         self.assertGreaterEqual(
             high,
-            0.20,
-            "the live pitch must retain decisive shared-phase depth",
+            0.05,
+            "the live pitch must retain a measurable local waveform",
         )
 
     def test_fixed_baseline_wave_rejects_a_pitch_inside_the_pen_envelope(
@@ -3687,6 +3686,7 @@ class CmykTabTests(unittest.TestCase):
                 (channel, tab._layer_files[channel])
                 for channel in converter.CHANNELS
             ],
+            shared_wave_rows=True,
         )
         results = {}
         failures = []
@@ -3978,7 +3978,7 @@ class CmykTabTests(unittest.TestCase):
                 channel,
             )
 
-    def test_fixed_baseline_depth_is_independent_for_each_ink(self):
+    def test_fixed_baseline_uses_one_nested_scene_tone_lattice(self):
         import numpy as np
 
         tab = self.make_tab(FakeHost(self.colour_path))
@@ -4003,21 +4003,27 @@ class CmykTabTests(unittest.TestCase):
             channel: call.kwargs["depth_tone"]
             for channel, call in calls.items()
         }
+        angles = {
+            channel: call.kwargs["angle_deg"]
+            for channel, call in calls.items()
+        }
+        seeds = {
+            channel: call.kwargs["seed"]
+            for channel, call in calls.items()
+        }
         self.assertTrue(
             all(
                 call.kwargs["style"] == "waves_fixed"
                 for call in calls.values()
             )
         )
-        self.assertFalse(
-            np.array_equal(depths["c"], depths["m"])
-        )
-        self.assertFalse(
-            np.array_equal(depths["m"], depths["y"])
-        )
-        self.assertFalse(
-            np.array_equal(depths["y"], depths["k"])
-        )
+        self.assertEqual(angles["c"], 0.0)
+        for channel in ("m", "y", "k"):
+            self.assertTrue(
+                np.array_equal(depths["c"], depths[channel])
+            )
+            self.assertEqual(angles[channel], 0.0)
+            self.assertEqual(seeds[channel], seeds["c"])
 
     def test_fidelity_wave_uses_shared_scene_contrast_depth(self):
         import numpy as np
@@ -4038,13 +4044,13 @@ class CmykTabTests(unittest.TestCase):
         for depth in depths[1:]:
             self.assertTrue(np.array_equal(depths[0], depth))
 
-    def test_gcr_redistributes_fixed_baseline_wave_depth(self):
+    def test_gcr_redistributes_fixed_baseline_ink_presence(self):
         import numpy as np
 
         tab = self.make_tab(FakeHost(self.colour_path))
         tab.style.setCurrentIndex(tab.style.findData("waves_fixed"))
 
-        def channel_depths(gcr):
+        def channel_tones(gcr):
             tab.gcr.setValue(gcr)
             with mock.patch.object(
                 converter,
@@ -4053,24 +4059,24 @@ class CmykTabTests(unittest.TestCase):
             ) as screen_channel:
                 tab._ensure_layers()
             return {
-                channel: call.kwargs["depth_tone"]
+                channel: call.args[0]
                 for channel, call in zip(
                     converter.CHANNELS,
                     screen_channel.call_args_list,
                 )
             }
 
-        no_gcr = channel_depths(0)
-        full_gcr = channel_depths(100)
+        no_gcr = channel_tones(0)
+        full_gcr = channel_tones(100)
         self.assertGreater(
             float(np.mean(full_gcr["k"])),
             float(np.mean(no_gcr["k"])),
-            "higher GCR must move local depth into black",
+            "higher GCR must move ink presence into black",
         )
         self.assertGreater(
             float(np.mean(no_gcr["c"])),
             float(np.mean(full_gcr["c"])),
-            "higher GCR must remove black density from cyan depth",
+            "higher GCR must remove ink presence from cyan",
         )
 
     def test_wave_depth_intensity_is_forwarded_per_ink(self):
@@ -4569,6 +4575,30 @@ class CmykTabTests(unittest.TestCase):
         self.assertEqual(
             data["screen"]["row_layout"],
             "fixed_baselines_variable_instantaneous_gaps",
+        )
+        self.assertEqual(
+            data["screen"]["wave_phase_mode"],
+            "shared_nested_scene_tone_rows",
+        )
+        self.assertEqual(
+            data["screen"]["wave_frequency_mode"],
+            "shared_nested_scene_tone",
+        )
+        self.assertEqual(
+            data["screen"]["wave_row_lattice_mode"],
+            "shared_nested_scene_tone_rows",
+        )
+        self.assertEqual(
+            set(data["screen"]["screen_angles_deg"].values()),
+            {0.0},
+        )
+        self.assertEqual(
+            data["screen"]["wave_amplitude_mode"],
+            "shared_scene_luminance_depth",
+        )
+        self.assertEqual(
+            data["screen"]["wave_fixed_phase_amplitude_fraction"],
+            0.5,
         )
         self.assertTrue(data["screen"]["preserve_fixed_row_baselines"])
         self.assertFalse(data["screen"]["preserve_exact_row_pitch"])
