@@ -61,6 +61,10 @@ the 25 omitted Cyan scanlines. It uses the same `0.95` scale, page frame,
   moves.
 - Its drawing bounds are X `-126.2504..125.1021 mm` and Y
   `125.4439..177.7583 mm`, filling the omitted positive-Y rim band.
+- The completed supplement uses the issued set's `F2800` draw feed. The first
+  helper run mistakenly inherited the converter default `F700`; it was
+  regenerated with identical geometry and shared-A identity after the slower
+  feed produced a localized over-ink artifact at its upper-left start.
 - `py tools/check_gcode_motion.py <supplement> --strict` passes with a
   `0.041 mm` worst bed-path bow, no bed-step violation, and no bare `G0`
   rotation.
@@ -72,6 +76,10 @@ the 25 omitted Cyan scanlines. It uses the same `0.95` scale, page frame,
 Regenerating the complete four-color set was rejected for the immediate
 physical recovery because the existing Yellow/Cyan sheet already contains the
 other cyan rows. The supplement is narrowly limited to the omitted rim region.
+The first supplemental file used `F700` because it was generated from a fresh
+offscreen editor instance rather than the active `F2800` settings. The visible
+damage at the first pen-down matched that wrong feed. The final committed file
+keeps the same compensated path and changes every draw feed to `F2800`.
 
 ## Risks and follow-up
 
@@ -79,7 +87,9 @@ Run the supplement on the same mounted sheet without another HOME, REGISTER,
 work-offset change, or paper movement. It repairs the already-issued set; a
 future full conversion uses the corrected planner and should contain all
 167 Cyan contours directly. Physical registration and ink coverage remain
-subject to the four-color coupon.
+subject to the four-color coupon. If the earlier `F700` supplement was already
+printed and shows over-inking, use a fresh sheet rather than printing the
+corrected supplement over that damaged region.
 
 ## Files
 

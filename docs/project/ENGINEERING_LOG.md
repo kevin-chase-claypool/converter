@@ -15,6 +15,10 @@
   `Golden Sunset Winter Family Selfie-Cyan-FillCompletion.gcode`, containing
   the 25 omitted Cyan rows. It uses the issued set's frame, compensation,
   Xθ/Yθ mode, and shared-A identity `shared-a-c89aba93371f`.
+- The first supplement-generation helper inherited a default `F700` instead of
+  the issued set's `F2800`; the localized over-ink visible at its upper-left
+  start matched that mismatch. Regenerated the identical path and A schedule
+  at `F2800`. The committed completion file is the corrected version.
 - The supplement spans drawing Y `125.4439..177.7583 mm`, passes the strict
   motion checker with a `0.041 mm` worst bow, and must run on the mounted sheet
   without another HOME/REGISTER.
