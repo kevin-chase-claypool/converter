@@ -179,6 +179,12 @@ all emitted baselines remain on the declared uniform grid.
 - The live failed recipe remains a red fidelity baseline; the fidelity mode
   clears the Wave-persistence/amplitude checks, while color, coverage, and
   structure limits are reported rather than hidden.
+- The owner's `2026-12-04` family portrait remained visually flat after
+  stronger per-row Wave period and amplitude response. Tone-density variants
+  produced rectangular four-ink breakup, while Crosshatch levels produced
+  visible facial gradation and became that image's saved recipe. This is a
+  recipe-level fallback; it does not change the Wave algorithms or their
+  fidelity claims.
 - Complete converter discovery passes `779` tests with one expected
   OpenGL-context skip.
 - A compressed synthetic scene spanning only `0.44-0.56` still retains more

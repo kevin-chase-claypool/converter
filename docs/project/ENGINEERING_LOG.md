@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261204-crosshatch-portrait-shading"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Switch portrait shading to crosshatch
+
+- The owner reported that facial shading remained completely flat after the
+  per-row Wave tune. Stronger Wave density and amplitude response was tested,
+  but the tight row pitch and one-row-per-pitch mask still made the faces read
+  as a nearly uniform orange-red field.
+- Equal-row tests raised Period variation to `150 %` and Depth intensity to
+  `250 %`; larger pitches exposed more amplitude but lost structure. Fidelity
+  tone-density tests produced rectangular four-ink patches, and a repeated-edge
+  correction to the contrast override washed out the midtone faces.
+- The saved portrait now selects **Crosshatch levels** at `1.20 mm` pitch,
+  `8` levels, `110 %` artwork scale, Auto levels on, saturation `100 %`,
+  contrast `125 %`, brightness `105 %`, sharpening `100 %` at `1.5 mm`, ink
+  gamma `0.75`, GCR `90 %`, and C/M/Y/K weights `115/50/50/55 %`.
+- The live preview visibly layers tone through the faces and clothing. It
+  completes in `14.4 s` with C/M/Y/K pen-down counts
+  `4178/3931/5115/4974`, and reports an estimated controller time of
+  `19h 8m 52s`.
+- At 512 pixels the saved recipe reports RGB MAE `0.250`, lightness MAE
+  `21.25`, chroma MAE `30.30`, hue error `39.95 degrees`, Delta-E 76
+  `44.85`, structure correlation `0.684`, and edge correlation `0.171`.
+  Face luminance-spread ratios are `1.50-1.53x`.
+- This is a deliberate switch from continuous Wave texture to stacked line
+  shading. A physical coupon must verify overprint, registration, and whether
+  the roughly 19-hour full portrait is worth plotting.
+- Evidence: `WSW-20261204-010`, `software/README.md`, and the saved external
+  `Golden Sunset Winter Family Selfie.png.theta-layout.json` sidecar.
+- Category: windows-software, cmyk, crosshatch, portrait, facial-shading,
+  wave-limits, runtime-tradeoff, saved-sidecar, physical-validation-pending.
+
 <a id="elog-20261204-per-row-wave-save-contract"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Save and audit per-row Tone Waves
 

@@ -35,6 +35,9 @@ related:
 
 # Give every even-baseline Wave row its own tone response
 
+The portrait recipe selected by this change was later superseded by
+`WSW-20261204-010`; the per-row Wave implementation remains current.
+
 ## Summary
 
 Equidistant Wave rows now integrate image tone independently. Rows start from

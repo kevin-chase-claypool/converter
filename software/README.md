@@ -832,25 +832,35 @@ Current tools:
   `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
-  The live-tuned family portrait now uses **Wave screen - equidistant rows**
-  with `1.30 mm` Dot pitch, `2.0 x pitch` Wave period, `125 %` Period
-  variation, `175 %` Depth intensity, `100 %` Dot size, brightness `105 %`,
-  contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K weights
-  `100/80/80/25 %`. At the saved `110 %` artwork scale, the base paper period
-  is `2.86 mm`; the shared `5th-95th` percentile tone response spans roughly
-  `1.76-5.72 mm`. This is `WSW-20261204-008`.
-  The even-row choice replaced the fixed-baseline `WSW-20261204-006` portrait
-  recipe after a live four-ink comparison. Taller local waves were visible in
-  fixed mode, but channel isolation showed magenta and yellow covering nearly
-  the whole portrait circle, leaving the faces as a dense orange-red field.
-  Each row now integrates its own tone path rather than moving as one shared
-  waveform. At 512 pixels the saved `125 %`/`175 %` recipe reports RGB MAE
-  `0.228`, lightness MAE `18.44`, hue error `48.32 degrees`, structure
-  correlation `0.847`, and edge correlation `0.459`. The exact clearance guard
-  may damp local waveform travel where independently phased rows approach the
-  pen envelope. The live preview completes in `5.8 s` with `333,418` moves and
-  an estimated `9h 12m 6s` controller time. Physical four-ink output remains
-  required before this per-row response is accepted as a plotting result.
+  The live-tuned family portrait now uses **Crosshatch levels** with `1.20 mm`
+  Dot pitch, `8` Hatch levels, `100 %` Dot size, Auto levels on, saturation
+  `100 %`, contrast `125 %`, brightness `105 %`, sharpening `100 %` at
+  `1.5 mm`, ink gamma `0.75`, GCR `90 %`, and C/M/Y/K weights
+  `115/50/50/55 %`. Leave-white-empty remains enabled at the saved `110 %`
+  artwork scale. This is `WSW-20261204-010`.
+  The switch follows the owner's report that facial shading remained
+  completely flat in the continuous Wave portrait. Wave amplitude is capped by
+  the adjacent-row clearance; at the live paper pitch that left roughly
+  `0.1 mm` of practical travel, while every row still laid down the same
+  carrier. Stronger Period variation and Depth intensity changed the winding
+  and height but not the average face tone enough to read as shading.
+  Fidelity tone-density rows also failed visually: their coarse row gate
+  produced a rectangular four-ink mesh rather than continuous facial
+  gradation. Crosshatch stacking tone levels gives the faces visible shadow
+  transitions and cheek/nose modelling at the same pen.
+  At 512 pixels the saved crosshatch recipe reports RGB MAE `0.250`, lightness
+  MAE `21.25`, chroma MAE `30.30`, hue error `39.95 degrees`, Delta-E 76
+  `44.85`, structure correlation `0.684`, and edge correlation `0.171`.
+  Face luminance-spread ratios are `1.50-1.53x`. These are software-composite
+  measurements; the reason for selecting this recipe is the visible tonal
+  layering, not a claim that it passes the Wave fidelity oracle.
+  The live preview completes in `14.4 s`, but the estimated controller time is
+  `19h 8m 52s`, with C/M/Y/K pen-down counts
+  `4178/3931/5115/4974`. A physical coupon, not a full portrait, should be
+  used first to judge overprint, registration, and whether this duration is
+  acceptable. The previous `waves_even` style remains selectable and its
+  `WSW-20261204-008` recipe remains available in the change record, but it is
+  no longer the saved portrait default.
   **Variable-depth Wave - fixed baselines** remains the production choice when
   image-driven period variation is more important than facial structure. A
   regression across all four prescribed screen angles requires its dark half
