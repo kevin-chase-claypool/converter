@@ -2,7 +2,7 @@
 
 - Status: accepted and implemented
 - Date: 2026-11-27
-- Updated: 2026-12-03
+- Updated: 2026-12-04
 
 ## Context
 
@@ -72,6 +72,13 @@ separates absolute ink quantity from immediate image contrast:
   density. Per-ink coverage is not reused as a second density signal, because
   saturated separated channels otherwise keep nearly every row and flatten
   the composite into a uniform mesh.
+- The scene tone remains the upper row-retention gate, but it is not
+  channel-blind. A plate whose requested duty falls below `30 %` of the scene
+  probability is reduced by `duty / 30 %`. Normal middle-tone and strong plates
+  retain the scene gate. Raw per-cell separated coverage supplies this duty
+  check; the longer smoothed coverage field remains the draw mask. This
+  prevents sparse cyan or black requests from borrowing the full scene-cell
+  row duty while preserving scene contrast for strong plates.
 - Coarse cells whose adjacent scene contrast is at least `38 %` retain
   alternating rows across that cell and its immediate neighbours. This local
   row thinning gives a sharp amplitude spike enough physical room that the
@@ -115,6 +122,10 @@ all emitted baselines remain on the declared uniform grid.
   picture readability, but lays down more ink than the separated coverage
   target would otherwise command. It is a visual-density adjustment, not a
   claim of exact process-color amount.
+- The channel-duty guard improves cyan/black mean quantity without turning
+  every plate into an independently thresholded image. It cannot remove the
+  local colour error caused by binary row presence at a one-millimetre
+  lattice; binary rows cannot represent continuous ink fractions exactly.
 - The four crossing screen angles remain a hard aesthetic limit. At a
   `0.99 mm` effective pitch and `0.95 mm` pen, the composite can show
   portrait-scale tonal structure but cannot resolve photographic facial
@@ -144,8 +155,12 @@ all emitted baselines remain on the declared uniform grid.
   gradient regression produces `71` median dark-row crossings versus `30` in
   the light quarter.
 - At the saved `0.99 mm` recipe, the 1024-pixel software oracle reports global
-  structure correlation `0.730` and edge correlation `0.145`; both detail gates
-  pass. Luminance, color, and coverage gates remain open.
+  structure correlation `0.805` and edge correlation `0.188` with the channel
+  duty guard; both detail gates pass. Relative to scene-only retention,
+  luminance MAE improves `0.293 -> 0.283`, RGB MAE `0.303 -> 0.300`, hue error
+  `77.4 -> 74.1°`, cyan mean bias `0.222 -> 0.182`, and black mean bias
+  `0.313 -> 0.152`. Chroma MAE worsens `33.3 -> 36.3` and mean Delta-E
+  `50.8 -> 52.7`; luminance, colour, and local coverage gates remain open.
 - A fixed-bed headless witness produces `332,940` drawing moves across the four
   inks. The K witness reports `0.875 mm` median peak-to-peak and `18` median
   cycles. Fixed-bed C/M/Y angle metrics in the aggregate oracle remain in the
@@ -180,5 +195,6 @@ all emitted baselines remain on the declared uniform grid.
 - `WSW-20261127-006`
 - `WSW-20261127-007`
 - `WSW-20261203-006`
+- `WSW-20261204-002`
 - ADR-009
 - ADR-014

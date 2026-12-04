@@ -205,12 +205,17 @@ supplies broad depth, and unsmoothed immediate scene-luminance contrast adds
 narrow spikes. Uniform dark areas therefore keep visible waves; light areas
 flatten; source white remains zero. The manifest records
 `wave_amplitude_mode: absolute_scene_tone_with_local_contrast_spikes`,
-`wave_density_mode: shared_scene_tone_ordered_cells`, the contrast spike gain,
-zero amplitude at source white, the fidelity carrier scale, the local
-strong-contrast row stride, and `wave_row_density_pct`.
-Wave density scales row retention without moving the pitch baselines. Fidelity
-can retain alternating rows in strong-contrast cells at wider non-tight pitches
-so the waveform has more compatible height.
+`wave_density_mode: shared_scene_tone_with_channel_duty_guard`, the
+`wave_channel_duty_full_ratio`, the contrast spike gain, zero amplitude at
+source white, the fidelity carrier scale, the local strong-contrast row stride,
+and `wave_row_density_pct`.
+Wave density scales row retention without moving the pitch baselines. Scene
+tone remains the upper retention gate, but a separated ink whose requested duty
+falls below `30 %` of that gate receives a proportional duty reduction. This
+keeps weak cyan/black requests from producing the same row duty as strong
+magenta/yellow requests. Fidelity can retain alternating rows in
+strong-contrast cells at wider non-tight pitches so the waveform has more
+compatible height.
 `check_cmyk_wave_spacing.py` verifies the lattice, proves every potentially
 interacting pair of visible centerlines touches at most and never crosses, and
 treats the skipped rows as intentional coverage control rather than a spacing

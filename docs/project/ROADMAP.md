@@ -723,6 +723,15 @@ task rather than treated as the active production path.
   row pair whose bounds interact, including pairs separated by density gaps.
   Physical ink footprints can still overlap because the `0.95 mm` pen consumes
   almost all of the `0.99 mm` centre spacing before wave movement.
+  Status 2026-12-04 colour duty: `WSW-20261204-002` keeps shared scene tone as
+  the upper fidelity row gate but reduces a plate when its separated duty is
+  below `30 %` of that gate. At the saved 1024-pixel benchmark, cyan and black
+  mean-coverage bias fall from `0.222/0.313` to `0.182/0.152`, RGB MAE improves
+  `0.303 -> 0.300`, and mean hue error improves `77.4 -> 74.1 deg`. Chroma and
+  Delta-E remain open and local cyan/magenta/yellow coverage MAE still fails;
+  the `0.99 mm` binary row lattice remains an artistic screen rather than a
+  photographic colour-fidelity claim. The oracle now uses the production
+  parked-bed angle for every ink instead of screening all four at zero degrees.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

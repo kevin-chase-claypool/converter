@@ -31,6 +31,7 @@ from converter_core.wave_rows import (
     WAVE_MIN_EDGE_GAP_MM,
     _bound_fixed_baseline_amplitudes,
     _clearance_limited_wave_amplitude,
+    _fidelity_channel_duty_scale,
     _fill_short_density_gaps,
     _interior_run_segments,
     _ordered_density_thresholds,
@@ -843,6 +844,24 @@ class FidelityDensityTests(unittest.TestCase):
             dark_samples,
             light_samples * 2.0,
             "300 % density must keep a clear dark/light sample response",
+        )
+
+    def test_fidelity_density_preserves_per_ink_duty_at_shared_scene_tone(self):
+        self.assertEqual(
+            _fidelity_channel_duty_scale(0.80, 0.80),
+            1.0,
+            "a strong plate must retain the shared scene gate",
+        )
+        self.assertLess(
+            _fidelity_channel_duty_scale(0.80, 0.10),
+            0.45,
+            "a weak plate must reduce the scene gate instead of borrowing "
+            "the same physical row duty as a full ink channel",
+        )
+        self.assertGreater(
+            _fidelity_channel_duty_scale(0.50, 0.14),
+            0.90,
+            "a normal mid-tone plate should stay close to the scene gate",
         )
 
     def test_compressed_scene_tone_still_drives_density(self):

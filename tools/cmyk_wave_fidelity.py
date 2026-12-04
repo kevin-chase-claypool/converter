@@ -205,7 +205,8 @@ def fidelity_recommended_recipe():
     The owner's failed live states either compressed the scene into a nearly
     uniform density or used a long carrier that obscured facial detail. The
     tight `2026-12-04` recipe uses a `0.90 mm` source pitch (`0.99 mm`
-    effective), a `4 x` period, and normalized shared-scene density. The
+    effective), a `0.95 mm` pen, a `4 x` period, and normalized shared-scene
+    density. The
     `300 %` density curve strongly favors shadows while highlights still skip
     rows. Exact nested-row clearance flattens adjacent rows only where the pen
     envelope requires it; skipped rows recover the tone-driven wave height.
@@ -229,6 +230,7 @@ def fidelity_recommended_recipe():
             # The screen may flatten adjacent nested crests, but it never
             # permits their finite segments to overlap.
             "pitch": 0.9,
+            "pen_width": 0.95,
             "style": "waves_fidelity",
             "dot_size": 1.0,
             "wave_row_density": 3.0,
@@ -495,11 +497,9 @@ def _screen_one_channel(payload):
             style=recipe["style"],
             spacing_mm=recipe["pitch"],
             dot_scale=recipe["dot_size"],
-            angle_deg=(
-                0.0
-                if shared_nested_rows
-                else converter.SCREEN_ANGLES_DEG[channel]
-            ),
+            angle_deg=converter.wave_screen_angles_for_style(
+                recipe["style"]
+            )[channel],
             seed=(
                 recipe["seed"]
                 if shared_nested_rows

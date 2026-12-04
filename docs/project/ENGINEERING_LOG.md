@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261204-cmyk-channel-duty-guard"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Guard Fidelity Wave colour quantity
+
+- The owner reported that the tighter Wave lattice improved contrast but did
+  not improve colour reproduction. The saved tight recipe used one shared
+  scene-tone probability for every plate, so a weak cyan or black request could
+  borrow almost the same physical row duty as a strong magenta or yellow
+  request.
+- Fidelity row retention now keeps scene tone as its upper gate and applies a
+  channel-duty scale when one separated plate falls below `30 %` of that gate.
+  Raw per-cell ink coverage drives the duty comparison; the longer smoothed
+  coverage field remains the drawing mask. Strong mid-tone plates keep the
+  previous scene response.
+- The Wave manifest records
+  `wave_density_mode: shared_scene_tone_with_channel_duty_guard` and
+  `wave_channel_duty_full_ratio: 0.3`.
+- The software oracle also now screens C/M/Y/K at the same prescribed parked
+  bed angles as the CMYK tab (`45/67.5/22.5/0`). It previously evaluated every
+  Wave plate at zero degrees, so its colour composite did not match the app.
+- At the saved 1024-pixel `0.99 mm` recipe, scene-only versus duty-guard output
+  changes structure correlation `0.799 -> 0.805`, edge correlation
+  `0.179 -> 0.188`, luminance MAE `0.293 -> 0.283`, RGB MAE
+  `0.303 -> 0.300`, mean hue error `77.4 -> 74.1 deg`, cyan mean bias
+  `0.222 -> 0.182`, and black mean bias `0.313 -> 0.152`.
+- Colour is improved but not solved: chroma MAE worsens `33.3 -> 36.3`,
+  mean Delta-E `50.8 -> 52.7`, and cyan/magenta/yellow local coverage MAE
+  remains above the gate. Luminance and depth-delta also remain red.
+- Rejected approaches: channel-only duty made the portrait too light and lost
+  scene contrast; scene × ink duty underprinted magenta/yellow; per-ink or
+  four-row threshold phases created rainbow speckle and displaced row
+  baselines. The accepted guard limits colour correction to weak plates.
+- Focused Wave/oracle coverage passes `55 / 55`; CMYK-tab and saved-program
+  coverage passes `162 / 162`.
+- Complete converter discovery passes `780` tests in `350.101 s` with one
+  expected OpenGL-context skip.
+- Evidence: `WSW-20261204-002`, ADR-015, and
+  `docs/changes/windows-software/2026/2026-12-04-cmyk-channel-duty-guard.md`.
+- Category: windows-software, cmyk, wave-screen, fidelity, color-density,
+  coverage-bias, parked-screen-angle, physical-validation-pending.
+
 <a id="elog-20261204-cmyk-tight-nested-wave-lattice"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Add a tight nested Wave lattice
 

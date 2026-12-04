@@ -321,6 +321,17 @@ Also verify the density signal remains ordered when the scene occupies only
 `0.44-0.56` darkness: the dark half must retain materially more samples than
 the light half, and density cells must remain near one row pitch rather than
 averaging facial features into whole-row blocks.
+For the **channel-duty guard 2026-12-04**, hold scene tone and seed fixed while
+varying one ink's separated coverage. A sparse plate must receive less row duty
+than a dense plate; a plate above `30 %` of the scene probability must retain
+the scene-derived gate. The manifest must record
+`shared_scene_tone_with_channel_duty_guard` and
+`wave_channel_duty_full_ratio: 0.3`. Run the saved `0.99 mm` sidecar through
+`cmyk_wave_fidelity.py` at 1024 pixels and compare it with the scene-only
+retention baseline. The accepted software result fixes cyan/black mean bias,
+improves luminance, hue, and RGB error, and remains red for local coverage MAE,
+chroma, Delta-E, and depth-delta. Do not promote those remaining gates based on
+the mean-bias improvement alone.
 For the `0.95 mm` pen, tight fidelity uses a centerline-nonintersection
 contract with a `0.0 mm` reserve. A lower crest must be allowed to touch the
 trough above it, while any crossing must fail. The `0.99 mm` lattice must retain

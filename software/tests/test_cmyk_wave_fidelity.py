@@ -610,6 +610,7 @@ class PipelineSmokeTests(unittest.TestCase):
         recipe = ORACLE.fidelity_recommended_recipe()
         self.assertEqual(recipe["style"], "waves_fidelity")
         self.assertEqual(recipe["pitch"], 0.9)
+        self.assertEqual(recipe["pen_width"], 0.95)
         self.assertEqual(recipe["dot_size"], 1.0)
         self.assertEqual(recipe["wave_row_density"], 3.0)
         self.assertEqual(recipe["wave_period"], 4.0)
@@ -646,6 +647,10 @@ class PipelineSmokeTests(unittest.TestCase):
         self.assertEqual(
             screen.call_args.kwargs["style"],
             "waves_fidelity",
+        )
+        self.assertEqual(
+            screen.call_args.kwargs["angle_deg"],
+            converter.WAVE_FIXED_BED_ANGLES_DEG["c"],
         )
         self.assertTrue(
             np.array_equal(

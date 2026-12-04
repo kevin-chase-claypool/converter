@@ -48,6 +48,7 @@ WAVE_FIDELITY_MIN_EDGE_GAP_MM = 0.0
 WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM = 0.0
 WAVE_FIDELITY_MAX_DENSITY = 0.72
 WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM = 0.05
+WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO = 0.30
 WAVE_NESTED_PITCH_SAFETY_FACTOR = 1.05
 WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
 # Row-local tone can put adjacent periods at opposite phases. Giving each row
@@ -562,6 +563,19 @@ def _smooth_tone_rows(rows, along_radius, row_window):
     return smoothed
 
 
+def _zero_blank_tone_rows(rows, blank_rows):
+    """Apply the source-white mask to sampled or smoothed tone rows."""
+    if not blank_rows:
+        return rows
+    return [
+        [
+            0.0 if blank_rows[row_index][x_index] >= 0.5 else value
+            for x_index, value in enumerate(row)
+        ]
+        for row_index, row in enumerate(rows)
+    ]
+
+
 def _directional_tone_contrast(rows):
     """Return an edge envelope from immediate along-row tone differences.
 
@@ -771,6 +785,19 @@ def _fidelity_density_probability(scene_tone, density_gain):
     return min(
         WAVE_FIDELITY_MAX_DENSITY,
         shaped * shaped * (3.0 - 2.0 * shaped),
+    )
+
+
+def _fidelity_channel_duty_scale(scene_probability, coverage_probability):
+    """Preserve per-ink quantity when a weak plate trails the scene gate."""
+    scene_probability = max(0.0, min(1.0, float(scene_probability)))
+    coverage_probability = max(0.0, min(1.0, float(coverage_probability)))
+    if scene_probability <= 1e-9:
+        return 1.0
+    duty_ratio = coverage_probability / scene_probability
+    return min(
+        1.0,
+        duty_ratio / WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO,
     )
 
 
@@ -1166,14 +1193,11 @@ def _wave_rows(
             max(0, coverage_span_samples // 2),
             WAVE_COVERAGE_ROW_WINDOW,
         )
-        if blank_rows:
-            coverage_rows = [
-                [
-                    0.0 if blank_rows[row_index][x_index] >= 0.5 else value
-                    for x_index, value in enumerate(row)
-                ]
-                for row_index, row in enumerate(coverage_rows)
-            ]
+        coverage_rows = _zero_blank_tone_rows(
+            coverage_rows,
+            blank_rows,
+        )
+        quantity_rows = _zero_blank_tone_rows(tone_rows, blank_rows)
         smoothed_tone = _smooth_tone_rows(
             depth_rows,
             max(0, depth_span_samples // 2),
@@ -1181,6 +1205,7 @@ def _wave_rows(
         )
     else:
         contrast_rows = None
+        quantity_rows = tone_rows
         smoothed_tone = _smooth_tone_rows(
             depth_rows,
             0,
@@ -1364,7 +1389,7 @@ def _wave_rows(
             scene_cell_samples = {}
             for value_index, cell_index in enumerate(cell_indexes):
                 cell_samples.setdefault(cell_index, []).append(
-                    coverage_rows[row_index][value_index]
+                    quantity_rows[row_index][value_index]
                 )
                 scene_cell_samples.setdefault(cell_index, []).append(
                     density_tone[row_index][value_index]
@@ -1377,10 +1402,16 @@ def _wave_rows(
                 )
                 scene_tone = sum(scene_samples) / len(scene_samples)
                 coverage = sum(samples) / len(samples)
-                tone_probability = _fidelity_density_probability(
+                scene_probability = _fidelity_density_probability(
                     scene_tone,
                     density_gain,
                 )
+                coverage_probability = min(1.0, coverage / line_coverage)
+                duty_scale = _fidelity_channel_duty_scale(
+                    scene_probability,
+                    coverage_probability,
+                )
+                tone_probability = scene_probability * duty_scale
                 visible_cells[cell_index] = (
                     coverage >= INK_FLOOR
                     and thresholds[cell_index] <= tone_probability

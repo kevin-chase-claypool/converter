@@ -3412,7 +3412,12 @@ class CmykTab(GeneratorTab):
                     else None
                 ),
                 "wave_density_mode": (
-                    "shared_scene_tone_ordered_cells"
+                    "shared_scene_tone_with_channel_duty_guard"
+                    if style == "waves_fidelity"
+                    else None
+                ),
+                "wave_channel_duty_full_ratio": (
+                    converter.WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO
                     if style == "waves_fidelity"
                     else None
                 ),

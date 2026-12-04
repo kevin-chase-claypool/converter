@@ -866,19 +866,27 @@ Current tools:
   half-pitch crest.
   **Variable-depth Wave - fidelity (tone density)** (`waves_fidelity`) keeps
   the same safe candidate-row lattice but gives every row its own tone-driven
-  nested waveform. Each separated ink's coverage remains the mask that decides
-  where that pen may draw. Scene darkness is normalized between its visible 5th
-  and 95th percentiles before row gating, so a photo that occupies only a
-  narrow auto-leveled range still produces a visibly different row count in
-  shadows and highlights. The image mask and phase seed stay fixed while the
-  screen direction follows the prescribed stationary bed angle and the X/Y path is
-  pre-rotated into the bed frame. Emitted rows still sit on integer multiples
-  of the configured pitch. This extends the usable ink-density range below the
-  continuous-row floor without changing the baseline lattice. Fidelity replaces
-  the pen-plus-edge reserve with a zero-reserve centerline contract: a lower
-  crest may exactly meet the trough above it, but it may not pass through or
-  above that path. The set manifest and spacing checker record tone-density gaps
-  as intentional while proving the baseline grid and centerline ordering.
+  nested waveform. Scene darkness is normalized between its visible 5th and
+  95th percentiles before row gating, so a photo that occupies only a narrow
+  auto-leveled range still produces a visibly different row count in shadows
+  and highlights. The scene remains the upper row-density gate, but it is no
+  longer channel-blind: when a separated plate's requested duty is below `30 %`
+  of that scene gate, the plate is reduced by the ratio to `30 %`. A sparse
+  cyan or black request therefore cannot borrow the same physical row duty as
+  a strong magenta or yellow request. The smoothed coverage still decides
+  where that pen may draw; unsmoothed per-cell coverage values feed the duty
+  guard, so local colour balance is not averaged away with the longer drawing
+  mask.
+  The image mask and phase seed stay fixed while the screen direction follows
+  the prescribed stationary bed angle and the X/Y path is pre-rotated into the
+  bed frame. Emitted rows still sit on integer multiples of the configured
+  pitch. This extends the usable ink-density range below the continuous-row
+  floor without changing the baseline lattice. Fidelity replaces the
+  pen-plus-edge reserve with a zero-reserve centerline contract: a lower crest
+  may exactly meet the trough above it, but it may not pass through or above
+  that path. The set manifest records the channel-duty mode and ratio, while
+  the spacing checker records tone-density gaps as intentional while proving
+  the baseline grid and centerline ordering.
   Fidelity amplitude combines broad scene darkness with local definition.
   Absolute smoothed scene luminance supplies the base wave depth, so a
   uniformly dark face or garment keeps visibly tall nested waves even without
@@ -1031,10 +1039,16 @@ Current tools:
   source-detail, RGB/CIELAB colour, per-ink coverage, Wave amplitude,
   depth-intensity, and G-code evidence regressions. Use `--recipe live-failed`
   for the owner's historical failed controls or `--recipe saved-sidecar` for
-  the recipe stored beside the image. Its fixed-baseline composite rotates each
-  ink into the paper frame at the prescribed A angle before calculating colour,
-  coverage, and Wave metrics. This is a software-composite oracle; it does not
-  model paper absorption, felt-tip spread, force, or physical registration.
+  the recipe stored beside the image. Its fixed-baseline composite screens each
+  ink at its prescribed parked-bed angle, matching the CMYK tab, before
+  calculating colour, coverage, and Wave metrics. This is a software-composite
+  oracle; it does not model paper absorption, felt-tip spread, force, or
+  physical registration. At the saved tight `0.99 mm` recipe, the channel-duty
+  guard reduced cyan mean-coverage bias from `0.222` to `0.182`, black bias
+  from `0.313` to `0.152`, and mean hue error from `77.4°` to `74.1°`. Local
+  cyan/magenta/yellow coverage MAE, chroma, Delta-E, and luminance remain above
+  the release thresholds; this mode still carries an artistic Wave screen
+  rather than photographic colour fidelity.
   Shared translation removes the systematic per-ink global offset only. The
   default normalized fields still differ locally: relative to yellow, the
   software-domain RMS/max differences are cyan `0.125914/0.443952 mm`,

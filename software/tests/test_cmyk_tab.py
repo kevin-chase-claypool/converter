@@ -4622,7 +4622,11 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_density_mode"],
-            "shared_scene_tone_ordered_cells",
+            "shared_scene_tone_with_channel_duty_guard",
+        )
+        self.assertEqual(
+            data["screen"]["wave_channel_duty_full_ratio"],
+            converter.WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO,
         )
         self.assertEqual(
             data["screen"]["wave_lattice_min_edge_gap_mm"],
@@ -4928,7 +4932,11 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             fidelity_data["screen"]["wave_density_mode"],
-            "shared_scene_tone_ordered_cells",
+            "shared_scene_tone_with_channel_duty_guard",
+        )
+        self.assertEqual(
+            fidelity_data["screen"]["wave_channel_duty_full_ratio"],
+            converter.WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO,
         )
         self.assertEqual(
             fidelity_data["screen"]["wave_lattice_min_edge_gap_mm"],
