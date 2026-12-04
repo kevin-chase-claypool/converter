@@ -10,7 +10,12 @@ from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
-from .cmyk import CHANNEL_COLORS, CHANNEL_LABELS, CHANNELS, SCREEN_ANGLES_DEG
+from .cmyk import (
+    CHANNEL_COLORS,
+    CHANNEL_LABELS,
+    CHANNELS,
+    SCREEN_ANGLES_DEG,
+)
 from .motion_check import (
     MOVE,
     analyse_gcode,
@@ -383,6 +388,7 @@ def write_cmyk_gcode_overlay(
     output_stem,
     settings,
     expected_pen_offsets_mm=None,
+    expected_row_angles=None,
 ):
     """Audit saved CMYK programs and render them in one machine-frame overlay."""
     programs = {}
@@ -397,7 +403,14 @@ def write_cmyk_gcode_overlay(
         )
         paths[channel] = path
     expected = _expected_overlay_identity(settings)
-    expected_row_angles = expected["row_angles"]
+    if expected_row_angles is None:
+        expected_row_angles = expected["row_angles"]
+    else:
+        expected_row_angles = {
+            channel: float(expected_row_angles[channel])
+            for channel in CHANNELS
+            if channel in expected_row_angles
+        }
     if expected_row_angles is not None:
         expected_row_angles = {
             channel: angle
@@ -424,7 +437,12 @@ def write_cmyk_gcode_overlay(
             float(analysis.get("max_ink_radius_mm", 0.0)),
             6,
         )
-        metrics["row_angle_deg"] = SCREEN_ANGLES_DEG[channel]
+        metrics["row_angle_deg"] = (
+            expected_row_angles[channel]
+            if expected_row_angles is not None
+            and channel in expected_row_angles
+            else SCREEN_ANGLES_DEG[channel]
+        )
         metrics["_segments"] = segments
         ink_metrics[channel] = metrics
         if reach and metrics["max_ink_radius_mm"] > reach + 0.001:

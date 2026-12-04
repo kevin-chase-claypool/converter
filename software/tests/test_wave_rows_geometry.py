@@ -23,11 +23,13 @@ import converter_core as converter
 from converter_core.cmyk import screen_channel
 from converter_core.wave_rows import (
     WAVE_CLEARANCE_SAFETY_MARGIN_MM,
+    WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
     WAVE_FIDELITY_CELL_SMOOTHING_CELLS,
     WAVE_MIN_EDGE_GAP_MM,
     _bound_fixed_baseline_amplitudes,
     _clearance_limited_wave_amplitude,
     _fill_short_density_gaps,
+    _interior_run_segments,
     _ordered_density_thresholds,
     _polyline_pair_is_clear,
     _polyline_segments,
@@ -58,6 +60,7 @@ def screen(
     style="waves_fixed",
     depth_tone=None,
     blank_tone=None,
+    density_gain=1.0,
 ):
     """Screen a tone array through a production fixed-baseline path."""
     return screen_channel(
@@ -79,6 +82,7 @@ def screen(
         wave_period_pitches=period,
         wave_period_variation=period_variation,
         wave_depth_intensity=depth_intensity,
+        fidelity_density_gain=density_gain,
     )
 
 
@@ -354,7 +358,80 @@ class FixedBaselineCoverageTests(unittest.TestCase):
 
 
 class FidelityDensityTests(unittest.TestCase):
-    def test_contrast_spike_returns_to_flat_immediately(self):
+    def test_dark_uniform_tone_keeps_visible_waves(self):
+        size = 128
+        geometry_value = geometry(80.0, 80.0, size)
+        tone = np.full((size, size), 0.80, dtype=np.float32)
+        rows = row_residual(
+            screen(
+                tone,
+                geometry_value,
+                spacing_mm=2.5,
+                pen_mm=0.95,
+                period=2.5,
+                period_variation=0.65,
+                depth_intensity=2.0,
+                style="waves_fidelity",
+            )
+        )
+        self.assertTrue(rows, "expected rows across the uniform tone")
+        dark = float(
+            np.median(
+                [
+                    amplitude_peak_to_peak(residual)
+                    for _index, _along, residual in rows
+                ]
+            )
+        )
+        self.assertGreater(
+            dark,
+            1.0,
+            "a uniformly dark region must keep visibly tall waves",
+        )
+
+    def test_fidelity_vertical_tone_changes_local_cycle_density(self):
+        size = 128
+        yy, _xx = np.mgrid[0:size, 0:size]
+        coverage = np.ones((size, size), dtype=np.float32)
+        depth = (0.10 + 0.80 * yy / (size - 1)).astype(np.float32)
+        rows = sorted(
+            screen(
+                coverage,
+                geometry(128.0, 128.0, size),
+                spacing_mm=2.5,
+                pen_mm=0.95,
+                period=2.5,
+                period_variation=0.65,
+                depth_intensity=2.0,
+                depth_tone=depth,
+                style="waves_fidelity",
+            ),
+            key=lambda mark: mark.wave_row_index,
+        )
+        self.assertGreater(len(rows), 20)
+
+        def crossings(row):
+            baseline = row.wave_baseline_mm[1]
+            signs = [
+                1 if y_value >= baseline else -1
+                for _x, y_value in row
+            ]
+            return sum(
+                first != second
+                for first, second in zip(signs, signs[1:])
+            )
+
+        light = rows[: max(1, len(rows) // 4)]
+        dark = rows[-max(1, len(rows) // 4):]
+        light_cycles = float(np.median([crossings(row) for row in light]))
+        dark_cycles = float(np.median([crossings(row) for row in dark]))
+        self.assertGreater(
+            dark_cycles,
+            light_cycles + 8.0,
+            "fidelity rows must tighten their wave period in dark tone",
+        )
+
+    def test_contrast_stripe_adds_height_to_absolute_tone_carrier(self):
         size = 128
         geometry_value = geometry(64.0, 64.0, size)
         tone = np.full((size, size), 0.55, dtype=np.float32)
@@ -372,7 +449,6 @@ class FidelityDensityTests(unittest.TestCase):
 
         feature_peaks = []
         background_peaks = []
-        flat_fractions = []
         for _index, along, residual in rows:
             if along[-1] - along[0] < 0.9 * geometry_value["width_mm"]:
                 continue
@@ -388,7 +464,6 @@ class FidelityDensityTests(unittest.TestCase):
                 continue
             feature_peaks.append(float(np.ptp(residual[feature])))
             background_peaks.append(float(np.ptp(residual[background])))
-            flat_fractions.append(flat_span_fraction(along, residual))
 
         self.assertTrue(
             feature_peaks,
@@ -399,15 +474,15 @@ class FidelityDensityTests(unittest.TestCase):
             0.12,
             "the dark stripe must create a measurable amplitude spike",
         )
-        self.assertLess(
+        self.assertGreater(
             float(np.median(background_peaks)),
-            0.05,
-            "uniform tone away from the stripe must not create a wave",
+            0.15,
+            "the uniform dark background must retain a visible base wave",
         )
         self.assertGreater(
-            float(np.median(flat_fractions)),
-            0.85,
-            "the amplitude spike must return immediately to a flat line",
+            float(np.median(feature_peaks)),
+            float(np.median(background_peaks)) * 1.15,
+            "local contrast must add height above the absolute-tone carrier",
         )
 
     def test_contrast_spike_height_tracks_adjacent_tone_difference(self):
@@ -433,11 +508,11 @@ class FidelityDensityTests(unittest.TestCase):
                     peaks.append(float(np.ptp(residual[near])))
             return float(np.median(peaks))
 
-        low = stripe_peak(0.65)
+        low = stripe_peak(0.60)
         high = stripe_peak(0.95)
         self.assertGreater(
             high,
-            low * 2.5,
+            low * 1.3,
             "a stronger adjacent light/dark difference must create a "
             "materially taller contrast spike",
         )
@@ -539,6 +614,35 @@ class FidelityDensityTests(unittest.TestCase):
         self.assertEqual(left_rows, right_rows)
         self.assertGreater(len([mark for mark in marks if mark]), 0)
 
+    def test_wave_density_setting_retains_more_candidate_rows(self):
+        size = 96
+        tone = np.full((size, size), 0.10, dtype=np.float32)
+        geometry_value = geometry(80.0, 80.0, size)
+
+        def sample_count(density_gain):
+            return sum(
+                len(mark)
+                for mark in screen(
+                    tone,
+                    geometry_value,
+                    spacing_mm=2.5,
+                    pen_mm=0.95,
+                    period=2.5,
+                    period_variation=0.65,
+                    depth_intensity=2.0,
+                    style="waves_fidelity",
+                    density_gain=density_gain,
+                )
+            )
+
+        sparse = sample_count(1.0)
+        dense = sample_count(2.0)
+        self.assertGreater(
+            dense,
+            sparse * 1.5,
+            "higher Wave density must retain materially more row samples",
+        )
+
     def test_ordered_thresholds_vary_by_coarse_cell_and_row(self):
         first = _ordered_density_thresholds(7, 3, 96)
         repeated = _ordered_density_thresholds(7, 3, 96)
@@ -562,6 +666,25 @@ class FidelityDensityTests(unittest.TestCase):
             [0.7, 0.01, 0.7, 0.01, 0.01, 0.7],
         )
         self.assertEqual(blank_gap, visible)
+
+    def test_short_density_fragment_still_gets_clearance_segments(self):
+        fragment = [
+            (0.0, 0.0),
+            (0.5, 0.1),
+            (1.0, 0.2),
+            (1.5, 0.1),
+            (2.0, 0.0),
+            (2.5, -0.1),
+        ]
+        segments = _interior_run_segments(
+            fragment,
+            WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+        )
+        self.assertEqual(
+            len(segments),
+            len(fragment) - 1,
+            "a short emitted run must not disappear from the safety check",
+        )
 
     def test_fidelity_cells_do_not_emit_per_sample_dashes(self):
         size = 96
@@ -663,7 +786,7 @@ class FidelityDensityTests(unittest.TestCase):
                         )
                     )
 
-    def test_uniform_tone_keeps_shared_phase_and_crossing_count(self):
+    def test_uniform_tone_keeps_antiphase_and_equal_crossing_count(self):
         size = 72
         tone = np.full((size, size), 0.62, dtype=np.float32)
         marks = screen(
@@ -689,7 +812,7 @@ class FidelityDensityTests(unittest.TestCase):
         self.assertLessEqual(
             max(crossing_counts) - min(crossing_counts),
             2,
-            "fidelity rows must retain one shared phase carrier",
+            "fidelity rows must retain one nested antiphase carrier",
         )
 
     def test_each_ink_angle_keeps_the_pitch_lattice_and_clearance(self):
@@ -763,10 +886,18 @@ class FidelityDensityTests(unittest.TestCase):
                     ordered,
                     ordered[1:],
                 ):
+                    first_segments = _interior_run_segments(
+                        first_mark,
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    )
+                    second_segments = _interior_run_segments(
+                        second_mark,
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    )
                     self.assertTrue(
                         _polyline_pair_is_clear(
-                            _polyline_segments(first_mark),
-                            _polyline_segments(second_mark),
+                            first_segments,
+                            second_segments,
                             pen + WAVE_MIN_EDGE_GAP_MM,
                         )
                     )

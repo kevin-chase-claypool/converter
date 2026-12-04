@@ -5,6 +5,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-03 | `WSW-20261203-006` | windows-software | implemented | [Restore visible tone-driven depth in fidelity Wave rows](windows-software/2026/2026-12-03-absolute-tone-wave-depth.md) |
+| 2026-12-03 | `WSW-20261203-005` | windows-software | implemented | [Keep the image fixed while tilting Wave screens](windows-software/2026/2026-12-03-fixed-image-tilted-wave-screen.md) |
 | 2026-12-03 | `WSW-20261203-004` | windows-software | implemented | [Spread equidistant Wave plates with parked bed angles](windows-software/2026/2026-12-03-equidistant-wave-stationary-bed-angles.md) |
 | 2026-12-03 | `WSW-20261203-003` | windows-software | implemented | [Spread fixed Wave plates with stationary bed angles](windows-software/2026/2026-12-03-cmyk-stationary-bed-angular-spread-and-white-paper.md) |
 | 2026-12-03 | `WSW-20261203-002` | windows-software | implemented | [Nest fixed-baseline CMYK sinusoids on shared scene tone](windows-software/2026/2026-12-03-cmyk-nested-shared-wave-lattice.md) |

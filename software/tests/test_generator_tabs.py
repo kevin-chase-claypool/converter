@@ -284,6 +284,7 @@ class ToolShellTests(unittest.TestCase):
             tab.pitch.setValue(1.1)
             tab.preserve_wave_pitch.setChecked(True)
             tab.vary_wave_frequency.setChecked(True)
+            tab.wave_row_density.setValue(175)
             tab.dot_size.setValue(100)
             tab.solid_dots.setChecked(False)
             tab.levels.setValue(8)
@@ -316,6 +317,10 @@ class ToolShellTests(unittest.TestCase):
             self.assertEqual(recipe["screen"]["style"], "waves_zero")
             self.assertFalse(recipe["screen"]["leave_white_empty"])
             self.assertAlmostEqual(recipe["screen"]["dot_pitch_mm"], 1.1)
+            self.assertAlmostEqual(
+                recipe["screen"]["wave_row_density_pct"],
+                175.0,
+            )
             self.assertEqual(recipe["image_options"]["resolution_px"], 10050)
             self.assertAlmostEqual(
                 recipe["image_options"]["weights_pct"]["k"],

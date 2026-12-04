@@ -664,13 +664,12 @@ Current tools:
   The r-theta axis-cost solver and the M3/M5 pen contract are inherited
   unchanged, so each ink is as cost-efficient as a normal Convert program;
   the tab's **Bed motion** bullets (Xθ/Yθ or XY only) apply to all four ink
-  programs and to the calibration sheet, except for **Wave screen -
-  equidistant rows** and **Variable-depth Wave - fixed baselines**. Both
-  production Wave screens force **XY only**, start A once at the prescribed
-  K `0`, Y `22.5`, C `45`, and M `67.5` bed degrees, and then emit no drawing
-  or travel A word. The artwork X/Y stays in one shared machine-frame screen
-  so the stationary bed angle, not a per-segment A move, creates the angular
-  spread on paper.
+  programs and to the calibration sheet, except for the three production Wave
+  screens. They force **XY only**, start A once at the prescribed K `0`,
+  Y `22.5`, C `45`, and M `67.5` bed degrees, and then emit no drawing or
+  travel A word. Each paper-frame screen is pre-rotated into the parked bed
+  frame, so the bed restores the same image position while changing only the
+  sinusoid direction. The image remains stationary; the screen angle changes.
   Registration crosses remain bed-frame control geometry, so they still overlay
   and can validate the set independently of the intentional screen rotation.
   For ordinary CMYK artwork, Save evaluates the four screened layers together,
@@ -683,7 +682,7 @@ Current tools:
   30 mm radius) parks the bed for drawing inside that circle, where A-axis
   rate limiting and scrub otherwise make fine rows wobble; set `0` to let
   the bed rotate everywhere.
-  **Row order** applies to both Wave styles. **Planner optimized (shortest
+  **Row order** applies to all three production Wave styles. **Planner optimized (shortest
   travel)** keeps the normal nearest-endpoint/2-opt contour ordering, which
   may return to an already visited row band when the image is split into
   disconnected islands. **Rows ascending** and **Rows descending** preserve
@@ -718,9 +717,9 @@ Current tools:
   The shared schedule is sampled by paper X, so different waveform vertices
   receive the same commanded A at the same page coordinate. This is the same
   set-level contract used by **Convert 4-Layer SVG Set...** (ADR-016).
-  Equidistant and fixed-baseline Wave are the documented exceptions: their
-  files share one `fixed-bed-angle-*` family and a prescribed per-ink angle
-  map, with one startup A move and X/Y-only motion thereafter.
+  All three production Wave styles are the documented exceptions: their files
+  share one `fixed-bed-angle-*` family and a prescribed per-ink angle map,
+  with one startup A move and X/Y-only motion thereafter.
   The four programs share one **page frame**: they are planned around the
   page centre rather than each ink's own bounding box, so **Artwork scale**
   changes the printed size while leaving the four passes co-registered
@@ -761,13 +760,15 @@ Current tools:
   preflight on each ink. A prominent **Row-pitch status** beside the Wave
   controls is green for any of the three production Wave styles when the
   spacing guard is active. For ordinary equidistant rows under Xθ/Yθ, an
-  explicit row order is also required. Equidistant and fixed-baseline Wave
-  start at their prescribed stationary bed angles, so planner-optimized row
-  order no longer creates an independent A path. For stationary equidistant
-  rows the status means instantaneous gaps stay at pitch while the shared
-  machine-frame screen is rotated as a whole by each parked bed angle. For
-  variable-depth fixed baselines it states that the equal row lattice is fixed
-  while visible wavy separation varies by design. The status is red when the
+  explicit row order is also required. All three production Wave styles start
+  at their prescribed stationary bed angles, so planner-optimized row order
+  no longer creates an independent A path. For stationary equidistant rows
+  the status means every baseline exists at the configured pitch while the
+  shared paper-frame image remains fixed and each parked bed angle changes the
+  sinusoid direction. Variable-depth fixed baselines fixes the same lattice
+  while visible wavy separation varies by design. Fidelity fixes the safety
+  lattice but skips light rows, so visible row density follows tone. The status
+  is red when the
   legacy diagnostic, raw compensation, or planner-optimized rotating rows can
   change the baseline contract, and Save is blocked before planning. A
   deliberately unsafe
@@ -793,8 +794,9 @@ Current tools:
   profile, complete image/screen recipe, sharpening amount and radius, final
   fitted baseline pitch, per-ink row grids, pen offsets, `row_pitch_preflight`,
   the ordinary-style shared A trajectory fingerprint and peak/travel/max-step
-  values, or the stationary per-ink bed-angle map for either Wave style and
-  `shared_machine_frame` X/Y declaration, per-ink preflight results, SHA-256
+  values, or the stationary per-ink bed-angle map for a production Wave style
+  and `shared_paper_frame_bed_rotated_xy` declaration, per-ink preflight
+  results, SHA-256
   hashes for all four G-code files, parsed program identities, and the complete
   overlay/registration audit. The
   `registration_audit` field records each ink's matched count, centroid, RMS,
@@ -818,11 +820,14 @@ Current tools:
   Darker tone may increase the shared waveform depth, but every visible row at
   a given X position receives the same vertical displacement; darkness cannot
   move a row baseline or pull one row toward another. Tone still masks whole
-  row segments where the source image has no ink. In CMYK, all four inks share
-  one 0-degree machine-frame row family and phase seed. A starts each file at
-  `K 0`, `Y 22.5`, `C 45`, or `M 67.5` bed degrees and then stays parked, so
-  the paper sees four equidistant sinusoidal families separated by the
-  prescribed angles instead of four stacked copies of the same screen.
+  row segments where the source image has no ink. Exact equidistant mode
+  deliberately keeps one row per pitch, so it cannot encode darkness as row
+  count; use tone-density fidelity when visible row density must follow image
+  tone. In CMYK, all four inks keep one shared paper-frame image and phase
+  seed, while the sinusoid direction follows `K 0`, `Y 22.5`, `C 45`, or
+  `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
+  is pre-rotated into the bed frame so the parked bed restores the image
+  position.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary
@@ -832,13 +837,13 @@ Current tools:
   rows merely translating as parallel curves. The image-wide frequency
   modulation supplies the common base rhythm; each row accumulates its local
   period from the shared tone field, so dark regions visibly tighten and light
-  regions lengthen. All four inks use the same 0-degree row family and one
-  shared phase seed and draw in the shared machine-frame X/Y path, while their
-  separated coverage masks decide where each pen actually draws. A is set once
-  at the start of each file (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees)
-  and then remains parked; later travel and drawing moves contain no A word.
-  The fast preview applies the inverse bed rotation to each ink, so it shows
-  the requested angular spread on paper. The two horizontal/vertical
+  regions lengthen. All four inks keep one shared paper-frame image and phase
+  seed, while their separated coverage masks decide where each pen draws. The
+  sinusoid directions are `K 0`, `Y 22.5`, `C 45`, and `M 67.5` degrees. A is
+  set once at that angle and remains parked; each paper-frame screen is
+  pre-rotated into the bed frame, so the bed restores the image position while
+  retaining the requested sinusoid tilt. Later travel and drawing moves
+  contain no A word. The fast preview shows that paper result directly. The two horizontal/vertical
   corner-cross arms remain bed-frame control geometry. When depth is zero
   every row collapses onto its straight baseline. Because adjacent rows can
   reach different phases, the mode
@@ -860,27 +865,51 @@ Current tools:
   near-straight line; at the default `2 x pitch` period this is the original
   half-pitch crest.
   **Variable-depth Wave - fidelity (tone density)** (`waves_fidelity`) keeps
-  the same safe candidate-row lattice and shared Wave carrier, but
-  deterministically skips light rows according to each separated ink's
-  coverage. Emitted rows still sit on integer multiples of the configured
-  pitch. This extends the usable ink-density range below the continuous-row
-  floor without adding crossing rows or weakening the pen-plus-edge clearance
-  check. The set manifest and spacing checker record tone-density gaps as
-  intentional while still proving the underlying baseline lattice.
-  Fidelity amplitude is separate from that absolute-tone density field. It is
-  an unsmoothed local contrast spike driven by each row's scene-luminance
-  differences within one source pixel on either side of each output sample.
-  A narrow edge therefore creates a narrow waveform pulse whose height scales
-  with the immediate light/dark difference, while a uniform area has zero
-  amplitude and stays on its baseline. There is no nonzero highlight amplitude
-  floor. Sampling the immediate source-pixel neighbourhood also keeps a
-  one-pixel edge from disappearing between the normal carrier samples.
-  In fidelity mode **Depth intensity** scales that local contrast spike;
-  `100 %` is neutral, lower values soften spikes, and higher values make them
-  more decisive. The source-pixel contrast window has a small dead band for
-  compression or paper-texture noise, without smoothing the remaining edge.
-  The smoothed absolute-tone field still controls row density and the
-  scene-wide period variation.
+  the same safe candidate-row lattice and nested antiphase carrier, but
+  deterministically skips light cells according to each separated ink's
+  coverage. The image mask and phase seed stay fixed while the screen
+  direction follows the prescribed stationary bed angle and the X/Y path is
+  pre-rotated into the bed frame. Emitted rows still sit on integer multiples
+  of the configured pitch. This extends the usable ink-density range below the
+  continuous-row floor without adding crossing rows or weakening the
+  pen-plus-edge clearance check. The set manifest and spacing checker record
+  tone-density gaps as intentional while still proving the underlying baseline
+  lattice.
+  Fidelity amplitude combines broad scene darkness with local definition.
+  Absolute smoothed scene luminance supplies the base wave depth, so a
+  uniformly dark face or garment keeps visibly tall nested waves even without
+  a hard edge inside it. A local contrast envelope, sampled from one source
+  pixel on either side of each output sample, adds a matching spike at narrow
+  light/dark detail. Source white remains exactly zero; there is no fixed
+  highlight-only amplitude floor. In fidelity mode **Depth intensity**
+  strengthens the absolute-tone response and the local spike together.
+  `100 %` is neutral, lower values soften depth, and higher values make the
+  dark/light difference more decisive. The source-pixel contrast window has a
+  small dead band for compression or paper-texture noise, without smoothing
+  the remaining edge. Each row's local tone also changes its winding rate:
+  dark regions tighten the period, light regions stretch it, and adjacent rows
+  remain in antiphase so their crests nest into neighbouring troughs.
+  **Period variation** is the direct waveform-density response control:
+  `0 %` keeps one cycle density everywhere, increasing values make dark areas
+  denser and light areas longer, and the UI allows up to `150 %`. **Depth
+  intensity** separately strengthens the overall tone response and can make
+  that density change more pronounced at the same Period variation.
+  **Wave density** controls how many candidate rows survive the fidelity
+  gate. It does not move the row baselines or change the configured row pitch.
+  `100 %` is neutral, `200 %` retains roughly twice as many light/mid-tone
+  cells for the same image, and `25 %` opens larger paper gaps. This is the
+  direct control for a sparse waveform field; Dot pitch still controls the
+  physical centre-to-centre row spacing.
+  The owner's accepted portrait starting recipe uses `2.50 mm` source pitch at
+  `110 %` (`2.75 mm` effective), **Wave period** `2.5 x pitch`,
+  **Period variation** `65 %`, **Wave density** `200 %`, **Depth intensity**
+  `200 %`, **Dot size** `100 %`, **Rows ascending**, fixed baselines, and **Leave white areas
+  empty**. Black-layer isolation shows an upright portrait with visibly tall
+  nested waves over the dark face and clothing, denser cycles in dark regions,
+  longer/sparser waves in light regions, and honest blank source-white areas.
+  A very short Wave period at a tight pitch steepens the carrier and forces the
+  clearance limiter to flatten its height; increasing both pitch and period is
+  the depth lever, not just increasing contrast.
   Cells with at least `38 %` adjacent scene contrast retain alternating rows
   across that cell and its immediate neighbours. At the live `1.265 mm` pitch
   this is required to give the `0.485 mm` median waveform room inside the
@@ -923,7 +952,7 @@ Current tools:
   so its adjacent paper-space row gaps may vary. Use it only to compare the
   old Wave geometry against the production screen on the current mesh.
   **Vary Wave frequency across image (break banding)** is enabled by default
-  for both production Wave styles. For equidistant rows it smoothly varies the
+  for all three production Wave styles. For equidistant rows it smoothly varies the
   common carrier frequency by up to `18 %`, using two non-matching modulation
   periods, so crests and troughs do not repeat as fixed vertical bands while
   the phase and vertical offset remain common. For fixed baselines the same
@@ -966,10 +995,10 @@ Current tools:
   `python ..\tools\check_cmyk_wave_spacing.py <name>-set.json`; it checks all
   four manifest hashes, the row-locked header and profile identity, the
   version-7 zero shared-translation record, the ordinary `shared-a-*` identity
-  or fixed-baseline per-ink angle map, the final fitted pitch, and the emitted
-  fixed-baseline row metadata. Fixed-baseline Wave must contain exactly one
-  startup A command at the prescribed motor angle, before any X/Y motion, and
-  no later A word. For equidistant rows it measures the final-paper adjacent-gap
+  or stationary per-ink angle map, the final fitted pitch, and the emitted
+  fixed-baseline row metadata. Each production Wave style must contain exactly
+  one startup A command at the prescribed motor angle, before any X/Y motion,
+  and no later A word. For equidistant rows it measures the final-paper adjacent-gap
   spread. For variable-depth rows it checks that the baselines remain uniformly
   spaced while the actual row envelopes vary, and verifies the final
   pen-plus-edge-gap clearance. For Xθ/Yθ it samples the linear X/Y/A

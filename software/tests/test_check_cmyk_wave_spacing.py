@@ -258,8 +258,8 @@ class CheckCmykWaveSpacingTests(unittest.TestCase):
             "bed_compensation_path": "",
             "a_schedule_identity": "fixed-bed-angle-0123456789ab",
             "a_trajectory_mode": "fixed_per_ink_bed_angles",
-            "xy_geometry_mode": "shared_machine_frame",
-            "parked_a_rotates_xy": False,
+            "xy_geometry_mode": "shared_paper_frame_bed_rotated_xy",
+            "parked_a_rotates_xy": True,
             "fixed_bed_angles_deg": {
                 "c": 45.0,
                 "m": 67.5,

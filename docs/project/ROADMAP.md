@@ -655,9 +655,9 @@ task rather than treated as the active production path.
   Status 2026-12-03 nested scene tone: the owner's reference illustrates
   brightness-driven sine rows whose wavelength tightens in dark areas and
   stretches in light areas. `WSW-20261203-002` gives fixed-baseline Wave one
-  shared scene-luminance depth field, one shared 0-degree row family, one
-  shared seed, and antiphase adjacent rows. This removes the four
-  intersecting screen-angle families and makes each crest nest toward its
+  shared scene-luminance depth field, one shared paper-frame image, one shared
+  phase seed, and antiphase adjacent rows. The ink screens use their prescribed
+  stationary angles, while each crest nests toward its
   neighbour's trough. Per-ink coverage remains the draw mask, so GCR changes
   where ink appears without changing the wave lattice. A vertical tone
   gradient now produces different cycle counts, not only taller versus
@@ -678,11 +678,32 @@ task rather than treated as the active production path.
   Status 2026-12-03 equidistant angular spread: `WSW-20261203-004` gives
   **Wave screen - equidistant rows** the same stationary K `0`, Y `22.5`,
   C `45`, M `67.5` bed-angle contract as fixed-baseline Wave. The four inks
-  share one 0-degree machine-frame waveform and phase seed; each file makes
-  one startup A move and then draws with X/Y only. The real Qt preview at a
-  `2.50 mm` source pitch (`2.75 mm` effective at `110 %`) shows separated
-  sinusoidal families, passes the row-pitch status, and leaves source white
-  blank. The physical angular-spread coupon remains the acceptance test.
+  keep one paper-frame image and phase seed; each file makes one startup A
+  move and then draws with X/Y only. The physical angular-spread coupon remains
+  the acceptance test.
+  Status 2026-12-03 fixed image with variable row density:
+  `WSW-20261203-005` corrects the earlier interpretation. A stationary bed
+  angle must pre-rotate the X/Y screen into the bed frame so the image mask
+  returns to its common paper position; it must not rotate the picture itself.
+  The same contract now covers tone-density fidelity, whose dark regions keep
+  more rows and light regions skip rows on the fixed safety grid. The owner
+  recipe uses `1.50 mm` source pitch (`1.65 mm` effective) and the Qt
+  black-layer preview confirms an upright image with tone-varying row count.
+  A physical four-pass coupon remains open.
+  Status 2026-12-03 absolute dark-tone depth: `WSW-20261203-006` restores
+  visible depth inside uniformly dark areas. Fidelity amplitude now uses
+  absolute smoothed scene darkness as its base and adds immediate adjacent
+  contrast as local spikes. Adjacent rows remain antiphase, and each row's
+  local scene tone tightens its cycle in dark areas and stretches it in light
+  areas. The accepted `2.50 mm` source pitch
+  (`2.75 mm` effective), `2.5 x` Wave period, `65 %` period variation,
+  `200 %` Wave density, `200 %` depth intensity, and `100 %` Dot size render
+  visibly tall nested waves in the owner's black layer. Wave density controls
+  candidate-row retention independently of pitch. A uniform-`0.80` synthetic field measures
+  above `1.0 mm` median peak-to-peak after antiphase clearance, and the dark
+  quarter of a tone gradient produces `55` median crossings per row versus
+  `29` in the light quarter. Source white remains blank. The physical
+  four-pass coupon remains the acceptance gate.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

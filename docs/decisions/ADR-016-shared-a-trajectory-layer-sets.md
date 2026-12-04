@@ -36,12 +36,12 @@ uses the same set-level trajectory contract for its four screened inks.
 - The common A identity and page frame are recorded in every G-code header.
 - CMYK retains its per-ink screen angles and row-locked compensation
   projections, but no longer lets those angles independently seed A planning.
-- Equidistant and fixed-baseline CMYK Wave are explicit exceptions. They set
-  one prescribed stationary A angle per file (`K 0`, `Y 22.5`, `C 45`,
-  `M 67.5` bed degrees) and emit X/Y-only motion afterward. Their shared
-  0-degree wave lattice stays in the machine X/Y frame so the parked bed angle
-  creates the requested angular spread on paper. Registration crosses remain
-  bed-frame geometry.
+- All three production CMYK Wave styles are explicit exceptions. They set one
+  prescribed stationary A angle per file (`K 0`, `Y 22.5`, `C 45`,
+  `M 67.5` bed degrees) and emit X/Y-only motion afterward. Each paper-frame
+  screen is pre-rotated into the bed frame, so the parked bed restores the
+  image position while leaving only the sinusoid direction tilted.
+  Registration crosses follow the same bed-frame transform.
 - CMYK set manifests advance to version 7 and record the actual shared
   trajectory as well as its identity.
 
@@ -57,9 +57,9 @@ pen-tip registration, ink spread, bed runout, backlash, or paper movement;
 those still require a physical four-color coupon and full print.
 
 The stationary Wave exception shares a `fixed-bed-angle-*` family rather than a
-dynamic `shared-a-*` fingerprint for both equidistant and fixed-baseline modes.
-Every file records its one startup A command, the prescribed angle map, and
-`parked_a_rotates_xy: false`. Save and the Wave checker reject any later A
+dynamic `shared-a-*` fingerprint for all three production modes. Every file
+records its one startup A command, the prescribed angle map, and
+`parked_a_rotates_xy: true`. Save and the Wave checker reject any later A
 motion or a mismatched angle.
 
 ## Verification
@@ -83,7 +83,11 @@ motion or a mismatched angle.
   Its real Qt preview at `2.75 mm` effective pitch shows four different
   sinusoidal families while each emitted program retains one startup A angle
   and X/Y-only drawing.
-- The full converter suite passes `754` tests with one expected skip.
+- `WSW-20261203-005` corrects the image transform: each paper-frame screen is
+  pre-rotated into the bed frame, so bed A restores the shared image position
+  while only the screen direction changes. The same fixed-image contract covers
+  tone-density fidelity.
+- The full converter suite passes `772` tests with one expected skip.
 
 ## Related records
 
@@ -91,5 +95,6 @@ motion or a mismatched angle.
 - `WSW-20261202-002`
 - `WSW-20261203-001`
 - `WSW-20261203-004`
+- `WSW-20261203-005`
 - ADR-010
 - ADR-013

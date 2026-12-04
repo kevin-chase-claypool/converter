@@ -1,4 +1,4 @@
-"""Shared bed-angle planning for equidistant rotating-bed Wave rows."""
+"""Tone-driven Wave row generation and pen-clearance enforcement."""
 
 import hashlib
 
@@ -11,8 +11,9 @@ INK_FLOOR = 0.06
 # rows that row-frequency detail cannot make neighbouring curves jitter.
 WAVE_DEPTH_ROW_WINDOW = 7
 # Keep paper texture and sharp image detail from modulating the legacy
-# fixed-baseline depth field as a second waveform. ``waves_fidelity`` bypasses
-# this smoother for amplitude and uses immediate adjacent contrast instead.
+# fixed-baseline depth field as a second waveform. ``waves_fidelity`` keeps
+# broad absolute darkness for depth and adds immediate adjacent contrast as a
+# local spike on top of that base amplitude.
 WAVE_DEPTH_ALONG_SMOOTHING_PITCHES = 1.5
 # Use a smoothed coverage field to decide where a Wave row exists. Raw
 # per-pixel channel coverage can cross INK_FLOOR repeatedly inside one dark
@@ -29,9 +30,9 @@ WAVE_MAX_ADJACENT_GAP_FRACTION = 0.12
 # Keep at least this much bare paper between the nominal pen edges.
 WAVE_MIN_EDGE_GAP_MM = 0.25
 WAVE_CLEARANCE_SEARCH_STEPS = 7
-# Smoothly vary the shared Wave carrier frequency across the image. The phase
-# remains common to every row, so this breaks coherent crest/trough columns
-# without changing the perpendicular distance between row baselines.
+# Smoothly vary the Wave carrier frequency across the image. Per-row phase
+# modes share this low-frequency modulation while retaining their local
+# tone-driven winding, so crest/trough columns do not lock into a grid.
 WAVE_FREQUENCY_VARIATION = 0.18
 # The fixed-baseline mode keeps each row's own phase and lets local scene
 # depth vary its winding rate by up to this fraction. Baseline spacing remains
@@ -40,6 +41,7 @@ WAVE_FIXED_FREQUENCY_TONE_GAIN = 0.32
 DEFAULT_WAVE_PERIOD_PITCHES = 2.0
 DEFAULT_WAVE_PERIOD_VARIATION = 0.35
 DEFAULT_WAVE_DEPTH_INTENSITY = 1.0
+DEFAULT_WAVE_FIDELITY_DENSITY_GAIN = 1.0
 WAVE_CLEARANCE_SAFETY_MARGIN_MM = 0.02
 WAVE_ANALYTIC_CLEARANCE_MARGIN_MM = 0.001
 WAVE_FIDELITY_CLEARANCE_ENVELOPE_MARGIN_MM = 0.012
@@ -65,8 +67,9 @@ WAVE_FIDELITY_CELL_SMOOTHING_CELLS = 8
 WAVE_FIDELITY_BRIDGE_CELLS = 1
 WAVE_FIDELITY_BRIDGE_MIN_COVERAGE = 0.65
 # Adjacent-pixel tone differences are usually much smaller than full black to
-# white. This gain makes a moderate image edge visually decisive without
-# introducing a nonzero amplitude floor: uniform tone remains a straight line.
+# white. This gain makes a moderate image edge visually decisive. The absolute
+# scene-tone field supplies the base depth, so a uniformly dark area still has
+# broad visible waves while source white remains absolutely flat.
 WAVE_FIDELITY_CONTRAST_GAIN = 4.0
 WAVE_FIDELITY_CONTRAST_EDGE_THRESHOLD = 0.025
 WAVE_FIDELITY_CONTRAST_CONTINUITY_THRESHOLD = 0.38
@@ -173,9 +176,15 @@ def _interior_run_segments(row, trim_segments=1):
         if len(current) >= 2:
             segments = _polyline_segments(current)
             if trim_segments:
-                segments = segments[
+                trimmed = segments[
                     trim_segments : len(segments) - trim_segments
                 ]
+                # A short density fragment must still receive the exact
+                # clearance check. Slicing a five-segment run with the normal
+                # three-segment endpoint trim otherwise produces no segments
+                # and silently excludes the whole mark.
+                if trimmed:
+                    segments = trimmed
             result.extend(segments)
         current = []
     return result
@@ -451,10 +460,9 @@ def _smooth_tone_rows(rows, along_radius, row_window):
 def _directional_tone_contrast(rows):
     """Return an edge envelope from immediate along-row tone differences.
 
-    The absolute, smoothed tone field still controls row density. This
-    unsmoothed contrast field controls only local wave amplitude, so a narrow
-    light/dark transition produces a matching narrow spike and uniform tone
-    remains flat.
+    Absolute, smoothed tone supplies the base wave depth and row density. This
+    unsmoothed contrast envelope adds a matching local spike, so narrow image
+    detail remains visible without making the entire waveform depend on edges.
     """
     contrast_rows = []
     for row in rows:
@@ -790,6 +798,7 @@ def _wave_rows(
     wave_period_pitches=DEFAULT_WAVE_PERIOD_PITCHES,
     wave_period_variation=DEFAULT_WAVE_PERIOD_VARIATION,
     wave_depth_intensity=DEFAULT_WAVE_DEPTH_INTENSITY,
+    fidelity_density_gain=DEFAULT_WAVE_FIDELITY_DENSITY_GAIN,
     seed=0,
     fidelity_row_density=False,
     row_pen_diameter_mm=None,
@@ -813,10 +822,14 @@ def _wave_rows(
     ordered threshold field over coarse along-row cells. Sparse, light cells
     therefore skip whole short runs instead of paying the continuous-line
     coverage floor everywhere, while dark cells keep the carrier continuous.
-    Its amplitude comes from unsmoothed immediate along-row luminance contrast,
-    so a narrow edge produces a narrow spike and uniform tone stays flat.
-    The threshold is keyed only by seed, row index, and cell index; it does not
-    introduce random state or per-row phases.
+    ``fidelity_density_gain`` scales that threshold directly: values above one
+    retain more candidate rows without changing the baseline pitch.
+    Its amplitude follows absolute smoothed scene luminance, with unsmoothed
+    immediate along-row contrast added as a local spike. A uniformly dark area
+    therefore retains broad waves, while source white has no amplitude. The
+    threshold is keyed only by seed, row index, and cell index; it does not
+    use random state. The separate carrier phase remains deterministic and
+    gives adjacent rows a tone-driven alternating winding.
     """
     min_x, max_x, min_y, max_y, ca, sa = _local_frame(bounds, angle_deg)
     spacing = max(0.2, float(spacing))
@@ -1036,6 +1049,7 @@ def _wave_rows(
             0,
             WAVE_DEPTH_ROW_WINDOW,
         )
+    smoothed_absolute_tone = [list(row) for row in smoothed_tone]
     depth_intensity = max(0.0, float(wave_depth_intensity))
     if depth_intensity <= 1e-9:
         smoothed_tone = [
@@ -1089,18 +1103,39 @@ def _wave_rows(
             max(0.0, float(depth_intensity))
             * WAVE_FIDELITY_CONTRAST_GAIN
         )
+        absolute_amplitude_exponent = (
+            1.0 / depth_intensity
+            if depth_intensity > 1.0
+            else 1.0
+        )
         amplitude_tone = [
             [
-                min(1.0, value * contrast_gain)
-                for value in row
+                min(
+                    1.0,
+                    max(
+                        min(
+                            1.0,
+                            (
+                                smoothed_absolute_tone[row_index][
+                                    value_index
+                                ]
+                                ** absolute_amplitude_exponent
+                            )
+                            * min(1.0, depth_intensity),
+                        ),
+                        value * contrast_gain,
+                    ),
+                )
+                for value_index, value in enumerate(row)
             ]
-            for row in contrast_rows
+            for row_index, row in enumerate(contrast_rows)
         ]
     density_visible = [
         [True] * len(x_values)
         for _row_index in range(len(row_ys))
     ]
     if fidelity_row_density:
+        density_gain = max(0.1, float(fidelity_density_gain))
         pen_diameter = (
             max(0.0, float(row_pen_diameter_mm))
             if row_pen_diameter_mm is not None
@@ -1172,6 +1207,7 @@ def _wave_rows(
                 cutoff = (
                     thresholds[cell_index]
                     * line_coverage
+                    / density_gain
                 )
                 sample = sum(samples) / len(samples)
                 visible_cells[cell_index] = (
@@ -1292,61 +1328,34 @@ def _wave_rows(
                 )
             )
 
-        common_phases = [common_phase_offset]
-        for x_index in range(1, len(x_values)):
-            delta_x = x_values[x_index] - x_values[x_index - 1]
-            common_variation = common_frequency_variation(
-                x_index,
-                common_phase_offset,
-            )
-            frequency_scale = max(
-                0.5,
-                1.0
-                + common_variation
-                + period_variation
-                * (shared_tone[x_index] - 0.5),
-            )
-            common_phases.append(
-                common_phases[-1]
-                + radians_per_mm * frequency_scale * delta_x
-            )
-        row_phases = None
-        if not fidelity_row_density:
-            # The common carrier keeps the image-wide frequency modulation
-            # coherent. Each row's own smoothed tone then drives its local
-            # winding rate, so a dark row really does use a shorter period
-            # than a light row on the same page. The amplitude below reserves
-            # enough same-column travel for any pair of row phases to remain
-            # outside the pen envelope; the exact segment check remains the
-            # final authority for sloped or fragmented runs.
-            row_phases = []
-            for row_index, row_tone in enumerate(smoothed_tone):
-                # Neighbouring rows start in antiphase. At full amplitude one
-                # row's crest nests in the other row's trough instead of all
-                # rows translating as parallel curves. The half-gap amplitude
-                # budget below keeps that nesting from becoming a crossing,
-                # including after the rows accumulate different local periods.
-                phases = [
-                    common_phase_offset
-                    + (math.pi if row_index % 2 else 0.0)
-                ]
-                for x_index in range(1, len(x_values)):
-                    delta_x = x_values[x_index] - x_values[x_index - 1]
-                    frequency_scale = max(
-                        0.5,
-                        1.0
-                        + common_frequency_variation(
-                            x_index,
-                            common_phase_offset,
-                        )
-                        + period_variation
-                        * (row_tone[x_index] - 0.5),
+        row_phases = []
+        for row_index, row_tone in enumerate(smoothed_tone):
+            # Neighbouring rows start in antiphase. At full amplitude one
+            # row's crest nests in the other row's trough instead of all rows
+            # translating as parallel curves. Each row's own local tone also
+            # changes winding rate, so dark regions really receive denser
+            # waves than light regions rather than sharing one uniform period.
+            phases = [
+                common_phase_offset
+                + (math.pi if row_index % 2 else 0.0)
+            ]
+            for x_index in range(1, len(x_values)):
+                delta_x = x_values[x_index] - x_values[x_index - 1]
+                frequency_scale = max(
+                    0.5,
+                    1.0
+                    + common_frequency_variation(
+                        x_index,
+                        common_phase_offset,
                     )
-                    phases.append(
-                        phases[-1]
-                        + radians_per_mm * frequency_scale * delta_x
-                    )
-                row_phases.append(phases)
+                    + period_variation
+                    * (row_tone[x_index] - 0.5),
+                )
+                phases.append(
+                    phases[-1]
+                    + radians_per_mm * frequency_scale * delta_x
+                )
+            row_phases.append(phases)
 
         analytic_clearance = (
             clearance_target
@@ -1460,11 +1469,7 @@ def _wave_rows(
                         row_scales[row_index]
                         * bounded_amplitudes[row_index][x_index]
                         * math.sin(
-                            (
-                                row_phases[row_index]
-                                if row_phases is not None
-                                else common_phases
-                            )[x_index]
+                        row_phases[row_index][x_index]
                         )
                     )
                     positions[row_index][x_index] = (x, y + offset)

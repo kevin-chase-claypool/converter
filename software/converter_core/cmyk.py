@@ -29,6 +29,7 @@ from .shading import (
 )
 from .wave_rows import (
     DEFAULT_WAVE_DEPTH_INTENSITY,
+    DEFAULT_WAVE_FIDELITY_DENSITY_GAIN,
     DEFAULT_WAVE_PERIOD_PITCHES,
     DEFAULT_WAVE_PERIOD_VARIATION,
     fixed_wave_minimum_pitch_mm,
@@ -71,19 +72,24 @@ CHANNEL_COLORS = {
 
 # Classic rotated screens: C 15, M 75, Y 0, K 45 degrees.
 SCREEN_ANGLES_DEG = {"c": 15.0, "m": 75.0, "y": 0.0, "k": 45.0}
-WAVE_FIXED_SCREEN_ANGLES_DEG = {
-    "c": 0.0,
-    "m": 0.0,
-    "y": 0.0,
-    "k": 0.0,
-}
 WAVE_FIXED_BED_ANGLES_DEG = {
     "c": 45.0,
     "m": 67.5,
     "y": 22.5,
     "k": 0.0,
 }
-WAVE_BED_SPREAD_STYLES = frozenset(("waves_even", "waves_fixed"))
+WAVE_BED_SPREAD_STYLES = frozenset(
+    ("waves_even", "waves_fixed", "waves_fidelity")
+)
+
+
+def wave_screen_angles_for_style(style):
+    """Return the paper-frame screen angle map for a production Wave style."""
+    if style in WAVE_BED_SPREAD_STYLES:
+        return WAVE_FIXED_BED_ANGLES_DEG
+    return SCREEN_ANGLES_DEG
+
+
 # The white-paper gate reads source luminance before auto-levels can stretch a
 # near-white background to full white. This keeps FFFFFF and the adjacent
 # quantized white values genuinely blank when the operator selects the gate.
@@ -1096,6 +1102,7 @@ def screen_channel(
     wave_period_pitches=DEFAULT_WAVE_PERIOD_PITCHES,
     wave_period_variation=DEFAULT_WAVE_PERIOD_VARIATION,
     wave_depth_intensity=DEFAULT_WAVE_DEPTH_INTENSITY,
+    fidelity_density_gain=DEFAULT_WAVE_FIDELITY_DENSITY_GAIN,
 ):
     """Screen one ink channel into mark polylines in page millimetres.
 
@@ -1106,11 +1113,11 @@ def screen_channel(
     level), ``waves`` (sine rows whose amplitude follows tone), ``waves_even``
     (identical translated wave rows with exact instantaneous spacing),
     ``waves_fixed`` (equal row baselines with antiphase rows and tone-driven
-    local amplitude and period), ``waves_fidelity`` (the same fixed baselines plus
-    deterministic per-ink row-density gating and immediate per-row
-    scene-luminance contrast spikes), ``waves_zero`` (shared phase with tone-driven row
-    amplitude, variable spacing, and exact clearance; legacy diagnostic use
-    only), ``gyroid``
+    local amplitude and period), ``waves_fidelity`` (the same fixed baselines
+    plus deterministic per-ink row-density gating, absolute scene-tone depth,
+    and immediate per-row scene-luminance contrast spikes), ``waves_zero``
+    (shared phase with tone-driven row amplitude, variable spacing, and exact
+    clearance; legacy diagnostic use only), ``gyroid``
     (interference-field contours that flatten into blank paper), ``tsp``
     (one greedy single line through tone stipple points) and ``contours``
     (topographic contour lines of the tone).
@@ -1129,10 +1136,12 @@ def screen_channel(
     signal before it drives period and amplitude. In ``waves_fixed`` the
     signal is the supplied smoothed depth field; the CMYK tab supplies the
     scene-luminance field shared by all four inks. In ``waves_fidelity``,
-    absolute smoothed ink coverage controls row density while immediate
-    adjacent scene-luminance contrast controls each row's amplitude; strong
-    contrast cells retain alternating rows so the waveform can use the
-    available height. `100 %` is neutral.
+    absolute smoothed ink coverage controls row density; absolute smoothed
+    scene tone supplies the base amplitude, and immediate adjacent
+    scene-luminance contrast adds a local spike. Strong contrast cells retain
+    alternating rows so the waveform can use the available height. `100 %`
+    depth intensity is neutral. ``fidelity_density_gain`` above one retains
+    more tone-density candidate rows without changing their pitch.
     ``blank_tone`` is an optional 0/1 source field. Samples at or above 0.5
     are forced out of the fixed-baseline coverage after tone smoothing, so
     white paper cannot receive bleed marks from neighbouring darker pixels.
@@ -1286,6 +1295,7 @@ def screen_channel(
             wave_period_pitches=wave_period_pitches,
             wave_period_variation=wave_period_variation,
             wave_depth_intensity=wave_depth_intensity,
+            fidelity_density_gain=fidelity_density_gain,
             seed=seed,
             fidelity_row_density=(style == "waves_fidelity"),
             row_pen_diameter_mm=pen_diameter_mm,

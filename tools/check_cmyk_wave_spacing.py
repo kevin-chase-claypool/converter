@@ -97,12 +97,13 @@ def load_manifest(path: Path) -> dict:
                     "fixed-bed manifest has the wrong A identity mode"
                 )
             if (
-                data.get("xy_geometry_mode") != "shared_machine_frame"
-                or data.get("parked_a_rotates_xy") is not False
+                data.get("xy_geometry_mode")
+                != "shared_paper_frame_bed_rotated_xy"
+                or data.get("parked_a_rotates_xy") is not True
             ):
                 raise ValueError(
-                    "fixed-bed manifest does not declare shared machine-frame "
-                    "X/Y with a stationary bed angle"
+                    "fixed-bed manifest does not declare fixed paper image "
+                    "geometry pre-rotated into the parked bed frame"
                 )
             fixed_angles = data.get("fixed_bed_angles_deg")
             if (

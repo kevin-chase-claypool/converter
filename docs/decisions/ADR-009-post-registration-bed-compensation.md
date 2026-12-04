@@ -2,8 +2,8 @@
 
 - Status: accepted and implemented; base profile bench-verified, row-locked
   Wave physical verification pending; shared cross-ink translation and
-  stationary-angle equidistant/fixed-baseline Wave and pointwise
-  software-registration gates implemented
+  stationary-angle production Wave and pointwise software-registration gates
+  implemented
 - Date: 2026-10-23
 - Updated: 2026-12-03
 
@@ -42,14 +42,17 @@ existing Machine-tab path remains editable: **Browse...** selects a replacement,
 The numeric bed/stock/radius defaults above are superseded by ADR-012; the
 compensation transform and projection rules in this ADR remain current.
 
-CMYK has two production Wave contracts. **Wave screen - equidistant rows**
+CMYK has three production Wave contracts. **Wave screen - equidistant rows**
 treats exact adjacent-row pitch as a hard geometry constraint.
 **Variable-depth Wave - fixed baselines** instead treats the equal row-baseline
 lattice as the hard constraint and permits the visible instantaneous gaps to
-vary with tone. Its base period is operator-controlled in row pitches. The
-CMYK tab passes one shared scene-luminance depth field to all four inks, uses
-one shared 0-degree row family and one shared phase seed, and starts adjacent
-rows in antiphase so their waves nest. Each ink's separated coverage remains
+vary with tone. **Variable-depth Wave - fidelity** uses the same fixed lattice
+but varies visible row density with separated ink coverage. Its base period is
+operator-controlled in row pitches. The CMYK tab passes one shared
+scene-luminance depth field to all four inks, keeps one shared paper-frame
+image and phase seed, and uses the prescribed stationary bed angle for each
+sinusoid screen. Fixed-baseline mode starts adjacent rows in antiphase so their
+waves nest. Each ink's separated coverage remains
 the mask that decides where that pen draws; GCR changes ink presence rather
 than creating a different wave lattice. A vertical tone change therefore
 alters the rendered cycle count rather than only the crest height. Because
@@ -66,18 +69,19 @@ field, smoothed by `2.5` row pitches along each row and across three rows, so
 dark texture breaks a carrier only when the local coverage is genuinely light.
 Near the pen-clearance limit, only the local offsets that would collide are
 reduced; the equal row baselines and unaffected waveform remain intact.
-For equidistant and fixed-baseline Wave, `A` is deliberately separate from X/Y
-geometry. The G-code sets one prescribed stationary bed angle per file (`K 0`,
-`Y 22.5`, `C 45`, `M 67.5` bed degrees), then emits X/Y-only travel and
-drawing moves. The shared screen remains in the machine X/Y frame rather than
-being rotated back into each parked bed frame. On the bed-mounted paper that
-stationary angle spreads the four wave families angularly. Registration crosses
-remain bed-frame control geometry, so their emitted X/Y does rotate with A and
-can still audit physical set registration.
+For all three production Wave styles, `A` is deliberately separate from the
+paper image position. The G-code sets one prescribed stationary bed angle per
+file (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees), then emits X/Y-only
+travel and drawing moves. Each paper-frame screen is pre-rotated into the bed
+frame. The parked bed restores the image mask to its common paper position
+while leaving the sinusoid direction at the prescribed angle. Registration
+crosses follow the same bed-frame control transform and still audit physical
+set registration.
 
 ```text
-wave machine_xy = shared screen_xy
-wave paper_xy   = R(-A) * shared screen_xy
+image screen_xy = paper-frame image mask at prescribed angle
+wave machine_xy = R(A) * image screen_xy
+wave paper_xy   = R(-A) * machine_xy = image screen_xy
 ```
 
 The source-white gate is independent of screen angle. The tab reads source
@@ -193,15 +197,15 @@ program unchanged.
   and the pointwise software-registration report. The final-coordinate checker
   validates the baseline invariant and the physical pen clearance; variable
   instantaneous spacing is not equated with raw compensation failure.
-- Equidistant and fixed-baseline Wave record
-  `xy_geometry_mode: shared_machine_frame`, `parked_a_rotates_xy: false`, the
-  fixed bed-angle map, and exactly one startup A command. The Wave checker
-  rejects a missing or extra startup angle, any later A word, or an angle
-  different from the prescribed map.
-- The intentional angular spread rotates each entire wave plate, including its
-  tone mask, on the paper. Registration crosses remain bed-locked, but color
-  image alignment is not the goal of this artistic mode. A physical four-color
-  coupon must decide whether the spread and resulting overprint are acceptable.
+- The three production Wave styles record
+  `xy_geometry_mode: shared_paper_frame_bed_rotated_xy`,
+  `parked_a_rotates_xy: true`, the fixed bed-angle map, and exactly one startup
+  A command. The Wave checker rejects a missing or extra startup angle, any
+  later A word, or an angle different from the prescribed map.
+- The intentional angular spread rotates the sinusoid family relative to a
+  fixed paper image; it does not rotate the image mask itself. Registration
+  crosses remain bed-locked. A physical four-color coupon must decide whether
+  the spread and resulting overprint are acceptable.
 - `White paper -> Leave white areas empty` defaults on. It guarantees a
   software-zero ink field on source white and post-smoothing no Wave marks
   there. It does not model felt-tip bleed into neighboring paper.

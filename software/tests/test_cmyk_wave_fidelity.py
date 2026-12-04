@@ -606,6 +606,16 @@ class PipelineSmokeTests(unittest.TestCase):
             "pen-plus-edge",
         )
 
+    def test_fidelity_recommended_recipe_keeps_large_tone_driven_waves(self):
+        recipe = ORACLE.fidelity_recommended_recipe()
+        self.assertEqual(recipe["style"], "waves_fidelity")
+        self.assertEqual(recipe["pitch"], 2.5)
+        self.assertEqual(recipe["dot_size"], 1.0)
+        self.assertEqual(recipe["wave_row_density"], 2.0)
+        self.assertEqual(recipe["wave_period"], 2.5)
+        self.assertEqual(recipe["wave_period_variation"], 0.65)
+        self.assertEqual(recipe["wave_depth_intensity"], 2.0)
+
     def test_screen_worker_honors_the_selected_production_style(self):
         recipe = safe_synthetic_recipe()
         recipe["style"] = "waves_fidelity"
@@ -658,27 +668,17 @@ class PipelineSmokeTests(unittest.TestCase):
                     )
                     self.assertEqual(settings.theta_mode, "fixed")
                     self.assertEqual(settings.theta_offset, bed_angle)
-                    self.assertFalse(settings.parked_a_rotates_xy)
+                    self.assertTrue(settings.parked_a_rotates_xy)
                     self.assertEqual(
                         settings.a_schedule_identity,
                         "fixed-bed-angle-wave-fidelity",
                     )
                     self.assertEqual(
                         ORACLE._wave_screen_angle(recipe, channel),
-                        0.0,
+                        bed_angle,
                     )
 
-        recipe["style"] = "waves_fidelity"
-        for channel in ORACLE.CHANNELS:
-            settings = ORACLE._wave_gcode_settings(recipe, channel)
-            self.assertEqual(settings.theta_offset, 0.0)
-            self.assertTrue(settings.parked_a_rotates_xy)
-            self.assertEqual(
-                ORACLE._wave_screen_angle(recipe, channel),
-                converter.SCREEN_ANGLES_DEG[channel],
-            )
-
-    def test_fixed_bed_paper_preview_rotates_each_ink_by_its_a_angle(self):
+    def test_fixed_bed_paper_preview_keeps_the_image_stationary(self):
         for style in converter.WAVE_BED_SPREAD_STYLES:
             with self.subTest(style=style):
                 recipe = safe_synthetic_recipe()
@@ -692,20 +692,11 @@ class PipelineSmokeTests(unittest.TestCase):
                     for channel in ORACLE.CHANNELS
                 }
                 rotated = ORACLE._paper_frame_layers(layers, recipe)
-                for channel, bed_angle in (
-                    converter.WAVE_FIXED_BED_ANGLES_DEG.items()
-                ):
+                for channel in ORACLE.CHANNELS:
                     start, end = rotated[channel][0]
-                    actual_angle = math.degrees(
-                        math.atan2(
-                            end[1] - start[1],
-                            end[0] - start[0],
-                        )
-                    )
-                    self.assertAlmostEqual(
-                        actual_angle,
-                        -bed_angle,
-                        places=9,
+                    self.assertEqual(
+                        (start, end),
+                        ((100.0, 100.0), (120.0, 100.0)),
                     )
 
     def test_real_screen_path_is_deterministic_and_machine_readable(self):

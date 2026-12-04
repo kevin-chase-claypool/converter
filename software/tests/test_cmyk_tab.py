@@ -2830,7 +2830,7 @@ class CmykTabTests(unittest.TestCase):
 
     def registered_gcode(self, tab, channel):
         settings = tab._effective_settings()
-        if tab.style.currentData() == "waves_fixed":
+        if tab.style.currentData() in converter.WAVE_BED_SPREAD_STYLES:
             settings = dataclasses.replace(
                 settings,
                 theta_offset=converter.WAVE_FIXED_BED_ANGLES_DEG[channel],
@@ -3226,7 +3226,8 @@ class CmykTabTests(unittest.TestCase):
         self.assertIn("equally spaced", tooltip)
         self.assertIn("visible gaps vary by design", tooltip)
         self.assertIn("tone-density", tooltip)
-        self.assertIn("immediate scene-lightness contrast", tooltip)
+        self.assertIn("absolute scene darkness", tooltip)
+        self.assertIn("immediate contrast", tooltip)
         self.assertIn("alternating rows", tooltip)
         self.assertIn("legacy diagnostic", tooltip)
 
@@ -3272,29 +3273,31 @@ class CmykTabTests(unittest.TestCase):
             self.assertIsNotNone(call.kwargs["depth_tone"])
 
         checks = self.clean_checks()
-        results = {
-            channel: {
-                "gcode": "M5\nM3\nG1 X0 Y0\nG1 X1 Y1\nM5\n",
-                "lines": 5,
-                "checks": dict(checks),
-            }
-            for channel in converter.CHANNELS
-        }
-        self.assertTrue(
-            any(
-                "fixed-baseline" in error
-                for error in tab._wave_output_preflight_errors(results)
+        settings = tab._effective_settings()
+        results = {}
+        for channel in converter.CHANNELS:
+            startup_a = (
+                converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+                * settings.theta_drive_ratio
             )
-        )
-        for record in results.values():
-            record["gcode"] = (
+            gcode = (
                 "(Wave fixed baselines: pitch 1.2650 mm, "
                 "origin 0.0000 mm, rows 10, screen angle 0.000 deg, "
                 "row-local depth, visible gaps vary by design)\n"
-                "(row-locked projection)\n"
-                "(shared Wave row angles)\n"
-                + record["gcode"]
+                "(bed compensation test, row-locked projection)\n"
+                "(program scale 1.000000000, "
+                "A schedule fixed-bed-angle-test)\n"
+                "(frame center 100.000,100.000 mm, "
+                "bed motion XY only, fixed A angle)\n"
+                f"G1 A{startup_a:.4f} F700.0 "
+                "(fixed bed angle; A remains parked)\n"
+                "M5\nM3\nG1 X0 Y0\nG1 X1 Y1\nM5\n"
             )
+            results[channel] = {
+                "gcode": gcode,
+                "lines": len(gcode.splitlines()),
+                "checks": dict(checks),
+            }
         self.assertEqual(tab._wave_output_preflight_errors(results), [])
 
     def test_fidelity_checker_accepts_skipped_rows_on_fixed_grid(self):
@@ -3567,6 +3570,7 @@ class CmykTabTests(unittest.TestCase):
         tab.style.setCurrentIndex(tab.style.findData("waves_fixed"))
         tab.wave_period.setValue(3.5)
         tab.wave_period_variation.setValue(85)
+        tab.wave_row_density.setValue(200)
         tab.wave_depth_intensity.setValue(175)
         tab.leave_white_empty.setChecked(False)
 
@@ -3580,6 +3584,10 @@ class CmykTabTests(unittest.TestCase):
             85.0,
         )
         self.assertEqual(
+            state["screen"]["wave_row_density_pct"],
+            200.0,
+        )
+        self.assertEqual(
             state["screen"]["wave_depth_intensity_pct"],
             175.0,
         )
@@ -3591,11 +3599,13 @@ class CmykTabTests(unittest.TestCase):
 
         tab.wave_period.setValue(1.0)
         tab.wave_period_variation.setValue(0)
+        tab.wave_row_density.setValue(100)
         tab.wave_depth_intensity.setValue(50)
         tab.leave_white_empty.setChecked(True)
         self.assertTrue(tab.restore_artwork_layout_state(state))
         self.assertEqual(tab.wave_period.value(), 3.5)
         self.assertEqual(tab.wave_period_variation.value(), 85.0)
+        self.assertEqual(tab.wave_row_density.value(), 200.0)
         self.assertEqual(tab.wave_depth_intensity.value(), 175.0)
         self.assertFalse(tab.leave_white_empty.isChecked())
 
@@ -3728,7 +3738,10 @@ class CmykTabTests(unittest.TestCase):
         ratio = tab._effective_settings().theta_drive_ratio
         for channel in converter.CHANNELS:
             projection = seen_projections[channel]
-            self.assertEqual(projection.screen_angle_deg, 0.0)
+            self.assertEqual(
+                projection.screen_angle_deg,
+                converter.WAVE_FIXED_BED_ANGLES_DEG[channel],
+            )
             self.assertEqual(
                 projection.angle_values_deg,
                 (converter.WAVE_FIXED_BED_ANGLES_DEG[channel],),
@@ -3792,9 +3805,9 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["xy_geometry_mode"],
-            "shared_machine_frame",
+            "shared_paper_frame_bed_rotated_xy",
         )
-        self.assertFalse(data["parked_a_rotates_xy"])
+        self.assertTrue(data["parked_a_rotates_xy"])
         self.assertIsNone(data["shared_a_trajectory"])
         self.assertEqual(
             data["fixed_bed_angles_deg"],
@@ -3954,9 +3967,13 @@ class CmykTabTests(unittest.TestCase):
             strategies.update(label for label in labels if label)
         self.assertEqual(strategies, {"fixed"})
 
-    def test_fixed_wave_keeps_shared_machine_xy_while_a_sets_the_angle(self):
-        contours = [[(0.0, 0.0), (20.0, 0.0), (20.0, 10.0)]]
+    def test_fixed_wave_keeps_the_image_on_paper_while_a_tilts_the_screen(self):
+        contours = [
+            [(90.0, 100.0), (110.0, 100.0), (110.0, 105.0)]
+        ]
         programs = {}
+        paper_paths = {}
+        machine_paths = {}
         ratio = converter.Settings().theta_drive_ratio
         for channel, bed_angle in (
             converter.WAVE_FIXED_BED_ANGLES_DEG.items()
@@ -3964,8 +3981,9 @@ class CmykTabTests(unittest.TestCase):
             settings = converter.Settings(
                 theta_mode="fixed",
                 theta_offset=bed_angle,
-                parked_a_rotates_xy=False,
+                parked_a_rotates_xy=True,
                 a_schedule_identity="fixed-bed-angle-test",
+                frame_center_mm=(100.0, 100.0),
             )
             programs[channel] = converter.contours_to_gcode(
                 contours,
@@ -3974,6 +3992,19 @@ class CmykTabTests(unittest.TestCase):
             preview = converter.build_preview_moves(
                 contours,
                 settings,
+            )
+            draw = next(
+                move
+                for move in preview
+                if move.get("type") == "draw"
+            )
+            paper_paths[channel] = (
+                draw["bed_start"],
+                draw["bed_end"],
+            )
+            machine_paths[channel] = (
+                draw["start"],
+                draw["end"],
             )
             self.assertTrue(
                 all(
@@ -4009,74 +4040,82 @@ class CmykTabTests(unittest.TestCase):
             )
 
         self.assertTrue(coordinates["k"])
-        for channel in ("c", "m", "y"):
-            self.assertEqual(
-                coordinates[channel],
-                coordinates["k"],
-                f"{channel} must use the same X/Y program as black",
-            )
+        self.assertEqual(
+            len({paper_paths[channel] for channel in converter.CHANNELS}),
+            1,
+            "the image path must remain identical on paper",
+        )
+        self.assertGreater(
+            len({machine_paths[channel] for channel in converter.CHANNELS}),
+            1,
+            "the parked bed angle must rotate the machine X/Y frame",
+        )
 
-    def test_equidistant_wave_uses_the_same_stationary_bed_angles(self):
+    def test_stationary_bed_wave_styles_use_their_prescribed_angles(self):
         from generator_tabs.cmyk_tab import ProgramAnalysisWorker
 
-        host = SharedProgramHost(self.image_path)
-        host.settings_for_source = mock.Mock(
-            return_value=converter.default_settings()
-        )
-        tab = self.make_tab(host)
-        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
-        tab.contour_order.setCurrentIndex(
-            tab.contour_order.findData("rows_ascending")
-        )
-        tab._ensure_layers()
-        worker = ProgramAnalysisWorker(
-            host,
-            tab._effective_settings(),
-            converter.DEFAULT_MOTION_ESTIMATE_SCALE,
-            [
-                (channel, tab._layer_files[channel])
-                for channel in converter.CHANNELS
-            ],
-            wave_style="waves_even",
-        )
-        results = {}
-        failures = []
-        worker.finished.connect(results.update)
-        worker.failed.connect(failures.append)
-        worker.run()
+        for style in converter.WAVE_BED_SPREAD_STYLES:
+            with self.subTest(style=style):
+                host = SharedProgramHost(self.image_path)
+                host.settings_for_source = mock.Mock(
+                    return_value=converter.default_settings()
+                )
+                tab = self.make_tab(host)
+                tab.style.setCurrentIndex(tab.style.findData(style))
+                tab.contour_order.setCurrentIndex(
+                    tab.contour_order.findData("rows_ascending")
+                )
+                tab._ensure_layers()
+                worker = ProgramAnalysisWorker(
+                    host,
+                    tab._effective_settings(),
+                    converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+                    [
+                        (channel, tab._layer_files[channel])
+                        for channel in converter.CHANNELS
+                    ],
+                    wave_style=style,
+                )
+                results = {}
+                failures = []
+                worker.finished.connect(results.update)
+                worker.failed.connect(failures.append)
+                worker.run()
 
-        self.assertFalse(failures)
-        self.assertEqual(tab._preflight_errors(results), [])
-        ratio = tab._effective_settings().theta_drive_ratio
-        for channel, record in results.items():
-            text = record["gcode"]
-            actual_a = [
-                float(value)
-                for value in re.findall(
-                    r"^\s*G[01]\b[^\n(]*\bA(-?\d+(?:\.\d+)?)\b",
-                    text,
-                    flags=re.MULTILINE,
-                )
-            ]
-            self.assertEqual(
-                actual_a,
-                [
-                    round(
-                        converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
-                        * ratio,
-                        4,
+                self.assertFalse(failures)
+                self.assertEqual(tab._preflight_errors(results), [])
+                ratio = tab._effective_settings().theta_drive_ratio
+                for channel, record in results.items():
+                    text = record["gcode"]
+                    actual_a = [
+                        float(value)
+                        for value in re.findall(
+                            r"^\s*G[01]\b[^\n(]*\bA(-?\d+(?:\.\d+)?)\b",
+                            text,
+                            flags=re.MULTILINE,
+                        )
+                    ]
+                    self.assertEqual(
+                        actual_a,
+                        [
+                            round(
+                                converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+                                * ratio,
+                                4,
+                            )
+                        ],
                     )
-                ],
-            )
-            self.assertTrue(
-                record["a_schedule_identity"].startswith(
-                    "fixed-bed-angle-"
-                )
-            )
-            self.assertEqual(
-                record["wave_baseline_grid"]["mode"],
-                "constant_baselines",
-            )
+                    self.assertTrue(
+                        record["a_schedule_identity"].startswith(
+                            "fixed-bed-angle-"
+                        )
+                    )
+                    self.assertEqual(
+                        record["wave_baseline_grid"]["mode"],
+                        "constant_baselines"
+                        if style == "waves_even"
+                        else "fixed_baselines",
+                    )
 
     def test_pen_offsets_shift_only_the_selected_ink(self):
         tab = self.make_tab()
@@ -4224,12 +4263,14 @@ class CmykTabTests(unittest.TestCase):
                 for call in calls.values()
             )
         )
-        self.assertEqual(angles["c"], 0.0)
+        self.assertEqual(
+            angles,
+            converter.WAVE_FIXED_BED_ANGLES_DEG,
+        )
         for channel in ("m", "y", "k"):
             self.assertTrue(
                 np.array_equal(depths["c"], depths[channel])
             )
-            self.assertEqual(angles[channel], 0.0)
             self.assertEqual(seeds[channel], seeds["c"])
 
     def test_leave_white_empty_gates_every_ink_channel(self):
@@ -4265,36 +4306,26 @@ class CmykTabTests(unittest.TestCase):
         for channel in converter.CHANNELS:
             self.assertIs(ungated[channel], tones[channel])
 
-    def test_fixed_wave_preview_rotates_each_ink_on_paper(self):
+    def test_fixed_wave_preview_keeps_the_image_stationary(self):
         tab = self.make_tab()
-        tab.style.setCurrentIndex(tab.style.findData("waves_fixed"))
-        base = converter.WaveTrail(
-            [(30.0, 30.0), (50.0, 30.0)],
-            wave_row_index=0,
-        )
-        tab._layers = {
-            channel: [base]
-            for channel in converter.CHANNELS
-        }
-        preview = tab._paper_preview_layers()
-        for channel, bed_angle in (
-            converter.WAVE_FIXED_BED_ANGLES_DEG.items()
-        ):
-            start, end = preview[channel][0]
-            actual_angle = math.degrees(
-                math.atan2(end[1] - start[1], end[0] - start[0])
+        for style in converter.WAVE_BED_SPREAD_STYLES:
+            tab.style.setCurrentIndex(tab.style.findData(style))
+            base = converter.WaveTrail(
+                [(30.0, 30.0), (50.0, 30.0)],
+                wave_row_index=0,
             )
-            self.assertAlmostEqual(actual_angle, -bed_angle, places=9)
-        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
-        preview = tab._paper_preview_layers()
-        for channel, bed_angle in (
-            converter.WAVE_FIXED_BED_ANGLES_DEG.items()
-        ):
-            start, end = preview[channel][0]
-            actual_angle = math.degrees(
-                math.atan2(end[1] - start[1], end[0] - start[0])
-            )
-            self.assertAlmostEqual(actual_angle, -bed_angle, places=9)
+            tab._layers = {
+                channel: [base]
+                for channel in converter.CHANNELS
+            }
+            preview = tab._paper_preview_layers()
+            for channel in converter.CHANNELS:
+                self.assertIs(preview[channel], tab._layers[channel])
+                start, end = preview[channel][0]
+                self.assertEqual(
+                    (start, end),
+                    ((30.0, 30.0), (50.0, 30.0)),
+                )
 
     def test_prepare_tones_marks_source_white_before_auto_levels(self):
         import numpy as np
@@ -4469,7 +4500,9 @@ class CmykTabTests(unittest.TestCase):
         self.assertIn("preflight blocked", tab.status.text().lower())
 
     def test_artwork_save_writes_a_set_manifest(self):
-        host = FakeHost(self.image_path)
+        from generator_tabs.cmyk_tab import ProgramAnalysisWorker
+
+        host = SharedProgramHost(self.image_path)
         host.settings_for_source = mock.Mock(
             return_value=converter.default_settings()
         )
@@ -4479,90 +4512,23 @@ class CmykTabTests(unittest.TestCase):
             tab.contour_order.findData("rows_ascending")
         )
         tab.offset_spins["m"][0].setValue(0.75)
-        checks = self.clean_checks()
-        manifest_settings = tab._effective_settings()
         tab._ensure_layers()
-        row_lock_set = converter.row_locked_bed_compensation_set(
-            converter.load_bed_compensation(
-                manifest_settings.bed_compensation_path
-            ),
-            tuple(converter.SCREEN_ANGLES_DEG.values()),
+        worker = ProgramAnalysisWorker(
+            host,
+            tab._effective_settings(),
+            converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+            [
+                (channel, tab._layer_files[channel])
+                for channel in converter.CHANNELS
+            ],
+            wave_style="waves_fidelity",
         )
-        layer_contours = {}
-        channel_settings = {}
-        for channel in converter.CHANNELS:
-            angle = converter.SCREEN_ANGLES_DEG[channel]
-            channel_setting = dataclasses.replace(
-                manifest_settings,
-                row_lock_screen_angle_deg=angle,
-                row_lock_projection=row_lock_set.for_screen_angle(angle),
-            )
-            channel_settings[channel] = channel_setting
-            layer_contours[channel] = converter.read_svg(
-                str(tab._layer_files[channel]), channel_setting
-            )
-        shared = converter.plan_shared_a_trajectory(
-            layer_contours.values(),
-            dataclasses.replace(
-                manifest_settings,
-                row_locked_compensation=False,
-                row_lock_projection=None,
-            ),
-        )
-        schedule = shared["schedule"]
-        identity = shared["a_schedule_identity"]
-        trajectory = {
-            "fingerprint": schedule["fingerprint"],
-            "peak_bed_deg": schedule["peak_deg"],
-            "travel_bed_deg": schedule["travel_deg"],
-            "max_step_deg": schedule["max_step_deg"],
-            "angle_deg": schedule["angle_deg"],
-        }
-        identity_gcode = {}
-        identity_grids = {}
-        for channel in converter.CHANNELS:
-            locked = dataclasses.replace(
-                channel_settings[channel],
-                shared_theta_schedule=schedule,
-                a_schedule_identity=identity,
-                theta_wrap=False,
-            )
-            contours = layer_contours[channel]
-            plan = converter.plan_program(contours, locked)
-            identity_grids[channel] = plan["wave_baseline_grid"]
-            identity_gcode[channel] = converter.contours_to_gcode(
-                contours, locked, plan
-            )
-        results = {
-            channel: {
-                "gcode": identity_gcode[channel],
-                "lines": len(identity_gcode[channel].splitlines()),
-                "checks": dict(checks),
-                "final_scale": manifest_settings.scale,
-                "frame_center_mm": manifest_settings.frame_center_mm,
-                "a_schedule_identity": identity,
-                "shared_a_trajectory": trajectory,
-                "wave_baseline_grid": identity_grids[channel],
-                "compensation": {
-                    "mode": "row_locked_projection",
-                    "projected_max_correction_mm": 0.5,
-                    "raw_translation_means_mm": [
-                        [0.17, 0.16],
-                        [-0.02, 0.23],
-                        [0.21, 0.11],
-                        [0.08, 0.21],
-                        [0.00, 0.00],
-                        [0.00, 0.00],
-                        [0.00, 0.00],
-                        [0.00, 0.00],
-                    ],
-                    "common_translation_mm": [0.0, 0.0],
-                    "translation_domain_radius_mm": 180.0,
-                    "translation_samples_per_axis": 65,
-                },
-            }
-            for channel in converter.CHANNELS
-        }
+        results = {}
+        failures = []
+        worker.finished.connect(results.update)
+        worker.failed.connect(failures.append)
+        worker.run()
+        self.assertFalse(failures)
         tab._write_files(results)
         manifest = Path(host.saved_paths["cyan"]).with_name("art-cmyk-set.json")
         self.assertTrue(manifest.exists())
@@ -4570,12 +4536,27 @@ class CmykTabTests(unittest.TestCase):
         self.assertEqual(data["kind"], "cmyk-print-set")
         self.assertEqual(data["version"], 7)
         self.assertTrue(
-            data["a_schedule_identity"].startswith("shared-a-")
+            data["a_schedule_identity"].startswith(
+                "fixed-bed-angle-"
+            )
+        )
+        self.assertIsNone(data["shared_a_trajectory"])
+        self.assertEqual(
+            data["a_trajectory_mode"],
+            "fixed_per_ink_bed_angles",
         )
         self.assertEqual(
-            data["a_schedule_identity"],
-            "shared-a-"
-            + data["shared_a_trajectory"]["fingerprint"],
+            data["xy_geometry_mode"],
+            "shared_paper_frame_bed_rotated_xy",
+        )
+        self.assertTrue(data["parked_a_rotates_xy"])
+        self.assertEqual(
+            data["screen"]["fixed_bed_angles_deg"],
+            converter.WAVE_FIXED_BED_ANGLES_DEG,
+        )
+        self.assertEqual(
+            data["screen"]["screen_angles_deg"],
+            converter.WAVE_FIXED_BED_ANGLES_DEG,
         )
         self.assertAlmostEqual(data["pen_offsets_mm"]["m"][0], 0.75)
         self.assertEqual(set(data["preflight"]), set(converter.CHANNELS))
@@ -4589,13 +4570,13 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "shared_phase_contrast_and_tone_density",
+            "per_row_scene_tone_antiphase_with_density",
         )
         self.assertEqual(
             data["screen"]["contour_order"],
             "rows_ascending",
         )
-        self.assertTrue(data["row_theta_lock"])
+        self.assertFalse(data["row_theta_lock"])
         self.assertNotIn(
             "wave_frequency_tone_gain",
             data["screen"],
@@ -4625,7 +4606,7 @@ class CmykTabTests(unittest.TestCase):
         self.assertTrue(data["screen"]["preserve_fixed_row_baselines"])
         self.assertEqual(
             data["screen"]["wave_frequency_mode"],
-            "shared_phase_modulated",
+            "row_phase_scene_tone",
         )
         self.assertAlmostEqual(
             data["screen"]["wave_frequency_variation_pct"],
@@ -4633,13 +4614,20 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_amplitude_mode"],
-            "row_local_luminance_adjacent_contrast",
+            "absolute_scene_tone_with_local_contrast_spikes",
+        )
+        self.assertEqual(
+            data["screen"]["wave_row_density_pct"],
+            converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN * 100.0,
         )
         self.assertEqual(
             data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
         )
-        self.assertEqual(data["screen"]["wave_amplitude_floor"], 0.0)
+        self.assertEqual(
+            data["screen"]["wave_amplitude_at_source_white"],
+            0.0,
+        )
         self.assertEqual(
             data["bed_compensation"]["mode"],
             "row_locked_projection",
@@ -4863,19 +4851,19 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "shared_scene_tone_antiphase_rows",
+            "per_row_scene_tone_antiphase",
         )
         self.assertEqual(
             data["screen"]["wave_frequency_mode"],
-            "shared_nested_scene_tone",
+            "row_phase_scene_tone",
         )
         self.assertEqual(
             data["screen"]["wave_row_lattice_mode"],
-            "shared_0deg_machine_frame_scene_tone_rows",
+            "paper_frame_scene_tone_rows_rotated_by_parked_a",
         )
         self.assertEqual(
-            set(data["screen"]["screen_angles_deg"].values()),
-            {0.0},
+            data["screen"]["screen_angles_deg"],
+            converter.WAVE_FIXED_BED_ANGLES_DEG,
         )
         self.assertEqual(
             data["screen"]["fixed_bed_angles_deg"],
@@ -4911,14 +4899,18 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             fidelity_data["screen"]["wave_amplitude_mode"],
-            "row_local_luminance_adjacent_contrast",
+            "absolute_scene_tone_with_local_contrast_spikes",
+        )
+        self.assertEqual(
+            fidelity_data["screen"]["wave_row_density_pct"],
+            converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN * 100.0,
         )
         self.assertEqual(
             fidelity_data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
         )
         self.assertEqual(
-            fidelity_data["screen"]["wave_amplitude_floor"],
+            fidelity_data["screen"]["wave_amplitude_at_source_white"],
             0.0,
         )
         self.assertEqual(

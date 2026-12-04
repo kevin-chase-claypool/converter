@@ -1,7 +1,8 @@
-# ADR-015: Separate Wave fidelity tone density from local contrast amplitude
+# ADR-015: Separate Wave fidelity tone density from broad depth and local contrast
 
 - Status: accepted and implemented
 - Date: 2026-11-27
+- Updated: 2026-12-03
 
 ## Context
 
@@ -35,23 +36,29 @@ separates absolute ink quantity from immediate image contrast:
   `y_i = y0 + i * pitch`.
 - A deterministic ordered threshold keyed by ink seed and row index controls
   whether each row's locally smoothed channel coverage is emitted.
+- A **Wave density** gain scales that threshold directly. It changes how many
+  candidate rows survive without moving the baselines or changing pitch;
+  higher values fill sparse areas and lower values deliberately open them.
 - Light areas can therefore use density below the continuous one-row floor;
   dark areas retain every row.
-- Immediate adjacent scene-luminance differences drive waveform amplitude.
-  The response is not spatially smoothed and has no nonzero amplitude floor:
-  uniform areas stay on their baselines, while a narrow dark/light edge
-  creates a correspondingly narrow amplitude spike.
+- Absolute smoothed scene luminance supplies the broad waveform-depth signal.
+  Immediate adjacent scene-luminance differences add local amplitude spikes
+  on top of that base. A uniformly dark region therefore keeps visible waves,
+  while a narrow dark/light edge creates a correspondingly narrow extra
+  excursion.
 - The contrast sample includes one source pixel on either side of each carrier
   sample, so a one-pixel edge cannot disappear between normal output samples.
   A small dead band suppresses compression or paper-texture noise.
-- Absolute per-ink coverage still controls row density. It is not reused as
-  the fidelity amplitude signal.
+- Absolute per-ink coverage still controls row density. Shared scene tone,
+  rather than one ink's separated coverage, supplies the broad fidelity
+  amplitude.
 - Coarse cells whose adjacent scene contrast is at least `38 %` retain
   alternating rows across that cell and its immediate neighbours. This local
   row thinning gives a sharp amplitude spike enough physical room that the
   pen-plus-edge envelope does not globally flatten the complete image.
-- All emitted rows keep the shared phase carrier and slope-aware amplitude
-  envelope.
+- All emitted rows keep antiphase nesting, local scene-tone winding, and the
+  slope-aware amplitude envelope. Adjacent crests therefore occupy the
+  neighbouring row's trough while darker cells use shorter cycles.
 - The final shortest-segment pen-plus-edge clearance check remains
   authoritative.
 - Existing `waves_fixed`, `waves_even`, and diagnostic recipes retain their
@@ -69,9 +76,10 @@ all emitted baselines remain on the declared uniform grid.
   density control cannot create a new collision case.
 - Ink coverage becomes spatially discontinuous at row scale. The fidelity mode
   is a photo workflow, not a claim that every row has an equal visible gap.
-- Edge contrast and broad tone now have separate representation. A uniform
-  dark field is flat at the waveform level and depends on row density for its
-  ink quantity; a strong edge receives a local amplitude spike.
+- Broad tone and edge contrast now have separate but additive representations.
+  A uniform dark field remains visibly wavy and also keeps more rows; a light
+  field flattens and may skip rows; source white is exactly zero. A strong
+  edge receives an additional local amplitude spike.
 - Strong edges use roughly half the candidate rows in their local contrast
   cells. This is a deliberate coverage/definition tradeoff: it buys visible
   wave height at the live `1.265 mm` pitch, where retaining every adjacent row
@@ -79,6 +87,10 @@ all emitted baselines remain on the declared uniform grid.
 - Tone-density row gaps increase M3/M5 fragmentation relative to a continuous
   row when light regions alternate. The exact program cost must be measured
   for the selected source and pitch.
+- Raising Wave density fills more of the light/mid-tone field and improves
+  picture readability, but lays down more ink than the separated coverage
+  target would otherwise command. It is a visual-density adjustment, not a
+  claim of exact process-color amount.
 - The software composite can approach the source more closely, but physical
   felt-tip bleed, pressure, paper absorption, registration, and machine
   following error remain outside the model.
@@ -89,16 +101,30 @@ all emitted baselines remain on the declared uniform grid.
   per-ink coverage correlation and bias, Wave amplitude/cycles/interior
   variation, depth sensitivity, and G-code row evidence.
 - Focused fidelity geometry tests verify density selection, fixed-grid
-  baselines, shared phase, all four screen angles, shortest-segment clearance,
-  flat uniform tone, monotone contrast-spike height, one-pixel edge
-  preservation, and a live-pitch edge above `0.45 mm` median peak-to-peak.
+  baselines, antiphase nesting, local tone-driven cycle density, all four
+  screen angles, shortest-segment clearance,
+  visibly tall waves over uniform dark tone, flatter light tone, monotone
+  contrast-spike height, one-pixel edge preservation, and a live-pitch edge
+  above `0.45 mm` median peak-to-peak.
 - A real four-ink save passes the final baseline/clearance checker.
 - At the saved live recipe, median row peak-to-peak rises from `0.144 mm` to
   `0.485 mm`; the sidecar oracle's worst sampled region rises to `0.576 mm`
   and now clears its `0.50 mm` amplitude gate.
+- The accepted `2026-12-03` recipe at `2.50 mm` source pitch, `2.75 mm`
+  effective pitch, `2.5 x` Wave period, `65 %` period variation, `200 %` Wave
+  density, `200 %` depth intensity, and `100 %` Dot size renders `59,427`
+  preview moves. Live
+  black-layer isolation shows the portrait upright with substantial nested
+  waves across the dark face and clothing and longer/sparser cycles in light
+  areas. A synthetic uniform `0.80` darkness field measures about `1.124 mm`
+  median peak-to-peak after antiphase clearance, and the dark quarter of a
+  vertical tone gradient produces `55` median crossings versus `29` in the
+  light quarter.
 - The live failed recipe remains a red fidelity baseline; the fidelity mode
   clears the Wave-persistence/amplitude checks, while color, coverage, and
   structure limits are reported rather than hidden.
+- Complete converter discovery passes `772` tests with one expected
+  OpenGL-context skip.
 
 ## Related records
 
@@ -106,5 +132,6 @@ all emitted baselines remain on the declared uniform grid.
 - `WSW-20261127-005`
 - `WSW-20261127-006`
 - `WSW-20261127-007`
+- `WSW-20261203-006`
 - ADR-009
 - ADR-014

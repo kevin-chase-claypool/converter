@@ -282,14 +282,39 @@ limitation.
 `waves_even` with **Rows ascending**, **Preserve exact row pitch**, and
 **Leave white areas empty**. Each file must show one fed startup A command at
 K `0`, Y `22.5`, C `45`, or M `67.5` bed degrees, followed by X/Y-only travel
-and drawing. All four machine-frame wave programs must retain the same
-0-degree row family and phase seed; the fast paper preview must rotate each
-plate by `-A` and visibly separate the families. The owner-selected image
-recipe uses `2.50 mm` source pitch at `110 %`, or `2.75 mm` on paper. Software
-preview and the Wave checker must pass before printing. The physical four-pass
-coupon must show bare source-white regions, four recognizable sinusoidal
-directions, no unintended plate stacking, and acceptable
-overprint/registration for this artistic mode.
+and drawing. All four programs must keep the image mask in one paper frame
+while the sinusoid direction follows the prescribed angle. The fast paper
+preview must show an upright portrait with four differently tilted screen
+families, not four rotated copies of the portrait. Exact equidistant mode keeps
+one row per pitch; this test does not claim tone-driven row count.
+
+**M-13 stationary-angle tone-density result 2026-12-03:** select
+**Variable-depth Wave - fidelity (tone density)** with **Rows ascending**,
+**Preserve fixed row baselines**, and **Leave white areas empty**. Use the
+owner recipe at `2.50 mm` source pitch and `110 %`, or `2.75 mm` on paper;
+Wave period `2.5 x pitch`; Period variation `65 %`; Wave density `200 %`;
+Depth intensity `200 %`; and Dot size `100 %`. Dark image regions must retain
+more visible rows and
+materially taller waves than light regions, while all four inks occupy the
+same paper-frame image and their screen directions follow K `0`, Y `22.5`,
+C `45`, and M `67.5` degrees. Isolate black to confirm the face and garment
+remain upright while row-cell density, absolute-tone wave depth, and local
+cycle density change with the scene. Adjacent rows must remain antiphase so
+their crests nest into the neighbouring troughs. The regression rejects a
+uniform dark field that stays at or below `1.0 mm` median peak-to-peak and
+requires the dark quarter of a vertical tone gradient to produce at least
+eight more zero crossings per row than the light quarter. The physical
+four-pass coupon must confirm bare source white, variable row density, dense
+dark-region cycles, large nested waves, stable image placement, sinusoid
+angular spread, and acceptable
+overprint/registration.
+
+**M-13 fidelity row-retention control 2026-12-03:** hold pitch, period,
+variation, depth intensity, image tone, and seed fixed. Generate fidelity
+screens at **Wave density** `100 %` and `200 %`. The `200 %` screen must retain
+materially more candidate-row samples without moving any baseline pitch or
+changing the source-white mask. This setting changes row retention only; it
+does not replace Dot pitch or Period variation.
 
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and
@@ -616,10 +641,10 @@ Acceptance:
   light and dark rows; amplitude-only variation is a failure.
 - Adjacent rows visibly nest crest-to-trough instead of translating as
   parallel curves or crossing.
-- All four inks share the same 0-degree machine-frame row family and phase
-  seed. Different ink coverage may open or close a line. The full plates are
-  then rotated on paper by their prescribed stationary bed angles, so the four
-  color families are expected to intersect by design.
+- All four inks keep the same paper-frame image and phase seed. Different ink
+  coverage may open or close a line, while the sinusoid family follows its
+  prescribed stationary paper angle. The image mask must remain upright and
+  common to all four colors.
 - Each ink's post-GCR channel coverage controls where it draws. Changing GCR
   moves ink presence between black and CMY without changing the shared scene
   tone that drives period and amplitude.
@@ -645,8 +670,9 @@ python tools\check_gcode_motion.py --strict <name>-magenta.gcode
 ```
 
 The set manifest must record `fixed_per_ink_bed_angles`,
-`xy_geometry_mode: shared_machine_frame`, `parked_a_rotates_xy: false`, and
-the K/Y/C/M map. Every file must contain exactly one startup A command at
+`xy_geometry_mode: shared_paper_frame_bed_rotated_xy`,
+`parked_a_rotates_xy: true`, and the K/Y/C/M map. Every file must contain
+exactly one startup A command at
 `0 / 22.5 / 45 / 67.5` bed degrees multiplied by the `12.03324` drive ratio.
 Every later travel and drawing move must be X/Y-only.
 
@@ -655,15 +681,16 @@ Keep **White paper -> Leave white areas empty** enabled.
 
 Acceptance:
 
-- The fast CMYK preview shows black rows at 0 degrees, yellow near 22.5,
-  cyan near 45, and magenta near 67.5 on paper.
+- The fast CMYK preview shows the portrait in one upright paper frame while
+  black rows are at 0 degrees, yellow near 22.5, cyan near 45, and magenta
+  near 67.5.
 - Source-white regions outside the artwork emit no ink in any file.
 - Each ink's adjacent rows remain clear on its own angle; crossings between
   deliberately different ink angles are expected.
-- Registration crosses remain mutually registered even though the wave plates
-  are intentionally rotated.
-- The physical sheet shows the requested angular spread and no white-area
-  raster marks. Color-image overprint quality is a separate subjective gate.
+- Registration crosses remain mutually registered.
+- The physical sheet shows a stationary image, the requested sinusoid angular
+  spread, and no white-area raster marks. Color-image overprint quality is a
+  separate subjective gate.
 
 Evidence for the software side is `WSW-20261203-003`; a physical four-pass
 sheet remains pending.

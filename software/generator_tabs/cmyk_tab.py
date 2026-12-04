@@ -157,9 +157,7 @@ class ProgramAnalysisWorker(QObject):
         )
 
     def _screen_angles(self):
-        if self.wave_style in converter.WAVE_BED_SPREAD_STYLES:
-            return converter.WAVE_FIXED_SCREEN_ANGLES_DEG
-        return converter.SCREEN_ANGLES_DEG
+        return converter.wave_screen_angles_for_style(self.wave_style)
 
     def _can_plan_loaded_set(self):
         """Whether the host exposes the operations needed to parse once."""
@@ -643,10 +641,14 @@ class CmykTab(GeneratorTab):
             "row baselines but lets scene depth vary each row's waveform, so "
             "visible gaps vary by design. Fidelity adds deterministic "
             "tone-density row selection on that same baseline lattice and "
-            "uses immediate scene-lightness contrast for sharp "
-            "amplitude spikes. Strong contrast cells retain alternating rows "
-            "so the spike has physical room instead of being flattened by the "
-            "pen envelope. The "
+            "uses local scene tone for per-row wave density, absolute scene "
+            "darkness for broad depth, and immediate contrast for sharp "
+            "amplitude spikes. Adjacent rows stay antiphase so they nest. "
+            "Strong contrast cells retain alternating rows so the spike has "
+            "physical room instead of being flattened by the pen envelope. "
+            "All three production Wave styles start each CMYK "
+            "file at its prescribed parked bed angle; equidistant rows use a "
+            "fixed row count, while fidelity varies row density with tone. The "
             "explicitly labeled legacy "
             "diagnostic restores the old raw-compensation comparison. Stored "
             "legacy values from older settings are promoted to an "
@@ -748,15 +750,31 @@ class CmykTab(GeneratorTab):
         )
         self.wave_period_variation.setToolTip(
             "How strongly shared scene-lightness depth changes each row's "
-            "period. "
-            "Dark rows become shorter; light rows become longer. Higher "
-            "values add more depth; the amplitude budget is reduced as needed "
-            "so rows at different phases still keep the pen-plus-edge gap."
+            "period. This is the direct waveform-density response control: "
+            "0 % keeps one period everywhere, while higher values make dark "
+            "rows denser and light rows longer. The amplitude budget is "
+            "reduced as needed so rows at different phases still keep the "
+            "pen-plus-edge gap."
         )
         screen.addRow(
             "Period variation",
             self.wave_period_variation,
         )
+        self.wave_row_density = double_spin(
+            converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN * 100.0,
+            25.0,
+            300.0,
+            25.0,
+            0,
+            " %",
+        )
+        self.wave_row_density.setToolTip(
+            "How many candidate Wave rows survive tone-density gating. "
+            "Higher values fill more cells and make the picture read denser "
+            "without changing row pitch. Lower values deliberately open more "
+            "paper. This applies to fidelity mode."
+        )
+        screen.addRow("Wave density", self.wave_row_density)
         self.wave_depth_intensity = double_spin(
             converter.DEFAULT_WAVE_DEPTH_INTENSITY * 100.0,
             0.0,
@@ -766,13 +784,13 @@ class CmykTab(GeneratorTab):
             " %",
         )
         self.wave_depth_intensity.setToolTip(
-            "Strength of image-driven Wave depth. In fidelity mode, immediate "
-            "adjacent scene-lightness differences create narrow amplitude "
-            "spikes while uniform areas stay flat. Absolute per-ink tone "
-            "remains a separate smoothed row-density field. 100 % is neutral; "
-            "lower values soften spikes and higher values make them more "
-            "decisive. Strong edges use alternating rows locally to preserve "
-            "the pen-plus-edge clearance."
+            "Strength of image-driven Wave depth. Fidelity uses absolute "
+            "scene darkness for broad wave height and local tone for denser "
+            "dark cycles, with immediate adjacent contrast adding narrow "
+            "spikes. Absolute per-ink coverage separately controls which rows "
+            "appear. 100 % is neutral; higher values make dark/light depth and "
+            "winding more decisive. Adjacent rows nest in antiphase, and the "
+            "pen-plus-edge clearance remains authoritative."
         )
         screen.addRow("Depth intensity", self.wave_depth_intensity)
         self.dot_size = double_spin(100, 20, 140, 5, 0, " %")
@@ -1584,7 +1602,10 @@ class CmykTab(GeneratorTab):
                 if stationary_wave_angles
                 else self.theta_mode.value()
             ),
-            parked_a_rotates_xy=not stationary_wave_angles,
+            # Pre-rotate each stationary screen into the parked bed frame.
+            # The bed rotation then restores the image position while rotating
+            # only the sinusoid direction on paper.
+            parked_a_rotates_xy=True,
             theta_offset=(
                 0.0
                 if stationary_wave_angles
@@ -1650,6 +1671,9 @@ class CmykTab(GeneratorTab):
                 "wave_period_pitches": self.wave_period.value(),
                 "wave_period_variation_pct": (
                     self.wave_period_variation.value()
+                ),
+                "wave_row_density_pct": (
+                    self.wave_row_density.value()
                 ),
                 "wave_depth_intensity_pct": (
                     self.wave_depth_intensity.value()
@@ -1753,6 +1777,15 @@ class CmykTab(GeneratorTab):
                     screen.get(
                         "wave_period_variation_pct",
                         converter.DEFAULT_WAVE_PERIOD_VARIATION * 100.0,
+                    )
+                )
+            )
+            self.wave_row_density.setValue(
+                float(
+                    screen.get(
+                        "wave_row_density_pct",
+                        converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN
+                        * 100.0,
                     )
                 )
             )
@@ -1871,6 +1904,7 @@ class CmykTab(GeneratorTab):
             self.pitch.value(),
             self.wave_period.value(),
             self.wave_period_variation.value(),
+            self.wave_row_density.value(),
             self.wave_depth_intensity.value(),
             self._wave_spacing_guard_active(),
             self._variable_wave_frequency_active(),
@@ -1911,6 +1945,11 @@ class CmykTab(GeneratorTab):
             if choice == value:
                 return label
         return str(value)
+
+    def _screen_angles(self):
+        return converter.wave_screen_angles_for_style(
+            self.style.currentData()
+        )
 
     def _preflight_errors(self, results):
         problems = self._wave_output_preflight_errors(results)
@@ -2072,33 +2111,40 @@ class CmykTab(GeneratorTab):
             )
             if self.style.currentData() == "waves_even":
                 detail = (
-                    "PASS: all inks share one 0-degree machine-frame "
-                    "waveform and keep equidistant rows. Bed A starts at "
-                    "K 0 / Y 22.5 / C 45 / M 67.5 degrees, then remains "
-                    "parked. Row-lock bed compensation is enforced."
+                    "PASS: all inks keep one paper-frame image and "
+                    "equidistant row baselines while the sinusoid direction "
+                    "follows K 0 / Y 22.5 / C 45 / M 67.5 degrees. Bed A "
+                    "starts at that angle, then remains parked. Row-lock bed "
+                    "compensation is enforced."
                 )
             elif self.style.currentData() == "waves_fidelity":
                 detail = (
-                    "PASS: row-local depth with fixed, equally spaced "
-                    "baselines is valid. Visible wavy gaps vary by design; "
-                    "row-lock bed compensation is enforced. "
-                    "Tone-density gating skips light candidate rows. "
-                    "Base period %.1f x pitch; tone variation %.0f %%; "
-                    "depth intensity %.0f %%."
+                    "PASS: tone-density gating skips light candidate rows "
+                    "on fixed, equally spaced baselines while local scene tone "
+                    "tightens dark-region cycles, stretches light cycles, and "
+                    "drives absolute wave depth. Adjacent rows nest in "
+                    "antiphase. The image stays in one paper frame while "
+                    "sinusoid directions follow "
+                    "K 0 / Y 22.5 / C 45 / M 67.5 degrees. Bed A starts at "
+                    "that angle, then remains parked. Visible wavy gaps vary "
+                    "by design; row-lock bed compensation is enforced. "
+                    "Base period %.1f x pitch; row density %.0f %%; tone "
+                    "variation %.0f %%; depth intensity %.0f %%."
                     % (
                         self.wave_period.value(),
+                        self.wave_row_density.value(),
                         self.wave_period_variation.value(),
                         self.wave_depth_intensity.value(),
                     )
                 )
             else:
                 detail = (
-                    "PASS: all inks share one 0-degree machine-frame nested "
-                    "scene-tone row family with fixed, equally spaced "
-                    "baselines. Bed A starts at K 0 / Y 22.5 / C 45 / "
-                    "M 67.5 degrees, then remains parked. Visible wavy "
-                    "gaps vary by design; row-lock bed compensation is "
-                    "enforced. Base period %.1f x pitch; tone variation "
+                    "PASS: all inks keep one paper-frame image with fixed, "
+                    "equally spaced baselines; sinusoid directions follow "
+                    "K 0 / Y 22.5 / C 45 / M 67.5 degrees. Bed A starts at "
+                    "that angle, then remains parked. Visible wavy gaps vary "
+                    "by design; row-lock bed compensation is enforced. Base "
+                    "period %.1f x pitch; tone variation "
                     "%.0f %%; depth intensity %.0f %%."
                     % (
                         self.wave_period.value(),
@@ -2405,39 +2451,8 @@ class CmykTab(GeneratorTab):
         ]
 
     def _paper_preview_layers(self):
-        """Rotate stationary-angle Wave inks without changing saved X/Y."""
-        if (
-            self.calibration_mode.isChecked()
-            or self.style.currentData() not in converter.WAVE_BED_SPREAD_STYLES
-        ):
-            return self._layers
-        center = (self.page_w.value() / 2.0, self.page_h.value() / 2.0)
-        preview = {}
-        for channel in converter.CHANNELS:
-            angle = math.radians(
-                -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
-            )
-            cosine = math.cos(angle)
-            sine = math.sin(angle)
-            marks = []
-            for mark in self._layers[channel]:
-                if getattr(mark, "registration_mark_id", None) is not None:
-                    marks.append(mark)
-                    continue
-                points = [
-                    (
-                        center[0]
-                        + (x - center[0]) * cosine
-                        - (y - center[1]) * sine,
-                        center[1]
-                        + (x - center[0]) * sine
-                        + (y - center[1]) * cosine,
-                    )
-                    for x, y in mark
-                ]
-                marks.append(converter.retag_contour(mark, points))
-            preview[channel] = marks
-        return preview
+        """Return the fixed-image paper composition for the live preview."""
+        return self._layers
 
     def _ensure_layers(self):
         self._refresh_artwork()
@@ -2497,7 +2512,7 @@ class CmykTab(GeneratorTab):
                 spacing_mm=self.pitch.value(),
                 dot_scale=self.dot_size.value() / 100.0,
                 angle_deg=(
-                    converter.WAVE_FIXED_SCREEN_ANGLES_DEG[channel]
+                    converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
                     if angular_wave_rows
                     else converter.SCREEN_ANGLES_DEG[channel]
                 ),
@@ -2533,6 +2548,9 @@ class CmykTab(GeneratorTab):
                 ),
                 wave_depth_intensity=(
                     self.wave_depth_intensity.value() / 100.0
+                ),
+                fidelity_density_gain=(
+                    self.wave_row_density.value() / 100.0
                 ),
                 allow_variable_wave_spacing=(style == "waves_zero"),
             )
@@ -2941,6 +2959,7 @@ class CmykTab(GeneratorTab):
                     overlay_stem,
                     self._effective_settings(),
                     expected_pen_offsets_mm=self._pen_offsets(),
+                    expected_row_angles=self._screen_angles(),
                 )
             except Exception as exc:  # noqa: BLE001 - files already exist
                 overlay_error = str(exc)
@@ -3229,7 +3248,7 @@ class CmykTab(GeneratorTab):
                 else "shared_paper_x_schedule"
             ),
             "xy_geometry_mode": (
-                "shared_machine_frame"
+                "shared_paper_frame_bed_rotated_xy"
                 if style in converter.WAVE_BED_SPREAD_STYLES
                 else "bed_frame_with_theta"
             ),
@@ -3247,10 +3266,7 @@ class CmykTab(GeneratorTab):
                 "full_max_correction_mm": full_max_correction_mm,
                 "screen_angles_deg": (
                     (
-                        {
-                            channel: 0.0
-                            for channel in converter.CHANNELS
-                        }
+                        dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                         if style in converter.WAVE_BED_SPREAD_STYLES
                         else dict(converter.SCREEN_ANGLES_DEG)
                     )
@@ -3364,8 +3380,8 @@ class CmykTab(GeneratorTab):
                     and self._wave_spacing_guard_active()
                 ),
                 "wave_frequency_mode": (
-                    "shared_nested_scene_tone"
-                    if style == "waves_fixed"
+                    "row_phase_scene_tone"
+                    if style in ("waves_fixed", "waves_fidelity")
                     else "shared_phase_modulated"
                     if self._variable_wave_frequency_active()
                     else "constant"
@@ -3382,8 +3398,13 @@ class CmykTab(GeneratorTab):
                 "wave_depth_intensity_pct": (
                     self.wave_depth_intensity.value()
                 ),
+                "wave_row_density_pct": (
+                    self.wave_row_density.value()
+                    if style == "waves_fidelity"
+                    else None
+                ),
                 "wave_amplitude_mode": (
-                    "row_local_luminance_adjacent_contrast"
+                    "absolute_scene_tone_with_local_contrast_spikes"
                     if style == "waves_fidelity"
                     else "shared_scene_luminance_depth"
                     if style == "waves_fixed"
@@ -3398,7 +3419,7 @@ class CmykTab(GeneratorTab):
                     if style == "waves_fidelity"
                     else None
                 ),
-                "wave_amplitude_floor": (
+                "wave_amplitude_at_source_white": (
                     0.0
                     if style == "waves_fidelity"
                     else None
@@ -3442,18 +3463,17 @@ class CmykTab(GeneratorTab):
                 "seed": self.seed.value(),
                 "max_marks": self.max_marks.value(),
                 "screen_angles_deg": (
-                    {
-                        channel: 0.0
-                        for channel in converter.CHANNELS
-                    }
+                    dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                     if style in converter.WAVE_BED_SPREAD_STYLES
                     else dict(converter.SCREEN_ANGLES_DEG)
                 ),
                 "wave_row_lattice_mode": (
-                    "shared_0deg_machine_frame_scene_tone_rows"
+                    "paper_frame_scene_tone_rows_rotated_by_parked_a"
                     if style == "waves_fixed"
-                    else "shared_0deg_machine_frame_equidistant_rows"
+                    else "paper_frame_equidistant_rows_rotated_by_parked_a"
                     if style == "waves_even"
+                    else "paper_frame_tone_density_rows_rotated_by_parked_a"
+                    if style == "waves_fidelity"
                     else "per_ink_screen_angles"
                 ),
                 "fixed_bed_angles_deg": (
@@ -3464,9 +3484,9 @@ class CmykTab(GeneratorTab):
                 "wave_phase_mode": {
                     "waves": "bounded_row_depth",
                     "waves_even": "identical_translated_rows",
-                    "waves_fixed": "shared_scene_tone_antiphase_rows",
+                    "waves_fixed": "per_row_scene_tone_antiphase",
                     "waves_fidelity": (
-                        "shared_phase_contrast_and_tone_density"
+                        "per_row_scene_tone_antiphase_with_density"
                     ),
                     "waves_zero": "shared_zero_anchored",
                 }.get(style),

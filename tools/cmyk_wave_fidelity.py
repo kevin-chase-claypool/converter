@@ -174,6 +174,7 @@ def default_recipe():
         "style": "waves_fixed",
         "leave_white_empty": True,
         "dot_size": 1.0,
+        "wave_row_density": 1.0,
         "wave_period": 4.0,
         "wave_period_variation": 1.00,
         "wave_depth_intensity": 1.50,
@@ -201,15 +202,13 @@ def default_recipe():
 def fidelity_recommended_recipe():
     """Starting recipe for the fidelity-oriented Variable-depth Wave mode.
 
-    The owner's failed live state used a ``1.15 mm`` source pitch with a
-    ``0.90 mm`` pen. At that pitch the pen-plus-edge clearance budget leaves
-    almost no room for a sinusoidal carrier, so the slope cap flattens every
-    row to a near-straight line (measured median peak-to-peak around
-    ``0.25 mm``) and Depth intensity moves geometry by only ``~0.02 mm`` RMS.
-    Raising the effective pitch to ``~1.5 mm`` restores visible waves
-    (``~0.6 mm``) and a perceptible depth range, while deterministic row
-    density keeps per-ink coverage on target. This preset is the verification
-    anchor for the fidelity mode; it is not the owner's failed manual state.
+    The owner's failed live states used a tightly packed pitch and/or a very
+    short Wave period. The resulting steep carrier left the pen-plus-edge
+    envelope almost no room for height, so dark areas still looked like tiny
+    ripples. The accepted `2026-12-03` recipe opens both dimensions: `2.50 mm`
+    source pitch (`2.75 mm` effective), a `2.5 x` period, and `100 %` depth
+    scale. Absolute scene tone then keeps broad dark areas visibly wavy while
+    local contrast adds sharper edge excursions.
     """
     recipe = default_recipe()
     recipe.update(
@@ -226,12 +225,14 @@ def fidelity_recommended_recipe():
             "gamma": 1.0,
             "gcr": 0.65,
             "weights": {"c": 1.00, "m": 1.00, "y": 1.00, "k": 1.00},
-            # The pitch that makes the Wave carrier actually read as a wave.
-            "pitch": 1.5,
+            # Open enough space for a large, readable nested-sinusoid carrier.
+            "pitch": 2.5,
             "style": "waves_fidelity",
-            "wave_period": 2.0,
-            "wave_period_variation": 0.35,
-            "wave_depth_intensity": 1.50,
+            "dot_size": 1.0,
+            "wave_row_density": 2.0,
+            "wave_period": 2.5,
+            "wave_period_variation": 0.65,
+            "wave_depth_intensity": 2.00,
         }
     )
     return recipe
@@ -318,6 +319,13 @@ def load_recipe(image_path, recipe_mode="live-failed"):
                 ),
                 "dot_size": float(
                     screen.get("dot_size_pct", recipe["dot_size"] * 100.0)
+                )
+                / 100.0,
+                "wave_row_density": float(
+                    screen.get(
+                        "wave_row_density_pct",
+                        recipe["wave_row_density"] * 100.0,
+                    )
                 )
                 / 100.0,
                 "wave_period": float(
@@ -526,6 +534,7 @@ def _screen_one_channel(payload):
             wave_period_pitches=recipe["wave_period"],
             wave_period_variation=recipe["wave_period_variation"],
             wave_depth_intensity=intensity,
+            fidelity_density_gain=recipe["wave_row_density"],
         )
         marks = [
             _scale_and_offset_mark(
@@ -1199,46 +1208,18 @@ def measure_wave_paths(
 
 def _wave_screen_angle(recipe, channel):
     if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES:
-        return converter.WAVE_FIXED_SCREEN_ANGLES_DEG[channel]
+        return converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
     return converter.SCREEN_ANGLES_DEG[channel]
 
 
 def _paper_screen_angle(recipe, channel):
     if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES:
-        return -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+        return converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
     return converter.SCREEN_ANGLES_DEG[channel]
 
 
 def _paper_frame_layers(layers, recipe):
-    if recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES:
-        return layers
-    center = (
-        float(recipe["page_w"]) / 2.0,
-        float(recipe["page_h"]) / 2.0,
-    )
-    rotated = {}
-    for channel in CHANNELS:
-        angle = math.radians(
-            -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
-        )
-        cosine = math.cos(angle)
-        sine = math.sin(angle)
-        paths = []
-        for path in layers[channel]:
-            points = [
-                (
-                    center[0]
-                    + (x - center[0]) * cosine
-                    - (y - center[1]) * sine,
-                    center[1]
-                    + (x - center[0]) * sine
-                    + (y - center[1]) * cosine,
-                )
-                for x, y in path
-            ]
-            paths.append(converter.retag_contour(path, points))
-        rotated[channel] = paths
-    return rotated
+    return layers
 
 
 def wave_metrics(layers, recipe, mapping):
@@ -1334,9 +1315,7 @@ def _wave_gcode_settings(recipe, channel):
         hatch_spacing_mm=0.0,
         theta_mode="fixed",
         theta_offset=fixed_bed_angle,
-        parked_a_rotates_xy=(
-            recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES
-        ),
+        parked_a_rotates_xy=True,
         a_schedule_identity="fixed-bed-angle-wave-fidelity",
         theta_center_hold_diameter_mm=0.0,
         bed_compensation_path="",
@@ -1484,13 +1463,11 @@ def generate_gcode_witness(layers, recipe, mapping):
                 else "single_fixed_bed_angle"
             ),
             "xy_geometry_mode": (
-                "shared_machine_frame"
+                "shared_paper_frame_bed_rotated_xy"
                 if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
                 else "bed_frame_with_theta"
             ),
-            "parked_a_rotates_xy": (
-                recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES
-            ),
+            "parked_a_rotates_xy": True,
             "fixed_bed_angles_deg": (
                 dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                 if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
@@ -2089,6 +2066,7 @@ def evaluate(
             "effective_pitch_mm": recipe["pitch"] * recipe["scale"],
             "wave_period_pitches": recipe["wave_period"],
             "wave_period_variation": recipe["wave_period_variation"],
+            "wave_row_density": recipe["wave_row_density"],
             "high_depth_intensity": high_depth,
             "neutral_depth_intensity": neutral_depth,
             "pen_width_mm": recipe["pen_width"],

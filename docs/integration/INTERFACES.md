@@ -70,12 +70,14 @@ not physical registration evidence until a four-color coupon is printed.
 CMYK writes `kind: cmyk-print-set`, version 7. Ordinary styles record one
 `a_schedule_identity`, shared trajectory fingerprint, peak, travel, and maximum
 interpolation step; every G-code header uses the `shared A trajectory` label.
-Equidistant and fixed-baseline Wave instead record one
-`fixed-bed-angle-*` family, `xy_geometry_mode: shared_machine_frame`,
-`parked_a_rotates_xy: false`, and the K/Y/C/M bed-angle map. Each file contains
+All three production Wave styles instead record one
+`fixed-bed-angle-*` family,
+`xy_geometry_mode: shared_paper_frame_bed_rotated_xy`,
+`parked_a_rotates_xy: true`, and the K/Y/C/M bed-angle map. Each file contains
 exactly one startup A command (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed
-degrees), then X/Y-only travel and drawing moves. The stationary bed rotates
-that shared screen on paper.
+degrees), then X/Y-only travel and drawing moves. The paper-frame image is
+pre-rotated into the parked bed frame, so the bed restores the image position
+while keeping only the sinusoid direction rotated.
 
 ## HMI to Pi-local settings
 
@@ -155,26 +157,27 @@ Manifest version 7 records the pre-fit tab pitch separately from the measured
 final pitch and per-ink baseline grids, plus the common A schedule identity and
 trajectory evidence. This makes the scale evidence survive global bed fit and
 the final `X/Y/A` transform instead of advertising the pre-fit recipe value.
-For equidistant and fixed-baseline Wave, the same block records the fixed
-bed-angle family and machine-frame X/Y contract instead of a dynamic trajectory
-fingerprint. Both wrappers record one shared 0-degree row family, one shared
-phase seed, and one shared machine-frame path for all four inks. Each ink's
-channel coverage remains its draw mask. Equidistant mode translates the same
-carrier to every row. Fixed-baseline mode starts adjacent rows in antiphase so
+For the three production Wave styles, the same block records the fixed
+bed-angle family and paper-frame image contract instead of a dynamic trajectory
+fingerprint. All wrappers keep one shared paper-frame image and phase seed.
+Each ink's channel coverage remains its draw mask and its screen angle is the
+prescribed K/Y/C/M angle. Equidistant mode translates the same carrier to every
+row. Fixed-baseline mode starts adjacent rows in antiphase so
 their crests and troughs nest, while **Wave period** supplies the common base
 frequency and **Period variation** tightens or stretches the local cycle with
-scene tone. Fixed-baseline mode reserves half the available same-column
+scene tone. Fidelity keeps that antiphase nesting but also gates whole
+tone-density cells, so bright areas use fewer visible rows while dark areas
+retain the carrier. Fixed-baseline mode reserves half the available same-column
 clearance per row because adjacent local phases may differ. Both modes then
 apply the exact finite-segment pen-plus-edge check. The manifest records
 `wave_phase_mode: identical_translated_rows` with
-`wave_row_lattice_mode: shared_0deg_machine_frame_equidistant_rows` for
-equidistant mode, or `wave_phase_mode: shared_scene_tone_antiphase_rows` with
-`wave_row_lattice_mode: shared_0deg_machine_frame_scene_tone_rows` for
-fixed-baseline mode,
-zero-degree
-`screen_angles_deg` for every ink, the fixed bed-angle map, and the fixed-phase
-amplitude fraction. Registration crosses stay in the rotated bed frame; only
-the wave screen uses the stationary paper-angle spread.
+`wave_row_lattice_mode: paper_frame_equidistant_rows_rotated_by_parked_a` for
+equidistant mode, `paper_frame_scene_tone_rows_rotated_by_parked_a` for
+fixed-baseline mode, or
+`paper_frame_tone_density_rows_rotated_by_parked_a` for tone-density fidelity.
+The manifest records the per-ink paper-screen angles, the fixed bed-angle map,
+and the fixed-phase amplitude fraction. Registration crosses stay in the
+rotated bed frame; the image mask also returns to its fixed paper position.
 Source luminance is captured before Auto levels. When **Leave white areas
 empty** is enabled (the default), source pixels at or above `0.995` luminance
 are zeroed in every channel and remain excluded after Wave coverage smoothing.
@@ -182,14 +185,19 @@ The fidelity mode skips light candidate rows rather than moving or removing
 their lattice coordinates. Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row
 indices may have gaps but must still lie on the uniform final baseline grid.
-Its waveform amplitude is separately driven by unsmoothed immediate
-scene-luminance contrast, not by absolute channel tone. Uniform areas therefore
-remain flat, while narrow edges create narrow amplitude spikes. The manifest
-records `wave_amplitude_mode: row_local_luminance_adjacent_contrast`, the
-contrast spike gain, a zero amplitude floor, the fidelity carrier scale, and
-the local strong-contrast row stride. Fidelity retains alternating rows in
-strong-contrast cells so the waveform has physical clearance instead of being
-globally flattened.
+Its waveform amplitude has two parts: absolute smoothed scene luminance
+supplies broad depth, and unsmoothed immediate scene-luminance contrast adds
+narrow spikes. Uniform dark areas therefore keep visible waves; light areas
+flatten; source white remains zero. The manifest records
+`wave_amplitude_mode: absolute_scene_tone_with_local_contrast_spikes`, the
+contrast spike gain, zero amplitude at source white, the fidelity carrier
+scale, the local strong-contrast row stride, and `wave_row_density_pct`.
+Wave density scales row retention without moving the pitch baselines. Fidelity
+retains alternating rows in strong-contrast cells so the waveform has physical
+clearance instead of being globally flattened. The owner's accepted starting
+recipe is `2.50 mm` source pitch at `110 %`, Wave period `2.5 x pitch`,
+Period variation `65 %`, Wave density `200 %`, Depth intensity `200 %`, Dot
+size `100 %`, **Rows ascending**, fixed baselines, and source-white gating.
 `check_cmyk_wave_spacing.py` verifies that lattice, proves visible adjacent
 segments remain outside the pen-plus-edge envelope, and treats the skipped
 rows as intentional coverage control rather than a spacing defect.
@@ -264,7 +272,7 @@ machine XY. Newly saved compensated G-code marks this as
 Compensation remaps only machine X/Y and may subdivide a move. Ordinary
 rotating/shared-A output does not change the planned A schedule or emit a
 separate A-only timing segment; every emitted subdivision remains one
-`G1 X Y A F` block. Fixed-baseline Wave is the exception: one startup
+`G1 X Y A F` block. Stationary-angle Wave is the exception: one startup
 `G1 A F` sets the parked bed, and every later travel/draw subdivision is
 `G0/G1 X Y F` with no repeated A word. grblHAL's modal A position remains
 unchanged.

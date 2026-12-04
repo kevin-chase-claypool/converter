@@ -8,6 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-03 | `WSW-20261203-006` | implemented | [Restore visible tone-driven depth in fidelity Wave rows](2026/2026-12-03-absolute-tone-wave-depth.md) | `cmyk`, `wave-screen`, `fidelity`, `tone-density`, `wave-depth`, `antiphase`, `local-contrast`, `clearance` |
+| 2026-12-03 | `WSW-20261203-005` | implemented | [Keep the image fixed while tilting Wave screens](2026/2026-12-03-fixed-image-tilted-wave-screen.md) | `cmyk`, `wave-screen`, `stationary-a`, `fixed-image`, `tone-density`, `paper-frame`, `gcode` |
 | 2026-12-03 | `WSW-20261203-004` | implemented | [Spread equidistant Wave plates with parked bed angles](2026/2026-12-03-equidistant-wave-stationary-bed-angles.md) | `cmyk`, `wave-screen`, `equidistant-rows`, `stationary-a`, `angular-spread`, `white-paper`, `gcode`, `visual-tuning` |
 | 2026-12-03 | `WSW-20261203-003` | implemented | [Spread fixed Wave plates with stationary bed angles](2026/2026-12-03-cmyk-stationary-bed-angular-spread-and-white-paper.md) | `cmyk`, `wave-screen`, `fixed-baselines`, `stationary-a`, `angular-spread`, `preview`, `white-paper`, `gcode`, `registration` |
 | 2026-12-03 | `WSW-20261203-002` | implemented | [Nest fixed-baseline CMYK sinusoids on shared scene tone](2026/2026-12-03-cmyk-nested-shared-wave-lattice.md) | `cmyk`, `wave-screen`, `fixed-baselines`, `nested-rows`, `shared-scene-tone`, `antiphase`, `tone-frequency`, `sine`, `clearance` |

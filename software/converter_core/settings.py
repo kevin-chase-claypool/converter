@@ -126,9 +126,9 @@ class Settings:
     # at high A values.
     theta_wrap: bool = True
     # Ordinary fixed-bed output rotates page geometry into the bed frame so the
-    # finished artwork remains registered at the parked angle. Fixed-baseline
-    # Wave instead draws one shared machine-frame screen and lets the stationary
-    # bed angle rotate that screen on the paper.
+    # finished artwork remains registered at the parked angle. Stationary-angle
+    # Wave uses the same transform: pre-rotate each paper-frame screen into the
+    # bed frame, then let parked A restore the image while tilting its sinusoids.
     parked_a_rotates_xy: bool = True
     round_bias: float = 0.05
     smoothness_factor: float = 1.0

@@ -1,5 +1,80 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-absolute-tone-wave-density"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Restore tone-driven fidelity Wave depth and density
+
+- The owner reported that dark regions still showed tiny ripples and that the
+  Wave density did not visibly follow image lightness. The stale live instance
+  was also running `1.32 mm` effective pitch with only a `0.66 mm` period,
+  which steepened the carrier until the pen-envelope limiter removed most of
+  its height.
+- Fidelity amplitude now uses absolute smoothed scene darkness for broad depth
+  and adds immediate adjacent contrast as local spikes. The previous
+  contrast-only path made a uniformly dark region flat.
+- Fidelity no longer shares one phase/frequency across all rows. Every row
+  accumulates its own scene-tone period and alternates by half a cycle, so dark
+  regions receive denser cycles, light regions receive longer cycles, and
+  adjacent crests nest into troughs.
+- Added an explicit **Wave density** control for fidelity row retention.
+  Higher values keep more candidate rows without moving their baselines or
+  changing pitch, so sparse light/mid-tone areas can be filled without
+  maxing Period variation and Depth intensity.
+- The exact clearance audit now retains short density fragments that would
+  otherwise disappear entirely after endpoint trimming.
+- The accepted full-color sidecar is `2.50 mm` source pitch, `2.75 mm`
+  effective, `2.5 x` period, `65 %` period variation, `200 %` Wave density,
+  `200 %` depth intensity, `100 %` Dot size, **Rows ascending**, fixed baselines, and source-white
+  gating. Qt reports `59,427` preview moves.
+- Black-layer isolation in the refreshed app shows an upright portrait, large
+  nested waves and denser cycles in dark face/clothing regions, longer/sparser
+  cycles in light regions, and no source-white marks. The restored four-color
+  composite retains the prescribed K/Y/C/M angular families.
+- A synthetic uniform-`0.80` field keeps `1.124 mm` median peak-to-peak after
+  antiphase clearance. On a vertical tone gradient, the dark quarter measures
+  `55` median zero crossings per row versus `29` in the light quarter.
+- Wave geometry passes `25 / 25`; focused CMYK tab, fidelity, checker, and
+  overlay coverage passes `191 / 191`.
+- Complete converter discovery passes `772` tests in `183.128 s` with one
+  expected OpenGL-context skip.
+- Rejected approaches: contrast-only amplitude, higher contrast gain without
+  opening pitch/period, and absolute depth with one shared row frequency. A
+  physical four-pass coupon remains the acceptance gate.
+- Evidence: `WSW-20261203-006`, ADR-015, ADR-009, and
+  `docs/changes/windows-software/2026/2026-12-03-absolute-tone-wave-depth.md`.
+- Category: windows-software, cmyk, wave-screen, fidelity, tone-density,
+  antiphase, wave-depth, local-contrast, clearance, preview.
+
+<a id="elog-20261203-cmyk-fixed-image-tilted-wave-screen"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Keep CMYK image fixed while tilting Wave screens
+
+- The owner clarified that the stationary bed angles must tilt only the
+  sinusoid screen. The image itself must remain upright and in one common paper
+  frame. The earlier `WSW-20261203-003`/`004` implementation rotated each whole
+  ink plate in the preview and therefore satisfied the wrong interpretation.
+- Stationary Wave now generates each ink screen at its prescribed paper angle,
+  K `0`, Y `22.5`, C `45`, or M `67.5`, then pre-rotates that X/Y geometry
+  into the parked bed frame. The bed restores the common image mask while
+  retaining only the intended sinusoid direction.
+- `parked_a_rotates_xy` is therefore true, while each file still emits exactly
+  one startup A command and no later A word. Manifests record
+  `shared_paper_frame_bed_rotated_xy`, the per-ink paper-screen angles, and the
+  fixed bed-angle map.
+- The fast preview now shows the final paper composition directly instead of
+  rotating the portrait. The overlay audit receives the per-ink paper angles
+  rather than assuming the ordinary screen angles.
+- The contract also covers **Variable-depth Wave - fidelity (tone density)**.
+  At `1.50 mm` source pitch and `110 %` (`1.65 mm` effective), isolation of the
+  black layer shows the face and clothing upright while dark areas retain more
+  horizontal rows and light areas skip rows.
+- Focused CMYK, checker, and overlay tests pass `190 / 190`. Complete converter
+  discovery passes `767` tests in `182.583 s` with one expected OpenGL-context
+  skip; documentation validation passes for all `585` change notes.
+- A physical four-pass sheet remains required to judge density, angular spread,
+  registration crosses, overprint, and bare-paper quality.
+- Evidence: `WSW-20261203-005`, `WSW-20261203-004`, ADR-009, and ADR-016.
+- Category: windows-software, cmyk, wave-screen, stationary-a, fixed-image,
+  tone-density, preview, gcode, registration.
+
 <a id="elog-20261203-cmyk-equidistant-stationary-angles"></a>
 ### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Spread equidistant Wave plates with parked bed angles
 
