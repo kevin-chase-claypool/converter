@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-009` | implemented | [Make per-row Wave sets save and audit](2026/2026-12-04-per-row-wave-save-contract.md) | `cmyk`, `wave-even`, `per-row-tone`, `gcode-save`, `fixed-baselines`, `overlay-audit`, `frame-center`, `auto-fit`, `regression`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-008` | implemented | [Give every even-baseline Wave row its own tone response](2026/2026-12-04-per-row-tone-wave-modulation.md) | `cmyk`, `wave-even`, `per-row-tone`, `tone-driven`, `amplitude`, `variable-period`, `equal-baselines`, `local-clearance`, `portrait`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-007` | superseded | [Tune the portrait on continuous even-row sinusoids (superseded)](2026/2026-12-04-even-row-portrait-live-tuning.md) | `cmyk`, `portrait`, `wave-even`, `sinusoids`, `live-preview`, `facial-shading`, `color-reproduction`, `saved-sidecar`, `runtime-tradeoff`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-006` | implemented | [Deepen and tighten dark CMYK Wave tone](2026/2026-12-04-dark-tone-wave-amplitude-period-fix.md) | `cmyk`, `wave-fixed`, `dark-tone`, `amplitude`, `variable-period`, `phase-window`, `local-clearance`, `all-inks`, `physical-validation-pending` |

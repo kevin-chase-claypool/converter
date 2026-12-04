@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261204-per-row-wave-save-contract"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Save and audit per-row Tone Waves
+
+- The fitted `waves_even` portrait reached the save path but exposed three
+  issues: full-precision auto-fit centers were compared against the
+  three-decimal G-code header, `per_row_tone_baselines` did not emit the
+  fixed-baseline Wave contract, and the post-save overlay audit reconstructed a
+  separately rounded `124.73 mm` center instead of using the emitted
+  `124.734 mm` identity.
+- Frame-center validation now accepts the half-step error implied by the
+  serialized header. Per-row-tone uniform baselines emit the fixed-baseline
+  header and row annotations, while the overlay audit receives the first final
+  analyzed program identity.
+- The live fitted preview completes in `6.5 s` with `337,002` moves and an
+  estimated `8 h 42 m 30 s`. The four generated programs carry final paper
+  pitch `1.7837 mm`.
+- The final-coordinate spacing checker passes all four inks. Baseline
+  residuals are C/M/Y/K
+  `0.001417/0.001132/0.000872/0.000063 mm`; the corrected software overlay
+  audit passes identity, registration, reach, and pen-offset checks.
+- Complete converter discovery passes `790` tests in `243.577 s` with one
+  expected OpenGL-context skip.
+- Physical four-ink output, pen-plus-edge separation, overprint, and the long
+  plot time remain unverified.
+- Evidence: `WSW-20261204-009`, `software/README.md`, and the saved
+  `Golden Sunset Winter Family Selfie-wave-fitted-cmyk-set.json` output.
+- Category: windows-software, cmyk, wave-even, per-row-tone, gcode-save,
+  fixed-baselines, overlay-audit, frame-center, auto-fit,
+  physical-validation-pending.
+
 <a id="elog-20261204-per-row-tone-wave-modulation"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Give every Wave row its own tone response
 

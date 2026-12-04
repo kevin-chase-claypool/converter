@@ -389,6 +389,7 @@ def write_cmyk_gcode_overlay(
     settings,
     expected_pen_offsets_mm=None,
     expected_row_angles=None,
+    expected_frame_center_mm=None,
 ):
     """Audit saved CMYK programs and render them in one machine-frame overlay."""
     programs = {}
@@ -422,6 +423,7 @@ def write_cmyk_gcode_overlay(
         settings,
         expected_pen_offsets_mm=expected_pen_offsets_mm,
         expected_row_angles=expected_row_angles,
+        expected_frame_center_mm=expected_frame_center_mm,
     )
     identity = audit["identity"]
     registration = audit["registration"]

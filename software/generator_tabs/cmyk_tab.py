@@ -3021,6 +3021,14 @@ class CmykTab(GeneratorTab):
             overlay_stem = first.parent / (
                 self._set_stem_from_path(first) + "-overlay"
             )
+            first_identity = next(
+                (
+                    record.get("identity", {})
+                    for record in results.values()
+                    if record.get("identity")
+                ),
+                {},
+            )
             try:
                 overlay_report = converter.write_cmyk_gcode_overlay(
                     by_channel,
@@ -3028,6 +3036,9 @@ class CmykTab(GeneratorTab):
                     self._effective_settings(),
                     expected_pen_offsets_mm=self._pen_offsets(),
                     expected_row_angles=self._screen_angles(),
+                    expected_frame_center_mm=first_identity.get(
+                        "frame_center_mm"
+                    ),
                 )
             except Exception as exc:  # noqa: BLE001 - files already exist
                 overlay_error = str(exc)

@@ -298,6 +298,43 @@ class GcodeOverlayTests(unittest.TestCase):
                 converter.REGISTRATION_TOLERANCE_MM,
             )
 
+    def test_overlay_uses_the_emitted_final_frame_center(self):
+        with tempfile.TemporaryDirectory(
+            prefix="cmyk-overlay-final-frame-"
+        ) as folder:
+            fitted_center = (
+                124.73363620130698,
+                124.73363620130698,
+            )
+            emitted_settings = dataclasses.replace(
+                self.settings(),
+                frame_center_mm=fitted_center,
+            )
+            paths, settings = self.write_programs(
+                folder,
+                settings=emitted_settings,
+            )
+            tab_copy = dataclasses.replace(
+                settings,
+                frame_center_mm=(124.73, 124.73),
+            )
+
+            report = converter.write_cmyk_gcode_overlay(
+                paths,
+                Path(folder) / "set-overlay",
+                tab_copy,
+                expected_frame_center_mm=(124.734, 124.734),
+            )
+
+            self.assertFalse(
+                any("frame center" in error for error in report["errors"]),
+                report["errors"],
+            )
+            self.assertEqual(
+                report["identity"]["frame_center_mm"],
+                (124.734, 124.734),
+            )
+
     def test_overlay_and_report_are_written_for_a_matching_set(self):
         with tempfile.TemporaryDirectory(prefix="cmyk-overlay-") as folder:
             paths, settings = self.write_programs(folder)

@@ -1048,6 +1048,13 @@ Current tools:
   exact common domain. It records `preserve_exact_row_pitch: true` only for
   fixed-period equidistant rows and `preserve_fixed_row_baselines: true` for
   per-row-tone equidistant rows and both production baseline modes.
+  Per-row-tone equidistant rows emit the same fixed-baseline Wave header and
+  row annotations as the other production styles because their paper
+  baselines remain uniform even when each row's visible envelope varies.
+  Save compares the G54 center at the three-decimal precision serialized in
+  the G-code, and the post-save overlay audit uses the first analyzed program's
+  final fitted identity rather than a separately rounded tab copy. Auto-fit
+  scale rounding therefore cannot reject an otherwise matching set.
   The tab also records whether its UI preflight enforced row pitch or permitted
   a diagnostic override. A pen offset is a translation, so the tab retags each
   shifted Wave row rather than discarding `data-wave-row`; offsets therefore

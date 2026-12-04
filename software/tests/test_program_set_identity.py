@@ -12,12 +12,12 @@ import converter_core as converter
 
 
 class ProgramSetIdentityTests(unittest.TestCase):
-    def programs(self):
+    def programs(self, frame_center_mm=(0.0, 0.0)):
         settings = dataclasses.replace(
             converter.default_settings(),
             theta_mode="fixed",
             flip_y=False,
-            frame_center_mm=(0.0, 0.0),
+            frame_center_mm=frame_center_mm,
         )
         contours = [[(-20.0, 0.0), (20.0, 0.0)]]
         return {
@@ -38,6 +38,17 @@ class ProgramSetIdentityTests(unittest.TestCase):
             identity["a_schedule_identity"],
             "per-contour",
         )
+
+    def test_configured_center_matches_its_three_decimal_gcode_header(self):
+        configured_center = (124.73363620130698, 124.73363620130698)
+        programs = self.programs(frame_center_mm=configured_center)
+
+        identity = converter.validate_program_set_identity(
+            programs,
+            expected_frame_center_mm=configured_center,
+        )
+
+        self.assertEqual(identity["frame_center_mm"], (124.734, 124.734))
 
     def test_mismatched_frame_or_profile_is_rejected(self):
         programs = self.programs()

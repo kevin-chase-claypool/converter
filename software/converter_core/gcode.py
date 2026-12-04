@@ -255,6 +255,10 @@ def _wave_row_step_count(start_theta, end_theta, program_plan):
 def _wave_baseline_grid(planned_jobs, settings):
     """Return the final paper-space row-baseline contract, when available."""
     along_axis, across_axis = wave_row_screen_axes(settings)
+    fixed_baseline_policies = {
+        "fixed_baselines",
+        "per_row_tone_baselines",
+    }
     row_samples = {}
     policies = set()
     clearance_scales = []
@@ -315,7 +319,7 @@ def _wave_baseline_grid(planned_jobs, settings):
         for row_index, across in rows
     )
     if maximum_residual > 0.005:
-        if "fixed_baselines" not in policies:
+        if policies.isdisjoint(fixed_baseline_policies):
             return None
         raise ValueError(
             "Wave row baselines are not uniformly spaced in final paper "
@@ -323,7 +327,7 @@ def _wave_baseline_grid(planned_jobs, settings):
         )
     mode = (
         "fixed_baselines"
-        if "fixed_baselines" in policies
+        if not policies.isdisjoint(fixed_baseline_policies)
         else "constant_baselines"
     )
     return {

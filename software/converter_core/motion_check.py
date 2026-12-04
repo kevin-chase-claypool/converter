@@ -305,10 +305,18 @@ def validate_program_set_identity(
         expected_frame = tuple(
             float(value) for value in expected_frame_center_mm
         )
-        if math.hypot(
-            reference["frame_center_mm"][0] - expected_frame[0],
-            reference["frame_center_mm"][1] - expected_frame[1],
-        ) > 1e-6:
+        # The G-code header is the cross-program identity record, and it
+        # serializes the frame center to three decimals. A fitted center with
+        # sub-micron precision is therefore equivalent to that serialized
+        # value even when its full-precision representation differs.
+        frame_center_tolerance_mm = 0.0005 + 1e-9
+        if any(
+            abs(actual - expected) > frame_center_tolerance_mm
+            for actual, expected in zip(
+                reference["frame_center_mm"],
+                expected_frame,
+            )
+        ):
             raise ValueError(
                 "%s frame center %s differs from configured %s"
                 % (

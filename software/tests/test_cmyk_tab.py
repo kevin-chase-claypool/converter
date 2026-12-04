@@ -3931,6 +3931,49 @@ class CmykTabTests(unittest.TestCase):
             "checker",
         )
 
+    def test_per_row_even_tone_real_pipeline_emits_fixed_baseline_contract(
+        self,
+    ):
+        from generator_tabs.cmyk_tab import ProgramAnalysisWorker
+
+        host = SharedProgramHost(self.image_path)
+        host.settings_for_source = mock.Mock(
+            return_value=converter.default_settings()
+        )
+        tab = self.make_tab(host)
+        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
+        tab.wave_period_variation.setValue(125.0)
+        tab.wave_depth_intensity.setValue(175.0)
+        tab.contour_order.setCurrentIndex(
+            tab.contour_order.findData("rows_ascending")
+        )
+        tab._ensure_layers()
+        worker = ProgramAnalysisWorker(
+            host,
+            tab._effective_settings(),
+            converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+            [
+                (channel, tab._layer_files[channel])
+                for channel in converter.CHANNELS
+            ],
+            wave_style="waves_even",
+        )
+        results = {}
+        failures = []
+        worker.finished.connect(results.update)
+        worker.failed.connect(failures.append)
+
+        worker.run()
+
+        self.assertFalse(failures)
+        self.assertEqual(tab._preflight_errors(results), [])
+        for record in results.values():
+            self.assertIn("Wave fixed baselines", record["gcode"])
+            self.assertEqual(
+                record["wave_baseline_grid"]["mode"],
+                "fixed_baselines",
+            )
+
     def test_wave_preflight_rejects_missing_row_locked_gcode(self):
         host = FakeHost(self.image_path)
         host.settings_for_source = mock.Mock(
