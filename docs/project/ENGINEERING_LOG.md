@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261204-per-row-tone-wave-modulation"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Give every Wave row its own tone response
+
+- The owner reported that the tuned equidistant portrait looked better but
+  its Waves did not visibly follow image tone. The supplied Picture2Plotter
+  reference showed coordinated crest starts followed by row-specific changes
+  in wavelength and amplitude.
+- `waves_even` now accepts the Wave period, Period variation, and Depth
+  intensity controls. A first shared-carrier attempt was rejected because all
+  rows changed together. Each row now samples normalized scene tone
+  independently, drives its own amplitude, and integrates its own local
+  carrier frequency.
+- The saved portrait uses `1.30 mm` pitch, `2.0 x` base period, `125 %` tone
+  variation, `175 %` depth, and the existing image controls. On paper the
+  row-local sine spans approximately `1.76-5.72 mm`.
+- The geometry regression requires the dark region to complete at least four
+  more crossings with three times the amplitude, vertically different rows to
+  gain different period and amplitude, every adjacent row to remain clear,
+  and all baseline gaps to stay uniform. The focused CMYK and spacing-check
+  suites pass `223` tests.
+- The rebuilt live preview completes in `5.8 s` with `333,418` moves and
+  C/M/Y/K pen-down cycles `2568/1504/1129/2295`, for an estimated
+  `9h 12m 6s` controller time.
+- At 512 pixels the per-row carrier reports RGB MAE `0.228`, lightness MAE
+  `18.44`, hue error `48.32 degrees`, structure `0.847`, and edge correlation
+  `0.459`. Child/left/right face luminance MAE is
+  `0.248/0.243/0.241`.
+- Complete converter discovery passes `787` tests in `237.426 s` with one
+  expected OpenGL-context skip.
+- Physical four-ink output, short-period pen separation, and whether the
+  roughly 9.6-hour estimate is acceptable remain unverified.
+- Evidence: `WSW-20261204-008`, `software/README.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-per-row-tone-wave-modulation.md`.
+- Category: windows-software, cmyk, wave-even, per-row-tone, variable-period,
+  amplitude, local-clearance, portrait, physical-validation-pending.
+
 <a id="elog-20261204-even-row-portrait-live-tuning"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune the portrait on live even-row sinusoids
 

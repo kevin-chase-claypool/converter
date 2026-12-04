@@ -5,7 +5,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-04 | `WSW-20261204-007` | windows-software | implemented | [Tune the portrait on continuous even-row sinusoids](windows-software/2026/2026-12-04-even-row-portrait-live-tuning.md) |
+| 2026-12-04 | `WSW-20261204-008` | windows-software | implemented | [Give every even-baseline Wave row its own tone response](windows-software/2026/2026-12-04-per-row-tone-wave-modulation.md) |
+| 2026-12-04 | `WSW-20261204-007` | windows-software | superseded | [Tune the portrait on continuous even-row sinusoids (superseded)](windows-software/2026/2026-12-04-even-row-portrait-live-tuning.md) |
 | 2026-12-04 | `WSW-20261204-006` | windows-software | implemented | [Deepen and tighten dark CMYK Wave tone](windows-software/2026/2026-12-04-dark-tone-wave-amplitude-period-fix.md) |
 | 2026-12-04 | `WSW-20261204-005` | windows-software | superseded | [Restore variable-period tone in the sinusoidal portrait (superseded)](windows-software/2026/2026-12-04-variable-period-sinusoidal-portrait-recipe.md) |
 | 2026-12-04 | `WSW-20261204-004` | windows-software | superseded | [Tune a sinusoidal CMYK portrait recipe (superseded)](windows-software/2026/2026-12-04-sinusoidal-portrait-color-recipe.md) |

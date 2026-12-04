@@ -1100,6 +1100,7 @@ def screen_channel(
     blank_tone=None,
     row_clearance_mm=None,
     allow_variable_wave_spacing=False,
+    per_row_tone_spacing=False,
     wave_frequency_variation=0.0,
     wave_period_pitches=DEFAULT_WAVE_PERIOD_PITCHES,
     wave_period_variation=DEFAULT_WAVE_PERIOD_VARIATION,
@@ -1113,7 +1114,8 @@ def screen_channel(
     ``rectilinear`` (serpentine rows joined over ink, so a connected region
     costs one M3/M5 cycle), ``crosshatch`` (line families stacked by tone
     level), ``waves`` (sine rows whose amplitude follows tone), ``waves_even``
-    (identical translated wave rows with exact instantaneous spacing),
+    (uniform row baselines with each row integrating its own tone-driven
+    amplitude and period),
     ``waves_fixed`` (equal row baselines with a darkest-row carrier and
     bounded per-row tone-driven amplitude and period), ``waves_fidelity``
     (the same fixed baselines plus shared scene-tone row-density gating,
@@ -1304,6 +1306,7 @@ def screen_channel(
             depth_darkness=depth_darkness,
             blank_darkness=blank_darkness,
             equal_spacing=(style == "waves_even"),
+            per_row_tone_spacing=per_row_tone_spacing,
             zero_anchored_depth=(style == "waves_zero"),
             fixed_baseline_depth=style in (
                 "waves_fixed",

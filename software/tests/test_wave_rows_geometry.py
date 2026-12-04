@@ -67,6 +67,7 @@ def screen(
     blank_tone=None,
     density_gain=1.0,
     edge_gap_mm=WAVE_MIN_EDGE_GAP_MM,
+    per_row_tone_spacing=False,
 ):
     """Screen a tone array through a production fixed-baseline path."""
     return screen_channel(
@@ -89,6 +90,7 @@ def screen(
         wave_period_variation=period_variation,
         wave_depth_intensity=depth_intensity,
         fidelity_density_gain=density_gain,
+        per_row_tone_spacing=per_row_tone_spacing,
     )
 
 
@@ -320,6 +322,115 @@ class FixedBaselineCoverageTests(unittest.TestCase):
             "equal-tone adjacent rows must translate together so dark tone "
             "retains its amplitude",
         )
+
+    def test_even_rows_share_tone_driven_period_and_amplitude(self):
+        size = 192
+        width_mm = 144.0
+        height_mm = 40.0
+        yy, xx = np.mgrid[0:size, 0:size]
+        x_mm = xx / (size - 1) * width_mm
+        base_tone = np.where(
+            x_mm < 48.0,
+            0.15,
+            np.where(
+                x_mm < 96.0,
+                0.50,
+                0.85,
+            ),
+        )
+        row_tone = 0.16 * np.sin(2.0 * np.pi * yy / 9.0)
+        depth = np.clip(base_tone + row_tone, 0.0, 1.0).astype(
+            np.float32
+        )
+        marks = screen(
+            np.ones((size, size), dtype=np.float32),
+            geometry(width_mm, height_mm, size),
+            spacing_mm=1.43,
+            pen_mm=0.95,
+            period=2.0,
+            period_variation=1.0,
+            depth_intensity=1.0,
+            style="waves_even",
+            depth_tone=depth,
+            per_row_tone_spacing=True,
+        )
+        rows = row_residual(marks)
+        self.assertGreaterEqual(len(rows), 20)
+
+        def region_metrics(row, minimum_x, maximum_x):
+            _index, along, residual = row
+            selected = (along >= minimum_x) & (along <= maximum_x)
+            selected_along = along[selected]
+            selected_residual = residual[selected]
+            signs = np.signbit(selected_residual)
+            crossings = np.count_nonzero(signs[1:] != signs[:-1])
+            return (
+                amplitude_peak_to_peak(selected_residual),
+                crossings,
+            )
+
+        light = [region_metrics(row, 2.0, 46.0) for row in rows]
+        dark = [region_metrics(row, 98.0, 142.0) for row in rows]
+        light_amplitude = float(np.median([item[0] for item in light]))
+        dark_amplitude = float(np.median([item[0] for item in dark]))
+        light_cycles = float(np.median([item[1] for item in light]))
+        dark_cycles = float(np.median([item[1] for item in dark]))
+        self.assertGreater(dark_amplitude, light_amplitude * 3.0)
+        self.assertGreater(dark_cycles, light_cycles + 4.0)
+        self.assertGreaterEqual(
+            max(item[1] for item in dark) - min(item[1] for item in dark),
+            2.0,
+            "vertically varying tone must give different rows different "
+            "periods",
+        )
+        self.assertGreater(
+            max(item[0] for item in dark) - min(item[0] for item in dark),
+            0.005,
+            "vertically varying tone must give different rows different "
+            "amplitudes",
+        )
+
+        sample_along = rows[0][1]
+        sample_values = []
+        for _index, along, residual in rows:
+            sample_values.append(
+                np.interp(sample_along, along, residual)
+            )
+        self.assertGreater(
+            max(
+                float(np.max(np.abs(values - sample_values[0])))
+                for values in sample_values[1:]
+            ),
+            1e-3,
+            "each equidistant baseline row must have its own tone response",
+        )
+        baselines = sorted(
+            mark.wave_baseline_mm[1]
+            for mark in marks
+            if getattr(mark, "wave_baseline_mm", None) is not None
+        )
+        unique_baselines = sorted(set(round(value, 9) for value in baselines))
+        self.assertTrue(
+            all(
+                abs(second - first - 1.43) < 1e-6
+                for first, second in zip(
+                    unique_baselines,
+                    unique_baselines[1:],
+                )
+            )
+        )
+        ordered_rows = sorted(
+            marks,
+            key=lambda mark: mark.wave_baseline_mm[1],
+        )
+        for first, second in zip(ordered_rows, ordered_rows[1:]):
+            self.assertTrue(
+                _polyline_pair_is_clear(
+                    _polyline_segments(first),
+                    _polyline_segments(second),
+                    1.20,
+                )
+            )
 
     def test_dark_region_draws_more_ink_than_light_region(self):
         size = 80

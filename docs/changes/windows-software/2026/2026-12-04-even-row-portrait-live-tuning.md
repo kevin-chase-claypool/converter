@@ -4,7 +4,7 @@ date: 2026-12-04
 category: windows-software
 affected_categories:
   - windows-software
-status: implemented
+status: superseded
 components:
   - software/README.md
   - docs/project/ENGINEERING_LOG.md
@@ -21,12 +21,16 @@ tags:
   - runtime-tradeoff
   - physical-validation-pending
 related:
+  - WSW-20261204-008
   - WSW-20261204-006
   - WSW-20261204-005
   - WSW-20261204-004
 ---
 
-# Tune the portrait on continuous even-row sinusoids
+# Tune the portrait on continuous even-row sinusoids (superseded)
+
+Superseded by `WSW-20261204-008`. The even-row choice remains, but the shared
+wave carrier now follows image tone in both period and amplitude.
 
 ## Summary
 

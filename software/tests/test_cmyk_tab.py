@@ -1480,6 +1480,7 @@ class ScreeningTests(unittest.TestCase):
             },
             style="waves_even",
             spacing_mm=spacing,
+            wave_period_variation=0.0,
         )
 
         def value_at_x(points, x_value):
@@ -1545,6 +1546,7 @@ class ScreeningTests(unittest.TestCase):
             style="waves_even",
             spacing_mm=spacing,
             depth_tone=tone,
+            wave_period_variation=0.0,
         )
 
         def value_at_x(points, x_value):
@@ -1704,6 +1706,7 @@ class ScreeningTests(unittest.TestCase):
                     style="waves_even",
                     spacing_mm=spacing,
                     angle_deg=angle_deg,
+                    wave_period_variation=0.0,
                 )
                 local_rows = [
                     [
@@ -3243,6 +3246,29 @@ class CmykTabTests(unittest.TestCase):
             "optimized",
         )
 
+    def test_even_wave_exposes_shared_tone_period_controls(self):
+        tab = self.make_tab()
+        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
+        self.assertTrue(tab.wave_period.isEnabled())
+        self.assertTrue(tab.wave_period_variation.isEnabled())
+        self.assertTrue(tab.wave_depth_intensity.isEnabled())
+        tab.wave_period.setValue(2.0)
+        tab.wave_period_variation.setValue(100.0)
+        tab.wave_depth_intensity.setValue(150.0)
+        self.assertEqual(
+            tab.row_pitch_status.property("feedback_state"),
+            "pass",
+        )
+        status = tab.row_pitch_status.text().lower()
+        self.assertIn("shared scene tone", status)
+        self.assertIn("each row's own local frequency", status)
+        self.assertIn("tone variation 100 %", status)
+
+        tab.style.setCurrentIndex(tab.style.findData("rectilinear"))
+        self.assertFalse(tab.wave_period.isEnabled())
+        self.assertFalse(tab.wave_period_variation.isEnabled())
+        self.assertFalse(tab.wave_depth_intensity.isEnabled())
+
     def test_cmyk_wave_selector_separates_production_and_legacy_modes(self):
         tab = self.make_tab()
         self.assertEqual(tab.style.findData("waves"), -1)
@@ -4110,6 +4136,8 @@ class CmykTabTests(unittest.TestCase):
                 )
                 tab = self.make_tab(host)
                 tab.style.setCurrentIndex(tab.style.findData(style))
+                if style == "waves_even":
+                    tab.wave_period_variation.setValue(0.0)
                 tab.contour_order.setCurrentIndex(
                     tab.contour_order.findData("rows_ascending")
                 )

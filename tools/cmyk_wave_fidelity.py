@@ -548,6 +548,10 @@ def _screen_one_channel(payload):
             wave_period_variation=recipe["wave_period_variation"],
             wave_depth_intensity=intensity,
             fidelity_density_gain=recipe["wave_row_density"],
+            per_row_tone_spacing=(
+                recipe["style"] == "waves_even"
+                and recipe["wave_period_variation"] > 0.0
+            ),
         )
         marks = [
             _scale_and_offset_mark(

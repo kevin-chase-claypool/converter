@@ -637,7 +637,9 @@ class CmykTab(GeneratorTab):
             "their local mark spacing. Rectilinear joins consecutive rows "
             "over ink so one M3/M5 cycle covers a whole connected region. "
             "Wave screen - equidistant rows translates one common waveform "
-            "to every row. Variable-depth Wave keeps the same equally spaced "
+            "across equal row baselines, while each row integrates its own "
+            "tone-driven amplitude and wavelength. "
+            "Variable-depth Wave keeps the same equally spaced "
             "row baselines but lets scene depth vary each row's waveform, so "
             "visible gaps vary by design. Fidelity adds deterministic "
             "tone-density row selection on that same baseline lattice and "
@@ -736,9 +738,10 @@ class CmykTab(GeneratorTab):
             " x pitch",
         )
         self.wave_period.setToolTip(
-            "Base width of one complete Variable-depth Wave period, measured "
-            "in row pitches. Dark image rows shorten the period; light rows "
-            "lengthen it. This control applies only to fixed-baseline depth."
+            "Base width of one complete Wave period, measured in row pitches. "
+            "Dark image tone shortens the period and light tone lengthens it "
+            "when Period variation is above 0 %. Equidistant rows keep equal "
+            "baselines while sampling tone separately on every row."
         )
         screen.addRow("Wave period", self.wave_period)
         self.wave_period_variation = double_spin(
@@ -750,13 +753,12 @@ class CmykTab(GeneratorTab):
             " %",
         )
         self.wave_period_variation.setToolTip(
-            "How strongly the active ink's tonal depth changes each row's "
-            "period. This is the direct waveform-density response control: "
-            "0 % keeps one period everywhere, while higher values make dark "
-            "rows denser and light rows longer. In fixed-baseline mode each "
-            "CMYK plate uses its own tone field. The amplitude budget is "
-            "reduced as needed so rows at different phases still keep the "
-            "pen-plus-edge gap."
+            "How strongly image tone changes the Wave period. 0 % keeps one "
+            "period everywhere, while higher values make dark regions denser "
+            "and light regions longer. Equidistant rows keep equal baselines "
+            "but each row follows its own shared-scene-tone samples. Fixed "
+            "rows use each CMYK plate's own tone field. Both apply the "
+            "pen-plus-edge clearance budget locally."
         )
         screen.addRow(
             "Period variation",
@@ -787,7 +789,10 @@ class CmykTab(GeneratorTab):
             " %",
         )
         self.wave_depth_intensity.setToolTip(
-            "Strength of image-driven Wave depth. Fidelity uses absolute "
+            "Strength of image-driven Wave amplitude. Equidistant rows "
+            "normalize the visible shared scene tone per row so dark regions "
+            "receive tall waves and light regions flatten independently. "
+            "Fidelity uses absolute "
             "scene darkness for broad wave height and local tone for denser "
             "dark cycles, with immediate adjacent contrast adding narrow "
             "spikes. Shared scene darkness controls row retention while "
@@ -1139,6 +1144,9 @@ class CmykTab(GeneratorTab):
         self.vary_wave_frequency.toggled.connect(
             self._update_wave_spacing_guard
         )
+        self.wave_period_variation.valueChanged.connect(
+            lambda *_: self._update_wave_spacing_guard()
+        )
         self.contour_order.currentIndexChanged.connect(
             self._update_wave_spacing_guard
         )
@@ -1383,7 +1391,10 @@ class CmykTab(GeneratorTab):
     def pen_pitch_mm(self):
         """Dot pitch that satisfies the active screen's pen clearance."""
         scale = max(0.01, self.scale_pct.value() / 100.0)
-        if self.style.currentData() in ("waves_fixed", "waves_fidelity"):
+        if (
+            self.style.currentData() in ("waves_fixed", "waves_fidelity")
+            or self._per_row_even_tone_active()
+        ):
             minimum_effective = converter.fixed_wave_minimum_pitch_mm(
                 self.pen_clearance_mm(),
                 tight_lattice=(
@@ -2059,6 +2070,14 @@ class CmykTab(GeneratorTab):
             )
         )
 
+    def _per_row_even_tone_active(self):
+        """Whether equidistant rows are integrating separate tone paths."""
+        return (
+            not self.calibration_mode.isChecked()
+            and self.style.currentData() == "waves_even"
+            and self.wave_period_variation.value() > 0.0
+        )
+
     def _wave_output_block_reason(self):
         """Return why final Wave row pitch is not guaranteed, if it is not."""
         if not self._wave_screen_active():
@@ -2070,7 +2089,10 @@ class CmykTab(GeneratorTab):
             )
         if not self._wave_spacing_guard_active():
             return "OFF - raw compensation may alter the row baselines"
-        if style in ("waves_fixed", "waves_fidelity"):
+        if (
+            style in ("waves_fixed", "waves_fidelity")
+            or self._per_row_even_tone_active()
+        ):
             effective_pitch = (
                 self.pitch.value()
                 * self.scale_pct.value()
@@ -2124,10 +2146,19 @@ class CmykTab(GeneratorTab):
             if self.style.currentData() == "waves_even":
                 detail = (
                     "PASS: all inks keep one paper-frame image and "
-                    "equidistant row baselines while the sinusoid direction "
+                    "equidistant row baselines; shared scene tone drives "
+                    "normalized wave amplitude and each row's own local "
+                    "frequency. Exact pen clearance damps only conflicts. "
+                    "The sinusoid direction "
                     "follows K 0 / Y 22.5 / C 45 / M 67.5 degrees. Bed A "
                     "starts at that angle, then remains parked. Row-lock bed "
-                    "compensation is enforced."
+                    "compensation is enforced. Base period %.1f x pitch; "
+                    "tone variation %.0f %%; depth intensity %.0f %%."
+                    % (
+                        self.wave_period.value(),
+                        self.wave_period_variation.value(),
+                        self.wave_depth_intensity.value(),
+                    )
                 )
             elif self.style.currentData() == "waves_fidelity":
                 detail = (
@@ -2236,7 +2267,11 @@ class CmykTab(GeneratorTab):
                 continue
             label = converter.CHANNEL_LABELS[channel][0]
             if (
-                self.style.currentData() in ("waves_fixed", "waves_fidelity")
+                (
+                    self.style.currentData()
+                    in ("waves_fixed", "waves_fidelity")
+                    or self._per_row_even_tone_active()
+                )
                 and "Wave fixed baselines" not in text
             ):
                 errors.append(
@@ -2324,12 +2359,16 @@ class CmykTab(GeneratorTab):
             not self.calibration_mode.isChecked()
             and self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
         )
+        per_row_even_tone = (
+            equal_wave_selected
+            and self.wave_period_variation.value() > 0.0
+        )
         if fixed_bed_angles and self.theta_mode.value() != "fixed":
             self.theta_mode.set_value("fixed")
         self.theta_mode.setEnabled(not fixed_bed_angles)
         self.preserve_wave_pitch.setText(
             "Preserve fixed row baselines (row-lock bed compensation)"
-            if fixed_baseline_selected
+            if fixed_baseline_selected or per_row_even_tone
             else "Preserve exact row pitch (row-lock bed compensation)"
         )
         self.preserve_wave_pitch.setEnabled(
@@ -2338,9 +2377,15 @@ class CmykTab(GeneratorTab):
         self.vary_wave_frequency.setEnabled(
             equal_wave_selected or fixed_baseline_selected
         )
-        self.wave_period.setEnabled(fixed_baseline_selected)
-        self.wave_period_variation.setEnabled(fixed_baseline_selected)
-        self.wave_depth_intensity.setEnabled(fixed_baseline_selected)
+        self.wave_period.setEnabled(
+            equal_wave_selected or fixed_baseline_selected
+        )
+        self.wave_period_variation.setEnabled(
+            equal_wave_selected or fixed_baseline_selected
+        )
+        self.wave_depth_intensity.setEnabled(
+            equal_wave_selected or fixed_baseline_selected
+        )
         self.contour_order.setEnabled(wave_selected)
         nonuniform_wave = bool(self._wave_output_block_reason())
         self.allow_nonuniform_wave_output.setVisible(nonuniform_wave)
@@ -2572,6 +2617,10 @@ class CmykTab(GeneratorTab):
                     self.wave_row_density.value() / 100.0
                 ),
                 allow_variable_wave_spacing=(style == "waves_zero"),
+                per_row_tone_spacing=(
+                    style == "waves_even"
+                    and self.wave_period_variation.value() > 0.0
+                ),
             )
             # Generator pages are plotted 1:1, so the tab's Artwork scale is
             # applied to the screened marks about the page centre here.
@@ -3157,6 +3206,10 @@ class CmykTab(GeneratorTab):
             "waves_fixed",
             "waves_fidelity",
         )
+        per_row_even_tone = (
+            style == "waves_even"
+            and self.wave_period_variation.value() > 0.0
+        )
         source_value = getattr(self, "_artwork", "")
         if not source_value:
             artwork_path = getattr(self.host, "artwork_path", None)
@@ -3386,16 +3439,19 @@ class CmykTab(GeneratorTab):
                     else
                     "fixed_baselines_variable_instantaneous_gaps"
                     if style == "waves_fixed"
+                    else "per_row_tone_baselines_variable_instantaneous_gaps"
+                    if per_row_even_tone
                     else "translated_rows_constant_instantaneous_gaps"
                     if style == "waves_even"
                     else "not_applicable"
                 ),
                 "preserve_exact_row_pitch": (
                     style == "waves_even"
+                    and not per_row_even_tone
                     and self._wave_spacing_guard_active()
                 ),
                 "preserve_fixed_row_baselines": (
-                    fixed_baseline_mode
+                    (fixed_baseline_mode or per_row_even_tone)
                     and self._wave_spacing_guard_active()
                 ),
                 "wave_frequency_mode": (
@@ -3403,6 +3459,8 @@ class CmykTab(GeneratorTab):
                     if style == "waves_fixed"
                     else "row_phase_scene_tone"
                     if style == "waves_fidelity"
+                    else "per_row_tone_frequency"
+                    if per_row_even_tone
                     else "shared_phase_modulated"
                     if self._variable_wave_frequency_active()
                     else "constant"
@@ -3449,6 +3507,8 @@ class CmykTab(GeneratorTab):
                     if style == "waves_fixed"
                     else "smoothed_row_depth"
                     if style in ("waves", "waves_zero")
+                    else "normalized_per_row_tone_with_clearance"
+                    if per_row_even_tone
                     else "translated_shared_carrier"
                     if style == "waves_even"
                     else "not_applicable"
@@ -3488,7 +3548,7 @@ class CmykTab(GeneratorTab):
                 ),
                 "wave_clearance_damping": (
                     "localized_offset_aware_column_scaling"
-                    if style == "waves_fixed"
+                    if style == "waves_fixed" or per_row_even_tone
                     else None
                 ),
                 "base_wave_period_mm": (
@@ -3535,6 +3595,8 @@ class CmykTab(GeneratorTab):
                 "wave_row_lattice_mode": (
                     "paper_frame_per_ink_tone_rows_rotated_by_parked_a"
                     if style == "waves_fixed"
+                    else "paper_frame_per_row_tone_rows_rotated_by_parked_a"
+                    if per_row_even_tone
                     else "paper_frame_equidistant_rows_rotated_by_parked_a"
                     if style == "waves_even"
                     else "paper_frame_tone_density_rows_rotated_by_parked_a"
@@ -3548,7 +3610,11 @@ class CmykTab(GeneratorTab):
                 ),
                 "wave_phase_mode": {
                     "waves": "bounded_row_depth",
-                    "waves_even": "identical_translated_rows",
+                    "waves_even": (
+                        "per_row_tone_variable_period_with_clearance"
+                        if per_row_even_tone
+                        else "identical_translated_rows"
+                    ),
                     "waves_fixed": (
                         "darkest_row_carrier_with_bounded_per_row_warp"
                     ),
@@ -3562,7 +3628,10 @@ class CmykTab(GeneratorTab):
                 {
                     "mode": (
                         "fixed_baselines"
-                        if style in ("waves_fixed", "waves_fidelity")
+                        if (
+                            style in ("waves_fixed", "waves_fidelity")
+                            or per_row_even_tone
+                        )
                         else "constant_baselines"
                     ),
                     "pitch_mm": final_baseline_pitch,
@@ -3574,7 +3643,7 @@ class CmykTab(GeneratorTab):
                         "varies_by_design_with_tone_density"
                         if style == "waves_fidelity"
                         else "varies_by_design"
-                        if style == "waves_fixed"
+                        if style == "waves_fixed" or per_row_even_tone
                         else "constant"
                     ),
                     "per_channel": {

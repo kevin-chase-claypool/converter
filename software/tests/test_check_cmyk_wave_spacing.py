@@ -242,6 +242,44 @@ class CheckCmykWaveSpacingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "variable instantaneous gaps"):
             self.checker.load_manifest(path)
 
+    def test_manifest_accepts_per_row_even_tone_baselines(self):
+        folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-manifest-"))
+        self.addCleanup(
+            lambda: __import__("shutil").rmtree(folder, ignore_errors=True)
+        )
+        path = folder / "set.json"
+        data = {
+            "kind": "cmyk-print-set",
+            "version": 5,
+            "bed_motion": "XY only (bed parked, precise)",
+            "bed_compensation_path": "",
+            "wave_baseline_grid": {
+                "mode": "fixed_baselines",
+                "pitch_mm": 1.43,
+                "instantaneous_gap_semantics": "varies_by_design",
+            },
+            "screen": {
+                "style": "waves_even",
+                "wave_period_variation_pct": 125.0,
+                "preserve_exact_row_pitch": False,
+                "preserve_fixed_row_baselines": True,
+            },
+        }
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+        loaded = self.checker.load_manifest(path)
+
+        self.assertEqual(loaded["screen"]["style"], "waves_even")
+        self.assertEqual(
+            loaded["wave_baseline_grid"]["mode"],
+            "fixed_baselines",
+        )
+
+        data["screen"]["preserve_fixed_row_baselines"] = False
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "fixed-baseline guard"):
+            self.checker.load_manifest(path)
+
     def test_fixed_bed_manifest_requires_the_prescribed_ink_angles(self):
         folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-manifest-"))
         self.addCleanup(

@@ -78,6 +78,14 @@ def load_manifest(path: Path) -> dict:
         raise ValueError("manifest has no supported bed-motion mode")
     screen = data.get("screen", {})
     style = screen.get("style")
+    per_row_even_tone = (
+        style == "waves_even"
+        and float(screen.get("wave_period_variation_pct", 0.0)) > 0.0
+    )
+    fixed_baseline_contract = (
+        style in ("waves_fixed", "waves_fidelity")
+        or per_row_even_tone
+    )
     if rotating and not bool(data.get("row_theta_lock")):
         raise ValueError(
             "rotating-bed manifest does not record the shared row-angle lock"
@@ -143,16 +151,20 @@ def load_manifest(path: Path) -> dict:
         raise ValueError(
             "manifest screen style is not a production Wave baseline mode"
         )
-    if style == "waves_even" and screen.get("preserve_exact_row_pitch") is not True:
+    if (
+        style == "waves_even"
+        and not per_row_even_tone
+        and screen.get("preserve_exact_row_pitch") is not True
+    ):
         raise ValueError("manifest does not record an active row-spacing guard")
     if (
-        style in ("waves_fixed", "waves_fidelity")
+        fixed_baseline_contract
         and screen.get("preserve_fixed_row_baselines") is not True
     ):
         raise ValueError(
             "manifest does not record an active fixed-baseline guard"
         )
-    if style in ("waves_fixed", "waves_fidelity"):
+    if fixed_baseline_contract:
         grid = data.get("wave_baseline_grid")
         if not isinstance(grid, dict):
             raise ValueError(
@@ -663,6 +675,14 @@ def main(argv: list[str] | None = None) -> int:
     base = args.manifest.parent
     screen = data["screen"]
     style = screen["style"]
+    per_row_even_tone = (
+        style == "waves_even"
+        and float(screen.get("wave_period_variation_pct", 0.0)) > 0.0
+    )
+    fixed_baseline_contract = (
+        style in ("waves_fixed", "waves_fidelity")
+        or per_row_even_tone
+    )
     pitch_value = screen.get(
         "final_baseline_pitch_mm",
         screen.get("effective_pitch_mm"),
@@ -792,7 +812,7 @@ def main(argv: list[str] | None = None) -> int:
                     pitch,
                 )
             )
-            if style in ("waves_fixed", "waves_fidelity"):
+            if fixed_baseline_contract:
                 channel_grid = per_channel_grid.get(channel, {})
                 result = audit_fixed_baseline_program(
                     path,
@@ -825,11 +845,11 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         passed = (
             float(result["baseline_residual_mm"]) <= args.tolerance_mm
-            if style in ("waves_fixed", "waves_fidelity")
+            if fixed_baseline_contract
             else float(result["spread_mm"]) <= args.tolerance_mm
         )
         failed |= not passed
-        if style in ("waves_fixed", "waves_fidelity"):
+        if fixed_baseline_contract:
             print(
                 "%-8s pitch=%.6f rows=%3d residual=%.6f "
                 "wave-range=%.6f..%.6f mm %s"
@@ -864,7 +884,7 @@ def main(argv: list[str] | None = None) -> int:
             % args.tolerance_mm
         )
         return 1
-    if style in ("waves_fixed", "waves_fidelity"):
+    if fixed_baseline_contract:
         print(
             "PASS: all four inks keep fixed uniform baselines; "
             "row-local visible gaps may vary"

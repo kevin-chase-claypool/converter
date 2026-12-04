@@ -818,10 +818,13 @@ Current tools:
   with a sub-pen offset. **Wave screen - equidistant rows** translates one common
   luminance-shaped waveform to every row with no row-specific vertical
   movement, so adjacent centre spacing remains exactly the configured pitch.
-  Darker tone may increase the shared waveform depth, but every visible row at
-  a given X position receives the same vertical displacement; darkness cannot
-  move a row baseline or pull one row toward another. Tone still masks whole
-  row segments where the source image has no ink. Exact equidistant mode
+  When **Period variation** is above `0 %`, every row samples normalized image
+  tone independently and integrates its own wavelength and amplitude: dark
+  regions tighten and deepen that row's sine, while light regions lengthen and
+  flatten it. The baselines stay uniformly spaced, but waveform displacement
+  may vary by row. The exact pen-plus-edge audit damps local conflict
+  neighbourhoods when independent rows approach one another. Tone still masks
+  whole row segments where the source image has no ink. Exact equidistant mode
   deliberately keeps one row per pitch, so it cannot encode darkness as row
   count; use tone-density fidelity when visible row density must follow image
   tone. In CMYK, all four inks keep one shared paper-frame image and phase
@@ -830,22 +833,24 @@ Current tools:
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
   The live-tuned family portrait now uses **Wave screen - equidistant rows**
-  with `1.30 mm` Dot pitch, `2.0 x pitch` Wave period, `100 %` Depth
-  intensity, `100 %` Dot size, brightness `105 %`, contrast `110 %`, ink
-  gamma `0.75`, GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`. At the
-  saved `110 %` artwork scale, the paper pitch is `1.43 mm` and the sine
-  period is `2.86 mm`. This is `WSW-20261204-007`.
+  with `1.30 mm` Dot pitch, `2.0 x pitch` Wave period, `125 %` Period
+  variation, `175 %` Depth intensity, `100 %` Dot size, brightness `105 %`,
+  contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K weights
+  `100/80/80/25 %`. At the saved `110 %` artwork scale, the base paper period
+  is `2.86 mm`; the shared `5th-95th` percentile tone response spans roughly
+  `1.76-5.72 mm`. This is `WSW-20261204-008`.
   The even-row choice replaced the fixed-baseline `WSW-20261204-006` portrait
   recipe after a live four-ink comparison. Taller local waves were visible in
   fixed mode, but channel isolation showed magenta and yellow covering nearly
   the whole portrait circle, leaving the faces as a dense orange-red field.
-  At 512 pixels, the even-row screen reports RGB MAE `0.222`, lightness MAE
-  `17.65`, hue error `45.51 degrees`, structure correlation `0.846`, and edge
-  correlation `0.479`, versus `0.248`, `20.79`, `55.16 degrees`, `0.797`, and
-  `0.086` for the previous fixed recipe. It deliberately uses one common
-  period everywhere. The live preview completes in `4.5 s` with `221,455`
-  moves and an estimated `8h 1m 54s` controller time; physical four-ink output
-  and that runtime tradeoff remain unverified.
+  Each row now integrates its own tone path rather than moving as one shared
+  waveform. At 512 pixels the saved `125 %`/`175 %` recipe reports RGB MAE
+  `0.228`, lightness MAE `18.44`, hue error `48.32 degrees`, structure
+  correlation `0.847`, and edge correlation `0.459`. The exact clearance guard
+  may damp local waveform travel where independently phased rows approach the
+  pen envelope. The live preview completes in `5.8 s` with `333,418` moves and
+  an estimated `9h 12m 6s` controller time. Physical four-ink output remains
+  required before this per-row response is accepted as a plotting result.
   **Variable-depth Wave - fixed baselines** remains the production choice when
   image-driven period variation is more important than facial structure. A
   regression across all four prescribed screen angles requires its dark half
@@ -1041,8 +1046,8 @@ Current tools:
   source-profile fingerprint, per-ink screen angles, projection sampling,
   `shared_zero_mean` translation normalization, raw means by angle, and the
   exact common domain. It records `preserve_exact_row_pitch: true` only for
-  equidistant rows and `preserve_fixed_row_baselines: true` for both production
-  baseline modes.
+  fixed-period equidistant rows and `preserve_fixed_row_baselines: true` for
+  per-row-tone equidistant rows and both production baseline modes.
   The tab also records whether its UI preflight enforced row pitch or permitted
   a diagnostic override. A pen offset is a translation, so the tab retags each
   shifted Wave row rather than discarding `data-wave-row`; offsets therefore
@@ -1055,10 +1060,11 @@ Current tools:
   or stationary per-ink angle map, the final fitted pitch, and the emitted
   fixed-baseline row metadata. Each production Wave style must contain exactly
   one startup A command at the prescribed motor angle, before any X/Y motion,
-  and no later A word. For equidistant rows it measures the final-paper adjacent-gap
-  spread. For variable-depth rows it checks that the baselines remain uniformly
-  spaced while the actual row envelopes vary, and verifies the final
-  pen-plus-edge-gap clearance. For Xθ/Yθ it samples the linear X/Y/A
+  and no later A word. For fixed-period equidistant rows it measures the
+  final-paper adjacent-gap spread. For per-row-tone and variable-depth rows it
+  checks that the baselines remain uniformly spaced while the actual row
+  envelopes vary, and verifies the final pen-plus-edge-gap clearance. For
+  Xθ/Yθ it samples the linear X/Y/A
   interpolation, rotates each point back onto the bed, requires the manifest
   and G-code to identify the shared A schedule, and still verifies the expected
   per-ink row-angle lock. The current

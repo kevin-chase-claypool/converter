@@ -1035,6 +1035,7 @@ def _wave_rows(
     depth_darkness=None,
     blank_darkness=None,
     equal_spacing=False,
+    per_row_tone_spacing=False,
     zero_anchored_depth=False,
     fixed_baseline_depth=False,
     minimum_clearance_mm=0.0,
@@ -1056,7 +1057,9 @@ def _wave_rows(
     second high-frequency wave. The phase-locked depth mode
     keeps one phase carrier across all rows and varies only their amplitude
     from scene depth. The equidistant mode translates one common waveform with
-    no row-specific movement. The fixed-baseline mode keeps the equal row
+    no row-specific movement while its shared tone field integrates a local
+    period and normalized amplitude. The fixed-baseline mode keeps the equal
+    row
     lattice, uses the darkest local value in the supplied depth field to set a
     per-plate carrier rate, and adds a bounded row-local phase warp. That depth
     drives each row's amplitude, so dark fields receive denser, taller waves
@@ -1101,11 +1104,15 @@ def _wave_rows(
             )
     wavelength = (
         spacing * max(0.5, float(wave_period_pitches))
-        if fixed_baseline_depth
+        if equal_spacing or fixed_baseline_depth
         else spacing * 2.0
     )
     frequency_variation = max(
         0.0, min(0.45, float(wave_frequency_variation))
+    )
+    period_variation = max(
+        0.0,
+        float(wave_period_variation),
     )
     max_frequency_scale = (
         1.0
@@ -1117,8 +1124,10 @@ def _wave_rows(
         + (
             WAVE_FIXED_FREQUENCY_TONE_GAIN * 0.5
             if fixed_baseline_depth and wave_period_variation <= 0.0
-            else max(0.0, float(wave_period_variation)) * 0.5
+            else period_variation * 0.5
             if fixed_baseline_depth
+            else period_variation * 0.5
+            if equal_spacing
             else 0.0
         )
     )
@@ -1163,7 +1172,12 @@ def _wave_rows(
         2.0 * math.pi * (x - min_x) / wavelength for x in x_values
     ]
     wave_phases = base_phases
-    if equal_spacing and frequency_variation > 1e-9 and len(x_values) > 1:
+    if (
+        equal_spacing
+        and not per_row_tone_spacing
+        and frequency_variation > 1e-9
+        and len(x_values) > 1
+    ):
         span = max(max_x - min_x, wavelength)
         long_period = max(wavelength * 7.0, span * 0.73)
         short_period = max(wavelength * 2.2, span * 0.29)
@@ -1372,6 +1386,108 @@ def _wave_rows(
         / max(len(smoothed_tone), 1)
         for x_index in range(len(x_values))
     ]
+    per_row_equal_tone = (
+        equal_spacing
+        and per_row_tone_spacing
+        and period_variation > 1e-9
+        and len(x_values) > 1
+    )
+    equal_amplitude_tone_rows = [
+        list(row)
+        for row in smoothed_tone
+    ]
+    row_wave_phases = None
+    if per_row_equal_tone:
+        visible_shared_tone = [
+            smoothed_tone[row_index][x_index]
+            for row_index in range(len(row_ys))
+            for x_index in range(len(x_values))
+            if coverage_rows[row_index][x_index] >= INK_FLOOR
+        ]
+        if visible_shared_tone:
+            low_tone, high_tone = np.percentile(
+                np.asarray(visible_shared_tone, dtype=np.float32),
+                [5.0, 95.0],
+            )
+            tone_span = float(high_tone) - float(low_tone)
+            if tone_span > 1e-3:
+                equal_amplitude_tone_rows = [
+                    [
+                        0.10
+                        + 0.90
+                        * max(
+                            0.0,
+                            min(
+                                1.0,
+                                (value - low_tone) / tone_span,
+                            ),
+                        )
+                        for value in row
+                    ]
+                    for row in smoothed_tone
+                ]
+        span = max(max_x - min_x, wavelength)
+        long_period = max(wavelength * 7.0, span * 0.73)
+        short_period = max(wavelength * 2.2, span * 0.29)
+        phase_offset = (
+            2.0
+            * math.pi
+            * ((int(seed) * 0.6180339887498949) % 1.0)
+        )
+        short_phase_offset = (
+            2.0
+            * math.pi
+            * ((int(seed) * 0.4142135623730950 + 0.31) % 1.0)
+        )
+        radians_per_mm = 2.0 * math.pi / wavelength
+        row_wave_phases = []
+        for tone_row in equal_amplitude_tone_rows:
+            phases = [phase_offset]
+            for x_index in range(1, len(x_values)):
+                delta_x = x_values[x_index] - x_values[x_index - 1]
+                frequency_scales = []
+                for index in (x_index - 1, x_index):
+                    x = x_values[index]
+                    common_variation = (
+                        frequency_variation
+                        * (
+                            0.67
+                            * math.sin(
+                                2.0
+                                * math.pi
+                                * (x - min_x)
+                                / long_period
+                                + phase_offset
+                            )
+                            + 0.33
+                            * math.sin(
+                                2.0
+                                * math.pi
+                                * (x - min_x)
+                                / short_period
+                                + short_phase_offset
+                            )
+                        )
+                        if frequency_variation > 1e-9
+                        else 0.0
+                    )
+                    frequency_scales.append(
+                        max(
+                            0.5,
+                            1.0
+                            + common_variation
+                            + period_variation
+                            * (tone_row[index] - 0.5),
+                        )
+                    )
+                phases.append(
+                    phases[-1]
+                    + radians_per_mm
+                    * sum(frequency_scales)
+                    * 0.5
+                    * delta_x
+                )
+            row_wave_phases.append(phases)
     fixed_phase_tone = (
         [
             max(row[x_index] for row in smoothed_tone)
@@ -1555,21 +1671,144 @@ def _wave_rows(
     row_clearance_scales = [None] * len(row_ys)
 
     if equal_spacing:
-        # Every row receives the same displacement at each x. The vertical
-        # distance between all row centre lines is therefore exactly `spacing`.
-        positions = [
-            [None] * len(x_values)
-            for _row_index in range(len(row_ys))
-        ]
-        for row_index, y in enumerate(row_ys):
-            for x_index, x in enumerate(x_values):
-                if coverage_rows[row_index][x_index] >= INK_FLOOR:
-                    offset = (
-                        amplitude_max
-                        * shared_tone[x_index]
-                        * math.sin(wave_phases[x_index])
+        if not per_row_equal_tone:
+            # Every row receives the same displacement at each x. The vertical
+            # distance between all row centre lines is therefore exactly
+            # ``spacing``.
+            positions = [
+                [None] * len(x_values)
+                for _row_index in range(len(row_ys))
+            ]
+            for row_index, y in enumerate(row_ys):
+                for x_index, x in enumerate(x_values):
+                    if coverage_rows[row_index][x_index] >= INK_FLOOR:
+                        offset = (
+                            amplitude_max
+                            * shared_tone[x_index]
+                            * math.sin(wave_phases[x_index])
+                        )
+                        positions[row_index][x_index] = (x, y + offset)
+        else:
+            clearance_target = (
+                max(0.0, float(minimum_clearance_mm))
+                + WAVE_CLEARANCE_SAFETY_MARGIN_MM
+            )
+            if clearance_target > spacing + 1e-9:
+                raise ValueError(
+                    "Wave screen cannot keep adjacent pen strokes apart: "
+                    "the effective pitch is smaller than the pen width plus "
+                    "edge gap."
+                )
+            per_row_wave_amplitude = min(
+                amplitude_max,
+                max(0.0, spacing - clearance_target) * 0.48,
+            )
+
+            def candidate_positions(row_scales=None):
+                if row_scales is None:
+                    row_scales = [
+                        [1.0] * len(x_values)
+                        for _row_index in range(len(row_ys))
+                    ]
+                elif not row_scales or not isinstance(
+                    row_scales[0],
+                    (list, tuple, np.ndarray),
+                ):
+                    row_scales = [
+                        [float(row_scales[row_index])]
+                        * len(x_values)
+                        for row_index in range(len(row_ys))
+                    ]
+                result = [
+                    [None] * len(x_values)
+                    for _row_index in range(len(row_ys))
+                ]
+                for row_index, y in enumerate(row_ys):
+                    for x_index, x in enumerate(x_values):
+                        if coverage_rows[row_index][x_index] < INK_FLOOR:
+                            continue
+                        offset = (
+                            row_scales[row_index][x_index]
+                            * per_row_wave_amplitude
+                            * equal_amplitude_tone_rows[row_index][x_index]
+                            * math.sin(
+                                row_wave_phases[row_index][x_index]
+                            )
+                        )
+                        result[row_index][x_index] = (x, y + offset)
+                return result
+
+            row_scales = [
+                [1.0] * len(x_values)
+                for _row_index in range(len(row_ys))
+            ]
+            positions = candidate_positions(row_scales)
+            for _step in range(16):
+                conflicts = _wave_clearance_conflict_rows(
+                    positions,
+                    clearance_target,
+                )
+                if not conflicts:
+                    break
+                local_conflicts = _wave_clearance_conflict_columns(
+                    positions,
+                    row_ys,
+                    clearance_target,
+                )
+                changed = False
+                neighbour_span = max(
+                    1,
+                    int(round(0.12 / sample_step)),
+                )
+                for row_index, x_indexes in local_conflicts.items():
+                    for x_index, conflict_factor in x_indexes.items():
+                        low = max(0, x_index - neighbour_span)
+                        high = min(
+                            len(x_values),
+                            x_index + neighbour_span + 1,
+                        )
+                        for local_index in range(low, high):
+                            if row_scales[row_index][local_index] <= 0.01:
+                                continue
+                            row_scales[row_index][local_index] *= (
+                                conflict_factor
+                            )
+                            changed = True
+                if not changed:
+                    for row_index in conflicts:
+                        if min(row_scales[row_index]) <= 0.01:
+                            continue
+                        row_scales[row_index] = [
+                            scale * 0.65
+                            for scale in row_scales[row_index]
+                        ]
+                        changed = True
+                if not changed:
+                    break
+                positions = candidate_positions(row_scales)
+            if not _wave_clearance_ok(
+                positions,
+                spacing,
+                clearance_target,
+            ):
+                flat_scales = [0.0] * len(row_ys)
+                flat = candidate_positions(flat_scales)
+                if not _wave_clearance_ok(
+                    flat,
+                    spacing,
+                    clearance_target,
+                ):
+                    raise ValueError(
+                        "Wave screen cannot keep the fixed baseline rows apart."
                     )
-                    positions[row_index][x_index] = (x, y + offset)
+                positions = flat
+                row_scales = flat_scales
+            row_clearance_scales = [
+                min(scales)
+                if isinstance(scales, (list, tuple, np.ndarray))
+                else float(scales)
+                for scales in row_scales
+            ]
     elif fixed_baseline_depth:
         clearance = max(0.0, float(minimum_clearance_mm))
         tight_parallel_carrier = tight_fidelity_lattice
@@ -1600,10 +1839,6 @@ def _wave_rows(
                 % (spacing, required_pitch)
             )
         radians_per_mm = 2.0 * math.pi / wavelength
-        period_variation = max(
-            0.0,
-            float(wave_period_variation),
-        )
         common_phase_offset = (
             2.0
             * math.pi
@@ -2062,6 +2297,8 @@ def _wave_rows(
         <= WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM
         else "fixed_baselines"
         if fixed_baseline_depth
+        else "per_row_tone_baselines"
+        if equal_spacing and per_row_equal_tone
         else "translated_shared_wave"
         if equal_spacing
         else "phase_locked_row_depth"
