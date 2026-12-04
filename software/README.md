@@ -829,30 +829,31 @@ Current tools:
   `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
-  For a photographic portrait that must keep both continuous sinusoids and
-  image-driven period variation, use **Variable-depth Wave - fixed baselines**
-  with `1.30 mm` Dot pitch, `4.0 x pitch` Wave period, `150 %` Period
-  variation, `200 %` Depth intensity, `100 %` Dot size, brightness `105 %`,
-  contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K weights
-  `100/80/80/25 %`. At the saved `110 %` artwork scale, the pitch is
-  `1.43 mm` on paper and the UI reports a `5.72 mm` base period expanding to
-  `3.27-22.88 mm` with each ink's tone. This is the tested portrait recipe in
-  `WSW-20261204-006`. Do not substitute **Wave screen - equidistant rows**
-  when tonal period variation matters: that mode deliberately uses one
-  common wavelength everywhere.
-  The `1.30 mm`, `150 %` recipe is the baseline for `WSW-20261204-006`. A
-  regression across all four prescribed screen angles now requires the dark
-  half to retain at least `28 %` of the row pitch as peak-to-peak wave travel.
-  Before the variable-depth fix, all four channels were capped at
-  `0.209 mm`; the repaired carrier retains `0.412 mm` for C/M/Y and
-  `0.634 mm` for K in the same `1.43 mm` lattice. On the owner's 512-pixel
-  portrait, the measured median residual wave travel is C `0.351 mm`,
-  M `0.904 mm`, Y `0.358 mm`, and K `0.343 mm`. RGB MAE is `0.248`,
-  lightness MAE `20.79`, structure correlation `0.797`, and face
-  luminance-spread ratios remain `1.20-1.41x`. The result remains a
-  software-preview comparison until
-  a physical four-ink print verifies paper colour, row clearance, and pen
-  spread.
+  The live-tuned family portrait now uses **Wave screen - equidistant rows**
+  with `1.30 mm` Dot pitch, `2.0 x pitch` Wave period, `100 %` Depth
+  intensity, `100 %` Dot size, brightness `105 %`, contrast `110 %`, ink
+  gamma `0.75`, GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`. At the
+  saved `110 %` artwork scale, the paper pitch is `1.43 mm` and the sine
+  period is `2.86 mm`. This is `WSW-20261204-007`.
+  The even-row choice replaced the fixed-baseline `WSW-20261204-006` portrait
+  recipe after a live four-ink comparison. Taller local waves were visible in
+  fixed mode, but channel isolation showed magenta and yellow covering nearly
+  the whole portrait circle, leaving the faces as a dense orange-red field.
+  At 512 pixels, the even-row screen reports RGB MAE `0.222`, lightness MAE
+  `17.65`, hue error `45.51 degrees`, structure correlation `0.846`, and edge
+  correlation `0.479`, versus `0.248`, `20.79`, `55.16 degrees`, `0.797`, and
+  `0.086` for the previous fixed recipe. It deliberately uses one common
+  period everywhere. The live preview completes in `4.5 s` with `221,455`
+  moves and an estimated `8h 1m 54s` controller time; physical four-ink output
+  and that runtime tradeoff remain unverified.
+  **Variable-depth Wave - fixed baselines** remains the production choice when
+  image-driven period variation is more important than facial structure. A
+  regression across all four prescribed screen angles requires its dark half
+  to retain at least `28 %` of the row pitch as peak-to-peak wave travel.
+  Before the variable-depth fix, all four channels were capped at `0.209 mm`;
+  the repaired carrier retains `0.412 mm` for C/M/Y and `0.634 mm` for K in
+  the same `1.43 mm` lattice. The result remains software-preview evidence
+  until a physical print verifies paper colour, row clearance, and pen spread.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary

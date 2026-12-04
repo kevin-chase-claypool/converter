@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261204-even-row-portrait-live-tuning"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune the portrait on live even-row sinusoids
+
+- The fixed-baseline dark-tone fix made the waves visible, but the complete
+  live four-ink preview still read as a dense orange-red field across all
+  three faces. CMYK channel isolation showed that magenta and yellow were
+  nearly full-coverage masks, so changing only fixed-wave amplitude could not
+  recover the missing paper and facial structure.
+- A live sweep compared fixed baselines, fidelity tone-density rows, larger
+  pitches, lower ink weights, and continuous even-row sinusoids. The best
+  result was **Wave screen - equidistant rows** with `1.30 mm` source pitch,
+  `2.0 x` period, `0 %` variation, and `100 %` depth. Brightness `105 %`,
+  contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K
+  `100/80/80/25 %` remain unchanged.
+- The saved sidecar now selects `waves_even`. At the `110 %` artwork scale,
+  the paper pitch is `1.43 mm` and the sine period is `2.86 mm`.
+- At 512 pixels, RGB MAE improves `0.248 -> 0.222`, lightness MAE
+  `20.79 -> 17.65`, hue error `55.16 -> 45.51 degrees`, structure correlation
+  `0.797 -> 0.846`, and edge correlation `0.086 -> 0.479` versus the previous
+  fixed-baseline recipe.
+- The live Qt preview completes in `4.5 s` with `221,455` moves and
+  C/M/Y/K pen-down cycles `2099/1302/969/1927`. The calibrated controller
+  estimate rises to `8h 1m 54s`, so the colour/detail gain carries a major
+  runtime cost.
+- Fixed baseline candidates that increased amplitude and reduced magenta,
+  yellow, and black still retained low face edge correlation. Pitches from
+  `1.6-2.4 mm` lost facial detail, and fidelity tone-density rows reduced
+  structure correlation while increasing colour error at this lattice.
+- The accepted even-row mode deliberately abandons image-driven period
+  variation. Physical four-ink output and whether the roughly eight-hour plot
+  is worth the structural gain remain unverified.
+- Evidence: `WSW-20261204-007`, `software/README.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-even-row-portrait-live-tuning.md`.
+- Category: windows-software, cmyk, portrait, wave-even, sinusoids, live-preview,
+  facial-shading, color-reproduction, runtime-tradeoff,
+  physical-validation-pending.
+
 <a id="elog-20261204-dark-tone-wave-amplitude-period-fix"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Deepen and tighten dark CMYK Wave tone
 
