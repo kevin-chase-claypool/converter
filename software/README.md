@@ -829,6 +829,15 @@ Current tools:
   `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
+  For a photographic portrait that must remain a true sinusoid, a tested
+  starting recipe is **Wave screen - equidistant rows**, `1.20 mm` Dot pitch,
+  `100 %` Dot size, brightness `105 %`, contrast `110 %`, ink gamma `0.75`,
+  GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`. On the owner's 200 mm
+  family portrait this reduced the 512-pixel preview's mean hue error from
+  `78.1` to `40.3 degrees`, RGB MAE from `0.261` to `0.217`, and the
+  face-region luminance spread ratio from `1.56-2.01x` to `1.17-1.26x` versus
+  the prior fidelity recipe. It remains a software-preview comparison until a
+  physical four-ink print verifies paper colour and pen spread.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary

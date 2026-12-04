@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261204-sinusoidal-portrait-color-recipe"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune the CMYK portrait as equidistant sinusoids
+
+- The owner rejected a halftone prototype and required the screen to remain
+  sinusoidal. The saved portrait recipe now uses **Wave screen - equidistant
+  rows** at `1.20 mm` source pitch, instead of the fragmented
+  `waves_fidelity` recipe.
+- Image controls are brightness `105 %`, contrast `110 %`, ink gamma `0.75`,
+  GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`. Dot size is `100 %` and
+  the fixed K/Y/C/M bed-angle spread remains `0/22.5/45/67.5` degrees.
+- At a 512-pixel software comparison, RGB MAE falls `0.261 -> 0.217`,
+  lightness MAE `22.10 -> 16.13`, mean hue error `78.10 -> 40.25 degrees`,
+  Delta-E 76 `49.26 -> 44.97`, and luminance MAE `0.237 -> 0.207`.
+- Face-region luminance-spread ratios improve from `1.56-2.01x` to
+  `1.17-1.26x`. Edge correlation rises `0.387 -> 0.488`; structure
+  correlation falls `0.849 -> 0.819` and chroma MAE rises `30.63 -> 31.94`.
+- The live Qt preview completes as a visible sinusoidal screen in `6.0 s`
+  with `249,697` planned preview moves. The saved sidecar is outside the Git
+  repository and was not overwritten by this documentation commit.
+- Physical four-ink output remains unverified; felt-tip spread and overprint
+  can change the result from the preview.
+- Evidence: `WSW-20261204-004`, `software/README.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-sinusoidal-portrait-color-recipe.md`.
+- Category: windows-software, cmyk, wave-even, sinusoids, portrait, color,
+  face-gradient, saved-recipe, physical-validation-pending.
+
 <a id="elog-20261204-fixed-angle-picture2plotter-layers"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Apply fixed colour angles to Picture2Plotter layers
 

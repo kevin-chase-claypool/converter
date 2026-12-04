@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-004` | implemented | [Tune a sinusoidal CMYK portrait recipe](2026/2026-12-04-sinusoidal-portrait-color-recipe.md) | `cmyk`, `wave-even`, `sinusoids`, `portrait`, `color-recipe`, `face-gradient`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-003` | implemented | [Use fixed per-colour angles for Picture2Plotter layers](2026/2026-12-04-fixed-angle-picture2plotter-layers.md) | `picture2plotter`, `sinusoids`, `four-layer-svg`, `stationary-image`, `fixed-bed-angles`, `cmyk`, `sample-output` |
 | 2026-12-04 | `WSW-20261204-002` | implemented | [Guard Fidelity Wave colour quantity](2026/2026-12-04-cmyk-channel-duty-guard.md) | `cmyk`, `wave-screen`, `fidelity`, `color-reproduction`, `coverage-bias`, `channel-duty`, `parked-screen-angle`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-001` | implemented | [Add a tight nested Wave lattice](2026/2026-12-04-tight-nested-wave-lattice.md) | `cmyk`, `wave-screen`, `fidelity`, `tight-lattice`, `nested-rows`, `shadow-density`, `clearance` |

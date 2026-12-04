@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-004` | windows-software | implemented | [Tune a sinusoidal CMYK portrait recipe](windows-software/2026/2026-12-04-sinusoidal-portrait-color-recipe.md) |
 | 2026-12-04 | `WSW-20261204-003` | windows-software | implemented | [Use fixed per-colour angles for Picture2Plotter layers](windows-software/2026/2026-12-04-fixed-angle-picture2plotter-layers.md) |
 | 2026-12-04 | `WSW-20261204-002` | windows-software | implemented | [Guard Fidelity Wave colour quantity](windows-software/2026/2026-12-04-cmyk-channel-duty-guard.md) |
 | 2026-12-04 | `WSW-20261204-001` | windows-software | implemented | [Add a tight nested Wave lattice](windows-software/2026/2026-12-04-tight-nested-wave-lattice.md) |
