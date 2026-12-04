@@ -829,15 +829,27 @@ Current tools:
   `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
-  For a photographic portrait that must remain a true sinusoid, a tested
-  starting recipe is **Wave screen - equidistant rows**, `1.20 mm` Dot pitch,
-  `100 %` Dot size, brightness `105 %`, contrast `110 %`, ink gamma `0.75`,
-  GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`. On the owner's 200 mm
-  family portrait this reduced the 512-pixel preview's mean hue error from
-  `78.1` to `40.3 degrees`, RGB MAE from `0.261` to `0.217`, and the
-  face-region luminance spread ratio from `1.56-2.01x` to `1.17-1.26x` versus
-  the prior fidelity recipe. It remains a software-preview comparison until a
-  physical four-ink print verifies paper colour and pen spread.
+  For a photographic portrait that must keep both continuous sinusoids and
+  image-driven period variation, use **Variable-depth Wave - fixed baselines**
+  with `1.30 mm` Dot pitch, `4.0 x pitch` Wave period, `150 %` Period
+  variation, `200 %` Depth intensity, `100 %` Dot size, brightness `105 %`,
+  contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K weights
+  `100/80/80/25 %`. At the saved `110 %` artwork scale, the pitch is
+  `1.43 mm` on paper and the UI reports a `5.72 mm` base period expanding to
+  `3.27-22.88 mm` with scene tone. This is the tested portrait recipe in
+  `WSW-20261204-005`. Do not substitute **Wave screen - equidistant rows**
+  when tonal period variation matters: that mode deliberately uses one
+  common wavelength everywhere.
+  A 512-pixel software comparison of the owner's portrait showed that the
+  previous `1.20 mm`, `100 %` fixed-baseline recipe retained only a `0.059 mm`
+  median black-row excursion, so its curves read as nearly straight. The
+  `1.30 mm`, `150 %` recipe raises that median excursion to `0.125 mm` and
+  improves low-pass facial shading in three of the four measured face regions.
+  It trades some aggregate fidelity for visible waveforms: RGB MAE is
+  `0.239 -> 0.249`, lightness MAE `19.87 -> 20.92`, and structure
+  correlation `0.817 -> 0.792`. The result remains a software-preview
+  comparison until a physical four-ink print verifies paper colour, row
+  clearance, and pen spread.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary

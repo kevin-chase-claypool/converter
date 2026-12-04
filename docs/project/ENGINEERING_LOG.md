@@ -1,5 +1,44 @@
 # Engineering Log
 
+<a id="elog-20261204-variable-period-sinusoidal-portrait-recipe"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Restore variable-period sinusoidal portrait tone
+
+- The owner rejected the saved equidistant-row recipe because every sinusoid
+  kept the same period. The requested tone depends on dark areas tightening
+  the waveform and light areas stretching it; fixed period therefore does not
+  satisfy the image style.
+- The saved portrait now uses **Variable-depth Wave - fixed baselines** with
+  `1.30 mm` source pitch (`1.43 mm` on paper), `4.0 x pitch` base period,
+  `150 %` period variation, `200 %` depth intensity, and `100 %` dot size.
+  Image controls remain brightness `105 %`, contrast `110 %`, ink gamma
+  `0.75`, GCR `65 %`, and C/M/Y/K weights `100/80/80/25 %`.
+- The previous `1.20 mm`, `100 %` fixed-baseline attempt did vary period in
+  the model, but only `0.059 mm` median black-row travel survived the
+  pen-clearance envelope. Its curves read as almost straight and hid the
+  intended tone. The new recipe produces `0.125 mm` median travel while the
+  UI reports a `5.72 mm` base period ranging from `3.27 mm` in dark areas to
+  `22.88 mm` in light areas.
+- At a 512-pixel software comparison, the new recipe improves low-pass facial
+  luminance spread in the child, left-face, and right-face regions. It trades
+  aggregate fidelity for visible waveform tone: RGB MAE changes
+  `0.239 -> 0.249`, lightness MAE `19.87 -> 20.92`, structure correlation
+  `0.817 -> 0.792`, and edge correlation `0.151 -> 0.090`.
+- The live Qt preview completes with `297,110` moves in `6.3 s`. The saved
+  sidecar contains `style: waves_fixed`, `dot_pitch_mm: 1.3`,
+  `wave_period_pitches: 4.0`, `wave_period_variation_pct: 150.0`, and
+  `wave_depth_intensity_pct: 200.0`.
+- Rejected: `waves_even` (fixed periods), `waves_fidelity` (discontinuous
+  row-density gaps), halftone/stipple (not sinusoids), and `1.60 mm` or wider
+  fixed-baseline pitches (more visible waveform travel but materially poorer
+  facial structure).
+- `WSW-20261204-004` is superseded. Physical four-ink output remains required
+  to verify paper colour, clearance, and pen spread.
+- Evidence: `WSW-20261204-005`, `software/README.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-variable-period-sinusoidal-portrait-recipe.md`.
+- Category: windows-software, cmyk, wave-screen, fixed-baselines,
+  variable-period, sinusoids, portrait, facial-shading, saved-recipe,
+  physical-validation-pending.
+
 <a id="elog-20261204-sinusoidal-portrait-color-recipe"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune the CMYK portrait as equidistant sinusoids
 

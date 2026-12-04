@@ -16,13 +16,18 @@ tags:
   - face-gradient
   - saved-sidecar
   - physical-validation-pending
-status: implemented
+status: superseded
 related:
   - WSW-20261204-002
   - WSW-20261204-003
+  - WSW-20261204-005
 ---
 
-# Tune a sinusoidal CMYK portrait recipe
+# Tune a sinusoidal CMYK portrait recipe (superseded)
+
+Superseded by `WSW-20261204-005`. Equidistant rows keep one fixed waveform
+period, so this recipe does not meet the requirement that period vary with
+image tone.
 
 ## Summary
 
