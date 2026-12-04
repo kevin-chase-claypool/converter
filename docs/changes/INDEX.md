@@ -5,7 +5,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-04 | `WSW-20261204-005` | windows-software | implemented | [Restore variable-period tone in the sinusoidal portrait](windows-software/2026/2026-12-04-variable-period-sinusoidal-portrait-recipe.md) |
+| 2026-12-04 | `WSW-20261204-006` | windows-software | implemented | [Deepen and tighten dark CMYK Wave tone](windows-software/2026/2026-12-04-dark-tone-wave-amplitude-period-fix.md) |
+| 2026-12-04 | `WSW-20261204-005` | windows-software | superseded | [Restore variable-period tone in the sinusoidal portrait (superseded)](windows-software/2026/2026-12-04-variable-period-sinusoidal-portrait-recipe.md) |
 | 2026-12-04 | `WSW-20261204-004` | windows-software | superseded | [Tune a sinusoidal CMYK portrait recipe (superseded)](windows-software/2026/2026-12-04-sinusoidal-portrait-color-recipe.md) |
 | 2026-12-04 | `WSW-20261204-003` | windows-software | implemented | [Use fixed per-colour angles for Picture2Plotter layers](windows-software/2026/2026-12-04-fixed-angle-picture2plotter-layers.md) |
 | 2026-12-04 | `WSW-20261204-002` | windows-software | implemented | [Guard Fidelity Wave colour quantity](windows-software/2026/2026-12-04-cmyk-channel-duty-guard.md) |

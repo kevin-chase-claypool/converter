@@ -512,7 +512,11 @@ def _screen_one_channel(payload):
             solid=False,
             path_tolerance_mm=recipe["path_tolerance"] / factor,
             depth_tone=(
-                tones["depth"]
+                (
+                    channel_tone
+                    if recipe["style"] == "waves_fixed"
+                    else tones["depth"]
+                )
                 if recipe["style"] in (
                     "waves_even",
                     "waves_fixed",

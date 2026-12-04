@@ -17,14 +17,19 @@ tags:
   - saved-sidecar
   - conditional-fidelity-tradeoff
   - physical-validation-pending
-status: implemented
+status: superseded
 related:
   - WSW-20261204-004
   - WSW-20261204-003
   - WSW-20261204-002
+  - WSW-20261204-006
 ---
 
-# Restore variable-period tone in the sinusoidal portrait
+# Restore variable-period tone in the sinusoidal portrait (superseded)
+
+Superseded by `WSW-20261204-006`. The saved recipe was correct, but this
+implementation still capped dark fixed-baseline waveforms at a shallow
+clearance reserve and did not provide enough amplitude contrast.
 
 ## Summary
 

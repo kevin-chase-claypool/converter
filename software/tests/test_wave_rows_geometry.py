@@ -291,7 +291,7 @@ class FixedBaselineProjectionTests(unittest.TestCase):
 
 
 class FixedBaselineCoverageTests(unittest.TestCase):
-    def test_adjacent_full_tone_rows_start_in_antiphase(self):
+    def test_adjacent_full_tone_rows_share_phase_and_keep_clearance(self):
         size = 96
         tone = np.ones((size, size), dtype=np.float32)
         marks = screen(
@@ -313,11 +313,12 @@ class FixedBaselineCoverageTests(unittest.TestCase):
         second_offsets = np.asarray([y - second_base for _x, y in second])
         active = np.abs(first_offsets) >= 0.05
         self.assertGreaterEqual(np.count_nonzero(active), 8)
-        residual = np.abs(first_offsets[active] + second_offsets[active])
+        residual = np.abs(first_offsets[active] - second_offsets[active])
         self.assertLess(float(np.median(residual)), 1e-6)
         self.assertTrue(
-            np.all(np.sign(first_offsets[active]) != np.sign(second_offsets[active])),
-            "adjacent rows must nest as crest-to-trough counterparts",
+            np.all(np.sign(first_offsets[active]) == np.sign(second_offsets[active])),
+            "equal-tone adjacent rows must translate together so dark tone "
+            "retains its amplitude",
         )
 
     def test_dark_region_draws_more_ink_than_light_region(self):
@@ -381,6 +382,225 @@ class FixedBaselineCoverageTests(unittest.TestCase):
             light_cycles + 4.0,
             "local row tone must change cycle density, not only amplitude",
         )
+
+    def test_dark_half_deepens_and_tightens_every_cmyk_wave_carrier(self):
+        size = 160
+        width_mm = 120.0
+        height_mm = 120.0
+        spacing_mm = 1.43
+        yy, xx = np.mgrid[0:size, 0:size]
+        x_mm = xx / (size - 1) * width_mm
+        y_mm = yy / (size - 1) * height_mm
+        coverage = np.ones((size, size), dtype=np.float32)
+        geometry_value = geometry(width_mm, height_mm, size)
+        centre_x = width_mm / 2.0
+        centre_y = height_mm / 2.0
+
+        def region_metrics(
+            rows,
+            cosine,
+            sine,
+            minimum_x,
+            maximum_x,
+        ):
+            amplitudes = []
+            crossings = []
+            for row in rows:
+                points = [
+                    (
+                        (x_value - centre_x) * cosine
+                        + (y_value - centre_y) * sine,
+                        -(x_value - centre_x) * sine
+                        + (y_value - centre_y) * cosine,
+                    )
+                    for x_value, y_value in row
+                ]
+                points = [
+                    (along, across)
+                    for along, across in points
+                    if minimum_x <= along <= maximum_x
+                ]
+                if len(points) < 8:
+                    continue
+                baseline_x, baseline_y = row.wave_baseline_mm
+                baseline = (
+                    -(baseline_x - centre_x) * sine
+                    + (baseline_y - centre_y) * cosine
+                )
+                amplitudes.append(
+                    max(across for _along, across in points)
+                    - min(across for _along, across in points)
+                )
+                signs = [
+                    1 if across >= baseline else -1
+                    for _along, across in points
+                ]
+                crossings.append(
+                    sum(
+                        first != second
+                        for first, second in zip(signs, signs[1:])
+                    )
+                )
+            return (
+                float(np.median(amplitudes)),
+                float(np.median(crossings)),
+            )
+
+        for channel in ("c", "m", "y", "k"):
+            with self.subTest(channel=channel):
+                angle = math.radians(
+                    converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+                )
+                cosine = math.cos(angle)
+                sine = math.sin(angle)
+                local_along = (
+                    (x_mm - centre_x) * cosine
+                    + (y_mm - centre_y) * sine
+                )
+                depth = np.where(
+                    local_along < -width_mm / 6.0,
+                    0.88,
+                    np.where(
+                        local_along > width_mm / 6.0,
+                        0.12,
+                        0.5,
+                    ),
+                ).astype(np.float32)
+                rows = screen(
+                    coverage,
+                    geometry_value,
+                    spacing_mm=spacing_mm,
+                    pen_mm=0.95,
+                    period=4.0,
+                    period_variation=1.5,
+                    depth_intensity=2.0,
+                    depth_tone=depth,
+                    angle_deg=math.degrees(angle),
+                )
+                dark_amplitude, dark_cycles = region_metrics(
+                    rows,
+                    cosine,
+                    sine,
+                    -width_mm / 2.0,
+                    -width_mm / 6.0,
+                )
+                light_amplitude, _light_cycles = region_metrics(
+                    rows,
+                    cosine,
+                    sine,
+                    width_mm / 6.0,
+                    width_mm / 2.0,
+                )
+                self.assertGreaterEqual(
+                    dark_amplitude,
+                    spacing_mm * 0.28,
+                    "dark tone must use at least 28 percent of the row "
+                    "pitch as visible wave travel in every CMYK channel",
+                )
+                self.assertGreater(
+                    dark_amplitude,
+                    light_amplitude * 3.0,
+                    "dark waves must be materially deeper than light waves",
+                )
+                self.assertGreater(
+                    dark_cycles,
+                    16.0,
+                    "dark waves must complete at least eight cycles across "
+                    "the 40 mm dark field",
+                )
+                self.assertLess(
+                    light_amplitude,
+                    dark_amplitude * 0.05,
+                    "light fields must flatten instead of carrying the "
+                    "dark-region carrier",
+                )
+
+    def test_dark_tone_levels_order_amplitude_and_wave_period(self):
+        size = 192
+        width_mm = 144.0
+        height_mm = 40.0
+        _yy, xx = np.mgrid[0:size, 0:size]
+        x_mm = xx / (size - 1) * width_mm
+        depth = np.where(
+            x_mm < 48.0,
+            0.45,
+            np.where(
+                x_mm < 96.0,
+                0.65,
+                0.85,
+            ),
+        ).astype(np.float32)
+        coverage = np.ones((size, size), dtype=np.float32)
+        geometry_value = geometry(width_mm, height_mm, size)
+
+        def tone_metrics(rows, minimum_x, maximum_x):
+            amplitudes = []
+            periods = []
+            for row in rows:
+                points = [
+                    (x_value, y_value)
+                    for x_value, y_value in row
+                    if minimum_x <= x_value <= maximum_x
+                ]
+                if len(points) < 8:
+                    continue
+                baseline = row.wave_baseline_mm[1]
+                amplitudes.append(
+                    max(y_value for _x, y_value in points)
+                    - min(y_value for _x, y_value in points)
+                )
+                crossings = [
+                    (first[0] + second[0]) / 2.0
+                    for first, second in zip(points, points[1:])
+                    if (
+                        (1 if first[1] >= baseline else -1)
+                        != (1 if second[1] >= baseline else -1)
+                    )
+                ]
+                periods.extend(
+                    second - first
+                    for first, second in zip(crossings, crossings[1:])
+                )
+            return (
+                float(np.median(amplitudes)),
+                float(np.median(periods)),
+            )
+
+        for channel in ("c", "m", "y", "k"):
+            with self.subTest(channel=channel):
+                rows = screen(
+                    coverage,
+                    geometry_value,
+                    spacing_mm=1.43,
+                    pen_mm=0.95,
+                    period=4.0,
+                    period_variation=1.5,
+                    depth_intensity=2.0,
+                    depth_tone=depth,
+                )
+                tone_45 = tone_metrics(rows, 2.0, 46.0)
+                tone_65 = tone_metrics(rows, 50.0, 94.0)
+                tone_85 = tone_metrics(rows, 98.0, 142.0)
+                self.assertLess(
+                    tone_45[0],
+                    tone_65[0],
+                    "higher dark tone must increase amplitude",
+                )
+                self.assertLess(
+                    tone_65[0],
+                    tone_85[0],
+                    "the darkest field must carry the tallest wave",
+                )
+                self.assertGreater(
+                    tone_45[1],
+                    tone_65[1],
+                    "higher dark tone must shorten the period",
+                )
+                self.assertGreater(
+                    tone_65[1],
+                    tone_85[1],
+                    "the darkest field must carry the densest period",
+                )
 
 
 class FidelityDensityTests(unittest.TestCase):

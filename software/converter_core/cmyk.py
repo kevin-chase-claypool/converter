@@ -41,7 +41,8 @@ from .wave_rows import (
     WAVE_DEPTH_ALONG_SMOOTHING_PITCHES,
     WAVE_DEPTH_ROW_WINDOW,
     WAVE_FIXED_FREQUENCY_TONE_GAIN,
-    WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION,
+    WAVE_FIXED_ROW_PHASE_LIMIT_RAD,
+    WAVE_FIXED_ROW_PHASE_WINDOW_WAVELENGTHS,
     WAVE_FREQUENCY_VARIATION,
     WAVE_FIDELITY_MIN_EDGE_GAP_MM,
     WAVE_MAX_ADJACENT_GAP_FRACTION,
@@ -1113,11 +1114,11 @@ def screen_channel(
     costs one M3/M5 cycle), ``crosshatch`` (line families stacked by tone
     level), ``waves`` (sine rows whose amplitude follows tone), ``waves_even``
     (identical translated wave rows with exact instantaneous spacing),
-    ``waves_fixed`` (equal row baselines with antiphase rows and tone-driven
-    local amplitude and period), ``waves_fidelity`` (the same fixed baselines
-    plus shared scene-tone row-density gating, per-ink coverage masking,
-    absolute scene-tone depth, and immediate per-row scene-luminance contrast
-    spikes), ``waves_zero``
+    ``waves_fixed`` (equal row baselines with a darkest-row carrier and
+    bounded per-row tone-driven amplitude and period), ``waves_fidelity``
+    (the same fixed baselines plus shared scene-tone row-density gating,
+    per-ink coverage masking, absolute scene-tone depth, and immediate
+    per-row scene-luminance contrast spikes), ``waves_zero``
     (shared phase with tone-driven row amplitude, variable spacing, and exact
     clearance; legacy diagnostic use only), ``gyroid``
     (interference-field contours that flatten into blank paper), ``tsp``

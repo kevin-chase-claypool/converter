@@ -659,6 +659,48 @@ class PipelineSmokeTests(unittest.TestCase):
             )
         )
 
+    def test_fixed_wave_screen_worker_uses_the_plate_tone_as_depth(self):
+        recipe = safe_synthetic_recipe()
+        recipe["style"] = "waves_fixed"
+        tones = {
+            channel: np.full((8, 8), 0.2 + index * 0.15, dtype=np.float32)
+            for index, channel in enumerate(ORACLE.CHANNELS)
+        }
+        tones["depth"] = np.full((8, 8), 0.05, dtype=np.float32)
+        geometry = {
+            "off_x": 0.0,
+            "off_y": 0.0,
+            "width_mm": 32.0,
+            "height_mm": 32.0,
+            "pixels_w": 8,
+            "pixels_h": 8,
+        }
+        with mock.patch.object(
+            ORACLE.converter,
+            "screen_channel",
+            return_value=[],
+        ) as screen:
+            channel, marks, error = ORACLE._screen_one_channel(
+                (tones, geometry, recipe, "m", 1, 1.5)
+            )
+        self.assertEqual(channel, "m")
+        self.assertEqual(marks, [])
+        self.assertIsNone(error)
+        self.assertTrue(
+            np.array_equal(
+                screen.call_args.kwargs["depth_tone"],
+                tones["m"],
+            ),
+            "fixed-baseline period and amplitude must follow this plate's "
+            "separated tone",
+        )
+        self.assertFalse(
+            np.array_equal(
+                screen.call_args.kwargs["depth_tone"],
+                tones["depth"],
+            )
+        )
+
     def test_fixed_bed_witness_uses_the_prescribed_stationary_angles(self):
         for style in converter.WAVE_BED_SPREAD_STYLES:
             with self.subTest(style=style):

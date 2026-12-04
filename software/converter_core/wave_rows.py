@@ -38,6 +38,11 @@ WAVE_FREQUENCY_VARIATION = 0.18
 # depth vary its winding rate by up to this fraction. Baseline spacing remains
 # independent of that waveform choice.
 WAVE_FIXED_FREQUENCY_TONE_GAIN = 0.32
+# Keep row-local period changes visible without letting neighbouring rows
+# accumulate a permanent phase slip that consumes the entire pen-clearance
+# reserve. Each window ends at the shared carrier phase.
+WAVE_FIXED_ROW_PHASE_WINDOW_WAVELENGTHS = 2.0
+WAVE_FIXED_ROW_PHASE_LIMIT_RAD = 0.9
 DEFAULT_WAVE_PERIOD_PITCHES = 2.0
 DEFAULT_WAVE_PERIOD_VARIATION = 0.35
 DEFAULT_WAVE_DEPTH_INTENSITY = 1.0
@@ -51,10 +56,6 @@ WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM = 0.05
 WAVE_FIDELITY_CHANNEL_DUTY_FULL_RATIO = 0.30
 WAVE_NESTED_PITCH_SAFETY_FACTOR = 1.05
 WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
-# Row-local tone can put adjacent periods at opposite phases. Giving each row
-# at most half of the remaining same-column clearance leaves room for the sum
-# of both crests before the exact segment-distance check is applied.
-WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION = 0.5
 # A rasterized stroke exposes less than its nominal width/pitch area because
 # only the stroke body covers a pixel. Use the compensated line coverage when
 # deciding whether a one-cell density gap is safe to bridge.
@@ -511,6 +512,91 @@ def _wave_clearance_conflict_rows(
                 minimum_clearance,
             ):
                 conflicts.update((upper[0], lower[0]))
+    return conflicts
+
+
+def _wave_clearance_conflict_columns(
+    positions,
+    baselines,
+    minimum_clearance_mm,
+):
+    """Return same-column row conflicts for local amplitude damping.
+
+    A phase difference between otherwise ordered rows first shows up as a
+    reduced vertical gap at some along-row samples. Damping the complete row
+    for one local encounter removes the tonal waveform everywhere. Prefer
+    damping the row with the smaller current displacement; the larger
+    dark-tone crest is the one that carries the visible waveform. The exact
+    segment audit still remains authoritative; this map identifies a much
+    smaller neighbourhood for the first correction pass.
+    """
+    minimum_clearance = max(0.0, float(minimum_clearance_mm))
+    visible = [
+        (row_index, row)
+        for row_index, row in enumerate(positions)
+        if any(point is not None for point in row)
+    ]
+    conflicts = {}
+    for (upper_index, upper), (lower_index, lower) in zip(
+        visible,
+        visible[1:],
+    ):
+        upper_y = np.asarray(
+            [
+                point[1] if point is not None else np.nan
+                for point in upper
+            ],
+            dtype=np.float64,
+        )
+        lower_y = np.asarray(
+            [
+                point[1] if point is not None else np.nan
+                for point in lower
+            ],
+            dtype=np.float64,
+        )
+        conflict_indexes = np.flatnonzero(
+            np.isfinite(upper_y)
+            & np.isfinite(lower_y)
+            & (
+                lower_y - upper_y
+                < minimum_clearance - 1e-9
+            )
+        )
+        if not len(conflict_indexes):
+            continue
+        upper_offsets = np.abs(
+            upper_y[conflict_indexes]
+            - float(baselines[upper_index])
+        )
+        lower_offsets = np.abs(
+            lower_y[conflict_indexes]
+            - float(baselines[lower_index])
+        )
+        smaller_is_upper = upper_offsets <= lower_offsets
+        for conflict_position, x_index in enumerate(conflict_indexes):
+            smaller_index = (
+                upper_index
+                if smaller_is_upper[conflict_position]
+                else lower_index
+            )
+            larger_index = (
+                lower_index
+                if smaller_index == upper_index
+                else upper_index
+            )
+            for row_index, factor in (
+                (smaller_index, 0.65),
+                (larger_index, 0.90),
+            ):
+                row_conflicts = conflicts.setdefault(
+                    row_index,
+                    {},
+                )
+                row_conflicts[int(x_index)] = min(
+                    factor,
+                    row_conflicts.get(int(x_index), 1.0),
+                )
     return conflicts
 
 
@@ -971,10 +1057,12 @@ def _wave_rows(
     keeps one phase carrier across all rows and varies only their amplitude
     from scene depth. The equidistant mode translates one common waveform with
     no row-specific movement. The fixed-baseline mode keeps the equal row
-    lattice, starts neighbouring rows in antiphase, and lets the supplied
-    depth vary local amplitude and period. All modes use the final
-    shortest-segment check to preserve the
-    configured pen envelope.
+    lattice, uses the darkest local value in the supplied depth field to set a
+    per-plate carrier rate, and adds a bounded row-local phase warp. That depth
+    drives each row's amplitude, so dark fields receive denser, taller waves
+    while light fields flatten. All modes use the final shortest-segment check
+    to preserve the configured pen envelope, with fixed rows damping only
+    local conflict neighbourhoods first.
 
     The fidelity variant keeps that same baseline lattice but applies a stable
     ordered threshold field over coarse along-row cells. Shared scene darkness
@@ -1284,6 +1372,14 @@ def _wave_rows(
         / max(len(smoothed_tone), 1)
         for x_index in range(len(x_values))
     ]
+    fixed_phase_tone = (
+        [
+            max(row[x_index] for row in smoothed_tone)
+            for x_index in range(len(x_values))
+        ]
+        if fixed_baseline_depth and smoothed_tone
+        else shared_tone
+    )
     amplitude_tone = smoothed_tone
     if contrast_rows is not None:
         contrast_gain = (
@@ -1538,16 +1634,31 @@ def _wave_rows(
             )
 
         row_phases = []
-        for row_index, row_tone in enumerate(smoothed_tone):
-            # Every row accumulates its own phase from the scene tone sampled
-            # on that row. Shadows therefore shorten periods and highlights
-            # stretch them. Even/odd starting phase alternation keeps the first
-            # crests nested; the final centerline check remains authoritative
-            # where local periods drift.
-            phases = [
-                common_phase_offset
-                + (math.pi if row_index % 2 else 0.0)
-            ]
+        if fidelity_row_density:
+            for row_index, row_tone in enumerate(smoothed_tone):
+                phases = [
+                    common_phase_offset
+                    + (math.pi if row_index % 2 else 0.0)
+                ]
+                for x_index in range(1, len(x_values)):
+                    delta_x = x_values[x_index] - x_values[x_index - 1]
+                    frequency_scale = max(
+                        0.5,
+                        1.0
+                        + common_frequency_variation(
+                            x_index,
+                            common_phase_offset,
+                        )
+                        + period_variation
+                        * (row_tone[x_index] - 0.5),
+                    )
+                    phases.append(
+                        phases[-1]
+                        + radians_per_mm * frequency_scale * delta_x
+                    )
+                row_phases.append(phases)
+        else:
+            shared_phases = [common_phase_offset]
             for x_index in range(1, len(x_values)):
                 delta_x = x_values[x_index] - x_values[x_index - 1]
                 frequency_scale = max(
@@ -1558,13 +1669,64 @@ def _wave_rows(
                         common_phase_offset,
                     )
                     + period_variation
-                    * (row_tone[x_index] - 0.5),
+                    * (fixed_phase_tone[x_index] - 0.5),
                 )
-                phases.append(
-                    phases[-1]
+                shared_phases.append(
+                    shared_phases[-1]
                     + radians_per_mm * frequency_scale * delta_x
                 )
-            row_phases.append(phases)
+            for row_tone in smoothed_tone:
+                # The darkest row at each column sets the common carrier rate,
+                # so a shadow visibly tightens the sinusoid. A bounded
+                # row-local deviation lets adjacent tonal bands differ without
+                # accumulating enough phase slip to flatten the carrier during
+                # clearance.
+                raw_deviation = 0.0
+                window_length = (
+                    wavelength
+                    * WAVE_FIXED_ROW_PHASE_WINDOW_WAVELENGTHS
+                )
+                window_index = 0
+                phases = [common_phase_offset]
+                for x_index in range(1, len(x_values)):
+                    delta_x = x_values[x_index] - x_values[x_index - 1]
+                    next_window = int(
+                        (x_values[x_index] - min_x)
+                        / max(window_length, 1e-9)
+                    )
+                    if next_window != window_index:
+                        window_index = next_window
+                        raw_deviation = 0.0
+                    raw_deviation += (
+                        radians_per_mm
+                        * period_variation
+                        * (
+                            row_tone[x_index]
+                            - fixed_phase_tone[x_index]
+                        )
+                        * delta_x
+                    )
+                    window_position = (
+                        x_values[x_index]
+                        - min_x
+                        - window_index * window_length
+                    ) / max(window_length, 1e-9)
+                    window_weight = max(
+                        0.0,
+                        1.0 - abs(2.0 * window_position - 1.0),
+                    )
+                    deviation = (
+                        WAVE_FIXED_ROW_PHASE_LIMIT_RAD
+                        * math.tanh(
+                            window_weight
+                            * raw_deviation
+                            / WAVE_FIXED_ROW_PHASE_LIMIT_RAD
+                        )
+                    )
+                    phases.append(
+                        shared_phases[x_index] + deviation
+                    )
+                row_phases.append(phases)
 
         analytic_clearance = (
             clearance_target
@@ -1583,19 +1745,8 @@ def _wave_rows(
                 wave_amplitude,
                 spacing,
                 analytic_clearance,
-                0.0 if fidelity_row_density else available_step,
+                0.0,
                 radians_per_mm * max_frequency_scale,
-            )
-        if not fidelity_row_density:
-            # Row-local periods can put two adjacent rows at opposite phases.
-            # Their worst relative displacement is then the sum of their
-            # crests, not just their amplitude difference. Halving the
-            # remaining same-column gap lets local period variation coexist
-            # with the shared amplitude budget without crossing a baseline.
-            wave_amplitude = min(
-                wave_amplitude,
-                WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION
-                * available_step,
             )
         if fidelity_row_density:
             fidelity_depth_gain = 0.82 + 0.22 * min(
@@ -1668,7 +1819,18 @@ def _wave_rows(
                 bounded_amplitudes[row_index][x_index] = amplitude
         def candidate_positions(row_scales=None):
             if row_scales is None:
-                row_scales = [1.0] * len(row_ys)
+                row_scales = [
+                    [1.0] * len(x_values)
+                    for _row_index in range(len(row_ys))
+                ]
+            elif not row_scales or not isinstance(
+                row_scales[0],
+                (list, tuple, np.ndarray),
+            ):
+                row_scales = [
+                    [float(row_scales[row_index])] * len(x_values)
+                    for row_index in range(len(row_ys))
+                ]
             positions = [
                 [None] * len(x_values)
                 for _row_index in range(len(row_ys))
@@ -1678,7 +1840,7 @@ def _wave_rows(
                     if coverage_rows[row_index][x_index] < INK_FLOOR:
                         continue
                     offset = (
-                        row_scales[row_index]
+                        row_scales[row_index][x_index]
                         * bounded_amplitudes[row_index][x_index]
                         * math.sin(
                             row_phases[row_index][x_index],
@@ -1718,7 +1880,10 @@ def _wave_rows(
                 positions = best
             row_scales = [low_scale] * len(row_ys)
         else:
-            row_scales = [1.0] * len(row_ys)
+            row_scales = [
+                [1.0] * len(x_values)
+                for _row_index in range(len(row_ys))
+            ]
             positions = candidate_positions(row_scales)
             for _step in range(16):
                 conflicts = _wave_clearance_conflict_rows(
@@ -1728,12 +1893,40 @@ def _wave_rows(
                 )
                 if not conflicts:
                     break
+                local_conflicts = _wave_clearance_conflict_columns(
+                    positions,
+                    row_ys,
+                    clearance_target,
+                )
                 changed = False
-                for row_index in conflicts:
-                    if row_scales[row_index] <= 0.01:
-                        continue
-                    row_scales[row_index] *= 0.65
-                    changed = True
+                if local_conflicts:
+                    neighbour_span = max(
+                        1,
+                        int(round(0.12 / sample_step)),
+                    )
+                    for row_index, x_indexes in local_conflicts.items():
+                        for x_index, conflict_factor in x_indexes.items():
+                            low = max(0, x_index - neighbour_span)
+                            high = min(
+                                len(x_values),
+                                x_index + neighbour_span + 1,
+                            )
+                            for local_index in range(low, high):
+                                if row_scales[row_index][local_index] <= 0.01:
+                                    continue
+                                row_scales[row_index][local_index] *= (
+                                    conflict_factor
+                                )
+                                changed = True
+                if not changed:
+                    for row_index in conflicts:
+                        if min(row_scales[row_index]) <= 0.01:
+                            continue
+                        row_scales[row_index] = [
+                            scale * 0.65
+                            for scale in row_scales[row_index]
+                        ]
+                        changed = True
                 if not changed:
                     break
                 positions = candidate_positions(row_scales)
@@ -1756,7 +1949,11 @@ def _wave_rows(
                     )
                 positions = flat
                 row_scales = flat_scales
-        row_clearance_scales = row_scales
+        row_clearance_scales = (
+            [min(scales) for scales in row_scales]
+            if row_scales and isinstance(row_scales[0], (list, tuple, np.ndarray))
+            else row_scales
+        )
     elif zero_anchored_depth:
         clearance = max(0.0, float(minimum_clearance_mm))
         if clearance > spacing + 1e-9:

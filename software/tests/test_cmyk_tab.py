@@ -1816,8 +1816,12 @@ class ScreeningTests(unittest.TestCase):
         spacing = 4.0
         size = 128
         tone = self.np.ones((size, size), dtype="float32")
-        yy, _xx = self.np.mgrid[0:size, 0:size]
-        depth = (0.10 + 0.80 * yy / (size - 1)).astype("float32")
+        _yy, xx = self.np.mgrid[0:size, 0:size]
+        depth = self.np.where(
+            xx < size // 2,
+            0.90,
+            0.10,
+        ).astype("float32")
         rows = converter.screen_channel(
             tone,
             {
@@ -1837,33 +1841,58 @@ class ScreeningTests(unittest.TestCase):
         )
         ordered = sorted(rows, key=lambda row: row.wave_row_index)
 
-        def amplitude(row):
-            return max(y for _x, y in row) - min(y for _x, y in row)
-
-        def crossings(row):
+        def region_metrics(row, minimum_x, maximum_x):
+            points = [
+                (x_value, y_value)
+                for x_value, y_value in row
+                if minimum_x <= x_value <= maximum_x
+            ]
+            if len(points) < 8:
+                return 0.0, 0.0
             baseline = row.wave_baseline_mm[1]
             signs = [
                 1 if y_value >= baseline else -1
-                for _x, y_value in row
+                for _x, y_value in points
             ]
-            return sum(
-                first != second
-                for first, second in zip(signs, signs[1:])
+            return (
+                max(y_value for _x, y_value in points)
+                - min(y_value for _x, y_value in points),
+                sum(
+                    first != second
+                    for first, second in zip(signs, signs[1:])
+                ),
             )
 
-        light_rows = ordered[: max(1, len(ordered) // 4)]
-        dark_rows = ordered[-max(1, len(ordered) // 4):]
-        light_amplitude = sum(map(amplitude, light_rows)) / len(light_rows)
-        dark_amplitude = sum(map(amplitude, dark_rows)) / len(dark_rows)
+        dark_metrics = [
+            region_metrics(row, 0.0, 32.0)
+            for row in ordered
+        ]
+        light_metrics = [
+            region_metrics(row, 32.0, 64.0)
+            for row in ordered
+        ]
+        dark_amplitude = sum(value for value, _cycles in dark_metrics) / len(
+            dark_metrics
+        )
+        light_amplitude = sum(
+            value for value, _cycles in light_metrics
+        ) / len(light_metrics)
+        dark_cycles = sum(
+            cycles for _value, cycles in dark_metrics
+        ) / len(dark_metrics)
+        light_cycles = sum(
+            cycles for _value, cycles in light_metrics
+        ) / len(light_metrics)
         self.assertGreater(
             dark_amplitude,
             light_amplitude * 2.0,
             "scene depth must create visibly different row amplitudes",
         )
         self.assertGreater(
-            sum(map(crossings, dark_rows)) / len(dark_rows),
-            sum(map(crossings, light_rows)) / len(light_rows) + 2.0,
-            "dark rows must use a shorter local period than light rows",
+            dark_cycles,
+            light_cycles + 1.0,
+            "dark columns must use a shorter local period than light "
+            "columns",
         )
 
     def test_fixed_baseline_rejects_period_that_cannot_fit_clearance(self):
@@ -2456,12 +2485,12 @@ class ScreeningTests(unittest.TestCase):
         size = 128
         width_mm = 64.0
         height_mm = 32.0
-        yy, _xx = self.np.mgrid[0:size, 0:size]
-        y_mm = yy / (size - 1) * height_mm
+        _yy, xx = self.np.mgrid[0:size, 0:size]
+        x_mm = xx / (size - 1) * width_mm
         depth = self.np.where(
-            ((y_mm // spacing).astype(int) % 2) == 0,
-            0.90,
+            x_mm < width_mm / 2.0,
             0.10,
+            0.90,
         ).astype("float32")
         rows = converter.screen_channel(
             self.np.ones((size, size), dtype="float32"),
@@ -2487,33 +2516,52 @@ class ScreeningTests(unittest.TestCase):
         )
         ordered = sorted(rows, key=lambda row: row.wave_row_index)
         self.assertGreaterEqual(len(ordered), 20)
-        amplitudes = [
-            max(y for _x, y in row) - min(y for _x, y in row)
+        def local_metrics(row, minimum_x, maximum_x):
+            points = [
+                (x_value, y_value)
+                for x_value, y_value in row
+                if minimum_x <= x_value <= maximum_x
+            ]
+            baseline = row.wave_baseline_mm[1]
+            amplitude = (
+                max(y_value for _x, y_value in points)
+                - min(y_value for _x, y_value in points)
+            )
+            signs = [
+                1 if y_value >= baseline else -1
+                for _x, y_value in points
+            ]
+            crossings = sum(
+                first != second
+                for first, second in zip(signs, signs[1:])
+            )
+            return amplitude, crossings
+
+        dark_metrics = [
+            local_metrics(row, width_mm / 2.0, width_mm)
             for row in ordered
         ]
+        light_metrics = [
+            local_metrics(row, 0.0, width_mm / 2.0)
+            for row in ordered
+        ]
+        amplitudes = [amplitude for amplitude, _cycles in dark_metrics]
         interior = amplitudes[2:-2]
         self.assertGreaterEqual(
             sum(amplitude >= 0.03 for amplitude in interior),
             len(interior),
             "the live 1.26/1.17 envelope must retain a measurable waveform",
         )
-        crossings = []
-        for row in ordered:
-            baseline = row.wave_baseline_mm[1]
-            signs = [
-                1 if y_value >= baseline else -1
-                for _x, y_value in row
-            ]
-            crossings.append(
-                sum(
-                    first != second
-                    for first, second in zip(signs, signs[1:])
-                )
-            )
-        self.assertGreaterEqual(
-            max(crossings) - min(crossings),
-            4,
-            "alternating row tone must change the local period",
+        dark_cycles = sum(
+            cycles for _amplitude, cycles in dark_metrics
+        )
+        light_cycles = sum(
+            cycles for _amplitude, cycles in light_metrics
+        )
+        self.assertGreater(
+            dark_cycles,
+            light_cycles + len(ordered) * 2.0,
+            "the dark half must use a materially shorter local period",
         )
         baselines = [row.wave_baseline_mm[1] for row in ordered]
         self.assertTrue(
@@ -2537,12 +2585,12 @@ class ScreeningTests(unittest.TestCase):
         size = 128
         width_mm = 64.0
         height_mm = 32.0
-        yy, _xx = self.np.mgrid[0:size, 0:size]
-        y_mm = yy / (size - 1) * height_mm
+        _yy, xx = self.np.mgrid[0:size, 0:size]
+        x_mm = xx / (size - 1) * width_mm
         depth = self.np.where(
-            ((y_mm // 1.26).astype(int) % 2) == 0,
-            0.90,
+            x_mm < width_mm / 2.0,
             0.10,
+            0.90,
         ).astype("float32")
 
         def median_amplitude(intensity):
@@ -4221,7 +4269,9 @@ class CmykTabTests(unittest.TestCase):
                 channel,
             )
 
-    def test_fixed_baseline_uses_one_nested_scene_tone_lattice(self):
+    def test_fixed_baseline_uses_per_ink_tone_carriers_with_shared_angles(
+        self,
+    ):
         import numpy as np
 
         tab = self.make_tab(FakeHost(self.colour_path))
@@ -4267,10 +4317,23 @@ class CmykTabTests(unittest.TestCase):
             angles,
             converter.WAVE_FIXED_BED_ANGLES_DEG,
         )
-        for channel in ("m", "y", "k"):
+        for channel in converter.CHANNELS:
             self.assertTrue(
-                np.array_equal(depths["c"], depths[channel])
+                np.array_equal(
+                    calls[channel].args[0],
+                    depths[channel],
+                ),
+                "fixed-baseline amplitude and period must follow that "
+                "channel's own tone",
             )
+        self.assertFalse(
+            all(
+                np.array_equal(depths["c"], depths[channel])
+                for channel in ("m", "y", "k")
+            ),
+            "CMYK channels must not share one flattened depth field",
+        )
+        for channel in ("m", "y", "k"):
             self.assertEqual(seeds[channel], seeds["c"])
 
     def test_leave_white_empty_gates_every_ink_channel(self):
@@ -4876,15 +4939,15 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "per_row_scene_tone_antiphase",
+            "darkest_row_carrier_with_bounded_per_row_warp",
         )
         self.assertEqual(
             data["screen"]["wave_frequency_mode"],
-            "row_phase_scene_tone",
+            "darkest_row_carrier_with_bounded_row_warp",
         )
         self.assertEqual(
             data["screen"]["wave_row_lattice_mode"],
-            "paper_frame_scene_tone_rows_rotated_by_parked_a",
+            "paper_frame_per_ink_tone_rows_rotated_by_parked_a",
         )
         self.assertEqual(
             data["screen"]["screen_angles_deg"],
@@ -4896,11 +4959,19 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_amplitude_mode"],
-            "shared_scene_luminance_depth",
+            "per_ink_tone_depth_with_bounded_phase",
         )
         self.assertEqual(
-            data["screen"]["wave_fixed_phase_amplitude_fraction"],
-            0.5,
+            data["screen"]["wave_fixed_phase_window_wavelengths"],
+            converter.WAVE_FIXED_ROW_PHASE_WINDOW_WAVELENGTHS,
+        )
+        self.assertEqual(
+            data["screen"]["wave_fixed_phase_limit_rad"],
+            converter.WAVE_FIXED_ROW_PHASE_LIMIT_RAD,
+        )
+        self.assertEqual(
+            data["screen"]["wave_clearance_damping"],
+            "localized_offset_aware_column_scaling",
         )
         self.assertTrue(data["screen"]["preserve_fixed_row_baselines"])
         self.assertFalse(data["screen"]["preserve_exact_row_pitch"])

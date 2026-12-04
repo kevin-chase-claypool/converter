@@ -836,43 +836,48 @@ Current tools:
   contrast `110 %`, ink gamma `0.75`, GCR `65 %`, and C/M/Y/K weights
   `100/80/80/25 %`. At the saved `110 %` artwork scale, the pitch is
   `1.43 mm` on paper and the UI reports a `5.72 mm` base period expanding to
-  `3.27-22.88 mm` with scene tone. This is the tested portrait recipe in
-  `WSW-20261204-005`. Do not substitute **Wave screen - equidistant rows**
+  `3.27-22.88 mm` with each ink's tone. This is the tested portrait recipe in
+  `WSW-20261204-006`. Do not substitute **Wave screen - equidistant rows**
   when tonal period variation matters: that mode deliberately uses one
   common wavelength everywhere.
-  A 512-pixel software comparison of the owner's portrait showed that the
-  previous `1.20 mm`, `100 %` fixed-baseline recipe retained only a `0.059 mm`
-  median black-row excursion, so its curves read as nearly straight. The
-  `1.30 mm`, `150 %` recipe raises that median excursion to `0.125 mm` and
-  improves low-pass facial shading in three of the four measured face regions.
-  It trades some aggregate fidelity for visible waveforms: RGB MAE is
-  `0.239 -> 0.249`, lightness MAE `19.87 -> 20.92`, and structure
-  correlation `0.817 -> 0.792`. The result remains a software-preview
-  comparison until a physical four-ink print verifies paper colour, row
-  clearance, and pen spread.
+  The `1.30 mm`, `150 %` recipe is the baseline for `WSW-20261204-006`. A
+  regression across all four prescribed screen angles now requires the dark
+  half to retain at least `28 %` of the row pitch as peak-to-peak wave travel.
+  Before the variable-depth fix, all four channels were capped at
+  `0.209 mm`; the repaired carrier retains `0.412 mm` for C/M/Y and
+  `0.634 mm` for K in the same `1.43 mm` lattice. On the owner's 512-pixel
+  portrait, the measured median residual wave travel is C `0.351 mm`,
+  M `0.904 mm`, Y `0.358 mm`, and K `0.343 mm`. RGB MAE is `0.248`,
+  lightness MAE `20.79`, structure correlation `0.797`, and face
+  luminance-spread ratios remain `1.20-1.41x`. The result remains a
+  software-preview comparison until
+  a physical four-ink print verifies paper colour, row clearance, and pen
+  spread.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary
-  both amplitude and local winding rate. The CMYK worker supplies one shared
-  scene-luminance depth field to all four inks. Neighbouring rows start in
-  antiphase, so a crest nests into the adjacent row's trough instead of the
-  rows merely translating as parallel curves. The image-wide frequency
-  modulation supplies the common base rhythm; each row accumulates its local
-  period from the shared tone field, so dark regions visibly tighten and light
-  regions lengthen. All four inks keep one shared paper-frame image and phase
-  seed, while their separated coverage masks decide where each pen draws. The
-  sinusoid directions are `K 0`, `Y 22.5`, `C 45`, and `M 67.5` degrees. A is
-  set once at that angle and remains parked; each paper-frame screen is
-  pre-rotated into the bed frame, so the bed restores the image position while
-  retaining the requested sinusoid tilt. Later travel and drawing moves
-  contain no A word. The fast preview shows that paper result directly. The two horizontal/vertical
-  corner-cross arms remain bed-frame control geometry. When depth is zero
-  every row collapses onto its straight baseline. Because adjacent rows can
-  reach different phases, the mode
-  reserves at most half the remaining same-column clearance for each row's
-  crest. The exact shortest-segment check remains authoritative and damps
-  only geometry that still approaches the pen-plus-`0.25 mm` edge-gap
-  envelope. **Wave period**
+  both amplitude and local winding rate. Each CMYK plate uses its own
+  separated tone field as the depth signal, so the four inks can expose
+  different tonal structure inside the same shadow. Within each plate, the
+  darkest visible row at a column sets the shared carrier rate, so a shadow
+  tightens the sinusoid across the local row family. A bounded row-local phase
+  warp preserves visible period differences between dark and light bands
+  without allowing neighbours to accumulate into an anti-phase collision.
+  Wave amplitude is driven by each row's tonal depth: dark fields receive the
+  full compatible crest while light fields flatten. All four inks keep one
+  shared paper-frame image and phase seed, while their separated coverage
+  masks decide where each pen draws. The sinusoid directions are `K 0`,
+  `Y 22.5`, `C 45`, and
+  `M 67.5` degrees. A is set once at that angle and remains parked; each
+  paper-frame screen is pre-rotated into the bed frame, so the bed restores the
+  image position while retaining the requested sinusoid tilt. Later travel
+  and drawing moves contain no A word. The fast preview shows that paper
+  result directly. The two horizontal/vertical corner-cross arms remain
+  bed-frame control geometry. When depth is zero every row collapses onto its
+  straight baseline. The exact shortest-segment check remains authoritative.
+  It first reduces only the local conflict neighbourhood and preferentially
+  lowers the smaller adjacent crest, preserving the larger dark waveform.
+  **Wave period**
   sets the base cycle width in row pitches; **Period variation** controls how
   strongly local depth shortens the cycle and deepens the wave in dark areas
   versus lengthening and flattening it in light areas. A `0 %` variation keeps
@@ -964,20 +969,22 @@ Current tools:
   retain alternating rows across that cell and its immediate neighbours; that
   is an optional height-preserving row-density tradeoff outside the tight
   lattice.
-  The fixed-baseline style `waves_fixed` retains its prior smooth depth
-  response. Its **Depth intensity** applies a bounded curve to the shared
-  scene-luminance tone before it drives period and amplitude. That depth field
-  is box-smoothed along each row by `1.5` row pitches as well as across rows,
-  so per-pixel image texture cannot create a second high-frequency wave inside
+  The fixed-baseline style `waves_fixed` uses each ink's own tone field and the
+  darkest visible row at each column to drive the shared carrier rate. A
+  row-local phase warp is limited
+  to `0.9 rad` and re-anchors every two carrier wavelengths, so dark bands can
+  visibly tighten while light bands stretch without accumulating a permanent
+  phase collision. Its **Depth intensity** applies a bounded curve to each
+  plate's separated tone before it drives amplitude. That depth field is
+  box-smoothed along each row by `1.5` row pitches as well as across rows, so
+  per-pixel image texture cannot create a second high-frequency wave inside
   the designed carrier. A separate per-ink presence field is smoothed along
   rows by `2.5` pitches and across three rows before deciding where a Wave row
-  is visible. This prevents dark-but-textured ink coverage from chopping one
-  carrier into repeated miniature wavelets, while genuinely light regions
-  still break the row normally. Fixed-baseline rows also use a per-column
-  forward/backward amplitude envelope and a slope-aware clearance cap. Local
-  tonal differences are spread across nearby rows instead of multiplying both
-  rows by a collapsing scale, so meaningful depth survives at tight pitch. The
-  final shortest-segment check remains authoritative.
+  is visible. Fixed-baseline rows also use a per-column forward/backward
+  amplitude envelope and a slope-aware clearance cap. The exact
+  shortest-segment audit damps local conflict columns first, lowering the
+  smaller adjacent displacement more than the larger dark crest. A complete
+  row is reduced only if the local pass cannot prove clearance.
   **White paper -> Leave white areas empty** is enabled by default. It reads
   source luminance before Auto levels, treats source white (`>= 0.995`
   luminance, including 8-bit `255`) as paper, zeros every ink channel there,
@@ -1006,9 +1013,10 @@ Current tools:
   the phase and vertical offset remain common. For fixed baselines the same
   image-wide modulation becomes the shared base frequency. The common scene
   tone then changes period and amplitude without moving any baseline, and the
-  alternating row phase keeps adjacent waves nested. Unchecking it removes the
-  image-wide base-frequency modulation but does not remove tonal period
-  variation.
+  bounded row-local warp keeps dark and light periods distinguishable.
+  Fidelity keeps its separate alternating-row phase. Unchecking the option
+  removes the image-wide base-frequency modulation but does not remove tonal
+  period variation.
   The selected **Row order** is saved in the set manifest and applies
   independently of the carrier-frequency choice.
   **Preserve exact row pitch** changes to **Preserve fixed row baselines** for
@@ -1087,13 +1095,14 @@ Current tools:
   no legal row spacing exists at that scale.
   Regression coverage spans `2.80`, `3.36`, and `4.20 mm` at all four CMYK
   screen angles for both production modes. At zero depth the fixed-baseline
-  mode collapses every row to its straight equal baseline; at nonzero depth
-  fixed-baseline mode uses alternating phase while fidelity uses one shared
-  nested phase.
-  Regression fixtures require vertical tonal changes to produce different
-  cycle counts, fixed-baseline antiphase and fidelity shared-phase rows, all
-  four ink calls to share one angle and seed, and the final pen clearance to
-  remain valid.
+  mode collapses every row to its straight equal baseline. At nonzero depth
+  fixed-baseline mode uses a darkest-row carrier with bounded per-row phase
+  warp; fidelity retains its alternating nested phase.
+  Regression fixtures require a dark half to carry visibly taller waves and a
+  materially tighter local period in every CMYK direction, require light
+  fields to flatten instead of amplifying, and require three dark tone levels
+  to order amplitude upward and period downward. The final pen clearance
+  remains authoritative.
   Legacy stored values `waves` and `waves_zero` are promoted
   to equidistant geometry unless a diagnostic tool explicitly requests
   `allow_variable_wave_spacing=True`; the explicitly labeled legacy diagnostic

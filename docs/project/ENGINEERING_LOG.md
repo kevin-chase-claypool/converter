@@ -1,5 +1,51 @@
 # Engineering Log
 
+<a id="elog-20261204-dark-tone-wave-amplitude-period-fix"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Deepen and tighten dark CMYK Wave tone
+
+- The owner supplied a zoomed preview in which all four ink families remained
+  nearly straight through a dark region. Increasing Depth intensity alone
+  could not fix it because `waves_fixed` pre-allocated only half of the
+  remaining same-column clearance to each crest.
+- A production regression at the saved `1.43 mm` paper pitch now requires
+  every CMYK direction to use at least `28 %` of the row pitch as visible
+  dark-field travel, flatten materially in the light field, and complete a
+  dense local period. It originally failed all four channels at
+  `0.209 mm` peak-to-peak.
+- Fixed-baseline geometry now uses each CMYK plate's own separated tone field.
+  The darkest visible row at each column drives that plate's shared carrier,
+  with a bounded per-row phase warp of at most `0.9 rad` that re-anchors every
+  two carrier wavelengths. Multiple dark levels therefore remain distinct in
+  both amplitude and period instead of collapsing onto one shared scene
+  carrier.
+- The exact shortest-segment audit now damps local conflict columns before a
+  whole row. In each conflict the smaller adjacent displacement receives the
+  stronger reduction, preserving the larger dark crest; a global row fallback
+  remains for residual conflicts. Fidelity keeps its separate antiphase
+  density behavior.
+- At the all-angle regression, dark-field peak-to-peak travel is now C/M/Y
+  `0.412 mm` and K `0.634 mm` versus `0.209 mm` for every channel before the
+  fix. A three-level dark-field test over tone `0.45/0.65/0.85` orders median
+  amplitude `0.018/0.326/0.634 mm` and period `5.78/2.75/1.65 mm`.
+- On the owner's 512-pixel portrait, median residual travel is C `0.351 mm`,
+  M `0.904 mm`, Y `0.358 mm`, and K `0.343 mm`.
+- Portrait structure metrics remain essentially stable while the waveform
+  becomes visible: RGB MAE `0.248`, lightness MAE `20.79`, structure
+  correlation `0.798`, and face luminance-spread ratios `1.20-1.41x`.
+- The refreshed live Qt preview completes in `5.1 s` with `297,114` moves.
+  Complete converter discovery passes `784` tests in `346.890 s` with one
+  expected OpenGL-context skip.
+- The set manifest records the darkest-row carrier mode, bounded phase-window
+  constants, and localized offset-aware clearance damping. The saved sidecar
+  remains `waves_fixed`, `1.30 mm` pitch, `4 x` period, `150 %` variation,
+  and `200 %` depth intensity.
+- `WSW-20261204-005` is superseded. Physical four-ink output is still required
+  to verify paper colour, overprint, and actual pen separation.
+- Evidence: `WSW-20261204-006`, `software/README.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-dark-tone-wave-amplitude-period-fix.md`.
+- Category: windows-software, cmyk, wave-screen, fixed-baselines, dark-tone,
+  amplitude, variable-period, clearance, all-inks, physical-validation-pending.
+
 <a id="elog-20261204-variable-period-sinusoidal-portrait-recipe"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Restore variable-period sinusoidal portrait tone
 
