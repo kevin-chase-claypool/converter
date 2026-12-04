@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-03 | `WSW-20261203-004` | windows-software | implemented | [Spread equidistant Wave plates with parked bed angles](windows-software/2026/2026-12-03-equidistant-wave-stationary-bed-angles.md) |
 | 2026-12-03 | `WSW-20261203-003` | windows-software | implemented | [Spread fixed Wave plates with stationary bed angles](windows-software/2026/2026-12-03-cmyk-stationary-bed-angular-spread-and-white-paper.md) |
 | 2026-12-03 | `WSW-20261203-002` | windows-software | implemented | [Nest fixed-baseline CMYK sinusoids on shared scene tone](windows-software/2026/2026-12-03-cmyk-nested-shared-wave-lattice.md) |
 | 2026-12-03 | `WSW-20261203-001` | windows-software | implemented | [Share one A trajectory across CMYK ink files](windows-software/2026/2026-12-03-cmyk-shared-a-trajectory.md) |

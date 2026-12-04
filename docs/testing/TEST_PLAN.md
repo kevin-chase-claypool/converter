@@ -278,6 +278,19 @@ production pass establishes the Wave-geometry regression on the current mesh.
 The legacy mode's non-uniform row spacing remains an expected diagnostic
 limitation.
 
+**M-13 stationary-angle equidistant result 2026-12-03:** generate
+`waves_even` with **Rows ascending**, **Preserve exact row pitch**, and
+**Leave white areas empty**. Each file must show one fed startup A command at
+K `0`, Y `22.5`, C `45`, or M `67.5` bed degrees, followed by X/Y-only travel
+and drawing. All four machine-frame wave programs must retain the same
+0-degree row family and phase seed; the fast paper preview must rotate each
+plate by `-A` and visibly separate the families. The owner-selected image
+recipe uses `2.50 mm` source pitch at `110 %`, or `2.75 mm` on paper. Software
+preview and the Wave checker must pass before printing. The physical four-pass
+coupon must show bare source-white regions, four recognizable sinusoidal
+directions, no unintended plate stacking, and acceptable
+overprint/registration for this artistic mode.
+
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and
 **Rows descending**. Keep the image, page, scale, pitch, pen, feed, bed motion,

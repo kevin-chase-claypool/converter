@@ -83,6 +83,7 @@ WAVE_FIXED_BED_ANGLES_DEG = {
     "y": 22.5,
     "k": 0.0,
 }
+WAVE_BED_SPREAD_STYLES = frozenset(("waves_even", "waves_fixed"))
 # The white-paper gate reads source luminance before auto-levels can stretch a
 # near-white background to full white. This keeps FFFFFF and the adjacent
 # quantized white values genuinely blank when the operator selects the gate.

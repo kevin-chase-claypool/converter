@@ -70,11 +70,12 @@ not physical registration evidence until a four-color coupon is printed.
 CMYK writes `kind: cmyk-print-set`, version 7. Ordinary styles record one
 `a_schedule_identity`, shared trajectory fingerprint, peak, travel, and maximum
 interpolation step; every G-code header uses the `shared A trajectory` label.
-Fixed-baseline Wave instead records one `fixed-bed-angle-*` family,
-`xy_geometry_mode: shared_machine_frame`, `parked_a_rotates_xy: false`, and the
-K/Y/C/M bed-angle map. Each file contains exactly one startup A command
-(`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees), then X/Y-only travel and
-drawing moves. The stationary bed rotates that shared screen on paper.
+Equidistant and fixed-baseline Wave instead record one
+`fixed-bed-angle-*` family, `xy_geometry_mode: shared_machine_frame`,
+`parked_a_rotates_xy: false`, and the K/Y/C/M bed-angle map. Each file contains
+exactly one startup A command (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed
+degrees), then X/Y-only travel and drawing moves. The stationary bed rotates
+that shared screen on paper.
 
 ## HMI to Pi-local settings
 
@@ -148,24 +149,28 @@ Compensated G-code uses the transformed and subdivided points;
 row-locked Wave G-code additionally identifies the full profile fingerprint,
 projection maximum, and per-ink row angle in its header. Its set manifest
 records `row_locked_projection` rather than claiming the raw field was applied.
-Fixed-baseline G-code also records the final fitted baseline pitch, origin,
+Production Wave G-code also records the final fitted baseline pitch, origin,
 row count, effective screen angle, and a per-contour row/baseline annotation.
 Manifest version 7 records the pre-fit tab pitch separately from the measured
 final pitch and per-ink baseline grids, plus the common A schedule identity and
 trajectory evidence. This makes the scale evidence survive global bed fit and
 the final `X/Y/A` transform instead of advertising the pre-fit recipe value.
-For fixed-baseline Wave, the same block records the fixed bed-angle family and
-machine-frame X/Y contract instead of a dynamic trajectory fingerprint.
-Fixed-baseline wrappers record one shared 0-degree row family, one shared phase
-seed, and one shared scene-luminance depth field for all four inks. Each ink's
-channel coverage remains its draw mask. Adjacent rows start in antiphase so
+For equidistant and fixed-baseline Wave, the same block records the fixed
+bed-angle family and machine-frame X/Y contract instead of a dynamic trajectory
+fingerprint. Both wrappers record one shared 0-degree row family, one shared
+phase seed, and one shared machine-frame path for all four inks. Each ink's
+channel coverage remains its draw mask. Equidistant mode translates the same
+carrier to every row. Fixed-baseline mode starts adjacent rows in antiphase so
 their crests and troughs nest, while **Wave period** supplies the common base
 frequency and **Period variation** tightens or stretches the local cycle with
-scene tone. The screen reserves half the available same-column clearance per
-row because adjacent local phases may differ, then applies the exact
-finite-segment pen-plus-edge check. The manifest records
-`wave_phase_mode: shared_scene_tone_antiphase_rows`,
-`wave_row_lattice_mode: shared_0deg_machine_frame_scene_tone_rows`,
+scene tone. Fixed-baseline mode reserves half the available same-column
+clearance per row because adjacent local phases may differ. Both modes then
+apply the exact finite-segment pen-plus-edge check. The manifest records
+`wave_phase_mode: identical_translated_rows` with
+`wave_row_lattice_mode: shared_0deg_machine_frame_equidistant_rows` for
+equidistant mode, or `wave_phase_mode: shared_scene_tone_antiphase_rows` with
+`wave_row_lattice_mode: shared_0deg_machine_frame_scene_tone_rows` for
+fixed-baseline mode,
 zero-degree
 `screen_angles_deg` for every ink, the fixed bed-angle map, and the fixed-phase
 amplitude fraction. Registration crosses stay in the rotated bed frame; only

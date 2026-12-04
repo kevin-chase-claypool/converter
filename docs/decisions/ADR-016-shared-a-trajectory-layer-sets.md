@@ -36,11 +36,12 @@ uses the same set-level trajectory contract for its four screened inks.
 - The common A identity and page frame are recorded in every G-code header.
 - CMYK retains its per-ink screen angles and row-locked compensation
   projections, but no longer lets those angles independently seed A planning.
-- Fixed-baseline CMYK Wave is an explicit exception. It sets one prescribed
-  stationary A angle per file (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees)
-  and emits X/Y-only motion afterward. Its shared 0-degree wave lattice stays
-  in the machine X/Y frame so the parked bed angle creates the requested
-  angular spread on paper. Registration crosses remain bed-frame geometry.
+- Equidistant and fixed-baseline CMYK Wave are explicit exceptions. They set
+  one prescribed stationary A angle per file (`K 0`, `Y 22.5`, `C 45`,
+  `M 67.5` bed degrees) and emit X/Y-only motion afterward. Their shared
+  0-degree wave lattice stays in the machine X/Y frame so the parked bed angle
+  creates the requested angular spread on paper. Registration crosses remain
+  bed-frame geometry.
 - CMYK set manifests advance to version 7 and record the actual shared
   trajectory as well as its identity.
 
@@ -55,10 +56,11 @@ The selected trajectory is a software-coordinate contract. It does not prove
 pen-tip registration, ink spread, bed runout, backlash, or paper movement;
 those still require a physical four-color coupon and full print.
 
-The fixed-Wave exception shares a `fixed-bed-angle-*` family rather than a
-dynamic `shared-a-*` fingerprint. Every file records its one startup A command,
-the prescribed angle map, and `parked_a_rotates_xy: false`. Save and the Wave
-checker reject any later A motion or a mismatched angle.
+The stationary Wave exception shares a `fixed-bed-angle-*` family rather than a
+dynamic `shared-a-*` fingerprint for both equidistant and fixed-baseline modes.
+Every file records its one startup A command, the prescribed angle map, and
+`parked_a_rotates_xy: false`. Save and the Wave checker reject any later A
+motion or a mismatched angle.
 
 ## Verification
 
@@ -77,6 +79,10 @@ checker reject any later A motion or a mismatched angle.
 - A current MainWindow CMYK `waves_even` smoke run produced
   `shared-a-597dc4ac571a` for Cyan, Magenta, Yellow, and Black; all four files
   passed `tools/check_gcode_motion.py --strict`.
+- `WSW-20261203-004` extends the stationary-angle contract to `waves_even`.
+  Its real Qt preview at `2.75 mm` effective pitch shows four different
+  sinusoidal families while each emitted program retains one startup A angle
+  and X/Y-only drawing.
 - The full converter suite passes `754` tests with one expected skip.
 
 ## Related records
@@ -84,5 +90,6 @@ checker reject any later A motion or a mismatched angle.
 - `WSW-20261202-001`
 - `WSW-20261202-002`
 - `WSW-20261203-001`
+- `WSW-20261203-004`
 - ADR-010
 - ADR-013

@@ -125,7 +125,7 @@ class ProgramAnalysisWorker(QObject):
         screen_angle = self._screen_angles()[channel]
         fixed_bed_angle = (
             converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
-            if self.wave_style == "waves_fixed"
+            if self.wave_style in converter.WAVE_BED_SPREAD_STYLES
             else None
         )
         if row_lock_profile is not None:
@@ -157,7 +157,7 @@ class ProgramAnalysisWorker(QObject):
         )
 
     def _screen_angles(self):
-        if self.wave_style == "waves_fixed":
+        if self.wave_style in converter.WAVE_BED_SPREAD_STYLES:
             return converter.WAVE_FIXED_SCREEN_ANGLES_DEG
         return converter.SCREEN_ANGLES_DEG
 
@@ -427,11 +427,11 @@ class ProgramAnalysisWorker(QObject):
                 and base_profile is not None
             ):
                 if (
-                    self.wave_style == "waves_fixed"
+                    self.wave_style in converter.WAVE_BED_SPREAD_STYLES
                     and not base_profile.identity
                 ):
                     row_lock_profile = base_profile
-                elif self.wave_style != "waves_fixed":
+                elif self.wave_style not in converter.WAVE_BED_SPREAD_STYLES:
                     row_angles = tuple(self._screen_angles().values())
                     row_lock_set = converter.row_locked_bed_compensation_set(
                         base_profile,
@@ -445,7 +445,7 @@ class ProgramAnalysisWorker(QObject):
                             else None
                         ),
                     )
-            if self.wave_style == "waves_fixed":
+            if self.wave_style in converter.WAVE_BED_SPREAD_STYLES:
                 results = self._plan_per_channel_programs(
                     row_lock_set,
                     row_lock_profile,
@@ -1506,7 +1506,7 @@ class CmykTab(GeneratorTab):
             "theta_offset_deg": settings.theta_offset,
             "fixed_bed_angles_deg": (
                 dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                if self.style.currentData() == "waves_fixed"
+                if self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
                 else None
             ),
             "theta_drive_ratio": settings.theta_drive_ratio,
@@ -1563,7 +1563,9 @@ class CmykTab(GeneratorTab):
         preview, analysis and saved files agree.
         """
         scale = float(settings.scale)
-        fixed_wave_angles = self.style.currentData() == "waves_fixed"
+        stationary_wave_angles = (
+            self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
+        )
         settings = dataclasses.replace(
             settings,
             tolerance=self.path_tolerance.value(),
@@ -1571,6 +1573,7 @@ class CmykTab(GeneratorTab):
             compensate_pen_width=(
                 False
                 if self.style.currentData() in (
+                    "waves_even",
                     "waves_fixed",
                     "waves_fidelity",
                 )
@@ -1578,13 +1581,13 @@ class CmykTab(GeneratorTab):
             ),
             theta_mode=(
                 "fixed"
-                if fixed_wave_angles
+                if stationary_wave_angles
                 else self.theta_mode.value()
             ),
-            parked_a_rotates_xy=not fixed_wave_angles,
+            parked_a_rotates_xy=not stationary_wave_angles,
             theta_offset=(
                 0.0
-                if fixed_wave_angles
+                if stationary_wave_angles
                 else settings.theta_offset
             ),
             theta_center_hold_diameter_mm=self.center_hold.value(),
@@ -1898,7 +1901,7 @@ class CmykTab(GeneratorTab):
         )
 
     def _bed_motion_label(self):
-        if self.style.currentData() == "waves_fixed":
+        if self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES:
             return (
                 "XY only with fixed starting bed angles "
                 "K 0 / Y 22.5 / C 45 / M 67.5"
@@ -2067,23 +2070,19 @@ class CmykTab(GeneratorTab):
                 if self.theta_mode.value() != "fixed"
                 else ""
             )
-            return (
-                "pass",
-                (
+            if self.style.currentData() == "waves_even":
+                detail = (
+                    "PASS: all inks share one 0-degree machine-frame "
+                    "waveform and keep equidistant rows. Bed A starts at "
+                    "K 0 / Y 22.5 / C 45 / M 67.5 degrees, then remains "
+                    "parked. Row-lock bed compensation is enforced."
+                )
+            elif self.style.currentData() == "waves_fidelity":
+                detail = (
                     "PASS: row-local depth with fixed, equally spaced "
                     "baselines is valid. Visible wavy gaps vary by design; "
                     "row-lock bed compensation is enforced. "
                     "Tone-density gating skips light candidate rows. "
-                    if self.style.currentData() == "waves_fidelity"
-                    else
-                    "PASS: all inks share one 0-degree machine-frame nested "
-                    "scene-tone row family with fixed, equally spaced "
-                    "baselines. Bed A starts at K 0 / Y 22.5 / C 45 / "
-                    "M 67.5 degrees, then remains parked. Visible wavy "
-                    "gaps vary by design; row-lock bed compensation is "
-                    "enforced. "
-                )
-                + (
                     "Base period %.1f x pitch; tone variation %.0f %%; "
                     "depth intensity %.0f %%."
                     % (
@@ -2091,15 +2090,25 @@ class CmykTab(GeneratorTab):
                         self.wave_period_variation.value(),
                         self.wave_depth_intensity.value(),
                     )
-                    if self.style.currentData() in (
-                        "waves_fixed",
-                        "waves_fidelity",
-                    )
-                    else
-                    "PASS: equidistant rows and row-lock bed compensation "
-                    "are enforced."
                 )
-                + shared,
+            else:
+                detail = (
+                    "PASS: all inks share one 0-degree machine-frame nested "
+                    "scene-tone row family with fixed, equally spaced "
+                    "baselines. Bed A starts at K 0 / Y 22.5 / C 45 / "
+                    "M 67.5 degrees, then remains parked. Visible wavy "
+                    "gaps vary by design; row-lock bed compensation is "
+                    "enforced. Base period %.1f x pitch; tone variation "
+                    "%.0f %%; depth intensity %.0f %%."
+                    % (
+                        self.wave_period.value(),
+                        self.wave_period_variation.value(),
+                        self.wave_depth_intensity.value(),
+                    )
+                )
+            return (
+                "pass",
+                detail + shared,
             )
         if self.allow_nonuniform_wave_output.isChecked():
             return (
@@ -2176,7 +2185,7 @@ class CmykTab(GeneratorTab):
                     f"{label}: final G-code has no row-locked projection header"
                 )
             if (
-                self.style.currentData() == "waves_fixed"
+                self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
                 and (
                     "fixed A angle" not in text
                     or "A schedule fixed-bed-angle-" not in text
@@ -2185,7 +2194,7 @@ class CmykTab(GeneratorTab):
                 errors.append(
                     f"{label}: final G-code has no fixed starting bed angle"
                 )
-            if self.style.currentData() == "waves_fixed":
+            if self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES:
                 actual_a = [
                     float(value)
                     for value in re.findall(
@@ -2251,7 +2260,7 @@ class CmykTab(GeneratorTab):
         )
         fixed_bed_angles = (
             not self.calibration_mode.isChecked()
-            and self.style.currentData() == "waves_fixed"
+            and self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
         )
         if fixed_bed_angles and self.theta_mode.value() != "fixed":
             self.theta_mode.set_value("fixed")
@@ -2396,10 +2405,10 @@ class CmykTab(GeneratorTab):
         ]
 
     def _paper_preview_layers(self):
-        """Rotate fixed Wave inks on paper without changing saved X/Y layers."""
+        """Rotate stationary-angle Wave inks without changing saved X/Y."""
         if (
             self.calibration_mode.isChecked()
-            or self.style.currentData() != "waves_fixed"
+            or self.style.currentData() not in converter.WAVE_BED_SPREAD_STYLES
         ):
             return self._layers
         center = (self.page_w.value() / 2.0, self.page_h.value() / 2.0)
@@ -2477,7 +2486,7 @@ class CmykTab(GeneratorTab):
         height = self.page_h.value()
         stroke = self.pen_width.value()
         style = self.style.currentData()
-        fixed_wave_rows = style == "waves_fixed"
+        angular_wave_rows = style in converter.WAVE_BED_SPREAD_STYLES
         layers = {}
         files = {}
         for index, channel in enumerate(converter.CHANNELS):
@@ -2489,12 +2498,12 @@ class CmykTab(GeneratorTab):
                 dot_scale=self.dot_size.value() / 100.0,
                 angle_deg=(
                     converter.WAVE_FIXED_SCREEN_ANGLES_DEG[channel]
-                    if fixed_wave_rows
+                    if angular_wave_rows
                     else converter.SCREEN_ANGLES_DEG[channel]
                 ),
                 seed=(
                     self.seed.value()
-                    if fixed_wave_rows
+                    if angular_wave_rows
                     else self.seed.value() + index
                 ),
                 max_marks=self.max_marks.value(),
@@ -3216,12 +3225,12 @@ class CmykTab(GeneratorTab):
             "shared_a_trajectory": shared_a_trajectory,
             "a_trajectory_mode": (
                 "fixed_per_ink_bed_angles"
-                if style == "waves_fixed"
+                if style in converter.WAVE_BED_SPREAD_STYLES
                 else "shared_paper_x_schedule"
             ),
             "xy_geometry_mode": (
                 "shared_machine_frame"
-                if style == "waves_fixed"
+                if style in converter.WAVE_BED_SPREAD_STYLES
                 else "bed_frame_with_theta"
             ),
             "parked_a_rotates_xy": bool(
@@ -3229,7 +3238,7 @@ class CmykTab(GeneratorTab):
             ),
             "fixed_bed_angles_deg": (
                 dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                if style == "waves_fixed"
+                if style in converter.WAVE_BED_SPREAD_STYLES
                 else None
             ),
             "bed_compensation": {
@@ -3242,7 +3251,7 @@ class CmykTab(GeneratorTab):
                             channel: 0.0
                             for channel in converter.CHANNELS
                         }
-                        if style == "waves_fixed"
+                        if style in converter.WAVE_BED_SPREAD_STYLES
                         else dict(converter.SCREEN_ANGLES_DEG)
                     )
                     if row_locked
@@ -3437,17 +3446,19 @@ class CmykTab(GeneratorTab):
                         channel: 0.0
                         for channel in converter.CHANNELS
                     }
-                    if style == "waves_fixed"
+                    if style in converter.WAVE_BED_SPREAD_STYLES
                     else dict(converter.SCREEN_ANGLES_DEG)
                 ),
                 "wave_row_lattice_mode": (
                     "shared_0deg_machine_frame_scene_tone_rows"
                     if style == "waves_fixed"
+                    else "shared_0deg_machine_frame_equidistant_rows"
+                    if style == "waves_even"
                     else "per_ink_screen_angles"
                 ),
                 "fixed_bed_angles_deg": (
                     dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                    if style == "waves_fixed"
+                    if style in converter.WAVE_BED_SPREAD_STYLES
                     else None
                 ),
                 "wave_phase_mode": {

@@ -675,6 +675,14 @@ task rather than treated as the active production path.
   luminance after Wave smoothing. Registration crosses remain bed-locked.
   Software evidence passes the saved-set checker and strict motion checks; the
   physical four-pass angular-spread/white-paper coupon remains open.
+  Status 2026-12-03 equidistant angular spread: `WSW-20261203-004` gives
+  **Wave screen - equidistant rows** the same stationary K `0`, Y `22.5`,
+  C `45`, M `67.5` bed-angle contract as fixed-baseline Wave. The four inks
+  share one 0-degree machine-frame waveform and phase seed; each file makes
+  one startup A move and then draws with X/Y only. The real Qt preview at a
+  `2.50 mm` source pitch (`2.75 mm` effective at `110 %`) shows separated
+  sinusoidal families, passes the row-pitch status, and leaves source white
+  blank. The physical angular-spread coupon remains the acceptance test.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

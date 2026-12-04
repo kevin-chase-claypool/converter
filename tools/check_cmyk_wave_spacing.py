@@ -29,6 +29,7 @@ sys.path.insert(0, str(ROOT / "software"))
 
 from converter_core.cmyk import (
     WAVE_FIXED_BED_ANGLES_DEG,
+    WAVE_BED_SPREAD_STYLES,
     _polyline_pair_is_clear,
     _polyline_segments,
 )
@@ -86,7 +87,7 @@ def load_manifest(path: Path) -> dict:
         identity = str(data.get("a_schedule_identity", ""))
         trajectory = data.get("shared_a_trajectory")
         fixed_bed_mode = (
-            style == "waves_fixed"
+            style in WAVE_BED_SPREAD_STYLES
             and data.get("a_trajectory_mode")
             == "fixed_per_ink_bed_angles"
         )
@@ -676,7 +677,7 @@ def main(argv: list[str] | None = None) -> int:
         or "xtheta/ytheta" in str(data.get("bed_motion", "")).lower()
     )
     fixed_bed_mode = (
-        style == "waves_fixed"
+        style in WAVE_BED_SPREAD_STYLES
         and data.get("a_trajectory_mode") == "fixed_per_ink_bed_angles"
     )
     decode_bed_coordinates = rotating_bed
@@ -707,7 +708,7 @@ def main(argv: list[str] | None = None) -> int:
                     )
             fixed_angles = data.get("fixed_bed_angles_deg")
             if (
-                style == "waves_fixed"
+                style in WAVE_BED_SPREAD_STYLES
                 and data.get("a_trajectory_mode")
                 == "fixed_per_ink_bed_angles"
             ):

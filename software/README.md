@@ -664,11 +664,13 @@ Current tools:
   The r-theta axis-cost solver and the M3/M5 pen contract are inherited
   unchanged, so each ink is as cost-efficient as a normal Convert program;
   the tab's **Bed motion** bullets (Xθ/Yθ or XY only) apply to all four ink
-  programs and to the calibration sheet, except for fixed-baseline Wave. That
-  mode forces **XY only**, starts A once at the prescribed K `0`, Y `22.5`,
-  C `45`, and M `67.5` bed degrees, and then emits no drawing or travel A word.
-  The artwork X/Y stays in one shared machine-frame screen so the stationary
-  bed angle, not a per-segment A move, creates the angular spread on paper.
+  programs and to the calibration sheet, except for **Wave screen -
+  equidistant rows** and **Variable-depth Wave - fixed baselines**. Both
+  production Wave screens force **XY only**, start A once at the prescribed
+  K `0`, Y `22.5`, C `45`, and M `67.5` bed degrees, and then emit no drawing
+  or travel A word. The artwork X/Y stays in one shared machine-frame screen
+  so the stationary bed angle, not a per-segment A move, creates the angular
+  spread on paper.
   Registration crosses remain bed-frame control geometry, so they still overlay
   and can validate the set independently of the intentional screen rotation.
   For ordinary CMYK artwork, Save evaluates the four screened layers together,
@@ -716,9 +718,9 @@ Current tools:
   The shared schedule is sampled by paper X, so different waveform vertices
   receive the same commanded A at the same page coordinate. This is the same
   set-level contract used by **Convert 4-Layer SVG Set...** (ADR-016).
-  Fixed-baseline Wave is the documented exception: its files share one
-  `fixed-bed-angle-*` family and a prescribed per-ink angle map, with one
-  startup A move and X/Y-only motion thereafter.
+  Equidistant and fixed-baseline Wave are the documented exceptions: their
+  files share one `fixed-bed-angle-*` family and a prescribed per-ink angle
+  map, with one startup A move and X/Y-only motion thereafter.
   The four programs share one **page frame**: they are planned around the
   page centre rather than each ink's own bounding box, so **Artwork scale**
   changes the printed size while leaving the four passes co-registered
@@ -757,11 +759,13 @@ Current tools:
   shared frame, Bed motion, centre hold, row-spacing guard, crosses and pen
   offsets, then runs both the Wave row-baseline contract and the motion
   preflight on each ink. A prominent **Row-pitch status** beside the Wave
-  controls is green for either production Wave mode when the spacing guard is
-  active. For equidistant rows under Xθ/Yθ, an explicit row order is also
-  required. Fixed-baseline Wave starts at its prescribed stationary bed angle,
-  so planner-optimized row order no longer creates an independent A path. For
-  equidistant rows the status means instantaneous gaps stay at pitch. For
+  controls is green for any of the three production Wave styles when the
+  spacing guard is active. For ordinary equidistant rows under Xθ/Yθ, an
+  explicit row order is also required. Equidistant and fixed-baseline Wave
+  start at their prescribed stationary bed angles, so planner-optimized row
+  order no longer creates an independent A path. For stationary equidistant
+  rows the status means instantaneous gaps stay at pitch while the shared
+  machine-frame screen is rotated as a whole by each parked bed angle. For
   variable-depth fixed baselines it states that the equal row lattice is fixed
   while visible wavy separation varies by design. The status is red when the
   legacy diagnostic, raw compensation, or planner-optimized rotating rows can
@@ -789,7 +793,7 @@ Current tools:
   profile, complete image/screen recipe, sharpening amount and radius, final
   fitted baseline pitch, per-ink row grids, pen offsets, `row_pitch_preflight`,
   the ordinary-style shared A trajectory fingerprint and peak/travel/max-step
-  values, or the fixed-baseline per-ink bed-angle map and
+  values, or the stationary per-ink bed-angle map for either Wave style and
   `shared_machine_frame` X/Y declaration, per-ink preflight results, SHA-256
   hashes for all four G-code files, parsed program identities, and the complete
   overlay/registration audit. The
@@ -814,7 +818,11 @@ Current tools:
   Darker tone may increase the shared waveform depth, but every visible row at
   a given X position receives the same vertical displacement; darkness cannot
   move a row baseline or pull one row toward another. Tone still masks whole
-  row segments where the source image has no ink.
+  row segments where the source image has no ink. In CMYK, all four inks share
+  one 0-degree machine-frame row family and phase seed. A starts each file at
+  `K 0`, `Y 22.5`, `C 45`, or `M 67.5` bed degrees and then stays parked, so
+  the paper sees four equidistant sinusoidal families separated by the
+  prescribed angles instead of four stacked copies of the same screen.
   **Variable-depth Wave - fixed baselines** is the second production Wave
   mode. It keeps the same equally spaced baseline for every row,
   `baseline_i = y0 + i * pitch`, but lets locally smoothed scene depth vary

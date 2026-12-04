@@ -1,8 +1,8 @@
-"""Objective software-fidelity oracle for CMYK Variable-depth Wave artwork.
+"""Objective software-fidelity oracle for CMYK Wave artwork.
 
-The oracle uses the production CMYK preprocessing and ``waves_fixed``
+The oracle uses the production CMYK preprocessing and the selected Wave
 screening path, then evaluates the generated mark geometry and a white-paper
-ink composite.  It deliberately does not claim to predict felt-tip spread,
+ink composite. It deliberately does not claim to predict felt-tip spread,
 paper loading, physical registration, or machine following error.
 
 Run from the repository root:
@@ -407,10 +407,14 @@ def load_recipe(image_path, recipe_mode="live-failed"):
             }
         )
 
-    if recipe["style"] not in ("waves_fixed", "waves_fidelity"):
+    if recipe["style"] not in (
+        "waves_even",
+        "waves_fixed",
+        "waves_fidelity",
+    ):
         raise ValueError(
-            "The image recipe does not select a production Variable-depth "
-            f"Wave mode; found {recipe['style']!r}."
+            "The image recipe does not select a production Wave mode; "
+            f"found {recipe['style']!r}."
         )
     recipe["recipe_mode"] = recipe_mode
     return recipe, sources
@@ -461,7 +465,9 @@ def _screen_one_channel(payload):
     tones, geometry, recipe, channel, index, intensity = payload
     try:
         factor = max(0.01, float(recipe["scale"]))
-        shared_nested_rows = recipe["style"] == "waves_fixed"
+        shared_nested_rows = (
+            recipe["style"] in converter.WAVE_BED_SPREAD_STYLES
+        )
         channel_tone = tones[channel]
         if (
             bool(recipe.get("leave_white_empty", True))
@@ -496,7 +502,11 @@ def _screen_one_channel(payload):
             path_tolerance_mm=recipe["path_tolerance"] / factor,
             depth_tone=(
                 tones["depth"]
-                if recipe["style"] in ("waves_fixed", "waves_fidelity")
+                if recipe["style"] in (
+                    "waves_even",
+                    "waves_fixed",
+                    "waves_fidelity",
+                )
                 else tones[channel]
             ),
             blank_tone=(
@@ -533,7 +543,7 @@ def _screen_one_channel(payload):
 
 
 def build_layers(tones, geometry, recipe, depth_intensity=None, jobs=1):
-    """Screen all four inks through the production ``waves_fixed`` path.
+    """Screen all four inks through the selected production Wave path.
 
     Returns ``(layers, errors)``. A channel that raises during screening is
     recorded in ``errors`` and contributed as an empty layer, so the oracle
@@ -1188,19 +1198,19 @@ def measure_wave_paths(
 
 
 def _wave_screen_angle(recipe, channel):
-    if recipe.get("style") == "waves_fixed":
+    if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES:
         return converter.WAVE_FIXED_SCREEN_ANGLES_DEG[channel]
     return converter.SCREEN_ANGLES_DEG[channel]
 
 
 def _paper_screen_angle(recipe, channel):
-    if recipe.get("style") == "waves_fixed":
+    if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES:
         return -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
     return converter.SCREEN_ANGLES_DEG[channel]
 
 
 def _paper_frame_layers(layers, recipe):
-    if recipe.get("style") != "waves_fixed":
+    if recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES:
         return layers
     center = (
         float(recipe["page_w"]) / 2.0,
@@ -1312,7 +1322,7 @@ def depth_geometry_comparison(neutral, high):
 def _wave_gcode_settings(recipe, channel):
     fixed_bed_angle = (
         converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
-        if recipe.get("style") == "waves_fixed"
+        if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
         else 0.0
     )
     settings = core.Settings(
@@ -1324,7 +1334,9 @@ def _wave_gcode_settings(recipe, channel):
         hatch_spacing_mm=0.0,
         theta_mode="fixed",
         theta_offset=fixed_bed_angle,
-        parked_a_rotates_xy=recipe.get("style") != "waves_fixed",
+        parked_a_rotates_xy=(
+            recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES
+        ),
         a_schedule_identity="fixed-bed-angle-wave-fidelity",
         theta_center_hold_diameter_mm=0.0,
         bed_compensation_path="",
@@ -1468,20 +1480,20 @@ def generate_gcode_witness(layers, recipe, mapping):
             "theta_mode": "fixed",
             "a_trajectory_mode": (
                 "fixed_per_ink_bed_angles"
-                if recipe.get("style") == "waves_fixed"
+                if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
                 else "single_fixed_bed_angle"
             ),
             "xy_geometry_mode": (
                 "shared_machine_frame"
-                if recipe.get("style") == "waves_fixed"
+                if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
                 else "bed_frame_with_theta"
             ),
             "parked_a_rotates_xy": (
-                recipe.get("style") != "waves_fixed"
+                recipe.get("style") not in converter.WAVE_BED_SPREAD_STYLES
             ),
             "fixed_bed_angles_deg": (
                 dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                if recipe.get("style") == "waves_fixed"
+                if recipe.get("style") in converter.WAVE_BED_SPREAD_STYLES
                 else None
             ),
             "bed_compensation": "disabled for isolated software geometry",
@@ -1951,9 +1963,10 @@ def evaluate(
     recipe, recipe_sources = load_recipe(image_path, recipe_mode)
     if style is not None:
         style = str(style).strip().lower()
-        if style not in ("waves_fixed", "waves_fidelity"):
+        if style not in ("waves_even", "waves_fixed", "waves_fidelity"):
             raise ValueError(
-                "style must be 'waves_fixed' or 'waves_fidelity'"
+                "style must be 'waves_even', 'waves_fixed', or "
+                "'waves_fidelity'"
             )
         recipe = dict(recipe)
         recipe["style"] = style
@@ -2162,7 +2175,7 @@ def _parse_args(argv=None):
     )
     parser.add_argument(
         "--style",
-        choices=("waves_fixed", "waves_fidelity"),
+        choices=("waves_even", "waves_fixed", "waves_fidelity"),
         default=None,
         help="override the selected production Wave screen style",
     )

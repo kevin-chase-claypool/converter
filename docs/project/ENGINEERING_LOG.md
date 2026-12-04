@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-equidistant-stationary-angles"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Spread equidistant Wave plates with parked bed angles
+
+- The owner asked for **Wave screen - equidistant rows** to use the same
+  prescribed bed-angle spread already selected for Variable-depth Wave -
+  fixed baselines: Black `0`, Yellow `22.5`, Cyan `45`, and Magenta `67.5`
+  bed degrees. The requirement is one startup A rotation per file followed by
+  X/Y-only drawing while A remains parked.
+- `waves_even` now shares the fixed-baseline contract: one 0-degree
+  machine-frame row family, one phase seed, a fixed A start per ink, and no A
+  word on later travel or drawing moves. The fast paper preview rotates each
+  plate by `-A`, and set preflight, manifests, and the Wave checker recognize
+  both stationary-angle Wave styles.
+- A saved-recipe pitch sweep compared effective pitches `1.76`, `2.20`, and
+  `2.75 mm`. The `2.75 mm` result preserved recognizable source structure while
+  opening enough space for the four angular families to read separately. The
+  owner image sidecar now stores `waves_even`, `2.50 mm` source pitch at
+  `110 %`, and **Leave white areas empty**.
+- The current Qt preview reports a pass for the shared 0-degree family and
+  K/Y/C/M parked bed angles, with `89,731` preview moves. A black-only layer
+  isolation check retained horizontal tone-varying sinusoids; the restored
+  four-ink composite showed the expected additional angular families.
+- Focused CMYK tab coverage passes `148 / 148`. Complete converter discovery
+  passes `767` tests in `234.505 s` with one expected OpenGL-context skip;
+  documentation validation passes for all `584` change notes.
+- A physical four-pass sheet remains necessary to judge angular spread,
+  overprint, registration crosses, and bare-paper quality. This is an artistic
+  spread mode, not a pointwise color-registration improvement.
+- Evidence: `WSW-20261203-004`, ADR-009, and ADR-016.
+- Category: windows-software, cmyk, wave-screen, equidistant-rows,
+  stationary-A, angular-spread, white-paper, preview, gcode.
+
 <a id="elog-20261203-cmyk-stationary-bed-angular-spread"></a>
 ### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Spread fixed Wave plates with stationary bed angles
 

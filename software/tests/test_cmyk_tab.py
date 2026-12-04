@@ -3485,9 +3485,12 @@ class CmykTabTests(unittest.TestCase):
 
         self.assertEqual(
             tab.row_pitch_status.property("feedback_state"),
-            "blocked",
+            "pass",
         )
-        self.assertIn("ROW ORDER", tab.row_pitch_status.text().upper())
+        self.assertIn(
+            "K 0 / Y 22.5 / C 45 / M 67.5",
+            tab.row_pitch_status.text(),
+        )
 
         tab.contour_order.setCurrentIndex(
             tab.contour_order.findData("rows_ascending")
@@ -4013,6 +4016,68 @@ class CmykTabTests(unittest.TestCase):
                 f"{channel} must use the same X/Y program as black",
             )
 
+    def test_equidistant_wave_uses_the_same_stationary_bed_angles(self):
+        from generator_tabs.cmyk_tab import ProgramAnalysisWorker
+
+        host = SharedProgramHost(self.image_path)
+        host.settings_for_source = mock.Mock(
+            return_value=converter.default_settings()
+        )
+        tab = self.make_tab(host)
+        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
+        tab.contour_order.setCurrentIndex(
+            tab.contour_order.findData("rows_ascending")
+        )
+        tab._ensure_layers()
+        worker = ProgramAnalysisWorker(
+            host,
+            tab._effective_settings(),
+            converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+            [
+                (channel, tab._layer_files[channel])
+                for channel in converter.CHANNELS
+            ],
+            wave_style="waves_even",
+        )
+        results = {}
+        failures = []
+        worker.finished.connect(results.update)
+        worker.failed.connect(failures.append)
+        worker.run()
+
+        self.assertFalse(failures)
+        self.assertEqual(tab._preflight_errors(results), [])
+        ratio = tab._effective_settings().theta_drive_ratio
+        for channel, record in results.items():
+            text = record["gcode"]
+            actual_a = [
+                float(value)
+                for value in re.findall(
+                    r"^\s*G[01]\b[^\n(]*\bA(-?\d+(?:\.\d+)?)\b",
+                    text,
+                    flags=re.MULTILINE,
+                )
+            ]
+            self.assertEqual(
+                actual_a,
+                [
+                    round(
+                        converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+                        * ratio,
+                        4,
+                    )
+                ],
+            )
+            self.assertTrue(
+                record["a_schedule_identity"].startswith(
+                    "fixed-bed-angle-"
+                )
+            )
+            self.assertEqual(
+                record["wave_baseline_grid"]["mode"],
+                "constant_baselines",
+            )
+
     def test_pen_offsets_shift_only_the_selected_ink(self):
         tab = self.make_tab()
         tab.registration_marks.setChecked(False)
@@ -4220,6 +4285,16 @@ class CmykTabTests(unittest.TestCase):
                 math.atan2(end[1] - start[1], end[0] - start[0])
             )
             self.assertAlmostEqual(actual_angle, -bed_angle, places=9)
+        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
+        preview = tab._paper_preview_layers()
+        for channel, bed_angle in (
+            converter.WAVE_FIXED_BED_ANGLES_DEG.items()
+        ):
+            start, end = preview[channel][0]
+            actual_angle = math.degrees(
+                math.atan2(end[1] - start[1], end[0] - start[0])
+            )
+            self.assertAlmostEqual(actual_angle, -bed_angle, places=9)
 
     def test_prepare_tones_marks_source_white_before_auto_levels(self):
         import numpy as np
@@ -4399,7 +4474,7 @@ class CmykTabTests(unittest.TestCase):
             return_value=converter.default_settings()
         )
         tab = self.make_tab(host)
-        tab.style.setCurrentIndex(tab.style.findData("waves_even"))
+        tab.style.setCurrentIndex(tab.style.findData("waves_fidelity"))
         tab.contour_order.setCurrentIndex(
             tab.contour_order.findData("rows_ascending")
         )
@@ -4514,7 +4589,7 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "identical_translated_rows",
+            "shared_phase_contrast_and_tone_density",
         )
         self.assertEqual(
             data["screen"]["contour_order"],
@@ -4531,7 +4606,7 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["wave_baseline_grid"]["mode"],
-            "constant_baselines",
+            "fixed_baselines",
         )
         self.assertEqual(
             set(data["wave_baseline_grid"]["per_channel"]),
@@ -4546,7 +4621,8 @@ class CmykTabTests(unittest.TestCase):
             data["bed_compensation_path"],
             converter.default_settings().bed_compensation_path,
         )
-        self.assertTrue(data["screen"]["preserve_exact_row_pitch"])
+        self.assertFalse(data["screen"]["preserve_exact_row_pitch"])
+        self.assertTrue(data["screen"]["preserve_fixed_row_baselines"])
         self.assertEqual(
             data["screen"]["wave_frequency_mode"],
             "shared_phase_modulated",
@@ -4557,12 +4633,13 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_amplitude_mode"],
-            "translated_shared_carrier",
+            "row_local_luminance_adjacent_contrast",
         )
-        self.assertIsNone(
-            data["screen"]["wave_contrast_spike_gain"]
+        self.assertEqual(
+            data["screen"]["wave_contrast_spike_gain"],
+            converter.WAVE_FIDELITY_CONTRAST_GAIN,
         )
-        self.assertIsNone(data["screen"]["wave_amplitude_floor"])
+        self.assertEqual(data["screen"]["wave_amplitude_floor"], 0.0)
         self.assertEqual(
             data["bed_compensation"]["mode"],
             "row_locked_projection",
