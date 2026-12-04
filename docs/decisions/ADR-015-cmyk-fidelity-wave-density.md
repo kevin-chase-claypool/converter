@@ -34,11 +34,20 @@ separates absolute ink quantity from immediate image contrast:
 
 - Candidate rows remain on the uniform baseline lattice
   `y_i = y0 + i * pitch`.
-- A deterministic ordered threshold keyed by ink seed and row index controls
-  whether each row's locally smoothed channel coverage is emitted.
-- A **Wave density** gain scales that threshold directly. It changes how many
-  candidate rows survive without moving the baselines or changing pitch;
-  higher values fill sparse areas and lower values deliberately open them.
+- A deterministic ordered threshold keyed by ink seed, row index, and
+  along-row density cell controls whether each row's cell contributes.
+- Shared normalized scene darkness controls the row-retention probability.
+  The visible 5th-95th percentile range is mapped to `0-1` so compressed
+  mid-tones still produce different densities. Each ink's smoothed coverage
+  remains the independent mask that decides whether that pen can draw.
+- A **Wave density** gain applies a bounded square-root response. It changes
+  how many candidate rows survive without moving the baselines or changing
+  pitch; higher values fill sparse areas while preserving the dark/light row
+  ordering, and lower values deliberately open them.
+- Density cells are about `0.75 x` one row pitch, clamped to `0.8-1.6 mm`.
+  This keeps eyes, glasses, hair, and mouth-scale structure local while the
+  ordered field still produces complete short strokes rather than per-pixel
+  dashes.
 - Light areas can therefore use density below the continuous one-row floor;
   dark areas retain every row.
 - Absolute smoothed scene luminance supplies the broad waveform-depth signal.
@@ -49,9 +58,10 @@ separates absolute ink quantity from immediate image contrast:
 - The contrast sample includes one source pixel on either side of each carrier
   sample, so a one-pixel edge cannot disappear between normal output samples.
   A small dead band suppresses compression or paper-texture noise.
-- Absolute per-ink coverage still controls row density. Shared scene tone,
-  rather than one ink's separated coverage, supplies the broad fidelity
-  amplitude.
+- Shared scene tone supplies both the broad fidelity amplitude and row
+  density. Per-ink coverage is not reused as a second density signal, because
+  saturated separated channels otherwise keep nearly every row and flatten
+  the composite into a uniform mesh.
 - Coarse cells whose adjacent scene contrast is at least `38 %` retain
   alternating rows across that cell and its immediate neighbours. This local
   row thinning gives a sharp amplitude spike enough physical room that the
@@ -91,6 +101,10 @@ all emitted baselines remain on the declared uniform grid.
   picture readability, but lays down more ink than the separated coverage
   target would otherwise command. It is a visual-density adjustment, not a
   claim of exact process-color amount.
+- The four crossing screen angles remain a hard aesthetic limit. At a
+  `1.65 mm` effective pitch and `0.95 mm` pen, the composite can show
+  portrait-scale tonal structure but cannot resolve photographic facial
+  detail like a continuous-tone or halftone screen.
 - The software composite can approach the source more closely, but physical
   felt-tip bleed, pressure, paper absorption, registration, and machine
   following error remain outside the model.
@@ -110,21 +124,28 @@ all emitted baselines remain on the declared uniform grid.
 - At the saved live recipe, median row peak-to-peak rises from `0.144 mm` to
   `0.485 mm`; the sidecar oracle's worst sampled region rises to `0.576 mm`
   and now clears its `0.50 mm` amplitude gate.
-- The accepted `2026-12-03` recipe at `2.50 mm` source pitch, `2.75 mm`
+- The earlier `2026-12-03` recipe at `2.50 mm` source pitch, `2.75 mm`
   effective pitch, `2.5 x` Wave period, `65 %` period variation, `200 %` Wave
   density, `200 %` depth intensity, and `100 %` Dot size renders `59,427`
   preview moves. Live
   black-layer isolation shows the portrait upright with substantial nested
   waves across the dark face and clothing and longer/sparser cycles in light
-  areas. A synthetic uniform `0.80` darkness field measures about `1.124 mm`
+  areas. It is retained as a superseded broad-wave control. A synthetic
+  uniform `0.80` darkness field measures about `1.124 mm`
   median peak-to-peak after antiphase clearance, and the dark quarter of a
   vertical tone gradient produces `55` median crossings versus `29` in the
   light quarter.
 - The live failed recipe remains a red fidelity baseline; the fidelity mode
   clears the Wave-persistence/amplitude checks, while color, coverage, and
   structure limits are reported rather than hidden.
-- Complete converter discovery passes `772` tests with one expected
+- Complete converter discovery passes `774` tests with one expected
   OpenGL-context skip.
+- A compressed synthetic scene spanning only `0.44-0.56` still retains more
+  than twice as many samples in its dark half at `200 %` Wave density. A
+  live portrait preserves structure correlation `0.283` and edge correlation
+  `0.116`; the best tested `3.5 x` period raises these to `0.320` and
+  `0.122`. Luminance/color gates still fail, which is why this remains an
+  artistic Wave screen rather than photographic-fidelity evidence.
 
 ## Related records
 

@@ -695,7 +695,7 @@ task rather than treated as the active production path.
   absolute smoothed scene darkness as its base and adds immediate adjacent
   contrast as local spikes. Adjacent rows remain antiphase, and each row's
   local scene tone tightens its cycle in dark areas and stretches it in light
-  areas. The accepted `2.50 mm` source pitch
+  areas. The earlier `2.50 mm` source pitch
   (`2.75 mm` effective), `2.5 x` Wave period, `65 %` period variation,
   `200 %` Wave density, `200 %` depth intensity, and `100 %` Dot size render
   visibly tall nested waves in the owner's black layer. Wave density controls
@@ -704,6 +704,15 @@ task rather than treated as the active production path.
   quarter of a tone gradient produces `55` median crossings per row versus
   `29` in the light quarter. Source white remains blank. The physical
   four-pass coupon remains the acceptance gate.
+  Status 2026-12-03 scene-tone density response:
+  `WSW-20261203-007` replaces the saturating per-ink cutoff with shared
+  percentile-normalized scene darkness, a bounded density response, and
+  near-row-pitch density cells. The detail-oriented saved recipe uses
+  `1.50 mm` source pitch, `3.5 x` period, `65 %` variation, `200 %`
+  density/depth, and `K 25 %` weight. Structure/edge correlations pass, but
+  luminance, color, and physical-detail gates remain open because four
+  crossing `0.95 mm` screens cannot resolve fine facial detail. A finer pen,
+  larger page, or continuous-tone comparison remains the next product choice.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

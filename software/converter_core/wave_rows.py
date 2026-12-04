@@ -52,17 +52,17 @@ WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
 # of both crests before the exact segment-distance check is applied.
 WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION = 0.5
 # A rasterized stroke exposes less than its nominal width/pitch area because
-# only the stroke body covers a pixel. Compensate for that sampling floor so
-# the row-selection probability still maps light coverage below the continuous
-# line floor instead of systematically under-inking high-coverage channels.
+# only the stroke body covers a pixel. Use the compensated line coverage when
+# deciding whether a one-cell density gap is safe to bridge.
 WAVE_FIDELITY_LINE_COVERAGE_SCALE = 0.88
-# Fidelity density decisions use coarse 2-D cells rather than one probability
-# per whole row. The size is expressed in row pitches, then clamped to a
-# paper-space useful range. A complete cell is at least as long as the normal
-# minimum Wave run, so the density gate cannot create per-pixel dashes.
-WAVE_FIDELITY_CELL_PITCHES = 1.5
-WAVE_FIDELITY_MIN_CELL_MM = 1.5
-WAVE_FIDELITY_MAX_CELL_MM = 3.0
+# Fidelity density decisions use complete 2-D cells rather than one
+# probability per whole row. The size is expressed in row pitches, then
+# clamped to a paper-space useful range. Keep the cell near one Wave pitch so
+# eyes, glasses, and mouth detail are not averaged away, while the cell still
+# exceeds the normal minimum run and cannot create per-pixel dashes.
+WAVE_FIDELITY_CELL_PITCHES = 0.75
+WAVE_FIDELITY_MIN_CELL_MM = 0.8
+WAVE_FIDELITY_MAX_CELL_MM = 1.6
 WAVE_FIDELITY_CELL_SMOOTHING_CELLS = 8
 WAVE_FIDELITY_BRIDGE_CELLS = 1
 WAVE_FIDELITY_BRIDGE_MIN_COVERAGE = 0.65
@@ -643,6 +643,19 @@ def _ordered_cell_threshold(seed, row_index, cell_index):
     return (reversed_value + 0.5) / 4294967296.0
 
 
+def _fidelity_density_probability(scene_tone, density_gain):
+    """Lift a shared scene-darkness probability without flattening its range.
+
+    A direct multiplier makes every nonzero cell visible once it reaches the
+    ink floor. The square-root gain curve instead keeps light and dark scene
+    cells ordered: ``100 %`` is linear, values above it lift middle tones
+    toward one, and values below it open the screen more aggressively.
+    """
+    tone = max(0.0, min(1.0, float(scene_tone)))
+    gain = max(0.1, float(density_gain))
+    return tone ** (1.0 / math.sqrt(gain))
+
+
 def _ordered_density_thresholds(seed, row_index, cell_count):
     """Build a smooth deterministic threshold field along one Wave row.
 
@@ -819,11 +832,12 @@ def _wave_rows(
     configured pen envelope.
 
     The fidelity variant keeps that same baseline lattice but applies a stable
-    ordered threshold field over coarse along-row cells. Sparse, light cells
-    therefore skip whole short runs instead of paying the continuous-line
-    coverage floor everywhere, while dark cells keep the carrier continuous.
-    ``fidelity_density_gain`` scales that threshold directly: values above one
-    retain more candidate rows without changing the baseline pitch.
+    ordered threshold field over coarse along-row cells. Shared scene darkness
+    controls whether each cell contributes a row, while the ink's separated
+    coverage remains the draw mask. Sparse, light cells therefore skip whole
+    short runs instead of paying the continuous-line coverage floor everywhere,
+    while dark cells keep the carrier continuous. ``fidelity_density_gain``
+    lifts that scene-tone probability while preserving its local order.
     Its amplitude follows absolute smoothed scene luminance, with unsmoothed
     immediate along-row contrast added as a local spike. A uniformly dark area
     therefore retains broad waves, while source white has no amplitude. The
@@ -1050,6 +1064,31 @@ def _wave_rows(
             WAVE_DEPTH_ROW_WINDOW,
         )
     smoothed_absolute_tone = [list(row) for row in smoothed_tone]
+    density_tone = smoothed_absolute_tone
+    if fidelity_row_density:
+        visible_density_tone = [
+            smoothed_absolute_tone[row_index][x_index]
+            for row_index in range(len(row_ys))
+            for x_index in range(len(x_values))
+            if coverage_rows[row_index][x_index] >= INK_FLOOR
+        ]
+        if visible_density_tone:
+            low_tone, high_tone = np.percentile(
+                np.asarray(visible_density_tone, dtype=np.float32),
+                [5.0, 95.0],
+            )
+            tone_span = float(high_tone) - float(low_tone)
+            if tone_span > 1e-3:
+                density_tone = [
+                    [
+                        max(
+                            0.0,
+                            min(1.0, (value - low_tone) / tone_span),
+                        )
+                        for value in row
+                    ]
+                    for row in smoothed_absolute_tone
+                ]
     depth_intensity = max(0.0, float(wave_depth_intensity))
     if depth_intensity <= 1e-9:
         smoothed_tone = [
@@ -1198,20 +1237,29 @@ def _wave_rows(
                 cell_count,
             )
             cell_samples = {}
+            scene_cell_samples = {}
             for value_index, cell_index in enumerate(cell_indexes):
                 cell_samples.setdefault(cell_index, []).append(
                     coverage_rows[row_index][value_index]
                 )
+                scene_cell_samples.setdefault(cell_index, []).append(
+                    density_tone[row_index][value_index]
+                )
             visible_cells = {}
             for cell_index, samples in cell_samples.items():
-                cutoff = (
-                    thresholds[cell_index]
-                    * line_coverage
-                    / density_gain
+                scene_samples = scene_cell_samples.get(
+                    cell_index,
+                    [0.0],
                 )
-                sample = sum(samples) / len(samples)
+                scene_tone = sum(scene_samples) / len(scene_samples)
+                coverage = sum(samples) / len(samples)
+                tone_probability = _fidelity_density_probability(
+                    scene_tone,
+                    density_gain,
+                )
                 visible_cells[cell_index] = (
-                    sample >= max(INK_FLOOR, cutoff)
+                    coverage >= INK_FLOOR
+                    and thresholds[cell_index] <= tone_probability
                 )
             visible_values = _fill_short_density_gaps(
                 [

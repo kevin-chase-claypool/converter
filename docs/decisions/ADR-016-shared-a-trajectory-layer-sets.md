@@ -87,7 +87,7 @@ motion or a mismatched angle.
   pre-rotated into the bed frame, so bed A restores the shared image position
   while only the screen direction changes. The same fixed-image contract covers
   tone-density fidelity.
-- The full converter suite passes `772` tests with one expected skip.
+- The full converter suite passes `774` tests with one expected skip.
 
 ## Related records
 

@@ -24,6 +24,7 @@ from converter_core.cmyk import screen_channel
 from converter_core.wave_rows import (
     WAVE_CLEARANCE_SAFETY_MARGIN_MM,
     WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+    WAVE_FIDELITY_CELL_PITCHES,
     WAVE_FIDELITY_CELL_SMOOTHING_CELLS,
     WAVE_MIN_EDGE_GAP_MM,
     _bound_fixed_baseline_amplitudes,
@@ -450,7 +451,7 @@ class FidelityDensityTests(unittest.TestCase):
         feature_peaks = []
         background_peaks = []
         for _index, along, residual in rows:
-            if along[-1] - along[0] < 0.9 * geometry_value["width_mm"]:
+            if along[-1] - along[0] < 0.45 * geometry_value["width_mm"]:
                 continue
             center = geometry_value["width_mm"] / 2.0
             feature = np.abs(along - center) <= 2.0
@@ -611,7 +612,11 @@ class FidelityDensityTests(unittest.TestCase):
                     right_rows.add(row_index)
 
         self.assertGreater(right_samples, left_samples * 3)
-        self.assertEqual(left_rows, right_rows)
+        self.assertGreaterEqual(
+            len(right_rows),
+            len(left_rows),
+            "the dark half must not use fewer waveform rows",
+        )
         self.assertGreater(len([mark for mark in marks if mark]), 0)
 
     def test_wave_density_setting_retains_more_candidate_rows(self):
@@ -636,11 +641,79 @@ class FidelityDensityTests(unittest.TestCase):
             )
 
         sparse = sample_count(1.0)
-        dense = sample_count(2.0)
+        dense = sample_count(3.0)
         self.assertGreater(
             dense,
             sparse * 1.5,
             "higher Wave density must retain materially more row samples",
+        )
+
+    def test_high_wave_density_preserves_scene_tone_row_contrast(self):
+        size = 96
+        scene = np.full((size, size), 0.15, dtype=np.float32)
+        scene[:, size // 2 :] = 0.85
+        coverage = np.full((size, size), 0.80, dtype=np.float32)
+        marks = screen(
+            coverage,
+            geometry(80.0, 80.0, size),
+            spacing_mm=2.2,
+            pen_mm=0.95,
+            period=2.5,
+            period_variation=0.65,
+            depth_intensity=2.0,
+            depth_tone=scene,
+            style="waves_fidelity",
+            density_gain=3.0,
+        )
+
+        light_samples = 0
+        dark_samples = 0
+        for row in marks:
+            for x_value, _y_value in row:
+                if x_value < 40.0:
+                    light_samples += 1
+                elif x_value > 40.0:
+                    dark_samples += 1
+
+        self.assertTrue(dark_samples, "the dark half must retain waveform rows")
+        self.assertGreater(
+            dark_samples,
+            light_samples * 2.0,
+            "300 % density must keep a clear dark/light sample response",
+        )
+
+    def test_compressed_scene_tone_still_drives_density(self):
+        size = 96
+        scene = np.full((size, size), 0.44, dtype=np.float32)
+        scene[:, size // 2 :] = 0.56
+        coverage = np.full((size, size), 0.80, dtype=np.float32)
+        marks = screen(
+            coverage,
+            geometry(80.0, 80.0, size),
+            spacing_mm=2.2,
+            pen_mm=0.95,
+            period=2.5,
+            period_variation=0.65,
+            depth_intensity=2.0,
+            depth_tone=scene,
+            style="waves_fidelity",
+            density_gain=2.0,
+        )
+
+        light_samples = 0
+        dark_samples = 0
+        for row in marks:
+            for x_value, _y_value in row:
+                if x_value < 40.0:
+                    light_samples += 1
+                elif x_value > 40.0:
+                    dark_samples += 1
+
+        self.assertGreater(dark_samples, 0)
+        self.assertLess(
+            light_samples,
+            dark_samples * 0.35,
+            "density normalization must preserve response in a compressed scene",
         )
 
     def test_ordered_thresholds_vary_by_coarse_cell_and_row(self):
@@ -652,7 +725,12 @@ class FidelityDensityTests(unittest.TestCase):
         self.assertGreater(len(set(first)), 20)
         self.assertGreaterEqual(min(first + second_row), 0.0)
         self.assertLessEqual(max(first + second_row), 1.0)
-        self.assertGreater(WAVE_FIDELITY_CELL_SMOOTHING_CELLS, 0)
+        self.assertGreaterEqual(WAVE_FIDELITY_CELL_SMOOTHING_CELLS, 2)
+        self.assertLessEqual(
+            WAVE_FIDELITY_CELL_PITCHES,
+            1.0,
+            "density cells must remain local enough to preserve facial detail",
+        )
 
     def test_short_density_gaps_close_only_inside_inked_runs(self):
         visible = [True, False, True, False, False, True]
@@ -802,16 +880,18 @@ class FidelityDensityTests(unittest.TestCase):
         )
         rows = row_residual(marks)
         self.assertGreaterEqual(len(rows), 6)
-        crossing_counts = []
-        for _index, _along, residual in rows:
+        crossing_density = []
+        for _index, along, residual in rows:
             centered = residual - float(np.mean(residual))
             signs = np.sign(centered[np.abs(centered) > 0.01])
-            crossing_counts.append(
+            span = float(along[-1] - along[0])
+            crossing_density.append(
                 int(np.count_nonzero(signs[1:] != signs[:-1]))
+                / max(span, 1e-9)
             )
         self.assertLessEqual(
-            max(crossing_counts) - min(crossing_counts),
-            2,
+            max(crossing_density) - min(crossing_density),
+            0.08,
             "fidelity rows must retain one nested antiphase carrier",
         )
 

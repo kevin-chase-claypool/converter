@@ -769,10 +769,11 @@ class CmykTab(GeneratorTab):
             " %",
         )
         self.wave_row_density.setToolTip(
-            "How many candidate Wave rows survive tone-density gating. "
-            "Higher values fill more cells and make the picture read denser "
-            "without changing row pitch. Lower values deliberately open more "
-            "paper. This applies to fidelity mode."
+            "How strongly shared scene darkness controls how many candidate "
+            "Wave rows survive. Higher values fill more light and middle "
+            "tones while preserving their order against shadows; ink coverage "
+            "still masks where each color may draw. This applies to fidelity "
+            "mode and never changes row pitch."
         )
         screen.addRow("Wave density", self.wave_row_density)
         self.wave_depth_intensity = double_spin(
@@ -3400,6 +3401,11 @@ class CmykTab(GeneratorTab):
                 ),
                 "wave_row_density_pct": (
                     self.wave_row_density.value()
+                    if style == "waves_fidelity"
+                    else None
+                ),
+                "wave_density_mode": (
+                    "shared_scene_tone_ordered_cells"
                     if style == "waves_fidelity"
                     else None
                 ),

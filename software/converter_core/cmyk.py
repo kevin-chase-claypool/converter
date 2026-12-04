@@ -1114,8 +1114,9 @@ def screen_channel(
     (identical translated wave rows with exact instantaneous spacing),
     ``waves_fixed`` (equal row baselines with antiphase rows and tone-driven
     local amplitude and period), ``waves_fidelity`` (the same fixed baselines
-    plus deterministic per-ink row-density gating, absolute scene-tone depth,
-    and immediate per-row scene-luminance contrast spikes), ``waves_zero``
+    plus shared scene-tone row-density gating, per-ink coverage masking,
+    absolute scene-tone depth, and immediate per-row scene-luminance contrast
+    spikes), ``waves_zero``
     (shared phase with tone-driven row amplitude, variable spacing, and exact
     clearance; legacy diagnostic use only), ``gyroid``
     (interference-field contours that flatten into blank paper), ``tsp``
@@ -1136,12 +1137,13 @@ def screen_channel(
     signal before it drives period and amplitude. In ``waves_fixed`` the
     signal is the supplied smoothed depth field; the CMYK tab supplies the
     scene-luminance field shared by all four inks. In ``waves_fidelity``,
-    absolute smoothed ink coverage controls row density; absolute smoothed
-    scene tone supplies the base amplitude, and immediate adjacent
-    scene-luminance contrast adds a local spike. Strong contrast cells retain
-    alternating rows so the waveform can use the available height. `100 %`
-    depth intensity is neutral. ``fidelity_density_gain`` above one retains
-    more tone-density candidate rows without changing their pitch.
+    absolute smoothed scene tone controls row density and supplies the base
+    amplitude, while each ink's absolute smoothed coverage remains its draw
+    mask. Immediate adjacent scene-luminance contrast adds a local amplitude
+    spike. Strong contrast cells retain alternating rows so the waveform can
+    use the available height. `100 %` depth intensity is neutral.
+    ``fidelity_density_gain`` lifts the shared scene-tone row-retention
+    probability without changing the baseline pitch.
     ``blank_tone`` is an optional 0/1 source field. Samples at or above 0.5
     are forced out of the fixed-baseline coverage after tone smoothing, so
     white paper cannot receive bleed marks from neighbouring darker pixels.

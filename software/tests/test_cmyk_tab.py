@@ -4621,6 +4621,10 @@ class CmykTabTests(unittest.TestCase):
             converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN * 100.0,
         )
         self.assertEqual(
+            data["screen"]["wave_density_mode"],
+            "shared_scene_tone_ordered_cells",
+        )
+        self.assertEqual(
             data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
         )
@@ -4904,6 +4908,10 @@ class CmykTabTests(unittest.TestCase):
         self.assertEqual(
             fidelity_data["screen"]["wave_row_density_pct"],
             converter.DEFAULT_WAVE_FIDELITY_DENSITY_GAIN * 100.0,
+        )
+        self.assertEqual(
+            fidelity_data["screen"]["wave_density_mode"],
+            "shared_scene_tone_ordered_cells",
         )
         self.assertEqual(
             fidelity_data["screen"]["wave_contrast_spike_gain"],

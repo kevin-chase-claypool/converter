@@ -182,25 +182,30 @@ Source luminance is captured before Auto levels. When **Leave white areas
 empty** is enabled (the default), source pixels at or above `0.995` luminance
 are zeroed in every channel and remain excluded after Wave coverage smoothing.
 The fidelity mode skips light candidate rows rather than moving or removing
-their lattice coordinates. Its manifest marks
+their lattice coordinates. Shared scene darkness, normalized between its
+visible 5th and 95th percentiles, controls row retention; per-ink coverage
+only masks where that pen may draw. Density cells are approximately `0.75 x`
+the row pitch, clamped to `0.8-1.6 mm`. Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row
 indices may have gaps but must still lie on the uniform final baseline grid.
 Its waveform amplitude has two parts: absolute smoothed scene luminance
 supplies broad depth, and unsmoothed immediate scene-luminance contrast adds
 narrow spikes. Uniform dark areas therefore keep visible waves; light areas
 flatten; source white remains zero. The manifest records
-`wave_amplitude_mode: absolute_scene_tone_with_local_contrast_spikes`, the
-contrast spike gain, zero amplitude at source white, the fidelity carrier
-scale, the local strong-contrast row stride, and `wave_row_density_pct`.
+`wave_amplitude_mode: absolute_scene_tone_with_local_contrast_spikes`,
+`wave_density_mode: shared_scene_tone_ordered_cells`, the contrast spike gain,
+zero amplitude at source white, the fidelity carrier scale, the local
+strong-contrast row stride, and `wave_row_density_pct`.
 Wave density scales row retention without moving the pitch baselines. Fidelity
 retains alternating rows in strong-contrast cells so the waveform has physical
-clearance instead of being globally flattened. The owner's accepted starting
-recipe is `2.50 mm` source pitch at `110 %`, Wave period `2.5 x pitch`,
-Period variation `65 %`, Wave density `200 %`, Depth intensity `200 %`, Dot
-size `100 %`, **Rows ascending**, fixed baselines, and source-white gating.
+clearance instead of being globally flattened.
 `check_cmyk_wave_spacing.py` verifies that lattice, proves visible adjacent
 segments remain outside the pen-plus-edge envelope, and treats the skipped
 rows as intentional coverage control rather than a spacing defect.
+The detail-oriented starting recipe is `1.50 mm` source pitch at `110 %`,
+Wave period `3.5 x pitch`, Period variation `65 %`, Wave density `200 %`,
+Depth intensity `200 %`, Dot size `100 %`, **Rows ascending**, fixed
+baselines, and source-white gating.
 See [`ADR-015`](../decisions/ADR-015-cmyk-fidelity-wave-density.md).
 Every current G-code file also records its G54 frame center, compensation
 fingerprint, compensation reserve, pen-radius reserve, planning radius, final

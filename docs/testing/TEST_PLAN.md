@@ -291,8 +291,8 @@ one row per pitch; this test does not claim tone-driven row count.
 **M-13 stationary-angle tone-density result 2026-12-03:** select
 **Variable-depth Wave - fidelity (tone density)** with **Rows ascending**,
 **Preserve fixed row baselines**, and **Leave white areas empty**. Use the
-owner recipe at `2.50 mm` source pitch and `110 %`, or `2.75 mm` on paper;
-Wave period `2.5 x pitch`; Period variation `65 %`; Wave density `200 %`;
+detail-oriented recipe at `1.50 mm` source pitch and `110 %`, or `1.65 mm` on
+paper; Wave period `3.5 x pitch`; Period variation `65 %`; Wave density `200 %`;
 Depth intensity `200 %`; and Dot size `100 %`. Dark image regions must retain
 more visible rows and
 materially taller waves than light regions, while all four inks occupy the
@@ -315,6 +315,10 @@ screens at **Wave density** `100 %` and `200 %`. The `200 %` screen must retain
 materially more candidate-row samples without moving any baseline pitch or
 changing the source-white mask. This setting changes row retention only; it
 does not replace Dot pitch or Period variation.
+Also verify the density signal remains ordered when the scene occupies only
+`0.44-0.56` darkness: the dark half must retain materially more samples than
+the light half, and density cells must remain near one row pitch rather than
+averaging facial features into whole-row blocks.
 
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and

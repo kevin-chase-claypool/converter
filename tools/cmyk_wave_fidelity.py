@@ -202,13 +202,13 @@ def default_recipe():
 def fidelity_recommended_recipe():
     """Starting recipe for the fidelity-oriented Variable-depth Wave mode.
 
-    The owner's failed live states used a tightly packed pitch and/or a very
-    short Wave period. The resulting steep carrier left the pen-plus-edge
-    envelope almost no room for height, so dark areas still looked like tiny
-    ripples. The accepted `2026-12-03` recipe opens both dimensions: `2.50 mm`
-    source pitch (`2.75 mm` effective), a `2.5 x` period, and `100 %` depth
-    scale. Absolute scene tone then keeps broad dark areas visibly wavy while
-    local contrast adds sharper edge excursions.
+    The owner's failed live states either compressed the scene into a nearly
+    uniform density or used a long carrier that obscured facial detail. The
+    detail-oriented `2026-12-03` recipe uses a `1.50 mm` source pitch
+    (`1.65 mm` effective), a `3.5 x` period, normalized shared-scene density,
+    and local density cells near one row pitch. Absolute scene tone keeps
+    broad dark areas visibly wavy while local contrast adds sharper edge
+    excursions.
     """
     recipe = default_recipe()
     recipe.update(
@@ -216,21 +216,22 @@ def fidelity_recommended_recipe():
             # Undo the washed-out manual image controls; keep a light unsharp
             # mask so facial detail survives the screen. Auto levels stays on
             # for exposure, and gamma/GCR return to neutral process values.
-            "saturation": 1.05,
+            "saturation": 1.00,
             "contrast": 1.05,
-            "brightness": 100.0,
+            "brightness": 115.0,
             "sharpen": True,
-            "sharpen_pct": 60.0,
+            "sharpen_pct": 100.0,
             "sharpen_radius_mm": 1.5,
-            "gamma": 1.0,
+            "gamma": 1.10,
             "gcr": 0.65,
-            "weights": {"c": 1.00, "m": 1.00, "y": 1.00, "k": 1.00},
-            # Open enough space for a large, readable nested-sinusoid carrier.
-            "pitch": 2.5,
+            "weights": {"c": 1.00, "m": 1.00, "y": 1.00, "k": 0.25},
+            # Keep enough rows for portrait detail without collapsing the
+            # carrier inside the pen-plus-edge clearance envelope.
+            "pitch": 1.5,
             "style": "waves_fidelity",
             "dot_size": 1.0,
             "wave_row_density": 2.0,
-            "wave_period": 2.5,
+            "wave_period": 3.5,
             "wave_period_variation": 0.65,
             "wave_depth_intensity": 2.00,
         }

@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-normalized-scene-density"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Make fidelity Wave density follow scene tone
+
+- The owner reported that Wave density still did not respond to dark and light
+  image areas. The live sidecar had `300 %` density, but the per-ink cutoff
+  saturated at the ink floor, so most cells remained visible and the four
+  separated plates collapsed into a dark cross-screen mesh.
+- Fidelity row retention now follows shared scene darkness instead of a
+  second per-ink coverage threshold. The visible 5th-95th percentile range is
+  normalized before gating, and the Wave-density gain uses a bounded
+  square-root response so increased density preserves shadow/highlight order.
+- Per-ink coverage remains the draw mask. Density cells use `0.75 x` the row
+  pitch, clamped to `0.8-1.6 mm`, with eight-cell threshold smoothing and the
+  existing minimum-run and exact pen-plus-edge audits.
+- The saved detail recipe is `1.50 mm` source pitch, `1.65 mm` effective,
+  `3.5 x` Wave period, `65 %` period variation, `200 %` Wave density,
+  `200 %` depth intensity, `100 %` Dot size, `K 25 %` weight, and source-white
+  gating. It produces `108,377` preview moves and an estimated controller time
+  of `1 h 39 m`.
+- The raster oracle retains structure correlation `0.283` and edge correlation
+  `0.116`; increasing the period to `3.5 x` raises those to `0.320` and
+  `0.122`. The compressed `0.44-0.56` density regression retains more than
+  twice the samples in its dark half.
+- Luminance, color, and photographic-detail gates still fail: at the live
+  `1.65 mm` pitch with a `0.95 mm` pen and four crossing screen angles, the
+  composite can show portrait-scale tonal structure but not full facial
+  detail. A finer pen, larger page, or continuous-tone screen is required for
+  that goal.
+- Focused CMYK coverage passes `219 / 219`. Complete converter discovery
+  passes `774` tests in `195.849 s` with one expected OpenGL-context skip.
+- Rejected approach: adding local contrast directly to row retention increased
+  adjacent-row occupancy and failed the exact clearance regressions.
+- Evidence: `WSW-20261203-007`, ADR-015, and
+  `docs/changes/windows-software/2026/2026-12-03-normalized-scene-tone-density.md`.
+- Category: windows-software, cmyk, wave-screen, fidelity, tone-density,
+  row-retention, local-contrast, clearance, preview.
+
 <a id="elog-20261203-cmyk-absolute-tone-wave-density"></a>
 ### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Restore tone-driven fidelity Wave depth and density
 

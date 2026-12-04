@@ -866,8 +866,12 @@ Current tools:
   half-pitch crest.
   **Variable-depth Wave - fidelity (tone density)** (`waves_fidelity`) keeps
   the same safe candidate-row lattice and nested antiphase carrier, but
-  deterministically skips light cells according to each separated ink's
-  coverage. The image mask and phase seed stay fixed while the screen
+  deterministically skips cells according to the shared scene-darkness field;
+  each separated ink's coverage remains the mask that decides where that pen
+  may draw. Scene darkness is normalized between its visible 5th and 95th
+  percentiles before row gating, so a photo that occupies only a narrow
+  auto-leveled range still produces a visibly different row count in shadows
+  and highlights. The image mask and phase seed stay fixed while the screen
   direction follows the prescribed stationary bed angle and the X/Y path is
   pre-rotated into the bed frame. Emitted rows still sit on integer multiples
   of the configured pitch. This extends the usable ink-density range below the
@@ -896,17 +900,20 @@ Current tools:
   that density change more pronounced at the same Period variation.
   **Wave density** controls how many candidate rows survive the fidelity
   gate. It does not move the row baselines or change the configured row pitch.
-  `100 %` is neutral, `200 %` retains roughly twice as many light/mid-tone
-  cells for the same image, and `25 %` opens larger paper gaps. This is the
-  direct control for a sparse waveform field; Dot pitch still controls the
-  physical centre-to-centre row spacing.
-  The owner's accepted portrait starting recipe uses `2.50 mm` source pitch at
-  `110 %` (`2.75 mm` effective), **Wave period** `2.5 x pitch`,
+  `100 %` is linear, `200 %` lifts light and middle tones without flattening
+  their ordering against shadows, and `25 %` opens larger paper gaps. Density
+  cells are approximately `0.75 x` the row pitch, clamped to `0.8-1.6 mm`, so
+  the gate follows facial-scale tone instead of averaging it over coarse
+  strokes. Dot pitch still controls physical centre-to-centre row spacing.
+  The detail-oriented portrait recipe uses `1.50 mm` source pitch at
+  `110 %` (`1.65 mm` effective), **Wave period** `3.5 x pitch`,
   **Period variation** `65 %`, **Wave density** `200 %`, **Depth intensity**
-  `200 %`, **Dot size** `100 %`, **Rows ascending**, fixed baselines, and **Leave white areas
-  empty**. Black-layer isolation shows an upright portrait with visibly tall
-  nested waves over the dark face and clothing, denser cycles in dark regions,
-  longer/sparser waves in light regions, and honest blank source-white areas.
+  `200 %`, **Dot size** `100 %`, **Rows ascending**, fixed baselines, and
+  **Leave white areas empty**. Black-layer isolation shows tone-dependent row
+  gaps and local structure; four-screen overprint remains an artistic,
+  low-resolution composite. Use a finer pen, a larger page, or a continuous
+  tone screen when photographic facial detail has priority over the Wave
+  texture.
   A very short Wave period at a tight pitch steepens the carrier and forces the
   clearance limiter to flatten its height; increasing both pitch and period is
   the depth lever, not just increasing contrast.
