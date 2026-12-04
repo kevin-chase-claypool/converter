@@ -235,6 +235,7 @@ def fidelity_recommended_recipe():
             "wave_period": 4.0,
             "wave_period_variation": 1.0,
             "wave_depth_intensity": 2.00,
+            "row_clearance_mode": "centerline_nonintersection",
         }
     )
     return recipe
@@ -2043,10 +2044,11 @@ def evaluate(
     checks.append(
         _check(
             "wave.pen_plus_edge_clearance_contract",
-            recipe["row_clearance_mode"] == "pen-plus-edge",
+            recipe["row_clearance_mode"]
+            in ("pen-plus-edge", "centerline_nonintersection"),
             recipe["row_clearance_mode"],
-            "pen-plus-edge",
-            "==",
+            "pen-plus-edge or centerline_nonintersection",
+            "in",
         )
     )
     failed = [check for check in checks if not check["passed"]]

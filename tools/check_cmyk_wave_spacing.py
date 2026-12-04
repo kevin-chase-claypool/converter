@@ -30,8 +30,7 @@ sys.path.insert(0, str(ROOT / "software"))
 from converter_core.cmyk import (
     WAVE_FIXED_BED_ANGLES_DEG,
     WAVE_BED_SPREAD_STYLES,
-    _polyline_pair_is_clear,
-    _polyline_segments,
+    _wave_clearance_ok,
 )
 
 
@@ -403,6 +402,7 @@ def audit_fixed_baseline_program(
     rotating_bed: bool = False,
     ratio: float = 1.0,
     minimum_clearance_mm: float = 0.0,
+    clearance_mode: str = "pen_plus_edge",
 ) -> dict[str, float | int]:
     """Validate fixed row baselines and variable per-row final waveforms."""
     text = path.read_text(encoding="utf-8", errors="replace")
@@ -483,22 +483,26 @@ def audit_fixed_baseline_program(
             f"{path.name} fixed row baselines are not uniformly spaced"
         )
 
-    if minimum_clearance_mm > 0.0:
-        ordered_rows = sorted(row_fragments)
-        for first_row, second_row in zip(
-            ordered_rows,
-            ordered_rows[1:],
+    if (
+        minimum_clearance_mm > 0.0
+        or clearance_mode == "centerline_nonintersection"
+    ):
+        positions = [
+            []
+            for _row_index in range(max(row_fragments, default=-1) + 1)
+        ]
+        for row_index, fragments in row_fragments.items():
+            for fragment in fragments:
+                positions[row_index].extend(fragment)
+                positions[row_index].append(None)
+        if not _wave_clearance_ok(
+            positions,
+            float(grid["pitch_mm"]),
+            float(minimum_clearance_mm),
         ):
-            for first in row_fragments[first_row]:
-                for second in row_fragments[second_row]:
-                    if not _polyline_pair_is_clear(
-                        _polyline_segments(first),
-                        _polyline_segments(second),
-                        float(minimum_clearance_mm),
-                    ):
-                        raise ValueError(
-                            f"{path.name} fixed-baseline rows touch or cross"
-                        )
+            raise ValueError(
+                f"{path.name} fixed-baseline rows cross"
+            )
 
     ranges = sorted(
         max(value for _along, value in fragment)
@@ -801,6 +805,9 @@ def main(argv: list[str] | None = None) -> int:
                         theta_ratio(path) if decode_bed_coordinates else 1.0
                     ),
                     minimum_clearance_mm=minimum_clearance,
+                    clearance_mode=str(
+                        screen.get("wave_clearance_mode", "")
+                    ),
                 )
             else:
                 result = audit_program(

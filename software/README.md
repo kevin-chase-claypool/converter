@@ -865,20 +865,20 @@ Current tools:
   near-straight line; at the default `2 x pitch` period this is the original
   half-pitch crest.
   **Variable-depth Wave - fidelity (tone density)** (`waves_fidelity`) keeps
-  the same safe candidate-row lattice and shared nested carrier, but
-  deterministically skips cells according to the shared scene-darkness field;
-  each separated ink's coverage remains the mask that decides where that pen
-  may draw. Scene darkness is normalized between its visible 5th and 95th
-  percentiles before row gating, so a photo that occupies only a narrow
-  auto-leveled range still produces a visibly different row count in shadows
-  and highlights. The image mask and phase seed stay fixed while the screen
-  direction follows the prescribed stationary bed angle and the X/Y path is
+  the same safe candidate-row lattice but gives every row its own tone-driven
+  nested waveform. Each separated ink's coverage remains the mask that decides
+  where that pen may draw. Scene darkness is normalized between its visible 5th
+  and 95th percentiles before row gating, so a photo that occupies only a
+  narrow auto-leveled range still produces a visibly different row count in
+  shadows and highlights. The image mask and phase seed stay fixed while the
+  screen direction follows the prescribed stationary bed angle and the X/Y path is
   pre-rotated into the bed frame. Emitted rows still sit on integer multiples
   of the configured pitch. This extends the usable ink-density range below the
-  continuous-row floor without adding crossing rows or weakening the
-  pen-plus-edge clearance check. The set manifest and spacing checker record
-  tone-density gaps as intentional while still proving the underlying baseline
-  lattice.
+  continuous-row floor without changing the baseline lattice. Fidelity replaces
+  the pen-plus-edge reserve with a zero-reserve centerline contract: a lower
+  crest may exactly meet the trough above it, but it may not pass through or
+  above that path. The set manifest and spacing checker record tone-density gaps
+  as intentional while proving the baseline grid and centerline ordering.
   Fidelity amplitude combines broad scene darkness with local definition.
   Absolute smoothed scene luminance supplies the base wave depth, so a
   uniformly dark face or garment keeps visibly tall nested waves even without
@@ -890,10 +890,11 @@ Current tools:
   `100 %` is neutral, lower values soften depth, and higher values make the
   dark/light difference more decisive. The source-pixel contrast window has a
   small dead band for compression or paper-texture noise, without smoothing
-  the remaining edge. The winding rate follows the shared scene tone at each X:
-  dark regions tighten the period and light regions stretch it. Every row uses
-  the same phase and vertical displacement, so nested rows keep their baseline
-  separation while retaining wave height.
+  the remaining edge. Every row accumulates its winding from the scene tone
+  sampled on that row: dark regions tighten the period and light regions
+  stretch it. Adjacent rows start in antiphase so crests nest toward troughs.
+  The noncrossing search then retains the largest common waveform scale that
+  keeps every visible row ordered, including rows separated by density gaps.
   **Period variation** is the direct waveform-density response control:
   `0 %` keeps one cycle density everywhere, increasing values make dark areas
   denser and light areas longer, and the UI allows up to `150 %`. **Depth
@@ -909,11 +910,14 @@ Current tools:
   cells are approximately `0.75 x` the row pitch, clamped to `0.8-1.6 mm`, so
   the gate follows facial-scale tone instead of averaging it over coarse
   strokes. Dot pitch still controls physical centre-to-centre row spacing.
-  Fidelity uses a tight `0.01 mm` edge allowance in addition to the `0.95 mm`
-  pen and `0.02 mm` numerical safety margin. That permits a `0.99 mm`
-  effective lattice without treating the legal 0.05 mm pen-edge gap as
-  overlap. When every adjacent row remains visible, the exact clearance pass
-  flattens their nested amplitude; skipped rows recover more visible waves.
+  Tight fidelity uses a centerline-nonintersection contract with a `0.00 mm`
+  reserve. Tangent contact is allowed; crossing is forbidden. That permits a
+  `0.99 mm` effective lattice while preserving as much per-row waveform height
+  as the nesting check can prove safe. It guarantees the row paths do not
+  cross; it does not guarantee that their physical ink footprints remain
+  separate. With a `0.95 mm` pen at `0.99 mm` pitch, much of the nominal centre
+  gap is already consumed and any wave movement can make the ink footprints
+  touch even when the centerlines never cross.
   The tight portrait recipe uses `0.90 mm` source pitch at
   `110 %` (`0.99 mm` effective), **Wave period** `4 x pitch`,
   **Period variation** `100 %`, **Wave density** `300 %`, **Depth intensity**
@@ -923,16 +927,13 @@ Current tools:
   low-resolution composite. Use a finer pen, a larger page, or a continuous
   tone screen when photographic facial detail has priority over the Wave
   texture.
-  A tight pitch intentionally leaves almost no same-column vertical budget
-  between adjacent visible rows. The clearance limiter therefore flattens
-  those adjacent nested crests instead of overlapping them; skipping rows
-  restores amplitude while preserving the integer baseline lattice.
-  Cells with at least `38 %` adjacent scene contrast retain alternating rows
-  across that cell and its immediate neighbours. At the live `1.265 mm` pitch
-  this is required to give the `0.485 mm` median waveform room inside the
-  `1.17 mm` pen-plus-edge envelope; continuing to emit every adjacent row
-  flattened the edge to `0.144 mm`. The tradeoff is lower local row density at
-  strong edges and more visible gaps.
+  At the tight `0.99 mm` pitch, the zero-reserve search reduces amplitude only
+  when a row-local period would otherwise reverse the nesting order. Density
+  gaps preserve more vertical room and therefore more waveform height. At wider
+  non-tight fidelity pitches, cells with at least `38 %` adjacent scene contrast
+  retain alternating rows across that cell and its immediate neighbours; that
+  is an optional height-preserving row-density tradeoff outside the tight
+  lattice.
   The fixed-baseline style `waves_fixed` retains its prior smooth depth
   response. Its **Depth intensity** applies a bounded curve to the shared
   scene-luminance tone before it drives period and amplitude. That depth field

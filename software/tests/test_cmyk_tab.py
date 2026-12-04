@@ -4570,7 +4570,7 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "shared_scene_tone_nested_with_density",
+            "per_row_scene_tone_variable_period_noncrossing_density",
         )
         self.assertEqual(
             data["screen"]["contour_order"],
@@ -4629,6 +4629,18 @@ class CmykTabTests(unittest.TestCase):
             converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM,
         )
         self.assertTrue(data["screen"]["wave_tight_lattice"])
+        self.assertAlmostEqual(
+            data["screen"]["minimum_centerline_clearance_mm"],
+            converter.WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
+        )
+        self.assertEqual(
+            data["screen"]["wave_clearance_mode"],
+            "centerline_nonintersection",
+        )
+        self.assertEqual(
+            data["screen"]["centerline_contact_policy"],
+            "tangent_allowed_crossing_forbidden",
+        )
         self.assertEqual(
             data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
@@ -4923,6 +4935,18 @@ class CmykTabTests(unittest.TestCase):
             converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM,
         )
         self.assertTrue(fidelity_data["screen"]["wave_tight_lattice"])
+        self.assertAlmostEqual(
+            fidelity_data["screen"]["minimum_centerline_clearance_mm"],
+            converter.WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
+        )
+        self.assertEqual(
+            fidelity_data["screen"]["wave_clearance_mode"],
+            "centerline_nonintersection",
+        )
+        self.assertEqual(
+            fidelity_data["screen"]["centerline_contact_policy"],
+            "tangent_allowed_crossing_forbidden",
+        )
         self.assertEqual(
             fidelity_data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
@@ -5447,7 +5471,7 @@ class CmykTabTests(unittest.TestCase):
         tab.pen_width.setValue(0.95)
         tab.match_pen_pitch()
         effective = tab.pitch.value() * tab.scale_pct.value() / 100.0
-        self.assertAlmostEqual(tab.pen_clearance_mm(), 0.96)
+        self.assertAlmostEqual(tab.pen_clearance_mm(), 0.95)
         self.assertGreaterEqual(
             effective + 1e-9,
             converter.fixed_wave_minimum_pitch_mm(

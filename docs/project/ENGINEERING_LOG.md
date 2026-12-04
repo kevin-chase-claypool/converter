@@ -3,16 +3,22 @@
 <a id="elog-20261204-cmyk-tight-nested-wave-lattice"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Add a tight nested Wave lattice
 
-- The owner requested approximately `1 mm` row separation and a substantially
-  higher dark-region density while keeping adjacent Waves nested and
-  non-overlapping.
-- Fidelity now uses a `0.01 mm` edge allowance beyond the physical pen width.
-  With the `0.95 mm` pen, the exact minimum effective pitch is `0.96 mm`; the
-  saved `0.90 mm` source pitch at `110 %` yields `0.99 mm` rows.
+- The owner requested approximately `1 mm` row separation, substantially
+  higher dark-region density, row-local period variation from image tone, and
+  a strict rule that adjacent Waves may touch but must never cross.
+- Tight fidelity now uses a centerline-nonintersection contract with a
+  `0.0 mm` reserve. The saved `0.90 mm` source pitch at `110 %` yields
+  `0.99 mm` rows; a lower crest may meet the trough above it, but cannot pass
+  through or above it.
 - The tight allowance applies only to `waves_fidelity`. Other Wave modes retain
-  the `0.25 mm` visual edge gap. Fidelity uses one shared nested phase and
-  displacement for every row, so parallel Wave rows preserve their pitch while
-  retaining height. Exact finite-segment clearance remains the final authority.
+  the `0.25 mm` visual edge gap. Every fidelity row accumulates its own local
+  period from scene tone on that row, and adjacent rows start in antiphase.
+  Dark areas therefore tighten while light areas stretch without imposing one
+  fixed carrier period.
+- The first zero-reserve check exposed a skipped-row blind spot: comparing only
+  consecutive visible entries missed crossings between rows separated by an
+  omitted density row. The converter and saved-program checker now compare
+  every visible row pair whose bounds can interact.
 - High density now uses a mid-tone-centred smooth expansion after the bounded
   square-root lift. At `300 %`, dark cells fill much faster than highlights
   while density remains ordered. High-gain retention is capped at `72 %` so
@@ -20,16 +26,23 @@
 - The saved detail recipe changes to `0.90 mm` source pitch, `0.99 mm`
   effective, `4 x` period, `100 %` variation, `300 %` density, `200 %`
   depth, `100 %` dot size, and `K 25 %`.
-- A tight-lattice regression verifies the `0.99 mm` baseline lattice and
-  adjacent-row non-overlap at the physical pen envelope.
-- The live Qt preview reports `238,322` moves and an estimated `3 h 1 m`.
-  The production oracle retains structure correlation `0.207`, while the
-  worst-region edge correlation is `0.045` and median peak-to-peak amplitude
-  is `0.348 mm`. Shared phase recovers substantial height from the earlier
-  row-by-row flattening, but the normal `0.50 mm` region-amplitude gate remains
-  open.
-- Focused CMYK coverage passes `221 / 221`. Complete converter discovery
-  passes `776` tests in `196.157 s` with one expected OpenGL-context skip.
+- Regressions verify the `0.99 mm` row separation, higher dark-row cycle count,
+  tangent contact, rejection of a crossing, and saved-G-code ordering across
+  density gaps.
+- A headless fixed-bed witness produces `332,940` drawing moves across the four
+  inks. The prior live `238,322` move / `3 h 1 m` estimate belongs to the
+  superseded shared-carrier implementation and must be re-read after restarting
+  the Qt app.
+- The 1024-pixel production oracle reports structure correlation `0.730` and
+  edge correlation `0.145`; both detail gates pass. Luminance, color, coverage,
+  and one regional cycle gate remain open. The K witness retains `0.875 mm`
+  median peak-to-peak and `18` median cycles. Fixed-bed angle metrics for C/M/Y
+  remain unreliable in the aggregate oracle and are not used as amplitude
+  evidence.
+- Focused CMYK and saved-program coverage passes `216 / 216`. Complete
+  converter discovery passes `779` tests in `234.018 s` with one expected
+  OpenGL-context skip.
+- Generated documentation indexes validate all `588` change notes.
 - Evidence: `WSW-20261204-001`, ADR-015, and
   `docs/changes/windows-software/2026/2026-12-04-tight-nested-wave-lattice.md`.
 - Category: windows-software, cmyk, wave-screen, fidelity, tone-density,

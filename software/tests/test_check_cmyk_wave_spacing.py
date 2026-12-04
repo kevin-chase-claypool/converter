@@ -330,6 +330,61 @@ class CheckCmykWaveSpacingTests(unittest.TestCase):
         self.assertAlmostEqual(result["pitch_mm"], 4.0)
         self.assertLessEqual(result["baseline_residual_mm"], 0.005)
 
+    def test_tight_fidelity_audit_allows_tangent_but_rejects_crossing(self):
+        folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-touch-"))
+        self.addCleanup(
+            lambda: __import__("shutil").rmtree(folder, ignore_errors=True)
+        )
+        path = folder / "rows.gcode"
+
+        def write_rows(lower_peak_y):
+            path.write_text(
+                "\n".join(
+                    (
+                        "(Wave fixed baselines: pitch 1.0000 mm, origin "
+                        "0.0000 mm, rows 2, screen angle 0.000 deg, "
+                        "row-local depth, visible gaps vary by design)",
+                        "M5",
+                        "(wave row 0 baseline 0.0000 mm)",
+                        "M3",
+                        "G1 X0 Y0 F700",
+                        "G1 X5 Y0.5 F700",
+                        "G1 X10 Y0 F700",
+                        "M5",
+                        "(wave row 1 baseline 1.0000 mm)",
+                        "M3",
+                        "G1 X0 Y1 F700",
+                        f"G1 X5 Y{lower_peak_y:.3f} F700",
+                        "G1 X10 Y1 F700",
+                        "M5",
+                    )
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+
+        write_rows(0.5)
+        result = self.checker.audit_fixed_baseline_program(
+            path,
+            0.0,
+            1.0,
+            sample_columns=9,
+            minimum_clearance_mm=0.0,
+            clearance_mode="centerline_nonintersection",
+        )
+        self.assertEqual(result["rows"], 2)
+
+        write_rows(0.3)
+        with self.assertRaisesRegex(ValueError, "rows cross"):
+            self.checker.audit_fixed_baseline_program(
+                path,
+                0.0,
+                1.0,
+                sample_columns=9,
+                minimum_clearance_mm=0.0,
+                clearance_mode="centerline_nonintersection",
+            )
+
     def test_audit_decodes_a_shared_rotating_bed_schedule(self):
         folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-rotating-"))
         self.addCleanup(

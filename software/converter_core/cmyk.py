@@ -1128,9 +1128,11 @@ def screen_channel(
     ``path_tolerance_mm`` bounds the chord error of resampled wave rows; the
     CMYK tab supplies that budget in its final paper-space units.
     ``row_clearance_mm`` is the minimum shortest-segment separation between
-    adjacent visible rows, expressed in the same pre-scale units as
-    ``spacing_mm``. It defaults to the pen diameter plus
-    ``WAVE_MIN_EDGE_GAP_MM`` for callers that do not apply a later artwork scale.
+    visible fixed-baseline rows, expressed in the same pre-scale units as
+    ``spacing_mm``. It defaults to the pen diameter plus the style's visual
+    edge gap for callers that do not apply a later artwork scale. Fidelity uses
+    a zero centerline reserve: a tangent contact is allowed, but the lower row
+    may never pass above the row nesting over it.
     Fixed-baseline depth uses ``wave_period_pitches`` as its base wavelength in
     row pitches. ``wave_period_variation`` shortens dark-row periods and
     lengthens light-row periods by up to that fractional amount.
@@ -1141,8 +1143,11 @@ def screen_channel(
     absolute smoothed scene tone controls row density and supplies the base
     amplitude, while each ink's absolute smoothed coverage remains its draw
     mask. Immediate adjacent scene-luminance contrast adds a local amplitude
-    spike. Strong contrast cells retain alternating rows so the waveform can
-    use the available height. `100 %` depth intensity is neutral.
+    spike. At wider pitches, strong contrast cells retain alternating rows so
+    the waveform can use the available height. Each fidelity row accumulates
+    its own local period from the scene tone on that row, so shadows tighten
+    and highlights stretch the winding independently before the noncrossing
+    check caps the compatible height. `100 %` depth intensity is neutral.
     ``fidelity_density_gain`` lifts the shared scene-tone row-retention
     probability without changing the baseline pitch.
     ``blank_tone`` is an optional 0/1 source field. Samples at or above 0.5

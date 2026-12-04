@@ -3475,8 +3475,24 @@ class CmykTab(GeneratorTab):
                 "dot_size_pct": self.dot_size.value(),
                 "path_tolerance_mm": self.path_tolerance.value(),
                 "minimum_centerline_clearance_mm": (
-                    self.pen_width.value()
+                    converter.WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM
+                    if style == "waves_fidelity"
+                    else self.pen_width.value()
                     + converter.WAVE_MIN_EDGE_GAP_MM
+                    if style in converter.WAVE_BED_SPREAD_STYLES
+                    else 0.0
+                ),
+                "wave_clearance_mode": (
+                    "centerline_nonintersection"
+                    if style == "waves_fidelity"
+                    else "pen_plus_edge"
+                    if style in converter.WAVE_BED_SPREAD_STYLES
+                    else "not_applicable"
+                ),
+                "centerline_contact_policy": (
+                    "tangent_allowed_crossing_forbidden"
+                    if style == "waves_fidelity"
+                    else None
                 ),
                 "levels": self.levels.value(),
                 "overdraw": self.overdraw.value(),
@@ -3507,7 +3523,7 @@ class CmykTab(GeneratorTab):
                     "waves_even": "identical_translated_rows",
                     "waves_fixed": "per_row_scene_tone_antiphase",
                     "waves_fidelity": (
-                        "shared_scene_tone_nested_with_density"
+                        "per_row_scene_tone_variable_period_noncrossing_density"
                     ),
                     "waves_zero": "shared_zero_anchored",
                 }.get(style),

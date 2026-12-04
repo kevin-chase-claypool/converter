@@ -27,6 +27,7 @@ from converter_core.wave_rows import (
     WAVE_FIDELITY_CELL_PITCHES,
     WAVE_FIDELITY_CELL_SMOOTHING_CELLS,
     WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+    WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
     WAVE_MIN_EDGE_GAP_MM,
     _bound_fixed_baseline_amplitudes,
     _clearance_limited_wave_amplitude,
@@ -35,6 +36,7 @@ from converter_core.wave_rows import (
     _ordered_density_thresholds,
     _polyline_pair_is_clear,
     _polyline_segments,
+    _upper_polyline_stays_above,
 )
 
 
@@ -266,6 +268,26 @@ class FixedBaselineProjectionTests(unittest.TestCase):
         self.assertGreater(limited, 0.0)
         self.assertLessEqual(limited, 2.0 + 1e-9)
 
+    def test_tight_rows_allow_tangent_contact_but_reject_crossing(self):
+        upper = [
+            ((0.0, 0.0), (1.0, 0.5)),
+            ((1.0, 0.5), (2.0, 0.0)),
+        ]
+        touching_lower = [
+            ((0.0, 1.0), (1.0, 0.5)),
+            ((1.0, 0.5), (2.0, 1.0)),
+        ]
+        crossing_lower = [
+            ((0.0, 1.0), (1.0, 0.3)),
+            ((1.0, 0.3), (2.0, 1.0)),
+        ]
+        self.assertTrue(
+            _upper_polyline_stays_above(touching_lower, upper)
+        )
+        self.assertFalse(
+            _upper_polyline_stays_above(crossing_lower, upper)
+        )
+
 
 class FixedBaselineCoverageTests(unittest.TestCase):
     def test_adjacent_full_tone_rows_start_in_antiphase(self):
@@ -457,43 +479,47 @@ class FidelityDensityTests(unittest.TestCase):
                 float(mark.wave_baseline_mm[1]),
             )
         indexes = sorted(baselines)
-        differences = [
-            (baselines[second] - baselines[first]) / (second - first)
-            for first, second in zip(indexes, indexes[1:])
-            if second > first
-        ]
-        self.assertTrue(differences)
-        self.assertLessEqual(
-            float(np.max(np.abs(np.asarray(differences) - 0.99))),
-            1e-6,
-            "visible baselines must remain on the 0.99 mm lattice",
-        )
         row_marks = {}
         for mark in marks:
             row_marks.setdefault(int(mark.wave_row_index), []).append(mark)
-        indexes = sorted(row_marks)
         first_points = row_marks[indexes[0]][0]
         second_points = row_marks[indexes[1]][0]
-        first_base = float(row_marks[indexes[0]][0].wave_baseline_mm[1])
-        second_base = float(row_marks[indexes[1]][0].wave_baseline_mm[1])
-        first_offsets = {
-            round(float(x), 6): float(y) - first_base
+        first_by_x = {
+            round(float(x), 6): float(y)
             for x, y in first_points
         }
-        second_offsets = {
-            round(float(x), 6): float(y) - second_base
+        second_by_x = {
+            round(float(x), 6): float(y)
             for x, y in second_points
         }
-        common_x = sorted(first_offsets.keys() & second_offsets.keys())
+        common_x = sorted(first_by_x.keys() & second_by_x.keys())
         self.assertGreater(len(common_x), 8)
-        shared_residual = np.asarray([
-            first_offsets[x] - second_offsets[x]
+        vertical_distances = np.asarray([
+            second_by_x[x] - first_by_x[x]
             for x in common_x
         ])
-        self.assertLess(
-            float(np.max(np.abs(shared_residual))),
-            1e-6,
-            "tight fidelity rows must share one nested waveform",
+        self.assertGreaterEqual(
+            float(np.median(vertical_distances)),
+            0.975,
+        )
+        self.assertLessEqual(
+            float(np.median(vertical_distances)),
+            1.025,
+            "tight fidelity rows must remain vertically one pitch apart",
+        )
+        self.assertTrue(
+            _polyline_pair_is_clear(
+                _interior_run_segments(
+                    first_points,
+                    WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                ),
+                _interior_run_segments(
+                    second_points,
+                    WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                ),
+                WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
+            ),
+            "tight fidelity centerlines may touch but must not cross",
         )
         amplitudes = [
             amplitude_peak_to_peak(item[2])
@@ -513,9 +539,61 @@ class FidelityDensityTests(unittest.TestCase):
                         row_marks[second][0],
                         WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
                     ),
-                    0.95 + WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+                    WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
                 )
             )
+
+    def test_tight_fidelity_rows_vary_period_with_local_tone(self):
+        size = 128
+        yy, _xx = np.mgrid[0:size, 0:size]
+        coverage = np.ones((size, size), dtype=np.float32)
+        depth = (0.10 + 0.80 * yy / (size - 1)).astype(np.float32)
+        marks = screen(
+            coverage,
+            geometry(100.0, 100.0, size),
+            spacing_mm=0.99,
+            pen_mm=0.95,
+            period=4.0,
+            period_variation=1.0,
+            depth_intensity=2.0,
+            depth_tone=depth,
+            density_gain=3.0,
+            edge_gap_mm=WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+            style="waves_fidelity",
+        )
+        rows = {}
+        for mark in marks:
+            rows.setdefault(int(mark.wave_row_index), []).append(mark)
+        indexes = sorted(rows)
+        self.assertGreater(len(indexes), 20)
+
+        def crossings(mark):
+            baseline = mark.wave_baseline_mm[1]
+            signs = [
+                1 if y_value >= baseline else -1
+                for _x, y_value in mark
+            ]
+            return sum(
+                first != second
+                for first, second in zip(signs, signs[1:])
+            )
+
+        quarter = max(1, len(indexes) // 4)
+        light = [
+            crossings(mark)
+            for index in indexes[:quarter]
+            for mark in rows[index]
+        ]
+        dark = [
+            crossings(mark)
+            for index in indexes[-quarter:]
+            for mark in rows[index]
+        ]
+        self.assertGreater(
+            float(np.median(dark)),
+            float(np.median(light)) + 8.0,
+            "tight fidelity periods must follow local scene tone",
+        )
 
     def test_contrast_stripe_adds_height_to_absolute_tone_carrier(self):
         size = 128
@@ -941,11 +1019,21 @@ class FidelityDensityTests(unittest.TestCase):
         for first, second in zip(indexes, indexes[1:]):
             for left in rows[first]:
                 for right in rows[second]:
+                    left_segments = _interior_run_segments(
+                        left,
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    )
+                    right_segments = _interior_run_segments(
+                        right,
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    )
+                    if not left_segments or not right_segments:
+                        continue
                     self.assertTrue(
                         _polyline_pair_is_clear(
-                            _polyline_segments(left),
-                            _polyline_segments(right),
-                            pen + WAVE_MIN_EDGE_GAP_MM,
+                            left_segments,
+                            right_segments,
+                            WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
                         )
                     )
 
@@ -1046,26 +1134,31 @@ class FidelityDensityTests(unittest.TestCase):
                             expected,
                             places=6,
                         )
-                ordered = [rows[index][0] for index in indexes]
-                for first_mark, second_mark in zip(
-                    ordered,
-                    ordered[1:],
+                for first_index, second_index in zip(
+                    indexes,
+                    indexes[1:],
                 ):
-                    first_segments = _interior_run_segments(
-                        first_mark,
-                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
-                    )
-                    second_segments = _interior_run_segments(
-                        second_mark,
-                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
-                    )
-                    self.assertTrue(
-                        _polyline_pair_is_clear(
-                            first_segments,
-                            second_segments,
-                            pen + WAVE_MIN_EDGE_GAP_MM,
+                    for first_mark in rows[first_index]:
+                        first_segments = _interior_run_segments(
+                            first_mark,
+                            WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
                         )
-                    )
+                        if not first_segments:
+                            continue
+                        for second_mark in rows[second_index]:
+                            second_segments = _interior_run_segments(
+                                second_mark,
+                                WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                            )
+                            if not second_segments:
+                                continue
+                            self.assertTrue(
+                                _polyline_pair_is_clear(
+                                    first_segments,
+                                    second_segments,
+                                    WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM,
+                                )
+                            )
 
     def test_depth_intensity_is_monotone_at_live_tight_pitch(self):
         size = 80

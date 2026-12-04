@@ -51,11 +51,13 @@ separates absolute ink quantity from immediate image contrast:
   This keeps eyes, glasses, hair, and mouth-scale structure local while the
   ordered field still produces complete short strokes rather than per-pixel
   dashes.
-- Fidelity uses a tight lattice allowance of `0.01 mm` beyond the physical pen
-  width; other Wave modes retain the `0.25 mm` visual edge gap. With a
-  `0.95 mm` pen, the exact clearance target is `0.96 mm`, so a `0.99 mm`
-  effective lattice is legal without overlap. Every emitted finite segment
-  still passes the exact clearance test.
+- Tight fidelity uses a centerline-nonintersection contract with a `0.0 mm`
+  reserve; other Wave modes retain the `0.25 mm` visual edge gap and full pen
+  envelope. A lower crest may touch the trough above it, but an order reversal
+  is rejected. A `0.99 mm` effective lattice therefore preserves the requested
+  baseline distance and as much locally compatible waveform height as the
+  nesting check can prove. This guarantees row paths do not cross, but does not
+  guarantee that their physical ink footprints remain separate.
 - Light areas can therefore use density below the continuous one-row floor;
   dark areas retain every row.
 - Absolute smoothed scene luminance supplies the broad waveform-depth signal.
@@ -74,11 +76,15 @@ separates absolute ink quantity from immediate image contrast:
   alternating rows across that cell and its immediate neighbours. This local
   row thinning gives a sharp amplitude spike enough physical room that the
   pen-plus-edge envelope does not globally flatten the complete image.
-- Fidelity uses one shared scene-tone phase and displacement for every row.
-  This keeps the tight nested lattice parallel and permits real waveform height
-  while darker cells use shorter cycles.
-- The final shortest-segment pen-plus-edge clearance check remains
-  authoritative.
+- Every fidelity row accumulates its own phase from the scene tone sampled on
+  that row. Dark cells shorten and light cells lengthen the local period;
+  adjacent rows start in antiphase so their crests nest toward troughs. The
+  amplitude search retains the largest common scale that keeps all visible
+  rows ordered.
+- The final check is authoritative for every visible row pair whose bounds can
+  interact, not only consecutive emitted indices. Density gaps can remove the
+  row between two still-overlapping runs, so adjacency by emitted mark is not a
+  sufficient crossing proof.
 - Existing `waves_fixed`, `waves_even`, and diagnostic recipes retain their
   prior behavior.
 
@@ -113,9 +119,11 @@ all emitted baselines remain on the declared uniform grid.
   `0.99 mm` effective pitch and `0.95 mm` pen, the composite can show
   portrait-scale tonal structure but cannot resolve photographic facial
   detail like a continuous-tone or halftone screen.
-- Tight fidelity uses one shared carrier at every row baseline, so parallel
-  nested rows preserve their pitch while retaining waveform height. Opposed
-  row phases would leave no legal vertical budget at this spacing.
+- Tight fidelity uses row-local variable periods and allows tangent contact.
+  This preserves tone-driven winding and waveform height while rejecting every
+  crossing, but the `0.95 mm` pen at `0.99 mm` pitch cannot provide bare-paper
+  separation between physical ink footprints. Even a tangent centerline is an
+  ink-contact point, and typical wave motion makes adjacent footprints overlap.
 - The software composite can approach the source more closely, but physical
   felt-tip bleed, pressure, paper absorption, registration, and machine
   following error remain outside the model.
@@ -126,15 +134,22 @@ all emitted baselines remain on the declared uniform grid.
   per-ink coverage correlation and bias, Wave amplitude/cycles/interior
   variation, depth sensitivity, and G-code row evidence.
 - Focused fidelity geometry tests verify density selection, fixed-grid
-  baselines, shared nested phase, local tone-driven cycle density, all four
-  screen angles, shortest-segment clearance,
+  baselines, row-local tone-driven cycle density, tangent-only contact,
+  noncrossing ordering across density gaps, all four screen angles,
   visibly tall waves over uniform dark tone, flatter light tone, monotone
   contrast-spike height, one-pixel edge preservation, and a live-pitch edge
   above `0.45 mm` median peak-to-peak.
-- A real four-ink save passes the final baseline/clearance checker.
-- At the saved live recipe, median row peak-to-peak rises from `0.144 mm` to
-  `0.485 mm`; the sidecar oracle's worst sampled region rises to `0.576 mm`
-  and now clears its `0.50 mm` amplitude gate.
+- Saved-G-code checker regressions prove tangent contact passes and an actual
+  crossing fails under the zero-reserve contract. The tight-lattice tone
+  gradient regression produces `71` median dark-row crossings versus `30` in
+  the light quarter.
+- At the saved `0.99 mm` recipe, the 1024-pixel software oracle reports global
+  structure correlation `0.730` and edge correlation `0.145`; both detail gates
+  pass. Luminance, color, and coverage gates remain open.
+- A fixed-bed headless witness produces `332,940` drawing moves across the four
+  inks. The K witness reports `0.875 mm` median peak-to-peak and `18` median
+  cycles. Fixed-bed C/M/Y angle metrics in the aggregate oracle remain in the
+  wrong local frame and are not used as amplitude evidence.
 - The earlier `2026-12-03` recipe at `2.50 mm` source pitch, `2.75 mm`
   effective pitch, `2.5 x` Wave period, `65 %` period variation, `200 %` Wave
   density, `200 %` depth intensity, and `100 %` Dot size renders `59,427`
@@ -149,7 +164,7 @@ all emitted baselines remain on the declared uniform grid.
 - The live failed recipe remains a red fidelity baseline; the fidelity mode
   clears the Wave-persistence/amplitude checks, while color, coverage, and
   structure limits are reported rather than hidden.
-- Complete converter discovery passes `776` tests with one expected
+- Complete converter discovery passes `779` tests with one expected
   OpenGL-context skip.
 - A compressed synthetic scene spanning only `0.44-0.56` still retains more
   than twice as many samples in its dark half at `200 %` Wave density. A

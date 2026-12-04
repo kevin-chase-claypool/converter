@@ -714,14 +714,15 @@ task rather than treated as the active production path.
   crossing `0.95 mm` screens cannot resolve fine facial detail. A finer pen,
   larger page, or continuous-tone comparison remains the next product choice.
   Status 2026-12-04 tight nested lattice: `WSW-20261204-001` allows fidelity
-  Wave to use `0.01 mm` beyond the physical pen width, so the saved
-  `0.90 mm` source pitch at `110 %` produces `0.99 mm` effective rows with the
-  physical `0.96 mm` clearance target and a `4 x` carrier. Shared scene
-  density is normalized and uses a
-  stronger shadow-biased curve at `300 %`, capped at `72 %` retention so
-  alternating gaps remain for nested waves. Every row uses one shared nested
-  phase and displacement, preserving real wave height while the exact
-  finite-segment check prevents overlap.
+  Wave to use a centerline-nonintersection contract, so the saved
+  `0.90 mm` source pitch at `110 %` produces `0.99 mm` effective rows with a
+  `4 x` carrier. Shared scene density is normalized and uses a stronger
+  shadow-biased curve at `300 %`, capped at `72 %` retention. Every fidelity row
+  accumulates its own local period from scene tone; adjacent rows start in
+  antiphase and may touch, but never cross. The checker compares every visible
+  row pair whose bounds interact, including pairs separated by density gaps.
+  Physical ink footprints can still overlap because the `0.95 mm` pen consumes
+  almost all of the `0.99 mm` centre spacing before wave movement.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

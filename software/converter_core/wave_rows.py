@@ -44,8 +44,10 @@ DEFAULT_WAVE_DEPTH_INTENSITY = 1.0
 DEFAULT_WAVE_FIDELITY_DENSITY_GAIN = 1.0
 WAVE_CLEARANCE_SAFETY_MARGIN_MM = 0.02
 WAVE_ANALYTIC_CLEARANCE_MARGIN_MM = 0.001
-WAVE_FIDELITY_MIN_EDGE_GAP_MM = 0.01
+WAVE_FIDELITY_MIN_EDGE_GAP_MM = 0.0
+WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM = 0.0
 WAVE_FIDELITY_MAX_DENSITY = 0.72
+WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM = 0.05
 WAVE_NESTED_PITCH_SAFETY_FACTOR = 1.05
 WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
 # Row-local tone can put adjacent periods at opposite phases. Giving each row
@@ -338,33 +340,147 @@ def _polyline_pair_is_clear(first_segments, second_segments, minimum):
     return True
 
 
+def _upper_polyline_stays_above(lower_segments, upper_segments, tolerance=1e-9):
+    """Allow contact while rejecting an order reversal between x-monotone rows."""
+    if not lower_segments or not upper_segments:
+        return True
+    lower = np.asarray(
+        lower_segments,
+        dtype=np.float64,
+    ).reshape(-1, 4)
+    upper = np.asarray(
+        upper_segments,
+        dtype=np.float64,
+    ).reshape(-1, 4)
+    lower_min_x = np.minimum(lower[:, 0], lower[:, 2])
+    lower_max_x = np.maximum(lower[:, 0], lower[:, 2])
+    upper_min_x = np.minimum(upper[:, 0], upper[:, 2])
+    upper_max_x = np.maximum(upper[:, 0], upper[:, 2])
+    overlap_start = np.maximum(
+        lower_min_x[:, None],
+        upper_min_x[None, :],
+    )
+    overlap_end = np.minimum(
+        lower_max_x[:, None],
+        upper_max_x[None, :],
+    )
+    lower_index, upper_index = np.nonzero(
+        overlap_start <= overlap_end + tolerance
+    )
+    if not len(lower_index):
+        return True
+    lower = lower[lower_index]
+    upper = upper[upper_index]
+    overlap_start = overlap_start[lower_index, upper_index]
+    overlap_end = overlap_end[lower_index, upper_index]
+
+    def interpolated_y(segment, sample_x):
+        delta_x = segment[:, 2] - segment[:, 0]
+        fraction = np.divide(
+            sample_x - segment[:, 0],
+            delta_x,
+            out=np.zeros_like(delta_x),
+            where=np.abs(delta_x) > 1e-12,
+        )
+        fraction = np.clip(fraction, 0.0, 1.0)
+        return segment[:, 1] + fraction * (segment[:, 3] - segment[:, 1])
+
+    gap_start = (
+        interpolated_y(lower, overlap_start)
+        - interpolated_y(upper, overlap_start)
+    )
+    gap_end = (
+        interpolated_y(lower, overlap_end)
+        - interpolated_y(upper, overlap_end)
+    )
+    return bool(
+        np.all(gap_start >= -tolerance)
+        and np.all(gap_end >= -tolerance)
+    )
+
+
+def _visible_row_geometry(positions, trim_endpoints):
+    """Return visible row segments and bounds for pairwise ordering checks."""
+    result = []
+    for row_index, row in enumerate(positions):
+        segments = _polyline_segments(row)
+        if not segments:
+            continue
+        if trim_endpoints and len(segments) > 2:
+            segments = _interior_run_segments(
+                row,
+                WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+            )
+        if not segments:
+            continue
+        x_values = [
+            point[0] for segment in segments for point in segment
+        ]
+        y_values = [
+            point[1] for segment in segments for point in segment
+        ]
+        result.append(
+            (
+                row_index,
+                segments,
+                min(x_values),
+                max(x_values),
+                min(y_values),
+                max(y_values),
+            )
+        )
+    return result
+
+
+def _row_boxes_can_conflict(first, second, minimum_clearance):
+    """Return whether two ordered row bounds can touch or overlap."""
+    upper_min_x, upper_max_x, _upper_min_y, upper_max_y = first[2:]
+    lower_min_x, lower_max_x, lower_min_y, _lower_max_y = second[2:]
+    if (
+        lower_max_x < upper_min_x - minimum_clearance
+        or lower_min_x > upper_max_x + minimum_clearance
+    ):
+        return False
+    return lower_min_y < upper_max_y + minimum_clearance - 1e-9
+
+
+def _ordered_rows_are_clear(
+    upper_segments,
+    lower_segments,
+    minimum_clearance,
+):
+    if minimum_clearance <= 1e-9:
+        return _upper_polyline_stays_above(
+            lower_segments,
+            upper_segments,
+        )
+    return _polyline_pair_is_clear(
+        upper_segments,
+        lower_segments,
+        minimum_clearance,
+    )
+
+
 def _wave_clearance_ok(
     positions,
     spacing,
     minimum_clearance_mm=0.0,
     trim_endpoints=False,
 ):
-    """Check the shortest distance between adjacent visible row segments."""
+    """Check every visible row pair that can touch or cross."""
     minimum_clearance = max(0.0, float(minimum_clearance_mm))
-    if minimum_clearance:
-        visible_rows = [
-            (
-                _interior_run_segments(
-                    row,
-                    WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
-                )
-                if trim_endpoints and len(segments) > 2
-                else segments
-            )
-            for row in positions
-            if (segments := _polyline_segments(row))
-        ]
-        for first_row, second_row in zip(visible_rows, visible_rows[1:]):
-            if not first_row or not second_row:
+    visible_rows = _visible_row_geometry(positions, trim_endpoints)
+    for visible_index, upper in enumerate(visible_rows):
+        for lower in visible_rows[visible_index + 1:]:
+            if not _row_boxes_can_conflict(
+                upper,
+                lower,
+                minimum_clearance,
+            ):
                 continue
-            if not _polyline_pair_is_clear(
-                first_row,
-                second_row,
+            if not _ordered_rows_are_clear(
+                upper[1],
+                lower[1],
                 minimum_clearance,
             ):
                 return False
@@ -378,36 +494,22 @@ def _wave_clearance_conflict_rows(
 ):
     """Return rows participating in the first failed adjacent-row clearances."""
     minimum_clearance = max(0.0, float(minimum_clearance_mm))
-    if minimum_clearance <= 0.0:
-        return set()
-    visible_rows = [
-        (
-            row_index,
-            (
-                _interior_run_segments(
-                    row,
-                    WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
-                )
-                if trim_endpoints and len(segments) > 2
-                else segments
-            ),
-        )
-        for row_index, row in enumerate(positions)
-        if (segments := _polyline_segments(row))
-    ]
+    visible_rows = _visible_row_geometry(positions, trim_endpoints)
     conflicts = set()
-    for (first_index, first), (second_index, second) in zip(
-        visible_rows,
-        visible_rows[1:],
-    ):
-        if not first or not second:
-            continue
-        if not _polyline_pair_is_clear(
-            first,
-            second,
-            minimum_clearance,
-        ):
-            conflicts.update((first_index, second_index))
+    for visible_index, upper in enumerate(visible_rows):
+        for lower in visible_rows[visible_index + 1:]:
+            if not _row_boxes_can_conflict(
+                upper,
+                lower,
+                minimum_clearance,
+            ):
+                continue
+            if not _ordered_rows_are_clear(
+                upper[1],
+                lower[1],
+                minimum_clearance,
+            ):
+                conflicts.update((upper[0], lower[0]))
     return conflicts
 
 
@@ -864,6 +966,11 @@ def _wave_rows(
     min_x, max_x, min_y, max_y, ca, sa = _local_frame(bounds, angle_deg)
     spacing = max(0.2, float(spacing))
     amplitude_scale = max(0.05, float(amplitude_scale))
+    tight_fidelity_lattice = (
+        fidelity_row_density
+        and spacing - max(0.0, float(minimum_clearance_mm))
+        <= WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM
+    )
     if zero_anchored_depth:
         # Adjacent row bands meet, but cannot overlap, at half the pitch. This
         # keeps nearest-neighbour checking local to consecutive rows.
@@ -1229,27 +1336,28 @@ def _wave_rows(
                     [],
                 ).append(row[value_index])
         contrast_cells = {}
-        for cell_index, row_samples in contrast_rows_by_cell.items():
-            high_rows = [
-                row_index
-                for row_index, samples in row_samples.items()
-                if max(samples, default=0.0)
-                >= WAVE_FIDELITY_CONTRAST_CONTINUITY_THRESHOLD
-            ]
-            if not high_rows:
-                continue
-            selected_rows = list(range(0, len(row_ys), 2))
-            for candidate in (
-                cell_index - 1,
-                cell_index,
-                cell_index + 1,
-            ):
-                if 0 <= candidate < cell_count:
-                    contrast_cells[candidate] = selected_rows
+        if not tight_fidelity_lattice:
+            for cell_index, row_samples in contrast_rows_by_cell.items():
+                high_rows = [
+                    row_index
+                    for row_index, samples in row_samples.items()
+                    if max(samples, default=0.0)
+                    >= WAVE_FIDELITY_CONTRAST_CONTINUITY_THRESHOLD
+                ]
+                if not high_rows:
+                    continue
+                selected_rows = list(range(0, len(row_ys), 2))
+                for candidate in (
+                    cell_index - 1,
+                    cell_index,
+                    cell_index + 1,
+                ):
+                    if 0 <= candidate < cell_count:
+                        contrast_cells[candidate] = selected_rows
         for row_index in range(len(row_ys)):
             thresholds = _ordered_density_thresholds(
                 seed,
-                row_index,
+                0 if tight_fidelity_lattice else row_index,
                 cell_count,
             )
             cell_samples = {}
@@ -1337,8 +1445,9 @@ def _wave_rows(
                     positions[row_index][x_index] = (x, y + offset)
     elif fixed_baseline_depth:
         clearance = max(0.0, float(minimum_clearance_mm))
+        tight_parallel_carrier = tight_fidelity_lattice
         clearance_target = (
-            clearance
+            WAVE_FIDELITY_TIGHT_CENTERLINE_CLEARANCE_MM
             if fidelity_row_density
             else clearance + WAVE_CLEARANCE_SAFETY_MARGIN_MM
         )
@@ -1398,12 +1507,16 @@ def _wave_rows(
             )
 
         row_phases = []
-        if fidelity_row_density:
-            # A tight lattice cannot afford opposed neighboring crests.
-            # Fidelity therefore uses one shared nested carrier: every row
-            # receives the same phase and displacement at a given X, preserving
-            # the baseline gap while retaining finite wave height.
-            phases = [common_phase_offset]
+        for row_index, row_tone in enumerate(smoothed_tone):
+            # Every row accumulates its own phase from the scene tone sampled
+            # on that row. Shadows therefore shorten periods and highlights
+            # stretch them. Even/odd starting phase alternation keeps the first
+            # crests nested; the final centerline check remains authoritative
+            # where local periods drift.
+            phases = [
+                common_phase_offset
+                + (math.pi if row_index % 2 else 0.0)
+            ]
             for x_index in range(1, len(x_values)):
                 delta_x = x_values[x_index] - x_values[x_index - 1]
                 frequency_scale = max(
@@ -1414,38 +1527,13 @@ def _wave_rows(
                         common_phase_offset,
                     )
                     + period_variation
-                    * (shared_tone[x_index] - 0.5),
+                    * (row_tone[x_index] - 0.5),
                 )
                 phases.append(
                     phases[-1]
                     + radians_per_mm * frequency_scale * delta_x
                 )
-            row_phases = [list(phases) for _row_index in row_ys]
-        else:
-            for row_index, row_tone in enumerate(smoothed_tone):
-                # Non-fidelity fixed-baseline rows keep alternating phases so
-                # their crests visibly nest into neighbouring troughs.
-                phases = [
-                    common_phase_offset
-                    + (math.pi if row_index % 2 else 0.0)
-                ]
-                for x_index in range(1, len(x_values)):
-                    delta_x = x_values[x_index] - x_values[x_index - 1]
-                    frequency_scale = max(
-                        0.5,
-                        1.0
-                        + common_frequency_variation(
-                            x_index,
-                            common_phase_offset,
-                        )
-                        + period_variation
-                        * (row_tone[x_index] - 0.5),
-                    )
-                    phases.append(
-                        phases[-1]
-                        + radians_per_mm * frequency_scale * delta_x
-                    )
-                row_phases.append(phases)
+            row_phases.append(phases)
 
         analytic_clearance = (
             clearance_target
@@ -1454,13 +1542,19 @@ def _wave_rows(
         )
         available_step = max(0.0, spacing - analytic_clearance)
         uncapped_wave_amplitude = wave_amplitude
-        wave_amplitude = _clearance_limited_wave_amplitude(
-            wave_amplitude,
-            spacing,
-            analytic_clearance,
-            0.0 if fidelity_row_density else available_step,
-            radians_per_mm * max_frequency_scale,
-        )
+        if tight_parallel_carrier:
+            # True normal offsets maintain the requested separation through
+            # steep flanks, so do not flatten amplitude to fit a vertical
+            # spacing budget.
+            wave_amplitude = uncapped_wave_amplitude
+        else:
+            wave_amplitude = _clearance_limited_wave_amplitude(
+                wave_amplitude,
+                spacing,
+                analytic_clearance,
+                0.0 if fidelity_row_density else available_step,
+                radians_per_mm * max_frequency_scale,
+            )
         if not fidelity_row_density:
             # Row-local periods can put two adjacent rows at opposite phases.
             # Their worst relative displacement is then the sum of their
@@ -1509,27 +1603,12 @@ def _wave_rows(
             for _row_index in range(len(row_ys))
         ]
         amplitude_rows = []
-        shared_amplitude_tone = (
-            [
-                max(
-                    amplitude_tone[row_index][x_index]
-                    for row_index in range(len(row_ys))
-                )
-                for x_index in range(len(x_values))
-            ]
-            if fidelity_row_density and smoothed_tone
-            else []
-        )
         for row_index in range(len(row_ys)):
             amplitude_row = []
             for x_index in range(len(x_values)):
                 tone = min(
                     1.0,
-                    (
-                        shared_amplitude_tone[x_index]
-                        if fidelity_row_density
-                        else amplitude_tone[row_index][x_index]
-                    )
+                    amplitude_tone[row_index][x_index]
                     * depth_normalization,
                 )
                 amplitude_row.append(wave_amplitude * tone)
@@ -1571,57 +1650,81 @@ def _wave_rows(
                         row_scales[row_index]
                         * bounded_amplitudes[row_index][x_index]
                         * math.sin(
-                        row_phases[row_index][x_index]
+                            row_phases[row_index][x_index],
                         )
                     )
                     positions[row_index][x_index] = (x, y + offset)
             return positions
 
-        row_scales = [1.0] * len(row_ys)
-        positions = candidate_positions(row_scales)
-        for _step in range(16):
-            conflicts = _wave_clearance_conflict_rows(
+        if tight_parallel_carrier:
+            low_scale = 0.0
+            high_scale = 1.0
+            positions = candidate_positions([1.0] * len(row_ys))
+            if _wave_clearance_ok(
                 positions,
+                spacing,
                 clearance_target,
-                trim_endpoints=fidelity_row_density,
-            )
-            if not conflicts:
-                break
-            if fidelity_row_density:
-                # Keep the tight nested family geometrically identical. If
-                # its shared displacement conflicts anywhere, reduce every
-                # row together instead of flattening individual rows.
-                row_scales = [scale * 0.8 for scale in row_scales]
-                positions = candidate_positions(row_scales)
-                continue
-            changed = False
-            for row_index in conflicts:
-                if row_scales[row_index] <= 0.01:
-                    continue
-                row_scales[row_index] *= 0.65
-                changed = True
-            if not changed:
-                break
+                trim_endpoints=True,
+            ):
+                low_scale = 1.0
+            else:
+                best = candidate_positions([0.0] * len(row_ys))
+                for _iteration in range(20):
+                    middle = 0.5 * (low_scale + high_scale)
+                    candidate = candidate_positions(
+                        [middle] * len(row_ys)
+                    )
+                    if _wave_clearance_ok(
+                        candidate,
+                        spacing,
+                        clearance_target,
+                        trim_endpoints=True,
+                    ):
+                        low_scale = middle
+                        best = candidate
+                    else:
+                        high_scale = middle
+                positions = best
+            row_scales = [low_scale] * len(row_ys)
+        else:
+            row_scales = [1.0] * len(row_ys)
             positions = candidate_positions(row_scales)
-        if not _wave_clearance_ok(
-            positions,
-            spacing,
-            clearance_target,
-            trim_endpoints=fidelity_row_density,
-        ):
-            flat_scales = [0.0] * len(row_ys)
-            flat = candidate_positions(flat_scales)
+            for _step in range(16):
+                conflicts = _wave_clearance_conflict_rows(
+                    positions,
+                    clearance_target,
+                    trim_endpoints=fidelity_row_density,
+                )
+                if not conflicts:
+                    break
+                changed = False
+                for row_index in conflicts:
+                    if row_scales[row_index] <= 0.01:
+                        continue
+                    row_scales[row_index] *= 0.65
+                    changed = True
+                if not changed:
+                    break
+                positions = candidate_positions(row_scales)
             if not _wave_clearance_ok(
-                flat,
+                positions,
                 spacing,
                 clearance_target,
                 trim_endpoints=fidelity_row_density,
             ):
-                raise ValueError(
-                    "Wave screen cannot keep the fixed baseline rows apart."
-                )
-            positions = flat
-            row_scales = flat_scales
+                flat_scales = [0.0] * len(row_ys)
+                flat = candidate_positions(flat_scales)
+                if not _wave_clearance_ok(
+                    flat,
+                    spacing,
+                    clearance_target,
+                    trim_endpoints=fidelity_row_density,
+                ):
+                    raise ValueError(
+                        "Wave screen cannot keep the fixed baseline rows apart."
+                    )
+                positions = flat
+                row_scales = flat_scales
         row_clearance_scales = row_scales
     elif zero_anchored_depth:
         clearance = max(0.0, float(minimum_clearance_mm))
@@ -1724,7 +1827,12 @@ def _wave_rows(
 
     rows = []
     row_policy = (
-        "fixed_baselines"
+        "normal_offset_parallel_rows"
+        if fixed_baseline_depth
+        and fidelity_row_density
+        and spacing - minimum_clearance_mm
+        <= WAVE_FIDELITY_TIGHT_LATTICE_GAP_MM
+        else "fixed_baselines"
         if fixed_baseline_depth
         else "translated_shared_wave"
         if equal_spacing
