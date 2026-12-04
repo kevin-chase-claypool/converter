@@ -165,16 +165,18 @@ prescribed K/Y/C/M angle. Equidistant mode translates the same carrier to every
 row. Fixed-baseline mode starts adjacent rows in antiphase so
 their crests and troughs nest, while **Wave period** supplies the common base
 frequency and **Period variation** tightens or stretches the local cycle with
-scene tone. Fidelity keeps that antiphase nesting but also gates whole
-tone-density cells, so bright areas use fewer visible rows while dark areas
-retain the carrier. Fixed-baseline mode reserves half the available same-column
+scene tone. Fidelity instead uses one shared nested carrier and phase at every
+row baseline, then gates whole tone-density cells, so bright areas use fewer
+visible rows while dark areas retain the carrier. Fixed-baseline mode reserves half the available same-column
 clearance per row because adjacent local phases may differ. Both modes then
 apply the exact finite-segment pen-plus-edge check. The manifest records
 `wave_phase_mode: identical_translated_rows` with
 `wave_row_lattice_mode: paper_frame_equidistant_rows_rotated_by_parked_a` for
 equidistant mode, `paper_frame_scene_tone_rows_rotated_by_parked_a` for
 fixed-baseline mode, or
-`paper_frame_tone_density_rows_rotated_by_parked_a` for tone-density fidelity.
+`paper_frame_tone_density_rows_rotated_by_parked_a` and
+`wave_phase_mode: shared_scene_tone_nested_with_density` for tone-density
+fidelity.
 The manifest records the per-ink paper-screen angles, the fixed bed-angle map,
 and the fixed-phase amplitude fraction. Registration crosses stay in the
 rotated bed frame; the image mask also returns to its fixed paper position.
@@ -185,7 +187,12 @@ The fidelity mode skips light candidate rows rather than moving or removing
 their lattice coordinates. Shared scene darkness, normalized between its
 visible 5th and 95th percentiles, controls row retention; per-ink coverage
 only masks where that pen may draw. Density cells are approximately `0.75 x`
-the row pitch, clamped to `0.8-1.6 mm`. Its manifest marks
+the row pitch, clamped to `0.8-1.6 mm`. Fidelity permits a `0.01 mm` edge
+allowance beyond the physical pen width while other Wave modes retain
+`0.25 mm`; with a `0.95 mm` pen the tight lattice target is `0.98 mm`.
+High-gain shadow retention is capped at `72 %` so alternating gaps remain for
+the nested carrier.
+Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row
 indices may have gaps but must still lie on the uniform final baseline grid.
 Its waveform amplitude has two parts: absolute smoothed scene luminance
@@ -202,10 +209,11 @@ clearance instead of being globally flattened.
 `check_cmyk_wave_spacing.py` verifies that lattice, proves visible adjacent
 segments remain outside the pen-plus-edge envelope, and treats the skipped
 rows as intentional coverage control rather than a spacing defect.
-The detail-oriented starting recipe is `1.50 mm` source pitch at `110 %`,
-Wave period `3.5 x pitch`, Period variation `65 %`, Wave density `200 %`,
-Depth intensity `200 %`, Dot size `100 %`, **Rows ascending**, fixed
-baselines, and source-white gating.
+The tight starting recipe is `0.90 mm` source pitch at `110 %` (`0.99 mm`
+effective), Wave period `4 x pitch`, Period variation `100 %`, Wave density
+`300 %`, Depth intensity `200 %`, Dot size `100 %`, **Rows ascending**, fixed
+baselines, and source-white gating. Manifests record
+`wave_lattice_min_edge_gap_mm: 0.01` and `wave_tight_lattice: true`.
 See [`ADR-015`](../decisions/ADR-015-cmyk-fidelity-wave-density.md).
 Every current G-code file also records its G54 frame center, compensation
 fingerprint, compensation reserve, pen-radius reserve, planning radius, final

@@ -291,16 +291,17 @@ one row per pitch; this test does not claim tone-driven row count.
 **M-13 stationary-angle tone-density result 2026-12-03:** select
 **Variable-depth Wave - fidelity (tone density)** with **Rows ascending**,
 **Preserve fixed row baselines**, and **Leave white areas empty**. Use the
-detail-oriented recipe at `1.50 mm` source pitch and `110 %`, or `1.65 mm` on
-paper; Wave period `3.5 x pitch`; Period variation `65 %`; Wave density `200 %`;
+tight recipe at `0.90 mm` source pitch and `110 %`, or `0.99 mm` on paper;
+Wave period `4 x pitch`; Period variation `100 %`; Wave density `300 %`;
 Depth intensity `200 %`; and Dot size `100 %`. Dark image regions must retain
 more visible rows and
 materially taller waves than light regions, while all four inks occupy the
 same paper-frame image and their screen directions follow K `0`, Y `22.5`,
 C `45`, and M `67.5` degrees. Isolate black to confirm the face and garment
 remain upright while row-cell density, absolute-tone wave depth, and local
-cycle density change with the scene. Adjacent rows must remain antiphase so
-their crests nest into the neighbouring troughs. The regression rejects a
+cycle density change with the scene. Fidelity rows must remain on one shared
+nested phase so the `0.99 mm` lattice stays parallel and non-overlapping. Fixed
+baseline mode retains its antiphase crest/trough nesting. The regression rejects a
 uniform dark field that stays at or below `1.0 mm` median peak-to-peak and
 requires the dark quarter of a vertical tone gradient to produce at least
 eight more zero crossings per row than the light quarter. The physical
@@ -319,6 +320,10 @@ Also verify the density signal remains ordered when the scene occupies only
 `0.44-0.56` darkness: the dark half must retain materially more samples than
 the light half, and density cells must remain near one row pitch rather than
 averaging facial features into whole-row blocks.
+For the `0.95 mm` pen, the fidelity-only `0.01 mm` edge allowance plus the
+`0.02 mm` numerical margin must make the `0.99 mm` lattice legal while every
+finite segment remains at least `0.96 mm` between centre lines. Adjacent
+nested rows may flatten under that envelope, but they must not cross.
 
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and

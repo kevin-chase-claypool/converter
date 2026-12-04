@@ -788,10 +788,11 @@ class CmykTab(GeneratorTab):
             "Strength of image-driven Wave depth. Fidelity uses absolute "
             "scene darkness for broad wave height and local tone for denser "
             "dark cycles, with immediate adjacent contrast adding narrow "
-            "spikes. Absolute per-ink coverage separately controls which rows "
-            "appear. 100 % is neutral; higher values make dark/light depth and "
-            "winding more decisive. Adjacent rows nest in antiphase, and the "
-            "pen-plus-edge clearance remains authoritative."
+            "spikes. Shared scene darkness controls row retention while "
+            "per-ink coverage masks where each pen may draw. 100 % is neutral; "
+            "higher values make dark/light depth and winding more decisive. "
+            "Adjacent rows nest in antiphase, and exact pen clearance remains "
+            "authoritative."
         )
         screen.addRow("Depth intensity", self.wave_depth_intensity)
         self.dot_size = double_spin(100, 20, 140, 5, 0, " %")
@@ -1369,7 +1370,11 @@ class CmykTab(GeneratorTab):
             "waves_fidelity",
             "waves_zero",
         ):
-            clearance += converter.WAVE_MIN_EDGE_GAP_MM
+            clearance += (
+                converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM
+                if self.style.currentData() == "waves_fidelity"
+                else converter.WAVE_MIN_EDGE_GAP_MM
+            )
         return clearance
 
     def pen_pitch_mm(self):
@@ -1377,8 +1382,10 @@ class CmykTab(GeneratorTab):
         scale = max(0.01, self.scale_pct.value() / 100.0)
         if self.style.currentData() in ("waves_fixed", "waves_fidelity"):
             minimum_effective = converter.fixed_wave_minimum_pitch_mm(
-                self.pen_clearance_mm()
-                + converter.WAVE_CLEARANCE_SAFETY_MARGIN_MM,
+                self.pen_clearance_mm(),
+                tight_lattice=(
+                    self.style.currentData() == "waves_fidelity"
+                ),
                 period_pitches=self.wave_period.value(),
                 period_variation=(
                     self.wave_period_variation.value() / 100.0
@@ -1390,11 +1397,10 @@ class CmykTab(GeneratorTab):
                 ),
                 amplitude_scale=self.dot_size.value() / 100.0,
             )
-            return max(
-                0.1,
-                min(8.0, (minimum_effective + 0.02) / scale),
-            )
-        return max(0.1, min(8.0, self.pen_clearance_mm() / scale))
+            source_pitch = minimum_effective / scale
+        else:
+            source_pitch = self.pen_clearance_mm() / scale
+        return max(0.1, min(8.0, math.ceil(source_pitch * 100.0) / 100.0))
 
     def _update_effective_pitch(self, *_args):
         """Show the on-paper row spacing next to the Dot pitch field."""
@@ -1430,8 +1436,10 @@ class CmykTab(GeneratorTab):
             )
             required_effective = (
                 converter.fixed_wave_minimum_pitch_mm(
-                    clearance
-                    + converter.WAVE_CLEARANCE_SAFETY_MARGIN_MM,
+                    clearance,
+                    tight_lattice=(
+                        self.style.currentData() == "waves_fidelity"
+                    ),
                     period_pitches=self.wave_period.value(),
                     period_variation=(
                         self.wave_period_variation.value() / 100.0
@@ -2066,8 +2074,8 @@ class CmykTab(GeneratorTab):
                 / 100.0
             )
             required_pitch = converter.fixed_wave_minimum_pitch_mm(
-                self.pen_clearance_mm()
-                + converter.WAVE_CLEARANCE_SAFETY_MARGIN_MM,
+                self.pen_clearance_mm(),
+                tight_lattice=(style == "waves_fidelity"),
                 period_pitches=self.wave_period.value(),
                 period_variation=(
                     self.wave_period_variation.value() / 100.0
@@ -2535,8 +2543,7 @@ class CmykTab(GeneratorTab):
                     else None
                 ),
                 row_clearance_mm=(
-                    (self.pen_width.value() + converter.WAVE_MIN_EDGE_GAP_MM)
-                    / factor
+                    self.pen_clearance_mm() / factor
                 ),
                 wave_frequency_variation=(
                     converter.WAVE_FREQUENCY_VARIATION
@@ -3409,6 +3416,14 @@ class CmykTab(GeneratorTab):
                     if style == "waves_fidelity"
                     else None
                 ),
+                "wave_lattice_min_edge_gap_mm": (
+                    converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM
+                    if style == "waves_fidelity"
+                    else converter.WAVE_MIN_EDGE_GAP_MM
+                    if style in converter.WAVE_BED_SPREAD_STYLES
+                    else None
+                ),
+                "wave_tight_lattice": style == "waves_fidelity",
                 "wave_amplitude_mode": (
                     "absolute_scene_tone_with_local_contrast_spikes"
                     if style == "waves_fidelity"
@@ -3492,7 +3507,7 @@ class CmykTab(GeneratorTab):
                     "waves_even": "identical_translated_rows",
                     "waves_fixed": "per_row_scene_tone_antiphase",
                     "waves_fidelity": (
-                        "per_row_scene_tone_antiphase_with_density"
+                        "shared_scene_tone_nested_with_density"
                     ),
                     "waves_zero": "shared_zero_anchored",
                 }.get(style),

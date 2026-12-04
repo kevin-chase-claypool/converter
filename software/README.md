@@ -865,7 +865,7 @@ Current tools:
   near-straight line; at the default `2 x pitch` period this is the original
   half-pitch crest.
   **Variable-depth Wave - fidelity (tone density)** (`waves_fidelity`) keeps
-  the same safe candidate-row lattice and nested antiphase carrier, but
+  the same safe candidate-row lattice and shared nested carrier, but
   deterministically skips cells according to the shared scene-darkness field;
   each separated ink's coverage remains the mask that decides where that pen
   may draw. Scene darkness is normalized between its visible 5th and 95th
@@ -890,9 +890,10 @@ Current tools:
   `100 %` is neutral, lower values soften depth, and higher values make the
   dark/light difference more decisive. The source-pixel contrast window has a
   small dead band for compression or paper-texture noise, without smoothing
-  the remaining edge. Each row's local tone also changes its winding rate:
-  dark regions tighten the period, light regions stretch it, and adjacent rows
-  remain in antiphase so their crests nest into neighbouring troughs.
+  the remaining edge. The winding rate follows the shared scene tone at each X:
+  dark regions tighten the period and light regions stretch it. Every row uses
+  the same phase and vertical displacement, so nested rows keep their baseline
+  separation while retaining wave height.
   **Period variation** is the direct waveform-density response control:
   `0 %` keeps one cycle density everywhere, increasing values make dark areas
   denser and light areas longer, and the UI allows up to `150 %`. **Depth
@@ -901,22 +902,31 @@ Current tools:
   **Wave density** controls how many candidate rows survive the fidelity
   gate. It does not move the row baselines or change the configured row pitch.
   `100 %` is linear, `200 %` lifts light and middle tones without flattening
-  their ordering against shadows, and `25 %` opens larger paper gaps. Density
+  their ordering against shadows, and `300 %` uses a stronger mid-tone
+  expansion that fills shadows much faster than highlights. The high-gain
+  result is capped at `72 %` row retention so shadows keep enough alternating
+  gaps for nested Waves instead of becoming a flat solid field. Density
   cells are approximately `0.75 x` the row pitch, clamped to `0.8-1.6 mm`, so
   the gate follows facial-scale tone instead of averaging it over coarse
   strokes. Dot pitch still controls physical centre-to-centre row spacing.
-  The detail-oriented portrait recipe uses `1.50 mm` source pitch at
-  `110 %` (`1.65 mm` effective), **Wave period** `3.5 x pitch`,
-  **Period variation** `65 %`, **Wave density** `200 %`, **Depth intensity**
+  Fidelity uses a tight `0.01 mm` edge allowance in addition to the `0.95 mm`
+  pen and `0.02 mm` numerical safety margin. That permits a `0.99 mm`
+  effective lattice without treating the legal 0.05 mm pen-edge gap as
+  overlap. When every adjacent row remains visible, the exact clearance pass
+  flattens their nested amplitude; skipped rows recover more visible waves.
+  The tight portrait recipe uses `0.90 mm` source pitch at
+  `110 %` (`0.99 mm` effective), **Wave period** `4 x pitch`,
+  **Period variation** `100 %`, **Wave density** `300 %`, **Depth intensity**
   `200 %`, **Dot size** `100 %`, **Rows ascending**, fixed baselines, and
   **Leave white areas empty**. Black-layer isolation shows tone-dependent row
   gaps and local structure; four-screen overprint remains an artistic,
   low-resolution composite. Use a finer pen, a larger page, or a continuous
   tone screen when photographic facial detail has priority over the Wave
   texture.
-  A very short Wave period at a tight pitch steepens the carrier and forces the
-  clearance limiter to flatten its height; increasing both pitch and period is
-  the depth lever, not just increasing contrast.
+  A tight pitch intentionally leaves almost no same-column vertical budget
+  between adjacent visible rows. The clearance limiter therefore flattens
+  those adjacent nested crests instead of overlapping them; skipping rows
+  restores amplitude while preserving the integer baseline lattice.
   Cells with at least `38 %` adjacent scene contrast retain alternating rows
   across that cell and its immediate neighbours. At the live `1.265 mm` pitch
   this is required to give the `0.485 mm` median waveform room inside the
@@ -1041,11 +1051,12 @@ Current tools:
   Regression coverage spans `2.80`, `3.36`, and `4.20 mm` at all four CMYK
   screen angles for both production modes. At zero depth the fixed-baseline
   mode collapses every row to its straight equal baseline; at nonzero depth
-  every row uses the common scene-tone field with alternating starting phase.
+  fixed-baseline mode uses alternating phase while fidelity uses one shared
+  nested phase.
   Regression fixtures require vertical tonal changes to produce different
-  cycle counts, adjacent equal-tone rows to begin in antiphase, all four ink
-  calls to share one angle and seed, and the final pen clearance to remain
-  valid.
+  cycle counts, fixed-baseline antiphase and fidelity shared-phase rows, all
+  four ink calls to share one angle and seed, and the final pen clearance to
+  remain valid.
   Legacy stored values `waves` and `waves_zero` are promoted
   to equidistant geometry unless a diagnostic tool explicitly requests
   `allow_variable_wave_spacing=True`; the explicitly labeled legacy diagnostic

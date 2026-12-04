@@ -26,6 +26,7 @@ from converter_core.wave_rows import (
     WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
     WAVE_FIDELITY_CELL_PITCHES,
     WAVE_FIDELITY_CELL_SMOOTHING_CELLS,
+    WAVE_FIDELITY_MIN_EDGE_GAP_MM,
     WAVE_MIN_EDGE_GAP_MM,
     _bound_fixed_baseline_amplitudes,
     _clearance_limited_wave_amplitude,
@@ -62,6 +63,7 @@ def screen(
     depth_tone=None,
     blank_tone=None,
     density_gain=1.0,
+    edge_gap_mm=WAVE_MIN_EDGE_GAP_MM,
 ):
     """Screen a tone array through a production fixed-baseline path."""
     return screen_channel(
@@ -79,7 +81,7 @@ def screen(
         path_tolerance_mm=0.05,
         depth_tone=tone if depth_tone is None else depth_tone,
         blank_tone=blank_tone,
-        row_clearance_mm=pen_mm + WAVE_MIN_EDGE_GAP_MM,
+        row_clearance_mm=pen_mm + edge_gap_mm,
         wave_period_pitches=period,
         wave_period_variation=period_variation,
         wave_depth_intensity=depth_intensity,
@@ -432,6 +434,89 @@ class FidelityDensityTests(unittest.TestCase):
             "fidelity rows must tighten their wave period in dark tone",
         )
 
+    def test_tight_fidelity_lattice_keeps_one_millimeter_rows_clear(self):
+        size = 96
+        tone = np.full((size, size), 0.70, dtype=np.float32)
+        marks = screen(
+            tone,
+            geometry(80.0, 80.0, size),
+            spacing_mm=0.99,
+            pen_mm=0.95,
+            period=4.0,
+            period_variation=1.0,
+            depth_intensity=2.0,
+            density_gain=3.0,
+            edge_gap_mm=WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+            style="waves_fidelity",
+        )
+        self.assertTrue(marks)
+        baselines = {}
+        for mark in marks:
+            baselines.setdefault(
+                int(mark.wave_row_index),
+                float(mark.wave_baseline_mm[1]),
+            )
+        indexes = sorted(baselines)
+        differences = [
+            (baselines[second] - baselines[first]) / (second - first)
+            for first, second in zip(indexes, indexes[1:])
+            if second > first
+        ]
+        self.assertTrue(differences)
+        self.assertLessEqual(
+            float(np.max(np.abs(np.asarray(differences) - 0.99))),
+            1e-6,
+            "visible baselines must remain on the 0.99 mm lattice",
+        )
+        row_marks = {}
+        for mark in marks:
+            row_marks.setdefault(int(mark.wave_row_index), []).append(mark)
+        indexes = sorted(row_marks)
+        first_points = row_marks[indexes[0]][0]
+        second_points = row_marks[indexes[1]][0]
+        first_base = float(row_marks[indexes[0]][0].wave_baseline_mm[1])
+        second_base = float(row_marks[indexes[1]][0].wave_baseline_mm[1])
+        first_offsets = {
+            round(float(x), 6): float(y) - first_base
+            for x, y in first_points
+        }
+        second_offsets = {
+            round(float(x), 6): float(y) - second_base
+            for x, y in second_points
+        }
+        common_x = sorted(first_offsets.keys() & second_offsets.keys())
+        self.assertGreater(len(common_x), 8)
+        shared_residual = np.asarray([
+            first_offsets[x] - second_offsets[x]
+            for x in common_x
+        ])
+        self.assertLess(
+            float(np.max(np.abs(shared_residual))),
+            1e-6,
+            "tight fidelity rows must share one nested waveform",
+        )
+        amplitudes = [
+            amplitude_peak_to_peak(item[2])
+            for item in row_residual(marks)
+        ]
+        self.assertGreater(float(np.median(amplitudes)), 0.10)
+        for first, second in zip(indexes, indexes[1:]):
+            if second != first + 1:
+                continue
+            self.assertTrue(
+                _polyline_pair_is_clear(
+                    _interior_run_segments(
+                        row_marks[first][0],
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    ),
+                    _interior_run_segments(
+                        row_marks[second][0],
+                        WAVE_FIDELITY_CLEARANCE_BOUNDARY_TRIM_SEGMENTS,
+                    ),
+                    0.95 + WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+                )
+            )
+
     def test_contrast_stripe_adds_height_to_absolute_tone_carrier(self):
         size = 128
         geometry_value = geometry(64.0, 64.0, size)
@@ -621,7 +706,7 @@ class FidelityDensityTests(unittest.TestCase):
 
     def test_wave_density_setting_retains_more_candidate_rows(self):
         size = 96
-        tone = np.full((size, size), 0.10, dtype=np.float32)
+        tone = np.full((size, size), 0.65, dtype=np.float32)
         geometry_value = geometry(80.0, 80.0, size)
 
         def sample_count(density_gain):
@@ -640,7 +725,7 @@ class FidelityDensityTests(unittest.TestCase):
                 )
             )
 
-        sparse = sample_count(1.0)
+        sparse = sample_count(0.25)
         dense = sample_count(3.0)
         self.assertGreater(
             dense,

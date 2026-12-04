@@ -43,6 +43,7 @@ from .wave_rows import (
     WAVE_FIXED_FREQUENCY_TONE_GAIN,
     WAVE_FIXED_ROW_PHASE_AMPLITUDE_FRACTION,
     WAVE_FREQUENCY_VARIATION,
+    WAVE_FIDELITY_MIN_EDGE_GAP_MM,
     WAVE_MAX_ADJACENT_GAP_FRACTION,
     WAVE_MIN_EDGE_GAP_MM,
     WAVE_NESTED_PITCH_SAFETY_FACTOR,
@@ -1189,12 +1190,17 @@ def screen_channel(
         if row_clearance_mm is None:
             fixed_clearance = (
                 max(0.0, float(pen_diameter_mm))
-                + WAVE_MIN_EDGE_GAP_MM
+                + (
+                    WAVE_FIDELITY_MIN_EDGE_GAP_MM
+                    if style == "waves_fidelity"
+                    else WAVE_MIN_EDGE_GAP_MM
+                )
             )
         else:
             fixed_clearance = max(0.0, float(row_clearance_mm))
         required_pitch = fixed_wave_minimum_pitch_mm(
             fixed_clearance,
+            tight_lattice=(style == "waves_fidelity"),
             period_pitches=wave_period_pitches,
             period_variation=wave_period_variation,
             frequency_variation=wave_frequency_variation,
@@ -1272,7 +1278,12 @@ def screen_channel(
     ):
         if row_clearance_mm is None:
             minimum_clearance_mm = (
-                max(0.0, float(pen_diameter_mm)) + WAVE_MIN_EDGE_GAP_MM
+                max(0.0, float(pen_diameter_mm))
+                + (
+                    WAVE_FIDELITY_MIN_EDGE_GAP_MM
+                    if style == "waves_fidelity"
+                    else WAVE_MIN_EDGE_GAP_MM
+                )
             )
         else:
             minimum_clearance_mm = max(0.0, float(row_clearance_mm))

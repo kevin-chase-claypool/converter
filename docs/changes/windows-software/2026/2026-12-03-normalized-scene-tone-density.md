@@ -38,6 +38,10 @@ related:
 
 # Make fidelity Wave density follow normalized scene tone
 
+> Updated by `WSW-20261204-001`: the shared scene-density contract remains
+> current, but the saved `1.50 mm` / `3.5 x` recipe is superseded by the tighter
+> `0.99 mm` nested lattice and `300 %` shadow-biased density.
+
 ## Summary
 
 **Variable-depth Wave - fidelity (tone density)** now visibly changes row

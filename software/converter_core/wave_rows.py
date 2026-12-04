@@ -44,7 +44,8 @@ DEFAULT_WAVE_DEPTH_INTENSITY = 1.0
 DEFAULT_WAVE_FIDELITY_DENSITY_GAIN = 1.0
 WAVE_CLEARANCE_SAFETY_MARGIN_MM = 0.02
 WAVE_ANALYTIC_CLEARANCE_MARGIN_MM = 0.001
-WAVE_FIDELITY_CLEARANCE_ENVELOPE_MARGIN_MM = 0.012
+WAVE_FIDELITY_MIN_EDGE_GAP_MM = 0.01
+WAVE_FIDELITY_MAX_DENSITY = 0.72
 WAVE_NESTED_PITCH_SAFETY_FACTOR = 1.05
 WAVE_DEPTH_INTENSITY_HEADROOM = 0.02
 # Row-local tone can put adjacent periods at opposite phases. Giving each row
@@ -81,6 +82,7 @@ WAVE_FIDELITY_CARRIER_SCALE = 1.08
 WAVE_AMPLITUDE_FRACTION = 0.25
 def fixed_wave_minimum_pitch_mm(
     clearance_mm,
+    tight_lattice=False,
     **_options,
 ):
     """Minimum effective pitch for fixed-baseline Wave rows.
@@ -91,9 +93,10 @@ def fixed_wave_minimum_pitch_mm(
     the pitch approaches the pen envelope.
     """
     clearance = max(0.0, float(clearance_mm))
-    return (
-        clearance + WAVE_CLEARANCE_SAFETY_MARGIN_MM
-    ) * WAVE_NESTED_PITCH_SAFETY_FACTOR
+    minimum = clearance + WAVE_CLEARANCE_SAFETY_MARGIN_MM
+    if tight_lattice:
+        return clearance
+    return minimum * WAVE_NESTED_PITCH_SAFETY_FACTOR
 def _local_frame(bounds, angle_deg):
     """Rotated bounding box of a rectangle plus the local->world basis."""
     left, top, right, bottom = (float(value) for value in bounds)
@@ -653,7 +656,20 @@ def _fidelity_density_probability(scene_tone, density_gain):
     """
     tone = max(0.0, min(1.0, float(scene_tone)))
     gain = max(0.1, float(density_gain))
-    return tone ** (1.0 / math.sqrt(gain))
+    probability = tone ** (1.0 / math.sqrt(gain))
+    if gain <= 1.0:
+        return probability
+    # High density should preferentially fill shadows. Keep mid-grey fixed,
+    # expand around it, then smooth the shoulders so highlights stay sparse.
+    contrast = 1.0 + 0.75 * (gain - 1.0)
+    shaped = max(
+        0.0,
+        min(1.0, 0.5 + (probability - 0.5) * contrast),
+    )
+    return min(
+        WAVE_FIDELITY_MAX_DENSITY,
+        shaped * shaped * (3.0 - 2.0 * shaped),
+    )
 
 
 def _ordered_density_thresholds(seed, row_index, cell_count):
@@ -1321,7 +1337,11 @@ def _wave_rows(
                     positions[row_index][x_index] = (x, y + offset)
     elif fixed_baseline_depth:
         clearance = max(0.0, float(minimum_clearance_mm))
-        clearance_target = clearance + WAVE_CLEARANCE_SAFETY_MARGIN_MM
+        clearance_target = (
+            clearance
+            if fidelity_row_density
+            else clearance + WAVE_CLEARANCE_SAFETY_MARGIN_MM
+        )
         if clearance_target > spacing + 1e-9:
             raise ValueError(
                 "Wave screen cannot keep adjacent pen strokes apart: "
@@ -1330,6 +1350,7 @@ def _wave_rows(
             )
         required_pitch = fixed_wave_minimum_pitch_mm(
             clearance,
+            tight_lattice=fidelity_row_density,
             period_pitches=wave_period_pitches,
             period_variation=wave_period_variation,
             frequency_variation=wave_frequency_variation,
@@ -1377,16 +1398,12 @@ def _wave_rows(
             )
 
         row_phases = []
-        for row_index, row_tone in enumerate(smoothed_tone):
-            # Neighbouring rows start in antiphase. At full amplitude one
-            # row's crest nests in the other row's trough instead of all rows
-            # translating as parallel curves. Each row's own local tone also
-            # changes winding rate, so dark regions really receive denser
-            # waves than light regions rather than sharing one uniform period.
-            phases = [
-                common_phase_offset
-                + (math.pi if row_index % 2 else 0.0)
-            ]
+        if fidelity_row_density:
+            # A tight lattice cannot afford opposed neighboring crests.
+            # Fidelity therefore uses one shared nested carrier: every row
+            # receives the same phase and displacement at a given X, preserving
+            # the baseline gap while retaining finite wave height.
+            phases = [common_phase_offset]
             for x_index in range(1, len(x_values)):
                 delta_x = x_values[x_index] - x_values[x_index - 1]
                 frequency_scale = max(
@@ -1397,21 +1414,43 @@ def _wave_rows(
                         common_phase_offset,
                     )
                     + period_variation
-                    * (row_tone[x_index] - 0.5),
+                    * (shared_tone[x_index] - 0.5),
                 )
                 phases.append(
                     phases[-1]
                     + radians_per_mm * frequency_scale * delta_x
                 )
-            row_phases.append(phases)
+            row_phases = [list(phases) for _row_index in row_ys]
+        else:
+            for row_index, row_tone in enumerate(smoothed_tone):
+                # Non-fidelity fixed-baseline rows keep alternating phases so
+                # their crests visibly nest into neighbouring troughs.
+                phases = [
+                    common_phase_offset
+                    + (math.pi if row_index % 2 else 0.0)
+                ]
+                for x_index in range(1, len(x_values)):
+                    delta_x = x_values[x_index] - x_values[x_index - 1]
+                    frequency_scale = max(
+                        0.5,
+                        1.0
+                        + common_frequency_variation(
+                            x_index,
+                            common_phase_offset,
+                        )
+                        + period_variation
+                        * (row_tone[x_index] - 0.5),
+                    )
+                    phases.append(
+                        phases[-1]
+                        + radians_per_mm * frequency_scale * delta_x
+                    )
+                row_phases.append(phases)
 
         analytic_clearance = (
             clearance_target
-            + (
-                WAVE_FIDELITY_CLEARANCE_ENVELOPE_MARGIN_MM
-                if fidelity_row_density
-                else WAVE_ANALYTIC_CLEARANCE_MARGIN_MM
-            )
+            if fidelity_row_density
+            else clearance_target + WAVE_ANALYTIC_CLEARANCE_MARGIN_MM
         )
         available_step = max(0.0, spacing - analytic_clearance)
         uncapped_wave_amplitude = wave_amplitude
@@ -1470,12 +1509,27 @@ def _wave_rows(
             for _row_index in range(len(row_ys))
         ]
         amplitude_rows = []
+        shared_amplitude_tone = (
+            [
+                max(
+                    amplitude_tone[row_index][x_index]
+                    for row_index in range(len(row_ys))
+                )
+                for x_index in range(len(x_values))
+            ]
+            if fidelity_row_density and smoothed_tone
+            else []
+        )
         for row_index in range(len(row_ys)):
             amplitude_row = []
             for x_index in range(len(x_values)):
                 tone = min(
                     1.0,
-                    amplitude_tone[row_index][x_index]
+                    (
+                        shared_amplitude_tone[x_index]
+                        if fidelity_row_density
+                        else amplitude_tone[row_index][x_index]
+                    )
                     * depth_normalization,
                 )
                 amplitude_row.append(wave_amplitude * tone)
@@ -1521,44 +1575,6 @@ def _wave_rows(
                         )
                     )
                     positions[row_index][x_index] = (x, y + offset)
-            if fidelity_row_density:
-                for row_index, row in enumerate(positions):
-                    run_start = None
-                    for x_index, point in enumerate(row + [None]):
-                        if point is not None:
-                            if run_start is None:
-                                run_start = x_index
-                            continue
-                        if run_start is None:
-                            continue
-                        run_end = x_index - 1
-                        max_offset = max(
-                            abs(row[index][1] - row_ys[row_index])
-                            for index in range(run_start, run_end + 1)
-                        )
-                        ramp_points = max(
-                            1,
-                            int(math.ceil(max_offset / available_step))
-                            if available_step > 1e-9
-                            else run_end - run_start + 1,
-                        )
-                        for local_index, index in enumerate(
-                            range(run_start, run_end + 1)
-                        ):
-                            distance = min(
-                                local_index,
-                                run_end - index,
-                            )
-                            if distance >= ramp_points:
-                                continue
-                            factor = distance / float(ramp_points)
-                            x_value, y_value = row[index]
-                            row[index] = (
-                                x_value,
-                                row_ys[row_index]
-                                + (y_value - row_ys[row_index]) * factor,
-                            )
-                        run_start = None
             return positions
 
         row_scales = [1.0] * len(row_ys)
@@ -1571,6 +1587,13 @@ def _wave_rows(
             )
             if not conflicts:
                 break
+            if fidelity_row_density:
+                # Keep the tight nested family geometrically identical. If
+                # its shared displacement conflicts anywhere, reduce every
+                # row together instead of flattening individual rows.
+                row_scales = [scale * 0.8 for scale in row_scales]
+                positions = candidate_positions(row_scales)
+                continue
             changed = False
             for row_index in conflicts:
                 if row_scales[row_index] <= 0.01:

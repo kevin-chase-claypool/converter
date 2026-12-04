@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-001` | implemented | [Add a tight nested Wave lattice](2026/2026-12-04-tight-nested-wave-lattice.md) | `cmyk`, `wave-screen`, `fidelity`, `tight-lattice`, `nested-rows`, `shadow-density`, `clearance` |
 | 2026-12-03 | `WSW-20261203-007` | implemented | [Make fidelity Wave density follow normalized scene tone](2026/2026-12-03-normalized-scene-tone-density.md) | `cmyk`, `wave-screen`, `fidelity`, `tone-density`, `scene-tone`, `detail`, `percentile-normalization`, `clearance` |
 | 2026-12-03 | `WSW-20261203-006` | implemented | [Restore visible tone-driven depth in fidelity Wave rows](2026/2026-12-03-absolute-tone-wave-depth.md) | `cmyk`, `wave-screen`, `fidelity`, `tone-density`, `wave-depth`, `antiphase`, `local-contrast`, `clearance` |
 | 2026-12-03 | `WSW-20261203-005` | implemented | [Keep the image fixed while tilting Wave screens](2026/2026-12-03-fixed-image-tilted-wave-screen.md) | `cmyk`, `wave-screen`, `stationary-a`, `fixed-image`, `tone-density`, `paper-frame`, `gcode` |

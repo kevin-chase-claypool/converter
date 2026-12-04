@@ -204,11 +204,11 @@ def fidelity_recommended_recipe():
 
     The owner's failed live states either compressed the scene into a nearly
     uniform density or used a long carrier that obscured facial detail. The
-    detail-oriented `2026-12-03` recipe uses a `1.50 mm` source pitch
-    (`1.65 mm` effective), a `3.5 x` period, normalized shared-scene density,
-    and local density cells near one row pitch. Absolute scene tone keeps
-    broad dark areas visibly wavy while local contrast adds sharper edge
-    excursions.
+    tight `2026-12-04` recipe uses a `0.90 mm` source pitch (`0.99 mm`
+    effective), a `4 x` period, and normalized shared-scene density. The
+    `300 %` density curve strongly favors shadows while highlights still skip
+    rows. Exact nested-row clearance flattens adjacent rows only where the pen
+    envelope requires it; skipped rows recover the tone-driven wave height.
     """
     recipe = default_recipe()
     recipe.update(
@@ -225,14 +225,15 @@ def fidelity_recommended_recipe():
             "gamma": 1.10,
             "gcr": 0.65,
             "weights": {"c": 1.00, "m": 1.00, "y": 1.00, "k": 0.25},
-            # Keep enough rows for portrait detail without collapsing the
-            # carrier inside the pen-plus-edge clearance envelope.
-            "pitch": 1.5,
+            # A 0.99 mm effective lattice keeps adjacent baselines 1 mm apart.
+            # The screen may flatten adjacent nested crests, but it never
+            # permits their finite segments to overlap.
+            "pitch": 0.9,
             "style": "waves_fidelity",
             "dot_size": 1.0,
-            "wave_row_density": 2.0,
-            "wave_period": 3.5,
-            "wave_period_variation": 0.65,
+            "wave_row_density": 3.0,
+            "wave_period": 4.0,
+            "wave_period_variation": 1.0,
             "wave_depth_intensity": 2.00,
         }
     )
@@ -526,6 +527,12 @@ def _screen_one_channel(payload):
             row_clearance_mm=(
                 recipe["pen_width"] / factor
                 if recipe.get("row_clearance_mode") == "pen-only-historical"
+                else (
+                    recipe["pen_width"]
+                    + converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM
+                )
+                / factor
+                if recipe.get("style") == "waves_fidelity"
                 else (
                     recipe["pen_width"] + converter.WAVE_MIN_EDGE_GAP_MM
                 )

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-001` | windows-software | implemented | [Add a tight nested Wave lattice](windows-software/2026/2026-12-04-tight-nested-wave-lattice.md) |
 | 2026-12-03 | `WSW-20261203-007` | windows-software | implemented | [Make fidelity Wave density follow normalized scene tone](windows-software/2026/2026-12-03-normalized-scene-tone-density.md) |
 | 2026-12-03 | `WSW-20261203-006` | windows-software | implemented | [Restore visible tone-driven depth in fidelity Wave rows](windows-software/2026/2026-12-03-absolute-tone-wave-depth.md) |
 | 2026-12-03 | `WSW-20261203-005` | windows-software | implemented | [Keep the image fixed while tilting Wave screens](windows-software/2026/2026-12-03-fixed-image-tilted-wave-screen.md) |

@@ -609,11 +609,11 @@ class PipelineSmokeTests(unittest.TestCase):
     def test_fidelity_recommended_recipe_keeps_large_tone_driven_waves(self):
         recipe = ORACLE.fidelity_recommended_recipe()
         self.assertEqual(recipe["style"], "waves_fidelity")
-        self.assertEqual(recipe["pitch"], 1.5)
+        self.assertEqual(recipe["pitch"], 0.9)
         self.assertEqual(recipe["dot_size"], 1.0)
-        self.assertEqual(recipe["wave_row_density"], 2.0)
-        self.assertEqual(recipe["wave_period"], 3.5)
-        self.assertEqual(recipe["wave_period_variation"], 0.65)
+        self.assertEqual(recipe["wave_row_density"], 3.0)
+        self.assertEqual(recipe["wave_period"], 4.0)
+        self.assertEqual(recipe["wave_period_variation"], 1.0)
         self.assertEqual(recipe["wave_depth_intensity"], 2.0)
 
     def test_screen_worker_honors_the_selected_production_style(self):

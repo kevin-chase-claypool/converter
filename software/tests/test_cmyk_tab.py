@@ -3639,8 +3639,8 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertGreaterEqual(effective + 1e-9, (
             converter.fixed_wave_minimum_pitch_mm(
-                tab.pen_clearance_mm()
-                + converter.WAVE_CLEARANCE_SAFETY_MARGIN_MM,
+                tab.pen_clearance_mm(),
+                tight_lattice=False,
                 period_pitches=tab.wave_period.value(),
                 period_variation=(
                     tab.wave_period_variation.value() / 100.0
@@ -4570,7 +4570,7 @@ class CmykTabTests(unittest.TestCase):
         )
         self.assertEqual(
             data["screen"]["wave_phase_mode"],
-            "per_row_scene_tone_antiphase_with_density",
+            "shared_scene_tone_nested_with_density",
         )
         self.assertEqual(
             data["screen"]["contour_order"],
@@ -4624,6 +4624,11 @@ class CmykTabTests(unittest.TestCase):
             data["screen"]["wave_density_mode"],
             "shared_scene_tone_ordered_cells",
         )
+        self.assertEqual(
+            data["screen"]["wave_lattice_min_edge_gap_mm"],
+            converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+        )
+        self.assertTrue(data["screen"]["wave_tight_lattice"])
         self.assertEqual(
             data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
@@ -4913,6 +4918,11 @@ class CmykTabTests(unittest.TestCase):
             fidelity_data["screen"]["wave_density_mode"],
             "shared_scene_tone_ordered_cells",
         )
+        self.assertEqual(
+            fidelity_data["screen"]["wave_lattice_min_edge_gap_mm"],
+            converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM,
+        )
+        self.assertTrue(fidelity_data["screen"]["wave_tight_lattice"])
         self.assertEqual(
             fidelity_data["screen"]["wave_contrast_spike_gain"],
             converter.WAVE_FIDELITY_CONTRAST_GAIN,
@@ -5324,6 +5334,7 @@ class CmykTabTests(unittest.TestCase):
 
     def test_artwork_scale_keeps_wave_clearance_in_paper_space(self):
         tab = self.make_tab(FakeHost(self.colour_path))
+        tab.style.setCurrentIndex(tab.style.findData("waves_fidelity"))
         tab.scale_pct.setValue(280)
         tab.pen_width.setValue(0.8)
         captured = []
@@ -5339,9 +5350,12 @@ class CmykTabTests(unittest.TestCase):
             tab._ensure_layers()
 
         self.assertEqual(len(captured), len(converter.CHANNELS))
-        expected = (
-            tab.pen_width.value() + converter.WAVE_MIN_EDGE_GAP_MM
-        ) / 2.8
+        edge_gap = (
+            converter.WAVE_FIDELITY_MIN_EDGE_GAP_MM
+            if tab.style.currentData() == "waves_fidelity"
+            else converter.WAVE_MIN_EDGE_GAP_MM
+        )
+        expected = (tab.pen_width.value() + edge_gap) / 2.8
         for clearance in captured:
             self.assertAlmostEqual(clearance, expected)
 
@@ -5425,6 +5439,27 @@ class CmykTabTests(unittest.TestCase):
         tab.match_pen_pitch()
         self.assertAlmostEqual(tab.pitch.value(), 0.15, places=2)
         self.assertIn("clearance", tab.status.text())
+
+    def test_fidelity_match_pen_allows_a_one_millimeter_nested_lattice(self):
+        tab = self.make_tab()
+        tab.style.setCurrentIndex(tab.style.findData("waves_fidelity"))
+        tab.scale_pct.setValue(110)
+        tab.pen_width.setValue(0.95)
+        tab.match_pen_pitch()
+        effective = tab.pitch.value() * tab.scale_pct.value() / 100.0
+        self.assertAlmostEqual(tab.pen_clearance_mm(), 0.96)
+        self.assertGreaterEqual(
+            effective + 1e-9,
+            converter.fixed_wave_minimum_pitch_mm(
+                tab.pen_clearance_mm(),
+                tight_lattice=True,
+            ),
+        )
+        self.assertLessEqual(effective, 1.0)
+        self.assertEqual(
+            tab.row_pitch_status.property("feedback_state"),
+            "pass",
+        )
 
     def test_match_pen_pitch_reserves_wave_edge_clearance(self):
         tab = self.make_tab()
