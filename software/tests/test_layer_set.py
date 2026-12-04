@@ -157,6 +157,74 @@ class SharedLayerTrajectoryTests(unittest.TestCase):
             self.assertTrue(a_values)
             self.assertGreater(max(a_values) - min(a_values), 0.1)
 
+    def test_fixed_angles_keep_one_stationary_picture(self):
+        base = _wave_layer(4.0, 0.8, 0.3)
+        layers = {
+            channel: [list(path) for path in base]
+            for channel in converter.CHANNELS
+        }
+        angles = dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
+        settings = _settings(frame_center_mm=(0.0, 0.0))
+
+        result = converter.plan_fixed_angle_layer_set(
+            layers,
+            settings,
+            angles,
+        )
+
+        centres = {}
+        identities = set()
+        for channel, program in result["programs"].items():
+            gcode = program["gcode"]
+            a_values = _emitted_drawing_a_values(gcode)
+            self.assertEqual(len(a_values), 1)
+            self.assertAlmostEqual(
+                a_values[0],
+                angles[channel] * settings.theta_drive_ratio,
+                places=3,
+            )
+            identity = converter.gcode_program_identity(gcode)
+            identities.add(identity["a_schedule_identity"])
+            self.assertTrue(
+                identity["a_schedule_identity"].startswith(
+                    "fixed-bed-angle-"
+                )
+            )
+
+            points = [
+                (float(x), float(y))
+                for x, y in re.findall(
+                    r"^G1 X(-?\d+(?:\.\d+)?) "
+                    r"Y(-?\d+(?:\.\d+)?)",
+                    gcode,
+                    flags=re.MULTILINE,
+                )
+            ]
+            angle = math.radians(angles[channel])
+            ca, sa = math.cos(angle), math.sin(angle)
+            paper = [
+                (x * ca - y * sa, x * sa + y * ca)
+                for x, y in points
+            ]
+            centres[channel] = (
+                sum(x for x, _y in paper) / len(paper),
+                sum(y for _x, y in paper) / len(paper),
+            )
+
+        self.assertEqual(len(identities), len(converter.CHANNELS))
+        first_channel = converter.CHANNELS[0]
+        for channel in converter.CHANNELS[1:]:
+            self.assertAlmostEqual(
+                centres[channel][0],
+                centres[first_channel][0],
+                delta=0.01,
+            )
+            self.assertAlmostEqual(
+                centres[channel][1],
+                centres[first_channel][1],
+                delta=0.01,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

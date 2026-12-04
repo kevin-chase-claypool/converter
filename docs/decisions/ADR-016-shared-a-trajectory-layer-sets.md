@@ -1,8 +1,9 @@
-# ADR-016: Share one A trajectory across separate layer files
+# ADR-016: Choose a common A strategy for separate layer files
 
 - Status: accepted and implemented
 - Date: 2026-12-02
 - Extended: 2026-12-03
+- Updated: 2026-12-04
 
 ## Context
 
@@ -21,19 +22,27 @@ coordinate.
 ## Decision
 
 The Convert page provides **Convert 4-Layer SVG Set...** for four external SVG
-layers in Cyan, Magenta, Yellow, Black order. The Photo-based CMYK save path
-uses the same set-level trajectory contract for its four screened inks.
+layers in Cyan, Magenta, Yellow, Black order. It uses fixed per-layer bed
+angles. The Photo-based CMYK save path retains the shared rotating-A contract
+for ordinary screens.
 
 - All four SVGs must declare the same physical page size.
 - One page-center frame and one scale are applied to every layer.
-- The planner evaluates the longest scanline from each layer and selects the
-  least-demanding non-stationary A trajectory.
-- Every layer samples that trajectory by paper X coordinate.
+- The four-layer SVG action holds A fixed at K `0`, Y `22.5`, C `45`, and
+  M `67.5` bed degrees.
+- Each layer is pre-rotated into its fixed bed frame, so the paper-space image
+  remains stationary while the sinusoid direction changes.
+- Every four-layer SVG file has one startup A command and no later A word.
+- The Photo-based CMYK save path evaluates the longest scanline and selects
+  one least-demanding non-stationary A trajectory for ordinary screens.
+- Ordinary CMYK layers sample that trajectory by paper X coordinate.
 - The normal machine reach, pen envelope, bed-step, A-rate, and path-tolerance
   guards remain authoritative for every output file.
 - Four separate G-code files and a set manifest are written. They are not
   concatenated.
-- The common A identity and page frame are recorded in every G-code header.
+- The common page frame is recorded in every G-code header. Fixed-angle SVG
+  layers record one per-layer `fixed-bed-angle-<ink>-<angle>` identity instead
+  of one shared `shared-a-*` fingerprint.
 - CMYK retains its per-ink screen angles and row-locked compensation
   projections, but no longer lets those angles independently seed A planning.
 - All three production CMYK Wave styles are explicit exceptions. They set one
@@ -47,10 +56,9 @@ uses the same set-level trajectory contract for its four screened inks.
 
 ## Consequences
 
-No layer can silently receive a more aggressive A schedule than the rest of
-the set. A physical bed error still affects the drawing, but it affects all
-four colors at the same coordinate instead of creating a Magenta-specific
-outlier.
+Ordinary CMYK layers cannot silently receive a more aggressive A schedule than
+the rest of the set. Fixed-angle external SVG layers instead guarantee one
+stationary image and a known ink direction per file.
 
 The selected trajectory is a software-coordinate contract. It does not prove
 pen-tip registration, ink spread, bed runout, backlash, or paper movement;
@@ -87,6 +95,10 @@ motion or a mismatched angle.
   pre-rotated into the bed frame, so bed A restores the shared image position
   while only the screen direction changes. The same fixed-image contract covers
   tone-density fidelity.
+- `WSW-20261204-003` applies the fixed-angle rule to the four-layer SVG action.
+  The regenerated Picture2Plotter sample holds K/Y/C/M at
+  `0/22.5/45/67.5` degrees, emits one A start per file, and passes the strict
+  motion checker on all four programs.
 - The full converter suite passes `776` tests with one expected skip.
 
 ## Related records
@@ -96,5 +108,6 @@ motion or a mismatched angle.
 - `WSW-20261203-001`
 - `WSW-20261203-004`
 - `WSW-20261203-005`
+- `WSW-20261204-003`
 - ADR-010
 - ADR-013

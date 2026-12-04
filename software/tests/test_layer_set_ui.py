@@ -1,10 +1,11 @@
-"""Main-tab four-file export with one shared A trajectory."""
+"""Main-tab four-file export with stationary per-colour sine angles."""
 
 import dataclasses
 import importlib.util
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -105,7 +106,7 @@ class LayerSetUiTests(unittest.TestCase):
         }
         self.assertIn("Convert 4-Layer SVG Set...", titles)
 
-    def test_one_action_writes_four_files_with_one_a_identity(self):
+    def test_one_action_writes_four_files_with_fixed_colour_angles(self):
         with tempfile.TemporaryDirectory(prefix="layer-set-save-") as folder:
             paths = []
             for index in range(4):
@@ -145,24 +146,39 @@ class LayerSetUiTests(unittest.TestCase):
             self.assertEqual(len(results), 1)
             result = results[0]
             self.assertEqual(set(result["files"]), set("cmyk"))
-            identities = set()
+            identities = {}
             for channel, path in result["files"].items():
                 self.assertTrue(Path(path).is_file())
                 text = Path(path).read_text(encoding="utf-8")
-                self.assertIn("shared A trajectory", text)
-                identities.add(
+                self.assertIn("fixed A angle", text)
+                angle = self.module.converter.WAVE_FIXED_BED_ANGLES_DEG[
+                    channel
+                ]
+                expected_motor = angle * settings.theta_drive_ratio
+                match = re.search(
+                    r"fixed bed start .*?= "
+                    r"(-?\d+(?:\.\d+)?) motor deg",
+                    text,
+                )
+                self.assertIsNotNone(match)
+                self.assertAlmostEqual(
+                    float(match.group(1)),
+                    expected_motor,
+                    places=3,
+                )
+                identities[channel] = (
                     self.module.converter.gcode_program_identity(text)[
                         "a_schedule_identity"
                     ]
                 )
-            self.assertEqual(len(identities), 1)
+            self.assertEqual(len(set(identities.values())), 4)
             manifest = json.loads(
                 Path(result["manifest"]).read_text(encoding="utf-8")
             )
-            self.assertEqual(manifest["kind"], "shared-a-layer-set")
+            self.assertEqual(manifest["kind"], "fixed-angle-layer-set")
             self.assertEqual(
-                manifest["a_schedule_identity"],
-                next(iter(identities)),
+                manifest["fixed_bed_angles_deg"],
+                self.module.converter.WAVE_FIXED_BED_ANGLES_DEG,
             )
 
 

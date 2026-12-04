@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261204-fixed-angle-picture2plotter-layers"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Apply fixed colour angles to Picture2Plotter layers
+
+- The owner supplied a Picture2Plotter sinusoidal output and confirmed the
+  desired difference: keep the image stationary and hold additional fixed bed
+  angles of K `0`, Y `22.5`, C `45`, and M `67.5` degrees.
+- The regular four-layer SVG action now plans each layer in the shared paper
+  frame, pre-rotates its machine X/Y coordinates against the parked bed angle,
+  and emits exactly one startup A command per file. The bed rotation restores
+  the picture while changing only that ink's sinusoid direction.
+- The set manifest advances to `kind: fixed-angle-layer-set`, version 2, with
+  the fixed-angle map and one `fixed-bed-angle-<ink>-<angle>` identity per
+  program.
+- The production worker regenerated the four replacement Picture2Plotter SVGs
+  at the existing `420 x 594 mm`, `0.95` scale, `2800 mm/min` recipe. Drawing
+  moves are C `526`, M `89073`, Y `116395`, and K `81616`.
+- All four files pass `check_gcode_motion.py --strict` with zero drawing A
+  motion, zero drawing A rate, no pen-up rotation, and zero measured bed-path
+  bow.
+- Unit tests cover the exact motor angles, one A start per file, four distinct
+  identities, and a common paper-space image centroid after inverse bed
+  rotation.
+- Focused layer-set tests pass `8 / 8`. Complete converter discovery passes
+  `781` tests in `325.034 s` with one expected OpenGL-context skip.
+- Evidence: `WSW-20261204-003`, `software/README.md`,
+  `docs/integration/INTERFACES.md`, and
+  `docs/changes/windows-software/2026/2026-12-04-fixed-angle-picture2plotter-layers.md`.
+- Category: windows-software, picture2plotter, sinusoids, four-layer-svg,
+  stationary-image, fixed-bed-angles, cmyk, sample-output.
+
 <a id="elog-20261204-cmyk-channel-duty-guard"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Guard Fidelity Wave colour quantity
 

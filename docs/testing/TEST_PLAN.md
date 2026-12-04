@@ -340,6 +340,16 @@ interact, including pairs separated by density-skipped rows. A rotating or
 stationary saved G-code set must pass `check_cmyk_wave_spacing.py` with the same
 rule. This mode does not guarantee physical pen-footprint separation.
 
+**Four-layer fixed-angle SVG result 2026-12-04:** select four Picture2Plotter
+SVG layers in Cyan, Magenta, Yellow, Black order. The image must remain
+stationary while the files hold K `0`, Y `22.5`, C `45`, and M `67.5` bed
+degrees. Each file must contain exactly one startup A command and no drawing A
+words. Decode machine X/Y back through each bed angle and confirm the four
+paper-space images share the same frame. Run
+`check_gcode_motion.py --strict` on all four files. A physical four-pass coupon
+after one HOME + REGISTER remains required to judge ink spread and
+registration.
+
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and
 **Rows descending**. Keep the image, page, scale, pitch, pen, feed, bed motion,

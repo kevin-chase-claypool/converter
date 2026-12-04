@@ -46,7 +46,7 @@ demanded, whether any pen-up move carries rotation as a bare `G0` rapid, and the
 worst commanded bed-path bow with its radius - measured from the file, so it
 answers "did this program get the guard?" without guessing.
 
-## Shared-A four-layer SVG sets
+## Fixed-angle four-layer SVG sets
 
 The Convert page has **Convert 4-Layer SVG Set...** in the sidebar and
 **File > Convert 4-Layer SVG Set...** (`Ctrl+Shift+O`). Select four SVG files
@@ -57,20 +57,20 @@ The action:
 
 1. Takes the page dimensions from the first SVG and applies that one frame
    center and scale to all four layers.
-2. Plans candidate A trajectories from the longest scanline of each layer and
-   selects the least-demanding non-stationary trajectory.
-3. Samples that one coordinate-addressable trajectory for every layer, so a
-   bed position receives the same A command in every file.
+2. Keeps the picture in one stationary paper frame.
+3. Applies fixed bed angles K `0`, Y `22.5`, C `45`, and M `67.5` degrees.
+   Each X/Y layer is pre-rotated against its parked bed angle, so the bed
+   restores the picture while changing only that ink's sinusoid direction.
 4. Runs the normal reach, ink-envelope, bed-step, A-rate, and path-tolerance
    guards on every emitted program.
 5. Writes four separate `<base>-Cyan.gcode`, `-Magenta`, `-Yellow`, and
    `-Black` files plus `<base>-set.json`, which records the common frame,
-   trajectory fingerprint, reach, and per-program bounds.
+   fixed per-colour angles, reach, and per-program bounds.
 
 This mode is for separately generated layer SVGs. It does not concatenate the
 colors into one file, and it does not make ink spread or mechanical following
-errors disappear; it makes the commanded frame and A trajectory identical so
-those effects have no per-ink scheduling outlier.
+errors disappear. It makes the commanded paper-space image identical and uses
+one startup A command per file, with A parked throughout each drawing.
 
 The shared schedule is built in the same page-centered coordinate frame that
 the individual programs use. A nonzero SVG page origin therefore cannot shift
@@ -715,8 +715,9 @@ Current tools:
   header names the same `shared-a-<fingerprint>` in every file, and save
   preflight rejects a set if one ink lacks that identity or motion header.
   The shared schedule is sampled by paper X, so different waveform vertices
-  receive the same commanded A at the same page coordinate. This is the same
-  set-level contract used by **Convert 4-Layer SVG Set...** (ADR-016).
+  receive the same commanded A at the same page coordinate. **Convert 4-Layer
+  SVG Set...** instead uses one fixed bed angle per layer so Picture2Plotter
+  sinusoids can be tilted while their image remains stationary.
   All three production Wave styles are the documented exceptions: their files
   share one `fixed-bed-angle-*` family and a prescribed per-ink angle map,
   with one startup A move and X/Y-only motion thereafter.

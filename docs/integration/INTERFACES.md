@@ -49,7 +49,7 @@ The converter emits:
 Unknown or unsupported commands must cause an explicit error during test, not
 silent motion.
 
-### Shared-A multi-file output
+### Fixed-angle multi-file SVG output
 
 The Convert page may export four separate external SVG layers as one set. The
 Photo-based CMYK save path also exports its four screened inks as one set.
@@ -57,15 +57,17 @@ The files remain independent programs, but they share:
 
 - one SVG page size from the first selected file;
 - one `frame_center_mm` and scale;
-- one coordinate-addressable A trajectory sampled by paper X; and
-- one `a_schedule_identity`, written as `shared-a-<fingerprint>` in every
-  program.
+- one stationary paper-space image; and
+- fixed bed angles `K 0`, `Y 22.5`, `C 45`, `M 67.5` degrees.
 
-The set manifest uses `kind: shared-a-layer-set` and records the trajectory
-fingerprint, frame, reach, and per-program bounds. Every emitted file must pass
-the normal bed-step, A-rate, reach, pen-envelope, and path-tolerance guards.
-This guarantees the same commanded transform at a given bed coordinate; it is
-not physical registration evidence until a four-color coupon is printed.
+Each layer is pre-rotated against its parked bed angle. The emitted machine X/Y
+therefore cancels that rotation on paper: the picture remains stationary while
+the sinusoidal direction changes. The set manifest uses
+`kind: fixed-angle-layer-set`, version 2, and records the frame, reach, angle
+map, per-layer A identities, and per-program bounds. Every emitted file must
+pass the normal bed-step, A-rate, reach, pen-envelope, and path-tolerance
+guards. This is software-coordinate evidence, not a physical registration
+result.
 
 CMYK writes `kind: cmyk-print-set`, version 7. Ordinary styles record one
 `a_schedule_identity`, shared trajectory fingerprint, peak, travel, and maximum

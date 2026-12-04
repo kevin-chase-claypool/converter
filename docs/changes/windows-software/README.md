@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-003` | implemented | [Use fixed per-colour angles for Picture2Plotter layers](2026/2026-12-04-fixed-angle-picture2plotter-layers.md) | `picture2plotter`, `sinusoids`, `four-layer-svg`, `stationary-image`, `fixed-bed-angles`, `cmyk`, `sample-output` |
 | 2026-12-04 | `WSW-20261204-002` | implemented | [Guard Fidelity Wave colour quantity](2026/2026-12-04-cmyk-channel-duty-guard.md) | `cmyk`, `wave-screen`, `fidelity`, `color-reproduction`, `coverage-bias`, `channel-duty`, `parked-screen-angle`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-001` | implemented | [Add a tight nested Wave lattice](2026/2026-12-04-tight-nested-wave-lattice.md) | `cmyk`, `wave-screen`, `fidelity`, `tight-lattice`, `nested-rows`, `shadow-density`, `clearance` |
 | 2026-12-03 | `WSW-20261203-007` | implemented | [Make fidelity Wave density follow normalized scene tone](2026/2026-12-03-normalized-scene-tone-density.md) | `cmyk`, `wave-screen`, `fidelity`, `tone-density`, `scene-tone`, `detail`, `percentile-normalization`, `clearance` |

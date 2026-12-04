@@ -1414,7 +1414,7 @@ class ConvertWorker(QObject):
 
 
 class LayerSetWorker(QObject):
-    """Generate four separate G-code files with one shared A trajectory."""
+    """Generate four stationary-image files with fixed colour bed angles."""
 
     progress = Signal(int, str)
     notice = Signal(str)
@@ -1462,10 +1462,11 @@ class LayerSetWorker(QObject):
                     )
                 layer_contours[channel] = contours
 
-            self.progress.emit(48, "Planning one shared A trajectory")
-            result = converter.plan_layer_set(
+            self.progress.emit(48, "Planning stationary colour angles")
+            result = converter.plan_fixed_angle_layer_set(
                 layer_contours,
                 self.settings,
+                converter.WAVE_FIXED_BED_ANGLES_DEG,
                 self.is_cancelled,
             )
             converter.check_cancelled(self.is_cancelled)
@@ -1496,8 +1497,8 @@ class LayerSetWorker(QObject):
                 files[channel] = path
 
             manifest = {
-                "kind": "shared-a-layer-set",
-                "version": 1,
+                "kind": "fixed-angle-layer-set",
+                "version": 2,
                 "created": datetime.now().isoformat(timespec="seconds"),
                 "sources": {
                     channel: os.path.abspath(path)
@@ -1513,12 +1514,12 @@ class LayerSetWorker(QObject):
                     "planning_radius_mm"
                 ],
                 "a_schedule_identity": result["a_schedule_identity"],
-                "shared_a_trajectory": {
-                    "fingerprint": result["schedule"]["fingerprint"],
-                    "peak_bed_deg": result["schedule"]["peak_deg"],
-                    "travel_bed_deg": result["schedule"]["travel_deg"],
-                    "max_step_deg": result["schedule"]["max_step_deg"],
-                },
+                "fixed_bed_angles_deg": result["set_identity"][
+                    "bed_angles_deg"
+                ],
+                "per_layer_a_identity": result[
+                    "per_layer_a_identity"
+                ],
                 "programs": {
                     channel: {
                         "path": files[channel],
@@ -1815,9 +1816,9 @@ class MainWindow(QMainWindow):
             "Convert 4-Layer SVG Set..."
         )
         self.layer_set_button.setToolTip(
-            "Select Cyan, Magenta, Yellow, and Black SVGs. One shared page "
-            "frame and A trajectory are applied before four separate files "
-            "are written."
+            "Select Cyan, Magenta, Yellow, and Black SVGs. The image stays "
+            "in one paper frame while the bed holds K 0, Y 22.5, C 45, and "
+            "M 67.5 degrees."
         )
         self.layer_set_button.clicked.connect(
             self.convert_layer_set
@@ -2186,8 +2187,8 @@ class MainWindow(QMainWindow):
         layer_set_action.setShortcut("Ctrl+Shift+O")
         layer_set_action.setToolTip(
             "Select Cyan, Magenta, Yellow, and Black SVGs in that order. "
-            "They share one page frame and one A-axis trajectory and are "
-            "written as four separate G-code files."
+            "They share one stationary paper image and use K 0 / Y 22.5 / "
+            "C 45 / M 67.5 fixed bed angles."
         )
         layer_set_action.triggered.connect(self.convert_layer_set)
         file_menu.addAction(layer_set_action)
@@ -5202,7 +5203,7 @@ class MainWindow(QMainWindow):
         self.convert()
 
     def convert_layer_set(self):
-        """Generate four separate files with one shared page and A trajectory."""
+        """Generate four stationary-image files with fixed colour angles."""
         if self.save_thread is not None:
             self.status.setText("G-code generation is already running.")
             return
@@ -5248,7 +5249,7 @@ class MainWindow(QMainWindow):
         else:
             selected, _ = QFileDialog.getSaveFileName(
                 self,
-                "Save four shared-trajectory G-code files",
+                "Save four fixed-angle G-code files",
                 default_stem + ".gcode",
                 "G-code files (*.gcode *.nc *.tap);;All files (*.*)",
             )
@@ -5344,10 +5345,10 @@ class MainWindow(QMainWindow):
         self.preview_stage.setText("Preparing layer set | 0.0 s")
         self.preview_stage.show()
         self.status.setText(
-            "Planning one shared A trajectory for four SVG layers..."
+            "Planning stationary K/Y/C/M colour tilts for four SVG layers..."
         )
         self.log.append(
-            "Layer set: one page frame and one A trajectory; four output files."
+            "Layer set: one paper image, fixed K/Y/C/M bed angles; four files."
         )
         self.preview_elapsed_timer.start(100)
         self.save_thread.start()
@@ -5432,18 +5433,17 @@ class MainWindow(QMainWindow):
         if result.get("kind") == "layer-set":
             files = result["files"]
             self.log.append(
-                "Saved shared-A layer set as %d files; trajectory %s, "
-                "peak %.3f bed deg, manifest %s"
+                "Saved fixed-angle layer set as %d files; angles %s, "
+                "manifest %s"
                 % (
                     len(files),
                     result["a_schedule_identity"],
-                    result["schedule"]["peak_deg"],
                     result["manifest"],
                 )
             )
             self.status.setText(
-                "Saved Cyan, Magenta, Yellow, and Black with one shared "
-                "A trajectory."
+                "Saved Cyan, Magenta, Yellow, and Black with the stationary "
+                "image and fixed per-colour bed angles."
             )
             return
         self.log.append(

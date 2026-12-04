@@ -156,3 +156,126 @@ def plan_layer_set(layer_contours, settings, cancel_check=None):
         "set_identity": set_identity,
         "programs": programs,
     }
+
+
+def plan_fixed_angle_layer_set(
+    layer_contours,
+    settings,
+    bed_angles_deg,
+    cancel_check=None,
+):
+    """Plan one stationary bed angle per colour layer.
+
+    The input contours remain in the shared paper frame. ``plan_program``
+    pre-rotates their X/Y coordinates into the bed frame, while the bed's fixed
+    A offset restores the image to the same paper position. This rotates the
+    sinusoidal direction only; it does not move or rotate the picture.
+    """
+    layers = {
+        str(channel): list(contours)
+        for channel, contours in dict(layer_contours).items()
+    }
+    angles = {
+        str(channel): float(angle)
+        for channel, angle in dict(bed_angles_deg).items()
+    }
+    if not layers:
+        raise ValueError("layer set has no contours")
+    if set(layers) != set(angles):
+        raise ValueError(
+            "fixed-angle layer set needs one bed angle per colour layer"
+        )
+    if getattr(settings, "frame_center_mm", None) is None:
+        raise ValueError(
+            "layer set requires an explicit shared page frame"
+        )
+
+    programs = {}
+    identities = {}
+    for channel, contours in layers.items():
+        check_cancelled(cancel_check)
+        angle = angles[channel]
+        identity = "fixed-bed-angle-%s-%.4f" % (
+            channel,
+            angle,
+        )
+        channel_settings = dataclasses.replace(
+            settings,
+            theta_mode="fixed",
+            theta_offset=angle,
+            theta_wrap=False,
+            parked_a_rotates_xy=True,
+            shared_theta_schedule=None,
+            row_locked_compensation=False,
+            row_lock_projection=None,
+            a_schedule_identity=identity,
+        )
+        plan = plan_program(
+            contours,
+            channel_settings,
+            cancel_check,
+        )
+        gcode = contours_to_gcode(
+            contours,
+            channel_settings,
+            plan,
+            {},
+        )
+        metrics = analyse_gcode(gcode, channel_settings)
+        problems = preflight_problems(metrics)
+        if int(metrics["over_tolerance"]) > 0:
+            problems.append(
+                "%d drawing moves exceed the %.3f mm path tolerance"
+                % (
+                    int(metrics["over_tolerance"]),
+                    float(channel_settings.tolerance),
+                )
+            )
+        if problems:
+            raise ValueError(
+                "%s layer fails the fixed-angle motion guard: %s"
+                % (channel, "; ".join(problems))
+            )
+        programs[channel] = {
+            "settings": channel_settings,
+            "plan": plan,
+            "gcode": gcode,
+            "metrics": metrics,
+        }
+        identities[channel] = identity
+
+    frame_centres = {
+        tuple(
+            round(float(value), 6)
+            for value in program["metrics"]["frame_center_mm"]
+        )
+        for program in programs.values()
+        if program["metrics"].get("frame_center_mm") is not None
+    }
+    if len(frame_centres) > 1:
+        raise ValueError(
+            "fixed-angle layer set does not share one G54 frame center"
+        )
+
+    return {
+        "schedule": {
+            "kind": "fixed-per-layer-angles",
+            "angles_deg": angles,
+        },
+        "a_schedule_identity": "fixed-bed-angle-per-layer",
+        "per_layer_a_identity": identities,
+        "set_identity": {
+            "frame_center_mm": (
+                list(next(iter(frame_centres)))
+                if frame_centres
+                else list(settings.frame_center_mm)
+            ),
+            "machine_reach_radius_mm": settings.machine_reach_radius_mm,
+            "planning_radius_mm": min(
+                program["metrics"]["planning_radius_mm"]
+                for program in programs.values()
+            ),
+            "bed_angles_deg": angles,
+        },
+        "programs": programs,
+    }
