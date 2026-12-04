@@ -781,6 +781,7 @@ def _wave_rows(
     cancel_check=None,
     path_tolerance_mm=0.05,
     depth_darkness=None,
+    blank_darkness=None,
     equal_spacing=False,
     zero_anchored_depth=False,
     fixed_baseline_depth=False,
@@ -948,6 +949,7 @@ def _wave_rows(
 
     tone_rows = []
     depth_rows = []
+    blank_rows = []
     for y in row_ys:
         check_cancelled(cancel_check)
         tone_rows.append(
@@ -960,6 +962,13 @@ def _wave_rows(
             depth_rows.append(
                 [
                     depth_darkness(x * ca - y * sa, x * sa + y * ca)
+                    for x in x_values
+                ]
+            )
+        if blank_darkness is not None:
+            blank_rows.append(
+                [
+                    blank_darkness(x * ca - y * sa, x * sa + y * ca)
                     for x in x_values
                 ]
             )
@@ -1007,6 +1016,14 @@ def _wave_rows(
             max(0, coverage_span_samples // 2),
             WAVE_COVERAGE_ROW_WINDOW,
         )
+        if blank_rows:
+            coverage_rows = [
+                [
+                    0.0 if blank_rows[row_index][x_index] >= 0.5 else value
+                    for x_index, value in enumerate(row)
+                ]
+                for row_index, row in enumerate(coverage_rows)
+            ]
         smoothed_tone = _smooth_tone_rows(
             depth_rows,
             max(0, depth_span_samples // 2),

@@ -17,6 +17,10 @@ from . import kinematics
 MOVE = re.compile(
     r"G([01])\s+X(-?[\d.]+)\s+Y(-?[\d.]+)(?:\s+A(-?[\d.]+))?(?:\s+F([\d.]+))?"
 )
+A_WORD = re.compile(
+    r"^\s*G[01]\b[^(]*\bA(-?[\d.]+)\b",
+    re.IGNORECASE,
+)
 LABEL = re.compile(r"\(([a-z_ ]+)\)\s*$")
 TOLERANCE_HEADER = re.compile(r"tolerance ([\d.]+) mm")
 FRAME_HEADER = re.compile(
@@ -66,12 +70,18 @@ def analyse_gcode(text, settings, tolerance=None):
     rapids_with_rotation = fed_rotations = unwinds = 0
 
     previous = None
+    current_a = None
     for number, line in enumerate(text.splitlines(), 1):
+        a_match = A_WORD.match(line)
+        if a_match is not None:
+            current_a = float(a_match.group(1))
         match = MOVE.match(line)
         if not match:
             continue
         kind, x, y, a, feed = match.groups()
-        point = (float(x), float(y), float(a) if a is not None else None)
+        if a is not None:
+            current_a = float(a)
+        point = (float(x), float(y), current_a)
         radius = math.hypot(point[0], point[1])
         if radius > max_xy_radius[0]:
             max_xy_radius = (radius, number)

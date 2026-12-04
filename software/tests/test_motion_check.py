@@ -54,6 +54,19 @@ class MotionCheckTests(unittest.TestCase):
         result = converter.analyse_gcode(text, settings)
         self.assertEqual(result["over_tolerance"], 0)
 
+    def test_xy_only_moves_retain_the_startup_a_position(self):
+        settings = converter.Settings(theta_mode="fixed")
+        text = (
+            "G1 A270 F3000 (fixed bed angle)\n"
+            "G1 X0 Y0 F3000 (travel)\n"
+            "G1 X10 Y0 F700 (x_theta)\n"
+        )
+        result = converter.analyse_gcode(text, settings)
+        self.assertEqual(result["drawing"], 1)
+        self.assertEqual(result["travel"], 0)
+        self.assertEqual(result["step"], 0.0)
+        self.assertEqual(result["over_tolerance"], 0)
+
     def test_file_wrapper_reads_the_same_text(self):
         settings = converter.Settings(theta_mode="fixed")
         text = "G1 X0 Y0 A0 F700\nG1 X10 Y0 A0 F700\n"

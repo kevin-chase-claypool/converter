@@ -71,6 +71,22 @@ CHANNEL_COLORS = {
 
 # Classic rotated screens: C 15, M 75, Y 0, K 45 degrees.
 SCREEN_ANGLES_DEG = {"c": 15.0, "m": 75.0, "y": 0.0, "k": 45.0}
+WAVE_FIXED_SCREEN_ANGLES_DEG = {
+    "c": 0.0,
+    "m": 0.0,
+    "y": 0.0,
+    "k": 0.0,
+}
+WAVE_FIXED_BED_ANGLES_DEG = {
+    "c": 45.0,
+    "m": 67.5,
+    "y": 22.5,
+    "k": 0.0,
+}
+# The white-paper gate reads source luminance before auto-levels can stretch a
+# near-white background to full white. This keeps FFFFFF and the adjacent
+# quantized white values genuinely blank when the operator selects the gate.
+CMYK_WHITE_PAPER_THRESHOLD = 0.995
 
 # Black usually overpowers the other three pens (the r/PlotterArt threads
 # consistently report dialing it down), so its default weight is lower.
@@ -713,9 +729,14 @@ def prepare_image_tones(
     pixel_h = max(8, int(round(image.height * factor)))
     image = image.resize((pixel_w, pixel_h), Image.LANCZOS)
     rgb = np.asarray(image, dtype=np.float32) / 255.0
+    source_luminance = rgb @ np.array(
+        [0.299, 0.587, 0.114],
+        dtype=np.float32,
+    )
+    paper_mask = source_luminance >= CMYK_WHITE_PAPER_THRESHOLD
 
     if auto_levels:
-        luminance = rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+        luminance = source_luminance
         clip = max(0.0, min(float(level_clip_pct), 20.0))
         low, high = np.percentile(luminance, [clip, 100.0 - clip])
         spread = float(high) - float(low)
@@ -766,6 +787,7 @@ def prepare_image_tones(
     # Ink coverage decides where each plate is present; luminance supplies the
     # common scene depth used by wave screens even in a saturated ink channel.
     tones["depth"] = (1.0 - depth_luminance).astype(np.float32)
+    tones["paper_mask"] = paper_mask
     geometry = {
         "off_x": off_x,
         "off_y": off_y,
@@ -1066,6 +1088,7 @@ def screen_channel(
     cancel_check=None,
     path_tolerance_mm=0.05,
     depth_tone=None,
+    blank_tone=None,
     row_clearance_mm=None,
     allow_variable_wave_spacing=False,
     wave_frequency_variation=0.0,
@@ -1109,6 +1132,9 @@ def screen_channel(
     adjacent scene-luminance contrast controls each row's amplitude; strong
     contrast cells retain alternating rows so the waveform can use the
     available height. `100 %` is neutral.
+    ``blank_tone`` is an optional 0/1 source field. Samples at or above 0.5
+    are forced out of the fixed-baseline coverage after tone smoothing, so
+    white paper cannot receive bleed marks from neighbouring darker pixels.
     The legacy ``waves`` and ``waves_zero`` styles are promoted to the
     equidistant ``waves_even`` geometry unless ``allow_variable_wave_spacing``
     is explicitly true. Diagnostic comparison tools use that opt-in; normal
@@ -1133,6 +1159,11 @@ def screen_channel(
     depth_darkness = (
         tone_sampler(depth_tone, geometry)
         if depth_tone is not None
+        else None
+    )
+    blank_darkness = (
+        tone_sampler(blank_tone, geometry)
+        if blank_tone is not None
         else None
     )
 
@@ -1242,6 +1273,7 @@ def screen_channel(
             cancel_check=cancel_check,
             path_tolerance_mm=path_tolerance_mm,
             depth_darkness=depth_darkness,
+            blank_darkness=blank_darkness,
             equal_spacing=(style == "waves_even"),
             zero_anchored_depth=(style == "waves_zero"),
             fixed_baseline_depth=style in (

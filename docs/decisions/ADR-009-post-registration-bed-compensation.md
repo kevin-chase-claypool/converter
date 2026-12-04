@@ -5,7 +5,7 @@
   fixed-baseline variable-depth and pointwise software-registration gates
   implemented
 - Date: 2026-10-23
-- Updated: 2026-11-26
+- Updated: 2026-12-03
 
 ## Context
 
@@ -66,6 +66,26 @@ field, smoothed by `2.5` row pitches along each row and across three rows, so
 dark texture breaks a carrier only when the local coverage is genuinely light.
 Near the pen-clearance limit, only the local offsets that would collide are
 reduced; the equal row baselines and unaffected waveform remain intact.
+For fixed-baseline Wave, `A` is deliberately separate from X/Y geometry. The
+G-code sets one prescribed stationary bed angle per file (`K 0`, `Y 22.5`,
+`C 45`, `M 67.5` bed degrees), then emits X/Y-only travel and drawing moves.
+The shared screen remains in the machine X/Y frame rather than being rotated
+back into each parked bed frame. On the bed-mounted paper that stationary angle
+spreads the four wave families angularly. Registration crosses remain
+bed-frame control geometry, so their emitted X/Y does rotate with A and can
+still audit physical set registration.
+
+```text
+wave machine_xy = shared screen_xy
+wave paper_xy   = R(-A) * shared screen_xy
+```
+
+The source-white gate is independent of screen angle. The tab reads source
+luminance before Auto levels, marks pixels at or above `0.995` luminance as
+paper, zeroes every ink plate there, and reapplies the mask after fixed-Wave
+coverage smoothing. Pure white and adjacent 8-bit white values therefore
+remain bare stock instead of receiving the lightest raster coverage.
+
 Both default spacing guards keep the selected profile but apply a row-locked
 projection. The full measured field is evaluated in the effective screen
 frame, then averaged across the perpendicular row coordinate at each along-row
@@ -173,6 +193,17 @@ program unchanged.
   and the pointwise software-registration report. The final-coordinate checker
   validates the baseline invariant and the physical pen clearance; variable
   instantaneous spacing is not equated with raw compensation failure.
+- Fixed-baseline Wave records `xy_geometry_mode: shared_machine_frame`,
+  `parked_a_rotates_xy: false`, the fixed bed-angle map, and exactly one startup
+  A command. The Wave checker rejects a missing or extra startup angle, any
+  later A word, or an angle different from the prescribed map.
+- The intentional angular spread rotates each entire wave plate, including its
+  tone mask, on the paper. Registration crosses remain bed-locked, but color
+  image alignment is not the goal of this artistic mode. A physical four-color
+  coupon must decide whether the spread and resulting overprint are acceptable.
+- `White paper -> Leave white areas empty` defaults on. It guarantees a
+  software-zero ink field on source white and post-smoothing no Wave marks
+  there. It does not model felt-tip bleed into neighboring paper.
 - Shared-translation normalization removes the systematic inter-ink global XY
   offset. It does not remove local pointwise differences between the four
   projected fields. On the default profile, relative to yellow, the

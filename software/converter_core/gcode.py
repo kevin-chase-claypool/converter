@@ -783,6 +783,15 @@ def plan_program(contours, settings, cancel_check=None):
         if shared_theta_schedule is not None
         else wave_row_schedule
     )
+    parked_a_rotates_xy = bool(
+        getattr(settings, "parked_a_rotates_xy", True)
+    )
+
+    def bed_geometry_point(point, theta):
+        if parked_a_rotates_xy:
+            return bed_to_machine(point, theta, center)
+        return (point[0], point[1])
+
     planned_jobs = []
     previous_theta = None
     previous_machine = None
@@ -807,8 +816,8 @@ def plan_program(contours, settings, cancel_check=None):
                 if abs(second_theta - first_theta) <= 1e-9:
                     strategies.append("hold")
                     continue
-                first_machine = bed_to_machine(first, first_theta, center)
-                second_machine = bed_to_machine(second, second_theta, center)
+                first_machine = bed_geometry_point(first, first_theta)
+                second_machine = bed_geometry_point(second, second_theta)
                 strategies.append(
                     "x_theta"
                     if abs(second_machine[0] - first_machine[0])
@@ -829,7 +838,7 @@ def plan_program(contours, settings, cancel_check=None):
         thetas = _reregister_thetas(thetas, settings)
         planned_jobs.append((planned, points, thetas, strategies))
         previous_theta = thetas[-1]
-        previous_machine = bed_to_machine(points[-1], thetas[-1], center)
+        previous_machine = bed_geometry_point(points[-1], thetas[-1])
     return {
         "center": center,
         "source_center": source_center,
@@ -857,12 +866,25 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
     center = program_plan["center"]
     bed_compensation = program_plan.get("bed_compensation")
 
-    def machine_point(point, theta):
+    def machine_point(point, theta, rotate_bed_geometry=True):
         return compensated_machine_point(
-            point, theta, center, bed_compensation
+            point,
+            theta,
+            center,
+            bed_compensation,
+            rotate_bed_geometry=rotate_bed_geometry,
         )
     motion_label = bed_motion_label(settings)
-    if program_plan.get("shared_theta_schedule"):
+    fixed_a_identity = str(
+        getattr(settings, "a_schedule_identity", "")
+    ).startswith("fixed-bed-angle-")
+    fixed_a_parked = (
+        fixed_a_identity
+        and str(settings.theta_mode).strip().lower() == "fixed"
+    )
+    if fixed_a_parked:
+        motion_label += ", fixed A angle"
+    elif program_plan.get("shared_theta_schedule"):
         motion_label += ", shared A trajectory"
     elif program_plan.get("wave_row_schedule"):
         motion_label += ", shared Wave row angles"
@@ -930,6 +952,16 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
         "G54",
         f"G0 F{format_float(settings.travel_rate)}",
     ]
+    if fixed_a_parked:
+        lines.insert(
+            5,
+            "(fixed bed start %.3f bed deg = %.3f motor deg; "
+            "A remains parked)"
+            % (
+                float(settings.theta_offset),
+                float(settings.theta_offset) * settings.theta_drive_ratio,
+            ),
+        )
     if bed_compensation is not None:
         lines.insert(
             5,
@@ -1036,7 +1068,26 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
         append_pen_dwell(lines, settings, "up", requires_transition=False)
 
     previous_machine = None
-    previous_motor_theta = 0.0
+    previous_motor_theta = (
+        float(settings.theta_offset) * settings.theta_drive_ratio
+        if fixed_a_parked
+        else 0.0
+    )
+
+    def motor_axis_word(theta):
+        if fixed_a_parked:
+            return ""
+        return " %s%s" % (axis, format_float(theta))
+
+    if fixed_a_parked:
+        lines.append(
+            "G1 %s%s F%s (fixed bed angle)"
+            % (
+                axis,
+                format_float(previous_motor_theta),
+                format_float(settings.travel_rate),
+            )
+        )
     pen_is_down = False
     # Only the program's first pen-down starts from GP2 and needs the long
     # cold-seek dwell; every later one starts from the M5 clearance height.
@@ -1045,13 +1096,21 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
     for planned, pts, thetas, strategies in program_plan["planned_jobs"]:
         first_theta = thetas[0]
 
-        x0, y0 = machine_point(pts[0], first_theta)
-        first_motor_theta = first_theta * settings.theta_drive_ratio
         registration_mark_id = getattr(
             pts,
             "registration_mark_id",
             None,
         )
+        rotate_bed_geometry = (
+            bool(getattr(settings, "parked_a_rotates_xy", True))
+            or registration_mark_id is not None
+        )
+        x0, y0 = machine_point(
+            pts[0],
+            first_theta,
+            rotate_bed_geometry,
+        )
+        first_motor_theta = first_theta * settings.theta_drive_ratio
         registration_center = getattr(
             pts,
             "registration_mark_center_mm",
@@ -1127,7 +1186,11 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
             )
         if bridge and pen_is_down:
             bridge_feed = bridge["feed_plan"]["feed_rate"]
-            lines.append(f"G1 {format_xy_command((x0, y0))} {axis}{format_float(first_motor_theta)} F{format_float(bridge_feed)} (keep-down bridge)")
+            lines.append(
+                f"G1 {format_xy_command((x0, y0))}"
+                f"{motor_axis_word(first_motor_theta)}"
+                f" F{format_float(bridge_feed)} (keep-down bridge)"
+            )
         else:
             if pen_is_down:
                 if settings.include_z:
@@ -1137,7 +1200,11 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                     append_pen_dwell(lines, settings, "up")
                 pen_is_down = False
             if settings.include_z:
-                lines.append(f"G0 {format_xy_command((x0, y0))} {axis}{format_float(first_motor_theta)} Z{format_float(settings.safe_z)}")
+                lines.append(
+                    f"G0 {format_xy_command((x0, y0))}"
+                    f"{motor_axis_word(first_motor_theta)}"
+                    f" Z{format_float(settings.safe_z)}"
+                )
                 lines.append(f"G1 Z{format_float(settings.work_z)} F{format_float(settings.feed_rate)}")
             else:
                 # Pen-up travel is fed, never a bare rapid: a rapid ignores the
@@ -1153,7 +1220,8 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                     abs(first_motor_theta - previous_motor_theta),
                 )
                 lines.append(
-                    f"G1 {format_xy_command((x0, y0))} {axis}{format_float(first_motor_theta)}"
+                    f"G1 {format_xy_command((x0, y0))}"
+                    f"{motor_axis_word(first_motor_theta)}"
                     f" F{format_float(travel_plan['feed_rate'])} (travel)"
                 )
                 append_custom_command(lines, settings.pen_down_command)
@@ -1169,8 +1237,16 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
             theta = thetas[k + 1]
             strategy = strategies[k] or "tangent"
             start_theta = thetas[k]
-            start_machine = machine_point(a, start_theta)
-            end_machine = machine_point(b, theta)
+            start_machine = machine_point(
+                a,
+                start_theta,
+                rotate_bed_geometry,
+            )
+            end_machine = machine_point(
+                b,
+                theta,
+                rotate_bed_geometry,
+            )
             motor_theta = theta * settings.theta_drive_ratio
             start_motor_theta = start_theta * settings.theta_drive_ratio
             feed_plan = plan_radius_aware_draw_feed(
@@ -1198,6 +1274,7 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                         center,
                         bed_compensation,
                         settings.tolerance,
+                        rotate_bed_geometry=rotate_bed_geometry,
                     ),
                 )
             steps = max(
@@ -1224,14 +1301,24 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                 t = step / steps
                 bed_point = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
                 sub_theta = start_theta + t * (theta - start_theta)
-                sx, sy = machine_point(bed_point, sub_theta)
+                sx, sy = machine_point(
+                    bed_point,
+                    sub_theta,
+                    rotate_bed_geometry,
+                )
                 sub_motor_theta = sub_theta * settings.theta_drive_ratio
                 lines.append(
-                    f"G1 {format_xy_command((sx, sy))} {axis}{format_float(sub_motor_theta)} F{feed_text} ({strategy})"
+                    f"G1 {format_xy_command((sx, sy))}"
+                    f"{motor_axis_word(sub_motor_theta)}"
+                    f" F{feed_text} ({strategy})"
                 )
         previous_pts = pts
         previous_theta = thetas[-1]
-        previous_machine = machine_point(pts[-1], thetas[-1])
+        previous_machine = machine_point(
+            pts[-1],
+            thetas[-1],
+            rotate_bed_geometry,
+        )
         previous_motor_theta = previous_theta * settings.theta_drive_ratio
 
     if pen_is_down:
@@ -1287,15 +1374,31 @@ def build_preview_moves(
         program_plan.get("bed_compensation") if apply_compensation else None
     )
 
-    def machine_point(point, theta):
+    def machine_point(point, theta, rotate_bed_geometry=True):
         return compensated_machine_point(
-            point, theta, center, bed_compensation
+            point,
+            theta,
+            center,
+            bed_compensation,
+            rotate_bed_geometry=rotate_bed_geometry,
         )
 
     last_machine_end = None
     previous_theta = None
     previous_motor_theta = 0.0
     axis = re.sub(r"[^A-Za-z]", "", settings.theta_axis.upper())[:1] or "A"
+    fixed_a_parked = (
+        str(getattr(settings, "a_schedule_identity", "")).startswith(
+            "fixed-bed-angle-"
+        )
+        and str(settings.theta_mode).strip().lower() == "fixed"
+    )
+
+    def motor_axis_word(theta):
+        if fixed_a_parked:
+            return ""
+        return " %s%s" % (axis, format_float(theta))
+
     previous_theta = None
     previous_motor_theta = 0.0
     pen_is_down = False
@@ -1306,7 +1409,20 @@ def build_preview_moves(
         contour_index = planned["index"]
         first_theta = thetas[0]
 
-        machine_start = machine_point(path[0], first_theta)
+        registration_mark_id = getattr(
+            path,
+            "registration_mark_id",
+            None,
+        )
+        rotate_bed_geometry = (
+            bool(getattr(settings, "parked_a_rotates_xy", True))
+            or registration_mark_id is not None
+        )
+        machine_start = machine_point(
+            path[0],
+            first_theta,
+            rotate_bed_geometry,
+        )
         first_motor_theta = first_theta * settings.theta_drive_ratio
         bridge = None
         if (
@@ -1333,7 +1449,7 @@ def build_preview_moves(
             # Fed, like every other pen-up move: see `plan_travel_move`.
             g0 = (
                 f"G1 {format_xy_command(machine_start)}"
-                f" {axis}{format_float(first_motor_theta)}"
+                f"{motor_axis_word(first_motor_theta)}"
                 f" F{format_float(initial_travel['feed_rate'])} (travel)"
             )
             initial_travel_ms = initial_travel["duration_ms"]
@@ -1342,7 +1458,7 @@ def build_preview_moves(
         elif bridge and pen_is_down:
             bridge_feed = bridge["feed_plan"]["feed_rate"]
             gcode = f"G1 {format_xy_command(machine_start)}"
-            gcode += f" {axis}{format_float(first_motor_theta)}"
+            gcode += motor_axis_word(first_motor_theta)
             gcode += f" F{format_float(bridge_feed)} (keep-down bridge)"
             # The connector is drawn ink, so it needs real bed-frame endpoints or
             # the preview cannot show the passes joined up. The previous path
@@ -1382,7 +1498,7 @@ def build_preview_moves(
                 # modelled rate, not at the controller's axis rapid rates.
                 g0 = (
                     f"G1 {format_xy_command(machine_start)}"
-                    f" {axis}{format_float(first_motor_theta)}"
+                    f"{motor_axis_word(first_motor_theta)}"
                     f" F{format_float(travel_plan['feed_rate'])} (travel)"
                 )
                 moves.append({"type": "travel", "start": last_machine_end, "end": machine_start, "bed_start": path[0], "bed_end": path[0], "bed_theta": first_theta, "motor_theta": first_motor_theta, "contour": contour_index, "duration_ms": travel_ms, "motion_length": travel_len, "xy_length": travel_xy, "gcode": g0})
@@ -1404,7 +1520,11 @@ def build_preview_moves(
                 continue
             bed_theta = thetas[k + 1]
             strategy = strategies[k] or "tangent"
-            machine_end = machine_point(b, bed_theta)
+            machine_end = machine_point(
+                b,
+                bed_theta,
+                rotate_bed_geometry,
+            )
             motor_theta = bed_theta * settings.theta_drive_ratio
             xy_len = distance(last_machine, machine_end)
             motor_delta = motor_theta - previous_motor_theta
@@ -1435,6 +1555,7 @@ def build_preview_moves(
                         center,
                         bed_compensation,
                         settings.tolerance,
+                        rotate_bed_geometry=rotate_bed_geometry,
                     ),
                 )
             steps = max(
@@ -1457,12 +1578,16 @@ def build_preview_moves(
                     a[1] + t * (b[1] - a[1]),
                 )
                 sub_theta = thetas[k] + t * (bed_theta - thetas[k])
-                sub_machine_end = machine_point(sub_bed_end, sub_theta)
+                sub_machine_end = machine_point(
+                    sub_bed_end,
+                    sub_theta,
+                    rotate_bed_geometry,
+                )
                 sub_motor_theta = sub_theta * settings.theta_drive_ratio
                 sub_xy_len = distance(sub_start, sub_machine_end)
                 gcode = (
-                    f"G1 {format_xy_command(sub_machine_end)} "
-                    f"{axis}{format_float(sub_motor_theta)} "
+                    f"G1 {format_xy_command(sub_machine_end)}"
+                    f"{motor_axis_word(sub_motor_theta)} "
                     f"F{format_float(feed_plan['feed_rate'])} ({strategy})"
                 )
                 moves.append({

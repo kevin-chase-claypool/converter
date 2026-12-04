@@ -332,12 +332,12 @@ task rather than treated as the active production path.
   Status 2026-12-03 shared A: the CMYK save pipeline evaluates all selected
   layer SVGs together, selects one least-demanding coordinate-addressable
   trajectory, and samples it by paper X in all four files. Per-ink screen
-  angles still drive ordinary CMYK styles; fixed-baseline nested Wave instead
-  shares one 0-degree row family. Neither path uses screen angle as an
-  independent A-planning seed. Every file records the same
-  `shared-a-<fingerprint>`; version-7 set manifests and the Wave checker
-  record and verify that identity. A fresh four-color physical overlay after
-  one registration remains the acceptance gate.
+  angles still drive ordinary CMYK styles. Fixed-baseline nested Wave is the
+  exception: it uses one machine-frame row family, sets one prescribed
+  stationary A angle per file, then draws X/Y-only. Its files share one
+  `fixed-bed-angle-*` family rather than `shared-a-*`; version-7 manifests and
+  the Wave checker verify the per-ink angle map. A fresh four-color physical
+  overlay after one registration remains the acceptance gate.
   Acceptance: print a stationary edge-band verification covering 165.1 to
   184.15 mm at all eight calibrated angles, measure it with the existing photo
   pipeline, and show at most `0.35 mm` RMS / `0.90 mm` maximum with no angle
@@ -666,6 +666,15 @@ task rather than treated as the active production path.
   check remains mandatory. The live `2.20 mm` preview now shows the nested
   horizontal lattice without cross-angle weave; the regenerated physical
   coupon remains the acceptance test.
+  Status 2026-12-03 stationary angular spread: `WSW-20261203-003` makes the
+  fixed-baseline wave family share one machine-frame X/Y path while A starts
+  each file at K `0`, Y `22.5`, C `45`, or M `67.5` bed degrees and remains
+  parked. The paper preview rotates each plate back from its A angle, so the
+  four colors now cover different angular directions rather than stacking. A
+  hard source-white gate suppresses all ink at and above `0.995` source
+  luminance after Wave smoothing. Registration crosses remain bed-locked.
+  Software evidence passes the saved-set checker and strict motion checks; the
+  physical four-pass angular-spread/white-paper coupon remains open.
   Status 2026-10-25: the operator found that the Y drag chain had to climb a
   stepped transition onto the northeast rail pillar. Replacing that pillar
   with a straight version that follows the 3030 extrusion made the XY-only

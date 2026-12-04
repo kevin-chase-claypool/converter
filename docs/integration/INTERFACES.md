@@ -67,13 +67,14 @@ the normal bed-step, A-rate, reach, pen-envelope, and path-tolerance guards.
 This guarantees the same commanded transform at a given bed coordinate; it is
 not physical registration evidence until a four-color coupon is printed.
 
-CMYK writes `kind: cmyk-print-set`, version 7, and records the same
-`a_schedule_identity` plus the shared trajectory fingerprint, peak, travel,
-and maximum interpolation step. Each G-code header must name that identity and
-the `shared A trajectory` motion label. Fixed-baseline nested Wave uses one
-0-degree row family for all four inks; the other CMYK styles retain per-ink
-screen angles as geometry and row-lock compensation inputs. Neither path uses
-the screen angles as independent A planning seeds.
+CMYK writes `kind: cmyk-print-set`, version 7. Ordinary styles record one
+`a_schedule_identity`, shared trajectory fingerprint, peak, travel, and maximum
+interpolation step; every G-code header uses the `shared A trajectory` label.
+Fixed-baseline Wave instead records one `fixed-bed-angle-*` family,
+`xy_geometry_mode: shared_machine_frame`, `parked_a_rotates_xy: false`, and the
+K/Y/C/M bed-angle map. Each file contains exactly one startup A command
+(`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees), then X/Y-only travel and
+drawing moves. The stationary bed rotates that shared screen on paper.
 
 ## HMI to Pi-local settings
 
@@ -153,6 +154,8 @@ Manifest version 7 records the pre-fit tab pitch separately from the measured
 final pitch and per-ink baseline grids, plus the common A schedule identity and
 trajectory evidence. This makes the scale evidence survive global bed fit and
 the final `X/Y/A` transform instead of advertising the pre-fit recipe value.
+For fixed-baseline Wave, the same block records the fixed bed-angle family and
+machine-frame X/Y contract instead of a dynamic trajectory fingerprint.
 Fixed-baseline wrappers record one shared 0-degree row family, one shared phase
 seed, and one shared scene-luminance depth field for all four inks. Each ink's
 channel coverage remains its draw mask. Adjacent rows start in antiphase so
@@ -161,9 +164,15 @@ frequency and **Period variation** tightens or stretches the local cycle with
 scene tone. The screen reserves half the available same-column clearance per
 row because adjacent local phases may differ, then applies the exact
 finite-segment pen-plus-edge check. The manifest records
-`wave_phase_mode: shared_nested_scene_tone_rows`,
-`wave_row_lattice_mode: shared_nested_scene_tone_rows`, zero-degree
-`screen_angles_deg` for every ink, and the fixed-phase amplitude fraction.
+`wave_phase_mode: shared_scene_tone_antiphase_rows`,
+`wave_row_lattice_mode: shared_0deg_machine_frame_scene_tone_rows`,
+zero-degree
+`screen_angles_deg` for every ink, the fixed bed-angle map, and the fixed-phase
+amplitude fraction. Registration crosses stay in the rotated bed frame; only
+the wave screen uses the stationary paper-angle spread.
+Source luminance is captured before Auto levels. When **Leave white areas
+empty** is enabled (the default), source pixels at or above `0.995` luminance
+are zeroed in every channel and remain excluded after Wave coverage smoothing.
 The fidelity mode skips light candidate rows rather than moving or removing
 their lattice coordinates. Its manifest marks
 `instantaneous_gap_semantics: varies_by_design_with_tone_density`; emitted row
@@ -190,7 +199,10 @@ stores the parsed identity per ink with the file hashes.
 equidistant rows it measures final adjacent-gap spread. For fixed baselines it
 reads the emitted row metadata, verifies the final uniform baseline grid,
 checks that the row waveforms remain clear, and treats varying instantaneous
-gaps as the intended depth representation rather than a failure.
+gaps as the intended depth representation rather than a failure. In
+fixed-bed-angle mode it additionally requires exactly one startup A word,
+checks it against the manifest map and theta ratio, proves that X/Y motion
+begins afterward, and rejects every later A word.
 
 ### CMYK software-registration release gate
 
@@ -244,10 +256,13 @@ machine XY. Newly saved compensated G-code marks this as
 
 ### X/Y/A synchronization with compensation
 
-Compensation remaps only machine X/Y and may subdivide a move. It does not
-change the planned A schedule or emit a separate A-only timing segment. Every
-emitted subdivision remains one `G1 X Y A F` block, which grblHAL executes
-with a shared endpoint step-event count.
+Compensation remaps only machine X/Y and may subdivide a move. Ordinary
+rotating/shared-A output does not change the planned A schedule or emit a
+separate A-only timing segment; every emitted subdivision remains one
+`G1 X Y A F` block. Fixed-baseline Wave is the exception: one startup
+`G1 A F` sets the parked bed, and every later travel/draw subdivision is
+`G0/G1 X Y F` with no repeated A word. grblHAL's modal A position remains
+unchanged.
 
 The installed grblHAL `1.1f.20260908` configuration has `$376=1` (A is rotary)
 and `$701=0` (combined linear/rotary feed uses the legacy mixed-unit vector).

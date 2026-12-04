@@ -280,6 +280,7 @@ class ToolShellTests(unittest.TestCase):
             tab.weight_y.setValue(70)
             tab.weight_k.setValue(135)
             tab.style.setCurrentIndex(tab.style.findData("waves_zero"))
+            tab.leave_white_empty.setChecked(False)
             tab.pitch.setValue(1.1)
             tab.preserve_wave_pitch.setChecked(True)
             tab.vary_wave_frequency.setChecked(True)
@@ -313,6 +314,7 @@ class ToolShellTests(unittest.TestCase):
             layout = json.loads(layout_path.read_text(encoding="utf-8"))
             recipe = layout["generator_tabs"]["cmyk"]
             self.assertEqual(recipe["screen"]["style"], "waves_zero")
+            self.assertFalse(recipe["screen"]["leave_white_empty"])
             self.assertAlmostEqual(recipe["screen"]["dot_pitch_mm"], 1.1)
             self.assertEqual(recipe["image_options"]["resolution_px"], 10050)
             self.assertAlmostEqual(

@@ -242,6 +242,25 @@ class BedCompensationProfileTests(unittest.TestCase):
         self.assertAlmostEqual(point[0], 1.0)
         self.assertAlmostEqual(point[1], 11.0)
 
+    def test_parked_screen_can_leave_base_xy_in_the_machine_frame(self):
+        rotated = compensated_machine_point(
+            (10.0, 0.0),
+            90.0,
+            (0.0, 0.0),
+            None,
+        )
+        parked = compensated_machine_point(
+            (10.0, 0.0),
+            90.0,
+            (0.0, 0.0),
+            None,
+            rotate_bed_geometry=False,
+        )
+        self.assertAlmostEqual(rotated[0], 0.0)
+        self.assertAlmostEqual(rotated[1], 10.0)
+        self.assertAlmostEqual(parked[0], 10.0)
+        self.assertAlmostEqual(parked[1], 0.0)
+
     def test_row_locked_projection_removes_only_row_normal_variation(self):
         samples = tuple(
             (x_mm, y_mm)

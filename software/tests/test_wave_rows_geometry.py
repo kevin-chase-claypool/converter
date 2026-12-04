@@ -57,6 +57,7 @@ def screen(
     angle_deg=0.0,
     style="waves_fixed",
     depth_tone=None,
+    blank_tone=None,
 ):
     """Screen a tone array through a production fixed-baseline path."""
     return screen_channel(
@@ -73,6 +74,7 @@ def screen(
         solid=False,
         path_tolerance_mm=0.05,
         depth_tone=tone if depth_tone is None else depth_tone,
+        blank_tone=blank_tone,
         row_clearance_mm=pen_mm + WAVE_MIN_EDGE_GAP_MM,
         wave_period_pitches=period,
         wave_period_variation=period_variation,
@@ -172,6 +174,32 @@ class FixedBaselineBuildTests(unittest.TestCase):
             flats.append(flat_span_fraction(along, residual))
         self.assertGreater(float(np.median(amplitudes)), 0.1)
         self.assertLess(float(np.median(flats)), 0.7)
+
+    def test_zero_tone_white_region_emits_no_sinusoid_marks(self):
+        size = 80
+        tone = np.zeros((size, size), dtype=np.float32)
+        tone[:, size // 2:] = 0.6
+        blank_tone = np.zeros_like(tone)
+        blank_tone[:, : size // 2] = 1.0
+        marks = screen(
+            tone,
+            geometry(80.0, 80.0, size),
+            spacing_mm=4.0,
+            pen_mm=0.8,
+            period=2.0,
+            period_variation=0.4,
+            depth_intensity=1.0,
+            blank_tone=blank_tone,
+        )
+        self.assertTrue(marks)
+        self.assertTrue(
+            all(
+                x_value >= 40.0 - 1e-6
+                for mark in marks
+                for x_value, _y_value in mark
+            ),
+            "zero-tone white paper must stay outside every Wave stroke",
+        )
 
     def test_depth_intensity_changes_geometry_materially(self):
         # A narrow mid-tone field is exactly where the bounded depth-intensity

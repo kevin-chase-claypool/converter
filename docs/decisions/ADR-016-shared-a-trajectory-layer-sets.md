@@ -36,6 +36,11 @@ uses the same set-level trajectory contract for its four screened inks.
 - The common A identity and page frame are recorded in every G-code header.
 - CMYK retains its per-ink screen angles and row-locked compensation
   projections, but no longer lets those angles independently seed A planning.
+- Fixed-baseline CMYK Wave is an explicit exception. It sets one prescribed
+  stationary A angle per file (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees)
+  and emits X/Y-only motion afterward. Its shared 0-degree wave lattice stays
+  in the machine X/Y frame so the parked bed angle creates the requested
+  angular spread on paper. Registration crosses remain bed-frame geometry.
 - CMYK set manifests advance to version 7 and record the actual shared
   trajectory as well as its identity.
 
@@ -49,6 +54,11 @@ outlier.
 The selected trajectory is a software-coordinate contract. It does not prove
 pen-tip registration, ink spread, bed runout, backlash, or paper movement;
 those still require a physical four-color coupon and full print.
+
+The fixed-Wave exception shares a `fixed-bed-angle-*` family rather than a
+dynamic `shared-a-*` fingerprint. Every file records its one startup A command,
+the prescribed angle map, and `parked_a_rotates_xy: false`. Save and the Wave
+checker reject any later A motion or a mismatched angle.
 
 ## Verification
 

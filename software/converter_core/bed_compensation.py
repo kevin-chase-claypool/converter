@@ -775,19 +775,32 @@ def compensated_machine_point(
     angle_deg: float,
     center: tuple[float, float],
     profile: BedCompensationProfile | RowLockedBedCompensation | None,
+    rotate_bed_geometry: bool = True,
 ) -> tuple[float, float]:
     angle = math.radians(angle_deg)
     cos_a = math.cos(angle)
     sin_a = math.sin(angle)
     dx = point[0] - center[0]
     dy = point[1] - center[1]
-    machine = (
-        center[0] + dx * cos_a - dy * sin_a,
-        center[1] + dx * sin_a + dy * cos_a,
-    )
+    if rotate_bed_geometry:
+        machine = (
+            center[0] + dx * cos_a - dy * sin_a,
+            center[1] + dx * sin_a + dy * cos_a,
+        )
+        profile_point = point
+    else:
+        machine = (point[0], point[1])
+        profile_point = (
+            dx * cos_a + dy * sin_a,
+            -dx * sin_a + dy * cos_a,
+        )
     if profile is None or profile.identity:
         return machine
-    correction = profile.correction(angle_deg, point[0], point[1])
+    correction = profile.correction(
+        angle_deg,
+        profile_point[0],
+        profile_point[1],
+    )
     return machine[0] + correction[0], machine[1] + correction[1]
 
 
@@ -802,6 +815,7 @@ def _compensation_probe_worst(
     machine_end,
     chord,
     samples,
+    rotate_bed_geometry,
 ):
     worst = 0.0
     chord_x = machine_end[0] - machine_start[0]
@@ -813,7 +827,13 @@ def _compensation_probe_worst(
             start[1] + t * (end[1] - start[1]),
         )
         theta = start_theta + t * (end_theta - start_theta)
-        actual = compensated_machine_point(point, theta, center, profile)
+        actual = compensated_machine_point(
+            point,
+            theta,
+            center,
+            profile,
+            rotate_bed_geometry=rotate_bed_geometry,
+        )
         expected_x = machine_start[0] + t * chord_x
         expected_y = machine_start[1] + t * chord_y
         deviation = abs(
@@ -834,6 +854,7 @@ def compensation_step_count(
     tolerance,
     samples=16,
     adaptive=True,
+    rotate_bed_geometry=True,
 ) -> int:
     """Extra subdivision needed for a varying machine-space correction.
 
@@ -844,8 +865,20 @@ def compensation_step_count(
     if profile is None or profile.identity:
         return 1
     tolerance = max(float(tolerance), 1e-6)
-    ma = compensated_machine_point(start, start_theta, center, profile)
-    mb = compensated_machine_point(end, end_theta, center, profile)
+    ma = compensated_machine_point(
+        start,
+        start_theta,
+        center,
+        profile,
+        rotate_bed_geometry=rotate_bed_geometry,
+    )
+    mb = compensated_machine_point(
+        end,
+        end_theta,
+        center,
+        profile,
+        rotate_bed_geometry=rotate_bed_geometry,
+    )
     chord_x = mb[0] - ma[0]
     chord_y = mb[1] - ma[1]
     chord = math.hypot(chord_x, chord_y)
@@ -866,6 +899,7 @@ def compensation_step_count(
             mb,
             chord,
             FAST_COMPENSATION_PROBE_SAMPLES,
+            rotate_bed_geometry,
         )
         if (
             quick_worst
@@ -883,5 +917,6 @@ def compensation_step_count(
         mb,
         chord,
         probe_samples,
+        rotate_bed_geometry,
     )
     return max(1, min(600, int(math.ceil(worst / tolerance))))

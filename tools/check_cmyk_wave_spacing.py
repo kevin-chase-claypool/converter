@@ -1,10 +1,11 @@
-"""Verify a saved CMYK Wave set in final paper-space coordinates.
+"""Verify a saved CMYK Wave set and its stationary bed-angle contract.
 
-The Wave screen is generated as a uniform lattice in paper space. Bed
-compensation can change that lattice before the coordinates reach grblHAL.
-This checker follows the emitted pen-down ``X/Y/A`` commands, samples each
-linear interpolation interval, rotates the result back onto the bed, and
-measures adjacent row gaps in each ink's effective screen frame.
+Fixed-baseline Wave uses one uniform X/Y lattice in the shared print frame.
+Every ink starts the bed at its prescribed angle and then draws without further
+A motion, so the stationary bed rotates the same wave family on the paper. This
+checker follows the emitted pen-down coordinates, verifies the single startup
+angle, and measures the row grid and gaps in each ink's screen frame. Rotating-
+bed styles are decoded back onto the bed before their spacing is checked.
 
 Usage::
 
@@ -27,12 +28,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "software"))
 
 from converter_core.cmyk import (
+    WAVE_FIXED_BED_ANGLES_DEG,
     _polyline_pair_is_clear,
     _polyline_segments,
 )
 
 
 WORD = re.compile(r"([XYA])(-?\d+(?:\.\d+)?)", re.IGNORECASE)
+MOTION_A_WORD = re.compile(
+    r"^\s*G[01]\b[^\n(]*\bA(-?\d+(?:\.\d+)?)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
 THETA_RATIO = re.compile(r"theta ratio\s+([\d.]+)", re.IGNORECASE)
 PROGRAM_A_SCHEDULE = re.compile(
     r"\(program scale\s+[-\d.]+,\s*A schedule\s+([A-Za-z0-9_.-]+)\)",
@@ -70,6 +76,8 @@ def load_manifest(path: Path) -> dict:
     rotating = "Xθ/Yθ" in bed_motion or "xtheta/ytheta" in bed_motion.lower()
     if not rotating and "XY only" not in bed_motion:
         raise ValueError("manifest has no supported bed-motion mode")
+    screen = data.get("screen", {})
+    style = screen.get("style")
     if rotating and not bool(data.get("row_theta_lock")):
         raise ValueError(
             "rotating-bed manifest does not record the shared row-angle lock"
@@ -77,21 +85,59 @@ def load_manifest(path: Path) -> dict:
     if version >= 7:
         identity = str(data.get("a_schedule_identity", ""))
         trajectory = data.get("shared_a_trajectory")
-        if not identity.startswith("shared-a-"):
-            raise ValueError(
-                "manifest does not record a shared A trajectory identity"
-            )
-        if not isinstance(trajectory, dict):
-            raise ValueError(
-                "manifest has no shared A trajectory evidence"
-            )
-        fingerprint = str(trajectory.get("fingerprint", ""))
-        if not fingerprint or identity != "shared-a-" + fingerprint:
-            raise ValueError(
-                "manifest shared A identity does not match its trajectory"
-            )
-    screen = data.get("screen", {})
-    style = screen.get("style")
+        fixed_bed_mode = (
+            style == "waves_fixed"
+            and data.get("a_trajectory_mode")
+            == "fixed_per_ink_bed_angles"
+        )
+        if fixed_bed_mode:
+            if not identity.startswith("fixed-bed-angle-"):
+                raise ValueError(
+                    "fixed-bed manifest has the wrong A identity mode"
+                )
+            if (
+                data.get("xy_geometry_mode") != "shared_machine_frame"
+                or data.get("parked_a_rotates_xy") is not False
+            ):
+                raise ValueError(
+                    "fixed-bed manifest does not declare shared machine-frame "
+                    "X/Y with a stationary bed angle"
+                )
+            fixed_angles = data.get("fixed_bed_angles_deg")
+            if (
+                not isinstance(fixed_angles, dict)
+                or set(fixed_angles) != set(LABELS)
+            ):
+                raise ValueError(
+                    "fixed-bed manifest has no per-ink bed-angle map"
+                )
+            for channel, expected_angle in WAVE_FIXED_BED_ANGLES_DEG.items():
+                try:
+                    actual_angle = float(fixed_angles[channel])
+                except (KeyError, TypeError, ValueError) as error:
+                    raise ValueError(
+                        "fixed-bed manifest has an invalid bed angle for "
+                        f"{channel}"
+                    ) from error
+                if abs(actual_angle - expected_angle) > 1e-9:
+                    raise ValueError(
+                        f"fixed-bed manifest has {actual_angle:.3f} deg for "
+                        f"{channel}; expected {expected_angle:.3f} deg"
+                    )
+        else:
+            if not identity.startswith("shared-a-"):
+                raise ValueError(
+                    "manifest does not record a shared A trajectory identity"
+                )
+            if not isinstance(trajectory, dict):
+                raise ValueError(
+                    "manifest has no shared A trajectory evidence"
+                )
+            fingerprint = str(trajectory.get("fingerprint", ""))
+            if not fingerprint or identity != "shared-a-" + fingerprint:
+                raise ValueError(
+                    "manifest shared A identity does not match its trajectory"
+                )
     if style not in ("waves_even", "waves_fixed", "waves_fidelity"):
         raise ValueError(
             "manifest screen style is not a production Wave baseline mode"
@@ -629,6 +675,11 @@ def main(argv: list[str] | None = None) -> int:
         "Xθ/Yθ" in str(data.get("bed_motion", ""))
         or "xtheta/ytheta" in str(data.get("bed_motion", "")).lower()
     )
+    fixed_bed_mode = (
+        style == "waves_fixed"
+        and data.get("a_trajectory_mode") == "fixed_per_ink_bed_angles"
+    )
+    decode_bed_coordinates = rotating_bed
     files = data["files"]
     hashes = data["file_sha256"]
     compensation = data.get("bed_compensation", {})
@@ -653,6 +704,63 @@ def main(argv: list[str] | None = None) -> int:
                 if profile_fingerprint not in text:
                     raise ValueError(
                         f"{path.name} does not identify the active profile"
+                    )
+            fixed_angles = data.get("fixed_bed_angles_deg")
+            if (
+                style == "waves_fixed"
+                and data.get("a_trajectory_mode")
+                == "fixed_per_ink_bed_angles"
+            ):
+                actual_a = [
+                    float(value)
+                    for value in MOTION_A_WORD.findall(text)
+                ]
+                if len(actual_a) != 1:
+                    raise ValueError(
+                        f"{path.name} must contain exactly one startup A "
+                        f"command, found {len(actual_a)}"
+                    )
+                motion_lines = [
+                    (index, line.strip())
+                    for index, line in enumerate(text.splitlines())
+                    if line.strip().startswith(("G0 ", "G1 "))
+                ]
+                a_line = next(
+                    index
+                    for index, line in motion_lines
+                    if MOTION_A_WORD.match(line)
+                )
+                first_xy_line = None
+                for index, line in motion_lines:
+                    keys = {
+                        key.upper()
+                        for key, _value in WORD.findall(line)
+                    }
+                    if keys.intersection({"X", "Y"}):
+                        first_xy_line = index
+                        break
+                if first_xy_line is not None and a_line > first_xy_line:
+                    raise ValueError(
+                        f"{path.name} moves X/Y before its startup bed angle"
+                    )
+                if (
+                    "fixed bed start" not in text
+                    or "A remains parked" not in text
+                ):
+                    raise ValueError(
+                        f"{path.name} does not declare its parked bed angle"
+                    )
+                expected_a = (
+                    float(dict(fixed_angles)[channel])
+                    * theta_ratio(path)
+                )
+                if any(
+                    abs(value - expected_a) > 0.01
+                    for value in actual_a
+                ):
+                    raise ValueError(
+                        f"{path.name} A is not fixed at the expected "
+                        f"{expected_a:.3f} motor degrees"
                     )
             if rotating_bed:
                 if version >= 7:
@@ -686,9 +794,9 @@ def main(argv: list[str] | None = None) -> int:
                     channel_pitch,
                     expected_origin_mm=channel_grid.get("origin_mm"),
                     sample_columns=args.sample_columns,
-                    rotating_bed=rotating_bed,
+                    rotating_bed=decode_bed_coordinates,
                     ratio=(
-                        theta_ratio(path) if rotating_bed else 1.0
+                        theta_ratio(path) if decode_bed_coordinates else 1.0
                     ),
                     minimum_clearance_mm=minimum_clearance,
                 )
@@ -698,9 +806,9 @@ def main(argv: list[str] | None = None) -> int:
                     float(angles[channel]),
                     channel_pitch,
                     sample_columns=args.sample_columns,
-                    rotating_bed=rotating_bed,
+                    rotating_bed=decode_bed_coordinates,
                     ratio=(
-                        theta_ratio(path) if rotating_bed else 1.0
+                        theta_ratio(path) if decode_bed_coordinates else 1.0
                     ),
                 )
         except (OSError, ValueError, KeyError) as error:

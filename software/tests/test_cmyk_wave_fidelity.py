@@ -644,6 +644,56 @@ class PipelineSmokeTests(unittest.TestCase):
             )
         )
 
+    def test_fixed_bed_witness_uses_the_prescribed_stationary_angles(self):
+        recipe = safe_synthetic_recipe()
+        recipe["style"] = "waves_fixed"
+        for channel, bed_angle in (
+            converter.WAVE_FIXED_BED_ANGLES_DEG.items()
+        ):
+            settings = ORACLE._wave_gcode_settings(recipe, channel)
+            self.assertEqual(settings.theta_mode, "fixed")
+            self.assertEqual(settings.theta_offset, bed_angle)
+            self.assertFalse(settings.parked_a_rotates_xy)
+            self.assertEqual(
+                settings.a_schedule_identity,
+                "fixed-bed-angle-wave-fidelity",
+            )
+            self.assertEqual(
+                ORACLE._wave_screen_angle(recipe, channel),
+                0.0,
+            )
+
+        recipe["style"] = "waves_fidelity"
+        for channel in ORACLE.CHANNELS:
+            settings = ORACLE._wave_gcode_settings(recipe, channel)
+            self.assertEqual(settings.theta_offset, 0.0)
+            self.assertTrue(settings.parked_a_rotates_xy)
+            self.assertEqual(
+                ORACLE._wave_screen_angle(recipe, channel),
+                converter.SCREEN_ANGLES_DEG[channel],
+            )
+
+    def test_fixed_bed_paper_preview_rotates_each_ink_by_its_a_angle(self):
+        recipe = safe_synthetic_recipe()
+        recipe["style"] = "waves_fixed"
+        base = converter.WaveTrail(
+            [(100.0, 100.0), (120.0, 100.0)],
+            wave_row_index=0,
+        )
+        layers = {
+            channel: [base]
+            for channel in ORACLE.CHANNELS
+        }
+        rotated = ORACLE._paper_frame_layers(layers, recipe)
+        for channel, bed_angle in (
+            converter.WAVE_FIXED_BED_ANGLES_DEG.items()
+        ):
+            start, end = rotated[channel][0]
+            actual_angle = math.degrees(
+                math.atan2(end[1] - start[1], end[0] - start[0])
+            )
+            self.assertAlmostEqual(actual_angle, -bed_angle, places=9)
+
     def test_real_screen_path_is_deterministic_and_machine_readable(self):
         with tempfile.TemporaryDirectory(prefix="wave-fidelity-test-") as folder:
             image_path = Path(folder) / "gradient.png"

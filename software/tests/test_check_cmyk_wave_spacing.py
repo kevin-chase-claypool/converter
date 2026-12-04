@@ -242,6 +242,52 @@ class CheckCmykWaveSpacingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "variable instantaneous gaps"):
             self.checker.load_manifest(path)
 
+    def test_fixed_bed_manifest_requires_the_prescribed_ink_angles(self):
+        folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-manifest-"))
+        self.addCleanup(
+            lambda: __import__("shutil").rmtree(folder, ignore_errors=True)
+        )
+        path = folder / "set.json"
+        data = {
+            "kind": "cmyk-print-set",
+            "version": 7,
+            "bed_motion": (
+                "XY only with fixed starting bed angles "
+                "K 0 / Y 22.5 / C 45 / M 67.5"
+            ),
+            "bed_compensation_path": "",
+            "a_schedule_identity": "fixed-bed-angle-0123456789ab",
+            "a_trajectory_mode": "fixed_per_ink_bed_angles",
+            "xy_geometry_mode": "shared_machine_frame",
+            "parked_a_rotates_xy": False,
+            "fixed_bed_angles_deg": {
+                "c": 45.0,
+                "m": 67.5,
+                "y": 22.5,
+                "k": 0.0,
+            },
+            "wave_baseline_grid": {
+                "mode": "fixed_baselines",
+                "pitch_mm": 2.0,
+                "instantaneous_gap_semantics": "varies_by_design",
+            },
+            "screen": {
+                "style": "waves_fixed",
+                "preserve_fixed_row_baselines": True,
+            },
+        }
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+        self.assertEqual(
+            self.checker.load_manifest(path)["fixed_bed_angles_deg"]["c"],
+            45.0,
+        )
+
+        data["fixed_bed_angles_deg"]["y"] = 30.0
+        path.write_text(json.dumps(data), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "expected 22.500 deg"):
+            self.checker.load_manifest(path)
+
     def test_fixed_baseline_audit_uses_emitted_row_baselines(self):
         folder = Path(tempfile.mkdtemp(prefix="cmyk-wave-fixed-"))
         self.addCleanup(

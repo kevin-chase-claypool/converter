@@ -172,6 +172,7 @@ def default_recipe():
         "weights": {"c": 0.90, "m": 0.85, "y": 1.15, "k": 1.00},
         "pitch": 1.15,
         "style": "waves_fixed",
+        "leave_white_empty": True,
         "dot_size": 1.0,
         "wave_period": 4.0,
         "wave_period_variation": 1.00,
@@ -309,6 +310,12 @@ def load_recipe(image_path, recipe_mode="live-failed"):
                     screen.get("dot_pitch_mm", recipe["pitch"])
                 ),
                 "style": str(screen.get("style", recipe["style"])),
+                "leave_white_empty": bool(
+                    screen.get(
+                        "leave_white_empty",
+                        recipe["leave_white_empty"],
+                    )
+                ),
                 "dot_size": float(
                     screen.get("dot_size_pct", recipe["dot_size"] * 100.0)
                 )
@@ -455,8 +462,18 @@ def _screen_one_channel(payload):
     try:
         factor = max(0.01, float(recipe["scale"]))
         shared_nested_rows = recipe["style"] == "waves_fixed"
+        channel_tone = tones[channel]
+        if (
+            bool(recipe.get("leave_white_empty", True))
+            and "paper_mask" in tones
+        ):
+            channel_tone = np.where(
+                tones["paper_mask"],
+                0.0,
+                channel_tone,
+            ).astype(np.float32)
         marks = converter.screen_channel(
-            tones[channel],
+            channel_tone,
             geometry,
             style=recipe["style"],
             spacing_mm=recipe["pitch"],
@@ -481,6 +498,11 @@ def _screen_one_channel(payload):
                 tones["depth"]
                 if recipe["style"] in ("waves_fixed", "waves_fidelity")
                 else tones[channel]
+            ),
+            blank_tone=(
+                tones.get("paper_mask")
+                if recipe.get("leave_white_empty", True)
+                else None
             ),
             row_clearance_mm=(
                 recipe["pen_width"] / factor
@@ -1165,12 +1187,56 @@ def measure_wave_paths(
     return _aggregate_rows(rows)
 
 
+def _wave_screen_angle(recipe, channel):
+    if recipe.get("style") == "waves_fixed":
+        return converter.WAVE_FIXED_SCREEN_ANGLES_DEG[channel]
+    return converter.SCREEN_ANGLES_DEG[channel]
+
+
+def _paper_screen_angle(recipe, channel):
+    if recipe.get("style") == "waves_fixed":
+        return -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+    return converter.SCREEN_ANGLES_DEG[channel]
+
+
+def _paper_frame_layers(layers, recipe):
+    if recipe.get("style") != "waves_fixed":
+        return layers
+    center = (
+        float(recipe["page_w"]) / 2.0,
+        float(recipe["page_h"]) / 2.0,
+    )
+    rotated = {}
+    for channel in CHANNELS:
+        angle = math.radians(
+            -converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+        )
+        cosine = math.cos(angle)
+        sine = math.sin(angle)
+        paths = []
+        for path in layers[channel]:
+            points = [
+                (
+                    center[0]
+                    + (x - center[0]) * cosine
+                    - (y - center[1]) * sine,
+                    center[1]
+                    + (x - center[0]) * sine
+                    + (y - center[1]) * cosine,
+                )
+                for x, y in path
+            ]
+            paths.append(converter.retag_contour(path, points))
+        rotated[channel] = paths
+    return rotated
+
+
 def wave_metrics(layers, recipe, mapping):
     global_metrics = {}
     for channel in CHANNELS:
         global_metrics[channel] = measure_wave_paths(
             layers[channel],
-            converter.SCREEN_ANGLES_DEG[channel],
+            _wave_screen_angle(recipe, channel),
             recipe["pitch"] * recipe["scale"],
         )
 
@@ -1181,7 +1247,7 @@ def wave_metrics(layers, recipe, mapping):
         for channel in CHANNELS:
             per_channel[channel] = measure_wave_paths(
                 layers[channel],
-                converter.SCREEN_ANGLES_DEG[channel],
+                _wave_screen_angle(recipe, channel),
                 recipe["pitch"] * recipe["scale"],
                 recipe["page_w"],
                 recipe["page_h"],
@@ -1243,7 +1309,12 @@ def depth_geometry_comparison(neutral, high):
     }
 
 
-def _wave_gcode_settings(recipe):
+def _wave_gcode_settings(recipe, channel):
+    fixed_bed_angle = (
+        converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
+        if recipe.get("style") == "waves_fixed"
+        else 0.0
+    )
     settings = core.Settings(
         fit_mode="manual",
         scale=1.0,
@@ -1252,7 +1323,9 @@ def _wave_gcode_settings(recipe):
         compensate_pen_width=False,
         hatch_spacing_mm=0.0,
         theta_mode="fixed",
-        theta_offset=0.0,
+        theta_offset=fixed_bed_angle,
+        parked_a_rotates_xy=recipe.get("style") != "waves_fixed",
+        a_schedule_identity="fixed-bed-angle-wave-fidelity",
         theta_center_hold_diameter_mm=0.0,
         bed_compensation_path="",
         row_locked_compensation=False,
@@ -1340,12 +1413,12 @@ def _decode_machine_point(machine_x, machine_y, motor_angle, ratio, centre):
 
 def generate_gcode_witness(layers, recipe, mapping):
     """Generate compact fixed-bed G-code from the actual high-depth rows."""
-    settings = _wave_gcode_settings(recipe)
-    centre = settings.frame_center_mm
     programs = {}
     path_metrics = {}
     decoded_by_channel = {}
     for channel in CHANNELS:
+        settings = _wave_gcode_settings(recipe, channel)
+        centre = settings.frame_center_mm
         path = layers[channel]
         if not path:
             programs[channel] = ""
@@ -1367,7 +1440,7 @@ def generate_gcode_witness(layers, recipe, mapping):
         decoded_by_channel[channel] = decoded
         path_metrics[channel] = measure_wave_paths(
             decoded,
-            converter.SCREEN_ANGLES_DEG[channel],
+            _paper_screen_angle(recipe, channel),
             recipe["pitch"] * recipe["scale"],
         )
     region_metrics = {}
@@ -1380,7 +1453,7 @@ def generate_gcode_witness(layers, recipe, mapping):
             "inks": {
                 channel: measure_wave_paths(
                     decoded_by_channel[channel],
-                    converter.SCREEN_ANGLES_DEG[channel],
+                    _paper_screen_angle(recipe, channel),
                     recipe["pitch"] * recipe["scale"],
                     recipe["page_w"],
                     recipe["page_h"],
@@ -1393,6 +1466,24 @@ def generate_gcode_witness(layers, recipe, mapping):
         "available": True,
         "settings": {
             "theta_mode": "fixed",
+            "a_trajectory_mode": (
+                "fixed_per_ink_bed_angles"
+                if recipe.get("style") == "waves_fixed"
+                else "single_fixed_bed_angle"
+            ),
+            "xy_geometry_mode": (
+                "shared_machine_frame"
+                if recipe.get("style") == "waves_fixed"
+                else "bed_frame_with_theta"
+            ),
+            "parked_a_rotates_xy": (
+                recipe.get("style") != "waves_fixed"
+            ),
+            "fixed_bed_angles_deg": (
+                dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
+                if recipe.get("style") == "waves_fixed"
+                else None
+            ),
             "bed_compensation": "disabled for isolated software geometry",
             "purpose": "decode final Wave X/Y points without motion mixing",
         },
@@ -1893,7 +1984,11 @@ def evaluate(
     depth = depth_geometry_comparison(neutral_wave, high_wave["inks"])
     depth["high_depth_intensity_pct"] = float(high_depth) * 100.0
 
-    coverage = render_coverage(high_layers, recipe, render_pixels)
+    coverage = render_coverage(
+        _paper_frame_layers(high_layers, recipe),
+        recipe,
+        render_pixels,
+    )
     source = source_canvas(image_path, mapping, render_pixels)
     rendered = composite_rgb(
         coverage,

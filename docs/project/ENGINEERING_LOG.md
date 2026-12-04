@@ -1,5 +1,52 @@
 # Engineering Log
 
+<a id="elog-20261203-cmyk-stationary-bed-angular-spread"></a>
+### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Spread fixed Wave plates with stationary bed angles
+
+- The owner rejected both the intersecting per-ink screen families and the
+  later version that stacked every ink on one visible angle. The requested
+  contract is one startup A angle per file, followed by X/Y-only drawing.
+- Fixed-baseline Wave now starts Black at `0`, Yellow at `22.5`, Cyan at `45`,
+  and Magenta at `67.5` bed degrees. The converter keeps all four wave screens
+  in one shared machine-frame X/Y lattice; it does not rotate the X/Y geometry
+  back into each parked bed frame. On the paper, the stationary bed angle
+  spreads the four plates angularly.
+- G-code emits one fed `G1 A<ratio-adjusted angle>` before ordinary X/Y
+  motion, declares that A remains parked, and omits A from every later travel
+  and drawing command. Motion parsing now carries the modal A value through
+  those omitted-axis moves.
+- Registration crosses remain bed-frame control geometry so they still overlay,
+  while the wave screen itself is intentionally angularly spread. Row-lock
+  compensation is prepared at each ink's actual bed angle.
+- The fast CMYK preview writes separate paper-frame copies of the four layers
+  rotated by `-A`; the saved layer files and G-code remain in the shared
+  machine frame. The fidelity oracle uses the same paper-frame transform for
+  its composite and G-code witness.
+- `White paper -> Leave white areas empty` is enabled by default. Source
+  luminance is captured before Auto levels, all ink channels are zeroed at
+  source luminance `>= 0.995`, and the hard mask is reapplied after Wave
+  coverage smoothing.
+- A real CmykTab save from the owner's sidecar recipe, reduced to `1200 px`
+  for this verification run, produced one A word per file at `0`, `270.7479`,
+  `541.4958`, and `812.2437` motor degrees. The Wave checker passed all four
+  inks at `2.200000 mm` pitch with zero baseline residual; all four strict
+  motion checks reported zero drawing rotation and zero A rate.
+- Focused software tests cover the single-A contract, modal A retention,
+  prescribed angle maps, paper-frame preview rotation, per-angle row-lock
+  compensation, source-white masking, and post-smoothing Wave suppression.
+- Complete converter discovery passes `766` tests in `267.923 s` with one
+  expected OpenGL-context skip. Python compilation of every changed module and
+  both helper tools passes.
+- The saved-sidecar fidelity oracle remains overall `FAIL` on color,
+  luminance/detail, and per-ink coverage thresholds after the intentional
+  angular shift; its fixed-angle Wave/G-code checks pass. Overall photographic
+  color fidelity remains separate work.
+- A physical four-pass sheet is still required to judge the spread, overprint,
+  registration crosses, and bare-paper result.
+- Evidence: `WSW-20261203-003`, ADR-009, and ADR-016.
+- Category: windows-software, cmyk, wave-screen, fixed-baselines, stationary-A,
+  angular-spread, white-paper, preview, gcode, registration.
+
 <a id="elog-20261203-cmyk-nested-shared-wave-lattice"></a>
 ### 🟨 2026-12-03 - WINDOWS SOFTWARE/IMPLEMENTED - Nest fixed Wave rows on shared scene tone
 

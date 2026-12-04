@@ -125,6 +125,11 @@ class Settings:
     # with the commanded angle, so this removes most of the drift that shows up
     # at high A values.
     theta_wrap: bool = True
+    # Ordinary fixed-bed output rotates page geometry into the bed frame so the
+    # finished artwork remains registered at the parked angle. Fixed-baseline
+    # Wave instead draws one shared machine-frame screen and lets the stationary
+    # bed angle rotate that screen on the paper.
+    parked_a_rotates_xy: bool = True
     round_bias: float = 0.05
     smoothness_factor: float = 1.0
     theta_smooth_window: int = 2
@@ -181,14 +186,15 @@ class Settings:
         default=None, repr=False, compare=False
     )
     # A coordinate-addressable bed-angle schedule shared by a multi-file layer
-    # set. It is derived from the complete set, so every separate G-code file
-    # receives the same physical A trajectory while retaining its own X/Y ink.
+    # set. Ordinary CMYK styles and multi-layer SVG sets use this so every file
+    # receives the same physical A trajectory. Fixed-baseline Wave instead sets
+    # one prescribed A angle per file and then parks A.
     shared_theta_schedule: object | None = field(
         default=None, repr=False, compare=False
     )
-    # G-code identity for a multi-ink set's A-axis scheduling contract. The
-    # per-ink row angles remain screen and compensation angles; every CMYK
-    # file records the actual shared-a fingerprint used by the set.
+    # G-code identity for a multi-ink set's A-axis scheduling contract.
+    # Ordinary CMYK files record one shared-a fingerprint. Fixed-baseline Wave
+    # records one fixed-bed-angle family plus its prescribed per-ink angle map.
     a_schedule_identity: str = "per-contour"
     # Per-ink paper-space corrections used by the CMYK registration audit.
     # This is derived from the tab recipe rather than a global converter option.

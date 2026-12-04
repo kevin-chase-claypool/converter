@@ -589,6 +589,9 @@ Current tools:
     for setting the screen's minimum safe clearance at the current artwork
     scale: one pen width for ordinary screens, or pen width plus the `0.25 mm`
     Wave edge gap for Wave screens.
+  **White paper -> Leave white areas empty** (default on) treats source white
+  as bare stock and suppresses every ink there; turn it off only to retain the
+  lightest possible raster coverage.
   auto levels (default on: stretch the image's 1st-99th luminance percentiles
   so low-key photos use the full tonal range), saturation, contrast,
   brightness, luminance sharpening (default on: unsharp-mask amount and
@@ -661,12 +664,19 @@ Current tools:
   The r-theta axis-cost solver and the M3/M5 pen contract are inherited
   unchanged, so each ink is as cost-efficient as a normal Convert program;
   the tab's **Bed motion** bullets (Xθ/Yθ or XY only) apply to all four ink
-  programs and to the calibration sheet. For artwork, Save evaluates the four
-  screened layers together, selects
+  programs and to the calibration sheet, except for fixed-baseline Wave. That
+  mode forces **XY only**, starts A once at the prescribed K `0`, Y `22.5`,
+  C `45`, and M `67.5` bed degrees, and then emits no drawing or travel A word.
+  The artwork X/Y stays in one shared machine-frame screen so the stationary
+  bed angle, not a per-segment A move, creates the angular spread on paper.
+  Registration crosses remain bed-frame control geometry, so they still overlay
+  and can validate the set independently of the intentional screen rotation.
+  For ordinary CMYK artwork, Save evaluates the four screened layers together,
+  selects
   one least-demanding non-stationary trajectory, and samples that same
-  page-coordinate A schedule in every file. Except for fixed-baseline nested
-  Wave, per-ink screen angles continue to control the visible screens and
-  row-locked compensation; they no longer seed four unrelated bed plans.
+  page-coordinate A schedule in every file. Per-ink screen angles continue to
+  control ordinary-style screens and row-locked compensation; they no longer
+  seed four unrelated bed plans.
   The Kinematics group's **Center hold** (default 60 mm diameter, i.e. a
   30 mm radius) parks the bed for drawing inside that circle, where A-axis
   rate limiting and scrub otherwise make fine rows wobble; set `0` to let
@@ -699,15 +709,16 @@ Current tools:
   produce opposite row bands and alternate each row's drawing direction.
   Turning the spacing guard off, or selecting Planner optimized, retains the
   ordinary per-contour rotating-bed planner.
-  Across the complete CMYK save, all four selected inks use one
+  For ordinary CMYK styles, all four selected inks use one
   coordinate-addressable trajectory chosen from the four layers. The G-code
   header names the same `shared-a-<fingerprint>` in every file, and save
   preflight rejects a set if one ink lacks that identity or motion header.
   The shared schedule is sampled by paper X, so different waveform vertices
-  receive the same commanded A at the same page coordinate; this includes
-  per-ink screen angles in the other styles and the shared 0-degree nested
-  lattice in fixed-baseline Wave. This is the same set-level contract used by
-  **Convert 4-Layer SVG Set...** (ADR-016).
+  receive the same commanded A at the same page coordinate. This is the same
+  set-level contract used by **Convert 4-Layer SVG Set...** (ADR-016).
+  Fixed-baseline Wave is the documented exception: its files share one
+  `fixed-bed-angle-*` family and a prescribed per-ink angle map, with one
+  startup A move and X/Y-only motion thereafter.
   The four programs share one **page frame**: they are planned around the
   page centre rather than each ink's own bounding box, so **Artwork scale**
   changes the printed size while leaving the four passes co-registered
@@ -747,12 +758,15 @@ Current tools:
   offsets, then runs both the Wave row-baseline contract and the motion
   preflight on each ink. A prominent **Row-pitch status** beside the Wave
   controls is green for either production Wave mode when the spacing guard is
-  active and Xθ/Yθ uses an explicit row order. For equidistant rows the status
-  means instantaneous gaps stay at pitch. For variable-depth fixed baselines
-  it states that the equal row lattice is fixed while visible wavy separation
-  varies by design. The status is red when the legacy diagnostic, raw
-  compensation, or planner-optimized rotating rows can change the baseline
-  contract, and Save is blocked before planning. A deliberately unsafe
+  active. For equidistant rows under Xθ/Yθ, an explicit row order is also
+  required. Fixed-baseline Wave starts at its prescribed stationary bed angle,
+  so planner-optimized row order no longer creates an independent A path. For
+  equidistant rows the status means instantaneous gaps stay at pitch. For
+  variable-depth fixed baselines it states that the equal row lattice is fixed
+  while visible wavy separation varies by design. The status is red when the
+  legacy diagnostic, raw compensation, or planner-optimized rotating rows can
+  change the baseline contract, and Save is blocked before planning. A
+  deliberately unsafe
   comparison run requires the explicit **Allow nonuniform Wave diagnostic
   output** checkbox; that permission is not persisted in the image recipe and
   turns the status amber. The effective-pitch explanation occupies its own
@@ -774,9 +788,11 @@ Current tools:
   four files with the source hash, page and motion mode, bed-compensation
   profile, complete image/screen recipe, sharpening amount and radius, final
   fitted baseline pitch, per-ink row grids, pen offsets, `row_pitch_preflight`,
-  the shared A trajectory fingerprint and peak/travel/max-step values, per-ink
-  preflight results, SHA-256 hashes for all four G-code files, parsed program
-  identities, and the complete overlay/registration audit. The
+  the ordinary-style shared A trajectory fingerprint and peak/travel/max-step
+  values, or the fixed-baseline per-ink bed-angle map and
+  `shared_machine_frame` X/Y declaration, per-ink preflight results, SHA-256
+  hashes for all four G-code files, parsed program identities, and the complete
+  overlay/registration audit. The
   `registration_audit` field records each ink's matched count, centroid, RMS,
   maximum residual, translation, rotation, scale, and pass/fail;
   `software_registration_passed` and `physical_overlay` keep those two claims
@@ -809,10 +825,15 @@ Current tools:
   modulation supplies the common base rhythm; each row accumulates its local
   period from the shared tone field, so dark regions visibly tighten and light
   regions lengthen. All four inks use the same 0-degree row family and one
-  shared phase seed, while their separated coverage masks decide where each
-  pen actually draws. The two horizontal/vertical corner-cross arms remain
-  control geometry. When depth is zero every row collapses onto its straight
-  baseline. Because adjacent rows can reach different phases, the mode
+  shared phase seed and draw in the shared machine-frame X/Y path, while their
+  separated coverage masks decide where each pen actually draws. A is set once
+  at the start of each file (`K 0`, `Y 22.5`, `C 45`, `M 67.5` bed degrees)
+  and then remains parked; later travel and drawing moves contain no A word.
+  The fast preview applies the inverse bed rotation to each ink, so it shows
+  the requested angular spread on paper. The two horizontal/vertical
+  corner-cross arms remain bed-frame control geometry. When depth is zero
+  every row collapses onto its straight baseline. Because adjacent rows can
+  reach different phases, the mode
   reserves at most half the remaining same-column clearance for each row's
   crest. The exact shortest-segment check remains authoritative and damps
   only geometry that still approaches the pen-plus-`0.25 mm` edge-gap
@@ -872,6 +893,12 @@ Current tools:
   tonal differences are spread across nearby rows instead of multiplying both
   rows by a collapsing scale, so meaningful depth survives at tight pitch. The
   final shortest-segment check remains authoritative.
+  **White paper -> Leave white areas empty** is enabled by default. It reads
+  source luminance before Auto levels, treats source white (`>= 0.995`
+  luminance, including 8-bit `255`) as paper, zeros every ink channel there,
+  and applies the same hard gate after Wave coverage smoothing. Pure and
+  near-white areas therefore emit no marks even when adjacent dark pixels would
+  otherwise bleed sinusoidal coverage into them.
   Imported-outline pen-width shrink is disabled for this self-screened mode so
   it cannot narrow the configured physical row clearance. Save preflight warns
   when clearance forces enough local damping to limit the requested period
@@ -930,9 +957,11 @@ Current tools:
   Verify a saved set with
   `python ..\tools\check_cmyk_wave_spacing.py <name>-set.json`; it checks all
   four manifest hashes, the row-locked header and profile identity, the
-  version-7 zero shared-translation record, the common `shared-a-*` schedule
-  identity, the final fitted pitch, and the emitted fixed-baseline row
-  metadata. For equidistant rows it measures the final-paper adjacent-gap
+  version-7 zero shared-translation record, the ordinary `shared-a-*` identity
+  or fixed-baseline per-ink angle map, the final fitted pitch, and the emitted
+  fixed-baseline row metadata. Fixed-baseline Wave must contain exactly one
+  startup A command at the prescribed motor angle, before any X/Y motion, and
+  no later A word. For equidistant rows it measures the final-paper adjacent-gap
   spread. For variable-depth rows it checks that the baselines remain uniformly
   spaced while the actual row envelopes vary, and verifies the final
   pen-plus-edge-gap clearance. For Xθ/Yθ it samples the linear X/Y/A
@@ -947,8 +976,10 @@ Current tools:
   source-detail, RGB/CIELAB colour, per-ink coverage, Wave amplitude,
   depth-intensity, and G-code evidence regressions. Use `--recipe live-failed`
   for the owner's historical failed controls or `--recipe saved-sidecar` for
-  the recipe stored beside the image. This is a software-composite oracle; it
-  does not model paper absorption, felt-tip spread, force, or registration.
+  the recipe stored beside the image. Its fixed-baseline composite rotates each
+  ink into the paper frame at the prescribed A angle before calculating colour,
+  coverage, and Wave metrics. This is a software-composite oracle; it does not
+  model paper absorption, felt-tip spread, force, or physical registration.
   Shared translation removes the systematic per-ink global offset only. The
   default normalized fields still differ locally: relative to yellow, the
   software-domain RMS/max differences are cyan `0.125914/0.443952 mm`,

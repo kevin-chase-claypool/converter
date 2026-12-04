@@ -603,9 +603,10 @@ Acceptance:
   light and dark rows; amplitude-only variation is a failure.
 - Adjacent rows visibly nest crest-to-trough instead of translating as
   parallel curves or crossing.
-- All four inks share the same 0-degree row family and phase seed. Different
-  ink coverage may open or close a line, but the four color layers do not
-  form intersecting screen-angle families.
+- All four inks share the same 0-degree machine-frame row family and phase
+  seed. Different ink coverage may open or close a line. The full plates are
+  then rotated on paper by their prescribed stationary bed angles, so the four
+  color families are expected to intersect by design.
 - Each ink's post-GCR channel coverage controls where it draws. Changing GCR
   moves ink presence between black and CMY without changing the shared scene
   tone that drives period and amplitude.
@@ -617,6 +618,42 @@ Acceptance:
 
 This is a new physical gate. Passing software geometry does not yet establish
 ink-edge clearance or machine following quality.
+
+### M-13 fixed-bed angular spread and white-paper acceptance
+
+Save a four-ink `waves_fixed` set from the current image recipe, then run:
+
+```powershell
+python tools\check_cmyk_wave_spacing.py <name>-set.json
+python tools\check_gcode_motion.py --strict <name>-black.gcode
+python tools\check_gcode_motion.py --strict <name>-yellow.gcode
+python tools\check_gcode_motion.py --strict <name>-cyan.gcode
+python tools\check_gcode_motion.py --strict <name>-magenta.gcode
+```
+
+The set manifest must record `fixed_per_ink_bed_angles`,
+`xy_geometry_mode: shared_machine_frame`, `parked_a_rotates_xy: false`, and
+the K/Y/C/M map. Every file must contain exactly one startup A command at
+`0 / 22.5 / 45 / 67.5` bed degrees multiplied by the `12.03324` drive ratio.
+Every later travel and drawing move must be X/Y-only.
+
+Run the four files back to back after one `G65 P113`, without re-registering.
+Keep **White paper -> Leave white areas empty** enabled.
+
+Acceptance:
+
+- The fast CMYK preview shows black rows at 0 degrees, yellow near 22.5,
+  cyan near 45, and magenta near 67.5 on paper.
+- Source-white regions outside the artwork emit no ink in any file.
+- Each ink's adjacent rows remain clear on its own angle; crossings between
+  deliberately different ink angles are expected.
+- Registration crosses remain mutually registered even though the wave plates
+  are intentionally rotated.
+- The physical sheet shows the requested angular spread and no white-area
+  raster marks. Color-image overprint quality is a separate subjective gate.
+
+Evidence for the software side is `WSW-20261203-003`; a physical four-pass
+sheet remains pending.
 
 Use [`m06-xy-theta-lettering.svg`](../../samples/svg/m06-xy-theta-lettering.svg)
 as a separate pen-free visual strategy check. With the current default r-theta

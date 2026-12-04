@@ -14,10 +14,11 @@ import re
 
 from .bed_compensation import (
     load_bed_compensation,
-    row_locked_bed_compensation_set,
+    row_locked_bed_compensation,
 )
 from .cmyk import SCREEN_ANGLES_DEG
 from .motion_check import (
+    A_WORD,
     MOVE,
     gcode_program_identity,
     validate_program_set_identity,
@@ -37,6 +38,11 @@ REGISTRATION_MARK = re.compile(
 THETA_RATIO_HEADER = re.compile(
     r"^\(theta ratio ([\d.]+) motor deg per bed deg, "
     r"offset (-?[\d.]+)\)$",
+    re.MULTILINE,
+)
+FIXED_BED_START_HEADER = re.compile(
+    r"^\(fixed bed start (-?[\d.]+) bed deg = "
+    r"-?[\d.]+ motor deg; A remains parked\)$",
     re.MULTILINE,
 )
 
@@ -195,6 +201,9 @@ def _parse_registration_arms(
                 finish_arm()
             pen_down = False
             continue
+        a_match = A_WORD.match(line)
+        if a_match is not None:
+            last_a = float(a_match.group(1))
         match = MOVE.match(line)
         if not match:
             continue
@@ -222,27 +231,32 @@ def _registration_marks_for_channel(programs, settings):
     except (OSError, ValueError) as error:
         return {}, [str(error)]
     errors = []
-    row_lock_set = None
-    if (
-        profile is not None
-        and bool(getattr(settings, "row_locked_compensation", False))
-    ):
-        bed_angle = None
-        if str(getattr(settings, "theta_mode", "")).strip().lower() == "fixed":
-            bed_angle = float(getattr(settings, "theta_offset", 0.0))
-        row_lock_set = row_locked_bed_compensation_set(
-            profile,
-            tuple(SCREEN_ANGLES_DEG.values()),
-            bed_angle_deg=bed_angle,
-        )
+    row_locked = bool(getattr(settings, "row_locked_compensation", False))
     for channel, text in programs.items():
         identity = gcode_program_identity(text)
         row_angle = identity.get("row_angle_deg")
         if row_angle is None:
             row_angle = SCREEN_ANGLES_DEG.get(channel, 0.0)
+        fixed_start = FIXED_BED_START_HEADER.search(text)
+        bed_angle = (
+            float(fixed_start.group(1))
+            if fixed_start is not None
+            else (
+                float(getattr(settings, "theta_offset", 0.0))
+                if str(
+                    getattr(settings, "theta_mode", "")
+                ).strip().lower()
+                == "fixed"
+                else None
+            )
+        )
         channel_profile = (
-            row_lock_set.for_screen_angle(float(row_angle))
-            if row_lock_set is not None
+            row_locked_bed_compensation(
+                profile,
+                float(row_angle),
+                bed_angle_deg=bed_angle,
+            )
+            if row_locked and profile is not None
             else profile
         )
         try:
