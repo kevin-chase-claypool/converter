@@ -877,7 +877,7 @@ Current tools:
   join reduced the new Black screen to `3,069` paths before registration arms.
   The set manifest records the two-pitch connector limit and minimum savings.
   The live-tuned family portrait remains on **Crosshatch levels** with
-  `1.10 mm` Dot pitch, `5` Hatch levels, `100 %` Dot size, Auto levels on,
+  `1.10 mm` Dot pitch, `8` Hatch levels, `100 %` Dot size, Auto levels on,
   saturation `100 %`, contrast `62 %`, brightness `62 %`, sharpening `100 %`
   at `2.5 mm`, ink gamma `0.75`, GCR `99 %`, and C/M/Y/K weights
   `115/52/50/55 %`. Leave-white-empty remains enabled at the saved `110 %`
@@ -894,23 +894,25 @@ Current tools:
   and height but not the average face tone enough to read as shading.
   Fidelity tone-density rows also failed visually: their coarse row gate
   produced a rectangular four-ink mesh rather than continuous facial
-  gradation. Crosshatch stacking restored facial shadow transitions. A
-  live-level comparison selected five levels: C/M/Y/K pen-down counts are now
-  `36/545/555/2473`, for `3,609` cycles and an estimated controller time of
-  `3h 46m 40s`. Four levels reached `2,226` cycles but looked too sparse; six
-  levels retained more detail but left `4,279` cycles. This is
-  `WSW-20261204-018`.
+  gradation. Crosshatch stacking restored facial shadow transitions. Its
+  optimized eight-level preview currently reports C/M/Y/K pen-down counts
+  `173/854/945/4029`, for `6,001` cycles and an estimated controller time of
+  `6h 17m 51s`. A `WSW-20261204-018` five-level experiment reduced that to
+  `3,609` cycles, but the owner rejected the resulting portrait and requested
+  a full revert. Four levels looked too sparse, and six levels retained more
+  detail but still required `4,279` cycles. The saved recipe is back at eight
+  levels.
   At 512 pixels the earlier `1.20 mm` `WSW-20261204-010` baseline reported RGB
   MAE `0.250`, lightness MAE `21.25`, chroma MAE `30.30`, hue error
   `39.95 degrees`, Delta-E 76 `44.85`, structure correlation `0.684`, and
   edge correlation `0.171`. Face luminance-spread ratios were `1.50-1.53x`.
   Those numbers describe the pre-cleanup crosshatch baseline, not a claim that
   K-only cleanup passes the Wave fidelity oracle.
-  With the current five-level `1.10 mm` Crosshatch recipe, fixed bed offsets,
+  With the current eight-level `1.10 mm` Crosshatch recipe, fixed bed offsets,
   K-only `60 % / 20 %`, and registration crosses enabled, the live preview
-  completes in `2.1 s`. The runtime and image quality tradeoffs remain active work:
-  reducing hatch levels cuts pen cycles but loses tonal families, while
-  single-family line and rectilinear screens were rejected visually. A
+  completes in `3.8 s`. The runtime and image quality tradeoffs remain active
+  work: reducing hatch levels cuts pen cycles but can lose tonal families,
+  while single-family line and rectilinear screens were rejected visually. A
   physical coupon, not a full portrait, remains the next useful screen test.
   The previous `waves_even` style remains selectable and its
   `WSW-20261204-008` recipe remains available in the change record.

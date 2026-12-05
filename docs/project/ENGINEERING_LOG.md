@@ -1,21 +1,26 @@
 # Engineering Log
 
 <a id="elog-20261204-portrait-five-level-crosshatch"></a>
-### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Reduce portrait Crosshatch to five levels
+### 🟥 2026-12-04 - WINDOWS SOFTWARE/SUPERSEDED - Reduce portrait Crosshatch to five levels
 
 - The restored eight-level portrait still required `6,001` total pen cycles,
   including Black `4,029`, for an estimated `6h 17m 51s`.
 - Live four-, five-, and six-level previews were compared. Four levels reached
   `2,226` cycles but broke facial density; six levels retained more detail but
   left total cycles at `4,279`.
-- The saved recipe now uses five Crosshatch levels, reducing total cycles to
+- The five-level recipe reduced total cycles to
   C `36`, M `545`, Y `555`, and K `2,473`, for `3,609` total.
 - The calibrated controller-time estimate falls to `3h 46m 40s`, and the live
   preview completes in `2.1 s`.
 - Pitch, image controls, K-only thresholds, fixed bed offsets, and registration
   crosses are unchanged. The sidecar was read back after saving.
-- A physical coupon remains required to verify that removing three tonal hatch
-  families retains enough face and clothing detail.
+- The owner rejected the five-level preview immediately and requested a full
+  revert. The sidecar was restored and read back as eight-level Crosshatch,
+  reporting C/M/Y/K `173/854/945/4029`, `6,001` cycles, and `6h 17m 51s`.
+- Reducing the number of hatch families materially changes tonal structure;
+  further runtime work must preserve the accepted portrait appearance.
+- A physical coupon remains required to verify overprint, row spacing after bed
+  compensation, and pen-offset registration on the restored recipe.
 - Evidence: `WSW-20261204-018`.
 - Category: windows-software, cmyk, portrait, crosshatch, pen-cycles, runtime,
   saved-sidecar, physical-validation-pending.
