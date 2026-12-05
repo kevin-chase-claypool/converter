@@ -85,6 +85,58 @@ class PathJoinTests(unittest.TestCase):
         self.assertFalse(stats["enabled"])
         self.assertEqual(stats["reason"], "tagged contours")
 
+    def test_ink_tagged_contours_join_and_preserve_their_channel(self):
+        contours = [
+            converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="c"),
+            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="c"),
+        ]
+
+        joined, stats = converter.join_touching_contours(
+            contours,
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(len(joined), 1)
+        self.assertIsInstance(joined[0], converter.InkTrail)
+        self.assertEqual(joined[0].ink, "c")
+        self.assertEqual(stats["joined"], 1)
+
+    def test_ink_tagged_contours_still_reduce_gcode_pen_cycles(self):
+        contours = [
+            converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="k"),
+            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="k"),
+        ]
+        settings = converter.Settings(
+            theta_mode="fixed",
+            bed_compensation_path="",
+            flip_y=False,
+            join_touching_contours=True,
+            path_join_tolerance_mm=0.0,
+        )
+
+        plan = converter.plan_program(contours, settings)
+        gcode = converter.contours_to_gcode(contours, settings, plan)
+
+        self.assertEqual(len(plan["contours"]), 1)
+        self.assertEqual(gcode.count("\nM3\n"), 1)
+        self.assertIsInstance(plan["contours"][0], converter.InkTrail)
+        self.assertEqual(plan["contours"][0].ink, "k")
+
+    def test_mixed_ink_tags_are_not_joined(self):
+        contours = [
+            converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="c"),
+            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="m"),
+        ]
+
+        joined, stats = converter.join_touching_contours(
+            contours,
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(joined, contours)
+        self.assertFalse(stats["enabled"])
+        self.assertEqual(stats["reason"], "mixed ink tags")
+
     def test_gcode_has_one_pen_cycle_for_a_joined_chain(self):
         contours = [
             [(0.0, 0.0), (10.0, 0.0)],

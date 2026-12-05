@@ -3,7 +3,8 @@
 This is deliberately a local, conservative operation. Unlike a general
 continuous-pen painter, it never connects across a meaningful white gap: the
 optional tolerance only absorbs SVG rounding or a hairline separation smaller
-than the configured pen.
+than the configured pen. Ink-preview tags are preserved; Wave and registration
+metadata stays on its specialized planners.
 """
 
 import math
@@ -12,6 +13,36 @@ from .cancellation import check_cancelled
 
 
 DEFAULT_JOIN_TOLERANCE_MM = 0.02
+
+
+def _is_joinable_contour(contour):
+    """Allow plain and ink-preview contours, but protect semantic trails.
+
+    CMYK layer parsing tags every screen contour as ``InkTrail`` so the shared
+    preview can colour it. That tag carries no row, registration, or planner
+    semantics and is safe to preserve through a join. Wave and registration
+    trails remain excluded because their metadata controls placement and
+    clearance.
+    """
+    if type(contour) is list:
+        return True
+    return (
+        hasattr(contour, "ink")
+        and getattr(contour, "wave_row_index", None) is None
+        and getattr(contour, "registration_mark_id", None) is None
+    )
+
+
+def _clone_with_tag(template, points):
+    """Return a joined contour while preserving a compatible source tag."""
+    if type(template) is list:
+        return points
+    try:
+        clone = type(template)(points)
+    except Exception:
+        return points
+    clone.__dict__.update(getattr(template, "__dict__", {}))
+    return clone
 
 
 def _grid_key(point, cell_mm):
@@ -41,11 +72,12 @@ def join_touching_contours(
     tolerance_mm=DEFAULT_JOIN_TOLERANCE_MM,
     cancel_check=None,
 ):
-    """Join untagged open contours whose endpoints touch within tolerance.
+    """Join plain or ink-tagged open contours with touching endpoints.
 
-    Returns ``(joined_contours, stats)``. Wave/Fill tagged contours are left
-    untouched because their source identity and row ordering are semantically
-    significant.
+    Returns ``(joined_contours, stats)``. Wave and registration contours are
+    left untouched because their source identity, row ordering, and placement
+    metadata are semantically significant. CMYK ``InkTrail`` tags are safe and
+    are copied onto the joined result.
     """
     tolerance = max(float(tolerance_mm), 0.0)
     before = len(contours)
@@ -57,7 +89,7 @@ def join_touching_contours(
             "tolerance_mm": tolerance,
             "enabled": False,
         }
-    if any(type(contour) is not list for contour in contours):
+    if any(not _is_joinable_contour(contour) for contour in contours):
         return list(contours), {
             "before": before,
             "after": before,
@@ -66,17 +98,40 @@ def join_touching_contours(
             "enabled": False,
             "reason": "tagged contours",
         }
-
-    lines = [
-        [(float(x), float(y)) for x, y in contour]
+    tagged_inks = {
+        contour.ink
         for contour in contours
-        if len(contour) >= 2
-    ]
-    if len(lines) < 2:
-        return lines, {
+        if hasattr(contour, "ink")
+    }
+    if len(tagged_inks) > 1:
+        return list(contours), {
             "before": before,
-            "after": len(lines),
-            "joined": max(0, before - len(lines)),
+            "after": before,
+            "joined": 0,
+            "tolerance_mm": tolerance,
+            "enabled": False,
+            "reason": "mixed ink tags",
+        }
+
+    lines = []
+    templates = []
+    preserved = []
+    for contour in contours:
+        if len(contour) < 2:
+            preserved.append(contour)
+            continue
+        lines.append([(float(x), float(y)) for x, y in contour])
+        templates.append(contour)
+    if len(lines) < 2:
+        joined = [
+            _clone_with_tag(template, line)
+            for template, line in zip(templates, lines)
+        ]
+        joined.extend(preserved)
+        return joined, {
+            "before": before,
+            "after": len(joined),
+            "joined": max(0, before - len(joined)),
             "tolerance_mm": tolerance,
             "enabled": True,
         }
@@ -113,6 +168,7 @@ def join_touching_contours(
             continue
         used[start_index] = True
         chain = list(start_line)
+        chain_template = templates[start_index]
         while len(chain) >= 2:
             check_cancelled(cancel_check)
             incoming = (
@@ -141,14 +197,15 @@ def join_touching_contours(
             _rank, index, oriented = best
             used[index] = True
             chain.extend(oriented[1:])
-        chains.append(chain)
+        chains.append(_clone_with_tag(chain_template, chain))
 
-    # Closed contours and anything nested under a tagged type remain exactly
-    # as they were, with their original traversal left to the normal planner.
-    for index, contour in enumerate(contours):
-        if len(contour) < 2 or used[index]:
+    # Closed contours remain exactly as they were, with their original
+    # traversal left to the normal planner.
+    for index, contour in enumerate(templates):
+        if used[index] or eligible[index]:
             continue
-        chains.append([(float(x), float(y)) for x, y in contour])
+        chains.append(contour)
+    chains.extend(preserved)
 
     return chains, {
         "before": before,

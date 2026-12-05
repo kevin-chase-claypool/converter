@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261204-join-ink-tagged-touching-contours"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Join ink-tagged touching contours
+
+- The owner asked to keep the existing family-portrait recipe, restart
+  Converter, and apply the pen-down join. The saved sidecar was preserved and
+  the application was reopened.
+- **Join touching contours (keep pen down)** initially had almost no effect on
+  CMYK. Layer parsing tags every screen contour as `InkTrail`, and the join pass
+  rejected all non-plain contours. The pass now accepts ink-only tags, preserves
+  the channel on the joined result, and still protects Wave, registration, and
+  fill-trail metadata.
+- With the physical pen set to `0.95 mm`, tolerance `0.89 mm`, and the saved
+  `110 %` crosshatch recipe restored, the preview reports `18,095 -> 9,084`
+  drawing contours and removes `9,011` pen cycles.
+- The controller-time estimate falls from `19h 8m 52s` to `10h 51m 46s`.
+- Focused path-join, infill-bridging, and CMYK tab tests pass `171 / 171`. The portrait
+  sidecar retained its original SHA-256
+  `B88070DA9A2746E7A4FD3428F54D744C15E0F7150C1C858218763D54F912556D`.
+- Endpoint joining does not merge mid-stroke crossings. A physical coupon still
+  must verify the short keep-down connectors and local over-ink.
+- Evidence: `WSW-20261204-011`, `software/README.md`, and the live joined
+  portrait preview.
+- Category: windows-software, cmyk, crosshatch, path-join, ink-trail,
+  pen-cycles, keep-pen-down, runtime.
+
 <a id="elog-20261204-crosshatch-portrait-shading"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Switch portrait shading to crosshatch
 

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-011` | windows-software | implemented | [Join ink-tagged touching contours](windows-software/2026/2026-12-04-join-ink-tagged-touching-contours.md) |
 | 2026-12-04 | `WSW-20261204-010` | windows-software | implemented | [Switch portrait shading to crosshatch](windows-software/2026/2026-12-04-crosshatch-portrait-shading.md) |
 | 2026-12-04 | `WSW-20261204-009` | windows-software | implemented | [Make per-row Wave sets save and audit](windows-software/2026/2026-12-04-per-row-wave-save-contract.md) |
 | 2026-12-04 | `WSW-20261204-008` | windows-software | implemented | [Give every even-baseline Wave row its own tone response](windows-software/2026/2026-12-04-per-row-tone-wave-modulation.md) |
