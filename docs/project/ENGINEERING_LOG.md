@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261204-portrait-line-screen-runtime-switch"></a>
-### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Switch portrait to Line screen
+### 🟥 2026-12-04 - WINDOWS SOFTWARE/SUPERSEDED - Switch portrait to Line screen
 
 - After bounded Crosshatch routing, the live portrait still required C `173`,
   M `854`, Y `945`, and K `4,029` cycles, about `6h 17m 51s` of estimated
@@ -16,9 +16,14 @@
   K-only `60 % / 20 %`, fixed per-ink bed offsets, and registration crosses.
 - The live preview completes in `1.2 s`, and the sidecar was read back after
   saving.
-- Rectilinear fill would reduce cycles further, but changes the image to a
-  connected serpentine fill. Physical visual acceptance of Line screen remains
-  pending.
+- The owner rejected the visibly sparse Line-screen image immediately. The
+  sidecar was restored and read back as eight-level Crosshatch with the same
+  current image controls, fixed bed offsets, and crosses enabled.
+- The restored Crosshatch preview reports C/M/Y/K `173/854/945/4029`, for
+  `6,001` cycles and an estimated `6h 17m 51s`.
+- Rectilinear fill would reduce cycles further, but also changes the image to a
+  connected serpentine fill. Remaining runtime work must preserve Crosshatch
+  facial tone.
 - Evidence: `WSW-20261204-017`.
 - Category: windows-software, cmyk, portrait, line-screen, pen-cycles, runtime,
   saved-sidecar, physical-validation-pending.

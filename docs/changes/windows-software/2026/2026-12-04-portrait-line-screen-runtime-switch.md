@@ -4,7 +4,7 @@ date: 2026-12-04
 category: windows-software
 affected_categories:
   - windows-software
-status: implemented
+status: superseded
 components:
   - Golden Sunset Winter Family Selfie.png.theta-layout.json
   - software/README.md
@@ -23,14 +23,14 @@ related:
   - WSW-20261204-014
 ---
 
-# Switch the portrait to a single-family line screen
+# Switch the portrait to a single-family line screen (rejected)
 
 ## Summary
 
-The saved family portrait now uses **Line screen (tone pitch)** instead of
-eight-level Crosshatch. Each ink has one adaptive line family, reducing the
-live pen-cycle estimate from about `6,001` to `1,715` and the controller-time
-estimate from `6h 17m 51s` to `1h 48m 45s`.
+An attempt to use **Line screen (tone pitch)** instead of eight-level
+Crosshatch reduced the live pen-cycle estimate from about `6,001` to `1,715`,
+but the resulting single-family preview was visibly sparse and lost the
+portrait detail. It was rejected and the Crosshatch recipe was restored.
 
 ## Reason
 
@@ -57,12 +57,13 @@ The external image sidecar now stores:
 
 ## Verification
 
-- The live preview completes in `1.2 s`.
+- The line-screen live preview completed in `1.2 s`.
 - Pen-down counts are C `419`, M `591`, Y `605`, and K `100`, for `1,715`
   total cycles.
 - The calibrated controller-time estimate is `1h 48m 45s`.
-- The sidecar was read back after saving and reports `style: lines`, `1.10 mm`
-  pitch, fixed ink offsets, and registration marks enabled.
+- The owner rejected the sparse visual result immediately. The sidecar was
+  restored and read back as `style: crosshatch`, `8` levels, `1.10 mm` pitch,
+  fixed ink offsets, and registration marks enabled.
 
 ## Struggles and rejected approaches
 
@@ -75,15 +76,14 @@ The external image sidecar now stores:
 
 ## Risks and follow-up
 
-- Line screen intentionally replaces the multi-direction crosshatch texture
-  with one adaptive direction per ink. Physical visual acceptance is pending.
+- The restored Crosshatch preview still reports about `6,001` pen cycles and an
+  estimated `6h 17m 51s`. Further runtime work must preserve its facial tone.
 - A physical coupon must verify overprint, row spacing after bed compensation,
-  pen-offset registration, and whether the lower-density screen gives enough
-  facial detail.
+  pen-offset registration, and any lower-level Crosshatch candidate.
 
 ## Files
 
 - `C:\Users\jacks\Downloads\Golden Sunset Winter Family Selfie.png.theta-layout.json`:
-  saved Line screen recipe.
+  rejected Line-screen experiment; current file restored to Crosshatch.
 - `software/README.md`: current portrait recipe and live measurements.
 - `docs/project/ENGINEERING_LOG.md`: runtime decision and tradeoff.
