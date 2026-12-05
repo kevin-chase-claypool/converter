@@ -92,6 +92,15 @@ CMYK_PARKED_OFFSET_ANGLES_DEG = {
 WAVE_BED_SPREAD_STYLES = frozenset(
     ("waves_even", "waves_fixed", "waves_fidelity")
 )
+# Crosshatch rows become one serpentine pen-down chain per family. Keep the
+# row-to-row bridges short: two pitches still joins ordinary adjacent rows,
+# while avoiding the long diagonal connectors that can cut across a face or
+# clothing boundary when a run starts far along the next row.
+CROSSHATCH_CONNECT_MAX_PITCHES = 2.0
+# A sparse hatch family can gain only a handful of joins, and connecting it
+# can interfere with the later endpoint-join pass. Use serpentine routing only
+# when it removes at least this fraction of that family's pen cycles.
+CROSSHATCH_CONNECT_MIN_REDUCTION = 0.15
 
 
 def wave_screen_angles_for_style(style):
@@ -988,6 +997,8 @@ def _line_runs(
     light_stretch=2.0,
     min_length_mm=0.8,
     cancel_check=None,
+    max_connector_mm=None,
+    min_connection_savings=0.0,
 ):
     """Parallel line family, broken into runs where tone is above threshold.
 
@@ -998,6 +1009,9 @@ def _line_runs(
     across blank paper), so one connected region costs one M3/M5 pen cycle.
     ``light_stretch`` scales how far the pitch opens in the lightest tones;
     the coverage range of one ink is roughly ``light_stretch + 1`` to 1.
+    ``max_connector_mm`` bounds an optional row-to-row serpentine bridge.
+    ``min_connection_savings`` rejects a serpentine result that does not
+    remove at least that fraction of the separate row-run cycles.
     """
     min_x, max_x, min_y, max_y, ca, sa = _local_frame(bounds, angle_deg)
     spacing = max(0.2, float(spacing))
@@ -1046,25 +1060,49 @@ def _line_runs(
             )
         else:
             y += spacing
-    groups = (
-        _stitch_runs(rows, darkness, ca, sa, threshold)
-        if connect
-        else [run for row_runs in rows for run in row_runs]
-    )
+    separate_groups = [
+        run for row_runs in rows for run in row_runs
+    ]
+    if connect:
+        connected_groups = _stitch_runs(
+            rows,
+            darkness,
+            ca,
+            sa,
+            threshold,
+            max_connector_mm=max_connector_mm,
+        )
+        groups = (
+            connected_groups
+            if len(connected_groups)
+            <= len(separate_groups)
+            * (1.0 - max(0.0, min(1.0, min_connection_savings)))
+            else separate_groups
+        )
+    else:
+        groups = separate_groups
     return [
         [(px * ca - py * sa, px * sa + py * ca) for px, py in group]
         for group in groups
     ]
 
 
-def _stitch_runs(rows, darkness, ca, sa, threshold):
+def _stitch_runs(
+    rows,
+    darkness,
+    ca,
+    sa,
+    threshold,
+    max_connector_mm=None,
+):
     """Join overlapping runs of consecutive rows into serpentine chains.
 
-    A connector is only drawn when it stays over ink (its midpoint samples
-    at or above ``threshold``), so a chain never crosses blank paper. Each
-    run continues at most one chain and each chain grows by at most one run
-    per row, so rows that break into several dashes still chain column-wise
-    instead of only matching the row's last dash.
+    A connector is only drawn when it stays over ink (quarter, midpoint, and
+    three-quarter samples are at or above ``threshold``), so a chain never
+    crosses blank paper. ``max_connector_mm`` can additionally reject long
+    diagonal bridges. Each run continues at most one chain and each chain
+    grows by at most one run per row, so rows that break into several dashes
+    still chain column-wise instead of only matching the row's last dash.
     """
     finished = []
     open_chains = []
@@ -1098,11 +1136,29 @@ def _stitch_runs(rows, darkness, ca, sa, threshold):
                     else list(reversed(run))
                 )
                 next_point = oriented[0]
-                mx = (point[0] + next_point[0]) / 2.0
-                my = (point[1] + next_point[1]) / 2.0
-                wx = mx * ca - my * sa
-                wy = mx * sa + my * ca
-                if darkness(wx, wy) < threshold:
+                if (
+                    max_connector_mm is not None
+                    and math.hypot(
+                        next_point[0] - point[0],
+                        next_point[1] - point[1],
+                    )
+                    > max(0.0, float(max_connector_mm))
+                ):
+                    continue
+                connector_crosses_blank = False
+                for fraction in (0.25, 0.5, 0.75):
+                    mx = point[0] + (
+                        next_point[0] - point[0]
+                    ) * fraction
+                    my = point[1] + (
+                        next_point[1] - point[1]
+                    ) * fraction
+                    wx = mx * ca - my * sa
+                    wy = mx * sa + my * ca
+                    if darkness(wx, wy) < threshold:
+                        connector_crosses_blank = True
+                        break
+                if connector_crosses_blank:
                     continue
                 chain["points"].extend(oriented)
                 chain["span"] = span
@@ -1422,6 +1478,13 @@ def screen_channel(
                     spacing,
                     threshold,
                     cancel_check=cancel_check,
+                    connect=True,
+                    max_connector_mm=(
+                        spacing * CROSSHATCH_CONNECT_MAX_PITCHES
+                    ),
+                    min_connection_savings=(
+                        CROSSHATCH_CONNECT_MIN_REDUCTION
+                    ),
                 )
             )
     elif style in (

@@ -3639,6 +3639,16 @@ class CmykTab(GeneratorTab):
             "screen": {
                 "style": style,
                 "style_label": self.style.currentText(),
+                "crosshatch_connector_max_pitches": (
+                    converter.CROSSHATCH_CONNECT_MAX_PITCHES
+                    if style == "crosshatch"
+                    else None
+                ),
+                "crosshatch_connector_min_savings_pct": (
+                    converter.CROSSHATCH_CONNECT_MIN_REDUCTION * 100.0
+                    if style == "crosshatch"
+                    else None
+                ),
                 "leave_white_empty": self.leave_white_empty.isChecked(),
                 "dot_pitch_mm": self.pitch.value(),
                 "artwork_scale_pct": self.scale_pct.value(),

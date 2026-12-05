@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261204-crosshatch-bounded-serpentine"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Reduce crosshatch pen cycles
+
+- The owner reported that Black required a disproportionate number of
+  `M3`/`M5` cycles: K `7,362` of `10,675` total pens across the current set.
+- Crosshatch rows were emitted as independent runs even when the next row began
+  one `1.21 mm` pitch away. A long production plot therefore spent most of its
+  toolhead time lifting and re-engaging.
+- Consecutive overlapping hatch runs now form bounded serpentine chains. A
+  connector is limited to two hatch pitches and must pass hatch-tone sampling
+  at its quarter, midpoint, and three-quarter positions.
+- Sparse families remain separate unless serpentine routing removes at least
+  `15 %` of their cycles, avoiding a routing regression while preserving the
+  large dense-family savings.
+- Current portrait screen routing changes C `223 -> 223`, M `1,594 -> 957`,
+  Y `1,932 -> 1,113`, and K `8,113 -> 4,510`, reducing total screen paths by
+  `42.6 %`. Existing endpoint joining brings the new K screen to `3,069` paths
+  before registration arms.
+- The complete CMYK-tab module passes `155` tests. Complete converter discovery
+  passes `798` tests with one expected OpenGL-context skip.
+- Unlimited row joining was rejected because it created bridges up to `93 mm`
+  long. A physical coupon remains required to judge the short connectors'
+  added ink.
+- Evidence: `WSW-20261204-016`.
+- Category: windows-software, cmyk, crosshatch, pen-cycles, m3, m5,
+  serpentine, runtime.
+
 <a id="elog-20261204-fixed-offset-row-angle-audit"></a>
 ### 🟧 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Fix fixed-offset save audit
 

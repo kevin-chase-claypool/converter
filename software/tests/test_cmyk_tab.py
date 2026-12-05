@@ -778,6 +778,35 @@ class ScreeningTests(unittest.TestCase):
         )
         self.assertEqual(len(doubled), 2 * len(four))
 
+    def test_crosshatch_connects_rows_with_bounded_bridges(self):
+        dark = self.np.full((32, 32), 0.9, dtype="float32")
+        four = converter.screen_channel(
+            dark,
+            self.geometry(),
+            style="crosshatch",
+            spacing_mm=1.2,
+            levels=4,
+        )
+
+        # Four levels produce three hatch families. In a continuous dark
+        # region, each family is one serpentine pen-down chain.
+        self.assertEqual(len(four), 3)
+
+        marks = converter.screen_channel(
+            dark,
+            self.geometry(),
+            style="crosshatch",
+            spacing_mm=1.2,
+            levels=8,
+        )
+        self.assertLess(len(marks), 200)
+        longest = max(
+            math.hypot(x1 - x0, y1 - y0)
+            for mark in marks
+            for (x0, y0), (x1, y1) in zip(mark, mark[1:])
+        )
+        self.assertLessEqual(longest, 2.4 + 1e-6)
+
     def test_crosshatch_supports_more_than_four_families(self):
         dark = self.np.full((32, 32), 0.9, dtype="float32")
         six = converter.screen_channel(
@@ -3401,6 +3430,14 @@ class CmykTabTests(unittest.TestCase):
         self.assertEqual(
             data["screen"]["screen_angles_deg"],
             converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
+        )
+        self.assertEqual(
+            data["screen"]["crosshatch_connector_max_pitches"],
+            converter.CROSSHATCH_CONNECT_MAX_PITCHES,
+        )
+        self.assertEqual(
+            data["screen"]["crosshatch_connector_min_savings_pct"],
+            converter.CROSSHATCH_CONNECT_MIN_REDUCTION * 100.0,
         )
         self.assertTrue(
             data["overlay_audit"]["passed"],

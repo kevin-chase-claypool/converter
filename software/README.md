@@ -866,6 +866,16 @@ Current tools:
   `M 67.5` degrees. A starts at that angle and stays parked; the emitted X/Y
   is pre-rotated into the bed frame so the parked bed restores the image
   position.
+  **Crosshatch levels** routes consecutive overlapping row runs as bounded
+  serpentine chains. A connector may span at most two hatch pitches and is
+  sampled at quarter, midpoint, and three-quarter positions; all samples must
+  remain inside that hatch family's ink mask, so white-paper gaps and artwork
+  boundaries are not bridged. A sparse family keeps separate rows unless the
+  serpentine route removes at least `15 %` of its pen cycles. On the current
+  portrait, this reduced pre-join screen paths from `11,862` to `6,803`
+  (`42.6 %`), including Black from `8,113` to `4,510`; the existing endpoint
+  join reduced the new Black screen to `3,069` paths before registration arms.
+  The set manifest records the two-pitch connector limit and minimum savings.
   The live-tuned family portrait now uses **Crosshatch levels** with `1.10 mm`
   Dot pitch, `8` Hatch levels, `100 %` Dot size, Auto levels on, saturation
   `100 %`, contrast `125 %`, brightness `105 %`, sharpening `100 %` at
