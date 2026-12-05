@@ -3201,11 +3201,13 @@ class CmykTabTests(unittest.TestCase):
         self.assertIn("frame center", failures[0])
 
     def test_kinematics_bullets_override_the_settings(self):
+        from generator_tabs.cmyk_tab import PARKED_OFFSET_THETA_MODE
+
         tab = self.make_tab()
         self.assertEqual(
             [button.property("choice_value") for button in tab.theta_mode._buttons],
-            ["optimized", "fixed"],
-            "the CMYK tab offers exactly the two kinematic bullets",
+            ["optimized", "fixed", PARKED_OFFSET_THETA_MODE],
+            "the CMYK tab offers rotating, parked, and parked-offset modes",
         )
         settings = tab.apply_tab_settings(converter.Settings())
         self.assertEqual(settings.theta_mode, "optimized")
@@ -3216,6 +3218,116 @@ class CmykTabTests(unittest.TestCase):
         self.assertEqual(settings.theta_mode, "fixed")
         self.assertEqual(settings.theta_center_hold_diameter_mm, 70.0)
         self.assertEqual(tab._effective_settings().theta_mode, "fixed")
+        tab.theta_mode.set_value(PARKED_OFFSET_THETA_MODE)
+        settings = tab.apply_tab_settings(converter.Settings())
+        self.assertEqual(settings.theta_mode, "fixed")
+        self.assertEqual(settings.theta_offset, 0.0)
+        self.assertEqual(
+            tab._screen_angles(),
+            converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
+        )
+        self.assertIn("additive ink offsets", tab._bed_motion_label())
+
+    def test_additive_offset_mode_parks_each_ink_and_saves_its_map(self):
+        from generator_tabs.cmyk_tab import (
+            PARKED_OFFSET_THETA_MODE,
+            ProgramAnalysisWorker,
+        )
+
+        host = SharedProgramHost(self.colour_path)
+        host.settings_for_source = mock.Mock(
+            return_value=converter.default_settings()
+        )
+        tab = self.make_tab(host)
+        tab.style.setCurrentIndex(tab.style.findData("crosshatch"))
+        tab.levels.setValue(2)
+        tab.theta_mode.set_value(PARKED_OFFSET_THETA_MODE)
+        tab._ensure_layers()
+        settings = tab._effective_settings()
+        worker = ProgramAnalysisWorker(
+            host,
+            settings,
+            converter.DEFAULT_MOTION_ESTIMATE_SCALE,
+            [
+                (channel, tab._layer_files[channel])
+                for channel in converter.CHANNELS
+            ],
+            wave_style="crosshatch",
+            fixed_ink_offsets=True,
+        )
+        results = {}
+        failures = []
+        worker.finished.connect(results.update)
+        worker.failed.connect(failures.append)
+        worker.run()
+
+        self.assertFalse(failures)
+        self.assertEqual(set(results), set(converter.CHANNELS))
+        ratio = settings.theta_drive_ratio
+        for channel, record in results.items():
+            text = record["gcode"]
+            a_values = [
+                round(float(value), 4)
+                for value in re.findall(
+                    r"^\s*G[01]\b[^\n(]*\bA(-?\d+(?:\.\d+)?)\b",
+                    text,
+                    flags=re.MULTILINE,
+                )
+            ]
+            self.assertEqual(
+                a_values,
+                [
+                    round(
+                        converter.CMYK_PARKED_OFFSET_ANGLES_DEG[channel]
+                        * ratio,
+                        4,
+                    )
+                ],
+                f"{channel} must park once at its additive bed angle",
+            )
+            self.assertIn("bed motion XY only, fixed A angle", text)
+
+        audit = tab._registration_preflight(results)
+        self.assertTrue(
+            audit["passed"],
+            {
+                channel: {
+                    "translation_mm": values.get("translation_mm"),
+                    "rotation_deg": values.get("rotation_deg"),
+                    "rms_residual_mm": values.get("rms_residual_mm"),
+                    "max_residual_mm": values.get("max_residual_mm"),
+                }
+                for channel, values in audit.get("registration", {})
+                .get("inks", {})
+                .items()
+            },
+        )
+        tab._write_files(results)
+        self.assertTrue(
+            host.saved_paths,
+            "CMYK additive-offset save was blocked: %s" % tab.status.text(),
+        )
+        manifest = Path(host.saved_paths["cyan"]).with_name(
+            "art-cmyk-set.json"
+        )
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        self.assertEqual(data["bed_motion_mode"], PARKED_OFFSET_THETA_MODE)
+        self.assertEqual(
+            data["fixed_bed_angles_deg"],
+            converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
+        )
+        self.assertEqual(
+            data["a_trajectory_mode"],
+            "fixed_per_ink_bed_angles",
+        )
+        self.assertEqual(
+            data["xy_geometry_mode"],
+            "shared_paper_frame_bed_rotated_xy",
+        )
+        self.assertEqual(
+            data["screen"]["screen_angles_deg"],
+            converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
+        )
 
     def test_wave_row_order_selector_overrides_planner_optimization(self):
         tab = self.make_tab()

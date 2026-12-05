@@ -80,6 +80,15 @@ WAVE_FIXED_BED_ANGLES_DEG = {
     "y": 22.5,
     "k": 0.0,
 }
+# Optional bed-assisted CMYK screening: every ordinary CMYK layer gets one
+# parked bed angle, then emits X/Y-only drawing moves. The paper image remains
+# registered because parked geometry is rotated into the machine frame.
+CMYK_PARKED_OFFSET_ANGLES_DEG = {
+    "c": 22.5,
+    "m": 67.5,
+    "y": 0.0,
+    "k": 45.0,
+}
 WAVE_BED_SPREAD_STYLES = frozenset(
     ("waves_even", "waves_fixed", "waves_fidelity")
 )

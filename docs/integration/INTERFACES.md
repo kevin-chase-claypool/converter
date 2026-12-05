@@ -116,7 +116,13 @@ work coordinates before emission. It retains the measured `165.100 mm` field
 from profile `18bfb4ed1c33` and extends its local-affine correction by
 `14.900 mm` to the `180.000 mm` gantry-reach radius. The Machine-tab path
 remains editable, and an empty path selects the uncompensated path. The CMYK
-The three production Wave styles (**Wave screen - equidistant rows**,
+tab also offers an ordinary-screen **XY only + 22.5-degree ink offsets**
+choice. It parks Yellow/Cyan/Black/Magenta at `0/22.5/45/67.5` bed degrees,
+pre-rotates each paper-frame plate into its parked machine frame, and then
+emits only X/Y drawing motion. Each file has one startup A command; the image
+remains registered while the parked angles create the additive screen
+orientation. The three production Wave styles (**Wave screen - equidistant
+rows**,
 **Variable-depth Wave - fixed baselines**, and **Variable-depth Wave -
 fidelity (tone density)**) keep this profile by default through their spacing
 guard, but evaluate it as a **row-locked projection**. For each

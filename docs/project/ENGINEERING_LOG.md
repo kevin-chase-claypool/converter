@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261204-bed-assisted-cmyk-offset-mode"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Add bed-assisted XY-only CMYK offsets
+
+- The owner requested a third CMYK Bed motion option that parks each ink at an
+  additive `22.5`-degree bed angle while X/Y performs all drawing.
+- The new ordinary-CMYK mode starts Yellow at `0`, Cyan at `22.5`, Black at
+  `45`, and Magenta at `67.5` bed degrees. It emits one startup A command,
+  then no A words on travel or drawing moves.
+- The four plates are planned from one shared fitted page frame. A focused
+  regression runs with bed compensation enabled, verifies the software
+  registration audit, and records the fixed-angle map in the set manifest.
+- The ordinary CMYK map is separate from the production Wave map, which remains
+  K `0` / Y `22.5` / C `45` / M `67.5`.
+- The complete CMYK tab module passes `152` tests.
+- Complete converter discovery passes `795` tests with one expected
+  OpenGL-context skip.
+- A fresh four-pass coupon remains required to verify physical registration,
+  row spacing, and overprint.
+- Evidence: `WSW-20261204-012`.
+- Category: windows-software, cmyk, bed-motion, fixed-bed-angle, xy-only,
+  bed-compensation, registration.
+
 <a id="elog-20261204-cmyk-join-layer-regression"></a>
 ### 🟥 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve CMYK layers while joining contours
 

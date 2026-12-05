@@ -53,6 +53,13 @@ from .cmyk_sheet import build_sheet
 
 TITLE = "CMYK"
 ORDER = 25
+PARKED_OFFSET_THETA_MODE = "fixed_ink_offsets"
+BED_MOTION_CHOICES = converter.THETA_MODE_CHOICES + (
+    (
+        "XY only + 22.5° ink offsets (parked bed)",
+        PARKED_OFFSET_THETA_MODE,
+    ),
+)
 
 
 def format_seconds(seconds):
@@ -86,7 +93,7 @@ def format_cost_summary(results):
 
 
 class ProgramAnalysisWorker(QObject):
-    """Plan four ink programs around one shared A trajectory."""
+    """Plan four ink programs, using shared A or parked per-ink offsets."""
 
     progress = Signal(int, str)
     finished = Signal(object)
@@ -100,6 +107,7 @@ class ProgramAnalysisWorker(QObject):
         scale,
         entries,
         wave_style=None,
+        fixed_ink_offsets=False,
     ):
         super().__init__()
         self.host = host
@@ -107,6 +115,7 @@ class ProgramAnalysisWorker(QObject):
         self.scale = float(scale)
         self.entries = list(entries)
         self.wave_style = str(wave_style or "")
+        self.fixed_ink_offsets = bool(fixed_ink_offsets)
         self.cancel_event = threading.Event()
 
     def cancel(self):
@@ -126,6 +135,8 @@ class ProgramAnalysisWorker(QObject):
         fixed_bed_angle = (
             converter.WAVE_FIXED_BED_ANGLES_DEG[channel]
             if self.wave_style in converter.WAVE_BED_SPREAD_STYLES
+            else converter.CMYK_PARKED_OFFSET_ANGLES_DEG[channel]
+            if self.fixed_ink_offsets
             else None
         )
         if row_lock_profile is not None:
@@ -157,6 +168,11 @@ class ProgramAnalysisWorker(QObject):
         )
 
     def _screen_angles(self):
+        if (
+            self.fixed_ink_offsets
+            and self.wave_style not in converter.WAVE_BED_SPREAD_STYLES
+        ):
+            return converter.CMYK_PARKED_OFFSET_ANGLES_DEG
         return converter.wave_screen_angles_for_style(self.wave_style)
 
     def _can_plan_loaded_set(self):
@@ -289,10 +305,14 @@ class ProgramAnalysisWorker(QObject):
             }
         return record
 
-    def _plan_shared_loaded_programs(self, row_lock_set):
-        """Evaluate the four layers together for one common A trajectory."""
+    def _load_shared_fitted_layers(
+        self,
+        row_lock_set,
+        row_lock_profile=None,
+    ):
+        """Load every ink once against one shared fitted page frame."""
         if not self.entries:
-            return {}
+            return {}, {}, {}
         fitted_settings = self._resolve_fit_settings(
             self.entries[0][1],
             self.settings,
@@ -317,6 +337,7 @@ class ProgramAnalysisWorker(QObject):
                 fitted_settings,
                 channel,
                 row_lock_set,
+                row_lock_profile,
             )
             contours = self.host.load_contours(
                 svg_path,
@@ -329,6 +350,17 @@ class ProgramAnalysisWorker(QObject):
                 )
             layer_contours[channel] = contours
             channel_settings[channel] = channel_setting
+        return fitted_settings, layer_contours, channel_settings
+
+    def _plan_shared_loaded_programs(self, row_lock_set):
+        """Evaluate the four layers together for one common A trajectory."""
+        (
+            fitted_settings,
+            layer_contours,
+            channel_settings,
+        ) = self._load_shared_fitted_layers(row_lock_set)
+        if not channel_settings:
+            return {}
 
         converter.check_cancelled(self.is_cancelled)
         self.progress.emit(48, "Planning one shared A trajectory...")
@@ -352,6 +384,7 @@ class ProgramAnalysisWorker(QObject):
             "angle_deg": schedule["angle_deg"],
         }
 
+        total = max(1, len(self.entries))
         results = {}
         for index, (channel, svg_path) in enumerate(self.entries):
             converter.check_cancelled(self.is_cancelled)
@@ -375,6 +408,42 @@ class ProgramAnalysisWorker(QObject):
             results[channel] = self._record_program(
                 data,
                 locked_settings,
+            )
+        return results
+
+    def _plan_parked_offset_programs(
+        self,
+        row_lock_set,
+        row_lock_profile=None,
+    ):
+        """Plan one fixed-angle parked program per ink on a shared page frame."""
+        (
+            _fitted_settings,
+            _layer_contours,
+            channel_settings,
+        ) = self._load_shared_fitted_layers(
+            row_lock_set,
+            row_lock_profile,
+        )
+        if not channel_settings:
+            return {}
+        total = max(1, len(self.entries))
+        results = {}
+        for index, (channel, svg_path) in enumerate(self.entries):
+            converter.check_cancelled(self.is_cancelled)
+            label = converter.CHANNEL_LABELS[channel]
+            self.progress.emit(
+                52 + int(46 * index / total),
+                f"Planning {label}...",
+            )
+            data = self.host.analyze_program(
+                svg_path,
+                channel_settings[channel],
+                self.is_cancelled,
+            )
+            results[channel] = self._record_program(
+                data,
+                channel_settings[channel],
             )
         return results
 
@@ -445,6 +514,11 @@ class ProgramAnalysisWorker(QObject):
                     )
             if self.wave_style in converter.WAVE_BED_SPREAD_STYLES:
                 results = self._plan_per_channel_programs(
+                    row_lock_set,
+                    row_lock_profile,
+                )
+            elif self.fixed_ink_offsets and self._can_plan_loaded_set():
+                results = self._plan_parked_offset_programs(
                     row_lock_set,
                     row_lock_profile,
                 )
@@ -855,9 +929,11 @@ class CmykTab(GeneratorTab):
         # (XY-only) pass does not depend on whichever page was used before.
         kinematics = self.add_group("Kinematics")
         self.theta_mode = ChoiceBullets(
-            converter.THETA_MODE_CHOICES,
+            BED_MOTION_CHOICES,
             "optimized",
-            converter.FIELD_TOOLTIPS.get("theta_mode", ""),
+            converter.FIELD_TOOLTIPS.get("theta_mode", "")
+            + " The third choice parks each CMYK ink at additive 22.5-degree "
+            "bed angles, then keeps A fixed while X/Y do all drawing.",
         )
         kinematics.addRow("Bed motion", self.theta_mode)
         self.contour_order = QComboBox()
@@ -880,7 +956,10 @@ class CmykTab(GeneratorTab):
             "prints). XY only parks the bed and draws with the gantry "
             "(slower; the bed cannot add error) - use it for precision "
             "prints. Applies to the four ink programs and the calibration "
-            "sheet. Center hold parks the bed inside that diameter, where the "
+            "sheet. The additive-offset option parks each ink at Y 0 / C 22.5 "
+            "/ K 45 / M 67.5 degrees so the bed supplies that starting angle "
+            "and X/Y do every drawing move. "
+            "Center hold parks the bed inside that diameter, where the "
             "same paper move would otherwise demand a huge bed rotation and "
             "fine rows can wobble. Variable-depth Wave instead starts at "
             "K 0 / Y 22.5 / C 45 / M 67.5 degrees and keeps A parked."
@@ -1097,8 +1176,9 @@ class CmykTab(GeneratorTab):
         actions.addRow("", self.cancel_button)
         self.cost_label = QLabel(
             "Preview plans the four ink programs in the background. Ordinary "
-            "styles use the Bed motion choice above; Variable-depth Wave "
-            "uses K 0 / Y 22.5 / C 45 / M 67.5 degree stationary bed angles."
+            "styles use the Bed motion choice above; the additive-offset "
+            "option parks each ink at Y 0 / C 22.5 / K 45 / M 67.5 degrees. "
+            "Variable-depth Wave uses K 0 / Y 22.5 / C 45 / M 67.5 degrees."
         )
         self.cost_label.setWordWrap(True)
         self.cost_label.setStyleSheet("color: #475569;")
@@ -1531,6 +1611,7 @@ class CmykTab(GeneratorTab):
 
     def _a_schedule_identity(self, settings):
         """Return one common A-planning identity for the four ink programs."""
+        fixed_ink_offsets = self._fixed_ink_offsets_active()
         family = (
             "shared-wave-row-angle"
             if (
@@ -1548,6 +1629,8 @@ class CmykTab(GeneratorTab):
             "fixed_bed_angles_deg": (
                 dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                 if self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
+                else dict(converter.CMYK_PARKED_OFFSET_ANGLES_DEG)
+                if fixed_ink_offsets
                 else None
             ),
             "theta_drive_ratio": settings.theta_drive_ratio,
@@ -1607,13 +1690,15 @@ class CmykTab(GeneratorTab):
         stationary_wave_angles = (
             self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES
         )
+        fixed_ink_offsets = self._fixed_ink_offsets_active()
         settings = dataclasses.replace(
             settings,
             tolerance=self.path_tolerance.value(),
             pen_diameter_mm=self.pen_width.value(),
             compensate_pen_width=(
                 False
-                if self.style.currentData() in (
+                if fixed_ink_offsets
+                or self.style.currentData() in (
                     "waves_even",
                     "waves_fixed",
                     "waves_fidelity",
@@ -1622,7 +1707,7 @@ class CmykTab(GeneratorTab):
             ),
             theta_mode=(
                 "fixed"
-                if stationary_wave_angles
+                if stationary_wave_angles or fixed_ink_offsets
                 else self.theta_mode.value()
             ),
             # Pre-rotate each stationary screen into the parked bed frame.
@@ -1631,7 +1716,7 @@ class CmykTab(GeneratorTab):
             parked_a_rotates_xy=True,
             theta_offset=(
                 0.0
-                if stationary_wave_angles
+                if stationary_wave_angles or fixed_ink_offsets
                 else settings.theta_offset
             ),
             theta_center_hold_diameter_mm=self.center_hold.value(),
@@ -1957,6 +2042,14 @@ class CmykTab(GeneratorTab):
             settings_key,
         )
 
+    def _fixed_ink_offsets_active(self):
+        """Whether each ordinary ink uses its own parked bed angle."""
+        return (
+            self.theta_mode.value() == PARKED_OFFSET_THETA_MODE
+            and self.style.currentData()
+            not in converter.WAVE_BED_SPREAD_STYLES
+        )
+
     def _bed_motion_label(self):
         if self.style.currentData() in converter.WAVE_BED_SPREAD_STYLES:
             return (
@@ -1964,12 +2057,23 @@ class CmykTab(GeneratorTab):
                 "K 0 / Y 22.5 / C 45 / M 67.5"
             )
         value = self.theta_mode.value()
-        for label, choice in converter.THETA_MODE_CHOICES:
+        if value == PARKED_OFFSET_THETA_MODE:
+            return (
+                "XY only with additive ink offsets "
+                "Y 0 / C 22.5 / K 45 / M 67.5"
+            )
+        for label, choice in BED_MOTION_CHOICES:
             if choice == value:
                 return label
         return str(value)
 
     def _screen_angles(self):
+        if (
+            self._fixed_ink_offsets_active()
+            and self.style.currentData()
+            not in converter.WAVE_BED_SPREAD_STYLES
+        ):
+            return converter.CMYK_PARKED_OFFSET_ANGLES_DEG
         return converter.wave_screen_angles_for_style(
             self.style.currentData()
         )
@@ -2822,6 +2926,7 @@ class CmykTab(GeneratorTab):
             scale,
             entries,
             wave_style=self.style.currentData(),
+            fixed_ink_offsets=self._fixed_ink_offsets_active(),
         )
         self._thread = QThread(self)
         self._worker.moveToThread(self._thread)
@@ -3217,6 +3322,14 @@ class CmykTab(GeneratorTab):
             "waves_fixed",
             "waves_fidelity",
         )
+        fixed_ink_offsets = self._fixed_ink_offsets_active()
+        fixed_bed_angles = (
+            dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
+            if style in converter.WAVE_BED_SPREAD_STYLES
+            else dict(converter.CMYK_PARKED_OFFSET_ANGLES_DEG)
+            if fixed_ink_offsets
+            else None
+        )
         per_row_even_tone = (
             style == "waves_even"
             and self.wave_period_variation.value() > 0.0
@@ -3312,6 +3425,7 @@ class CmykTab(GeneratorTab):
                 )
             ),
             "bed_motion": self._bed_motion_label(),
+            "bed_motion_mode": self.theta_mode.value(),
             "center_hold_diameter_mm": self.center_hold.value(),
             "theta_mode": settings.theta_mode,
             "row_theta_lock": converter.wave_row_theta_lock_enabled(settings),
@@ -3327,21 +3441,19 @@ class CmykTab(GeneratorTab):
             "shared_a_trajectory": shared_a_trajectory,
             "a_trajectory_mode": (
                 "fixed_per_ink_bed_angles"
-                if style in converter.WAVE_BED_SPREAD_STYLES
+                if fixed_bed_angles is not None
                 else "shared_paper_x_schedule"
             ),
             "xy_geometry_mode": (
                 "shared_paper_frame_bed_rotated_xy"
-                if style in converter.WAVE_BED_SPREAD_STYLES
+                if fixed_bed_angles is not None
                 else "bed_frame_with_theta"
             ),
             "parked_a_rotates_xy": bool(
                 getattr(settings, "parked_a_rotates_xy", True)
             ),
             "fixed_bed_angles_deg": (
-                dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                if style in converter.WAVE_BED_SPREAD_STYLES
-                else None
+                fixed_bed_angles
             ),
             "bed_compensation": {
                 "mode": compensation_mode,
@@ -3351,6 +3463,8 @@ class CmykTab(GeneratorTab):
                     (
                         dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                         if style in converter.WAVE_BED_SPREAD_STYLES
+                        else dict(converter.CMYK_PARKED_OFFSET_ANGLES_DEG)
+                        if fixed_ink_offsets
                         else dict(converter.SCREEN_ANGLES_DEG)
                     )
                     if row_locked
@@ -3601,6 +3715,8 @@ class CmykTab(GeneratorTab):
                 "screen_angles_deg": (
                     dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
                     if style in converter.WAVE_BED_SPREAD_STYLES
+                    else dict(converter.CMYK_PARKED_OFFSET_ANGLES_DEG)
+                    if fixed_ink_offsets
                     else dict(converter.SCREEN_ANGLES_DEG)
                 ),
                 "wave_row_lattice_mode": (
@@ -3612,12 +3728,12 @@ class CmykTab(GeneratorTab):
                     if style == "waves_even"
                     else "paper_frame_tone_density_rows_rotated_by_parked_a"
                     if style == "waves_fidelity"
+                    else "per_ink_screen_angles_rotated_by_parked_a"
+                    if fixed_ink_offsets
                     else "per_ink_screen_angles"
                 ),
                 "fixed_bed_angles_deg": (
-                    dict(converter.WAVE_FIXED_BED_ANGLES_DEG)
-                    if style in converter.WAVE_BED_SPREAD_STYLES
-                    else None
+                    fixed_bed_angles
                 ),
                 "wave_phase_mode": {
                     "waves": "bounded_row_depth",

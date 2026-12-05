@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-012` | implemented | [Add a bed-assisted XY-only CMYK mode](2026/2026-12-04-bed-assisted-cmyk-offset-mode.md) | `cmyk`, `bed-motion`, `fixed-bed-angle`, `xy-only`, `bed-compensation` |
 | 2026-12-04 | `WSW-20261204-011` | implemented | [Join ink-tagged touching contours](2026/2026-12-04-join-ink-tagged-touching-contours.md) | `cmyk`, `crosshatch`, `path-join`, `ink-trail`, `pen-cycles`, `keep-pen-down`, `runtime` |
 | 2026-12-04 | `WSW-20261204-010` | implemented | [Switch portrait shading to crosshatch](2026/2026-12-04-crosshatch-portrait-shading.md) | `cmyk`, `crosshatch`, `portrait`, `facial-shading`, `wave-limits`, `runtime-tradeoff`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-009` | implemented | [Make per-row Wave sets save and audit](2026/2026-12-04-per-row-wave-save-contract.md) | `cmyk`, `wave-even`, `per-row-tone`, `gcode-save`, `fixed-baselines`, `overlay-audit`, `frame-center`, `auto-fit`, `regression`, `physical-validation-pending` |

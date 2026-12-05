@@ -663,21 +663,27 @@ Current tools:
   four-pen overlay test. It does not prove ink is actually aligned on paper.
   The r-theta axis-cost solver and the M3/M5 pen contract are inherited
   unchanged, so each ink is as cost-efficient as a normal Convert program;
-  the tab's **Bed motion** bullets (Xθ/Yθ or XY only) apply to all four ink
-  programs and to the calibration sheet, except for the three production Wave
-  screens. They force **XY only**, start A once at the prescribed K `0`,
-  Y `22.5`, C `45`, and M `67.5` bed degrees, and then emit no drawing or
-  travel A word. Each paper-frame screen is pre-rotated into the parked bed
-  frame, so the bed restores the same image position while changing only the
-  sinusoid direction. The image remains stationary; the screen angle changes.
+  the tab's **Bed motion** bullets apply to all four ink programs and to the
+  calibration sheet. The original choices are Xθ/Yθ and XY only. A third
+  CMYK-only choice, **XY only + 22.5° ink offsets (parked bed)**, starts A
+  once at Y `0`, C `22.5`, K `45`, and M `67.5` bed degrees, then emits no
+  drawing or travel A word; every subsequent move is X/Y-only. The same
+  fixed-image pre-rotation and bed-compensation path keeps the four plates in
+  one paper frame. This optional mode disables stroke-width opening for the
+  set so registration control geometry cannot acquire a per-ink fit. The three
+  production Wave screens continue to force **XY only** with their existing
+  K `0`, Y `22.5`, C `45`, and M `67.5` parked bed angles. That map is
+  separate from the optional ordinary-CMYK Y/C/K/M offset map. Each
+  paper-frame screen is pre-rotated into the parked bed frame, so the bed
+  restores the same image position while changing only the screen angle.
   Registration crosses remain bed-frame control geometry, so they still overlay
   and can validate the set independently of the intentional screen rotation.
-  For ordinary CMYK artwork, Save evaluates the four screened layers together,
-  selects
-  one least-demanding non-stationary trajectory, and samples that same
-  page-coordinate A schedule in every file. Per-ink screen angles continue to
-  control ordinary-style screens and row-locked compensation; they no longer
-  seed four unrelated bed plans.
+  With the rotating-bed or single-angle XY-only choice, Save evaluates the four
+  ordinary CMYK layers together, selects one least-demanding non-stationary
+  trajectory, and samples that same page-coordinate A schedule in every file.
+  The additive-offset choice instead uses one fixed startup angle per file and
+  no shared drawing trajectory. Per-ink screen angles continue to control
+  ordinary-style screens and row-locked compensation.
   The Kinematics group's **Center hold** (default 60 mm diameter, i.e. a
   30 mm radius) parks the bed for drawing inside that circle, where A-axis
   rate limiting and scrub otherwise make fine rows wobble; set `0` to let
@@ -710,14 +716,16 @@ Current tools:
   produce opposite row bands and alternate each row's drawing direction.
   Turning the spacing guard off, or selecting Planner optimized, retains the
   ordinary per-contour rotating-bed planner.
-  For ordinary CMYK styles, all four selected inks use one
-  coordinate-addressable trajectory chosen from the four layers. The G-code
-  header names the same `shared-a-<fingerprint>` in every file, and save
-  preflight rejects a set if one ink lacks that identity or motion header.
-  The shared schedule is sampled by paper X, so different waveform vertices
-  receive the same commanded A at the same page coordinate. **Convert 4-Layer
-  SVG Set...** instead uses one fixed bed angle per layer so Picture2Plotter
-  sinusoids can be tilted while their image remains stationary.
+  For ordinary CMYK styles using Xθ/Yθ or the single-angle XY-only mode, all
+  four selected inks use one coordinate-addressable trajectory chosen from the
+  four layers. The G-code header names the same `shared-a-<fingerprint>` in
+  every file, and save preflight rejects a set if one ink lacks that identity
+  or motion header. The shared schedule is sampled by paper X, so different
+  waveform vertices receive the same commanded A at the same page coordinate.
+  The additive-offset mode instead uses one `fixed-bed-angle-*` identity per
+  file. **Convert 4-Layer SVG Set...** also uses one fixed bed angle per layer
+  so Picture2Plotter sinusoids can be tilted while their image remains
+  stationary.
   All three production Wave styles are the documented exceptions: their files
   share one `fixed-bed-angle-*` family and a prescribed per-ink angle map,
   with one startup A move and X/Y-only motion thereafter.
@@ -1676,7 +1684,8 @@ display-only; every other group changes the emitted program.
     cost of gantry travel; the bed parks at `Theta offset` degrees (0 keeps
     the artwork axes on the machine axes). **Theta resolver** stays a combo
     of the implemented solver strategies for Xθ/Yθ, so an unsupported value
-    cannot be entered.
+    cannot be entered. The CMYK tab adds its third bed-assisted XY-only
+    choice described in the CMYK section above.
   - **Theta tangential speed mm/min** is the requested surface speed caused by
     A-axis bed rotation during drawing. It does not change X/Y-only output.
   - **Max bed step deg** (default `15`) is the hard limit on how far the bed may
