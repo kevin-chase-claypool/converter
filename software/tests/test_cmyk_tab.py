@@ -82,6 +82,79 @@ class SeparationTests(unittest.TestCase):
         self.assertAlmostEqual(float(tones["c"][0, 0]), 0.0, places=6)
         self.assertAlmostEqual(float(tones["m"][0, 0]), 0.25, places=5)
 
+    def test_k_only_cleanup_replaces_dark_neutral_cmy(self):
+        import numpy as np
+
+        rgb = np.array([[[0.08, 0.08, 0.08]]], dtype=np.float32)
+        tones = converter.separate_cmyk_composite(
+            rgb,
+            gcr=0.9,
+            weights={"c": 1.15, "m": 0.5, "y": 0.5, "k": 0.55},
+            gamma=0.75,
+        )
+        cleaned = converter.apply_k_only_neutral_shadows(
+            rgb,
+            tones,
+            shadow_threshold=0.70,
+            color_tolerance=0.12,
+            radius_mm=0.01,
+            mm_per_pixel=1.0,
+        )
+
+        self.assertLess(float(cleaned["c"].max()), 0.01)
+        self.assertLess(float(cleaned["m"].max()), 0.01)
+        self.assertLess(float(cleaned["y"].max()), 0.01)
+        self.assertGreater(float(cleaned["k"].max()), float(tones["k"].max()))
+        luminance_weights = np.array([0.299, 0.587, 0.114])
+        original_luminance = (
+            converter.multiply_composite_rgb(tones) @ luminance_weights
+        ).item()
+        cleaned_luminance = (
+            converter.multiply_composite_rgb(cleaned) @ luminance_weights
+        ).item()
+        self.assertLess(
+            abs(cleaned_luminance - original_luminance),
+            0.002,
+        )
+
+    def test_k_only_cleanup_preserves_saturated_dark_and_light_neutral(self):
+        import numpy as np
+
+        rgb = np.array(
+            [
+                [[0.18, 0.03, 0.02]],
+                [[0.70, 0.70, 0.70]],
+            ],
+            dtype=np.float32,
+        )
+        tones = converter.separate_cmyk_composite(
+            rgb,
+            gcr=0.9,
+            weights={"c": 1.15, "m": 0.5, "y": 0.5, "k": 0.55},
+            gamma=0.75,
+        )
+        cleaned = converter.apply_k_only_neutral_shadows(
+            rgb,
+            tones,
+            shadow_threshold=0.70,
+            color_tolerance=0.12,
+            radius_mm=0.01,
+            mm_per_pixel=1.0,
+        )
+
+        self.assertGreater(
+            float(cleaned["m"][0, 0]),
+            float(tones["m"][0, 0]) * 0.70,
+        )
+        for channel in converter.CHANNELS:
+            self.assertLess(
+                abs(
+                    float(cleaned[channel][1, 0])
+                    - float(tones[channel][1, 0])
+                ),
+                0.001,
+            )
+
 
 class ScreeningTests(unittest.TestCase):
     @classmethod
@@ -3242,6 +3315,7 @@ class CmykTabTests(unittest.TestCase):
         tab.style.setCurrentIndex(tab.style.findData("crosshatch"))
         tab.levels.setValue(2)
         tab.theta_mode.set_value(PARKED_OFFSET_THETA_MODE)
+        tab.k_only_shadows.setChecked(True)
         tab._ensure_layers()
         settings = tab._effective_settings()
         worker = ProgramAnalysisWorker(
@@ -3328,6 +3402,30 @@ class CmykTabTests(unittest.TestCase):
             data["screen"]["screen_angles_deg"],
             converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
         )
+        self.assertTrue(
+            data["ink_processing"]["k_only_shadows"]["enabled"]
+        )
+        self.assertEqual(
+            data["ink_processing"]["k_only_shadows"][
+                "shadow_threshold_pct"
+            ],
+            70.0,
+        )
+        self.assertEqual(
+            data["ink_processing"]["k_only_shadows"][
+                "color_tolerance_pct"
+            ],
+            12.0,
+        )
+        state = tab.artwork_layout_state()
+        self.assertTrue(
+            state["image_options"]["k_only_shadows"]["enabled"]
+        )
+        tab.k_only_shadows.setChecked(False)
+        self.assertTrue(tab.restore_artwork_layout_state(state))
+        self.assertTrue(tab.k_only_shadows.isChecked())
+        self.assertEqual(tab.k_only_shadow_threshold.value(), 70.0)
+        self.assertEqual(tab.k_only_color_tolerance.value(), 12.0)
 
     def test_wave_row_order_selector_overrides_planner_optimization(self):
         tab = self.make_tab()

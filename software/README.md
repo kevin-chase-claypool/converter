@@ -595,7 +595,9 @@ Current tools:
   auto levels (default on: stretch the image's 1st-99th luminance percentiles
   so low-key photos use the full tonal range), saturation, contrast,
   brightness, luminance sharpening (default on: unsharp-mask amount and
-  on-paper radius), ink gamma, black (GCR), resolution, per-ink weights, screen style
+  on-paper radius), ink gamma, black (GCR), optional K-only neutral-shadow
+  cleanup (soft dark/neutral thresholds and a pen-radius mask), resolution,
+  per-ink weights, screen style
   (halftone dots / stipple dots / line screen / crosshatch levels / equidistant
   Wave / variable-depth Wave with fixed baselines / variable-depth fidelity
   Wave with tone density / interference (gyroid) / single line (TSP) /
@@ -634,6 +636,18 @@ Current tools:
   checkbox never re-screens or re-plans. For CMYK previews the preview data
   area also reports the per-ink M3 (pen-down) counts as
   `C: n M: n Y: n K: n`, counted from the planned program.
+  **Use black-only neutral shadows** moves dark, locally neutral C/M/Y
+  overlap into K after channel weighting. It targets the rainbow rosettes that
+  appear when several saturated ink screens intersect in an almost-black
+  region. Luminance, RGB chroma, and common CMY coverage are blurred over half
+  the pen width; smooth `K-only shadow start` and `K-only color tolerance`
+  gates then replace only the achromatic shadow core. Saturated dark cloth and
+  skin stay on C/M/Y, and the replacement is disabled in the raw calibration
+  sheet. K-only coverage can reach beyond the normal K weight where required
+  to preserve the original composite luminance. On the saved portrait recipe,
+  enabling the default `70 % / 12 %` thresholds at the current `1.10 mm`
+  source pitch reduced joined drawing contours from `12,741` to `10,794`
+  before the fixed-bed-angle planning pass.
   Preview deliberately defers exact per-ink G-code generation until save so a
   completed preview does not sit behind four large planners. Pressing **Save
   4 G-code files** starts each checked ink's exact program through the same

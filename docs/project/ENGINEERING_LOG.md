@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261204-k-only-neutral-shadow-cleanup"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Move neutral shadow overlap into K
+
+- The owner reported rainbow striping where four crosshatch screens overlap
+  in the dark cloak. A K-only shadow replacement removes the chromatic
+  interference without changing the source tone controls.
+- The new **Use black-only neutral shadows** image option smooths darkness,
+  chroma, and common C/M/Y coverage over half the pen width. Default gates are
+  `70 %` shadow darkness and `12 %` RGB chroma.
+- Replacement occurs after CMYK separation and weighting. It preserves the
+  original composite luminance, while saturated darks and light neutrals keep
+  their C/M/Y plates.
+- On the saved portrait recipe at its current `1.10 mm` source pitch, joined
+  drawing contours fall from `12,741` to `10,794` before fixed-bed planning.
+  Cyan falls from `2,032` to `960`; Black rises from `3,238` to `3,331`.
+- Core regressions cover neutral replacement, saturated-dark preservation,
+  light-neutral preservation, and luminance matching.
+- The complete CMYK tab module passes `154` tests; complete converter
+  discovery passes `797` tests with one expected OpenGL-context skip.
+- A physical coupon remains required to verify moire reduction, shadow grain,
+  and transition halos.
+- Evidence: `WSW-20261204-013`.
+- Category: windows-software, cmyk, crosshatch, moire, shadow, gcr,
+  bed-compensation, pen-cycles.
+
 <a id="elog-20261204-bed-assisted-cmyk-offset-mode"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Add bed-assisted XY-only CMYK offsets
 

@@ -665,6 +665,44 @@ class CmykTab(GeneratorTab):
         options.addRow("Ink gamma", self.gamma)
         self.gcr = double_spin(95, 0, 100, 5, 0, " %")
         options.addRow("Black (GCR)", self.gcr)
+        self.k_only_shadows = QCheckBox("Use black-only neutral shadows")
+        self.k_only_shadows.setChecked(False)
+        self.k_only_shadows.setToolTip(
+            "Replace dark, locally neutral C/M/Y overlap with K before "
+            "screening. The mask is smoothed over about half the pen width "
+            "and preserves composite luminance where the black ink can "
+            "reproduce it. Saturated darks stay on their color plates."
+        )
+        options.addRow("Shadow cleanup", self.k_only_shadows)
+        self.k_only_shadow_threshold = double_spin(
+            70,
+            40,
+            95,
+            1,
+            0,
+            " %",
+        )
+        self.k_only_shadow_threshold.setToolTip(
+            "Smoothed image darkness where K-only neutral replacement starts; "
+            "it reaches full strength 10 percentage points darker."
+        )
+        options.addRow("K-only shadow start", self.k_only_shadow_threshold)
+        self.k_only_color_tolerance = double_spin(
+            12,
+            2,
+            30,
+            1,
+            0,
+            " %",
+        )
+        self.k_only_color_tolerance.setToolTip(
+            "Maximum smoothed RGB chroma treated as neutral. The transition "
+            "fades out before twice this value so skin and saturated cloth "
+            "keep their color separation."
+        )
+        options.addRow("K-only color tolerance", self.k_only_color_tolerance)
+        self.k_only_shadows.toggled.connect(self._update_k_only_controls)
+        self._update_k_only_controls()
         self.resolution = int_spin(10000, 200, 100000, 50)
         self.resolution.setToolTip(
             "Longest side of the sampling image in pixels. The source is "
@@ -1555,6 +1593,12 @@ class CmykTab(GeneratorTab):
         self.sharpen_amount.setEnabled(enabled)
         self.sharpen_radius.setEnabled(enabled)
 
+    def _update_k_only_controls(self, *_args):
+        """Enable the neutral-shadow thresholds with the replacement."""
+        enabled = self.k_only_shadows.isChecked()
+        self.k_only_shadow_threshold.setEnabled(enabled)
+        self.k_only_color_tolerance.setEnabled(enabled)
+
     def match_pen_pitch(self, _checked=False):
         """Set Dot pitch to the active screen's safe pen clearance."""
         self.pitch.setValue(self.pen_pitch_mm())
@@ -1762,6 +1806,15 @@ class CmykTab(GeneratorTab):
                 "sharpen_radius_mm": self.sharpen_radius.value(),
                 "gamma": self.gamma.value(),
                 "gcr_pct": self.gcr.value(),
+                "k_only_shadows": {
+                    "enabled": self.k_only_shadows.isChecked(),
+                    "shadow_threshold_pct": (
+                        self.k_only_shadow_threshold.value()
+                    ),
+                    "color_tolerance_pct": (
+                        self.k_only_color_tolerance.value()
+                    ),
+                },
                 "resolution_px": self.resolution.value(),
                 "weights_pct": {
                     "c": self.weight_c.value(),
@@ -1850,6 +1903,16 @@ class CmykTab(GeneratorTab):
             self.sharpen_radius.setValue(float(image["sharpen_radius_mm"]))
             self.gamma.setValue(float(image["gamma"]))
             self.gcr.setValue(float(image["gcr_pct"]))
+            shadow_cleanup = image.get("k_only_shadows", {})
+            self.k_only_shadows.setChecked(
+                bool(shadow_cleanup.get("enabled", False))
+            )
+            self.k_only_shadow_threshold.setValue(
+                float(shadow_cleanup.get("shadow_threshold_pct", 70.0))
+            )
+            self.k_only_color_tolerance.setValue(
+                float(shadow_cleanup.get("color_tolerance_pct", 12.0))
+            )
             self.resolution.setValue(int(image["resolution_px"]))
             weights = image["weights_pct"]
             self.weight_c.setValue(float(weights["c"]))
@@ -2004,6 +2067,9 @@ class CmykTab(GeneratorTab):
             self.sharpen_radius.value(),
             self.gamma.value(),
             self.gcr.value(),
+            self.k_only_shadows.isChecked(),
+            self.k_only_shadow_threshold.value(),
+            self.k_only_color_tolerance.value(),
             self.resolution.value(),
             repr(self._ink_transmittances),
             tuple(self._weights().items()),
@@ -2567,6 +2633,16 @@ class CmykTab(GeneratorTab):
                     else ""
                 )
             ),
+            "K-only shadows %s"
+            % (
+                "%.0f%% / %.0f%%"
+                % (
+                    self.k_only_shadow_threshold.value(),
+                    self.k_only_color_tolerance.value(),
+                )
+                if self.k_only_shadows.isChecked()
+                else "off"
+            ),
             "wave frequency %s"
             % (
                 "varied"
@@ -2660,6 +2736,14 @@ class CmykTab(GeneratorTab):
                 else 0.0
             ),
             sharpen_radius_mm=self.sharpen_radius.value() / factor,
+            k_only_shadows=self.k_only_shadows.isChecked(),
+            k_only_shadow_threshold_pct=(
+                self.k_only_shadow_threshold.value()
+            ),
+            k_only_color_tolerance_pct=(
+                self.k_only_color_tolerance.value()
+            ),
+            k_only_radius_mm=self.pen_width.value() / factor / 2.0,
         )
         tones = self._apply_white_paper_gate(tones)
         width = self.page_w.value()
@@ -3788,6 +3872,16 @@ class CmykTab(GeneratorTab):
                 "brightness_pct": self.brightness.value(),
                 "gamma": self.gamma.value(),
                 "gcr_pct": self.gcr.value(),
+                "k_only_shadows": {
+                    "enabled": self.k_only_shadows.isChecked(),
+                    "shadow_threshold_pct": (
+                        self.k_only_shadow_threshold.value()
+                    ),
+                    "color_tolerance_pct": (
+                        self.k_only_color_tolerance.value()
+                    ),
+                    "radius_mm": self.pen_width.value() / factor / 2.0,
+                },
                 "resolution_px": self.resolution.value(),
                 "weights": weights,
                 "sharpening": {

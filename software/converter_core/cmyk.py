@@ -234,6 +234,126 @@ def multiply_composite_rgb(coverage, transmittances=None):
     return np.clip(result, 0.0, 1.0)
 
 
+def _smoothstep(edge0, edge1, values):
+    """Hermite transition clamped to zero and one."""
+    import numpy as np
+
+    if edge1 <= edge0:
+        return (values >= edge1).astype(np.float32)
+    position = np.clip(
+        (values - float(edge0)) / (float(edge1) - float(edge0)),
+        0.0,
+        1.0,
+    )
+    return (position * position * (3.0 - 2.0 * position)).astype(np.float32)
+
+
+def _blur_unit_map(values, radius_px):
+    """Blur a 0..1 map without adding a numeric dependency."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    pixels = np.rint(
+        np.clip(np.asarray(values, dtype=np.float32), 0.0, 1.0) * 255.0
+    ).astype(np.uint8)
+    image = Image.fromarray(pixels, mode="L")
+    blurred = image.filter(
+        ImageFilter.GaussianBlur(max(0.0, float(radius_px)))
+    )
+    return np.asarray(blurred, dtype=np.float32) / 255.0
+
+
+def apply_k_only_neutral_shadows(
+    rgb,
+    tones,
+    transmittances=None,
+    shadow_threshold=0.70,
+    color_tolerance=0.12,
+    radius_mm=0.475,
+    mm_per_pixel=1.0,
+):
+    """Move dark, locally neutral C/M/Y coverage into the black plate.
+
+    The replacement is evaluated after separation and channel weighting so it
+    can preserve the composite luminance the plates were about to lay down.
+    Luminance, chroma, and common CMY coverage are smoothed over roughly the
+    pen radius before a soft shadow/neutrality gate is applied. Saturated dark
+    colours and light neutrals remain on their original plates.
+    """
+    import numpy as np
+
+    values = np.asarray(rgb, dtype=np.float32)
+    if values.ndim != 3 or values.shape[2] != 3:
+        raise ValueError("Expected an (h, w, 3) RGB array.")
+    channels = {
+        channel: np.asarray(tones[channel], dtype=np.float32)
+        for channel in CHANNELS
+    }
+    expected_shape = values.shape[:2]
+    if any(channel.shape != expected_shape for channel in channels.values()):
+        raise ValueError("CMYK tone arrays must match the RGB image shape.")
+
+    rendered = multiply_composite_rgb(channels, transmittances)
+    luminance_weights = np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    rendered_luminance = rendered @ luminance_weights
+    transmission = ink_transmittance_matrix(transmittances)
+    black_luminance = float(transmission[3] @ luminance_weights)
+    black_absorptance = max(1e-6, 1.0 - black_luminance)
+    equivalent_black = np.clip(
+        (1.0 - rendered_luminance) / black_absorptance,
+        0.0,
+        1.0,
+    )
+
+    luminance = values @ luminance_weights
+    chroma = values.max(axis=2) - values.min(axis=2)
+    common_cmy = np.minimum(
+        np.minimum(channels["c"], channels["m"]),
+        channels["y"],
+    )
+    radius_px = max(
+        0.5,
+        max(0.0, float(radius_mm))
+        / max(float(mm_per_pixel), 1e-6),
+    )
+    darkness = _blur_unit_map(1.0 - luminance, radius_px)
+    chroma = _blur_unit_map(chroma, radius_px)
+    common_cmy = _blur_unit_map(common_cmy, radius_px)
+
+    threshold = max(0.0, min(float(shadow_threshold), 0.98))
+    shadow_gate = _smoothstep(
+        threshold,
+        min(1.0, threshold + 0.10),
+        darkness,
+    )
+    tolerance = max(0.0, min(float(color_tolerance), 0.50))
+    neutral_gate = 1.0 - _smoothstep(
+        tolerance * 0.65,
+        max(tolerance * 1.45, tolerance * 0.65 + 1e-3),
+        chroma,
+    )
+    overlap_gate = _smoothstep(0.04, 0.22, common_cmy)
+    mask = _blur_unit_map(
+        shadow_gate * neutral_gate * overlap_gate,
+        radius_px * 0.5,
+    )
+
+    result = {}
+    remaining = 1.0 - mask
+    for channel in ("c", "m", "y"):
+        result[channel] = np.clip(
+            channels[channel] * remaining,
+            0.0,
+            1.0,
+        ).astype(np.float32)
+    result["k"] = np.clip(
+        channels["k"] * remaining + equivalent_black * mask,
+        0.0,
+        1.0,
+    ).astype(np.float32)
+    return result
+
+
 def separate_cmyk_composite(
     rgb,
     gcr=1.0,
@@ -710,6 +830,10 @@ def prepare_image_tones(
     level_clip_pct=1.0,
     sharpen_pct=0.0,
     sharpen_radius_mm=1.5,
+    k_only_shadows=False,
+    k_only_shadow_threshold_pct=70.0,
+    k_only_color_tolerance_pct=12.0,
+    k_only_radius_mm=0.475,
     cancel_check=None,
 ):
     """Load a raster, fit it to the page, and return ``(tones, geometry)``.
@@ -802,6 +926,20 @@ def prepare_image_tones(
         transmittances=transmittances,
         ink_limit=ink_limit,
     )
+    if k_only_shadows:
+        tones = apply_k_only_neutral_shadows(
+            rgb,
+            tones,
+            transmittances=transmittances,
+            shadow_threshold=(
+                float(k_only_shadow_threshold_pct) / 100.0
+            ),
+            color_tolerance=(
+                float(k_only_color_tolerance_pct) / 100.0
+            ),
+            radius_mm=k_only_radius_mm,
+            mm_per_pixel=mm_per_px,
+        )
     # Ink coverage decides where each plate is present; luminance supplies the
     # common scene depth used by wave screens even in a saturated ink channel.
     tones["depth"] = (1.0 - depth_luminance).astype(np.float32)
