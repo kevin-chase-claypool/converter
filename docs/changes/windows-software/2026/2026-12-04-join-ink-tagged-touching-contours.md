@@ -49,6 +49,9 @@ footprints already touch.
   `ink` tag.
 - The joined polyline retains the source `InkTrail` type and ink channel, so
   the CMYK preview remains correctly coloured.
+- A combined multi-ink contour set is grouped by ink and joined independently.
+  This prevents the first layer's Cyan tag from being copied onto the complete
+  preview network.
 - Wave rows, registration marks, and generated fill trails still bypass this
   pass because their metadata controls row geometry, placement, or a different
   keep-down bridge policy.
@@ -57,14 +60,19 @@ footprints already touch.
 
 ## Verification
 
-- Focused path-join, infill-bridging, and CMYK tab suites pass `171 / 171`.
+- Focused path-join, infill-bridging, and CMYK tab suites pass `172 / 172`.
 - New regressions join two `InkTrail` contours, preserve their ink channel, and
   prove the planned G-code emits one M3 cycle instead of two.
-- The restored portrait preview reports:
-  `18,095 -> 9,084` drawing contours, removing `9,011` pen cycles at `0.890 mm`
-  endpoint tolerance.
-- The controller-time estimate falls from `19h 8m 52s` to `10h 51m 46s`, a
-  reduction of `8h 17m 6s`.
+- The corrected portrait preview reports:
+  `18,095 -> 14,655` drawing contours, removing `3,440` pen cycles at
+  `0.890 mm` endpoint tolerance.
+- The controller-time estimate falls from `19h 8m 52s` to `16h 18m 16s`, a
+  reduction of `2h 50m 36s`.
+- The four M3 counts remain distinct:
+  C `2818`, M `3561`, Y `4349`, and K `3959`.
+- Manual preview verification leaves Cyan, Magenta, and Yellow enabled, then
+  disables Cyan; Magenta/Yellow/Black remain visible instead of the entire
+  preview turning Cyan-only.
 - The original image sidecar was preserved byte-for-byte after reopening and
   rebuilding: SHA-256
   `B88070DA9A2746E7A4FD3428F54D744C15E0F7150C1C858218763D54F912556D`.
@@ -76,6 +84,9 @@ footprints already touch.
   validates before the CMYK tab applies its own pen width.
 - Enabling the option before fixing `InkTrail` handling produced almost no
   reduction because the pass was silently bypassed.
+- The first ink-tag implementation joined all four layers as one network and
+  copied the first Cyan tag across it, making every enabled preview layer
+  appear blue. Per-ink grouping corrected that regression.
 - A broader keep-down bridge between arbitrary nearby fill endpoints was not
   used because it can draw connectors across visibly blank paper.
 

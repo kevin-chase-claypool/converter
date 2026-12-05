@@ -2168,14 +2168,16 @@ display-only; every other group changes the emitted program.
   contour's start within **Path join tolerance mm** (default `0.02 mm`). This
   removes otherwise-unnecessary M3/M5 cycles without bridging visibly separate
   areas of the drawing. Larger gaps still produce a pen lift. CMYK layers retain
-  their ink-colour tag through the join, so crosshatch and other self-screened
-  marks receive the same endpoint joining as ordinary contours. Closed
-  contours are preserved, and Wave, registration, and generated fill trails
-  bypass this pass so their specialized row, placement, and bridging rules
-  remain authoritative. A small tolerance can bridge a hairline gap, so keep
-  it at or below the physical pen width. The global **Pen stroke mm** must also
-  be at least that tolerance because the settings preflight runs before the
-  CMYK tab applies its own `0.95 mm` pen-width override.
+  their ink-colour tag through the join, and a mixed four-layer set is grouped
+  by ink before joining. Crosshatch and other self-screened marks therefore
+  receive endpoint joining without collapsing every layer onto the first
+  preview colour. Closed contours are preserved, and Wave, registration, and
+  generated fill trails bypass this pass so their specialized row, placement,
+  and bridging rules remain authoritative. A small tolerance can bridge a
+  hairline gap, so keep it at or below the physical pen width. The global
+  **Pen stroke mm** must also be at least that tolerance because the settings
+  preflight runs before the CMYK tab applies its own `0.95 mm` pen-width
+  override.
 - The `waves`/`sine_gradient` rows in the vector path arrive as chained
   polylines: each sine row is one pen-down stroke rather than one contour per
   clipped sample. `sine_gradient` already emits continuous rows in the tone

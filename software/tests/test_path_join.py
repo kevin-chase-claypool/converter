@@ -122,10 +122,12 @@ class PathJoinTests(unittest.TestCase):
         self.assertIsInstance(plan["contours"][0], converter.InkTrail)
         self.assertEqual(plan["contours"][0].ink, "k")
 
-    def test_mixed_ink_tags_are_not_joined(self):
+    def test_mixed_ink_tags_join_within_each_ink(self):
         contours = [
             converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="c"),
-            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="m"),
+            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="c"),
+            converter.InkTrail([(20.0, 0.0), (30.0, 0.0)], ink="m"),
+            converter.InkTrail([(30.0, 0.0), (30.0, 10.0)], ink="m"),
         ]
 
         joined, stats = converter.join_touching_contours(
@@ -133,9 +135,38 @@ class PathJoinTests(unittest.TestCase):
             tolerance_mm=0.0,
         )
 
-        self.assertEqual(joined, contours)
-        self.assertFalse(stats["enabled"])
-        self.assertEqual(stats["reason"], "mixed ink tags")
+        self.assertEqual(len(joined), 2)
+        self.assertEqual(
+            [contour.ink for contour in joined],
+            ["c", "m"],
+        )
+        self.assertTrue(stats["enabled"])
+        self.assertEqual(stats["joined"], 2)
+        self.assertEqual(stats["ink_groups"], 2)
+
+    def test_planned_mixed_inks_keep_every_layer_after_joining(self):
+        contours = [
+            converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="c"),
+            converter.InkTrail([(10.0, 0.0), (10.0, 10.0)], ink="c"),
+            converter.InkTrail([(20.0, 0.0), (30.0, 0.0)], ink="k"),
+            converter.InkTrail([(30.0, 0.0), (30.0, 10.0)], ink="k"),
+        ]
+        settings = converter.Settings(
+            theta_mode="fixed",
+            bed_compensation_path="",
+            flip_y=False,
+            join_touching_contours=True,
+            path_join_tolerance_mm=0.0,
+        )
+
+        plan = converter.plan_program(contours, settings)
+        gcode = converter.contours_to_gcode(contours, settings, plan)
+
+        self.assertEqual(
+            [contour.ink for contour in plan["contours"]],
+            ["c", "k"],
+        )
+        self.assertEqual(gcode.count("\nM3\n"), 2)
 
     def test_gcode_has_one_pen_cycle_for_a_joined_chain(self):
         contours = [

@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261204-cmyk-join-layer-regression"></a>
+### 🟥 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve CMYK layers while joining contours
+
+- The owner reported that enabling the other colors after the initial join
+  change still showed only blue. The preview had combined all four tagged
+  layers into one join network; every joined chain inherited the first Cyan
+  `InkTrail` tag.
+- `join_touching_contours` now groups mixed contour sets by ink and joins each
+  group independently. The joined chains retain their own C/M/Y/K tags, while
+  Wave, registration, and mixed-ink safety rules remain protected.
+- With the saved `0.95 mm` pen, `0.89 mm` tolerance, and `110 %` crosshatch
+  recipe restored, the preview reports `18,095 -> 14,655` drawing contours,
+  removing `3,440` pen cycles.
+- The controller-time estimate falls from `19h 8m 52s` to `16h 18m 16s`.
+  Pen-down counts remain distinct: C `2818`, M `3561`, Y `4349`, K `3959`.
+- Manual verification leaves Cyan, Magenta, and Yellow enabled, then disables
+  Cyan; Magenta/Yellow/Black remain visible. The sidecar remains byte-for-byte
+  unchanged at SHA-256
+  `B88070DA9A2746E7A4FD3428F54D744C15E0F7150C1C858218763D54F912556D`.
+- Focused path-join, infill-bridging, and CMYK tab tests pass `172 / 172`.
+- Evidence: `WSW-20261204-011`, `software/README.md`, and the live corrected
+  four-layer preview.
+- Category: windows-software, cmyk, crosshatch, path-join, ink-trail,
+  preview-regression, layer-identity, pen-cycles.
+
 <a id="elog-20261204-join-ink-tagged-touching-contours"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Join ink-tagged touching contours
 

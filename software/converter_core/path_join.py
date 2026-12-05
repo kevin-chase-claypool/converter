@@ -77,7 +77,8 @@ def join_touching_contours(
     Returns ``(joined_contours, stats)``. Wave and registration contours are
     left untouched because their source identity, row ordering, and placement
     metadata are semantically significant. CMYK ``InkTrail`` tags are safe and
-    are copied onto the joined result.
+    are copied onto the joined result. A mixed set is grouped by ink and joined
+    independently, so preview colours cannot collapse onto the first layer.
     """
     tolerance = max(float(tolerance_mm), 0.0)
     before = len(contours)
@@ -98,20 +99,50 @@ def join_touching_contours(
             "enabled": False,
             "reason": "tagged contours",
         }
-    tagged_inks = {
-        contour.ink
-        for contour in contours
-        if hasattr(contour, "ink")
-    }
-    if len(tagged_inks) > 1:
-        return list(contours), {
+    groups = {}
+    group_order = []
+    for contour in contours:
+        ink = getattr(contour, "ink", None)
+        if ink not in groups:
+            groups[ink] = []
+            group_order.append(ink)
+        groups[ink].append(contour)
+
+    if len(group_order) > 1:
+        joined = []
+        group_stats = []
+        for ink in group_order:
+            group, stats = _join_contour_group(
+                groups[ink],
+                tolerance,
+                cancel_check,
+            )
+            joined.extend(group)
+            group_stats.append(stats)
+        return joined, {
             "before": before,
-            "after": before,
-            "joined": 0,
+            "after": len(joined),
+            "joined": max(0, before - len(joined)),
             "tolerance_mm": tolerance,
-            "enabled": False,
-            "reason": "mixed ink tags",
+            "enabled": True,
+            "ink_groups": len(group_order),
+            "group_stats": group_stats,
         }
+
+    return _join_contour_group(
+        contours,
+        tolerance,
+        cancel_check,
+    )
+
+
+def _join_contour_group(
+    contours,
+    tolerance,
+    cancel_check=None,
+):
+    """Join one plain or single-ink contour group."""
+    before = len(contours)
 
     lines = []
     templates = []
