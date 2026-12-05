@@ -876,15 +876,15 @@ Current tools:
   (`42.6 %`), including Black from `8,113` to `4,510`; the existing endpoint
   join reduced the new Black screen to `3,069` paths before registration arms.
   The set manifest records the two-pitch connector limit and minimum savings.
-  The live-tuned family portrait now uses **Crosshatch levels** with `1.10 mm`
-  Dot pitch, `8` Hatch levels, `100 %` Dot size, Auto levels on, saturation
-  `100 %`, contrast `125 %`, brightness `105 %`, sharpening `100 %` at
-  `1.5 mm`, ink gamma `0.75`, GCR `90 %`, and C/M/Y/K weights
-  `115/50/50/55 %`. Leave-white-empty remains enabled at the saved `110 %`
-  artwork scale. K-only neutral shadow cleanup is enabled at `75 %` shadow
-  start and `12 %` color tolerance, and all-ink corner registration crosses
-  are enabled. This is `WSW-20261204-010` followed by the
-  `WSW-20261204-013/014` cleanup retune.
+  The live-tuned family portrait now uses **Line screen (tone pitch)** with
+  `1.10 mm` Dot pitch, `100 %` Dot size, Auto levels on, saturation `100 %`,
+  contrast `62 %`, brightness `62 %`, sharpening `100 %` at `2.5 mm`, ink
+  gamma `0.75`, GCR `99 %`, and C/M/Y/K weights `115/52/50/55 %`.
+  Leave-white-empty remains enabled at the saved `110 %` artwork scale and
+  `12 mm` margin. K-only neutral shadow cleanup is enabled at `60 %` shadow
+  start and `20 %` color tolerance, and all-ink registration crosses remain
+  enabled. This is `WSW-20261204-017`, following the Crosshatch work in
+  `WSW-20261204-010/013/014/016`.
   The switch follows the owner's report that facial shading remained
   completely flat in the continuous Wave portrait. Wave amplitude is capped by
   the adjacent-row clearance; at the live paper pitch that left roughly
@@ -893,22 +893,23 @@ Current tools:
   and height but not the average face tone enough to read as shading.
   Fidelity tone-density rows also failed visually: their coarse row gate
   produced a rectangular four-ink mesh rather than continuous facial
-  gradation. Crosshatch stacking tone levels gives the faces visible shadow
-  transitions and cheek/nose modelling at the same pen.
+  gradation. Crosshatch stacking initially restored facial shadow transitions.
+  Its optimized eight-level preview still required about `6,001` pen cycles,
+  so the saved portrait moved to one adaptive line family per ink.
   At 512 pixels the earlier `1.20 mm` `WSW-20261204-010` baseline reported RGB
   MAE `0.250`, lightness MAE `21.25`, chroma MAE `30.30`, hue error
   `39.95 degrees`, Delta-E 76 `44.85`, structure correlation `0.684`, and
   edge correlation `0.171`. Face luminance-spread ratios were `1.50-1.53x`.
   Those numbers describe the pre-cleanup crosshatch baseline, not a claim that
   K-only cleanup passes the Wave fidelity oracle.
-  With the current `1.10 mm` recipe, K-only cleanup at `75 % / 12 %`, and
-  registration crosses enabled, the live preview completes in `10.2 s`. The
-  estimated controller time is `19h 3m 38s`, with C/M/Y/K pen-down counts
-  `1181/3678/5053/7848`. A physical coupon, not a full portrait, should be
-  used first to judge overprint, dark-neutral fringe, registration, and
-  whether this duration is acceptable. The previous `waves_even` style
-  remains selectable and its `WSW-20261204-008` recipe remains available in
-  the change record, but it is no longer the saved portrait default.
+  With the current `1.10 mm` Line screen, fixed bed offsets, K-only
+  `60 % / 20 %`, and registration crosses enabled, the live preview completes
+  in `1.2 s`. C/M/Y/K pen-down counts are `419/591/605/100`, for `1,715`
+  cycles and an estimated controller time of `1h 48m 45s`. A physical coupon,
+  not a full portrait, should be used first to judge overprint, line spacing,
+  registration, and whether the lower-density screen retains enough facial
+  detail. The previous `waves_even` style remains selectable and its
+  `WSW-20261204-008` recipe remains available in the change record.
   **Variable-depth Wave - fixed baselines** remains the production choice when
   image-driven period variation is more important than facial structure. A
   regression across all four prescribed screen angles requires its dark half

@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261204-portrait-line-screen-runtime-switch"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Switch portrait to Line screen
+
+- After bounded Crosshatch routing, the live portrait still required C `173`,
+  M `854`, Y `945`, and K `4,029` cycles, about `6h 17m 51s` of estimated
+  controller time at the current assumptions.
+- The owner prioritized reducing toolhead overhead. The saved portrait now
+  uses **Line screen (tone pitch)**, giving each ink one adaptive line family
+  instead of seven intersecting Crosshatch families.
+- The current line-screen preview reports C `419`, M `591`, Y `605`, and K
+  `100`, for `1,715` total pen cycles and an estimated `1h 48m 45s`.
+- The saved image controls are `1.10 mm` pitch, `12 mm` margin, `110 %` scale,
+  contrast `62 %`, brightness `62 %`, sharpen `100 % / 2.5 mm`, GCR `99 %`,
+  K-only `60 % / 20 %`, fixed per-ink bed offsets, and registration crosses.
+- The live preview completes in `1.2 s`, and the sidecar was read back after
+  saving.
+- Rectilinear fill would reduce cycles further, but changes the image to a
+  connected serpentine fill. Physical visual acceptance of Line screen remains
+  pending.
+- Evidence: `WSW-20261204-017`.
+- Category: windows-software, cmyk, portrait, line-screen, pen-cycles, runtime,
+  saved-sidecar, physical-validation-pending.
+
 <a id="elog-20261204-crosshatch-bounded-serpentine"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Reduce crosshatch pen cycles
 
