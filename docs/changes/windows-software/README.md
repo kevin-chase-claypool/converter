@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-015` | implemented | [Accept fixed-offset sets without a Wave row-angle header](2026/2026-12-04-fixed-offset-overlay-row-angle-audit.md) | `cmyk`, `fixed-bed-angle`, `overlay-audit`, `row-angle`, `save-verification`, `bugfix` |
 | 2026-12-04 | `WSW-20261204-014` | implemented | [Retune the K-only portrait cleanup](2026/2026-12-04-retune-k-only-portrait-cleanup.md) | `cmyk`, `crosshatch`, `portrait`, `k-only-shadow`, `moire`, `saved-sidecar`, `registration`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-013` | implemented | [Replace neutral shadow color overlap with K](2026/2026-12-04-k-only-neutral-shadow-cleanup.md) | `cmyk`, `moire`, `shadow`, `gcr`, `screen-cleanup` |
 | 2026-12-04 | `WSW-20261204-012` | implemented | [Add a bed-assisted XY-only CMYK mode](2026/2026-12-04-bed-assisted-cmyk-offset-mode.md) | `cmyk`, `bed-motion`, `fixed-bed-angle`, `xy-only`, `bed-compensation` |

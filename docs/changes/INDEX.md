@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-015` | windows-software | implemented | [Accept fixed-offset sets without a Wave row-angle header](windows-software/2026/2026-12-04-fixed-offset-overlay-row-angle-audit.md) |
 | 2026-12-04 | `WSW-20261204-014` | windows-software | implemented | [Retune the K-only portrait cleanup](windows-software/2026/2026-12-04-retune-k-only-portrait-cleanup.md) |
 | 2026-12-04 | `WSW-20261204-013` | windows-software | implemented | [Replace neutral shadow color overlap with K](windows-software/2026/2026-12-04-k-only-neutral-shadow-cleanup.md) |
 | 2026-12-04 | `WSW-20261204-012` | windows-software | implemented | [Add a bed-assisted XY-only CMYK mode](windows-software/2026/2026-12-04-bed-assisted-cmyk-offset-mode.md) |

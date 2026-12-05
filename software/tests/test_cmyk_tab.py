@@ -3403,6 +3403,16 @@ class CmykTabTests(unittest.TestCase):
             converter.CMYK_PARKED_OFFSET_ANGLES_DEG,
         )
         self.assertTrue(
+            data["overlay_audit"]["passed"],
+            data["overlay_audit"]["errors"],
+        )
+        self.assertFalse(
+            any(
+                "row angle identity" in error
+                for error in data["overlay_audit"]["errors"]
+            )
+        )
+        self.assertTrue(
             data["ink_processing"]["k_only_shadows"]["enabled"]
         )
         self.assertEqual(

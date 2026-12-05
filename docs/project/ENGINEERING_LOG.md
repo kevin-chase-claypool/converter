@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261204-fixed-offset-row-angle-audit"></a>
+### 🟧 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Fix fixed-offset save audit
+
+- The owner's additive-offset save found all four registration marks, then
+  post-write verification failed with `c has no row angle identity`.
+- Cause: the save path passed the per-ink fixed bed-angle map to the overlay as
+  expected row angles. Ordinary fixed-offset screens use raw bed compensation
+  and do not emit the Wave row-locked projection's `at row angle` header.
+- The post-write overlay now requests row-angle identity only when the Wave
+  spacing guard is active. The G-code motion and fixed A assignments are
+  unchanged.
+- The strengthened additive-offset regression failed before the fix and now
+  covers the complete post-write overlay pass.
+- Complete CMYK-tab coverage passes `154` tests; motion-check and overlay
+  modules pass `16`; complete converter discovery passes `797` tests with one
+  expected OpenGL-context skip.
+- The current `samples/gcode/fam2` files pass the corrected software audit:
+  registration PASS, four marks, maximum residual `0.000046 mm`, and maximum
+  ink radius `176.724208 mm` inside the `180 mm` reach.
+- Travel preflight reports `0 / 4` files outside the window. Strict motion
+  checks pass, with exactly one startup A command per file at its assigned
+  Y `0`, C `22.5`, K `45`, or M `67.5` bed angle and no later A motion.
+- The set must be saved again to replace the old failed overlay and manifest.
+  A physical four-pen overlay remains pending.
+- Evidence: `WSW-20261204-015`.
+- Category: windows-software, cmyk, fixed-bed-angle, overlay-audit, row-angle,
+  save-verification, bugfix.
+
 <a id="elog-20261204-retune-k-only-portrait-cleanup"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune portrait K-only shadows
 

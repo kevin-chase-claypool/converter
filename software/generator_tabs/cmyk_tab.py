@@ -3218,13 +3218,23 @@ class CmykTab(GeneratorTab):
                 ),
                 {},
             )
+            # Only row-locked Wave output embeds "at row angle" in its
+            # compensation header. Fixed-offset ordinary screens park the bed
+            # at a different angle, but their rows are not a row-locked
+            # compensation lattice, so demanding that header makes a valid set
+            # fail its post-write audit.
+            expected_row_angles = (
+                self._screen_angles()
+                if self._wave_spacing_guard_active()
+                else None
+            )
             try:
                 overlay_report = converter.write_cmyk_gcode_overlay(
                     by_channel,
                     overlay_stem,
                     self._effective_settings(),
                     expected_pen_offsets_mm=self._pen_offsets(),
-                    expected_row_angles=self._screen_angles(),
+                    expected_row_angles=expected_row_angles,
                     expected_frame_center_mm=first_identity.get(
                         "frame_center_mm"
                     ),

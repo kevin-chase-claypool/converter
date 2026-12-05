@@ -697,6 +697,13 @@ Current tools:
   restores the same image position while changing only the screen angle.
   Registration crosses remain bed-frame control geometry, so they still overlay
   and can validate the set independently of the intentional screen rotation.
+  Fixed-offset ordinary screens do not emit the row-locked Wave
+  `at row angle` compensation header. Their identity is the
+  `fixed-bed-angle-*` family, startup bed angle, shared page frame, profile,
+  reach, scale, and registration geometry. Post-write verification therefore
+  requires a row-angle identity only when the row-locked Wave spacing guard is
+  active; this prevents a valid fixed-offset set from being misclassified as a
+  missing Wave projection.
   With the rotating-bed or single-angle XY-only choice, Save evaluates the four
   ordinary CMYK layers together, selects one least-demanding non-stationary
   trajectory, and samples that same page-coordinate A schedule in every file.
