@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-018` | implemented | [Reduce the portrait to five Crosshatch levels](2026/2026-12-04-portrait-five-level-crosshatch.md) | `cmyk`, `portrait`, `crosshatch`, `pen-cycles`, `runtime`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-017` | superseded | [Switch the portrait to a single-family line screen (rejected)](2026/2026-12-04-portrait-line-screen-runtime-switch.md) | `cmyk`, `portrait`, `line-screen`, `pen-cycles`, `runtime`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-016` | implemented | [Join crosshatch rows with bounded serpentine routing](2026/2026-12-04-crosshatch-bounded-serpentine-routing.md) | `cmyk`, `crosshatch`, `pen-cycles`, `m3`, `m5`, `serpentine`, `runtime` |
 | 2026-12-04 | `WSW-20261204-015` | implemented | [Accept fixed-offset sets without a Wave row-angle header](2026/2026-12-04-fixed-offset-overlay-row-angle-audit.md) | `cmyk`, `fixed-bed-angle`, `overlay-audit`, `row-angle`, `save-verification`, `bugfix` |
