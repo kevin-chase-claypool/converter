@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261204-retune-k-only-portrait-cleanup"></a>
+### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Retune portrait K-only shadows
+
+- The owner reported that the first K-only portrait cleanup changed the
+  carefully tuned image rather than only removing the dark-cloak fringe.
+- The saved `1.10 mm`, eight-level crosshatch recipe, seed, pen width, artwork
+  scale, image controls, and fixed per-ink bed angles are unchanged.
+- **Use black-only neutral shadows** now uses a saved-image `75 %` shadow start
+  and `12 %` color tolerance. The general control defaults remain `70 % / 12 %`.
+- The initial `65 % / 10 %` gate pulled too much C/M/Y from midtones. `75 % /
+  10 %` preserved the faces but left more colored residual in the darkest
+  neutral regions, so the wider `12 %` tolerance is retained with the later
+  shadow start.
+- **Corner crosses (all inks)** are enabled. They had been off in the sidecar
+  and must be present for four-file software registration.
+- The live preview completes in `10.2 s` with an estimated controller time of
+  `19h 3m 38s`. Pen-down counts are C `1181`, M `3678`, Y `5053`, and K
+  `7848`.
+- The sidecar was read back after saving and confirms the recipe values.
+- A physical face-and-cloak coupon remains required to verify fringe,
+  transition halos, overprint, and registration.
+- Evidence: `WSW-20261204-014`.
+- Category: windows-software, cmyk, crosshatch, portrait, k-only-shadow,
+  moire, registration, saved-sidecar, physical-validation-pending.
+
 <a id="elog-20261204-k-only-neutral-shadow-cleanup"></a>
 ### 🟨 2026-12-04 - WINDOWS SOFTWARE/IMPLEMENTED - Move neutral shadow overlap into K
 

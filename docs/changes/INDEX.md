@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-04 | `WSW-20261204-014` | windows-software | implemented | [Retune the K-only portrait cleanup](windows-software/2026/2026-12-04-retune-k-only-portrait-cleanup.md) |
 | 2026-12-04 | `WSW-20261204-013` | windows-software | implemented | [Replace neutral shadow color overlap with K](windows-software/2026/2026-12-04-k-only-neutral-shadow-cleanup.md) |
 | 2026-12-04 | `WSW-20261204-012` | windows-software | implemented | [Add a bed-assisted XY-only CMYK mode](windows-software/2026/2026-12-04-bed-assisted-cmyk-offset-mode.md) |
 | 2026-12-04 | `WSW-20261204-011` | windows-software | implemented | [Join ink-tagged touching contours](windows-software/2026/2026-12-04-join-ink-tagged-touching-contours.md) |
