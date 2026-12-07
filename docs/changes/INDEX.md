@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-07 | `WSW-20261207-003` | windows-software | implemented | [Preserve short original artwork strokes](windows-software/2026/2026-12-07-preserve-short-artwork-strokes.md) |
 | 2026-12-07 | `WSW-20261207-002` | windows-software | implemented | [Preserve artwork in the three-hole safe area](windows-software/2026/2026-12-07-lossless-three-hole-safe-area.md) |
 | 2026-12-07 | `WSW-20261207-001` | windows-software | superseded | [Add U.S. Letter paper and three-hole keep-outs](windows-software/2026/2026-12-07-letter-paper-and-three-hole-keepout.md) |
 | 2026-12-04 | `WSW-20261204-018` | windows-software | superseded | [Reduce the portrait to five Crosshatch levels (rejected)](windows-software/2026/2026-12-04-portrait-five-level-crosshatch.md) |

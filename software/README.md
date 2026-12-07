@@ -1694,6 +1694,11 @@ display-only; every other group changes the emitted program.
   bed-frame line: because the controller interpolates X/Y/A linearly across one
   move, a move that spans bed rotation is subdivided so each chord stays within
   tolerance of the intended path.
+- Original SVG paths are never discarded for being short. The 1 mm cleanup
+  threshold now applies only to generated fill/raster fragments, so sub-mm E/F
+  crossbars, punctuation, and cursive `t` bars reach the planner and G-code.
+  Lowering the threshold globally was rejected because it also retained tiny
+  clipped fill slivers and trace noise.
 - **Fill** — everything about hatching the artwork: spacing (0 = outlines
   only), pattern, angle, `Fill source`, shade levels/angle step, the
   pattern-specific size fields, the image-tone sampling resolution, and

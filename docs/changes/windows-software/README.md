@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-07 | `WSW-20261207-003` | implemented | [Preserve short original artwork strokes](2026/2026-12-07-preserve-short-artwork-strokes.md) | `svg`, `text`, `short-strokes`, `glyph`, `fill-filter`, `gcode`, `print-accuracy` |
 | 2026-12-07 | `WSW-20261207-002` | implemented | [Preserve artwork in the three-hole safe area](2026/2026-12-07-lossless-three-hole-safe-area.md) | `paper`, `three-hole-punch`, `pen-gap`, `safe-area`, `lossless-layout`, `collision-guard`, `preview` |
 | 2026-12-07 | `WSW-20261207-001` | superseded | [Add U.S. Letter paper and three-hole keep-outs](2026/2026-12-07-letter-paper-and-three-hole-keepout.md) | `paper`, `letter`, `three-hole-punch`, `keepout`, `clipping`, `auto-fit`, `preview` |
 | 2026-12-04 | `WSW-20261204-018` | superseded | [Reduce the portrait to five Crosshatch levels (rejected)](2026/2026-12-04-portrait-five-level-crosshatch.md) | `cmyk`, `portrait`, `crosshatch`, `pen-cycles`, `runtime`, `saved-sidecar`, `physical-validation-pending` |

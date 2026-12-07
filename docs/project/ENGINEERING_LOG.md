@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261207-preserve-short-artwork-strokes"></a>
+### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve short glyph strokes
+
+- The generated ENGR4176 cheatsheet was missing middle bars from uppercase E,
+  lower bars from F, cursive lowercase t crossbars, and other short details.
+- Root cause: the 1 mm clipped-fill cleanup ran against every contour. Front had
+  726 original strokes below that threshold, totalling `540.565 mm`; Back had
+  699, totalling `501.697 mm`.
+- Original SVG contours now carry `ArtworkTrail` and bypass that cleanup.
+  Generated fill and raster fragments remain filtered.
+- Corrected Front output now has one pen-down path for each of `5,291` source
+  paths; corrected Back has one for each of `4,895`. The previous Front output
+  had only `4,422`.
+- Complete converter discovery passed `818` tests with one expected OpenGL
+  context skip.
+- Both corrected outputs pass `tools\check_gcode_motion.py --strict`, and
+  source/G-code overlays show the restored crossbars.
+- A physical print is still required to judge the restored strokes at the real
+  pen width and inspect added toolhead cycles.
+- Evidence: `WSW-20261207-003`;
+  `docs/changes/windows-software/2026/2026-12-07-preserve-short-artwork-strokes.md`.
+- Category: windows-software, svg, text, short-strokes, glyph, gcode,
+  print-accuracy, physical-validation-pending.
+
 <a id="elog-20261207-lossless-three-hole-safe-area"></a>
 ### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve artwork around three-hole punches
 

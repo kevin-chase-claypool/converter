@@ -18,7 +18,7 @@ from .shading import (
     terrain_contours,
 )
 
-GEOMETRY_VERSION = "2.9-lossless-paper-safe-area"
+GEOMETRY_VERSION = "2.10-preserve-short-artwork"
 
 # Drop contours shorter than this (in on-paper mm). Clipping the infill lattice
 # to a polygon boundary leaves sub-pen-width slivers that draw an M3/M5 "dot"
@@ -40,6 +40,10 @@ class FillTrail(list):
     the geometry pipeline; if a transform loses it, bridging is simply refused
     for that contour, which costs pen cycles and never correctness.
     """
+
+
+class ArtworkTrail(list):
+    """An original SVG stroke that must never be dropped as a fill sliver."""
 
 
 class WaveTrail(list):
@@ -2362,13 +2366,14 @@ def parse_svg_geometry(svg_path, tolerance, flip_y, hatch_spacing=0.0, hatch_ang
             return
         for contour in element_contours(node, tolerance, hatch_spacing, hatch_angle, hatch_pattern, shade_levels, shade_angle_step, expand_strokes, triangle_size, pattern_sizes, cancel_check, fill_inset, fill_wide_strokes, stroke_fill_ratio, pen_diameter, resolved, stats, gradient_amplitude_pct, gradient_density_pct, unit_per_mm=coarsen):
             check_cancelled(cancel_check)
-            contours.append(
-                retag_contour(
-                    contour,
-                    [combined.apply(x, y) for x, y in contour],
-                    point_transform=lambda point: combined.apply(*point),
-                )
+            transformed = retag_contour(
+                contour,
+                [combined.apply(x, y) for x, y in contour],
+                point_transform=lambda point: combined.apply(*point),
             )
+            if type(transformed) is list:
+                transformed = ArtworkTrail(transformed)
+            contours.append(transformed)
         for child in list(node):
             walk(child, combined, resolved, referenced, seen)
 
@@ -2398,9 +2403,20 @@ def apply_geometry_settings(contours, settings):
         )
         for contour in contours
     ]
-    # In on-paper space, drop sub-pen-width fragments (clipped infill slivers
-    # and trace specks) that only add an M3/M5 "dot" with no visible value.
-    contours = [contour for contour in contours if sum(distance(a, b) for a, b in zip(contour, contour[1:])) >= MIN_FILL_SEGMENT_LENGTH]
+    # In on-paper space, drop generated fill fragments that only add an M3/M5
+    # "dot" with no visible value. Original SVG strokes carry ArtworkTrail and
+    # are never discarded: short E/F crossbars and cursive t bars are real
+    # glyph geometry, not clipping noise.
+    contours = [
+        contour
+        for contour in contours
+        if isinstance(contour, ArtworkTrail)
+        or sum(
+            distance(a, b)
+            for a, b in zip(contour, contour[1:])
+        )
+        >= MIN_FILL_SEGMENT_LENGTH
+    ]
     if getattr(settings, "compensate_pen_width", True):
         contours = compensate_physical_pen_width(contours, settings.pen_diameter_mm)
     return contours
