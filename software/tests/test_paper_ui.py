@@ -69,7 +69,11 @@ class PaperUiTests(unittest.TestCase):
         self.assertTrue(self.window.three_hole_punch_keepout.isEnabled())
         self.assertEqual(
             self.window.fields["fit_mode"].itemText(0),
-            "Fill paper (auto)",
+            "Fill safe paper (auto)",
+        )
+        self.assertEqual(
+            self.window.fill_bed_button.text(),
+            "Fill safe paper",
         )
         settings = self.window.settings()
         self.assertTrue(settings.three_hole_punch_keepout)
@@ -87,6 +91,43 @@ class PaperUiTests(unittest.TestCase):
             self.window.fields["fit_mode"].itemText(0),
             "Fill bed (auto)",
         )
+
+    def test_safe_paper_fit_scales_and_offsets_the_whole_page(self):
+        self.window.three_hole_punch_keepout.setChecked(True)
+        settings = self.window.settings()
+        page = [
+            [
+                (0.0, 0.0),
+                (215.9, 0.0),
+                (215.9, 279.4),
+                (0.0, 279.4),
+                (0.0, 0.0),
+            ]
+        ]
+
+        fitted = self.window.fitted_settings(settings, page)
+
+        self.assertLess(fitted.scale, settings.scale)
+        self.assertGreater(fitted.artwork_offset_x_mm, 0.0)
+        self.assertNotEqual(
+            (fitted.artwork_offset_x_mm, fitted.artwork_offset_y_mm),
+            (settings.artwork_offset_x_mm, settings.artwork_offset_y_mm),
+        )
+
+    def test_preview_draws_physical_holes_and_expanded_pen_gaps(self):
+        self.window.three_hole_punch_keepout.setChecked(True)
+        settings = self.window.settings()
+        preview = self.window.gl_preview
+        preview.settings = settings
+        preview.contours = [[(20.0, 20.0), (30.0, 20.0)]]
+        preview.moves = []
+        preview.override_center = (0.0, 0.0)
+
+        preview.rebuild_cache()
+
+        self.assertEqual(preview.vertex_counts["paper_safe_outline"], 8)
+        self.assertEqual(preview.vertex_counts["paper_holes"], 3 * 144)
+        self.assertEqual(preview.vertex_counts["paper_keepouts"], 3 * 144)
 
 
 if __name__ == "__main__":

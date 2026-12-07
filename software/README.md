@@ -1709,7 +1709,7 @@ display-only; every other group changes the emitted program.
   end-of-program `Park X/Y machine mm` in G53 machine coordinates, plus
   **Exact compensated preview (slow)**. The same group carries `Paper preset`
   (`Source page`, U.S. Letter portrait, or U.S. Letter landscape),
-  **Cut paths around 3-hole punch**, and `3-hole clearance mm`. These paper
+  **Keep artwork clear of 3-hole punch**, and `3-hole pen gap mm`. These paper
   controls do not alter the physical bed diameter, margin, or gantry reach.
   The profile contains measured residual
   `correction(theta, bed_xy)` machine-XY vectors. It is applied to saved G-code
@@ -1857,9 +1857,10 @@ display-only; every other group changes the emitted program.
   artwork radius against it. Both are measured before clipping, so artwork the
   reach cap would trim shows up as over-scale instead of quietly disappearing.
   When a U.S. Letter preset is active, the preview also draws the physical page
-  outline in teal and each three-hole keep-out circle in orange. The page and
+  outline in teal, each nominal punched-hole boundary in orange, and the
+  enlarged pen-gap boundary plus safe content rectangle in red. The page and
   holes stay fixed to the registered bed center while **Artwork offset** moves
-  the drawing within that paper frame.
+  the intact drawing within that paper frame.
   The guide models the converter's reach radius only - it does not include the
   controller's G54 work offset, so it is not a machine-envelope check, and it is
   drawn only once a preview exists.
@@ -1893,10 +1894,11 @@ display-only; every other group changes the emitted program.
   - `Manual (use Scale)` uses the `Scale` field, which is the only mode where
     that field is editable.
   When `Paper preset` is U.S. Letter, the same auto-fit choices become
-  `Fill paper (auto)` and `Fit inside paper (auto)`: both preserve the artwork
-  aspect ratio and size it inside the selected 215.9 x 279.4 mm or
-  279.4 x 215.9 mm page instead of the round bed envelope. The preview buttons
-  change to **Fill paper** and **Fit paper** so they describe the active target.
+  `Fill paper (auto)` and `Fit inside paper (auto)`. With three-hole mode on
+  they read `Fill safe paper` and `Fit inside safe paper`: the intact artwork is
+  scaled and translated into the page area beside the expanded hole gaps, so
+  glyphs and line work are not deleted. The preview buttons use the matching
+  bed/paper/safe-paper terminology.
   While an auto fit is active the `Scale` box is read-only and shows the scale
   the last build used, so nothing is hidden. The fit runs before planning, which
   means artwork authored at a physical size - a 200 mm drawing, for example -
@@ -2015,19 +2017,26 @@ display-only; every other group changes the emitted program.
   verifies it.
 - `Paper preset` is a physical page frame, not a machine-size shortcut.
   `Source page` preserves the previous artwork-bbox behavior. The two U.S.
-  Letter choices center a 215.9 x 279.4 mm page on the registered bed and clip
-  every pen-down path to the page with half the configured pen width reserved
-  at the paper edge. A known page also overrides artwork-bbox centering, so the
-  page center and its margins stay fixed; `Artwork offset X/Y` moves the drawing
-  inside that page. Program headers record the page and keep-out geometry.
-- **Cut paths around 3-hole punch** uses the common U.S. Letter filing layout:
+  Letter choices center a 215.9 x 279.4 mm page on the registered bed and keep
+  pen-down geometry inside the page with half the configured pen width reserved
+  at the edge. An intersecting manual layout is rejected instead of clipped, so
+  no drawing information is silently removed. A known page also overrides
+  artwork-bbox centering, so page margins and punch positions stay fixed;
+  `Artwork offset X/Y` moves the intact drawing inside that page. Program
+  headers record the page, safe area, and keep-out geometry.
+- **Keep artwork clear of 3-hole punch** uses the common U.S. Letter filing
+  layout:
   three 6.35 mm (0.25 in) nominal holes on 107.95 mm (4.25 in) centers, with
   hole centers 12.7 mm (0.5 in) from the long edge. Portrait places them along
-  the left edge; landscape places them along the top edge. `3-hole clearance
-  mm` adds clearance beyond the hole radius, and the converter also reserves
-  half the pen width. Pen-down contours are split at each expanded circular
-  keep-out; pen-up travel may pass over a hole. Selecting the keep-out while
-  `Source page` is active automatically selects U.S. Letter portrait.
+  the left edge; landscape places them along the top edge. The orange preview
+  circle is the physical hole; the red circle is the larger keep-out boundary.
+  `3-hole pen gap mm` is the visible ink-free distance from the nominal hole
+  edge to the pen edge, and the converter also reserves the configured pen
+  radius. Auto-fit places the complete artwork in a safe page rectangle beside
+  that band. A manual layout that enters a keep-out is rejected with the
+  offending point or segment, rather than having paths cut away. Selecting the
+  option while `Source page` is active automatically selects U.S. Letter
+  portrait.
 - `Gantry reach radius mm` (default 180.0) caps the drawable circle at the
   gantry's reachable radius from the registered bed center. Because the bed
   rotates freely, the safe drawable area is this circle rather than the full

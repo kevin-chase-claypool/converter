@@ -4,9 +4,9 @@ import re
 from .cancellation import check_cancelled
 from .geometry import FillTrail, clip_contours_to_bed, contour_center, distance, format_float, normalized_hatch_pattern, read_svg, retag_contour
 from .paper import (
-    clip_contours_to_paper,
     paper_frame_for_settings,
     paper_header,
+    validate_contours_on_paper,
 )
 from .path_join import join_touching_contours
 from .kinematics import (
@@ -696,8 +696,18 @@ def plan_program(contours, settings, cancel_check=None):
         if getattr(contour, "registration_mark_id", None) is None
     ]
     if paper_frame is not None:
-        drawable_contours = clip_contours_to_paper(
-            drawable_contours,
+        paper_validation_contours = [
+            [
+                (
+                    point[0] + placement_x,
+                    point[1] + placement_y,
+                )
+                for point in contour
+            ]
+            for contour in drawable_contours
+        ]
+        validate_contours_on_paper(
+            paper_validation_contours,
             settings,
             cancel_check,
         )

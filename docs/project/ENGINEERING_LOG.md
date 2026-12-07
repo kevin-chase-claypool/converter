@@ -1,7 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261207-lossless-three-hole-safe-area"></a>
+### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve artwork around three-hole punches
+
+- The first three-hole implementation clipped pen-down segments at expanded
+  circles. The owner's preview showed that this removed text and line work
+  instead of merely keeping the pen away from the punch.
+- Replaced clipping with a lossless safe-area layout. Letter auto-fit scales and
+  translates the complete drawing into the page region beside the full hole
+  band; no contour is split or deleted at a punch.
+- Planning now rejects any manual layout that crosses the paper boundary or an
+  expanded hole keep-out. The error names the offending point or segment rather
+  than silently cropping it.
+- The preview draws the physical hole boundary in orange and the larger pen-gap
+  boundary plus safe content rectangle in red. The gap remains configurable as
+  `3-hole pen gap mm`.
+- Complete converter discovery passed `816` tests with one expected OpenGL
+  context skip, including the lossless-fit and manual-intersection regressions.
+- A physical sheet is still required to verify the selected gap against the
+  actual punch geometry and paper registration.
+- Evidence: `WSW-20261207-002`, superseding `WSW-20261207-001`.
+- Category: windows-software, paper, letter, three-hole-punch, pen-gap,
+  safe-area, lossless-layout, collision-guard, preview,
+  physical-validation-pending.
+
 <a id="elog-20261207-letter-paper-three-hole-keepout"></a>
-### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Add Letter paper and three-hole keep-outs
+### 🟥 2026-12-07 - WINDOWS SOFTWARE/SUPERSEDED - Add Letter paper and three-hole keep-outs
 
 - The owner uses 8.5 x 11 inch stock frequently and asked for a paper preset
   plus optional clearance around punched binder holes.

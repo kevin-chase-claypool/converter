@@ -5,7 +5,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-07 | `WSW-20261207-001` | windows-software | implemented | [Add U.S. Letter paper and three-hole keep-outs](windows-software/2026/2026-12-07-letter-paper-and-three-hole-keepout.md) |
+| 2026-12-07 | `WSW-20261207-002` | windows-software | implemented | [Preserve artwork in the three-hole safe area](windows-software/2026/2026-12-07-lossless-three-hole-safe-area.md) |
+| 2026-12-07 | `WSW-20261207-001` | windows-software | superseded | [Add U.S. Letter paper and three-hole keep-outs](windows-software/2026/2026-12-07-letter-paper-and-three-hole-keepout.md) |
 | 2026-12-04 | `WSW-20261204-018` | windows-software | superseded | [Reduce the portrait to five Crosshatch levels (rejected)](windows-software/2026/2026-12-04-portrait-five-level-crosshatch.md) |
 | 2026-12-04 | `WSW-20261204-017` | windows-software | superseded | [Switch the portrait to a single-family line screen (rejected)](windows-software/2026/2026-12-04-portrait-line-screen-runtime-switch.md) |
 | 2026-12-04 | `WSW-20261204-016` | windows-software | implemented | [Join crosshatch rows with bounded serpentine routing](windows-software/2026/2026-12-04-crosshatch-bounded-serpentine-routing.md) |

@@ -368,6 +368,7 @@ class GLPreview(QOpenGLWidget):
         self.reach_color = QColor("#15803d")
         self.paper_color = QColor("#0f766e")
         self.hole_color = QColor("#c2410c")
+        self.keepout_color = QColor("#dc2626")
         self.show_pen_down_path = True
         self.show_machine_reach = True
         # Live placement. `placement` is where the artwork should sit relative to
@@ -443,7 +444,7 @@ class GLPreview(QOpenGLWidget):
             "color": self.program.uniformLocation("color"),
             "use_vertex_color": self.program.uniformLocation("use_vertex_color"),
         }
-        for name in ("bed_circle", "bed_radius", "debug_box", "debug_cross", "reach_circle", "paper_outline", "paper_holes", "artwork", "artwork_color", "artwork_solid_color", "artwork_mesh", "artwork_mesh_color", "drawn_path", "drawn_path_color", "travel", "motion"):
+        for name in ("bed_circle", "bed_radius", "debug_box", "debug_cross", "reach_circle", "paper_outline", "paper_safe_outline", "paper_holes", "paper_keepouts", "artwork", "artwork_color", "artwork_solid_color", "artwork_mesh", "artwork_mesh_color", "drawn_path", "drawn_path_color", "travel", "motion"):
             buf = QOpenGLBuffer(QOpenGLBuffer.VertexBuffer)
             buf.setUsagePattern(QOpenGLBuffer.StaticDraw)
             buf.create()
@@ -641,7 +642,9 @@ class GLPreview(QOpenGLWidget):
                 prev = curr
 
         paper_outline = []
+        paper_safe_outline = []
         paper_holes = []
+        paper_keepouts = []
         paper_frame = converter.paper_frame_for_settings(self.settings)
         if paper_frame is not None:
             page_left = self.preview_center[0] - paper_frame.width_mm / 2.0
@@ -654,10 +657,37 @@ class GLPreview(QOpenGLWidget):
                 page_right, page_top, page_left, page_top,
                 page_left, page_top, page_left, page_bottom,
             ]
-            for hole_x, hole_y, hole_radius in converter.paper_hole_keepouts(
-                self.settings,
-                paper_frame,
-            ):
+            safe_bounds = converter.paper_safe_bounds(
+                self.settings, paper_frame
+            )
+            safe_left = (
+                self.preview_center[0]
+                - paper_frame.width_mm / 2.0
+                + safe_bounds[0]
+            )
+            safe_bottom = (
+                self.preview_center[1]
+                - paper_frame.height_mm / 2.0
+                + safe_bounds[1]
+            )
+            safe_right = (
+                self.preview_center[0]
+                - paper_frame.width_mm / 2.0
+                + safe_bounds[2]
+            )
+            safe_top = (
+                self.preview_center[1]
+                - paper_frame.height_mm / 2.0
+                + safe_bounds[3]
+            )
+            paper_safe_outline = [
+                safe_left, safe_bottom, safe_right, safe_bottom,
+                safe_right, safe_bottom, safe_right, safe_top,
+                safe_right, safe_top, safe_left, safe_top,
+                safe_left, safe_top, safe_left, safe_bottom,
+            ]
+
+            def append_circle(target, hole_x, hole_y, hole_radius):
                 center_x = (
                     self.preview_center[0]
                     - paper_frame.width_mm / 2.0
@@ -675,10 +705,28 @@ class GLPreview(QOpenGLWidget):
                         center_x + math.cos(angle) * hole_radius,
                         center_y + math.sin(angle) * hole_radius,
                     )
-                    paper_holes.extend(
+                    target.extend(
                         [prev[0], prev[1], curr[0], curr[1]]
                     )
                     prev = curr
+
+            for hole_x, hole_y in paper_frame.nominal_hole_centers_mm():
+                append_circle(
+                    paper_holes,
+                    hole_x,
+                    hole_y,
+                    converter.THREE_HOLE_DIAMETER_MM / 2.0,
+                )
+            for hole_x, hole_y, hole_radius in converter.paper_hole_keepouts(
+                self.settings,
+                paper_frame,
+            ):
+                append_circle(
+                    paper_keepouts,
+                    hole_x,
+                    hole_y,
+                    hole_radius,
+                )
 
         artwork = []
         artwork_colors, drawn_colors = ink_vertex_colors(
@@ -787,7 +835,9 @@ class GLPreview(QOpenGLWidget):
             "debug_cross": array("f", debug_cross),
             "reach_circle": array("f", reach_circle),
             "paper_outline": array("f", paper_outline),
+            "paper_safe_outline": array("f", paper_safe_outline),
             "paper_holes": array("f", paper_holes),
+            "paper_keepouts": array("f", paper_keepouts),
             "artwork": array("f", artwork),
             "artwork_mesh": array("f", artwork_mesh),
             "drawn_path": array("f", drawn_path),
@@ -1241,7 +1291,9 @@ class GLPreview(QOpenGLWidget):
         self.set_shift(0.0, 0.0)
         self.draw_static("bed_circle", QColor("#94a3b8"), 1.5)
         self.draw_static("paper_outline", self.paper_color, 1.8)
+        self.draw_static("paper_safe_outline", self.keepout_color, 1.5)
         self.draw_static("paper_holes", self.hole_color, 1.4)
+        self.draw_static("paper_keepouts", self.keepout_color, 1.4)
         self.set_shift(shift_x, shift_y)
         # Full artwork in the undrawn color, then overdraw the portion drawn so
         # far in the drawn color — the boundary tracks where the pen is. Ink
@@ -2918,6 +2970,7 @@ class MainWindow(QMainWindow):
             or "source"
         )
         letter = preset in converter.THREE_HOLE_PAPER_PRESETS
+        holes = letter and self.three_hole_punch_keepout.isChecked()
         if not letter and self.three_hole_punch_keepout.isChecked():
             self.three_hole_punch_keepout.setChecked(False)
         self.three_hole_punch_keepout.setEnabled(letter)
@@ -2934,8 +2987,16 @@ class MainWindow(QMainWindow):
         current = combo.currentData()
         labels = (
             (
-                "Fill paper (auto)",
-                "Fit inside paper (auto)",
+                (
+                    "Fill safe paper (auto)"
+                    if holes
+                    else "Fill paper (auto)"
+                ),
+                (
+                    "Fit inside safe paper (auto)"
+                    if holes
+                    else "Fit inside paper (auto)"
+                ),
                 "Manual (use Scale)",
             )
             if letter
@@ -2954,12 +3015,16 @@ class MainWindow(QMainWindow):
                 combo.setCurrentIndex(found)
         combo.blockSignals(blocked)
         self.fill_bed_button.setText(
-            "Fill paper" if letter else "Fill bed"
+            ("Fill safe paper" if holes else "Fill paper")
+            if letter
+            else "Fill bed"
         )
         self.fit_inside_button.setText(
-            "Fit paper" if letter else "Fit inside"
+            ("Fit safe paper" if holes else "Fit paper")
+            if letter
+            else "Fit inside"
         )
-        self.update_fit_button_tooltips(letter)
+        self.update_fit_button_tooltips(letter, holes)
 
     def on_three_hole_keepout_changed(self, checked):
         """Selecting the keep-out implies Letter unless the user already did."""
@@ -2973,16 +3038,25 @@ class MainWindow(QMainWindow):
                     self.fields["paper_preset"].setCurrentIndex(index)
         self.update_paper_settings()
 
-    def update_fit_button_tooltips(self, letter):
+    def update_fit_button_tooltips(self, letter, holes=False):
         if letter:
             self.fit_inside_button.setToolTip(
-                "Scale so the whole drawing fits inside the selected paper "
-                "page, and recenter the page on the bed."
+                "Scale and position the intact drawing inside the selected "
+                "paper's safe area without cropping."
             )
             self.fill_bed_button.setToolTip(
                 "Scale the artwork to the selected paper page while preserving "
-                "its aspect ratio, and recenter the page on the bed."
+                "its aspect ratio and all drawing information."
             )
+            if holes:
+                self.fit_inside_button.setToolTip(
+                    self.fit_inside_button.toolTip()
+                    + " The safe area includes the visible three-hole pen gap."
+                )
+                self.fill_bed_button.setToolTip(
+                    self.fill_bed_button.toolTip()
+                    + " The safe area includes the visible three-hole pen gap."
+                )
             return
         self.fit_inside_button.setToolTip(
             "Scale so the whole drawing stays inside the compensation- and "
@@ -4702,13 +4776,17 @@ class MainWindow(QMainWindow):
         if source and reach > 0.0:
             paper_frame = converter.paper_frame_for_settings(settings)
             if paper_frame is not None:
-                paper_factor = converter.fit_scale_to_paper(
+                paper_fit = converter.paper_fit_for_contours(
                     source,
-                    paper_frame.width_mm,
-                    paper_frame.height_mm,
+                    settings,
                 )
-                inside_factor = paper_factor
-                fill_factor = paper_factor
+                paper_changes = (
+                    abs(paper_fit.scale_factor - 1.0) > 1e-3
+                    or abs(paper_fit.offset_x_mm) > 1e-3
+                    or abs(paper_fit.offset_y_mm) > 1e-3
+                )
+                inside_changes = paper_changes
+                fill_changes = paper_changes
             else:
                 inside_factor = converter.fit_scale_to_radius(
                     source, reach
@@ -4716,15 +4794,15 @@ class MainWindow(QMainWindow):
                 fill_factor = converter.fit_scale_to_span(
                     source, 2.0 * reach
                 )
+                inside_changes = abs(inside_factor - 1.0) > 1e-3
+                fill_changes = abs(fill_factor - 1.0) > 1e-3
             # Enable each fit only when it would actually change something, so
             # the buttons read as "available actions", not permanent furniture.
             self.fit_inside_button.setEnabled(
-                off_center
-                or abs(inside_factor - 1.0) > 1e-3
+                off_center or inside_changes
             )
             self.fill_bed_button.setEnabled(
-                off_center
-                or abs(fill_factor - 1.0) > 1e-3
+                off_center or fill_changes
             )
         else:
             self.fit_inside_button.setEnabled(False)
@@ -4773,12 +4851,13 @@ class MainWindow(QMainWindow):
         self.remember_active_generator_fit()
 
     def fit_to_bed(self, fill=False):
-        """Scale, and recenter, the artwork against the drawable reach circle.
+        """Scale and place the intact artwork in its fit target.
 
-        ``fill=False`` keeps every point inside the circle; ``fill=True`` sizes
-        the bounding box to the circle's diameter so the bounds touch it and the
-        four corners are clipped. Both fits recenter the artwork on the bed,
-        because the point of the action is to place the drawing on the bed.
+        On the bed, ``fill=False`` keeps every point inside the circle and
+        ``fill=True`` sizes the bounds to the diameter. On paper, both preserve
+        the whole drawing and place it inside the page's safe area. With three
+        holes enabled that safe area excludes the visible pen gap, so no drawn
+        information is removed at a punch.
         """
         source_tab = self.active_source_tab()
         settings = (
@@ -4803,40 +4882,65 @@ class MainWindow(QMainWindow):
             return
         current = float(self.fields["scale"].text() or 1.0)
         if paper_frame is not None:
-            factor = converter.fit_scale_to_paper(
+            paper_fit = converter.paper_fit_for_contours(
                 source,
-                paper_frame.width_mm,
-                paper_frame.height_mm,
+                settings,
             )
-            action = "Fill paper" if fill else "Fit paper"
+            factor = paper_fit.scale_factor
+            holes = bool(settings.three_hole_punch_keepout)
+            action = (
+                ("Fill safe paper" if holes else "Fill paper")
+                if fill
+                else ("Fit safe paper" if holes else "Fit paper")
+            )
+            safe_bounds = paper_fit.safe_bounds_mm
             goal = (
-                f"fit the artwork inside {paper_frame.label} "
-                f"({fmt(paper_frame.width_mm)} x "
-                f"{fmt(paper_frame.height_mm)} mm)"
+                f"place the intact artwork inside {paper_frame.label} safe "
+                f"bounds ({fmt(safe_bounds[0])}, {fmt(safe_bounds[1])})-"
+                f"({fmt(safe_bounds[2])}, {fmt(safe_bounds[3])}) mm"
+            )
+            target_offset = (
+                paper_fit.offset_x_mm,
+                paper_fit.offset_y_mm,
             )
         elif fill:
             factor = converter.fit_scale_to_span(source, 2.0 * reach)
             action = "Fill bed"
             goal = f"make the bounds touch the {fmt(reach)} mm planning circle"
+            target_offset = (0.0, 0.0)
         else:
             factor = converter.fit_scale_to_radius(source, reach)
             action = "Fit inside"
             goal = f"keep the whole drawing inside the {fmt(reach)} mm planning circle"
+            target_offset = (0.0, 0.0)
         fitted = current * factor
         if abs(fitted - current) > 1e-6:
             self.fields["scale"].setText(f"{fitted:.4f}")
-        # A fit is a placement, so it also returns the artwork to the bed center
-        # instead of preserving a manual or dragged offset.
+        # A fit is also a placement. Paper fits move the intact artwork to the
+        # centre of its safe area; bed fits recenter it on the bed.
         recentred = (
             abs(float(self.fields["artwork_offset_x_mm"].text() or 0.0)) > 1e-9
             or abs(float(self.fields["artwork_offset_y_mm"].text() or 0.0)) > 1e-9
         )
-        self.fields["artwork_offset_x_mm"].setText("0")
-        self.fields["artwork_offset_y_mm"].setText("0")
+        self.fields["artwork_offset_x_mm"].setText(
+            f"{target_offset[0]:.2f}"
+        )
+        self.fields["artwork_offset_y_mm"].setText(
+            f"{target_offset[1]:.2f}"
+        )
         self._schedule_artwork_layout_save()
+        placement_note = (
+            ", artwork placed in the paper safe area."
+            if paper_frame is not None
+            else ", artwork recentred on the bed center."
+        )
         self.log.append(
             f"{action}: scale {fmt(current)} -> {fmt(fitted)} to {goal}"
-            + (", artwork recentred on the bed center." if recentred else ".")
+            + (
+                placement_note
+                if paper_frame is not None or recentred
+                else "."
+            )
             + " Press Preview to rebuild."
         )
 
@@ -4896,11 +5000,11 @@ class MainWindow(QMainWindow):
             return settings
         paper_frame = converter.paper_frame_for_settings(settings)
         if paper_frame is not None:
-            factor = converter.fit_scale_to_paper(
+            paper_fit = converter.paper_fit_for_contours(
                 contours,
-                paper_frame.width_mm,
-                paper_frame.height_mm,
+                settings,
             )
+            factor = paper_fit.scale_factor
         elif mode == "fill":
             factor = converter.fit_scale_to_span(
                 contours, 2.0 * reach
@@ -4908,9 +5012,30 @@ class MainWindow(QMainWindow):
         else:
             factor = converter.fit_scale_to_radius(contours, reach)
         fitted = scale * factor
-        if fitted <= 0.0 or abs(fitted - scale) <= 1e-6:
+        offsets_change = bool(
+            paper_frame is not None
+            and (
+                abs(
+                    paper_fit.offset_x_mm
+                    - float(getattr(settings, "artwork_offset_x_mm", 0.0))
+                )
+                > 1e-6
+                or abs(
+                    paper_fit.offset_y_mm
+                    - float(getattr(settings, "artwork_offset_y_mm", 0.0))
+                )
+                > 1e-6
+            )
+        )
+        if (
+            fitted <= 0.0
+            or (abs(fitted - scale) <= 1e-6 and not offsets_change)
+        ):
             return settings
         updates = {"scale": fitted}
+        if paper_frame is not None:
+            updates["artwork_offset_x_mm"] = paper_fit.offset_x_mm
+            updates["artwork_offset_y_mm"] = paper_fit.offset_y_mm
         frame_center = getattr(settings, "frame_center_mm", None)
         if frame_center is not None:
             ratio = fitted / scale
@@ -4929,11 +5054,21 @@ class MainWindow(QMainWindow):
         mode = str(getattr(settings, "fit_mode", "fill")).strip().lower()
         paper_frame = converter.paper_frame_for_settings(settings)
         if paper_frame is not None:
-            named = "Fill paper" if mode == "fill" else "Fit paper"
+            holes = bool(
+                getattr(settings, "three_hole_punch_keepout", False)
+            )
+            named = (
+                ("Fill safe paper" if holes else "Fill paper")
+                if mode == "fill"
+                else ("Fit safe paper" if holes else "Fit paper")
+            )
+            safe_bounds = converter.paper_safe_bounds(
+                settings, paper_frame
+            )
             target = (
-                f"{paper_frame.label} "
-                f"{fmt(paper_frame.width_mm)} x "
-                f"{fmt(paper_frame.height_mm)} mm"
+                f"{paper_frame.label} safe bounds "
+                f"({fmt(safe_bounds[0])}, {fmt(safe_bounds[1])})-"
+                f"({fmt(safe_bounds[2])}, {fmt(safe_bounds[3])}) mm"
             )
         else:
             named = "Fill bed" if mode == "fill" else "Fit inside"
@@ -4986,6 +5121,13 @@ class MainWindow(QMainWindow):
             blocked = scale_edit.blockSignals(True)
             scale_edit.setText(used_scale)
             scale_edit.blockSignals(blocked)
+        for key in ("artwork_offset_x_mm", "artwork_offset_y_mm"):
+            edit = self.fields[key]
+            wanted = f"{float(getattr(settings, key, 0.0)):.4f}"
+            if edit.text() != wanted:
+                blocked = edit.blockSignals(True)
+                edit.setText(wanted)
+                edit.blockSignals(blocked)
         self.preview_dirty = False
         self.tab_preview_stale = False
         self.preview_tab = self.pending_source_tab

@@ -4,7 +4,7 @@ date: 2026-12-07
 category: windows-software
 affected_categories:
   - windows-software
-status: implemented
+status: superseded
 components:
   - software/qt_svg_to_gcode.pyw
   - software/converter_core/paper.py
@@ -22,6 +22,7 @@ related:
   - software/README.md
   - software/tests/test_paper.py
   - software/tests/test_paper_ui.py
+  - WSW-20261207-002
 ---
 
 # Add U.S. Letter paper and three-hole keep-outs

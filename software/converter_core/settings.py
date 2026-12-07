@@ -439,7 +439,7 @@ TEXT_FIELD_GROUPS = (
             "%g" % DEFAULT_MACHINE_REACH_RADIUS_MM,
         ),
         ("Paper preset", "paper_preset", "source"),
-        ("3-hole clearance mm", "three_hole_clearance_mm", "4"),
+        ("3-hole pen gap mm", "three_hole_clearance_mm", "4"),
         (
             "Bed compensation JSON",
             "bed_compensation_path",
@@ -475,7 +475,7 @@ CHECKBOX_FIELDS = (
     (
         "Machine",
         "three_hole_punch_keepout",
-        "Cut paths around 3-hole punch",
+        "Keep artwork clear of 3-hole punch",
         False,
     ),
     (
@@ -640,8 +640,8 @@ FIELD_TOOLTIPS = {
     "bed_margin_mm": "Keeps the pen clear of the stock rim by this many mm. With 15-inch stock, the default 6.35 mm margin leaves 14.5 inches of rim-clear diameter.",
     "machine_reach_radius_mm": "Radius the gantry can reach from the registered bed center. Artwork beyond it is clipped so soft limits are not tripped.",
     "paper_preset": "Physical paper frame centered on the bed. Source page preserves the authored SVG behavior; U.S. Letter portrait and landscape clip pen-down paths to that page and make auto-fit target the paper instead of the bed circle.",
-    "three_hole_punch_keepout": "Cut pen-down paths around the standard U.S. three-hole layout on Letter paper. Portrait holes run along the left edge; landscape holes run along the top edge.",
-    "three_hole_clearance_mm": "Extra clearance from the edge of each nominal 1/4 in punched hole to the pen path. The converter also reserves half the configured pen width.",
+    "three_hole_punch_keepout": "Fit the intact drawing into a safe area beside the standard U.S. three-hole layout. Nothing is clipped at a punch hole; an intersecting manual layout is rejected. Portrait holes run along the left edge; landscape holes run along the top edge.",
+    "three_hole_clearance_mm": "Visible ink-free gap from the edge of each nominal 1/4 in punched hole to the pen edge. The converter also reserves the configured pen radius around the hole.",
     "bed_compensation_path": "Default 360 mm centered dense-v3 theta-bed-compensation-v2 JSON. It keeps the measured 165.1 mm field and extends its local-affine fit to the 180 mm gantry reach. Browse to choose another profile, click Default to restore this one, or clear the path to disable correction.",
     "exact_compensated_preview": "Use the full bed-compensation lookup while previewing. Exact previews can be dramatically slower on dense CMYK artwork. Saved G-code is always fully compensated.",
     "park_x_machine": "End-of-program park X in machine (G53) coordinates.",

@@ -1,4 +1,4 @@
-"""Physical paper presets and three-hole pen keep-out clipping."""
+"""Physical paper presets and lossless three-hole safe-area layout."""
 
 import dataclasses
 import sys
@@ -64,66 +64,93 @@ class PaperFrameTests(unittest.TestCase):
         self.assertAlmostEqual(holes[0][2], 3.175 + 4.0 + 0.1)
 
 
-class PaperClippingTests(unittest.TestCase):
-    def test_page_boundary_insets_the_pen_centerline(self):
-        settings = converter.Settings(
-            paper_preset="letter_portrait",
-            pen_diameter_mm=0.2,
-        )
-        clipped = converter.clip_contours_to_paper(
-            [[(-10.0, 100.0), (230.0, 100.0)]],
-            settings,
-        )
-
-        self.assertEqual(len(clipped), 1)
-        self.assertAlmostEqual(clipped[0][0][0], 0.1)
-        self.assertAlmostEqual(clipped[0][-1][0], 215.8)
-
-    def test_center_hole_splits_a_crossing_line(self):
+class PaperSafeAreaTests(unittest.TestCase):
+    def test_portrait_safe_area_reserves_the_entire_hole_band(self):
         settings = converter.Settings(
             paper_preset="letter_portrait",
             three_hole_punch_keepout=True,
             three_hole_clearance_mm=4.0,
             pen_diameter_mm=0.2,
         )
-        clipped = converter.clip_contours_to_paper(
-            [[(0.0, 139.7), (30.0, 139.7)]],
-            settings,
+
+        bounds = converter.paper_safe_bounds(settings)
+
+        self.assertAlmostEqual(bounds[0], 19.975)
+        self.assertAlmostEqual(bounds[1], 0.1)
+        self.assertAlmostEqual(bounds[2], 215.8)
+        self.assertAlmostEqual(bounds[3], 279.3)
+
+    def test_landscape_safe_area_reserves_the_top_hole_band(self):
+        settings = converter.Settings(
+            paper_preset="letter_landscape",
+            three_hole_punch_keepout=True,
+            three_hole_clearance_mm=4.0,
+            pen_diameter_mm=0.2,
         )
 
-        self.assertEqual(len(clipped), 2)
-        self.assertAlmostEqual(clipped[0][0][0], 0.1)
-        self.assertAlmostEqual(clipped[0][-1][0], 12.7 - 7.275)
-        self.assertAlmostEqual(clipped[1][0][0], 12.7 + 7.275)
-        self.assertAlmostEqual(clipped[1][-1][0], 30.0)
+        bounds = converter.paper_safe_bounds(settings)
 
-    def test_a_stroke_entirely_inside_the_keepout_is_removed(self):
+        self.assertAlmostEqual(bounds[0], 0.1)
+        self.assertAlmostEqual(bounds[1], 0.1)
+        self.assertAlmostEqual(bounds[2], 279.3)
+        self.assertAlmostEqual(bounds[3], 195.925)
+
+    def test_paper_fit_keeps_all_art_in_the_safe_area(self):
         settings = converter.Settings(
             paper_preset="letter_portrait",
             three_hole_punch_keepout=True,
+            three_hole_clearance_mm=4.0,
+            pen_diameter_mm=0.2,
+        )
+        contour = [
+            (0.0, 0.0),
+            (215.9, 0.0),
+            (215.9, 279.4),
+            (0.0, 279.4),
+            (0.0, 0.0),
+        ]
+
+        fit = converter.paper_fit_for_contours([contour], settings)
+        moved = [
+            (
+                x * fit.scale_factor + fit.offset_x_mm,
+                y * fit.scale_factor + fit.offset_y_mm,
+            )
+            for x, y in contour
+        ]
+
+        converter.validate_contours_on_paper([moved], settings)
+        self.assertLess(fit.scale_factor, 1.0)
+        self.assertGreater(fit.offset_x_mm, 0.0)
+        self.assertAlmostEqual(fit.safe_bounds_mm[0], 19.975)
+
+
+class PaperValidationTests(unittest.TestCase):
+    def test_manual_layout_through_a_hole_is_rejected_not_clipped(self):
+        settings = converter.Settings(
+            paper_preset="letter_portrait",
+            three_hole_punch_keepout=True,
+            three_hole_clearance_mm=4.0,
             pen_diameter_mm=0.2,
         )
 
-        self.assertEqual(
-            converter.clip_contours_to_paper(
-                [[(10.0, 138.0), (15.0, 141.0)]],
+        with self.assertRaisesRegex(ValueError, "three-hole pen gap"):
+            converter.validate_contours_on_paper(
+                [[(5.0, 139.7), (20.0, 139.7)]],
                 settings,
-            ),
-            [],
-        )
+            )
 
-    def test_clipping_preserves_a_fill_trail_tag(self):
+    def test_artwork_outside_the_paper_is_rejected_not_clipped(self):
         settings = converter.Settings(
             paper_preset="letter_portrait",
             pen_diameter_mm=0.2,
         )
-        clipped = converter.clip_contours_to_paper(
-            [converter.FillTrail([(-5.0, 10.0), (20.0, 10.0)])],
-            settings,
-        )
 
-        self.assertEqual(len(clipped), 1)
-        self.assertIsInstance(clipped[0], converter.FillTrail)
+        with self.assertRaisesRegex(ValueError, "paper boundary"):
+            converter.validate_contours_on_paper(
+                [[(-5.0, 10.0), (20.0, 10.0)]],
+                settings,
+            )
 
 
 class PaperPlanningTests(unittest.TestCase):
@@ -175,10 +202,47 @@ class PaperPlanningTests(unittest.TestCase):
         )
 
         self.assertIn(
-            "(paper U.S. Letter portrait 215.9 x 279.4 mm, "
-            "3-hole keep-out 7.275 mm radius)",
+            "3-hole pen gap 7.275 mm radius, safe content",
             gcode,
         )
+
+    def test_auto_fit_full_page_art_plans_without_deleting_segments(self):
+        settings = converter.Settings(
+            paper_preset="letter_portrait",
+            three_hole_punch_keepout=True,
+            fit_mode="fill",
+            bed_compensation_path="",
+        )
+        page = [
+            [
+                (0.0, 0.0),
+                (215.9, 0.0),
+                (215.9, 279.4),
+                (0.0, 279.4),
+                (0.0, 0.0),
+            ]
+        ]
+        fit = converter.paper_fit_for_contours(page, settings)
+        scaled = [
+            [
+                (
+                    x * fit.scale_factor,
+                    y * fit.scale_factor,
+                )
+                for x, y in page[0]
+            ]
+        ]
+        fitted = dataclasses.replace(
+            settings,
+            scale=fit.scale_factor,
+            artwork_offset_x_mm=fit.offset_x_mm,
+            artwork_offset_y_mm=fit.offset_y_mm,
+        )
+
+        plan = converter.plan_program(scaled, fitted)
+
+        self.assertEqual(len(plan["contours"]), 1)
+        self.assertEqual(len(plan["contours"][0]), len(page[0]))
 
 
 if __name__ == "__main__":
