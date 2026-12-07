@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261207-letter-paper-three-hole-keepout"></a>
+### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Add Letter paper and three-hole keep-outs
+
+- The owner uses 8.5 x 11 inch stock frequently and asked for a paper preset
+  plus optional clearance around punched binder holes.
+- Added U.S. Letter portrait and landscape paper frames. A known frame centers
+  the physical page on the bed, makes auto-fit target the page rectangle, clips
+  pen-down paths to the page, and records the setup in the G-code header.
+- Added the common U.S. three-hole layout: 6.35 mm nominal holes, 107.95 mm
+  centres, and 12.7 mm hole-centre distance from the long edge. The configurable
+  clearance and half the pen width form a circular keep-out; contours are split
+  rather than moved or globally shrunk.
+- The preview draws the page and hole boundaries. The Machine group keeps the
+  existing bed diameter, margin, gantry reach, and registration values unchanged.
+- Complete converter discovery passed `812` tests with one expected OpenGL
+  context skip, including the new paper/UI regressions; no physical paper was
+  plotted in this session.
+- Remaining evidence: verify page centering and actual punch-hole clearance on a
+  physical letter sheet before treating the default geometry as production
+  qualified.
+- Evidence: `WSW-20261207-001`;
+  `docs/changes/windows-software/2026/2026-12-07-letter-paper-and-three-hole-keepout.md`.
+- Category: windows-software, paper, letter, three-hole-punch, keepout,
+  clipping, auto-fit, preview, physical-validation-pending.
+
 <a id="elog-20261204-portrait-five-level-crosshatch"></a>
 ### 🟥 2026-12-04 - WINDOWS SOFTWARE/SUPERSEDED - Reduce portrait Crosshatch to five levels
 

@@ -366,6 +366,8 @@ class GLPreview(QOpenGLWidget):
         # is silently trimmed; drawing it makes that visible while the scale is
         # being chosen.
         self.reach_color = QColor("#15803d")
+        self.paper_color = QColor("#0f766e")
+        self.hole_color = QColor("#c2410c")
         self.show_pen_down_path = True
         self.show_machine_reach = True
         # Live placement. `placement` is where the artwork should sit relative to
@@ -441,7 +443,7 @@ class GLPreview(QOpenGLWidget):
             "color": self.program.uniformLocation("color"),
             "use_vertex_color": self.program.uniformLocation("use_vertex_color"),
         }
-        for name in ("bed_circle", "bed_radius", "debug_box", "debug_cross", "reach_circle", "artwork", "artwork_color", "artwork_solid_color", "artwork_mesh", "artwork_mesh_color", "drawn_path", "drawn_path_color", "travel", "motion"):
+        for name in ("bed_circle", "bed_radius", "debug_box", "debug_cross", "reach_circle", "paper_outline", "paper_holes", "artwork", "artwork_color", "artwork_solid_color", "artwork_mesh", "artwork_mesh_color", "drawn_path", "drawn_path_color", "travel", "motion"):
             buf = QOpenGLBuffer(QOpenGLBuffer.VertexBuffer)
             buf.setUsagePattern(QOpenGLBuffer.StaticDraw)
             buf.create()
@@ -638,6 +640,46 @@ class GLPreview(QOpenGLWidget):
                 reach_circle.extend([prev[0], prev[1], curr[0], curr[1]])
                 prev = curr
 
+        paper_outline = []
+        paper_holes = []
+        paper_frame = converter.paper_frame_for_settings(self.settings)
+        if paper_frame is not None:
+            page_left = self.preview_center[0] - paper_frame.width_mm / 2.0
+            page_bottom = self.preview_center[1] - paper_frame.height_mm / 2.0
+            page_right = page_left + paper_frame.width_mm
+            page_top = page_bottom + paper_frame.height_mm
+            paper_outline = [
+                page_left, page_bottom, page_right, page_bottom,
+                page_right, page_bottom, page_right, page_top,
+                page_right, page_top, page_left, page_top,
+                page_left, page_top, page_left, page_bottom,
+            ]
+            for hole_x, hole_y, hole_radius in converter.paper_hole_keepouts(
+                self.settings,
+                paper_frame,
+            ):
+                center_x = (
+                    self.preview_center[0]
+                    - paper_frame.width_mm / 2.0
+                    + hole_x
+                )
+                center_y = (
+                    self.preview_center[1]
+                    - paper_frame.height_mm / 2.0
+                    + hole_y
+                )
+                prev = (center_x + hole_radius, center_y)
+                for i in range(1, 73):
+                    angle = i / 72.0 * math.pi * 2.0
+                    curr = (
+                        center_x + math.cos(angle) * hole_radius,
+                        center_y + math.sin(angle) * hole_radius,
+                    )
+                    paper_holes.extend(
+                        [prev[0], prev[1], curr[0], curr[1]]
+                    )
+                    prev = curr
+
         artwork = []
         artwork_colors, drawn_colors = ink_vertex_colors(
             self.contours, self.moves, visible_inks=self.visible_inks
@@ -744,6 +786,8 @@ class GLPreview(QOpenGLWidget):
             "debug_box": array("f", debug_box),
             "debug_cross": array("f", debug_cross),
             "reach_circle": array("f", reach_circle),
+            "paper_outline": array("f", paper_outline),
+            "paper_holes": array("f", paper_holes),
             "artwork": array("f", artwork),
             "artwork_mesh": array("f", artwork_mesh),
             "drawn_path": array("f", drawn_path),
@@ -1196,6 +1240,8 @@ class GLPreview(QOpenGLWidget):
         # its tool path move with a placement drag.
         self.set_shift(0.0, 0.0)
         self.draw_static("bed_circle", QColor("#94a3b8"), 1.5)
+        self.draw_static("paper_outline", self.paper_color, 1.8)
+        self.draw_static("paper_holes", self.hole_color, 1.4)
         self.set_shift(shift_x, shift_y)
         # Full artwork in the undrawn color, then overdraw the portion drawn so
         # far in the drawn color — the boundary tracks where the pen is. Ink
@@ -1752,6 +1798,9 @@ class MainWindow(QMainWindow):
         self.exact_compensated_preview = checkboxes[
             "exact_compensated_preview"
         ]
+        self.three_hole_punch_keepout = checkboxes[
+            "three_hole_punch_keepout"
+        ]
 
         group_boxes = {}
         group_forms = {}
@@ -2008,6 +2057,7 @@ class MainWindow(QMainWindow):
             self.toolhead_status_handshake,
             self.toolhead_handshake_recover,
             self.exact_compensated_preview,
+            self.three_hole_punch_keepout,
         ):
             checkbox.toggled.connect(lambda _checked: self.mark_preview_dirty())
         self.fields["print_speed"].textChanged.connect(lambda _text: self.on_print_speed_changed())
@@ -2017,9 +2067,16 @@ class MainWindow(QMainWindow):
         self.fields["fit_mode"].currentIndexChanged.connect(
             self.on_fit_mode_changed
         )
+        self.fields["paper_preset"].currentIndexChanged.connect(
+            self.update_paper_settings
+        )
+        self.three_hole_punch_keepout.toggled.connect(
+            self.on_three_hole_keepout_changed
+        )
         self.fill_wide_strokes.toggled.connect(lambda _checked: self.update_pattern_settings())
         self.update_pattern_settings()
         self.update_fit_fields()
+        self.update_paper_settings()
         self.load_generator_tabs()
         self.build_dashboard()
         self.build_menus()
@@ -2791,6 +2848,7 @@ class MainWindow(QMainWindow):
             "toolhead_status_handshake": self.toolhead_status_handshake.isChecked(),
             "toolhead_handshake_recover": self.toolhead_handshake_recover.isChecked(),
             "exact_compensated_preview": self.exact_compensated_preview.isChecked(),
+            "three_hole_punch_keepout": self.three_hole_punch_keepout.isChecked(),
         }
         settings = converter.settings_from_values(text_values, bool_values)
         self.print_speed_mm_s()
@@ -2850,6 +2908,90 @@ class MainWindow(QMainWindow):
             converter.FIELD_TOOLTIPS["scale"]
             if not auto
             else "Set by the Fit mode. Choose Fit = Manual to type a scale."
+        )
+
+    def update_paper_settings(self, _index=None):
+        """Enable paper-specific controls and keep fit labels truthful."""
+        preset = (
+            self.fields["paper_preset"].currentData()
+            or self.fields["paper_preset"].currentText()
+            or "source"
+        )
+        letter = preset in converter.THREE_HOLE_PAPER_PRESETS
+        if not letter and self.three_hole_punch_keepout.isChecked():
+            self.three_hole_punch_keepout.setChecked(False)
+        self.three_hole_punch_keepout.setEnabled(letter)
+        clearance_row = self.field_rows.get("three_hole_clearance_mm")
+        if clearance_row is not None:
+            label, edit = clearance_row
+            enabled = (
+                letter and self.three_hole_punch_keepout.isChecked()
+            )
+            label.setEnabled(enabled)
+            edit.setEnabled(enabled)
+
+        combo = self.fields["fit_mode"]
+        current = combo.currentData()
+        labels = (
+            (
+                "Fill paper (auto)",
+                "Fit inside paper (auto)",
+                "Manual (use Scale)",
+            )
+            if letter
+            else (
+                "Fill bed (auto)",
+                "Fit inside (auto)",
+                "Manual (use Scale)",
+            )
+        )
+        blocked = combo.blockSignals(True)
+        for index, label in enumerate(labels):
+            combo.setItemText(index, label)
+        if current is not None:
+            found = combo.findData(current)
+            if found >= 0:
+                combo.setCurrentIndex(found)
+        combo.blockSignals(blocked)
+        self.fill_bed_button.setText(
+            "Fill paper" if letter else "Fill bed"
+        )
+        self.fit_inside_button.setText(
+            "Fit paper" if letter else "Fit inside"
+        )
+        self.update_fit_button_tooltips(letter)
+
+    def on_three_hole_keepout_changed(self, checked):
+        """Selecting the keep-out implies Letter unless the user already did."""
+        if checked:
+            preset = self.fields["paper_preset"].currentData()
+            if preset not in converter.THREE_HOLE_PAPER_PRESETS:
+                index = self.fields["paper_preset"].findData(
+                    "letter_portrait"
+                )
+                if index >= 0:
+                    self.fields["paper_preset"].setCurrentIndex(index)
+        self.update_paper_settings()
+
+    def update_fit_button_tooltips(self, letter):
+        if letter:
+            self.fit_inside_button.setToolTip(
+                "Scale so the whole drawing fits inside the selected paper "
+                "page, and recenter the page on the bed."
+            )
+            self.fill_bed_button.setToolTip(
+                "Scale the artwork to the selected paper page while preserving "
+                "its aspect ratio, and recenter the page on the bed."
+            )
+            return
+        self.fit_inside_button.setToolTip(
+            "Scale so the whole drawing stays inside the compensation- and "
+            "pen-aware planning circle, and recenter it on the bed."
+        )
+        self.fill_bed_button.setToolTip(
+            "Scale so the artwork's bounds touch the compensation- and "
+            "pen-aware planning circle, and recenter it on the bed. The four "
+            "corners fall outside the circle and are clipped."
         )
 
     def pattern_size_values(self, settings):
@@ -4558,15 +4700,31 @@ class MainWindow(QMainWindow):
         offset_y = float(self.fields["artwork_offset_y_mm"].text() or 0.0)
         off_center = abs(offset_x) > 1e-9 or abs(offset_y) > 1e-9
         if source and reach > 0.0:
+            paper_frame = converter.paper_frame_for_settings(settings)
+            if paper_frame is not None:
+                paper_factor = converter.fit_scale_to_paper(
+                    source,
+                    paper_frame.width_mm,
+                    paper_frame.height_mm,
+                )
+                inside_factor = paper_factor
+                fill_factor = paper_factor
+            else:
+                inside_factor = converter.fit_scale_to_radius(
+                    source, reach
+                )
+                fill_factor = converter.fit_scale_to_span(
+                    source, 2.0 * reach
+                )
             # Enable each fit only when it would actually change something, so
             # the buttons read as "available actions", not permanent furniture.
             self.fit_inside_button.setEnabled(
                 off_center
-                or abs(converter.fit_scale_to_radius(source, reach) - 1.0) > 1e-3
+                or abs(inside_factor - 1.0) > 1e-3
             )
             self.fill_bed_button.setEnabled(
                 off_center
-                or abs(converter.fit_scale_to_span(source, 2.0 * reach) - 1.0) > 1e-3
+                or abs(fill_factor - 1.0) > 1e-3
             )
         else:
             self.fit_inside_button.setEnabled(False)
@@ -4628,6 +4786,7 @@ class MainWindow(QMainWindow):
             if source_tab not in (None, self.dashboard, self.convert_root)
             else self.settings()
         )
+        paper_frame = converter.paper_frame_for_settings(settings)
         try:
             reach = float(
                 converter.planning_envelope(settings)["planning_radius_mm"]
@@ -4639,11 +4798,23 @@ class MainWindow(QMainWindow):
         source = self.fit_frame_contours(settings)
         if not source:
             source = self.raw_contours if self.raw_contours else self.contours
-        if reach <= 0.0 or not source:
+        if (paper_frame is None and reach <= 0.0) or not source:
             self.log.append("Fit: build a preview first so the artwork size is known.")
             return
         current = float(self.fields["scale"].text() or 1.0)
-        if fill:
+        if paper_frame is not None:
+            factor = converter.fit_scale_to_paper(
+                source,
+                paper_frame.width_mm,
+                paper_frame.height_mm,
+            )
+            action = "Fill paper" if fill else "Fit paper"
+            goal = (
+                f"fit the artwork inside {paper_frame.label} "
+                f"({fmt(paper_frame.width_mm)} x "
+                f"{fmt(paper_frame.height_mm)} mm)"
+            )
+        elif fill:
             factor = converter.fit_scale_to_span(source, 2.0 * reach)
             action = "Fill bed"
             goal = f"make the bounds touch the {fmt(reach)} mm planning circle"
@@ -4723,8 +4894,17 @@ class MainWindow(QMainWindow):
         scale = float(getattr(settings, "scale", 0.0))
         if reach <= 0.0 or scale <= 0.0:
             return settings
-        if mode == "fill":
-            factor = converter.fit_scale_to_span(contours, 2.0 * reach)
+        paper_frame = converter.paper_frame_for_settings(settings)
+        if paper_frame is not None:
+            factor = converter.fit_scale_to_paper(
+                contours,
+                paper_frame.width_mm,
+                paper_frame.height_mm,
+            )
+        elif mode == "fill":
+            factor = converter.fit_scale_to_span(
+                contours, 2.0 * reach
+            )
         else:
             factor = converter.fit_scale_to_radius(contours, reach)
         fitted = scale * factor
@@ -4747,11 +4927,23 @@ class MainWindow(QMainWindow):
     def describe_fit(self, settings, fitted):
         """One log line naming the auto fit and the scale it chose."""
         mode = str(getattr(settings, "fit_mode", "fill")).strip().lower()
-        named = "Fill bed" if mode == "fill" else "Fit inside"
+        paper_frame = converter.paper_frame_for_settings(settings)
+        if paper_frame is not None:
+            named = "Fill paper" if mode == "fill" else "Fit paper"
+            target = (
+                f"{paper_frame.label} "
+                f"{fmt(paper_frame.width_mm)} x "
+                f"{fmt(paper_frame.height_mm)} mm"
+            )
+        else:
+            named = "Fill bed" if mode == "fill" else "Fit inside"
+            target = (
+                f"{fmt(converter.planning_envelope(fitted)['planning_radius_mm'])} "
+                "mm planning circle"
+            )
         return (
             f"Auto-fit ({named}): Scale {fmt(settings.scale)} -> {fmt(fitted.scale)} "
-            f"for the {fmt(converter.planning_envelope(fitted)['planning_radius_mm'])} "
-            "mm planning circle."
+            f"for the {target}."
         )
 
     def on_placement_changed(self, x, y):

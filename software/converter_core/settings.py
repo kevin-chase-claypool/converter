@@ -168,6 +168,17 @@ class Settings:
     #
     # Clip radius becomes min(bed_diameter/2 - bed_margin, this).
     machine_reach_radius_mm: float = DEFAULT_MACHINE_REACH_RADIUS_MM
+    # Optional physical paper frame in the converter's on-paper millimetres.
+    # "source" preserves the original SVG-page behavior. The Letter presets
+    # center a known page on the registered bed and clip pen-down geometry to
+    # that page, so paper size never changes the physical machine dimensions.
+    paper_preset: str = "source"
+    # Standard U.S. three-hole layout on Letter stock. Paths are cut away from
+    # each punched hole rather than shrinking or moving the whole drawing.
+    three_hole_punch_keepout: bool = False
+    # Extra edge-to-edge clearance around the nominal 1/4 in punch, in mm. The
+    # converter also reserves half the configured pen width.
+    three_hole_clearance_mm: float = 4.0
     # Measured residual map from tools/analyze_bed_error_calibration.py. The
     # application selects the centered dense-v3 profile over the gantry-limited
     # 360 mm field by default; an empty path explicitly disables correction for
@@ -427,6 +438,8 @@ TEXT_FIELD_GROUPS = (
             "machine_reach_radius_mm",
             "%g" % DEFAULT_MACHINE_REACH_RADIUS_MM,
         ),
+        ("Paper preset", "paper_preset", "source"),
+        ("3-hole clearance mm", "three_hole_clearance_mm", "4"),
         (
             "Bed compensation JSON",
             "bed_compensation_path",
@@ -461,6 +474,12 @@ CHECKBOX_FIELDS = (
     ("Pen", "toolhead_handshake_recover", "Lift pen and continue if the GP27 handshake times out", True),
     (
         "Machine",
+        "three_hole_punch_keepout",
+        "Cut paths around 3-hole punch",
+        False,
+    ),
+    (
+        "Machine",
         "exact_compensated_preview",
         "Exact compensated preview (slow)",
         False,
@@ -482,6 +501,15 @@ FIT_MODE_CHOICES = (
     ("Fill bed (auto)", "fill"),
     ("Fit inside (auto)", "inside"),
     ("Manual (use Scale)", "manual"),
+)
+
+PAPER_PRESET_CHOICES = (
+    ("Source page (as authored)", "source"),
+    ("U.S. Letter portrait (8.5 x 11 in)", "letter_portrait"),
+    ("U.S. Letter landscape (11 x 8.5 in)", "letter_landscape"),
+)
+THREE_HOLE_PAPER_PRESETS = frozenset(
+    {"letter_portrait", "letter_landscape"}
 )
 
 # Human-readable bullets for `theta_mode`, the kinematic either/or the Qt apps
@@ -537,6 +565,9 @@ VALUE_CHOICE_FIELDS = {
     "theta_mode": THETA_MODES,
     "theta_resolver": THETA_RESOLVERS,
     "contour_order": CONTOUR_ORDERS,
+    "paper_preset": tuple(
+        choice for _label, choice in PAPER_PRESET_CHOICES
+    ),
 }
 
 # Readable combo labels for the values above. The stored value stays the short
@@ -554,8 +585,13 @@ HATCH_PATTERN_LABELS = {
     "tsp": "single line (tsp)",
 }
 
+PAPER_PRESET_LABELS = {
+    choice: label for label, choice in PAPER_PRESET_CHOICES
+}
+
 VALUE_CHOICE_LABELS = {
     "hatch_pattern": HATCH_PATTERN_LABELS,
+    "paper_preset": PAPER_PRESET_LABELS,
 }
 
 # Short in-UI explanations for the settings that are otherwise easy to
@@ -603,6 +639,9 @@ FIELD_TOOLTIPS = {
     "bed_diameter_mm": "Physical stock diameter in mm. The default 381.0 mm (15 in) round stock minus the default 6.35 mm rim margin leaves a 368.3 mm (14.5 in) rim-clear diameter. The 180 mm gantry reach remains the tighter usable limit.",
     "bed_margin_mm": "Keeps the pen clear of the stock rim by this many mm. With 15-inch stock, the default 6.35 mm margin leaves 14.5 inches of rim-clear diameter.",
     "machine_reach_radius_mm": "Radius the gantry can reach from the registered bed center. Artwork beyond it is clipped so soft limits are not tripped.",
+    "paper_preset": "Physical paper frame centered on the bed. Source page preserves the authored SVG behavior; U.S. Letter portrait and landscape clip pen-down paths to that page and make auto-fit target the paper instead of the bed circle.",
+    "three_hole_punch_keepout": "Cut pen-down paths around the standard U.S. three-hole layout on Letter paper. Portrait holes run along the left edge; landscape holes run along the top edge.",
+    "three_hole_clearance_mm": "Extra clearance from the edge of each nominal 1/4 in punched hole to the pen path. The converter also reserves half the configured pen width.",
     "bed_compensation_path": "Default 360 mm centered dense-v3 theta-bed-compensation-v2 JSON. It keeps the measured 165.1 mm field and extends its local-affine fit to the 180 mm gantry reach. Browse to choose another profile, click Default to restore this one, or clear the path to disable correction.",
     "exact_compensated_preview": "Use the full bed-compensation lookup while previewing. Exact previews can be dramatically slower on dense CMYK artwork. Saved G-code is always fully compensated.",
     "park_x_machine": "End-of-program park X in machine (G53) coordinates.",
@@ -726,6 +765,7 @@ def validate_settings(settings):
         "bed_margin_mm",
         "machine_reach_radius_mm",
         "theta_center_hold_diameter_mm",
+        "three_hole_clearance_mm",
     )
     for name in positive:
         value = float(getattr(settings, name))
@@ -803,6 +843,14 @@ def validate_settings(settings):
         raise ValueError("fill source must be auto, shapes, or tone.")
     if str(settings.fit_mode).strip().lower() not in ("fill", "inside", "manual"):
         raise ValueError("fit mode must be fill, inside, or manual.")
+    if (
+        bool(getattr(settings, "three_hole_punch_keepout", False))
+        and str(getattr(settings, "paper_preset", "source")).strip().lower()
+        not in THREE_HOLE_PAPER_PRESETS
+    ):
+        raise ValueError(
+            "three-hole punch keep-out requires a U.S. Letter paper preset."
+        )
     for name, choices in VALUE_CHOICE_FIELDS.items():
         value = str(getattr(settings, name)).strip().lower()
         if value not in choices:

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-07 | `WSW-20261207-001` | implemented | [Add U.S. Letter paper and three-hole keep-outs](2026/2026-12-07-letter-paper-and-three-hole-keepout.md) | `paper`, `letter`, `three-hole-punch`, `keepout`, `clipping`, `auto-fit`, `preview` |
 | 2026-12-04 | `WSW-20261204-018` | superseded | [Reduce the portrait to five Crosshatch levels (rejected)](2026/2026-12-04-portrait-five-level-crosshatch.md) | `cmyk`, `portrait`, `crosshatch`, `pen-cycles`, `runtime`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-017` | superseded | [Switch the portrait to a single-family line screen (rejected)](2026/2026-12-04-portrait-line-screen-runtime-switch.md) | `cmyk`, `portrait`, `line-screen`, `pen-cycles`, `runtime`, `saved-sidecar`, `physical-validation-pending` |
 | 2026-12-04 | `WSW-20261204-016` | implemented | [Join crosshatch rows with bounded serpentine routing](2026/2026-12-04-crosshatch-bounded-serpentine-routing.md) | `cmyk`, `crosshatch`, `pen-cycles`, `m3`, `m5`, `serpentine`, `runtime` |

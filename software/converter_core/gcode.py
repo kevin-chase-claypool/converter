@@ -3,6 +3,11 @@ import re
 
 from .cancellation import check_cancelled
 from .geometry import FillTrail, clip_contours_to_bed, contour_center, distance, format_float, normalized_hatch_pattern, read_svg, retag_contour
+from .paper import (
+    clip_contours_to_paper,
+    paper_frame_for_settings,
+    paper_header,
+)
 from .path_join import join_touching_contours
 from .kinematics import (
     _polar_move_deviation,
@@ -654,8 +659,13 @@ def plan_program(contours, settings, cancel_check=None):
     # bounding boxes) differ, so each layer would otherwise be centered on its
     # own ink and the passes would not overlay. A shared anchor - the page
     # centre - makes the scale and placement identical for every layer.
+    paper_frame = paper_frame_for_settings(settings)
     frame_center = getattr(settings, "frame_center_mm", None)
-    if frame_center is not None:
+    if paper_frame is not None:
+        # A known paper frame owns placement. Its centre, not the artwork's
+        # ink bounds, keeps page margins and punch positions repeatable.
+        source_center = paper_frame.center_mm
+    elif frame_center is not None:
         source_center = (float(frame_center[0]), float(frame_center[1]))
     envelope = planning_envelope(settings)
     bed_compensation = envelope["bed_compensation"]
@@ -685,6 +695,12 @@ def plan_program(contours, settings, cancel_check=None):
         for contour in contours
         if getattr(contour, "registration_mark_id", None) is None
     ]
+    if paper_frame is not None:
+        drawable_contours = clip_contours_to_paper(
+            drawable_contours,
+            settings,
+            cancel_check,
+        )
     clipped_contours = clip_contours_to_bed(
         drawable_contours,
         clip_center,
@@ -853,6 +869,7 @@ def plan_program(contours, settings, cancel_check=None):
         "compensation_safety_margin_mm": compensation_margin,
         "pen_radius_safety_margin_mm": pen_radius_margin,
         "machine_reach_radius_mm": reach,
+        "paper_frame": paper_frame,
         "wave_row_schedule": wave_row_schedule,
         "shared_theta_schedule": shared_theta_schedule,
         "wave_baseline_grid": _wave_baseline_grid(
@@ -956,6 +973,9 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
         "G54",
         f"G0 F{format_float(settings.travel_rate)}",
     ]
+    paper_description = paper_header(settings)
+    if paper_description:
+        lines.insert(5, f"({paper_description})")
     if fixed_a_parked:
         lines.insert(
             5,
