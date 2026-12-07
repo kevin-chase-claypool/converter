@@ -57,6 +57,12 @@ class PaperUiTests(unittest.TestCase):
             paper.itemText(paper.findData("letter_portrait")),
         )
         self.assertFalse(self.window.three_hole_punch_keepout.isEnabled())
+        side = self.window.fields["three_hole_side"]
+        self.assertEqual(
+            [side.itemData(index) for index in range(side.count())],
+            ["primary", "mirrored"],
+        )
+        self.assertFalse(side.isEnabled())
 
     def test_enabling_keepout_selects_letter_and_updates_fit_labels(self):
         self.window.three_hole_punch_keepout.setChecked(True)
@@ -67,6 +73,9 @@ class PaperUiTests(unittest.TestCase):
             "letter_portrait",
         )
         self.assertTrue(self.window.three_hole_punch_keepout.isEnabled())
+        self.assertTrue(
+            self.window.fields["three_hole_side"].isEnabled()
+        )
         self.assertEqual(
             self.window.fields["fit_mode"].itemText(0),
             "Fill safe paper (auto)",
@@ -78,6 +87,7 @@ class PaperUiTests(unittest.TestCase):
         settings = self.window.settings()
         self.assertTrue(settings.three_hole_punch_keepout)
         self.assertEqual(settings.paper_preset, "letter_portrait")
+        self.assertEqual(settings.three_hole_side, "primary")
 
     def test_returning_to_source_page_clears_keepout(self):
         self.window.three_hole_punch_keepout.setChecked(True)
@@ -116,6 +126,8 @@ class PaperUiTests(unittest.TestCase):
 
     def test_preview_draws_physical_holes_and_expanded_pen_gaps(self):
         self.window.three_hole_punch_keepout.setChecked(True)
+        side = self.window.fields["three_hole_side"]
+        side.setCurrentIndex(side.findData("mirrored"))
         settings = self.window.settings()
         preview = self.window.gl_preview
         preview.settings = settings
@@ -128,6 +140,8 @@ class PaperUiTests(unittest.TestCase):
         self.assertEqual(preview.vertex_counts["paper_safe_outline"], 8)
         self.assertEqual(preview.vertex_counts["paper_holes"], 3 * 144)
         self.assertEqual(preview.vertex_counts["paper_keepouts"], 3 * 144)
+        hole_x = preview.vertex_arrays["paper_holes"][0::2]
+        self.assertTrue(all(value > 90.0 for value in hole_x))
 
 
 if __name__ == "__main__":

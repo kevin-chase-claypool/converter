@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261207-two-sided-three-hole-dodge"></a>
+### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Add back-side three-hole dodge
+
+- The same Letter sheet will carry Front and Back SVGs. Flipping it like a book
+  makes the front-left punch edge appear on the right from the back-side frame.
+- Added `3-hole side`: `Left / top (front side)` or
+  `Right / bottom (back side)`.
+- Mirrored mode relocates nominal holes, expanded pen gaps, the safe content
+  rectangle, auto-fit translation, collision checks, preview geometry, and the
+  G-code header to the opposite long edge.
+- Generated `ENGR4176_Procedural_Back.gcode` with the right-edge dodge, all
+  `4,895` source paths, `0.20 mm` pen width, and the same `F2800` XY-only recipe
+  as the newest Front file.
+- Complete converter discovery passed `821` tests with one expected OpenGL
+  context skip.
+- The Back file passes `tools\check_gcode_motion.py --strict`.
+- Physical duplex registration and hole alignment still require a printed
+  two-sided sheet.
+- Evidence: `WSW-20261207-004`;
+  `docs/changes/windows-software/2026/2026-12-07-two-sided-three-hole-dodge.md`.
+- Category: windows-software, paper, letter, three-hole-punch, two-sided,
+  book-flip, safe-area, preview, physical-validation-pending.
+
 <a id="elog-20261207-preserve-short-artwork-strokes"></a>
 ### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Preserve short glyph strokes
 

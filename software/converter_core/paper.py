@@ -49,15 +49,21 @@ class PaperFrame:
             return "U.S. Letter landscape"
         return "U.S. Letter portrait"
 
-    def nominal_hole_centers_mm(self):
+    def nominal_hole_centers_mm(self, side="primary"):
         """Return the standard three-hole centres, before keep-out expansion."""
+        mirrored = str(side).strip().lower() == "mirrored"
         long_center = self.height_mm / 2.0
         if self.preset == "letter_landscape":
             long_center = self.width_mm / 2.0
+            edge_y = (
+                THREE_HOLE_EDGE_CENTER_MM
+                if mirrored
+                else self.height_mm - THREE_HOLE_EDGE_CENTER_MM
+            )
             return tuple(
                 (
                     long_center + offset,
-                    self.height_mm - THREE_HOLE_EDGE_CENTER_MM,
+                    edge_y,
                 )
                 for offset in (
                     -THREE_HOLE_SPACING_MM,
@@ -65,9 +71,14 @@ class PaperFrame:
                     THREE_HOLE_SPACING_MM,
                 )
             )
+        edge_x = (
+            self.width_mm - THREE_HOLE_EDGE_CENTER_MM
+            if mirrored
+            else THREE_HOLE_EDGE_CENTER_MM
+        )
         return tuple(
             (
-                THREE_HOLE_EDGE_CENTER_MM,
+                edge_x,
                 long_center + offset,
             )
             for offset in (
@@ -77,7 +88,12 @@ class PaperFrame:
             )
         )
 
-    def hole_keepouts_mm(self, clearance_mm=0.0, pen_diameter_mm=0.0):
+    def hole_keepouts_mm(
+        self,
+        clearance_mm=0.0,
+        pen_diameter_mm=0.0,
+        side="primary",
+    ):
         radius = (
             THREE_HOLE_DIAMETER_MM / 2.0
             + max(float(clearance_mm), 0.0)
@@ -85,7 +101,7 @@ class PaperFrame:
         )
         return tuple(
             (center_x, center_y, radius)
-            for center_x, center_y in self.nominal_hole_centers_mm()
+            for center_x, center_y in self.nominal_hole_centers_mm(side)
         )
 
     def content_bounds_mm(self, pen_diameter_mm=0.0):
@@ -136,6 +152,13 @@ def paper_frame_for_settings(settings):
     )
 
 
+def paper_hole_side(settings):
+    side = str(
+        getattr(settings, "three_hole_side", "primary")
+    ).strip().lower()
+    return "mirrored" if side == "mirrored" else "primary"
+
+
 def paper_hole_keepouts(settings, frame=None):
     """Expanded hole circles that pen-down geometry must avoid."""
     preset = str(
@@ -152,6 +175,7 @@ def paper_hole_keepouts(settings, frame=None):
     return frame.hole_keepouts_mm(
         float(getattr(settings, "three_hole_clearance_mm", 0.0)),
         float(getattr(settings, "pen_diameter_mm", 0.0)),
+        paper_hole_side(settings),
     )
 
 
@@ -166,10 +190,27 @@ def paper_safe_bounds(settings, frame=None):
     )
     holes = paper_hole_keepouts(settings, frame)
     if holes:
-        if frame.preset == "letter_landscape":
-            y1 = min(y1, min(center_y - radius for _x, center_y, radius in holes))
+        mirrored = paper_hole_side(settings) == "mirrored"
+        if frame.preset == "letter_landscape" and mirrored:
+            y0 = max(
+                y0,
+                max(center_y + radius for _x, center_y, radius in holes),
+            )
+        elif frame.preset == "letter_landscape":
+            y1 = min(
+                y1,
+                min(center_y - radius for _x, center_y, radius in holes),
+            )
+        elif mirrored:
+            x1 = min(
+                x1,
+                min(center_x - radius for center_x, _y, radius in holes),
+            )
         else:
-            x0 = max(x0, max(center_x + radius for center_x, _y, radius in holes))
+            x0 = max(
+                x0,
+                max(center_x + radius for center_x, _y, radius in holes),
+            )
     if x1 <= x0 or y1 <= y0:
         raise ValueError("paper keep-outs leave no safe drawing area.")
     return (x0, y0, x1, y1)
@@ -315,10 +356,15 @@ def paper_header(settings):
     holes = paper_hole_keepouts(settings, frame)
     safe_bounds = paper_safe_bounds(settings, frame)
     if holes:
+        side = (
+            "back side (right/bottom)"
+            if paper_hole_side(settings) == "mirrored"
+            else "front side (left/top)"
+        )
         return (
             f"paper {frame.label} {frame.width_mm:.1f} x "
             f"{frame.height_mm:.1f} mm, 3-hole pen gap "
-            f"{holes[0][2]:.3f} mm radius, safe content "
+            f"{holes[0][2]:.3f} mm radius, {side}, safe content "
             f"{safe_bounds[0]:.3f},{safe_bounds[1]:.3f}-"
             f"{safe_bounds[2]:.3f},{safe_bounds[3]:.3f} mm"
         )

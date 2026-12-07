@@ -1714,8 +1714,9 @@ display-only; every other group changes the emitted program.
   end-of-program `Park X/Y machine mm` in G53 machine coordinates, plus
   **Exact compensated preview (slow)**. The same group carries `Paper preset`
   (`Source page`, U.S. Letter portrait, or U.S. Letter landscape),
-  **Keep artwork clear of 3-hole punch**, and `3-hole pen gap mm`. These paper
-  controls do not alter the physical bed diameter, margin, or gantry reach.
+  **Keep artwork clear of 3-hole punch**, `3-hole side`, and
+  `3-hole pen gap mm`. These paper controls do not alter the physical bed
+  diameter, margin, or gantry reach.
   The profile contains measured residual
   `correction(theta, bed_xy)` machine-XY vectors. It is applied to saved G-code
   after the planner selects theta and after P100's registration; interactive
@@ -1865,7 +1866,9 @@ display-only; every other group changes the emitted program.
   outline in teal, each nominal punched-hole boundary in orange, and the
   enlarged pen-gap boundary plus safe content rectangle in red. The page and
   holes stay fixed to the registered bed center while **Artwork offset** moves
-  the intact drawing within that paper frame.
+  the intact drawing within that paper frame. `3-hole side` moves the complete
+  punch and safe-area geometry to the opposite long edge for the reverse side
+  of a two-sided sheet.
   The guide models the converter's reach radius only - it does not include the
   controller's G54 work offset, so it is not a machine-envelope check, and it is
   drawn only once a preview exists.
@@ -2032,8 +2035,10 @@ display-only; every other group changes the emitted program.
 - **Keep artwork clear of 3-hole punch** uses the common U.S. Letter filing
   layout:
   three 6.35 mm (0.25 in) nominal holes on 107.95 mm (4.25 in) centers, with
-  hole centers 12.7 mm (0.5 in) from the long edge. Portrait places them along
-  the left edge; landscape places them along the top edge. The orange preview
+  hole centers 12.7 mm (0.5 in) from the long edge. `3-hole side` defaults to
+  `Left / top (front side)`: portrait places the holes along the left edge and
+  landscape places them along the top edge. `Right / bottom (back side)` mirrors
+  the holes and safe area for a sheet flipped like a book. The orange preview
   circle is the physical hole; the red circle is the larger keep-out boundary.
   `3-hole pen gap mm` is the visible ink-free distance from the nominal hole
   edge to the pen edge, and the converter also reserves the configured pen

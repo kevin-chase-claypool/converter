@@ -710,7 +710,9 @@ class GLPreview(QOpenGLWidget):
                     )
                     prev = curr
 
-            for hole_x, hole_y in paper_frame.nominal_hole_centers_mm():
+            for hole_x, hole_y in paper_frame.nominal_hole_centers_mm(
+                converter.paper_hole_side(self.settings)
+            ):
                 append_circle(
                     paper_holes,
                     hole_x,
@@ -2982,6 +2984,15 @@ class MainWindow(QMainWindow):
             )
             label.setEnabled(enabled)
             edit.setEnabled(enabled)
+        side_row = self.field_rows.get("three_hole_side")
+        if side_row is not None:
+            label, edit = side_row
+            label.setEnabled(
+                letter and self.three_hole_punch_keepout.isChecked()
+            )
+            edit.setEnabled(
+                letter and self.three_hole_punch_keepout.isChecked()
+            )
 
         combo = self.fields["fit_mode"]
         current = combo.currentData()

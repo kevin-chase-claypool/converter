@@ -49,6 +49,22 @@ class PaperFrameTests(unittest.TestCase):
                 (247.64999999999998, 203.2),
             ),
         )
+        self.assertEqual(
+            portrait.nominal_hole_centers_mm("mirrored"),
+            (
+                (203.2, 31.75),
+                (203.2, 139.7),
+                (203.2, 247.64999999999998),
+            ),
+        )
+        self.assertEqual(
+            landscape.nominal_hole_centers_mm("mirrored"),
+            (
+                (31.75, 12.7),
+                (139.7, 12.7),
+                (247.64999999999998, 12.7),
+            ),
+        )
 
     def test_keepout_adds_clearance_and_pen_radius(self):
         settings = converter.Settings(
@@ -94,6 +110,38 @@ class PaperSafeAreaTests(unittest.TestCase):
         self.assertAlmostEqual(bounds[1], 0.1)
         self.assertAlmostEqual(bounds[2], 279.3)
         self.assertAlmostEqual(bounds[3], 195.925)
+
+    def test_back_side_portrait_safe_area_is_on_the_left(self):
+        settings = converter.Settings(
+            paper_preset="letter_portrait",
+            three_hole_punch_keepout=True,
+            three_hole_side="mirrored",
+            three_hole_clearance_mm=4.0,
+            pen_diameter_mm=0.2,
+        )
+
+        bounds = converter.paper_safe_bounds(settings)
+
+        self.assertAlmostEqual(bounds[0], 0.1)
+        self.assertAlmostEqual(bounds[1], 0.1)
+        self.assertAlmostEqual(bounds[2], 195.925)
+        self.assertAlmostEqual(bounds[3], 279.3)
+
+    def test_back_side_landscape_safe_area_is_below_the_holes(self):
+        settings = converter.Settings(
+            paper_preset="letter_landscape",
+            three_hole_punch_keepout=True,
+            three_hole_side="mirrored",
+            three_hole_clearance_mm=4.0,
+            pen_diameter_mm=0.2,
+        )
+
+        bounds = converter.paper_safe_bounds(settings)
+
+        self.assertAlmostEqual(bounds[0], 0.1)
+        self.assertAlmostEqual(bounds[1], 19.975)
+        self.assertAlmostEqual(bounds[2], 279.3)
+        self.assertAlmostEqual(bounds[3], 215.8)
 
     def test_paper_fit_keeps_all_art_in_the_safe_area(self):
         settings = converter.Settings(
@@ -152,6 +200,21 @@ class PaperValidationTests(unittest.TestCase):
                 settings,
             )
 
+    def test_back_side_hole_uses_the_right_edge_keepout(self):
+        settings = converter.Settings(
+            paper_preset="letter_portrait",
+            three_hole_punch_keepout=True,
+            three_hole_side="mirrored",
+            three_hole_clearance_mm=4.0,
+            pen_diameter_mm=0.2,
+        )
+
+        with self.assertRaisesRegex(ValueError, "three-hole pen gap"):
+            converter.validate_contours_on_paper(
+                [[(195.0, 139.7), (210.0, 139.7)]],
+                settings,
+            )
+
 
 class PaperPlanningTests(unittest.TestCase):
     def test_auto_fit_preserves_aspect_ratio_inside_the_page(self):
@@ -202,7 +265,8 @@ class PaperPlanningTests(unittest.TestCase):
         )
 
         self.assertIn(
-            "3-hole pen gap 7.275 mm radius, safe content",
+            "3-hole pen gap 7.275 mm radius, "
+            "front side (left/top), safe content",
             gcode,
         )
 

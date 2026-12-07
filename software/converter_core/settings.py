@@ -173,9 +173,13 @@ class Settings:
     # center a known page on the registered bed and clip pen-down geometry to
     # that page, so paper size never changes the physical machine dimensions.
     paper_preset: str = "source"
-    # Standard U.S. three-hole layout on Letter stock. Paths are cut away from
-    # each punched hole rather than shrinking or moving the whole drawing.
+    # Standard U.S. three-hole layout on Letter stock. The intact artwork is
+    # fitted into a safe area beside the punched edge.
     three_hole_punch_keepout: bool = False
+    # "primary" puts portrait holes on the left and landscape holes on top.
+    # "mirrored" puts them on the right/bottom for the reverse side of a
+    # book-style two-sided sheet.
+    three_hole_side: str = "primary"
     # Extra edge-to-edge clearance around the nominal 1/4 in punch, in mm. The
     # converter also reserves half the configured pen width.
     three_hole_clearance_mm: float = 4.0
@@ -440,6 +444,7 @@ TEXT_FIELD_GROUPS = (
         ),
         ("Paper preset", "paper_preset", "source"),
         ("3-hole pen gap mm", "three_hole_clearance_mm", "4"),
+        ("3-hole side", "three_hole_side", "primary"),
         (
             "Bed compensation JSON",
             "bed_compensation_path",
@@ -508,6 +513,13 @@ PAPER_PRESET_CHOICES = (
     ("U.S. Letter portrait (8.5 x 11 in)", "letter_portrait"),
     ("U.S. Letter landscape (11 x 8.5 in)", "letter_landscape"),
 )
+THREE_HOLE_SIDE_CHOICES = (
+    ("Left / top (front side)", "primary"),
+    ("Right / bottom (back side)", "mirrored"),
+)
+THREE_HOLE_SIDES = tuple(
+    choice for _label, choice in THREE_HOLE_SIDE_CHOICES
+)
 THREE_HOLE_PAPER_PRESETS = frozenset(
     {"letter_portrait", "letter_landscape"}
 )
@@ -568,6 +580,7 @@ VALUE_CHOICE_FIELDS = {
     "paper_preset": tuple(
         choice for _label, choice in PAPER_PRESET_CHOICES
     ),
+    "three_hole_side": THREE_HOLE_SIDES,
 }
 
 # Readable combo labels for the values above. The stored value stays the short
@@ -588,10 +601,14 @@ HATCH_PATTERN_LABELS = {
 PAPER_PRESET_LABELS = {
     choice: label for label, choice in PAPER_PRESET_CHOICES
 }
+THREE_HOLE_SIDE_LABELS = {
+    choice: label for label, choice in THREE_HOLE_SIDE_CHOICES
+}
 
 VALUE_CHOICE_LABELS = {
     "hatch_pattern": HATCH_PATTERN_LABELS,
     "paper_preset": PAPER_PRESET_LABELS,
+    "three_hole_side": THREE_HOLE_SIDE_LABELS,
 }
 
 # Short in-UI explanations for the settings that are otherwise easy to
@@ -640,7 +657,8 @@ FIELD_TOOLTIPS = {
     "bed_margin_mm": "Keeps the pen clear of the stock rim by this many mm. With 15-inch stock, the default 6.35 mm margin leaves 14.5 inches of rim-clear diameter.",
     "machine_reach_radius_mm": "Radius the gantry can reach from the registered bed center. Artwork beyond it is clipped so soft limits are not tripped.",
     "paper_preset": "Physical paper frame centered on the bed. Source page preserves the authored SVG behavior; U.S. Letter portrait and landscape clip pen-down paths to that page and make auto-fit target the paper instead of the bed circle.",
-    "three_hole_punch_keepout": "Fit the intact drawing into a safe area beside the standard U.S. three-hole layout. Nothing is clipped at a punch hole; an intersecting manual layout is rejected. Portrait holes run along the left edge; landscape holes run along the top edge.",
+    "three_hole_punch_keepout": "Fit the intact drawing into a safe area beside the standard U.S. three-hole layout. Nothing is clipped at a punch hole; an intersecting manual layout is rejected.",
+    "three_hole_side": "Front side puts portrait holes on the left and landscape holes on top. Back side mirrors them to the right/bottom for a sheet flipped like a book.",
     "three_hole_clearance_mm": "Visible ink-free gap from the edge of each nominal 1/4 in punched hole to the pen edge. The converter also reserves the configured pen radius around the hole.",
     "bed_compensation_path": "Default 360 mm centered dense-v3 theta-bed-compensation-v2 JSON. It keeps the measured 165.1 mm field and extends its local-affine fit to the 180 mm gantry reach. Browse to choose another profile, click Default to restore this one, or clear the path to disable correction.",
     "exact_compensated_preview": "Use the full bed-compensation lookup while previewing. Exact previews can be dramatically slower on dense CMYK artwork. Saved G-code is always fully compensated.",
