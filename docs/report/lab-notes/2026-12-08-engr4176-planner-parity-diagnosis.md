@@ -1,9 +1,10 @@
-# Lab Note: 2026-12-08 - ENGR4176 planner parity and pen-clear diagnosis
+# Lab Note: 2026-12-08 - ENGR4176 source, planner, and compensation parity
 
 ## Objective
 
-Determine whether misplaced strokes in the full-page ENGR4176 Front plot come
-from the converter planner, endpoint joining, or downstream execution.
+Determine whether misplaced strokes in the full-page ENGR4176 Front plot are
+introduced by SVG parsing, endpoint joining, or the host-side coordinate
+transform.
 
 ## Configuration and evidence
 
@@ -28,41 +29,51 @@ from the converter planner, endpoint joining, or downstream execution.
    Both contain exactly **40,294** pen-down segments. The 437 unmatched
    endpoint pairs are the endpoint joins allowed by the configured `0.02 mm`
    tolerance; the joined program does not add a long drawing connector.
-2. Rasterized the scaled original SVG contour geometry and compared every
-   joined G-code drawing segment against it after fitting the global
-   translation. At a `1.0 mm` search tolerance, **0 of 40,294** drawing
-   segments fall outside the source geometry. At `0.8 mm`, 12 do. This is
-   consistent with the selected bed-compensation profile, whose maximum is
-   `1.142 mm`; no stroke is relocated elsewhere on the page.
-3. Inspected the retained ioSender console tail. It contains 199
+2. Independently compared the converter's `parse_svg_geometry` result with
+   QSvgRenderer's rendering of the same SVG. All 5,291 parsed contours are
+   covered by the rendered reference and every rendered path pixel is covered
+   by the parsed geometry after a `2 px` (`0.283 mm`) raster tolerance.
+3. Compared the final G-code drawing segments against the parser output after
+   fitting the global translation. At `1.0 mm`, **0 of 40,294** segments fall
+   outside the parsed source paths; at `0.8 mm`, 12 do.
+4. Measured the active A0 bed-compensation displacement at the final command
+   points: `0.468 mm` RMS, `0.434 mm` mean, and `0.890 mm` maximum over 45,148
+   XY moves. The selected profile's declared maximum is `1.142 mm`.
+5. Inspected the retained ioSender console tail. It contains 199
    `[MSG:P115 toolhead completion acknowledged]` records and no
-   `P115 WARNING` line. The console buffer is limited, so this is evidence for
-   the end of the run, not the complete three-hour transcript.
-4. Confirmed the converter output uses 4,854 `M3` and 4,855 `M5` commands and
-   9,710 `G65 P115` checks. A successful acknowledgement confirms the GP27
-   transition; it does not measure the physical pen-tip air gap.
+   `P115 WARNING` line. The buffer is limited and does not cover the complete
+   three-hour transcript. The project owner has explicitly excluded pen
+   clearance as the cause of these misplaced strokes.
 
 ## Interpretation
 
-The photographed job loaded the expected file, and its draw geometry matches
-the joined/unjoined converter output and the source SVG within compensation
-tolerance. The planner and endpoint joiner therefore do not explain strokes
-appearing elsewhere on the physical sheet.
+The photographed job loaded the expected file. Its parser, contour joiner, and
+drawing-segment definitions follow the source SVG; no source polyline is being
+reassembled at an unrelated location.
 
-The leading downstream cause remains insufficient pen clearance during rapid
-travel. This project has already confirmed a production pen-up drag after an
-`M5` plus successful `P115` acknowledgement. The current `200 ms` clearance
-pulse, raised from `130 ms` on 2026-11-02, still lacks its required 30-cycle
-physical re-verification. Toolhead lift failure and mechanical tracking must be
-separated before changing converter geometry.
+The remaining converter-side position change is the final A0 transform,
+including the active bed-compensation field. The profile shifts the average
+command point by almost half a millimetre, which is significant at the current
+`0.20 mm` pen width. This note does not yet claim that the profile is wrong;
+it identifies the compensation field as the next variable to isolate.
+
+Pen-clearance behavior is excluded from this diagnosis by the project owner.
+Do not use pen-up drag as the explanation for these strokes.
 
 ## Next action
 
-Print `samples/gcode/pen-clear-no-drag-30.gcode` on a fresh ordinary sheet with
-one initial Cycle Start. It produces 30 isolated 6 mm witness strokes with
-slow, medium, and production-speed travel moves. Any faint connector between
-those strokes confirms a pen-clear/drag failure. If that sheet is clean, print
-`samples/gcode/Cheatsheet/ENGR4176_Threshold_Diagnostic.gcode` at its saved
-placement to distinguish a full-run state issue from section geometry. The
-threshold diagnostic's SHA-256 is
-`0EC47260413AF5982AD19B4F913BC320676CB19AF25E8F9524CA84A05979B270`.
+Print
+`samples/gcode/Cheatsheet/ENGR4176_Threshold_Compensation_AB.gcode` on a fresh
+sheet with one Cycle Start. The left copy is the current compensated output;
+the right copy is the same paths with the host compensation field removed and
+translated `90 mm` in machine X for comparison.
+
+- If only the left copy is distorted, fix the compensation mapping/profile.
+- If both copies show the same misplaced strokes, continue with the XY
+  controller transform and mechanical tracking path.
+- If neither copy shows them, reproduce the difference on the full multi-hour
+  program rather than applying a global converter fix.
+
+The A/B program has SHA-256
+`2CE8F68F155C19BB73988B652925634B1F98B0F250B1562852B58F290C3716F6`
+and passes `tools/check_gcode_motion.py --strict`.

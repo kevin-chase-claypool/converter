@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261208-pen-clear-hypothesis-excluded"></a>
+### 🟥 2026-12-08 - WINDOWS SOFTWARE/HARDWARE - SUPERSEDED - Pen clearance is not the ENGR4176 cause
+
+- The project owner explicitly rejected insufficient pen clearance as the
+  explanation for the full-page misplaced strokes.
+- The earlier diagnosis's pen-clearance conclusion is withdrawn and must not be
+  used as the working cause.
+- A new independent check compared the converter's parsed contours with
+  QSvgRenderer's rendering of the same source SVG. All 5,291 contours agree
+  within a `2 px` (`0.283 mm`) raster tolerance.
+- Endpoint joining and final drawing-segment geometry therefore preserve the
+  source paths. The remaining host-side position change is the A0
+  bed-compensation transform, which shifts command points by `0.468 mm` RMS
+  and `0.890 mm` maximum.
+- Generated `ENGR4176_Threshold_Compensation_AB.gcode` to place the current
+  compensated path and an otherwise identical uncompensated path side by side
+  on one sheet. It passes strict motion validation.
+- Evidence:
+  `docs/report/lab-notes/2026-12-08-engr4176-planner-parity-diagnosis.md`.
+- Category: windows-software, gcode, bed-compensation, svg, planner, diagnosis,
+  superseded-hypothesis.
+
 <a id="elog-20261208-engr4176-planner-parity-diagnosis"></a>
 ### 🟨 2026-12-08 - WINDOWS SOFTWARE/HARDWARE/DIAGNOSIS - ENGR4176 full-page errors are outside draw geometry
 
@@ -14,17 +36,15 @@
   joined drawing segments land within `1.0 mm` of the scaled source geometry;
   that residual is consistent with the selected bed-compensation profile.
 - No `P115 WARNING` appeared in the retained 199-line ioSender console tail,
-  but an acknowledgement proves the GP27 transition and not the physical air
-  gap. The existing T-01H evidence has already recorded a real pen-up drag
-  after `M5` plus a successful `P115`.
-- No converter code was changed. The leading cause is downstream toolhead
-  clearance or motion tracking; the next discriminating test is the 30-cycle
-  `pen-clear-no-drag-30.gcode` witness sheet.
+  but this is not used as evidence for the stroke-placement cause. The owner
+  explicitly excluded pen clearance on the same date.
+- No converter code was changed. The remaining investigation targets the A0
+  compensation transform and XY motion path.
 - Evidence:
   `docs/report/lab-notes/2026-12-08-engr4176-planner-parity-diagnosis.md`;
   `docs/report/lab-notes/2026-10-29-m-12-dense-v3-auto-pen-up-drag.md`.
-- Category: windows-software, hardware, toolhead, pen-clear, planner,
-  gcode, diagnosis, physical-validation-pending.
+- Category: windows-software, planner, gcode, diagnosis,
+  physical-validation-pending.
 
 <a id="elog-20261208-join-original-artwork-cycles"></a>
 ### 🟨 2026-12-08 - WINDOWS SOFTWARE/IMPLEMENTED - Join original artwork to cut pen cycles
