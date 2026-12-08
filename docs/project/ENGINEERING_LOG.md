@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261208-engr4176-planner-parity-diagnosis"></a>
+### 🟨 2026-12-08 - WINDOWS SOFTWARE/HARDWARE/DIAGNOSIS - ENGR4176 full-page errors are outside draw geometry
+
+- The full-page Front photo showed scattered strokes outside the expected
+  handwriting and prompted a planner investigation.
+- ioSender was still bound to
+  `ENGR4176_Procedural_Front-joined.gcode`, confirming the photographed job
+  used the expected file.
+- The file contains XY-only `A0` motion, 4,854 `M3` cycles, and 4,855 `M5`
+  cycles. Its 74,295-block run completed at `03:48:56`.
+- Joined and unjoined programs have the same 40,294 pen-down segments. All
+  joined drawing segments land within `1.0 mm` of the scaled source geometry;
+  that residual is consistent with the selected bed-compensation profile.
+- No `P115 WARNING` appeared in the retained 199-line ioSender console tail,
+  but an acknowledgement proves the GP27 transition and not the physical air
+  gap. The existing T-01H evidence has already recorded a real pen-up drag
+  after `M5` plus a successful `P115`.
+- No converter code was changed. The leading cause is downstream toolhead
+  clearance or motion tracking; the next discriminating test is the 30-cycle
+  `pen-clear-no-drag-30.gcode` witness sheet.
+- Evidence:
+  `docs/report/lab-notes/2026-12-08-engr4176-planner-parity-diagnosis.md`;
+  `docs/report/lab-notes/2026-10-29-m-12-dense-v3-auto-pen-up-drag.md`.
+- Category: windows-software, hardware, toolhead, pen-clear, planner,
+  gcode, diagnosis, physical-validation-pending.
+
 <a id="elog-20261208-join-original-artwork-cycles"></a>
 ### 🟨 2026-12-08 - WINDOWS SOFTWARE/IMPLEMENTED - Join original artwork to cut pen cycles
 
