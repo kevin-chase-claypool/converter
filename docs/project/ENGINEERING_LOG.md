@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261208-valid-single-level-gcode-comments"></a>
+### 🟨 2026-12-08 - WINDOWS SOFTWARE/IMPLEMENTED - Fix invalid nested G-code comments
+
+- ioSender rejected the generated paper header at line 7 as invalid G-code.
+- The side label contained nested parentheses:
+  `front side (left/top)`. In G-code, the inner pair closes the outer metadata
+  comment and turns the remainder into an invalid block.
+- The generated label is now `front side left/top` or
+  `back side right/bottom`, with one outer comment pair only.
+- A red-first regression checks every generated comment for balanced,
+  non-nested delimiters and covers both paper sides.
+- Complete converter discovery passed `822` tests with one expected OpenGL
+  context skip.
+- Regenerated Front, Back, and title-diagnostic G-code contain no nested
+  comment delimiters and pass `tools\check_gcode_motion.py --strict`.
+- Evidence: `WSW-20261208-001`;
+  `docs/changes/windows-software/2026/2026-12-08-valid-single-level-gcode-comments.md`.
+- Category: windows-software, gcode, comments, iosender, paper,
+  three-hole-punch, compatibility.
+
 <a id="elog-20261207-two-sided-three-hole-dodge"></a>
 ### 🟨 2026-12-07 - WINDOWS SOFTWARE/IMPLEMENTED - Add back-side three-hole dodge
 

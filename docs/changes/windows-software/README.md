@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-08 | `WSW-20261208-001` | implemented | [Keep generated G-code comments single-level](2026/2026-12-08-valid-single-level-gcode-comments.md) | `gcode`, `comments`, `iosender`, `paper`, `three-hole-punch`, `compatibility` |
 | 2026-12-07 | `WSW-20261207-004` | implemented | [Add back-side three-hole dodge](2026/2026-12-07-two-sided-three-hole-dodge.md) | `paper`, `letter`, `three-hole-punch`, `two-sided`, `book-flip`, `safe-area`, `preview` |
 | 2026-12-07 | `WSW-20261207-003` | implemented | [Preserve short original artwork strokes](2026/2026-12-07-preserve-short-artwork-strokes.md) | `svg`, `text`, `short-strokes`, `glyph`, `fill-filter`, `gcode`, `print-accuracy` |
 | 2026-12-07 | `WSW-20261207-002` | implemented | [Preserve artwork in the three-hole safe area](2026/2026-12-07-lossless-three-hole-safe-area.md) | `paper`, `three-hole-punch`, `pen-gap`, `safe-area`, `lossless-layout`, `collision-guard`, `preview` |

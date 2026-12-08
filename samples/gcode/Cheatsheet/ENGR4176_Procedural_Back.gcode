@@ -5,7 +5,7 @@
 (program scale 0.939800000, A schedule per-contour)
 (reach guard 180.000 mm, compensation reserve 1.142 mm, pen radius 0.100 mm, planning radius 178.758 mm)
 (bed compensation f85ec410dbac, coverage 180.000 mm, max 1.142 mm, angular interpolation bed-frame)
-(paper U.S. Letter portrait 215.9 x 279.4 mm, 3-hole pen gap 7.275 mm radius, back side (right/bottom), safe content 0.100,0.100-195.925,279.300 mm)
+(paper U.S. Letter portrait 215.9 x 279.4 mm, 3-hole pen gap 7.275 mm radius, back side right/bottom, safe content 0.100,0.100-195.925,279.300 mm)
 (frame artwork bbox, bed motion XY only)
 G21
 G90

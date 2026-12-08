@@ -357,9 +357,9 @@ def paper_header(settings):
     safe_bounds = paper_safe_bounds(settings, frame)
     if holes:
         side = (
-            "back side (right/bottom)"
+            "back side right/bottom"
             if paper_hole_side(settings) == "mirrored"
-            else "front side (left/top)"
+            else "front side left/top"
         )
         return (
             f"paper {frame.label} {frame.width_mm:.1f} x "

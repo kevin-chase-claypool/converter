@@ -2047,6 +2047,10 @@ display-only; every other group changes the emitted program.
   offending point or segment, rather than having paths cut away. Selecting the
   option while `Source page` is active automatically selects U.S. Letter
   portrait.
+- G-code metadata comments use one outer pair of parentheses only. Paper-side
+  labels are written as `front side left/top` and `back side right/bottom`
+  rather than nested parentheses, because ioSender treats another `(` as an
+  invalid block delimiter.
 - `Gantry reach radius mm` (default 180.0) caps the drawable circle at the
   gantry's reachable radius from the registered bed center. Because the bed
   rotates freely, the safe drawable area is this circle rather than the full

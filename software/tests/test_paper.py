@@ -266,9 +266,46 @@ class PaperPlanningTests(unittest.TestCase):
 
         self.assertIn(
             "3-hole pen gap 7.275 mm radius, "
-            "front side (left/top), safe content",
+            "front side left/top, safe content",
             gcode,
         )
+
+    def test_paper_header_uses_one_non_nested_gcode_comment(self):
+        for side in ("primary", "mirrored"):
+            with self.subTest(side=side):
+                settings = converter.Settings(
+                    paper_preset="letter_portrait",
+                    three_hole_punch_keepout=True,
+                    three_hole_side=side,
+                    fit_mode="manual",
+                    scale=1.0,
+                    bed_compensation_path="",
+                )
+                contours = [[(50.0, 50.0), (60.0, 50.0)]]
+                plan = converter.plan_program(contours, settings)
+                gcode = converter.contours_to_gcode(
+                    contours,
+                    settings,
+                    plan,
+                    {},
+                )
+
+                comments = [
+                    line
+                    for line in gcode.splitlines()
+                    if line.startswith("(")
+                ]
+                for line in comments:
+                    self.assertEqual(
+                        line.count("("),
+                        1,
+                        f"nested G-code comment: {line}",
+                    )
+                    self.assertEqual(
+                        line.count(")"),
+                        1,
+                        f"nested G-code comment: {line}",
+                    )
 
     def test_auto_fit_full_page_art_plans_without_deleting_segments(self):
         settings = converter.Settings(
