@@ -10,6 +10,7 @@ metadata stays on its specialized planners.
 import math
 
 from .cancellation import check_cancelled
+from .geometry import ArtworkTrail
 
 
 DEFAULT_JOIN_TOLERANCE_MM = 0.02
@@ -25,6 +26,8 @@ def _is_joinable_contour(contour):
     clearance.
     """
     if type(contour) is list:
+        return True
+    if isinstance(contour, ArtworkTrail):
         return True
     return (
         hasattr(contour, "ink")

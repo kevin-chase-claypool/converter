@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261208-join-original-artwork-cycles"></a>
+### 🟨 2026-12-08 - WINDOWS SOFTWARE/IMPLEMENTED - Join original artwork to cut pen cycles
+
+- The owner reported that the cheatsheet’s thousands of M3/M5 events made the
+  print prohibitively long.
+- **Join touching contours** was explicitly enabled but processed `5,291`
+  contours and joined zero, returning `reason: tagged contours`.
+- The short-stroke fix introduced `ArtworkTrail`; the conservative endpoint
+  joiner did not yet allow that provenance tag. It now accepts original
+  artwork while still protecting Wave, registration, and fill metadata.
+- At the existing `0.02 mm` tolerance, Front drops from `5,291` to `4,854`
+  pen cycles and Back from `4,895` to `4,504`.
+- Complete converter discovery passed `823` tests with one expected OpenGL
+  context skip.
+- Joined Front and Back variants pass `tools\check_gcode_motion.py --strict`
+  and preserve single-level G-code comments.
+- Endpoint joining cannot merge T-intersections such as E/F crossbars. A future
+  intersection-aware router remains an explicit optimization opportunity.
+- Evidence: `WSW-20261208-002`;
+  `docs/changes/windows-software/2026/2026-12-08-join-original-artwork-cycles.md`.
+- Category: windows-software, path-join, pen-cycles, runtime, artworktrail,
+  text.
+
 <a id="elog-20261208-valid-single-level-gcode-comments"></a>
 ### 🟨 2026-12-08 - WINDOWS SOFTWARE/IMPLEMENTED - Fix invalid nested G-code comments
 

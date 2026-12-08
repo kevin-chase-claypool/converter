@@ -1097,6 +1097,23 @@ task rather than treated as the active production path.
   Acceptance: `gyroid` output has the same points inside a tested square or
   circle, far fewer contours, and the existing fill tests still pass.
 
+- [ ] Add an optional intersection-aware continuous-stroke router.
+  Problem: endpoint joining removes only 437 Front and 391 Back pen cycles on
+  the ENGR4176 text. E/F crossbars, cursive `t` bars, and other strokes end in
+  the middle of another stroke, so conservative endpoint joining cannot merge
+  those T-junctions.
+  Benefit: splitting contours at true geometric intersections and building one
+  continuous traversal per connected glyph component, retracing existing ink
+  when necessary, could remove most remaining M3/M5 overhead without drawing
+  marks outside the existing artwork.
+  Risk: nearest-endpoint connectors would add visible mistakes. The router must
+  only traverse existing stroke geometry or exact intersections, preserve ink
+  and registration tags, and stay opt-in until a physical text page verifies
+  over-ink, joints, and legibility.
+  Acceptance: synthetic E/F/t fixtures retain their exact ink envelope; the
+  ENGR4176 Front/Back programs report the before/after pen-cycle counts; and a
+  paper coupon shows no new marks outside the original strokes.
+
 - [ ] `Raster px/unit` is per SVG user unit, but its label says per mm.
   Problem: the 2026-10-01 fill-spacing fix converted `Fill spacing mm` and the
   pattern sizes into user units, but `raster_px_per_unit` still multiplies the

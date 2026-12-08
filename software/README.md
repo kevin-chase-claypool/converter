@@ -2288,6 +2288,12 @@ display-only; every other group changes the emitted program.
   **Pen stroke mm** must also be at least that tolerance because the settings
   preflight runs before the CMYK tab applies its own `0.95 mm` pen-width
   override.
+  Original SVG contours retain their `ArtworkTrail` provenance through this
+  pass. On the current ENGR4176 Front sheet, the default `0.02 mm` joining
+  reduces 5,291 pen cycles to 4,854; Back reduces 4,895 to 4,504. Endpoint
+  joining does not merge a stroke ending in the middle of another stroke, so
+  intersecting T-junctions still require separate pen cycles unless a future
+  intersection-aware router is explicitly enabled.
 - The `waves`/`sine_gradient` rows in the vector path arrive as chained
   polylines: each sine row is one pen-down stroke rather than one contour per
   clipped sample. `sine_gradient` already emits continuous rows in the tone

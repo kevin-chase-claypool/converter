@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-08 | `WSW-20261208-002` | windows-software | implemented | [Join original artwork to reduce pen cycles](windows-software/2026/2026-12-08-join-original-artwork-cycles.md) |
 | 2026-12-08 | `WSW-20261208-001` | windows-software | implemented | [Keep generated G-code comments single-level](windows-software/2026/2026-12-08-valid-single-level-gcode-comments.md) |
 | 2026-12-07 | `WSW-20261207-004` | windows-software | implemented | [Add back-side three-hole dodge](windows-software/2026/2026-12-07-two-sided-three-hole-dodge.md) |
 | 2026-12-07 | `WSW-20261207-003` | windows-software | implemented | [Preserve short original artwork strokes](windows-software/2026/2026-12-07-preserve-short-artwork-strokes.md) |

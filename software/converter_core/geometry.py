@@ -18,7 +18,7 @@ from .shading import (
     terrain_contours,
 )
 
-GEOMETRY_VERSION = "2.11-two-sided-paper"
+GEOMETRY_VERSION = "2.12-join-artwork-cycles"
 
 # Drop contours shorter than this (in on-paper mm). Clipping the infill lattice
 # to a polygon boundary leaves sub-pen-width slivers that draw an M3/M5 "dot"

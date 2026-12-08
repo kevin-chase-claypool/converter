@@ -101,6 +101,21 @@ class PathJoinTests(unittest.TestCase):
         self.assertEqual(joined[0].ink, "c")
         self.assertEqual(stats["joined"], 1)
 
+    def test_original_artwork_trails_join_but_keep_their_tag(self):
+        contours = [
+            converter.ArtworkTrail([(0.0, 0.0), (10.0, 0.0)]),
+            converter.ArtworkTrail([(10.0, 0.0), (10.0, 10.0)]),
+        ]
+
+        joined, stats = converter.join_touching_contours(
+            contours,
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(len(joined), 1)
+        self.assertIsInstance(joined[0], converter.ArtworkTrail)
+        self.assertEqual(stats["joined"], 1)
+
     def test_ink_tagged_contours_still_reduce_gcode_pen_cycles(self):
         contours = [
             converter.InkTrail([(0.0, 0.0), (10.0, 0.0)], ink="k"),
