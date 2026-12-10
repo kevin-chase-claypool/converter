@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261210-typed-program-plan"></a>
+### 🟨 2026-12-10 - WINDOWS SOFTWARE/IMPLEMENTED - Add a typed program-plan boundary
+
+- The planner returned a 14-key untyped dictionary and anonymous positional
+  job tuples across G-code, preview, Qt, layer-set, tests, and tools.
+- `plan_program()` now returns an immutable `ProgramPlan`; each ordered item is
+  a `PlannedJob` with named contour, point, theta, and strategy fields.
+- Production consumers use the named fields. A temporary mapping adapter and
+  `ProgramPlan.coerce()` preserve existing dictionary-style callers.
+- The CMYK Wave coupon now combines plans with `dataclasses.replace()` instead
+  of cloning and mutating plan dictionaries.
+- Three representative G-code inputs and preview move streams retain identical
+  SHA-256 digests. The focused planner suite passes 65 tests; CMYK coupon,
+  layer-set, and the new plan-contract tests pass 15 more.
+- Complete converter discovery passes 827 tests with one expected OpenGL
+  context skip.
+- The remaining cleanup is the shared G-code/preview motion-event traversal,
+  recorded in the roadmap.
+- The cached Ontoly graph remains stale at `0jsbej8`; its current 67%
+  completeness was used only for scope selection. `ONTOLY_PROMPT.md` now records
+  the current limitations and bounded cleanup commands. Rebuilding is pending
+  explicit approval.
+- Evidence: `WSW-20261210-001`; `ADR-017`.
+- Category: windows-software, planner, architecture, program-plan, typing,
+  maintainability.
+
 <a id="elog-20261208-pen-clear-hypothesis-excluded"></a>
 ### 🟥 2026-12-08 - WINDOWS SOFTWARE/HARDWARE - SUPERSEDED - Pen clearance is not the ENGR4176 cause
 

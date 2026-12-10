@@ -1403,7 +1403,7 @@ class PreviewWorker(QObject):
             )
             self.progress.emit(48, f"Planning motion for {len(raw_contours)} contours")
             program_plan = converter.plan_program(raw_contours, settings, self.is_cancelled)
-            profile_active = program_plan.get("bed_compensation") is not None
+            profile_active = program_plan.bed_compensation is not None
             exact_preview = bool(
                 getattr(settings, "exact_compensated_preview", False)
             )
@@ -1426,20 +1426,20 @@ class PreviewWorker(QObject):
             self.finished.emit(
                 (
                     settings,
-                    program_plan["contours"],
+                    program_plan.contours,
                     moves,
-                    program_plan["center"],
+                    program_plan.center,
                     "",
                     {},
                     {
                         "profile_active": profile_active,
                         "preview_compensated": preview_compensated,
                         "profile_fingerprint": (
-                            program_plan["bed_compensation"].fingerprint
+                            program_plan.bed_compensation.fingerprint
                             if profile_active
                             else ""
                         ),
-                        "contour_join": program_plan.get("contour_join"),
+                        "contour_join": program_plan.contour_join,
                     },
                 )
             )
@@ -3150,12 +3150,12 @@ class MainWindow(QMainWindow):
         )
         return {
             "settings": settings,
-            "contours": program_plan["contours"],
+            "contours": program_plan.contours,
             "moves": moves,
             "gcode": gcode,
             "stats": stats,
-            "bed_compensation": program_plan.get("bed_compensation"),
-            "wave_baseline_grid": program_plan.get("wave_baseline_grid"),
+            "bed_compensation": program_plan.bed_compensation,
+            "wave_baseline_grid": program_plan.wave_baseline_grid,
         }
 
     def export_program_set(self, entries, base_path=None, default_base=""):

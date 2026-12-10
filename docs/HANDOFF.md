@@ -24,6 +24,7 @@ Repo layout (reorganized into components):
   - `converter_core/settings.py` — machine settings and UI field metadata
   - `converter_core/geometry.py` — SVG parsing, transforms, hatching, clipping helpers
   - `converter_core/kinematics.py` — bed/tool transforms, theta planning, contour ordering
+  - `converter_core/program_plan.py` — typed plan/job boundary for emission and preview
   - `converter_core/gcode.py` — G-code emission and preview move generation
   - `svg_to_gcode.pyw` — compatibility shim for old imports / command-line conversion
   - `qt_debug.log` — runtime errors after closing the app
@@ -532,7 +533,7 @@ interface calibration and the optional future READY/FAULT handshake.
 Syntax check:
 
 ```powershell
-python -m py_compile software\qt_svg_to_gcode.pyw software\svg_to_gcode.pyw software\converter_core\settings.py software\converter_core\geometry.py software\converter_core\kinematics.py software\converter_core\gcode.py software\converter_core\__init__.py
+python -m py_compile software\qt_svg_to_gcode.pyw software\svg_to_gcode.pyw software\converter_core\settings.py software\converter_core\geometry.py software\converter_core\kinematics.py software\converter_core\program_plan.py software\converter_core\gcode.py software\converter_core\__init__.py
 ```
 
 Launch:

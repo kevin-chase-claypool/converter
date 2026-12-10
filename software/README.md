@@ -7,6 +7,10 @@ with a live preview of the simulated machine motion.
   and all conversion settings in one window.
 - `converter_core/` — the conversion engine split by responsibility:
   settings, SVG geometry, kinematics/planning, and G-code/preview move emission.
+- `converter_core/program_plan.py` — the typed `ProgramPlan`/`PlannedJob`
+  boundary shared by G-code, preview, layer-set, and generator callers. The
+  temporary mapping adapter keeps older dictionary-style callers working while
+  the duplicated motion emission path is separated.
 - `svg_to_gcode.pyw` — a compatibility shim for older imports and simple
   `input.svg output.gcode` command-line conversion.
 - `qt_kaleidoscope.pyw` — the sibling app: imports an SVG, PNG or JPG, mirrors

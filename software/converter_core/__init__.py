@@ -10,6 +10,7 @@ from .cmyk import *
 from .wave_rows import *
 from .kinematics import *
 from .motion_check import *
+from .program_plan import *
 from .gcode import *
 from .layer_set import *
 from .gcode_registration import *

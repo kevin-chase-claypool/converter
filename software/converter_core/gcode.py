@@ -35,6 +35,7 @@ from .settings import (
     pattern_size_values,
     validate_settings,
 )
+from .program_plan import PlannedJob, ProgramPlan
 
 def append_custom_command(lines, command):
     for raw_line in (command or "").replace(";", "\n").splitlines():
@@ -248,8 +249,8 @@ def _reregister_thetas(thetas, settings):
 def _wave_row_step_count(start_theta, end_theta, program_plan):
     """Bound X/Y/A interpolation error for row or shared-A schedules."""
     schedule = (
-        program_plan.get("shared_theta_schedule")
-        or program_plan.get("wave_row_schedule")
+        program_plan.shared_theta_schedule
+        or program_plan.wave_row_schedule
     )
     if not schedule:
         return 1
@@ -866,36 +867,46 @@ def plan_program(contours, settings, cancel_check=None):
         if not thetas:
             continue
         thetas = _reregister_thetas(thetas, settings)
-        planned_jobs.append((planned, points, thetas, strategies))
+        planned_jobs.append(
+            PlannedJob(
+                contour=planned,
+                points=points,
+                thetas=thetas,
+                strategies=strategies,
+            )
+        )
         previous_theta = thetas[-1]
         previous_machine = bed_geometry_point(points[-1], thetas[-1])
-    return {
-        "center": center,
-        "source_center": source_center,
-        "contours": clipped_contours,
-        "planned_jobs": planned_jobs,
-        "bed_compensation": bed_compensation,
-        "planning_radius_mm": radius,
-        "compensation_safety_margin_mm": compensation_margin,
-        "pen_radius_safety_margin_mm": pen_radius_margin,
-        "machine_reach_radius_mm": reach,
-        "paper_frame": paper_frame,
-        "wave_row_schedule": wave_row_schedule,
-        "shared_theta_schedule": shared_theta_schedule,
-        "wave_baseline_grid": _wave_baseline_grid(
+    planned_jobs = tuple(planned_jobs)
+    return ProgramPlan(
+        center=center,
+        source_center=source_center,
+        contours=clipped_contours,
+        planned_jobs=planned_jobs,
+        bed_compensation=bed_compensation,
+        planning_radius_mm=radius,
+        compensation_safety_margin_mm=compensation_margin,
+        pen_radius_safety_margin_mm=pen_radius_margin,
+        machine_reach_radius_mm=reach,
+        paper_frame=paper_frame,
+        wave_row_schedule=wave_row_schedule,
+        shared_theta_schedule=shared_theta_schedule,
+        wave_baseline_grid=_wave_baseline_grid(
             planned_jobs,
             settings,
         ),
-        "contour_join": contour_join,
-    }
+        contour_join=contour_join,
+    )
 
 
 def contours_to_gcode(contours, settings, program_plan=None, stats=None):
     validate_settings(settings)
-    program_plan = program_plan or plan_program(contours, settings)
+    program_plan = ProgramPlan.coerce(
+        program_plan or plan_program(contours, settings)
+    )
     axis = re.sub(r"[^A-Za-z]", "", settings.theta_axis.upper())[:1] or "A"
-    center = program_plan["center"]
-    bed_compensation = program_plan.get("bed_compensation")
+    center = program_plan.center
+    bed_compensation = program_plan.bed_compensation
 
     def machine_point(point, theta, rotate_bed_geometry=True):
         return compensated_machine_point(
@@ -915,11 +926,11 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
     )
     if fixed_a_parked:
         motion_label += ", fixed A angle"
-    elif program_plan.get("shared_theta_schedule"):
+    elif program_plan.shared_theta_schedule:
         motion_label += ", shared A trajectory"
-    elif program_plan.get("wave_row_schedule"):
+    elif program_plan.wave_row_schedule:
         motion_label += ", shared Wave row angles"
-    wave_baseline_grid = program_plan.get("wave_baseline_grid")
+    wave_baseline_grid = program_plan.wave_baseline_grid
     # Establish the drawing file's own units, distance, feed, plane, and work
     # coordinate modes. ioSender streams these lines; it does not repair modal
     # state inherited from an earlier console command or macro.
@@ -1026,18 +1037,10 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                 )
             ),
         )
-    machine_reach = float(
-        program_plan.get("machine_reach_radius_mm", 0.0)
-    )
-    planning_radius = float(
-        program_plan.get("planning_radius_mm", machine_reach)
-    )
-    compensation_reserve = float(
-        program_plan.get("compensation_safety_margin_mm", 0.0)
-    )
-    pen_radius_reserve = float(
-        program_plan.get("pen_radius_safety_margin_mm", 0.0)
-    )
+    machine_reach = program_plan.machine_reach_radius_mm
+    planning_radius = program_plan.planning_radius_mm
+    compensation_reserve = program_plan.compensation_safety_margin_mm
+    pen_radius_reserve = program_plan.pen_radius_safety_margin_mm
     if machine_reach > 0.0:
         lines.insert(
             5,
@@ -1084,7 +1087,7 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                 * 100.0,
             ),
         )
-    contour_join = program_plan.get("contour_join")
+    contour_join = program_plan.contour_join
     if contour_join and contour_join.get("enabled"):
         lines.insert(
             5,
@@ -1127,7 +1130,7 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
     # cold-seek dwell; every later one starts from the M5 clearance height.
     first_pen_down_pending = True
     previous_pts = None
-    for planned, pts, thetas, strategies in program_plan["planned_jobs"]:
+    for planned, pts, thetas, strategies in program_plan.planned_jobs:
         first_theta = thetas[0]
 
         registration_mark_id = getattr(
@@ -1402,10 +1405,12 @@ def build_preview_moves(
     validate_settings(settings)
     check_cancelled(cancel_check)
     moves = []
-    program_plan = program_plan or plan_program(contours, settings, cancel_check)
-    center = program_plan["center"]
+    program_plan = ProgramPlan.coerce(
+        program_plan or plan_program(contours, settings, cancel_check)
+    )
+    center = program_plan.center
     bed_compensation = (
-        program_plan.get("bed_compensation") if apply_compensation else None
+        program_plan.bed_compensation if apply_compensation else None
     )
 
     def machine_point(point, theta, rotate_bed_geometry=True):
@@ -1438,7 +1443,7 @@ def build_preview_moves(
     pen_is_down = False
     first_pen_down_pending = True
     previous_path = None
-    for planned, path, thetas, strategies in program_plan["planned_jobs"]:
+    for planned, path, thetas, strategies in program_plan.planned_jobs:
         check_cancelled(cancel_check)
         contour_index = planned["index"]
         first_theta = thetas[0]

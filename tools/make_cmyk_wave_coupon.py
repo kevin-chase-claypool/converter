@@ -288,8 +288,8 @@ def build_fixed_baseline_coupon():
     offset = 0
     for plan in patch_plans:
         jobs.extend(_reindexed_jobs(plan, offset))
-        contours.extend(plan["contours"])
-        offset += len(plan["planned_jobs"])
+        contours.extend(plan.contours)
+        offset += len(plan.planned_jobs)
 
     settings = coupon_settings("optimized")
     settings = dataclasses.replace(
@@ -300,26 +300,15 @@ def build_fixed_baseline_coupon():
         row_lock_projection=projection,
         contour_order="rows_ascending",
     )
-    combined_plan = {
-        "center": (0.0, 0.0),
-        "source_center": (0.0, 0.0),
-        "contours": contours,
-        "planned_jobs": jobs,
-        "bed_compensation": patch_plans[-1]["bed_compensation"],
-        "planning_radius_mm": patch_plans[-1]["planning_radius_mm"],
-        "compensation_safety_margin_mm": patch_plans[-1][
-            "compensation_safety_margin_mm"
-        ],
-        "pen_radius_safety_margin_mm": patch_plans[-1][
-            "pen_radius_safety_margin_mm"
-        ],
-        "machine_reach_radius_mm": patch_plans[-1][
-            "machine_reach_radius_mm"
-        ],
-        "wave_row_schedule": patch_plans[-1]["wave_row_schedule"],
-        "wave_baseline_grid": None,
-        "contour_join": None,
-    }
+    combined_plan = dataclasses.replace(
+        patch_plans[-1],
+        center=(0.0, 0.0),
+        source_center=(0.0, 0.0),
+        contours=contours,
+        planned_jobs=tuple(jobs),
+        wave_baseline_grid=None,
+        contour_join=None,
+    )
     gcode = converter.contours_to_gcode(
         marks,
         settings,
@@ -346,10 +335,17 @@ def build_fixed_baseline_coupon():
 
 def _reindexed_jobs(plan, offset):
     jobs = []
-    for planned, points, thetas, strategies in plan["planned_jobs"]:
-        renumbered = dict(planned)
+    for job in plan.planned_jobs:
+        renumbered = dict(job.contour)
         renumbered["index"] = int(renumbered["index"]) + offset
-        jobs.append((renumbered, points, thetas, strategies))
+        jobs.append(
+            converter.PlannedJob(
+                renumbered,
+                job.points,
+                job.thetas,
+                job.strategies,
+            )
+        )
     return jobs
 
 
@@ -361,14 +357,14 @@ def build_coupon():
     settings = coupon_settings("optimized")
     motion_marks = _coupon_matrix("optimized")
     motion_plan = converter.plan_program(motion_marks, settings)
-    parked_count = len(parked_plan["planned_jobs"])
-    combined_plan = dict(parked_plan)
-    combined_plan["planned_jobs"] = (
-        parked_plan["planned_jobs"]
-        + _reindexed_jobs(motion_plan, parked_count)
-    )
-    combined_plan["contours"] = (
-        parked_plan["contours"] + motion_plan["contours"]
+    parked_count = len(parked_plan.planned_jobs)
+    combined_plan = dataclasses.replace(
+        parked_plan,
+        planned_jobs=(
+            parked_plan.planned_jobs
+            + tuple(_reindexed_jobs(motion_plan, parked_count))
+        ),
+        contours=parked_plan.contours + motion_plan.contours,
     )
 
     marks = parked_marks + motion_marks

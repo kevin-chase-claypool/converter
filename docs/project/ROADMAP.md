@@ -771,6 +771,27 @@ task rather than treated as the active production path.
 
 ## Known technical debt
 
+- [ ] Split planner orchestration from G-code and preview emission.
+  Problem: `plan_program()` now has a typed result, but `gcode.py` still owns
+  layout resolution, join/registration preparation, ordered-job planning,
+  headers, pen and travel transitions, feed selection, compensation
+  subdivision, G-code text, preview move records, and final safety validation.
+  `contours_to_gcode()` and `build_preview_moves()` independently reconstruct
+  the same traversal and interpolation decisions.
+  Benefit: one motion-event implementation prevents G-code/preview drift,
+  makes planner changes local, and reduces the 1,700-line orchestration module
+  to focused layout, planning, emission, and preview adapters.
+  Risk: changing traversal order or command assembly can alter toolhead cycles,
+  output text, cancellation points, and physical motion. Mapping compatibility
+  can also hide callers that have not migrated.
+  Progress 2026-12-10: `WSW-20261210-001` and `ADR-017` add immutable
+  `ProgramPlan`/`PlannedJob` records and migrate current production consumers
+  to named fields. Representative G-code and preview digests are unchanged.
+  Acceptance: G-code and preview consume one shared motion-event sequence;
+  internal callers use named plan fields without the mapping adapter; the
+  traversal/feed/subdivision logic has one owner; representative byte-for-byte
+  G-code/preview digests remain unchanged; complete converter discovery passes.
+
 - [x] Remove the unfinished structure-tensor/CMYK workflow from production.
   The rollback in `WSW-20261126-005` removed
   `software/converter_core/structure_tensor.py` and the dependent

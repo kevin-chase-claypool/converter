@@ -33,18 +33,24 @@ Start with evidence, not assumptions.
 
    `node_modules\\.bin\\ontoly.CMD stats .`
    `node_modules\\.bin\\ontoly.CMD architecture --json`
+   `node_modules\\.bin\\ontoly.CMD coverage .`
    `node_modules\\.bin\\ontoly.CMD trace <node-id-or-name>`
    `node_modules\\.bin\\ontoly.CMD query impact <node-id>`
+   `node_modules\\.bin\\ontoly.CMD implementation-plan <task> --max-time-ms 2000 --max-nodes 80 --max-edges 160 --max-depth 3`
 
    If the graph is missing or stale, do not install packages or rebuild it
    without asking first. Report the limitation and use the authoritative docs
    plus scoped source inspection instead.
 3. Treat Ontoly as code-topology evidence, not as evidence of hardware or
-   runtime behavior. The graph observed on 2026-09-11 has 512 nodes and 540
-   edges, with only `CONTAINS`, `DECORATES`, `EXTENDS`, and `IMPORTS`
-   relationships. Its quality report is 67% coverage/confidence. It cannot by
-   itself prove call flow, grblHAL behavior, wiring, commissioning state, or
-   bench results. State this limitation whenever it affects the conclusion.
+   runtime behavior. The cached graph inspected on 2026-12-10 has hash
+   `0jsbej8`, 4,672 nodes, and 5,710 edges. Coverage reports 67%
+   completeness, 100% consistency, and 78% trustworthiness, with
+   configuration at 0%. Although the graph now contains 56 `CALLS` edges, most
+   expansion is still `CONTAINS`, `IMPORTS`, `DECORATES`, and `EXTENDS`. The
+   cache was generated before later source changes, so inspect affected files
+   directly when a question depends on current call flow. The graph cannot by
+   itself prove grblHAL behavior, wiring, commissioning state, or bench
+   results. State this limitation whenever it affects the conclusion.
 4. For source fallback, search only the affected subsystem after recording why
    graph evidence was insufficient. Consult `docs/project/ROADMAP.md`, relevant
    change notes, and the engineering log when current verification status or a
