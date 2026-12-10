@@ -1643,6 +1643,11 @@ the toolhead's GP2 lift-home switch, waits for the clear-ready acknowledgement
 (`G65 P115 Q0` when the handshake is enabled, otherwise the fixed `G4 P3.0`
 retract dwell), and releases Aux0 (`M64 P0`), so the pen is fully up before the
 gantry clears the rotating bed.
+The focused planner coordinate-chain regression carries one known paper point
+through placement, bed planning, bed compensation, travel, pen-down, the first
+subdivided draw endpoint, and exact preview. It independently checks every
+stage against the source point so a later transform or preview regression
+cannot hide behind path-set parity alone.
 
 The authoritative host-to-controller contract is
 [`../docs/integration/INTERFACES.md`](../docs/integration/INTERFACES.md).

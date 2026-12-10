@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261210-planner-coordinate-chain-audit"></a>
+### 🟨 2026-12-10 - WINDOWS SOFTWARE/DIAGNOSIS - Planner coordinate chain is internally exact
+
+- Added a deterministic test that follows one known paper point through source
+  placement, bed coordinates, profile `f85ec410dbac`, machine rotation, travel,
+  pen-down, the first subdivided `G1`, the final contour endpoint, and exact
+  preview.
+- The chain agrees within the `0.0001 mm` printed-coordinate resolution. At the
+  probe point the paper/bed coordinate is `(37.5, -16.25)` mm,
+  compensation adds `(0.413960, 0.039439)` mm, the planner requires `57`
+  subdivision steps, and the expected machine point is
+  `(37.913960, -16.210561)` mm.
+- The first probe was red on a legitimate optimized-contour reversal. It was
+  minimised by fixing contour order and direction; it then passed, so that
+  failure was rejected as unrelated to the reported displacement.
+- The retained ENGR4176 source and sidecar regenerate the same 74,295-line and
+  45,148-XY-command structure. Early coordinates match the retained file within
+  `0.0001 mm`; later traversal order differs, so a direct line-by-line
+  comparison is not meaningful without a separate path-set audit.
+- The active A0 field still contributes a systematic `(0.283350, 0.057989)` mm
+  mean correction over the retained command points and a `0.889158 mm` maximum.
+  This remains a candidate physical displacement, not a proven planner defect.
+- No production transform was changed. The next discriminating evidence is the
+  compensated versus uncompensated ENGR4176 A/B print.
+- Evidence: `WSW-20261210-002`; `ADR-009`; `ADR-017`.
+- Category: windows-software, planner, coordinates, bed-compensation, preview,
+  diagnosis, physical-validation-pending.
+
 <a id="elog-20261210-typed-program-plan"></a>
 ### 🟨 2026-12-10 - WINDOWS SOFTWARE/IMPLEMENTED - Add a typed program-plan boundary
 

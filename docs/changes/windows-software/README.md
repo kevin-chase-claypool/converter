@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-10 | `WSW-20261210-002` | implemented | [Add an end-to-end planner coordinate-chain audit](2026/2026-12-10-planner-coordinate-chain-audit.md) | `planner`, `coordinates`, `bed-compensation`, `preview`, `regression` |
 | 2026-12-10 | `WSW-20261210-001` | implemented | [Introduce a typed program-plan boundary](2026/2026-12-10-typed-program-plan.md) | `planner`, `architecture`, `program-plan`, `typing`, `complexity` |
 | 2026-12-08 | `WSW-20261208-002` | implemented | [Join original artwork to reduce pen cycles](2026/2026-12-08-join-original-artwork-cycles.md) | `path-join`, `pen-cycles`, `runtime`, `artworktrail`, `text` |
 | 2026-12-08 | `WSW-20261208-001` | implemented | [Keep generated G-code comments single-level](2026/2026-12-08-valid-single-level-gcode-comments.md) | `gcode`, `comments`, `iosender`, `paper`, `three-hole-punch`, `compatibility` |
