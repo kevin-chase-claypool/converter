@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-11 | `WSW-20261211-001` | windows-software | implemented | [Add an optional intersection-aware stroke router](windows-software/2026/2026-12-11-intersection-stroke-router.md) |
 | 2026-12-10 | `WSW-20261210-002` | windows-software | implemented | [Add an end-to-end planner coordinate-chain audit](windows-software/2026/2026-12-10-planner-coordinate-chain-audit.md) |
 | 2026-12-10 | `WSW-20261210-001` | windows-software | implemented | [Introduce a typed program-plan boundary](windows-software/2026/2026-12-10-typed-program-plan.md) |
 | 2026-12-08 | `WSW-20261208-002` | windows-software | implemented | [Join original artwork to reduce pen cycles](windows-software/2026/2026-12-08-join-original-artwork-cycles.md) |

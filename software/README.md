@@ -2301,8 +2301,25 @@ display-only; every other group changes the emitted program.
   pass. On the current ENGR4176 Front sheet, the default `0.02 mm` joining
   reduces 5,291 pen cycles to 4,854; Back reduces 4,895 to 4,504. Endpoint
   joining does not merge a stroke ending in the middle of another stroke, so
-  intersecting T-junctions still require separate pen cycles unless a future
-  intersection-aware router is explicitly enabled.
+  intersecting T-junctions require the separate router below.
+- **Route intersecting strokes (keep pen down)** is a second, opt-in Geometry
+  transform for Picture2Plotter traces and other line art whose strokes meet
+  inside another stroke. It splits open artwork at true crossings and at
+  endpoint-to-stroke contacts within **Path join tolerance mm**, then builds a
+  graph and emits one continuous traversal per connected open component. When
+  graph parity requires a return through a dead-end branch, it retraces an
+  existing edge rather than drawing across blank paper. The default `0.02 mm`
+  tolerance can add at most that much connector at hairline junctions. Closed,
+  Wave, registration, and generated-fill contours retain their specialized
+  behavior. Ink-tagged sets are routed independently by channel.
+  This mode is off by default because retracing existing lines can darken the
+  drawing. Above 50,000 source segments, a dense-crossing guard routes
+  endpoint-to-stroke T-junctions but ignores incidental crossing-to-crossing
+  intersections; this prevents a dense scribble from expanding into a
+  multi-million-point path. Preview and saved G-code record the routed contour,
+  component, junction, snapped-connector, and retraced-length totals. A
+  physical print must verify the darker over-ink and junctions before this mode
+  becomes a default.
 - The `waves`/`sine_gradient` rows in the vector path arrive as chained
   polylines: each sine row is one pen-down stroke rather than one contour per
   clipped sample. `sine_gradient` already emits continuous rows in the tone

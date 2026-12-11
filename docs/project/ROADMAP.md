@@ -771,6 +771,17 @@ task rather than treated as the active production path.
 
 ## Known technical debt
 
+- [ ] Split intersection routing from endpoint joining.
+  Problem: `software/converter_core/path_join.py` now owns conservative
+  endpoint chaining, intersection detection, graph construction, parity
+  augmentation, and traversal, growing past 900 lines.
+  Benefit: endpoint joining remains a small local transform while the graph
+  router can evolve and benchmark independently.
+  Risk: a mechanical move can change contour provenance, error reporting, or
+  import exports; no motion behavior may change.
+  Acceptance: public routing behavior and all current digests remain
+  unchanged; focused endpoint-join and router suites pass independently.
+
 - [ ] Split planner orchestration from G-code and preview emission.
   Problem: `plan_program()` now has a typed result, but `gcode.py` still owns
   layout resolution, join/registration preparation, ordered-job planning,
@@ -1134,6 +1145,13 @@ task rather than treated as the active production path.
   Acceptance: synthetic E/F/t fixtures retain their exact ink envelope; the
   ENGR4176 Front/Back programs report the before/after pen-cycle counts; and a
   paper coupon shows no new marks outside the original strokes.
+  Status 2026-12-11: `WSW-20261211-001` and `ADR-018` implement the opt-in
+  Geometry transform with T/X routing, minimum-tree parity retracing, ink-group
+  preservation, and a dense-crossing guard. Synthetic tests pass. On the live
+  `family_3up_15in_600dpi (4).svg`, the endpoint-joined 17,888-cycle program
+  becomes about 868 planned pen-down routes, at the cost of about 27% path
+  retracing and several minutes of G-code generation. ENGR4176 count capture
+  and physical over-ink/legibility validation remain open.
 
 - [ ] `Raster px/unit` is per SVG user unit, but its label says per mm.
   Problem: the 2026-10-01 fill-spacing fix converted `Fill spacing mm` and the

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-11 | `WSW-20261211-001` | implemented | [Add an optional intersection-aware stroke router](2026/2026-12-11-intersection-stroke-router.md) | `path-routing`, `intersection`, `t-junction`, `pen-cycles`, `m3-m5`, `picture2plotter`, `physical-validation-pending` |
 | 2026-12-10 | `WSW-20261210-002` | implemented | [Add an end-to-end planner coordinate-chain audit](2026/2026-12-10-planner-coordinate-chain-audit.md) | `planner`, `coordinates`, `bed-compensation`, `preview`, `regression` |
 | 2026-12-10 | `WSW-20261210-001` | implemented | [Introduce a typed program-plan boundary](2026/2026-12-10-typed-program-plan.md) | `planner`, `architecture`, `program-plan`, `typing`, `complexity` |
 | 2026-12-08 | `WSW-20261208-002` | implemented | [Join original artwork to reduce pen cycles](2026/2026-12-08-join-original-artwork-cycles.md) | `path-join`, `pen-cycles`, `runtime`, `artworktrail`, `text` |

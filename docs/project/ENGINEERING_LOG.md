@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261211-intersection-stroke-router"></a>
+### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Route intersecting strokes
+
+- Added the opt-in **Route intersecting strokes (keep pen down)** Geometry
+  transform. Endpoint joining remains unchanged and enabled independently.
+- The router splits open artwork at T-junctions and, for sparse inputs, true
+  crossings; builds a segment graph; and emits one continuous route per
+  connected component. Retracing occurs only on existing graph edges.
+- Components with fewer than four odd vertices use Euler traversal. Larger
+  parity sets use a deterministic minimum spanning-tree T-join rather than an
+  impractical all-pairs matching search.
+- The live Picture2Plotter source contains 19,826 paths. Endpoint joining
+  already produced 19,829 -> 17,888 contours; the new router reduced the same
+  production scale to about 868 planned pen-down routes.
+- The unrestricted crossing graph was rejected after expanding to 1.34 million
+  nodes and 4.6 million route points. A 50,000-segment dense-crossing guard now
+  keeps T-junction contact routing while skipping incidental X-crossing splits
+  on dense scribble artwork.
+- The guarded benchmark produced `868` M3 / `869` M5, `582,528` planned points,
+  and about `27%` path retracing. G-code emission produced `587,759` lines in
+  about 212 seconds.
+- Focused routing tests pass 21; planner, background-save, generator/UI, and
+  theta-feed subsets pass 4, 2, 51 with one expected OpenGL skip, and 26.
+- Complete converter discovery passes 835 tests with one expected OpenGL
+  context skip.
+- Physical over-ink, junction, and legibility validation remains open.
+- Evidence: `WSW-20261211-001`; `ADR-018`; `software/README.md`.
+- Category: windows-software, path-routing, intersection, t-junction,
+  picture2plotter, pen-cycles, performance, physical-validation-pending.
+
 <a id="elog-20261210-planner-coordinate-chain-audit"></a>
 ### 🟨 2026-12-10 - WINDOWS SOFTWARE/DIAGNOSIS - Planner coordinate chain is internally exact
 

@@ -5436,15 +5436,43 @@ class MainWindow(QMainWindow):
         else:
             self.log.append(f"Loaded {len(self.moves)} preview moves.")
         contour_join = preview_info.get("contour_join") or {}
-        if contour_join.get("enabled"):
+        endpoint_join = (
+            contour_join.get("endpoint_join")
+            or contour_join
+        )
+        if endpoint_join.get("enabled"):
             self.log.append(
                 "Contour join: %d -> %d contours, removing %d pen cycles "
                 "at %.3f mm endpoint tolerance."
                 % (
-                    int(contour_join.get("before", 0)),
-                    int(contour_join.get("after", 0)),
-                    int(contour_join.get("joined", 0)),
-                    float(contour_join.get("tolerance_mm", 0.0)),
+                    int(endpoint_join.get("before", 0)),
+                    int(endpoint_join.get("after", 0)),
+                    int(endpoint_join.get("joined", 0)),
+                    float(endpoint_join.get("tolerance_mm", 0.0)),
+                )
+            )
+        intersection_router = contour_join.get("intersection_router") or {}
+        if intersection_router.get("enabled"):
+            self.log.append(
+                "Intersection router: %d -> %d contours in %d components; "
+                "%d junctions, %.4f mm snapped connectors, %.3f mm retraced%s."
+                % (
+                    int(intersection_router.get("before", 0)),
+                    int(intersection_router.get("after", 0)),
+                    int(intersection_router.get("components", 0)),
+                    int(intersection_router.get("junctions", 0)),
+                    float(
+                        intersection_router.get(
+                            "connector_length_mm",
+                            0.0,
+                        )
+                    ),
+                    float(intersection_router.get("retraced_length_mm", 0.0)),
+                    (
+                        "; dense-crossing guard active"
+                        if intersection_router.get("crossings_limited")
+                        else ""
+                    ),
                 )
             )
         if profile_active and not preview_compensated:

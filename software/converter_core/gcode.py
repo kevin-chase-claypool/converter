@@ -8,7 +8,10 @@ from .paper import (
     paper_header,
     validate_contours_on_paper,
 )
-from .path_join import join_touching_contours
+from .path_join import (
+    join_touching_contours,
+    route_intersecting_contours,
+)
 from .kinematics import (
     _polar_move_deviation,
     bed_to_machine,
@@ -729,11 +732,54 @@ def plan_program(contours, settings, cancel_check=None):
     ]
     _verify_final_wave_clearance(clipped_contours, settings)
     contour_join = None
+    endpoint_join = None
+    intersection_router = None
     if bool(getattr(settings, "join_touching_contours", False)):
-        clipped_contours, contour_join = join_touching_contours(
+        clipped_contours, endpoint_join = join_touching_contours(
             clipped_contours,
             getattr(settings, "path_join_tolerance_mm", 0.02),
             cancel_check,
+        )
+    if bool(getattr(settings, "route_intersecting_contours", False)):
+        clipped_contours, intersection_router = (
+            route_intersecting_contours(
+                clipped_contours,
+                getattr(settings, "path_join_tolerance_mm", 0.02),
+                cancel_check,
+            )
+        )
+    if endpoint_join is not None or intersection_router is not None:
+        contour_join = {
+            "enabled": bool(
+                (
+                    endpoint_join is not None
+                    and endpoint_join.get("enabled")
+                )
+                or (
+                    intersection_router is not None
+                    and intersection_router.get("enabled")
+                )
+            ),
+            "before": (
+                endpoint_join.get("before", 0)
+                if endpoint_join is not None
+                else (
+                    intersection_router.get("before", 0)
+                    if intersection_router is not None
+                    else len(clipped_contours)
+                )
+            ),
+            "after": len(clipped_contours),
+            "joined": 0,
+            "tolerance_mm": float(
+                getattr(settings, "path_join_tolerance_mm", 0.02)
+            ),
+            "endpoint_join": endpoint_join,
+            "intersection_router": intersection_router,
+        }
+        contour_join["joined"] = max(
+            0,
+            contour_join["before"] - contour_join["after"],
         )
     clipped_contours.extend(
         _prepare_registration_mark_contours(
@@ -1096,6 +1142,34 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
                 contour_join["before"],
                 contour_join["after"],
                 contour_join["tolerance_mm"],
+            ),
+        )
+    intersection_router = (
+        contour_join.get("intersection_router")
+        if contour_join
+        else None
+    )
+    if intersection_router and intersection_router.get("enabled"):
+        lines.insert(
+            5,
+            (
+                "(intersection router %d -> %d contours, "
+                "%d components, %d junctions, connector %.4f mm, "
+                "retrace %.3f mm, tolerance %.4f mm%s)"
+            )
+            % (
+                intersection_router["before"],
+                intersection_router["after"],
+                intersection_router["components"],
+                intersection_router["junctions"],
+                intersection_router["connector_length_mm"],
+                intersection_router["retraced_length_mm"],
+                intersection_router["tolerance_mm"],
+                (
+                    ", dense-crossing guard"
+                    if intersection_router.get("crossings_limited")
+                    else ""
+                ),
             ),
         )
     if settings.include_z:

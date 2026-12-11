@@ -11,6 +11,72 @@ import converter_core as converter
 
 
 class PathJoinTests(unittest.TestCase):
+    def test_intersection_router_combines_a_t_junction(self):
+        contours = [
+            converter.ArtworkTrail([(0.0, 0.0), (10.0, 0.0)]),
+            converter.ArtworkTrail([(5.0, 0.0), (5.0, 10.0)]),
+        ]
+
+        routed, stats = converter.route_intersecting_contours(
+            contours,
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(len(routed), 1)
+        self.assertIsInstance(routed[0], converter.ArtworkTrail)
+        self.assertEqual(stats["before"], 2)
+        self.assertEqual(stats["after"], 1)
+        self.assertEqual(stats["components"], 1)
+        self.assertEqual(stats["junctions"], 1)
+        self.assertAlmostEqual(stats["source_length_mm"], 20.0)
+        self.assertAlmostEqual(stats["route_length_mm"], 25.0)
+        self.assertAlmostEqual(stats["retraced_length_mm"], 5.0)
+
+    def test_intersection_router_combines_crossing_strokes(self):
+        routed, stats = converter.route_intersecting_contours(
+            [
+                [(0.0, 0.0), (10.0, 10.0)],
+                [(0.0, 10.0), (10.0, 0.0)],
+            ],
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(len(routed), 1)
+        self.assertEqual(stats["components"], 1)
+        self.assertEqual(stats["junctions"], 1)
+        self.assertAlmostEqual(stats["source_length_mm"], 2.0 * 200.0**0.5)
+        self.assertAlmostEqual(
+            stats["retraced_length_mm"],
+            2.0 * 50.0**0.5,
+        )
+
+    def test_intersection_router_snaps_a_hairline_t_junction(self):
+        routed, stats = converter.route_intersecting_contours(
+            [
+                [(0.0, 0.0), (10.0, 0.0)],
+                [(5.0, 0.01), (5.0, 10.0)],
+            ],
+            tolerance_mm=0.02,
+        )
+
+        self.assertEqual(len(routed), 1)
+        self.assertEqual(stats["components"], 1)
+        self.assertEqual(stats["junctions"], 1)
+        self.assertAlmostEqual(stats["connector_length_mm"], 0.01)
+
+    def test_intersection_router_does_not_bridge_a_visible_gap(self):
+        routed, stats = converter.route_intersecting_contours(
+            [
+                [(0.0, 0.0), (10.0, 0.0)],
+                [(0.0, 0.03), (10.0, 0.03)],
+            ],
+            tolerance_mm=0.02,
+        )
+
+        self.assertEqual(len(routed), 2)
+        self.assertEqual(stats["components"], 2)
+        self.assertEqual(stats["connector_length_mm"], 0.0)
+
     def test_touching_contours_join_without_adding_a_gap(self):
         joined, stats = converter.join_touching_contours(
             [
@@ -203,6 +269,88 @@ class PathJoinTests(unittest.TestCase):
         self.assertEqual(gcode.count("\nM3\n"), 2)
         self.assertIn("(contour join 3 -> 2 contours", gcode)
 
+    def test_intersection_router_is_opt_in_and_emits_one_pen_cycle(self):
+        contours = [
+            [(0.0, 0.0), (10.0, 0.0)],
+            [(5.0, 0.0), (5.0, 10.0)],
+        ]
+        disabled = converter.Settings(
+            theta_mode="fixed",
+            bed_compensation_path="",
+            flip_y=False,
+            route_intersecting_contours=False,
+        )
+        disabled_plan = converter.plan_program(contours, disabled)
+        disabled_gcode = converter.contours_to_gcode(
+            contours,
+            disabled,
+            disabled_plan,
+        )
+        self.assertEqual(disabled_gcode.count("\nM3\n"), 2)
+
+        enabled = converter.Settings(
+            theta_mode="fixed",
+            bed_compensation_path="",
+            flip_y=False,
+            route_intersecting_contours=True,
+            path_join_tolerance_mm=0.0,
+        )
+        enabled_plan = converter.plan_program(contours, enabled)
+        enabled_gcode = converter.contours_to_gcode(
+            contours,
+            enabled,
+            enabled_plan,
+        )
+
+        self.assertEqual(len(enabled_plan["contours"]), 1)
+        self.assertEqual(enabled_gcode.count("\nM3\n"), 1)
+        self.assertIn("(intersection router 2 -> 1", enabled_gcode)
+
+    def test_intersection_router_preserves_ink_groups(self):
+        routed, stats = converter.route_intersecting_contours(
+            [
+                converter.InkTrail(
+                    [(0.0, 0.0), (10.0, 0.0)],
+                    ink="c",
+                ),
+                converter.InkTrail(
+                    [(5.0, 0.0), (5.0, 10.0)],
+                    ink="c",
+                ),
+                converter.InkTrail(
+                    [(20.0, 0.0), (30.0, 0.0)],
+                    ink="m",
+                ),
+            ],
+            tolerance_mm=0.0,
+        )
+
+        self.assertEqual(len(routed), 2)
+        self.assertEqual(
+            sorted(contour.ink for contour in routed),
+            ["c", "m"],
+        )
+        self.assertEqual(stats["ink_groups"], 2)
+        self.assertEqual(stats["components"], 2)
+
+    def test_intersection_router_leaves_semantic_trails_untouched(self):
+        contours = [
+            converter.WaveTrail(
+                [(0.0, 0.0), (10.0, 0.0)],
+                wave_row_index=0,
+            ),
+            converter.WaveTrail(
+                [(5.0, 0.0), (5.0, 10.0)],
+                wave_row_index=1,
+            ),
+        ]
+
+        routed, stats = converter.route_intersecting_contours(contours)
+
+        self.assertEqual(routed, contours)
+        self.assertFalse(stats["enabled"])
+        self.assertEqual(stats["reason"], "tagged contours")
+
     def test_join_tolerance_is_bounded(self):
         with self.assertRaisesRegex(ValueError, "path join tolerance"):
             converter.validate_settings(
@@ -216,10 +364,27 @@ class PathJoinTests(unittest.TestCase):
                     path_join_tolerance_mm=0.21,
                 )
             )
+        with self.assertRaisesRegex(ValueError, "physical pen width"):
+            converter.validate_settings(
+                converter.Settings(
+                    route_intersecting_contours=True,
+                    pen_diameter_mm=0.2,
+                    path_join_tolerance_mm=0.21,
+                )
+            )
 
     def test_setting_is_available_in_the_convert_sidebar(self):
         self.assertIn(
             ("Geometry", "join_touching_contours", "Join touching contours (keep pen down)", False),
+            converter.CHECKBOX_FIELDS,
+        )
+        self.assertIn(
+            (
+                "Geometry",
+                "route_intersecting_contours",
+                "Route intersecting strokes (keep pen down)",
+                False,
+            ),
             converter.CHECKBOX_FIELDS,
         )
         geometry_fields = dict(
