@@ -448,6 +448,21 @@ class ToolShellTests(unittest.TestCase):
         window.exact_compensated_preview.setChecked(True)
         self.assertTrue(window.settings().exact_compensated_preview)
 
+    def test_intersection_router_checkbox_reaches_settings(self):
+        window = self.module.MainWindow()
+        self.addCleanup(window.close)
+        self.assertFalse(
+            window.route_intersecting_contours.isChecked()
+        )
+        self.assertFalse(
+            window.settings().route_intersecting_contours
+        )
+
+        window.route_intersecting_contours.setChecked(True)
+        self.assertTrue(
+            window.settings().route_intersecting_contours
+        )
+
     def test_shared_cancel_targets_generator_background_planning(self):
         class PlanningTab:
             def __init__(self):

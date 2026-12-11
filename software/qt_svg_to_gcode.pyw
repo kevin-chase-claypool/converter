@@ -1845,6 +1845,9 @@ class MainWindow(QMainWindow):
         self.fill_wide_strokes = checkboxes["fill_wide_strokes"]
         self.keep_down_bridges = checkboxes["keep_down_bridges"]
         self.join_touching_contours = checkboxes["join_touching_contours"]
+        self.route_intersecting_contours = checkboxes[
+            "route_intersecting_contours"
+        ]
         self.sine_rows_connected = checkboxes["sine_rows_connected"]
         self.monotonic_theta = checkboxes["monotonic_theta"]
         self.toolhead_status_handshake = checkboxes["toolhead_status_handshake"]
@@ -2897,6 +2900,9 @@ class MainWindow(QMainWindow):
             "fill_wide_strokes": self.fill_wide_strokes.isChecked(),
             "keep_down_bridges": self.keep_down_bridges.isChecked(),
             "join_touching_contours": self.join_touching_contours.isChecked(),
+            "route_intersecting_contours": (
+                self.route_intersecting_contours.isChecked()
+            ),
             "sine_rows_connected": self.sine_rows_connected.isChecked(),
             "monotonic_theta": self.monotonic_theta.isChecked(),
             "toolhead_status_handshake": self.toolhead_status_handshake.isChecked(),

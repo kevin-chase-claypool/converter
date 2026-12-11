@@ -2323,8 +2323,10 @@ display-only; every other group changes the emitted program.
   endpoint-to-stroke T-junctions but ignores incidental crossing-to-crossing
   intersections; this prevents a dense scribble from expanding into a
   multi-million-point path. Preview and saved G-code record the routed contour,
-  component, junction, snapped-connector, and retraced-length totals. A
-  physical print must verify the darker over-ink and junctions before this mode
+  component, junction, snapped-connector, and retraced-length totals. The
+  checkbox feeds the same setting through both Preview and Save; an open window
+  from before a core update must be restarted. A physical print must verify the
+  darker over-ink and junctions before this mode
   becomes a default.
 - The `waves`/`sine_gradient` rows in the vector path arrive as chained
   polylines: each sine row is one pen-down stroke rather than one contour per

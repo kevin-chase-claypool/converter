@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261211-route-checkbox-handoff"></a>
+### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Fix router checkbox settings handoff
+
+- The **Route intersecting strokes (keep pen down)** checkbox appeared and
+  could be checked, but Preview still logged endpoint joining only.
+- `MainWindow` did not retain a named reference to the new checkbox and
+  `MainWindow.settings()` omitted its state from `bool_values`, so every plan
+  received the default `False`.
+- Added a red-first UI regression for the checkbox-to-settings seam and wired
+  the value into the planner settings.
+- With the same SVG/settings after the fix: `793` M3, `794` M5, and a
+  calibrated `4h 15m 38s` estimate instead of the endpoint-only `17,888` /
+  `17,889` cycles and `20h 20m 54s` estimate.
+- Complete converter discovery passes 838 tests with one expected OpenGL
+  context skip.
+- Evidence: `WSW-20261211-003`; `software/tests/test_generator_tabs.py`.
+- Category: windows-software, intersection-router, settings, ui, preview,
+  regression.
+
 <a id="elog-20261211-explicit-converter-launcher"></a>
 ### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Fix converter launch path
 
