@@ -1,5 +1,23 @@
 # Engineering Log
 
+<a id="elog-20261211-explicit-converter-launcher"></a>
+### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Fix converter launch path
+
+- After `WSW-20261211-001`, the new routing checkbox existed in source but did
+  not appear because `converter.bat` still invoked bare `python`; this machine
+  left a Python 3.13 console prompt instead of opening the Qt window.
+- The launcher now uses the explicit Python 3.13 installation, prefers sibling
+  `pythonw.exe`, verifies PySide6 before launch, and supports a
+  `CONVERTER_PYTHON` override.
+- Added a side-effect-free `CONVERTER_LAUNCH_PROBE=1` seam and two launcher
+  tests. The explicit Python 3.13 launch opened the converter and showed the
+  new **Route intersecting strokes (keep pen down)** checkbox.
+- Complete converter discovery passes 837 tests with one expected OpenGL
+  context skip.
+- Evidence: `WSW-20261211-002`; `converter.bat`;
+  `software/tests/test_converter_launcher.py`.
+- Category: windows-software, launcher, python, windows, startup, qt.
+
 <a id="elog-20261211-intersection-stroke-router"></a>
 ### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Route intersecting strokes
 

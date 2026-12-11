@@ -32,12 +32,19 @@ and links back to the controlling project documents.
 
 ## Run the converter
 
-Double-click **`converter.bat`** (launches the Qt/OpenGL app and logs to
-`software/qt_debug.log`), or:
+Double-click **`converter.bat`**. It validates the explicit Python 3.13
+installation and launches the Qt/OpenGL app with `pythonw.exe`, so the known
+bare-`python` launcher alias cannot leave a console prompt instead of the UI.
+
+For a terminal launch:
 
 ```powershell
-python software\qt_svg_to_gcode.pyw
+& "$env:LOCALAPPDATA\Programs\Python\Python313\pythonw.exe" `
+  software\qt_svg_to_gcode.pyw
 ```
+
+Set `CONVERTER_PYTHON` to another `python.exe` path if Python is installed
+elsewhere.
 
 See [`software/README.md`](software/README.md) for full usage and settings.
 

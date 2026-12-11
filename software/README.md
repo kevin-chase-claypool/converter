@@ -21,12 +21,18 @@ with a live preview of the simulated machine motion.
 
 ## Run
 
-```powershell
-python qt_svg_to_gcode.pyw
-```
+Double-click `..\converter.bat` from the repo root. The launcher verifies the
+explicit Python 3.13 installation and starts the app with `pythonw.exe`, never
+the bare `python` command that can resolve to a hanging or unrelated launcher
+on this Windows installation. Set `CONVERTER_PYTHON` to another `python.exe`
+path when Python is installed elsewhere.
 
-or double-click `..\converter.bat` from the repo root. Runtime errors are written
-to `qt_debug.log` in this folder.
+For a terminal launch:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\pythonw.exe" `
+  qt_svg_to_gcode.pyw
+```
 
 Requires `PySide6` (`pip install PySide6`). The kaleidoscope's **Maps** tab
 also needs Qt WebEngine, which ships in the full `PySide6` wheel
