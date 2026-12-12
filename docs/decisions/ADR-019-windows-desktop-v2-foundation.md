@@ -1,6 +1,6 @@
 # ADR-019: Windows desktop V2 foundation
 
-- Status: accepted for the compatibility foundation; production migration pending
+- Status: accepted for the compatibility foundation and production vertical slice; full migration pending
 - Date: 2026-12-11
 
 ## Context
@@ -40,10 +40,32 @@ Create the production C# solution only after this foundation is accepted. Keep
 the Python converter, firmware, controller settings, calibration profiles, and
 Raspberry Pi4 HMI unchanged during this compatibility phase.
 
+The accepted production boundary is:
+
+- `ConverterV2.Domain` for framework-independent typed geometry, transforms,
+  bounds, colors, scene records, and settings contracts.
+- `ConverterV2.Svg` for the `Svg` parsing/geometry adapter and explicit
+  unsupported-construct diagnostics.
+- `ConverterV2.Preview` for flattened GPU paths, OpenTK/GLWpfControl rendering,
+  camera/projection state, and GPU resource lifecycle.
+- `ConverterV2.Host` for WPF composition and operator view concerns.
+- `ConverterV2.Telemetry` for the disconnected SignalR client boundary.
+- `ConverterV2.IoSender.Abstractions` for placeholders only; it owns no sender
+  behavior, streaming, or motion authority.
+- `ConverterV2.Tests` for xUnit v3 through Microsoft.Testing.Platform.
+
+The production solution lives under `v2/` and uses central package management,
+per-project package lock files, and a central package-version source.
+`System.Drawing.Common` is floored at `10.0.16` because `Svg 3.4.8` otherwise
+selects a deprecated 5.0.3 transitive graph.
+
 ## Consequences
 
 - The desktop and graphics stack have a runnable, tested .NET 10 foundation
   independent of the existing Python implementation.
+- The production skeleton proves SVG parsing, typed geometry, one-time GPU
+  upload, and projection-only pan/zoom without granting the desktop shell any
+  G-code or machine-control authority.
 - The GLWpfControl dependency is intentionally bounded below OpenTK 5. Review
   the pair together during future upgrades.
 - A GPU context and shader compilation are not sufficient evidence by

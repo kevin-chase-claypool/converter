@@ -1,0 +1,38 @@
+{
+  "success": true,
+  "capturedUtc": "2026-12-12T03:42:50.1141409+00:00",
+  "runtimeVersion": "10.0.16",
+  "processArchitecture": "X64",
+  "osDescription": "Microsoft Windows 10.0.26300",
+  "wpfStarted": true,
+  "fixture": "curve-roundness-test.svg",
+  "sourceName": "curve-roundness-test.svg",
+  "geometryBounds": {
+    "minX": 5,
+    "minY": 25,
+    "maxX": 205,
+    "maxY": 176
+  },
+  "shaderProgramsCompiled": true,
+  "gpu": {
+    "vendor": "ATI Technologies Inc.",
+    "renderer": "AMD Radeon(TM) 880M Graphics",
+    "version": "4.6.0 Compatibility Profile Context 26.7.1.260716",
+    "shadingLanguageVersion": "4.60"
+  },
+  "renderedFrames": 8,
+  "elapsedMilliseconds": 46.3946,
+  "pathCount": 5,
+  "vertexCount": 169,
+  "framebufferWidth": 844,
+  "framebufferHeight": 703,
+  "offscreenRenderProbe": {
+    "framebufferComplete": true,
+    "red": 31,
+    "green": 199,
+    "blue": 235,
+    "alpha": 255,
+    "error": "NoError"
+  },
+  "panZoomTechnique": "projection matrix uniform; geometry uploaded once"
+}

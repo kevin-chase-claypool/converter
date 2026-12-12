@@ -1,0 +1,39 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0-windows7.0": {
+      "Svg": {
+        "type": "Direct",
+        "requested": "[3.4.8, )",
+        "resolved": "3.4.8",
+        "contentHash": "KBI/SYpZ0d7YHCoMsviqirp/F9GAWj6VL8gqHwkp9d8TlPECoT9uqvAWP6Dh7V0IGdegfvHPXhZQKNkGpMxhXg==",
+        "dependencies": {
+          "ExCSS": "4.2.3",
+          "System.Drawing.Common": "5.0.3"
+        }
+      },
+      "System.Drawing.Common": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "89q+y+ngrh2WIkNgrss401jZIfbNc2vMcgTwJPJY5DyDqKHDIZgn3wXo0zNyt8emEU5PiWb4GKm1z/arHPyfVw==",
+        "dependencies": {
+          "Microsoft.Win32.SystemEvents": "10.0.16"
+        }
+      },
+      "ExCSS": {
+        "type": "Transitive",
+        "resolved": "4.2.3",
+        "contentHash": "SyeAfu2wL5247sipJoPUzQfjiwQtfSd8hN4IbgoyVcDx4PP6Dud4znwPRibWQzLtTlUxYYcbf5f4p+EfFC7KtQ=="
+      },
+      "Microsoft.Win32.SystemEvents": {
+        "type": "Transitive",
+        "resolved": "10.0.16",
+        "contentHash": "42Q0BGcml/MkSJDXWQAU2uUmnk+60HqjhTEq/arL5luwNP1m8pHowCR4Nzr+LIFYtnvD10yUIJOfmiM27LVXMA=="
+      },
+      "converterv2.domain": {
+        "type": "Project"
+      }
+    }
+  }
+}

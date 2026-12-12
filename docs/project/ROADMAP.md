@@ -777,11 +777,23 @@ task rather than treated as the active production path.
   tests, and proved GPU rendering with an offscreen pixel readback on the AMD
   Radeon 880M. Evidence: `WSW-20261211-004`, `ADR-019`, and
   [`../research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](../research/2026-12-11-converter-v2-windows-dotnet-foundation.md).
-- [ ] **Accept the production C# solution boundary.**
+- [x] **Accept the production C# solution boundary.**
   Define projects for host shell, converter domain, OpenGL preview,
   iOSender-derived operator/connection services, telemetry, and tests before
   moving production code. Preserve the existing Python converter until each
   boundary has parity tests.
+  Accepted 2026-12-11 with Domain, Svg, Preview, Host, Telemetry,
+  IoSender.Abstractions, and Tests projects under `v2/`. The SVG adapter,
+  renderer, WPF host, and tests are separated; no sender implementation or
+  motion authority was added. Evidence: `WSW-20261211-005` and
+  [`../../v2/README.md`](../../v2/README.md).
+- [x] **Implement the minimal production SVG-to-GPU vertical slice.**
+  Load three representative fixture families into typed domain geometry,
+  compare their path counts/bounds with the Python parser, upload the scene
+  once, render it through GLWpfControl/OpenTK, and verify projection-only pan
+  and cursor-centred zoom in the running WPF process. Evidence:
+  `WSW-20261211-005`, the 16-test xUnit v3/MTP suite, runtime RGBA readback
+  JSON, and the interactive screenshot under `docs/research/assets/`.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
@@ -790,6 +802,10 @@ task rather than treated as the active production path.
   Compare the C# path flattening, camera transforms, fit/clip behavior, and
   selected SVG cases against retained Python output. GPU context creation and
   a nonzero readback remain mandatory startup tests.
+  Progress 2026-12-11: three fixture path counts and bounds match at `0.05`
+  tolerance, camera transforms have focused tests, and runtime shader/readback
+  evidence passes. Full fit/clip behavior, the complete retained SVG corpus,
+  and selected Python preview geometry remain open.
 - [ ] **Close Visual Studio workload policy risk.**
   Visual Studio 18.13 treats .NET 11 as a prerequisite for several .NET desktop
   web/container workloads. A .NET 10-only machine must either use the verified

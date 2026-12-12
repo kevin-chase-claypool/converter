@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ConverterV2.Domain\ConverterV2.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.IoSender.Abstractions\ConverterV2.IoSender.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.Preview\ConverterV2.Preview.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.Svg\ConverterV2.Svg.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.Telemetry\ConverterV2.Telemetry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Fixtures\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

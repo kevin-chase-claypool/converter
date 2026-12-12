@@ -1,5 +1,64 @@
 # Engineering Log
 
+<a id="elog-20261211-converter-v2-production-skeleton"></a>
+### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Add the minimal production Converter V2 SVG/GPU slice
+
+- Started from clean `v2/csharp-desktop` commit
+  `ea1da86d7b550e7a1f5e20b5d2ffe63f330d83dc` in the isolated worktree.
+  Root Markdown, `docs/START_HERE.md`, converter, roadmap, interfaces,
+  architecture, ADR-019, compatibility research, and the foundation change note
+  were read before implementation.
+- The documented Ontoly graph paths and `node_modules\.bin\ontoly.CMD` were
+  absent. Per the repository policy they were not installed or rebuilt; scoped
+  docs/source inspection supplied the implementation boundary evidence.
+- Added `v2/ConverterV2.slnx` with Domain, Svg, Preview, Host, Telemetry,
+  IoSender.Abstractions, and Tests projects. Domain geometry is independent of
+  WPF, OpenTK, and the Svg library; the sender boundary remains non-operational.
+- Added typed line/cubic/quadratic/arc geometry, transforms, bounds, colors,
+  same-document `<use>` traversal, basic SVG shapes, deterministic flattening,
+  a one-time GPU scene upload, OpenGL 3.3 shaders, drag pan, cursor-centred
+  wheel zoom, reset, and a process-level runtime self-test.
+- Added explicit diagnostics for unsupported text, image, foreign-object,
+  clipping, mask, filter, external/cyclic use, and non-color paint-server
+  constructs. No unsupported construct is silently claimed as equivalent
+  geometry.
+- The first adapter rejected all fixture shapes because Svg exposes the
+  default `clip: auto` value as a non-empty string. Treating `auto`/`none` as
+  ordinary fixed the false unsupported-compositing result.
+- The first live preview mapped authored black strokes directly onto the dark
+  preview surface. They were nearly invisible. The preview adapter now promotes
+  near-black display colors only; domain colors and SVG geometry are unchanged.
+- Three fixtures now match the existing Python parser at `0.05` tolerance:
+  `sample.svg` has 3 paths / bounds `5,5,75,45`;
+  `curve-roundness-test.svg` has 5 paths / bounds `5,25,205,176`; and
+  `kindergarten-house-sun.svg` has 20 paths / bounds `18,7,209,197`.
+- Locked restore passes. Debug build passes with zero warnings and zero errors.
+  xUnit v3 through Microsoft.Testing.Platform passes 16 tests with no failures
+  or skips.
+- The production executable render self-test exits `0` on the AMD Radeon 880M
+  with OpenGL `4.6.0 Compatibility Profile Context 26.7.1.260716`, GLSL `4.60`,
+  5 paths, 169 vertices, a complete `844 x 703` framebuffer, RGBA
+  `31,199,235,255`, and `NoError`.
+- Interactive verification changed the camera center from `40.0,25.0` to
+  `31.2,20.6` by drag, changed zoom from `913%` to `1146%` around the cursor,
+  and restored `40.0,25.0` / `913%` with reset. The WPF window remained
+  responsive.
+- The first deprecation scan found `System.Drawing.Common 5.0.3`,
+  `Microsoft.Win32.SystemEvents 5.0.0`, and `Microsoft.NETCore.Platforms 5.0.0`
+  through Svg. Floored `System.Drawing.Common` at `10.0.16`; final vulnerability
+  and deprecation scans are clean, including transitive packages.
+- Full fit/clip and complete SVG/parser parity remain open. This milestone adds
+  no G-code, controller connection, streaming, calibration, firmware, Python,
+  or machine-motion change.
+- Full evidence: `WSW-20261211-005`, `ADR-019`,
+  `v2/README.md`,
+  `docs/research/assets/2026-12-11-converter-v2-production-render-evidence.json`,
+  and
+  `docs/research/assets/2026-12-11-converter-v2-production-pan-zoom.png`.
+- Category: windows-software, converter-v2, production-boundary, wpf, opengl,
+  opentk, glwpfcontrol, svg, geometry, pan-zoom, xunit-v3,
+  microsoft-testing-platform, package-lock.
+
 <a id="elog-20261211-converter-v2-dotnet10-foundation"></a>
 ### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Establish the .NET 10 WPF/OpenGL foundation
 

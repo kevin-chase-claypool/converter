@@ -218,6 +218,44 @@ construction, CommunityToolkit command generation, OpenTK/GLWpfControl assembly
 versions, cursor-centred viewport zoom, camera pan without scale drift, and
 scene-path population.
 
+## Production vertical-slice follow-up
+
+The production skeleton now lives in the repository under `v2/`. It keeps
+domain geometry independent of WPF, OpenTK, and the SVG library; parses and
+flattens geometry through a dedicated adapter; uploads one GPU scene; and
+changes only the projection uniform for pan/zoom.
+
+The production suite contains 16 xUnit v3/MTP tests. Three representative
+fixtures match the existing Python parser at `0.05` tolerance:
+
+| Fixture | Paths | Bounds `minX,minY,maxX,maxY` |
+|---|---:|---|
+| `sample.svg` | 3 | `5,5,75,45` |
+| `curve-roundness-test.svg` | 5 | `5,25,205,176` |
+| `kindergarten-house-sun.svg` | 20 | `18,7,209,197` |
+
+Runtime evidence from the production executable:
+
+- AMD Radeon(TM) 880M Graphics
+- OpenGL `4.6.0 Compatibility Profile Context 26.7.1.260716`
+- GLSL `4.60`
+- 5 paths / 169 vertices
+- complete `844 x 703` framebuffer
+- readback RGBA `31,199,235,255`
+- `NoError`
+- process exit code `0`
+
+Interactive drag pan, cursor-centred wheel zoom, and reset were verified in the
+WPF window. NuGet reports no vulnerable or deprecated selected or transitive
+packages. `System.Drawing.Common` is explicitly floored at `10.0.16` because
+the Svg package otherwise pulls deprecated 5.0.3 dependencies.
+
+Evidence:
+
+- [`production render JSON`](assets/2026-12-11-converter-v2-production-render-evidence.json)
+- [`pan/zoom screenshot`](assets/2026-12-11-converter-v2-production-pan-zoom.png)
+- [`production V2 guide`](../../v2/README.md)
+
 ## Licensing
 
 All selected direct packages are permissive:

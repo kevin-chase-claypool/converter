@@ -36,6 +36,13 @@ ontoly-output/
 # Local compile/scratch trees (arduino-cli build output under work/)
 work/
 
+# .NET build, test, IDE, and local verification output
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+v2/artifacts/
+
 # Microsoft Office lock files
 ~$*
 

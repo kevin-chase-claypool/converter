@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>ConverterV2.Host</AssemblyName>
+    <RootNamespace>ConverterV2.Host</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ConverterV2.Domain\ConverterV2.Domain.csproj" />
+    <ProjectReference Include="..\ConverterV2.IoSender.Abstractions\ConverterV2.IoSender.Abstractions.csproj" />
+    <ProjectReference Include="..\ConverterV2.Preview\ConverterV2.Preview.csproj" />
+    <ProjectReference Include="..\ConverterV2.Svg\ConverterV2.Svg.csproj" />
+    <ProjectReference Include="..\ConverterV2.Telemetry\ConverterV2.Telemetry.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\tests\ConverterV2.Tests\Fixtures\sample.svg"
+          Link="Assets\sample.svg"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

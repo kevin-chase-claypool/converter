@@ -19,27 +19,56 @@ with a live preview of the simulated machine motion.
   Its second tab, **Maps**, embeds a local copy of `piebro/plotting-maps` for
   turning OpenStreetMap exports into plotter SVGs.
 
-## Converter V2 development foundation
+## Converter V2 production vertical slice
 
 The current production host remains this Python/PySide6 application. The
-`v2/csharp-desktop` branch is preparing a separate C#/WPF host for the eventual
-converter and ioSender amalgamation; the Python implementation must remain
-unchanged until the V2 migration is explicitly begun.
-
-The verified foundation is .NET 10 LTS x64 (`10.0.405`), WPF
-(`net10.0-windows`), OpenTK `4.9.4`, and `OpenTK.GLWpfControl` `4.3.6`. A
-disposable compatibility solution lives outside the repository at:
+`v2/csharp-desktop` branch now contains a bounded C#/WPF production skeleton at
+[`../v2/ConverterV2.slnx`](../v2/ConverterV2.slnx). It proves the first native
+vertical slice:
 
 ```text
-C:\Users\jacks\Documents\Claude\converter-v2-compat
+SVG -> typed domain geometry -> one-time GPU scene upload
+                                  |
+                                  +-> embedded OpenGL preview
+                                      pan + cursor-centred zoom
 ```
 
-It renders geometric paths in an embedded OpenGL viewport, supports drag pan and
-cursor-centred wheel zoom, parses a sample SVG, solves a MathNet probe, creates
-a SignalR client, and runs xUnit v3 tests through Microsoft.Testing.Platform.
-The WPF startup/render test resolves the AMD Radeon GPU, compiles shaders, draws
-1,805 path vertices, reads back an offscreen RGBA pixel, and reports
-`NoError`.
+The V2 solution is split into Domain, Svg, Preview, Host, Telemetry,
+IoSender.Abstractions, and Tests projects. Domain geometry has no WPF, OpenTK,
+or SVG-library dependency. The SVG adapter records unsupported constructs
+instead of silently approximating them. Pan and zoom change only the projection
+uniform; the V2 preview does not regenerate geometry during either gesture.
+
+The V2 boundary deliberately does not generate G-code, connect to grblHAL,
+stream jobs, execute calibration, perform homing, or control the machine. The
+Python converter and all controller/machine contracts remain unchanged and
+authoritative.
+
+```powershell
+$dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
+& $dotnet restore ..\v2\ConverterV2.slnx --locked-mode
+& $dotnet build ..\v2\ConverterV2.slnx --no-restore -c Debug
+& $dotnet test --solution ..\v2\ConverterV2.slnx --no-build -c Debug
+```
+
+Run the V2 preview with:
+
+```powershell
+& ..\v2\src\ConverterV2.Host\bin\Debug\net10.0-windows\ConverterV2.Host.exe
+```
+
+The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
+(`net10.0-windows`), OpenTK `4.9.4`, `OpenTK.GLWpfControl` `4.3.6`, and
+`Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
+library's older transitive dependency cannot reintroduce deprecated packages.
+The first production test set passes 16 xUnit v3/MTP tests, locked restore and
+build pass with zero warnings/errors, and all selected/transitive NuGet
+vulnerability and deprecation scans are clean.
+
+The runtime self-test creates the WPF window and GL context, compiles shaders,
+renders five representative paths / 169 vertices, reads back RGBA
+`31,199,235,255`, and reports `NoError` on the AMD Radeon 880M. Interactive
+drag pan, cursor-centred wheel zoom, and reset were also verified.
 
 Use `xunit.v3`, not deprecated `xunit` 2.x. Pin
 `Microsoft.AspNetCore.SignalR.Client` to `10.0.16` for the .NET 10 LTS line.
@@ -53,6 +82,8 @@ SDK; an IDE setup must not silently reinstall .NET 11.
 
 Full evidence and the recommended production dependency set are in
 [`../docs/research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](../docs/research/2026-12-11-converter-v2-windows-dotnet-foundation.md).
+The production solution, commands, supported SVG subset, and current
+limitations are in [`../v2/README.md`](../v2/README.md).
 The lasting stack decision is
 [`../docs/decisions/ADR-019-windows-desktop-v2-foundation.md`](../docs/decisions/ADR-019-windows-desktop-v2-foundation.md).
 
