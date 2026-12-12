@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-11 | `WSW-20261211-006` | windows-software | verified | [Structure Converter V2 around a Prepare/Preview/Device workflow](windows-software/2026/2026-12-11-converter-v2-workflow-shell.md) |
 | 2026-12-11 | `WSW-20261211-005` | windows-software | verified | [Add the minimal production Converter V2 SVG/GPU slice](windows-software/2026/2026-12-11-converter-v2-production-skeleton.md) |
 | 2026-12-11 | `WSW-20261211-004` | windows-software | verified | [Establish the Windows/.NET Converter V2 foundation](windows-software/2026/2026-12-11-converter-v2-dotnet10-foundation.md) |
 | 2026-12-11 | `WSW-20261211-003` | windows-software | implemented | [Pass the intersection-router checkbox into settings](windows-software/2026/2026-12-11-route-checkbox-handoff.md) |

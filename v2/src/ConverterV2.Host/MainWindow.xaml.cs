@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -6,9 +7,11 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using ConverterV2.Domain.Scene;
 using ConverterV2.Host.ViewModels;
+using ConverterV2.Planning;
 using ConverterV2.Preview.Camera;
 using ConverterV2.Preview.Rendering;
 using ConverterV2.Svg;
+using ConverterV2.Workflow;
 using Microsoft.Win32;
 using OpenTK.Mathematics;
 using OpenTK.Wpf;
@@ -18,9 +21,11 @@ namespace ConverterV2.Host;
 public partial class MainWindow : Window
 {
     private readonly StartupOptions _startupOptions;
-    private readonly MainViewModel _viewModel = new();
+    private readonly MainViewModel _viewModel;
     private readonly Viewport2D _viewport = new();
 
+    private readonly IPlannerBackend? _plannerBridge;
+    private readonly string? _plannerInitializationError;
     private OpenGlSceneRenderer? _renderer;
     private GpuScene? _pendingScene;
     private GpuScene? _activeScene;
@@ -34,6 +39,16 @@ public partial class MainWindow : Window
     public MainWindow(StartupOptions startupOptions)
     {
         _startupOptions = startupOptions;
+        _viewModel = new MainViewModel(startupOptions.DeviceUrl);
+        try
+        {
+            _plannerBridge = CreatePlannerBridge();
+        }
+        catch (Exception exception)
+        {
+            _plannerInitializationError = exception.Message;
+        }
+
         InitializeComponent();
         DataContext = _viewModel;
 
@@ -41,6 +56,10 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
         _viewModel.OpenSvgRequested += ViewModel_OpenSvgRequested;
         _viewModel.ResetViewRequested += ViewModel_ResetViewRequested;
+        _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
+        _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
+        _viewModel.PropertyChanged += ViewModel_PropertyChanged;
+        DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -131,7 +150,7 @@ public partial class MainWindow : Window
         var gpuScene = GpuSceneBuilder.Build(scene, curveTolerance: 0.10);
 
         _pendingScene = gpuScene;
-        _viewModel.SetScene(scene, gpuScene.Paths.Count, gpuScene.VertexCount);
+        _viewModel.SetScene(scene, path, gpuScene.Paths.Count, gpuScene.VertexCount);
         ResetView();
         GlControl.InvalidateVisual();
     }
@@ -213,6 +232,100 @@ public partial class MainWindow : Window
         GlControl.InvalidateVisual();
     }
 
+    private async void ViewModel_PlanWithPythonRequested(object? sender, EventArgs e)
+    {
+        if (!_viewModel.HasSource || string.IsNullOrWhiteSpace(_viewModel.SourcePath))
+        {
+            return;
+        }
+
+        if (_plannerBridge is null)
+        {
+            var message = _plannerInitializationError ??
+                          "The authoritative Python planner bridge is unavailable.";
+            _viewModel.SetPlanFailure(message);
+            MessageBox.Show(
+                this,
+                message,
+                "Planner unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return;
+        }
+
+        var sourceBaseName = Path.GetFileNameWithoutExtension(_viewModel.SourcePath);
+        var dialog = new SaveFileDialog
+        {
+            Title = "Create planned G-code",
+            Filter = "G-code files (*.gcode)|*.gcode|All files (*.*)|*.*",
+            FileName = $"{sourceBaseName}.gcode",
+            DefaultExt = ".gcode",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        _viewModel.SetPlanning("Running the authoritative Python converter...");
+        try
+        {
+            var result = await _plannerBridge.PlanAsync(
+                new PlanningRequest(
+                    _viewModel.SourcePath,
+                    dialog.FileName,
+                    TimeSpan.FromMinutes(10)),
+                CancellationToken.None);
+            _viewModel.SetPlanResult(result);
+            if (!result.Succeeded)
+            {
+                MessageBox.Show(
+                    this,
+                    result.StandardError.Length == 0
+                        ? $"Planner exited with code {result.ExitCode}."
+                        : result.StandardError,
+                    "Planning failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetPlanFailure(exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Planning failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void ViewModel_NavigateDeviceRequested(object? sender, EventArgs e)
+    {
+        await NavigateDeviceAsync();
+    }
+
+    private void DeviceBrowser_StatusChanged(object? sender, Views.DeviceBrowserStatus status)
+    {
+        _viewModel.SetDeviceStatus(status.Message, status.Url);
+    }
+
+    private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(MainViewModel.SelectedStage) &&
+            _viewModel.SelectedStage == WorkflowStage.Device)
+        {
+            await NavigateDeviceAsync();
+        }
+    }
+
+    private async Task NavigateDeviceAsync()
+    {
+        _viewModel.SetDeviceStatus("Initializing the embedded device HMI...");
+        await DeviceBrowser.NavigateAsync(_viewModel.DeviceUrl);
+    }
+
     private void ResetView()
     {
         var scene = _pendingScene ?? _activeScene;
@@ -241,6 +354,43 @@ public partial class MainWindow : Window
     private Vector2d ToBottomOrigin(Point point)
     {
         return new Vector2d(point.X, GlControl.ActualHeight - point.Y);
+    }
+
+    private static IPlannerBackend CreatePlannerBridge()
+    {
+        var repositoryRoot = FindRepositoryRoot();
+        var pythonExecutable =
+            Environment.GetEnvironmentVariable("CONVERTER_PYTHON") ??
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Programs",
+                "Python",
+                "Python313",
+                "python.exe");
+        var softwareRoot = Path.Combine(repositoryRoot, "software");
+
+        return new PythonPlannerBridge(
+            pythonExecutable,
+            Path.Combine(softwareRoot, "svg_to_gcode.pyw"),
+            softwareRoot);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "software", "svg_to_gcode.pyw")) &&
+                File.Exists(Path.Combine(directory.FullName, "v2", "ConverterV2.slnx")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException(
+            "Could not locate the Converter V2 repository root from the host executable.");
     }
 
     private void WriteRenderEvidence(TimeSpan elapsed)
@@ -359,6 +509,7 @@ public partial class MainWindow : Window
     {
         _renderProbeTimer?.Stop();
         _renderer?.Dispose();
+        DeviceBrowser.Dispose();
         GlControl.Dispose();
     }
 

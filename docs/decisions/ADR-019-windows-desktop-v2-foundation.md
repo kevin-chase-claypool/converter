@@ -54,6 +54,11 @@ The accepted production boundary is:
   behavior, streaming, or motion authority.
 - `ConverterV2.Tests` for xUnit v3 through Microsoft.Testing.Platform.
 
+[`ADR-020`](ADR-020-converter-v2-workflow-shell.md) adds the
+Prepare/Preview/Device workflow, `ConverterV2.Workflow`,
+`ConverterV2.Planning`, the Python planner bridge, and the review-only WebView2
+Device boundary without changing the machine authority defined here.
+
 The production solution lives under `v2/` and uses central package management,
 per-project package lock files, and a central package-version source.
 `System.Drawing.Common` is floored at `10.0.16` because `Svg 3.4.8` otherwise

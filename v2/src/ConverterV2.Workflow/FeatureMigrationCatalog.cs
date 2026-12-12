@@ -1,0 +1,59 @@
+namespace ConverterV2.Workflow;
+
+public sealed record MigrationFeature(
+    string Area,
+    string Feature,
+    string Status,
+    string Note);
+
+public static class FeatureMigrationCatalog
+{
+    public static IReadOnlyList<MigrationFeature> Features { get; } =
+    [
+        new(
+            "Artwork",
+            "SVG import and GPU preview",
+            "Available",
+            "Typed geometry, embedded OpenGL preview, diagnostics, pan, and zoom."),
+        new(
+            "Generators",
+            "20 Python generator tools",
+            "Python only",
+            "CMYK, photo tracing, line draw, patterns, text, 3D, and path cleanup."),
+        new(
+            "Planner",
+            "Legacy planner bridge",
+            "Available",
+            "V2 invokes the authoritative Python planner through IPlannerBackend."),
+        new(
+            "Planner",
+            "Native geometry, fill, and kinematics",
+            "Planned",
+            "Port only behind parity tests; the Python result remains the reference."),
+        new(
+            "Planner",
+            "Compensation, registration, and motion guards",
+            "Planned",
+            "Preserve A motor-degree, M3/M5, P100, reach, and tolerance contracts."),
+        new(
+            "Preview",
+            "Generated G-code review and playback",
+            "Planned",
+            "Add planned-motion display and validation before upload actions."),
+        new(
+            "Device",
+            "Embedded web HMI",
+            "Available",
+            "WebView2 hosts the existing HMI frontend at a configurable URL."),
+        new(
+            "Device",
+            "Upload and start print",
+            "Blocked",
+            "Requires one authenticated server-side sender/motion supervisor."),
+        new(
+            "Inspection",
+            "Post-print capture and calibration sync",
+            "Planned",
+            "Windows analysis and Pi approval/revert workflow remain separate.")
+    ];
+}

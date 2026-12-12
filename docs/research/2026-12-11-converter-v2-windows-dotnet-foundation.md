@@ -225,7 +225,7 @@ domain geometry independent of WPF, OpenTK, and the SVG library; parses and
 flattens geometry through a dedicated adapter; uploads one GPU scene; and
 changes only the projection uniform for pan/zoom.
 
-The production suite contains 16 xUnit v3/MTP tests. Three representative
+The production suite contains 21 xUnit v3/MTP tests. Three representative
 fixtures match the existing Python parser at `0.05` tolerance:
 
 | Fixture | Paths | Bounds `minX,minY,maxX,maxY` |
@@ -250,10 +250,19 @@ WPF window. NuGet reports no vulnerable or deprecated selected or transitive
 packages. `System.Drawing.Common` is explicitly floored at `10.0.16` because
 the Svg package otherwise pulls deprecated 5.0.3 dependencies.
 
+The desktop shell now uses `Prepare -> Preview -> Device`. The Prepare planner
+button invokes the unchanged Python converter through `IPlannerBackend`; Device
+loads a configurable operator HMI in review-only WebView2. Upload and Start
+Print stay disabled until an authenticated single sender/motion supervisor
+exists. See `ADR-020` and
+[`../architecture/CONVERTER_V2_WORKFLOW.md`](../architecture/CONVERTER_V2_WORKFLOW.md).
+
 Evidence:
 
 - [`production render JSON`](assets/2026-12-11-converter-v2-production-render-evidence.json)
 - [`pan/zoom screenshot`](assets/2026-12-11-converter-v2-production-pan-zoom.png)
+- [`workflow Prepare screenshot`](assets/2026-12-11-converter-v2-workflow-prepare.png)
+- [`workflow Device screenshot`](assets/2026-12-11-converter-v2-workflow-device.png)
 - [`production V2 guide`](../../v2/README.md)
 
 ## Licensing

@@ -1,5 +1,49 @@
 # Engineering Log
 
+<a id="elog-20261211-converter-v2-workflow-shell"></a>
+### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Structure Converter V2 around Prepare, Preview, and Device
+
+- Re-read the repository instructions, converter/UI authorities, roadmaps,
+  planner settings, sender compatibility review, Pi HMI, and current V2
+  source. Ontoly remained unavailable, so the architecture used authoritative
+  docs and scoped source inspection.
+- Replaced the single preview window with an OrcaSlicer-style workflow:
+  **Prepare -> Preview -> Device**. Prepare and Preview share one GLWpfControl
+  viewport; Device lazily replaces it with a WebView2 HMI.
+- Added `ConverterV2.Workflow` for stage/navigation concepts, the original
+  converter feature-migration map, and Upload/Start Print gating.
+- Added `ConverterV2.Planning` and `IPlannerBackend`. The first implementation,
+  `PythonPlannerBridge`, launches the explicit Python 3.13 converter entry point
+  as a process, captures output/errors, enforces a timeout, and verifies the
+  selected G-code file.
+- Prepare now exposes source artwork, GPU preview, migration status, planner
+  action, and read-only geometry/motion/theta defaults. A successful plan saves
+  G-code and switches to Preview with line/size/time evidence.
+- Device adds a configurable URL, lazy WebView2 initialization, navigation
+  status, blocked pop-ups, and disabled host objects/web messages/DevTools.
+- Upload and Start Print remain disabled because no authenticated single
+  sender/motion supervisor exists. The UI states that a responsive page is not
+  motion authority and that job/profile/safe-state acknowledgements are
+  required.
+- The full test suite passes `21/21`; the new planner integration test executes
+  the real Python planner and verifies `G21`, `G90`, `G94`, `G17`, `G54`, `M3`,
+  and `M5` in generated output.
+- Runtime render self-test still exits `0` with 5 paths, 169 vertices, complete
+  framebuffer, RGBA `31,199,235,255`, and `NoError`.
+- Computer-use inspection verified the Prepare and Device stages, a responsive
+  shared GPU viewport, and a real WebView2 load of the local HMI demo. Upload
+  and Start Print were visibly disabled.
+- Compile failures found along the way were missing `System.IO` imports in the
+  new tests and a `DeviceWebView.IsInitialized` member hiding WPF's inherited
+  property; both were corrected before runtime verification.
+- Evidence: `WSW-20261211-006`, `ADR-020`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`,
+  `docs/research/assets/2026-12-11-converter-v2-workflow-prepare.png`, and
+  `docs/research/assets/2026-12-11-converter-v2-workflow-device.png`.
+- Category: windows-software, converter-v2, workflow, orca-workflow,
+  prepare-preview-device, python-bridge, planner, webview2, motion-authority,
+  wpf, opengl.
+
 <a id="elog-20261211-converter-v2-production-skeleton"></a>
 ### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Add the minimal production Converter V2 SVG/GPU slice
 

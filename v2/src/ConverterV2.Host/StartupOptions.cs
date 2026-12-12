@@ -4,8 +4,11 @@ namespace ConverterV2.Host;
 
 public sealed record StartupOptions(
     string FixturePath,
-    string? RenderEvidencePath)
+    string? RenderEvidencePath,
+    string DeviceUrl)
 {
+    public const string DefaultDeviceUrl = "http://127.0.0.1:8766/?demo=1";
+
     public bool IsRenderSelfTest => RenderEvidencePath is not null;
 
     public static StartupOptions Parse(
@@ -14,6 +17,7 @@ public sealed record StartupOptions(
     {
         var fixturePath = Path.Combine(applicationDirectory, "Assets", "sample.svg");
         string? renderEvidencePath = null;
+        var deviceUrl = DefaultDeviceUrl;
 
         for (var index = 0; index < arguments.Count; index++)
         {
@@ -24,6 +28,9 @@ public sealed record StartupOptions(
                     break;
                 case "--render-test":
                     renderEvidencePath = ReadValue(arguments, ref index, "--render-test");
+                    break;
+                case "--device-url":
+                    deviceUrl = ReadValue(arguments, ref index, "--device-url");
                     break;
                 default:
                     throw new ArgumentException($"Unknown argument '{arguments[index]}'.");
@@ -41,7 +48,7 @@ public sealed record StartupOptions(
             renderEvidencePath = Path.GetFullPath(renderEvidencePath);
         }
 
-        return new StartupOptions(fixturePath, renderEvidencePath);
+        return new StartupOptions(fixturePath, renderEvidencePath, deviceUrl);
     }
 
     private static string ReadValue(

@@ -4,195 +4,600 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
+        xmlns:views="clr-namespace:ConverterV2.Host.Views"
         mc:Ignorable="d"
-        Title="Converter V2 - SVG Preview"
-        Width="1220"
-        Height="780"
-        MinWidth="900"
-        MinHeight="560"
+        Title="Converter V2 - Workflow"
+        Width="1440"
+        Height="900"
+        MinWidth="1100"
+        MinHeight="700"
         Background="#071019"
         Foreground="#EAF2F8"
         FontFamily="Segoe UI"
         WindowStartupLocation="CenterScreen">
     <Grid>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="330" />
-            <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="64" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="48" />
+        </Grid.RowDefinitions>
 
-        <Border Grid.Column="0"
-                Margin="18,18,10,18"
-                Padding="22"
-                Background="{StaticResource SurfaceBrush}"
-                BorderBrush="#2A4053"
-                BorderThickness="1"
-                CornerRadius="14">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <TextBlock FontSize="11"
+        <Border Grid.Row="0"
+                Background="#0B1520"
+                BorderBrush="#253B4D"
+                BorderThickness="0,0,0,1">
+            <Grid Margin="18,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="350" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="{StaticResource AccentBrush}"
-                               Text="CONVERTER V2 / PRODUCTION VERTICAL SLICE" />
-                    <TextBlock Margin="0,8,0,0"
-                               FontSize="27"
+                               Text="THETA PEN PLOTTER" />
+                    <TextBlock FontSize="20"
                                FontWeight="SemiBold"
-                               TextWrapping="Wrap"
-                               Text="SVG to embedded GPU preview" />
-                    <TextBlock Margin="0,10,0,20"
-                               Foreground="{StaticResource MutedTextBrush}"
-                               TextWrapping="Wrap"
-                               Text="Typed SVG geometry is flattened once, uploaded to OpenGL, and transformed only through the projection uniform for pan and zoom." />
-
-                    <Border Padding="12"
-                            Background="{StaticResource SurfaceRaisedBrush}"
-                            BorderBrush="#315069"
-                            BorderThickness="1"
-                            CornerRadius="8">
-                        <StackPanel>
-                            <TextBlock FontSize="10"
-                                       Foreground="{StaticResource AccentBrush}"
-                                       Text="SOURCE" />
-                            <TextBlock Margin="0,5,0,0"
-                                       FontFamily="Cascadia Mono"
-                                       FontSize="12"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding SourceName}" />
-                            <TextBlock Margin="0,7,0,0"
-                                       FontFamily="Cascadia Mono"
-                                       FontSize="11"
-                                       Foreground="#BFD0DD"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding PathSummary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,10,0,0"
-                            Padding="12"
-                            Background="{StaticResource SurfaceRaisedBrush}"
-                            BorderBrush="#315069"
-                            BorderThickness="1"
-                            CornerRadius="8">
-                        <StackPanel>
-                            <TextBlock FontSize="10"
-                                       Foreground="#F3B95F"
-                                       Text="GPU CONTEXT" />
-                            <TextBlock Margin="0,5,0,0"
-                                       FontFamily="Cascadia Mono"
-                                       FontSize="11"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding GpuSummary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,10,0,0"
-                            Padding="12"
-                            Background="{StaticResource SurfaceRaisedBrush}"
-                            BorderBrush="#315069"
-                            BorderThickness="1"
-                            CornerRadius="8">
-                        <StackPanel>
-                            <TextBlock FontSize="10"
-                                       Foreground="#8ED99E"
-                                       Text="VIEWPORT" />
-                            <TextBlock Margin="0,5,0,0"
-                                       FontFamily="Cascadia Mono"
-                                       FontSize="11"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding ViewportSummary}" />
-                        </StackPanel>
-                    </Border>
-
-                    <StackPanel Margin="0,18,0,0"
-                                Orientation="Horizontal">
-                        <Button Padding="14,9"
-                                Background="#1A91A5"
-                                BorderBrush="#59D9E9"
-                                BorderThickness="1"
-                                Foreground="White"
-                                FontWeight="SemiBold"
-                                Command="{Binding OpenSvgCommand}"
-                                Content="Open SVG..." />
-                        <Button Margin="10,0,0,0"
-                                Padding="14,9"
-                                Background="#24394B"
-                                BorderBrush="#4A677E"
-                                BorderThickness="1"
-                                Foreground="White"
-                                Command="{Binding ResetViewCommand}"
-                                Content="Reset view" />
-                    </StackPanel>
-
-                    <TextBlock Margin="0,20,0,6"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Text="Controls" />
-                    <TextBlock Foreground="{StaticResource MutedTextBrush}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Text="Drag to pan. Roll the mouse wheel over the cursor to zoom around that world point. Geometry buffers are not rebuilt during either gesture." />
-
-                    <TextBlock Margin="0,18,0,6"
-                               FontSize="12"
-                               FontWeight="SemiBold"
-                               Text="Parser diagnostics" />
-                    <TextBlock Foreground="{StaticResource MutedTextBrush}"
-                               FontSize="11"
-                               TextWrapping="Wrap"
-                               Text="{Binding Diagnostics}" />
-
-                    <TextBlock Margin="0,18,0,0"
-                               FontSize="10"
-                               Foreground="#6F879A"
-                               TextWrapping="Wrap"
-                               Text="Python remains the production converter. This shell does not generate G-code or own machine motion." />
+                               Text="Converter V2 Workflow" />
                 </StackPanel>
-            </ScrollViewer>
+
+                <StackPanel Grid.Column="1"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                    <RadioButton GroupName="WorkflowStage"
+                                 Style="{StaticResource StageTabStyle}"
+                                 Command="{Binding PrepareCommand}"
+                                 IsChecked="{Binding IsPrepareStage, Mode=OneWay}"
+                                 Content="1  Prepare" />
+                    <RadioButton GroupName="WorkflowStage"
+                                 Style="{StaticResource StageTabStyle}"
+                                 Command="{Binding PreviewCommand}"
+                                 IsChecked="{Binding IsPreviewStage, Mode=OneWay}"
+                                 Content="2  Preview" />
+                    <RadioButton GroupName="WorkflowStage"
+                                 Style="{StaticResource StageTabStyle}"
+                                 Command="{Binding DeviceCommand}"
+                                 IsChecked="{Binding IsDeviceStage, Mode=OneWay}"
+                                 Content="3  Device" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Right"
+                               FontSize="10"
+                               Foreground="#8FC8D2"
+                               Text="PLANNER" />
+                    <TextBlock HorizontalAlignment="Right"
+                               FontFamily="Cascadia Mono"
+                               FontSize="12"
+                               Text="Python 3.13 / authoritative" />
+                    <TextBlock HorizontalAlignment="Right"
+                               FontSize="10"
+                               Foreground="#F1B261"
+                               Text="DEVICE MOTION / LOCKED" />
+                </StackPanel>
+            </Grid>
         </Border>
 
-        <Border Grid.Column="1"
-                Margin="10,18,18,18"
-                Background="#02070C"
-                BorderBrush="#2A4053"
-                BorderThickness="1"
-                CornerRadius="14"
-                ClipToBounds="True">
-            <Grid>
-                <gl:GLWpfControl x:Name="GlControl"
-                                 Cursor="Hand"
-                                 MouseLeftButtonDown="GlControl_MouseLeftButtonDown"
-                                 MouseLeftButtonUp="GlControl_MouseLeftButtonUp"
-                                 MouseMove="GlControl_MouseMove"
-                                 MouseWheel="GlControl_MouseWheel" />
+        <Grid Grid.Row="1" Margin="14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="286" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="326" />
+            </Grid.ColumnDefinitions>
 
-                <Border Margin="16"
-                        Padding="10,7"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        Background="#CC08131E"
-                        BorderBrush="#355169"
-                        BorderThickness="1"
-                        CornerRadius="7"
-                        IsHitTestVisible="False">
-                    <TextBlock FontFamily="Cascadia Mono"
-                               FontSize="11"
-                               Foreground="#B9D8E5"
-                               Text="OPENGL PATHS / DRAG PAN / CURSOR WHEEL ZOOM" />
-                </Border>
+            <Border Grid.Column="0"
+                    Padding="12"
+                    Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="#294052"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                <Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsPrepareStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="PREPARE / ARTWORK" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Object list" />
 
-                <Border Margin="16"
-                        Padding="10,7"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Bottom"
-                        Background="#CC08131E"
-                        BorderBrush="#355169"
-                        BorderThickness="1"
-                        CornerRadius="7"
-                        IsHitTestVisible="False">
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="CURRENT SVG" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SourceName}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SourcePath}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="11"
+                                               Foreground="#8ED99E"
+                                               Text="{Binding PathSummary}" />
+                                    <Button Margin="0,12,0,0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding OpenSvgCommand}"
+                                            Content="Open SVG..." />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Margin="0,8,0,8"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Text="Migration map" />
+                            <ItemsControl ItemsSource="{Binding MigrationFeatures}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,7"
+                                                Padding="10"
+                                                Background="#111F2C"
+                                                BorderBrush="#263E51"
+                                                BorderThickness="1"
+                                                CornerRadius="6">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Right"
+                                                               FontSize="10"
+                                                               Foreground="#F0B466"
+                                                               Text="{Binding Status}" />
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#76C8D7"
+                                                               Text="{Binding Area}" />
+                                                </DockPanel>
+                                                <TextBlock Margin="0,4,0,0"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding Feature}" />
+                                                <TextBlock Margin="0,3,0,0"
+                                                           FontSize="10"
+                                                           Foreground="#8FA4B5"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding Note}" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsPreviewStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="PREVIEW / PLAN" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Planned job" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="G-CODE OUTPUT" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding PlanStatus}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding PlanSummary}" />
+                                    <TextBlock Margin="0,8,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#7F95A7"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding GcodePath}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding ResetViewCommand}"
+                                    Content="Reset preview view" />
+
+                            <TextBlock Margin="0,18,0,6"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Text="Preview scope" />
+                            <TextBlock Foreground="{StaticResource MutedTextBrush}"
+                                       FontSize="11"
+                                       TextWrapping="Wrap"
+                                       Text="This stage currently validates the source geometry and exposes the generated plan. Native G-code playback, layer preview, and motion statistics migrate in the next planner milestone." />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsDeviceStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="DEVICE / HMI" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Embedded webview" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="HMI URL" />
+                                    <TextBox Margin="0,7,0,0"
+                                             Padding="8"
+                                             Background="#0A131C"
+                                             BorderBrush="#3C5970"
+                                             Foreground="#EAF2F8"
+                                             Text="{Binding DeviceUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Margin="0,10,0,0"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding NavigateDeviceCommand}"
+                                            Content="Open / reload webview" />
+                                    <TextBlock Margin="0,10,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding DeviceStatus}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,0,0,10"
+                                    Padding="12"
+                                    Background="#2B2116"
+                                    BorderBrush="#7D5B31"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold"
+                                               Foreground="#F3BE72"
+                                               Text="Review-only webview" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="11"
+                                               Foreground="#D7BE9A"
+                                               TextWrapping="Wrap"
+                                               Text="The existing Pi HMI explicitly has no upload backend and no live motion supervisor. Opening it here does not grant Start Print authority." />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock FontSize="11"
+                                       Foreground="{StaticResource MutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="The desktop default URL points at the Pi loopback design. Use a configured proxy or Tailscale Serve address and never expose the local settings API." />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1"
+                    Margin="10,0"
+                    Background="#02070C"
+                    BorderBrush="#294052"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    ClipToBounds="True">
+                <Grid>
+                    <gl:GLWpfControl x:Name="GlControl"
+                                     Cursor="Hand"
+                                     MouseLeftButtonDown="GlControl_MouseLeftButtonDown"
+                                     MouseLeftButtonUp="GlControl_MouseLeftButtonUp"
+                                     MouseMove="GlControl_MouseMove"
+                                     MouseWheel="GlControl_MouseWheel">
+                        <gl:GLWpfControl.Style>
+                            <Style TargetType="gl:GLWpfControl">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </gl:GLWpfControl.Style>
+                    </gl:GLWpfControl>
+
+                    <views:DeviceWebView x:Name="DeviceBrowser">
+                        <views:DeviceWebView.Style>
+                            <Style TargetType="views:DeviceWebView">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </views:DeviceWebView.Style>
+                    </views:DeviceWebView>
+
+                    <Border Margin="16"
+                            Padding="10,7"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Background="#D008131E"
+                            BorderBrush="#355169"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            IsHitTestVisible="False">
+                        <TextBlock FontFamily="Cascadia Mono"
+                                   FontSize="11"
+                                   Foreground="#B9D8E5"
+                                   Text="{Binding SelectedStage, StringFormat=WORKFLOW / {0}}" />
+                    </Border>
+
+                    <Border Margin="16"
+                            Padding="10,7"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Background="#D008131E"
+                            BorderBrush="#355169"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            IsHitTestVisible="False">
+                        <TextBlock FontFamily="Cascadia Mono"
+                                   FontSize="11"
+                                   Foreground="#B9D8E5"
+                                   Text="{Binding ViewportSummary}" />
+                    </Border>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2"
+                    Padding="12"
+                    Background="{StaticResource SurfaceBrush}"
+                    BorderBrush="#294052"
+                    BorderThickness="1"
+                    CornerRadius="10">
+                <Grid>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsPrepareStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="PROCESS / PLANNER" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Process settings" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#8ED99E"
+                                               Text="AUTHORITATIVE BACKEND" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               Text="Python 3.13 converter" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="Plan through IPlannerBackend while native geometry, fill, kinematics, compensation, and registration are ported behind parity tests." />
+                                    <Button Margin="0,12,0,0"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding PlanWithPythonCommand}"
+                                            Content="Plan G-code..." />
+                                    <TextBlock Margin="0,9,0,0"
+                                               FontSize="11"
+                                               Foreground="#F0B466"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding PlanSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Text="Geometry" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               Text="Tolerance     0.25 mm&#x0a;Flip Y        on&#x0a;Pen width     0.20 mm" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Text="Motion" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               Text="Draw feed     700 mm/min&#x0a;Travel rate   3000 mm/min&#x0a;Bed ratio     12.03324:1" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Text="Theta planner" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               Text="Resolver      rtheta&#x0a;Max bed step  15 deg&#x0a;Center hold   60 mm&#x0a;A command     motor degrees" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock FontSize="10"
+                                       Foreground="#6F879A"
+                                       TextWrapping="Wrap"
+                                       Text="These values are read-only until the native planner settings model replaces the bridge. Changing them here would misrepresent the current Python output." />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsPreviewStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="PREVIEW / VALIDATION" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Plan review" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#8ED99E"
+                                               Text="PLAN STATUS" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="16"
+                                               FontWeight="SemiBold"
+                                               Text="{Binding PlanStatus}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding PlanSummary}" />
+                                    <Button Margin="0,12,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding PlanWithPythonCommand}"
+                                            Content="Re-plan with Python..." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Margin="0,0,0,10"
+                                    Padding="12"
+                                    Background="#2B2116"
+                                    BorderBrush="#7D5B31"
+                                    BorderThickness="1"
+                                    CornerRadius="8">
+                                <StackPanel>
+                                    <TextBlock FontWeight="SemiBold"
+                                               Foreground="#F3BE72"
+                                               Text="Motion authority" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="11"
+                                               Foreground="#D7BE9A"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding GateSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Margin="0,18,0,6"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Text="Migration boundary" />
+                            <TextBlock FontSize="11"
+                                       Foreground="{StaticResource MutedTextBrush}"
+                                       TextWrapping="Wrap"
+                                       Text="The OpenGL viewport currently shows source geometry. Planned-motion playback and the original converter's fill, generator, compensation, and registration previews remain migration work." />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsDeviceStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="DEVICE / ACTIONS" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Printer control" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#F3BE72"
+                                               Text="SINGLE AUTHORITY GATE" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#C9B18D"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding GateSummary}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Margin="0,0,0,8"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    IsEnabled="{Binding CanUpload}"
+                                    Content="Upload planned G-code" />
+                            <Button Style="{StaticResource PrimaryButtonStyle}"
+                                    IsEnabled="{Binding CanStartPrint}"
+                                    Content="Start print" />
+
+                            <TextBlock Margin="0,10,0,0"
+                                       FontSize="10"
+                                       Foreground="#6F879A"
+                                       TextWrapping="Wrap"
+                                       Text="These actions intentionally remain disabled. The desktop must call one authenticated Pi-local sender/motion supervisor and require plan, profile, home/registration, pen-clear, and Idle acknowledgements." />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2"
+                Background="#0A141D"
+                BorderBrush="#253B4D"
+                BorderThickness="0,1,0,0">
+            <Grid Margin="16,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="420" />
+                    <ColumnDefinition Width="280" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="10"
+                               Foreground="#6F879A"
+                               Text="SOURCE / GPU" />
                     <TextBlock FontFamily="Cascadia Mono"
+                               FontSize="10"
+                               Foreground="#AFC0CE"
+                               TextTrimming="CharacterEllipsis"
+                               Text="{Binding GpuSummary}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="#F3BE72"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding GateSummary}" />
+                <StackPanel Grid.Column="2"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <TextBlock HorizontalAlignment="Right"
+                               FontSize="10"
+                               Foreground="#6F879A"
+                               Text="PLAN" />
+                    <TextBlock HorizontalAlignment="Right"
                                FontSize="11"
-                               Foreground="#B9D8E5"
-                               Text="1 world unit = 1 SVG user unit" />
-                </Border>
+                               FontWeight="SemiBold"
+                               Text="{Binding PlanStatus}" />
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>

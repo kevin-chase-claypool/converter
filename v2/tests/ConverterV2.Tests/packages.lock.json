@@ -356,6 +356,9 @@
       "converterv2.iosender.abstractions": {
         "type": "Project"
       },
+      "converterv2.planning": {
+        "type": "Project"
+      },
       "converterv2.preview": {
         "type": "Project",
         "dependencies": {
@@ -375,6 +378,13 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.SignalR.Client": "[10.0.16, )"
+        }
+      },
+      "converterv2.workflow": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )",
+          "ConverterV2.IoSender.Abstractions": "[1.0.0, )"
         }
       },
       "Microsoft.AspNetCore.SignalR.Client": {

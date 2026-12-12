@@ -88,6 +88,15 @@ machine-control path. It listens only on `127.0.0.1:8765`; it must not be bound
 to the LAN or exposed through Tailscale Funnel. The browser HMI at
 `http://127.0.0.1:8766` may mutate it only from an allowed local origin.
 
+Converter V2 may display that HMI inside a desktop WebView2 Device stage using
+a configurable HTTP/HTTPS URL. This is a presentation boundary only. The
+webview has no host objects, web-message bridge, file-upload authority, or
+controller connection. Upload and Start Print must remain disabled until one
+authenticated Pi-local sender/motion supervisor exposes a stable action,
+acknowledgement, stale-state rejection, job/profile identity, and safe-state
+contract. Loading a responsive page is not proof of Idle, pen clearance,
+registration, or job acceptance.
+
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read the active Wi-Fi connection, interface, mode, and display brightness |

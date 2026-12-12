@@ -19,12 +19,18 @@ with a live preview of the simulated machine motion.
   Its second tab, **Maps**, embeds a local copy of `piebro/plotting-maps` for
   turning OpenStreetMap exports into plotter SVGs.
 
-## Converter V2 production vertical slice
+## Converter V2 production workflow shell
 
 The current production host remains this Python/PySide6 application. The
 `v2/csharp-desktop` branch now contains a bounded C#/WPF production skeleton at
-[`../v2/ConverterV2.slnx`](../v2/ConverterV2.slnx). It proves the first native
-vertical slice:
+[`../v2/ConverterV2.slnx`](../v2/ConverterV2.slnx). Its top-level workflow is:
+
+```text
+Prepare -> Preview -> Device
+```
+
+Prepare and Preview share one native GPU viewport. Device lazily embeds the
+configured operator HMI through WebView2. The underlying vertical slice remains:
 
 ```text
 SVG -> typed domain geometry -> one-time GPU scene upload
@@ -33,16 +39,24 @@ SVG -> typed domain geometry -> one-time GPU scene upload
                                       pan + cursor-centred zoom
 ```
 
-The V2 solution is split into Domain, Svg, Preview, Host, Telemetry,
-IoSender.Abstractions, and Tests projects. Domain geometry has no WPF, OpenTK,
-or SVG-library dependency. The SVG adapter records unsupported constructs
-instead of silently approximating them. Pan and zoom change only the projection
-uniform; the V2 preview does not regenerate geometry during either gesture.
+The V2 solution is split into Domain, Svg, Workflow, Planning, Preview, Host,
+Telemetry, IoSender.Abstractions, and Tests projects. Domain geometry has no
+WPF, OpenTK, or SVG-library dependency. The SVG adapter records unsupported
+constructs instead of silently approximating them. Pan and zoom change only the
+projection uniform; the V2 preview does not regenerate geometry during either
+gesture.
 
-The V2 boundary deliberately does not generate G-code, connect to grblHAL,
-stream jobs, execute calibration, perform homing, or control the machine. The
-Python converter and all controller/machine contracts remain unchanged and
-authoritative.
+`Plan G-code...` invokes this unchanged Python planner through
+`IPlannerBackend`/`PythonPlannerBridge` and writes a selected `.gcode` file. This
+is a staged migration seam, not a second planner. The native C# planner remains
+future work behind parity evidence.
+
+The Device stage can display an operator-served HMI URL, but Upload and Start
+Print stay disabled until one authenticated Pi-local sender/motion supervisor
+owns the controller and exposes stable safe-state and job/profile
+acknowledgements. A responsive webview is not motion authority. No controller
+connection, streaming, calibration execution, homing, or physical motion is
+implemented in V2 yet.
 
 ```powershell
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
@@ -61,14 +75,17 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 (`net10.0-windows`), OpenTK `4.9.4`, `OpenTK.GLWpfControl` `4.3.6`, and
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
-The first production test set passes 16 xUnit v3/MTP tests, locked restore and
+`Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The first
+production test set passes 21 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
 The runtime self-test creates the WPF window and GL context, compiles shaders,
 renders five representative paths / 169 vertices, reads back RGBA
 `31,199,235,255`, and reports `NoError` on the AMD Radeon 880M. Interactive
-drag pan, cursor-centred wheel zoom, and reset were also verified.
+drag pan, cursor-centred wheel zoom, and reset were also verified. The real
+Python planner bridge, Prepare/Device stages, and review-only HMI WebView2 load
+were verified separately.
 
 Use `xunit.v3`, not deprecated `xunit` 2.x. Pin
 `Microsoft.AspNetCore.SignalR.Client` to `10.0.16` for the .NET 10 LTS line.
@@ -86,6 +103,8 @@ The production solution, commands, supported SVG subset, and current
 limitations are in [`../v2/README.md`](../v2/README.md).
 The lasting stack decision is
 [`../docs/decisions/ADR-019-windows-desktop-v2-foundation.md`](../docs/decisions/ADR-019-windows-desktop-v2-foundation.md).
+The workflow and motion-authority decision is
+[`../docs/decisions/ADR-020-converter-v2-workflow-shell.md`](../docs/decisions/ADR-020-converter-v2-workflow-shell.md).
 
 ## Run
 

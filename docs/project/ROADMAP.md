@@ -782,18 +782,33 @@ task rather than treated as the active production path.
   iOSender-derived operator/connection services, telemetry, and tests before
   moving production code. Preserve the existing Python converter until each
   boundary has parity tests.
-  Accepted 2026-12-11 with Domain, Svg, Preview, Host, Telemetry,
-  IoSender.Abstractions, and Tests projects under `v2/`. The SVG adapter,
-  renderer, WPF host, and tests are separated; no sender implementation or
-  motion authority was added. Evidence: `WSW-20261211-005` and
+  Accepted 2026-12-11 with Domain, Svg, Workflow, Planning, Preview, Host,
+  Telemetry, IoSender.Abstractions, and Tests projects under `v2/`. The SVG
+  adapter, renderer, WPF host, and tests are separated; no sender
+  implementation or motion authority was added. Evidence: `WSW-20261211-005`,
+  `WSW-20261211-006`, `ADR-019`, `ADR-020`, and
   [`../../v2/README.md`](../../v2/README.md).
 - [x] **Implement the minimal production SVG-to-GPU vertical slice.**
   Load three representative fixture families into typed domain geometry,
   compare their path counts/bounds with the Python parser, upload the scene
   once, render it through GLWpfControl/OpenTK, and verify projection-only pan
   and cursor-centred zoom in the running WPF process. Evidence:
-  `WSW-20261211-005`, the 16-test xUnit v3/MTP suite, runtime RGBA readback
+  `WSW-20261211-005`, the xUnit v3/MTP suite, runtime RGBA readback
   JSON, and the interactive screenshot under `docs/research/assets/`.
+- [x] **Establish the Converter V2 Prepare/Preview/Device workflow shell.**
+  Add an OrcaSlicer-style staged UI, shared GPU preview, explicit motion-action
+  gate, lazy WebView2 Device view, and `IPlannerBackend` bridging to the
+  authoritative Python planner. Evidence: `WSW-20261211-006`, `ADR-020`,
+  [`../architecture/CONVERTER_V2_WORKFLOW.md`](../architecture/CONVERTER_V2_WORKFLOW.md),
+  the 21-test suite, and Prepare/Device screenshots under
+  `docs/research/assets/`.
+- [ ] **Migrate the original converter generator and process surfaces.**
+  Inventory the 20 Python generator tabs and the editable geometry, fill,
+  motion, machine, theta, pen, compensation, and registration settings. Route
+  supported settings through `IPlannerBackend` first and compare output.
+  Acceptance: each migrated surface has a typed contract, Python parity
+  evidence, persistence rules, and no unexplained G-code digest change; the
+  native backend remains optional until the complete corpus passes.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
@@ -812,13 +827,23 @@ task rather than treated as the active production path.
   CLI/SDK path or install only WPF components in a Visual Studio configuration
   that supports .NET 10 without re-adding SDK 11.
 - [ ] **Add third-party notices and dependency policy.**
-  Include OpenTK/GLFW, Svg MS-PL, CommunityToolkit, MathNet, SignalR, and test
-  framework notices; pin package versions centrally and regenerate lock files
-  only in a reviewed dependency update.
+  Include OpenTK/GLFW, Svg MS-PL, CommunityToolkit, MathNet, SignalR,
+  WebView2/Edge runtime, and test framework notices; pin package versions
+  centrally and regenerate lock files only in a reviewed dependency update.
 - [ ] **Begin the full ioSender migration only after the foundation review.**
   Keep the current operator console and streaming path authoritative until the
   V2 shell proves connection, status, job streaming, preview, stop, fault
   surfacing, and recovery behavior against the existing contracts.
+  Progress 2026-12-11: the Device stage can host an operator-served HMI in
+  review-only WebView2 mode. Upload and Start Print are deliberately disabled;
+  no direct sender, streaming, or motion authority exists yet.
+- [ ] **Implement the authenticated single motion-supervisor API.**
+  Define and validate stable status/events, job upload with immutable identity,
+  Start/Pause/Resume/Stop, stale-state rejection, safe-state acknowledgements,
+  profile/job matching, and recovery semantics. Acceptance: no desktop or
+  browser action can enable before current plan, Idle, home/registration,
+  pen-clear, park, and selected-profile evidence; webview responsiveness alone
+  never unlocks control.
 
 ## Known technical debt
 

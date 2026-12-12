@@ -68,6 +68,11 @@ Tailscale Serve rather than binding Python to `0.0.0.0`. The same browser UI can
 then serve both the local touchscreen and an authenticated tailnet client
 without exposing another controller or camera API.
 
+Converter V2 may also render this frontend in a desktop WebView2 Device stage
+through a configured proxy URL. That remains review-only: the webview receives
+no host-object or upload bridge, and Upload/Start Print stay disabled until the
+single authenticated sender/motion supervisor and its acknowledgements exist.
+
 The measured browser footprint while the UI-only deployment was active was
 about **384 MiB proportional set size**, with **420 MiB** total system use and
 about **1.4 GiB** available on the 2 GB Pi. Recheck this budget after adding

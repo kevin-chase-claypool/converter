@@ -1,7 +1,14 @@
 # Converter V2 Desktop Skeleton
 
-This directory contains the first production C#/WPF Converter V2 vertical
-slice. It proves:
+This directory contains the production C#/WPF Converter V2 workflow shell. It
+organizes the operator sequence as OrcaSlicer does:
+
+```text
+Prepare -> Preview -> Device
+```
+
+Prepare and Preview share one GPU viewport. Device lazily opens the configured
+HMI in WebView2. The first vertical slice still proves:
 
 ```text
 SVG input -> typed geometry -> GPU-ready paths -> embedded OpenGL preview
@@ -9,9 +16,10 @@ SVG input -> typed geometry -> GPU-ready paths -> embedded OpenGL preview
                                                         +-> pan / cursor zoom
 ```
 
-The Python/PySide6 converter remains the authoritative production converter.
-This milestone does not generate G-code, connect to a controller, stream a
-job, execute calibration, or own machine motion.
+The Python/PySide6 converter remains the authoritative production planner in
+this phase. The C# planner bridge can save its G-code, but the shell does not
+connect to a controller, upload, stream a job, execute calibration, or own
+machine motion.
 
 ## Project boundaries
 
@@ -19,15 +27,18 @@ job, execute calibration, or own machine motion.
 |---|---|
 | `ConverterV2.Domain` | Typed line, cubic, quadratic, and arc segments; affine transforms; bounds; colors; SVG scene records |
 | `ConverterV2.Svg` | `Svg 3.4.8` adapter for files and shapes; transform/reference traversal; explicit unsupported-construct diagnostics |
+| `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
+| `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
-| `ConverterV2.Host` | Thin WPF shell, file picker, composition, viewport input, and process-level render self-test |
+| `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
 | `ConverterV2.IoSender.Abstractions` | Placeholder status/session/job interfaces only |
 | `ConverterV2.Tests` | xUnit v3 on Microsoft.Testing.Platform |
 
 `Domain` does not reference WPF, OpenTK, or the SVG library. The SVG adapter and
-OpenGL preview meet only through domain scene records. The Python converter is
-not modified.
+OpenGL preview meet only through domain scene records. Workflow and planning
+contracts do not own controller or motion behavior. The Python converter is not
+modified.
 
 ## Build and test
 
@@ -53,6 +64,46 @@ honors a package lock file for every project.
 The default fixture is `sample.svg`. **Open SVG...** loads another file. Drag
 to pan and roll the wheel over the cursor to zoom. Both gestures update the
 projection uniform; they do not rebuild or re-upload the path buffers.
+
+### Prepare
+
+Prepare shows the source artwork, GPU preview, migration map, and
+operator-relevant planner defaults. **Plan G-code...** invokes:
+
+```text
+Python 3.13 -> software/svg_to_gcode.pyw -> selected .gcode output
+```
+
+This is a migration bridge, not a second planner. It preserves existing Python
+behavior while `IPlannerBackend` creates the seam for native geometry, fill,
+kinematics, compensation, and registration ports.
+
+### Preview
+
+A successful plan switches to Preview and displays the output path, line count,
+file size, elapsed planner time, and current motion-authority gate. Planned
+motion playback and native planner validation remain later milestones.
+
+### Device
+
+Device lazily initializes `Microsoft.Web.WebView2` and loads the configurable
+HMI URL. The default is:
+
+```text
+http://127.0.0.1:8766/?demo=1
+```
+
+The URL can be changed at runtime or launch:
+
+```powershell
+$host = ".\src\ConverterV2.Host\bin\Debug\net10.0-windows\ConverterV2.Host.exe"
+& $host --device-url "http://127.0.0.1:8766/?demo=1"
+```
+
+The webview is review-only. Host objects, web messages, DevTools, default
+context menus, and pop-up windows are disabled. Upload and Start Print remain
+disabled until a single authenticated Pi-local sender/motion supervisor exposes
+stable actions, acknowledgements, job/profile identity, and safe-state evidence.
 
 ## Runtime render self-test
 
@@ -92,24 +143,32 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 16 passed, zero failed or skipped.
+- xUnit v3/MTP: 21 passed, zero failed or skipped.
+- Planner bridge: the real Python planner creates valid modal G-code from
+  `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
 - Runtime GPU: AMD Radeon 880M, OpenGL 4.6, GLSL 4.60.
 - Framebuffer: complete; readback RGBA `31,199,235,255`; `NoError`.
 - Interactive drag pan, cursor-centred wheel zoom, and reset verified.
+- Prepare, Preview, and Device stages render and remain responsive.
+- Device WebView2 loads the local HMI; Upload and Start Print are visibly
+  disabled with the motion-authority reason.
 - NuGet vulnerability and deprecation scans: clean, including transitive graph.
 
 Evidence:
 
 - [`render JSON`](../docs/research/assets/2026-12-11-converter-v2-production-render-evidence.json)
 - [`pan/zoom screenshot`](../docs/research/assets/2026-12-11-converter-v2-production-pan-zoom.png)
+- [`workflow Prepare screenshot`](../docs/research/assets/2026-12-11-converter-v2-workflow-prepare.png)
+- [`workflow Device screenshot`](../docs/research/assets/2026-12-11-converter-v2-workflow-device.png)
 - [`Python/C# baseline`](tests/ConverterV2.Tests/Fixtures/python-svg-baseline.json)
 
 ## Deliberate non-goals
 
-- No G-code or motion-planning implementation.
-- No ioSender migration beyond placeholder interfaces.
-- No signal connection to the Raspberry Pi4.
+- No native G-code or motion-planning implementation; the legacy Python bridge
+  writes G-code in this migration phase.
+- No ioSender migration beyond placeholder interfaces or direct upload action.
+- No signal connection to Raspberry Pi4 and no motion-supervisor implementation.
 - No controller connection, streaming, homing, calibration, or physical motion.
 - No changes to firmware, settings, Python production behavior, or machine
   interfaces.

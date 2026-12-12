@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/ConverterV2.Domain/ConverterV2.Domain.csproj" />
     <Project Path="src/ConverterV2.IoSender.Abstractions/ConverterV2.IoSender.Abstractions.csproj" />
+    <Project Path="src/ConverterV2.Planning/ConverterV2.Planning.csproj" />
     <Project Path="src/ConverterV2.Svg/ConverterV2.Svg.csproj" />
     <Project Path="src/ConverterV2.Telemetry/ConverterV2.Telemetry.csproj" />
+    <Project Path="src/ConverterV2.Workflow/ConverterV2.Workflow.csproj" />
     <Project Path="src/ConverterV2.Preview/ConverterV2.Preview.csproj" />
     <Project Path="src/ConverterV2.Host/ConverterV2.Host.csproj" />
   </Folder>

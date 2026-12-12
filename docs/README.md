@@ -21,7 +21,7 @@ For the intended P100 command/sensor/reply ownership by stage, open
 | Architecture, dependency, impact, or cross-subsystem investigation | [`../ONTOLY_PROMPT.md`](../ONTOLY_PROMPT.md) | Ontoly graph for code topology; listed subsystem authorities for physical and runtime facts |
 | Windows converter UI or behavior | [`../software/README.md`](../software/README.md) | Code under `software/`; behavior in `software/README.md` |
 | Converter V2 Windows/.NET foundation | [`research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](research/2026-12-11-converter-v2-windows-dotnet-foundation.md) | `ADR-019`; the external compatibility lab; package lock files |
-| Converter V2 production SVG/GPU skeleton | [`../v2/README.md`](../v2/README.md) | `v2/ConverterV2.slnx`, package locks, fixture baseline, runtime render evidence |
+| Converter V2 workflow, planner bridge, and SVG/GPU shell | [`architecture/CONVERTER_V2_WORKFLOW.md`](architecture/CONVERTER_V2_WORKFLOW.md) | [`../v2/README.md`](../v2/README.md), `ADR-020`, package locks, planner tests, runtime evidence |
 | CMYK calibration print/scan analysis (AI handoff) | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
 | Converter algorithms or historical tradeoffs | [`HANDOFF.md`](HANDOFF.md) relevant section only | Code under `software/converter_core/`; deep rationale in `HANDOFF.md` |
 | Kaleidoscope designs (image to mirrored artwork) | [`../software/README.md`](../software/README.md) | `software/qt_kaleidoscope.pyw` and `software/converter_core/kaleidoscope.py` |
