@@ -40,6 +40,18 @@ OpenGL preview meet only through domain scene records. Workflow and planning
 contracts do not own controller or motion behavior. The Python converter is not
 modified.
 
+## ioSender fork staging
+
+The stable upstream ioSender `2.0.48` source is pinned at
+[`forks/ioSender`](forks/ioSender/FORK.md). It is a byte-identical source
+snapshot at commit `288736578c8deed6301b650b1fcec78d98257dd5`, retained for a
+scoped .NET 10 migration of sender/job/status/transport behavior.
+
+The fork is intentionally outside `ConverterV2.slnx`. Upstream targets .NET
+Framework 4.6.2 and expects several sibling binaries that are not present.
+Staging it does not enable Device upload or Start Print. See `ADR-021` for the
+ownership, dependency, license, and safe migration boundary.
+
 ## Build and test
 
 Use the user-local .NET 10 SDK explicitly:

@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261212-iosender-fork-staging"></a>
+### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Stage stable ioSender source for a controlled fork
+
+- Audited upstream `terjeio/ioSender`: current `master` is
+  `de79d40036b06b7139659584e6b54530dd2bb10f`; stable tag `2.0.48` is
+  `288736578c8deed6301b650b1fcec78d98257dd5` dated 2026-12-03.
+- Selected stable tag `2.0.48` rather than moving `master`.
+- Imported 515 upstream files byte-for-byte into `v2/forks/ioSender` and
+  verified every relative path and SHA-256 content hash against the tagged
+  clone. The staged Git index also matches all 515 upstream blob hashes and
+  modes; only `FORK.md` and `upstream.json` are local additions.
+- Recorded provenance in `v2/forks/ioSender/upstream.json` and the full
+  dependency, license, and migration boundary in `FORK.md`.
+- The fork contains ioSender's BSD 3-Clause license and notices. It also
+  exposes AForge/LGPL camera code; the camera subproject remains outside the
+  first plotter-sender migration.
+- Upstream targets `.NET Framework 4.6.2`. A Build Tools Release build stops
+  before compilation with `MSB3644` because the v4.6.2 reference assemblies are
+  absent. It also references missing sibling binaries for HelixToolkit,
+  websocket-sharp, ToggleSwitch, Vector, and AForge.
+- Did not install the .NET Framework developer pack or Visual Studio workloads.
+  The intended path is a selected .NET 10 sender migration, not preservation of
+  the old framework build.
+- The snapshot is intentionally outside `ConverterV2.slnx`; no controller
+  connection, streaming, upload, Start Print, or motion authority was enabled.
+- Next migration candidates are GCodeJob/parser records, serial/Telnet/
+  WebSocket transport concepts, controller status/settings/macros, streaming
+  controls, and program-limit/viewer data. Camera, lathe, drag-knife, and unused
+  controller families remain out of scope.
+- Evidence: `WSW-20261212-001`, `ADR-021`,
+  `v2/forks/ioSender/upstream.json`, and `v2/forks/ioSender/FORK.md`.
+- Category: windows-software, iosender, fork, source-import, licensing,
+  net-framework, net10, sender, transport, migration.
+
 <a id="elog-20261211-converter-v2-workflow-shell"></a>
 ### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Structure Converter V2 around Prepare, Preview, and Device
 

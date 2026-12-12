@@ -1,0 +1,13 @@
+{
+  "repository": "https://github.com/terjeio/ioSender",
+  "tag": "2.0.48",
+  "commit": "288736578c8deed6301b650b1fcec78d98257dd5",
+  "tagDate": "2026-12-03T12:55:44+01:00",
+  "importedDate": "2026-12-12",
+  "importedFiles": 515,
+  "verification": "git-blob-and-mode-match",
+  "localSourceChanges": false,
+  "activeConverterSolution": false,
+  "upstreamTargetFramework": "net462",
+  "license": "BSD-3-Clause"
+}

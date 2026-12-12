@@ -827,9 +827,10 @@ task rather than treated as the active production path.
   CLI/SDK path or install only WPF components in a Visual Studio configuration
   that supports .NET 10 without re-adding SDK 11.
 - [ ] **Add third-party notices and dependency policy.**
-  Include OpenTK/GLFW, Svg MS-PL, CommunityToolkit, MathNet, SignalR,
-  WebView2/Edge runtime, and test framework notices; pin package versions
-  centrally and regenerate lock files only in a reviewed dependency update.
+  Include ioSender BSD notices and staged dependency licenses, OpenTK/GLFW,
+  Svg MS-PL, CommunityToolkit, MathNet, SignalR, WebView2/Edge runtime, and test
+  framework notices; pin package versions centrally and regenerate lock files
+  only in a reviewed dependency update.
 - [ ] **Begin the full ioSender migration only after the foundation review.**
   Keep the current operator console and streaming path authoritative until the
   V2 shell proves connection, status, job streaming, preview, stop, fault
@@ -837,6 +838,13 @@ task rather than treated as the active production path.
   Progress 2026-12-11: the Device stage can host an operator-served HMI in
   review-only WebView2 mode. Upload and Start Print are deliberately disabled;
   no direct sender, streaming, or motion authority exists yet.
+  Progress 2026-12-12: stable ioSender `2.0.48` at commit
+  `288736578c8deed6301b650b1fcec78d98257dd5` is staged byte-for-byte under
+  `v2/forks/ioSender` with the BSD license and dependency inventory. It is not
+  active in `ConverterV2.slnx`. Upstream is .NET Framework 4.6.2 and references
+  missing sibling binaries; the first local build stops at `MSB3644` because
+  the v4.6.2 reference assemblies are absent. Next: map and migrate only the
+  selected job/transport/status/streaming slices to .NET 10.
 - [ ] **Implement the authenticated single motion-supervisor API.**
   Define and validate stable status/events, job upload with immutable identity,
   Start/Pause/Resume/Stop, stale-state rejection, safe-state acknowledgements,

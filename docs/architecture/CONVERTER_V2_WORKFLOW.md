@@ -157,6 +157,8 @@ authority.
 
 - [ADR-019](../decisions/ADR-019-windows-desktop-v2-foundation.md)
 - [ADR-020](../decisions/ADR-020-converter-v2-workflow-shell.md)
+- [ADR-021](../decisions/ADR-021-iosender-fork-staging.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [HMI current-state guide](../../hmi/README.md)
+- [ioSender fork staging](../../v2/forks/ioSender/FORK.md)
 - [Converter V2 guide](../../v2/README.md)

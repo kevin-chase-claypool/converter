@@ -13,6 +13,11 @@ converter defaults and program-header discrepancies have been corrected in
 software. Uncommissioned P100 prerequisites and unverified machine/toolhead
 behavior still block direct printing.
 
+On 2026-12-12, stable ioSender `2.0.48` was staged as a source-only fork under
+[`../../v2/forks/ioSender`](../../v2/forks/ioSender/FORK.md). It is not buildable
+on the current machine as-is and is not part of the active Converter V2
+solution. This staging does not change the streaming readiness result above.
+
 ## Confirmed compatible subset
 
 The converter's intended non-Z output uses `G21`, `G90`, `G0`/`G1` with `X`,

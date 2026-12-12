@@ -72,6 +72,9 @@ Upload and Start Print remain disabled until all are true:
 - Preview currently validates source geometry and displays plan metadata. Native
   G-code playback, fill/generator migration, and post-print inspection remain
   separate milestones.
+- [`ADR-021`](ADR-021-iosender-fork-staging.md) stages ioSender `2.0.48` as
+  source evidence for the future sender/supervisor migration; it does not
+  enable Device actions.
 
 ## Verification
 

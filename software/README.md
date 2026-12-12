@@ -58,6 +58,13 @@ acknowledgements. A responsive webview is not motion authority. No controller
 connection, streaming, calibration execution, homing, or physical motion is
 implemented in V2 yet.
 
+The stable ioSender `2.0.48` source is staged under
+[`../v2/forks/ioSender`](../v2/forks/ioSender/FORK.md) for a selected .NET 10
+sender migration. It is not part of `ConverterV2.slnx`; upstream targets .NET
+Framework 4.6.2, expects missing sibling binaries, and includes features outside
+the first plotter slice. Staging the source does not authorize controller
+connection, upload, or print.
+
 ```powershell
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 & $dotnet restore ..\v2\ConverterV2.slnx --locked-mode
