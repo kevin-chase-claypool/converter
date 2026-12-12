@@ -104,7 +104,7 @@ $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 - Scene: `5` paths, `169` vertices, complete `844 x 703` framebuffer.
 - Offscreen readback: RGBA `31,199,235,255`; OpenGL error `NoError`.
 - Interactive WPF: drag pan moved the camera center from `40.0,25.0` to
-  `31.2,20.6`; cursor wheel zoom changed `913%` to `1146%`; reset restored
+  `31.2,20.6`; cursor wheel zoom changed `913%` to `1145%`; reset restored
   `40.0,25.0` / `913%`; the window remained responsive.
 - NuGet vulnerability scan: no vulnerable selected or transitive packages.
 - NuGet deprecation scan: no deprecated selected or transitive packages.

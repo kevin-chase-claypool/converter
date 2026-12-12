@@ -40,7 +40,7 @@
   5 paths, 169 vertices, a complete `844 x 703` framebuffer, RGBA
   `31,199,235,255`, and `NoError`.
 - Interactive verification changed the camera center from `40.0,25.0` to
-  `31.2,20.6` by drag, changed zoom from `913%` to `1146%` around the cursor,
+  `31.2,20.6` by drag, changed zoom from `913%` to `1145%` around the cursor,
   and restored `40.0,25.0` / `913%` with reset. The WPF window remained
   responsive.
 - The first deprecation scan found `System.Drawing.Common 5.0.3`,
