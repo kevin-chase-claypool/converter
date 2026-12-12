@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-11 | `WSW-20261211-004` | windows-software | verified | [Establish the Windows/.NET Converter V2 foundation](windows-software/2026/2026-12-11-converter-v2-dotnet10-foundation.md) |
 | 2026-12-11 | `WSW-20261211-003` | windows-software | implemented | [Pass the intersection-router checkbox into settings](windows-software/2026/2026-12-11-route-checkbox-handoff.md) |
 | 2026-12-11 | `WSW-20261211-002` | windows-software | implemented | [Make the converter launcher use Python 3.13 explicitly](windows-software/2026/2026-12-11-explicit-converter-launcher.md) |
 | 2026-12-11 | `WSW-20261211-001` | windows-software | implemented | [Add an optional intersection-aware stroke router](windows-software/2026/2026-12-11-intersection-stroke-router.md) |

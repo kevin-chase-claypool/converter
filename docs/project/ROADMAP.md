@@ -769,6 +769,41 @@ task rather than treated as the active production path.
   and
   [`System_Integration_Robotics_Paper.pdf`](../report/System_Integration_Robotics_Paper.pdf).
 
+## Host V2 modernization
+
+- [x] **Verify the Windows/.NET 10/WPF/OpenGL compatibility foundation.**
+  Installed the .NET 10 LTS SDK side by side, created an isolated external WPF
+  solution, restored and compiled all selected packages, passed 8 xUnit v3/MTP
+  tests, and proved GPU rendering with an offscreen pixel readback on the AMD
+  Radeon 880M. Evidence: `WSW-20261211-004`, `ADR-019`, and
+  [`../research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](../research/2026-12-11-converter-v2-windows-dotnet-foundation.md).
+- [ ] **Accept the production C# solution boundary.**
+  Define projects for host shell, converter domain, OpenGL preview,
+  iOSender-derived operator/connection services, telemetry, and tests before
+  moving production code. Preserve the existing Python converter until each
+  boundary has parity tests.
+- [ ] **Validate live Raspberry Pi4 telemetry.**
+  Add a mock SignalR hub integration test first, then test the actual Pi4
+  endpoint without enabling machine motion. Do not connect telemetry readiness
+  to sender/motion authority until the safety supervisor owns that state.
+- [ ] **Port the preview/renderer with golden geometry evidence.**
+  Compare the C# path flattening, camera transforms, fit/clip behavior, and
+  selected SVG cases against retained Python output. GPU context creation and
+  a nonzero readback remain mandatory startup tests.
+- [ ] **Close Visual Studio workload policy risk.**
+  Visual Studio 18.13 treats .NET 11 as a prerequisite for several .NET desktop
+  web/container workloads. A .NET 10-only machine must either use the verified
+  CLI/SDK path or install only WPF components in a Visual Studio configuration
+  that supports .NET 10 without re-adding SDK 11.
+- [ ] **Add third-party notices and dependency policy.**
+  Include OpenTK/GLFW, Svg MS-PL, CommunityToolkit, MathNet, SignalR, and test
+  framework notices; pin package versions centrally and regenerate lock files
+  only in a reviewed dependency update.
+- [ ] **Begin the full ioSender migration only after the foundation review.**
+  Keep the current operator console and streaming path authoritative until the
+  V2 shell proves connection, status, job streaming, preview, stop, fault
+  surfacing, and recovery behavior against the existing contracts.
+
 ## Known technical debt
 
 - [ ] Split intersection routing from endpoint joining.

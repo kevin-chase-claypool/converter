@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "capturedUtc": "2026-12-12T03:08:18.4564446+00:00",
+  "runtimeVersion": "10.0.16",
+  "processArchitecture": "X64",
+  "osDescription": "Microsoft Windows 10.0.26300",
+  "wpfStarted": true,
+  "shaderProgramsCompiled": true,
+  "gpu": {
+    "Vendor": "ATI Technologies Inc.",
+    "Renderer": "AMD Radeon(TM) 880M Graphics",
+    "Version": "4.6.0 Compatibility Profile Context 26.7.1.260716",
+    "ShadingLanguageVersion": "4.60"
+  },
+  "renderedFrames": 8,
+  "elapsedMilliseconds": 60.5012,
+  "pathCount": 4,
+  "vertexCount": 1805,
+  "framebufferWidth": 814,
+  "framebufferHeight": 683,
+  "offscreenRenderProbe": {
+    "FramebufferComplete": true,
+    "Red": 31,
+    "Green": 199,
+    "Blue": 235,
+    "Alpha": 255,
+    "Error": "NoError"
+  },
+  "panZoomTechnique": "view-projection matrix uniform"
+}

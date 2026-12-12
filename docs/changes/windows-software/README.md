@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-11 | `WSW-20261211-004` | verified | [Establish the Windows/.NET Converter V2 foundation](2026/2026-12-11-converter-v2-dotnet10-foundation.md) | `dotnet-10`, `wpf`, `opengl`, `opentk`, `nuget`, `licensing`, `package-compatibility`, `proof-of-concept`, `development-environment` |
 | 2026-12-11 | `WSW-20261211-003` | implemented | [Pass the intersection-router checkbox into settings](2026/2026-12-11-route-checkbox-handoff.md) | `intersection-router`, `settings`, `ui`, `preview`, `regression` |
 | 2026-12-11 | `WSW-20261211-002` | implemented | [Make the converter launcher use Python 3.13 explicitly](2026/2026-12-11-explicit-converter-launcher.md) | `launcher`, `python`, `windows`, `startup`, `qt` |
 | 2026-12-11 | `WSW-20261211-001` | implemented | [Add an optional intersection-aware stroke router](2026/2026-12-11-intersection-stroke-router.md) | `path-routing`, `intersection`, `t-junction`, `pen-cycles`, `m3-m5`, `picture2plotter`, `physical-validation-pending` |

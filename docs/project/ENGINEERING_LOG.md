@@ -1,5 +1,51 @@
 # Engineering Log
 
+<a id="elog-20261211-converter-v2-dotnet10-foundation"></a>
+### 🟩 2026-12-11 - WINDOWS SOFTWARE/VERIFIED - Establish the .NET 10 WPF/OpenGL foundation
+
+- Verified the installed machine before changing it: Git `2.52.0`, Git LFS
+  `3.7.1`, Visual Studio Community 2026 `18.13.0`, and only .NET SDK
+  `11.0.101`; the .NET 10 runtimes and WPF targeting packs were present but the
+  .NET 10 SDK was not.
+- Installed SDK `10.0.405` side-by-side under
+  `%LOCALAPPDATA%\Microsoft\dotnet`, pinned `global.json` to it, and prepended
+  that directory to the user `PATH`.
+- Per owner direction, removed .NET 11 rather than retaining a dual-SDK
+  environment. The supported Visual Studio Installer path removed SDK 11 and
+  all .NET 11 shared frameworks. The later system x64 .NET 10 Desktop Runtime
+  `10.0.16` was restored for normal WPF executable launch.
+- Visual Studio 18.13 treats .NET 11 as a prerequisite for the ManagedDesktop
+  workload, so that workload was removed with SDK 11. The current verified V2
+  workflow is CLI-first with the user-local .NET 10 SDK.
+- No production C# solution exists on `v2/csharp-desktop`; the compatibility
+  lab was created outside the repository at
+  `C:\Users\jacks\Documents\Claude\converter-v2-compat`.
+- Audited current stable package versions and selected OpenTK `4.9.4`,
+  OpenTK.GLWpfControl `4.3.6`, CommunityToolkit.Mvvm `8.4.2`, Svg `3.4.8`,
+  MathNet.Numerics `5.0.0`, and SignalR Client `10.0.16`.
+- NuGet marks `xunit` `2.9.3` as deprecated. Replaced it with `xunit.v3`
+  `4.0.4`; `Microsoft.NET.Test.Sdk` `18.13.0` and
+  `xunit.runner.visualstudio` `4.0.2` restore with the graph, but the verified
+  .NET 10 command is MTP mode rather than direct VSTest.
+- Added central package management and two generated package lock files. Final
+  NuGet scans report no vulnerable or deprecated selected packages.
+- The WPF/OpenGL lab renders four geometric paths and 1,805 vertices with
+  shader-based transforms. Drag pan and wheel zoom update the projection
+  uniform without rebuilding geometry.
+- The render self-test created an AMD Radeon(TM) 880M OpenGL 4.6 context,
+  compiled both shader programs, rendered to a complete framebuffer, and read
+  back RGBA `31,199,235,255` with `NoError`.
+- The first GL render probe emitted no frame because the control was subscribed
+  after it started visible; an explicit invalidation loop fixed the lifecycle.
+  Initial package-version tests also conflated release versions with .NET
+  assembly versions and were corrected.
+- Restore and build pass with zero warnings and zero errors. The final xUnit/MTP
+  suite passes 8 tests with no failures or skips.
+- Full evidence: `WSW-20261211-004`, `ADR-019`, and
+  `docs/research/2026-12-11-converter-v2-windows-dotnet-foundation.md`.
+- Category: windows-software, dotnet-10, wpf, opengl, opentk, nuget, licensing,
+  package-compatibility, proof-of-concept, development-environment.
+
 <a id="elog-20261211-route-checkbox-handoff"></a>
 ### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Fix router checkbox settings handoff
 

@@ -19,6 +19,43 @@ with a live preview of the simulated machine motion.
   Its second tab, **Maps**, embeds a local copy of `piebro/plotting-maps` for
   turning OpenStreetMap exports into plotter SVGs.
 
+## Converter V2 development foundation
+
+The current production host remains this Python/PySide6 application. The
+`v2/csharp-desktop` branch is preparing a separate C#/WPF host for the eventual
+converter and ioSender amalgamation; the Python implementation must remain
+unchanged until the V2 migration is explicitly begun.
+
+The verified foundation is .NET 10 LTS x64 (`10.0.405`), WPF
+(`net10.0-windows`), OpenTK `4.9.4`, and `OpenTK.GLWpfControl` `4.3.6`. A
+disposable compatibility solution lives outside the repository at:
+
+```text
+C:\Users\jacks\Documents\Claude\converter-v2-compat
+```
+
+It renders geometric paths in an embedded OpenGL viewport, supports drag pan and
+cursor-centred wheel zoom, parses a sample SVG, solves a MathNet probe, creates
+a SignalR client, and runs xUnit v3 tests through Microsoft.Testing.Platform.
+The WPF startup/render test resolves the AMD Radeon GPU, compiles shaders, draws
+1,805 path vertices, reads back an offscreen RGBA pixel, and reports
+`NoError`.
+
+Use `xunit.v3`, not deprecated `xunit` 2.x. Pin
+`Microsoft.AspNetCore.SignalR.Client` to `10.0.16` for the .NET 10 LTS line.
+Keep the GLWpfControl/OpenTK versions paired within the control's
+`[4.9.4,5.0.0)` dependency range.
+
+Visual Studio 18.13 treats .NET 11 as a prerequisite for its ManagedDesktop
+workload. Removing .NET 11 therefore removed that workload on this machine.
+The verified V2 path is currently command-line first with the user-local .NET 10
+SDK; an IDE setup must not silently reinstall .NET 11.
+
+Full evidence and the recommended production dependency set are in
+[`../docs/research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](../docs/research/2026-12-11-converter-v2-windows-dotnet-foundation.md).
+The lasting stack decision is
+[`../docs/decisions/ADR-019-windows-desktop-v2-foundation.md`](../docs/decisions/ADR-019-windows-desktop-v2-foundation.md).
+
 ## Run
 
 Double-click `..\converter.bat` from the repo root. The launcher verifies the
