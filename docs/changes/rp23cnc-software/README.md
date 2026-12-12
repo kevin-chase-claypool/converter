@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `RPSW-20261212-002` | verified | [Remove the obsolete wired SSH profile](2026/2026-12-12-remove-wired-ssh-profile.md) | `pi4`, `networkmanager`, `ethernet`, `ssh`, `wi-fi`, `least-privilege`, `rollback` |
 | 2026-12-12 | `RPSW-20261212-001` | verified | [Show Wi-Fi and Ethernet information on the Pi HMI](2026/2026-12-12-hmi-network-information.md) | `hmi`, `pi4`, `touchscreen`, `network-information`, `wi-fi`, `ethernet`, `ipv4`, `networkmanager`, `loopback`, `systemd`, `deployment` |
 | 2026-11-26 | `RPSW-20261126-001` | verified | [Restore direct Ethernet access after host-address loss](2026/2026-11-26-direct-ethernet-host-address-recovery.md) | `grblhal`, `ethernet`, `w5500`, `iosender`, `network`, `static-ip`, `recovery`, `app-config` |
 | 2026-11-24 | `RPSW-20261124-001` | implemented | [Move the P100 registered pen 1.2 mm north and 1.0 mm west](2026/2026-11-24-p100-north-1-2-west-1-0.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `deployment-pending` |

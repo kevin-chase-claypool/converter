@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261212-remove-pi-wired-ssh-profile"></a>
+### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Remove the obsolete wired SSH profile
+
+- Confirmed active management is Wi-Fi `wlan0` at `192.168.7.188/22`;
+  Ethernet `eth0` remained present with no carrier.
+- Backed up the NetworkManager
+  `direct-ssh.nmconnection` profile as root-owned mode `0600` at
+  `/var/backups/converter-v2/networkmanager/20261212-direct-ssh.nmconnection`.
+- Deleted UUID `638231b1-01ec-40ed-b7f4-a9e083374be1` through privileged
+  `nmcli`. The first unprivileged attempt was rejected and changed nothing.
+- Reverified Wi-Fi connection/address, Ethernet carrier off, both HMI services,
+  and the live settings API. No network interface, SSH daemon, HMI service, or
+  controller connection was restarted or reconfigured.
+- The obsolete profile duplicated the RP23CNC address and was unnecessary
+  because SSH is intentionally wireless. The separate `netplan-eth0` DHCP
+  profile still requires replacement before switch installation.
+- Evidence: `RPSW-20261212-002`.
+- Category: rp23cnc-software, pi4, networkmanager, ethernet, ssh, wi-fi,
+  least-privilege, rollback, hmi.
+
 <a id="elog-20261212-hmi-network-information"></a>
 ### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Show Wi-Fi and Ethernet addresses on the Pi HMI
 

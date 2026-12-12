@@ -100,6 +100,10 @@ full HMI locally merely to provide remote access.
 - Network information is read-only. Reconnection and address changes remain
   unavailable in the browser until a reliable on-screen keyboard and a reviewed
   wired-network profile are configured.
+- SSH management uses the Pi's Wi-Fi address. The obsolete wired `direct-ssh`
+  NetworkManager profile was removed on 2026-12-12 after a root-only backup was
+  created. The remaining `netplan-eth0` DHCP profile must be replaced with the
+  reviewed static machine-network profile before the plotter switch is used.
 - Restart Pi and Power off Pi each require an explicit confirmation dialog.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
   confirmation value and accepts the POST only from the local HMI origin.

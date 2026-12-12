@@ -880,6 +880,17 @@ task rather than treated as the active production path.
   the loopback settings API reports both interfaces, mocked parsing tests and
   the HMI smoke suite pass, and a native settings render shows the addresses.
   Evidence: `RPSW-20261212-001`.
+- [x] **Remove the obsolete wired SSH Ethernet profile from the Pi.**
+  SSH remains on Wi-Fi at `192.168.7.188`; the `direct-ssh` profile duplicated
+  the RP23CNC controller address and is no longer required. Acceptance: retain
+  a root-only backup, delete the profile through NetworkManager, and verify
+  Wi-Fi SSH, HMI services, and the Ethernet no-carrier state remain intact.
+  Evidence: `RPSW-20261212-002`.
+- [ ] **Replace the remaining Pi Ethernet DHCP profile before switch install.**
+  Configure one deterministic isolated `eth0` profile with no default route or
+  DNS, while retaining Wi-Fi as the management and internet path. Do not apply
+  the machine-network profile until its address, gateway behavior, rollback,
+  and SSH-safe activation sequence are reviewed.
 
 ## Known technical debt
 

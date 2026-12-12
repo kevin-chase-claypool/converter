@@ -106,9 +106,10 @@ harder, and it had no place to show the forthcoming switched machine network.
 
 - Ethernet currently has no carrier or address because the plotter switch is not
   installed.
-- The existing `direct-ssh` Ethernet profile uses `10.10.10.2/24`, the same
-  address as RP23CNC, while `netplan-eth0` requests DHCP. Replace both with one
-  deterministic isolated machine-network profile before connecting the switch.
+- The obsolete `direct-ssh` Ethernet profile at the controller address was
+  removed by `RPSW-20261212-002`. Replace the separate `netplan-eth0` DHCP
+  profile with one deterministic isolated machine-network profile before
+  connecting the switch.
 - Wi-Fi reconnection and Ethernet address editing remain unavailable on the HMI.
 - The settings API remains a root-owned loopback service. Do not expose port
   8765 to the LAN.
