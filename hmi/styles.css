@@ -79,6 +79,10 @@ h3{font-size:16px}
 .meta{display:grid;grid-template-columns:1fr auto;gap:7px 14px;font-size:14px}
 .meta span:nth-child(odd){color:#57667b}
 .meta span:nth-child(even){font-weight:750;text-align:right;overflow-wrap:anywhere}
+.network-block{display:grid;gap:10px;padding:14px;border:1px solid #dce5f0;border-radius:13px;background:#f5f8fc}
+.network-block.ethernet{background:#f7f9fc}
+.network-block h3{color:#263d5c}
+.network-address{display:inline-block;font:800 18px/1.35 ui-monospace,Consolas,monospace;color:#0e4fae;letter-spacing:.01em}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .metric{padding:13px;background:#f0f4fa;border-radius:11px;min-width:0}
 .metric small{display:block;color:#576b81;font-size:12px;margin-bottom:6px}

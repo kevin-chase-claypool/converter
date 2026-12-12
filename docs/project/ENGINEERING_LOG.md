@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261212-hmi-network-information"></a>
+### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Show Wi-Fi and Ethernet addresses on the Pi HMI
+
+- Expanded the loopback Pi settings API's `/status` response with separate
+  `wifi` and `ethernet` records. Each reports interface, NetworkManager state,
+  connection/profile, display mode, carrier where applicable, gateway, and all
+  current IPv4 addresses while preserving the older Wi-Fi summary fields.
+- Replaced the single-line Network status card with a **Network information**
+  section containing dedicated Wi-Fi and Ethernet blocks. The Wi-Fi block shows
+  the exact address and `rpi@address` SSH target; Ethernet shows its address or
+  **No IPv4 address**, profile, interface, cable state, and address mode.
+- The information remains read-only. No Wi-Fi, Ethernet, route, SSH, or
+  controller setting is changed by the HMI.
+- Added mocked NetworkManager contract tests for connected Wi-Fi, disconnected
+  Ethernet, multiple IPv4 addresses, static Ethernet, and a missing interface.
+- Deployed with timestamped backups. Live services remained active, and the API
+  reported Wi-Fi `wlan0` at `192.168.7.188/22` and Ethernet `eth0` unavailable
+  with no IPv4 address and carrier off.
+- Native 720×1280 Chromium evidence shows the real addresses in the settings
+  page while demo mode remains visibly labeled.
+- A verification wrapper initially invoked Node.js on the Pi, where it is
+  intentionally absent. Its rollback restored the previous HMI app before the
+  host-validated file was redeployed with checksum, API, and service checks.
+- The pre-switch NetworkManager configuration still has a `direct-ssh` profile
+  at `10.10.10.2/24` (the controller address) and a separate DHCP Ethernet
+  profile. That conflict must be resolved before the switch is connected.
+- Evidence: `RPSW-20261212-001`,
+  `docs/research/assets/2026-12-12-hmi-network-information.png`.
+- Category: rp23cnc-software, hmi, pi4, touchscreen, network-information, wi-fi,
+  ethernet, ipv4, networkmanager, loopback, systemd, deployment.
+
 <a id="elog-20261212-pi-sender-ota"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Deploy the mock Pi sender by atomic OTA
 

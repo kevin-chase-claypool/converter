@@ -108,6 +108,11 @@ function boot(search, hash) {
   assert.match(s.nodes.view.innerHTML,/Inspection & alignment/);
   assert.match(s.nodes.view.innerHTML,/Machine setup/);
   assert.match(s.nodes.view.innerHTML,/Host & diagnostics/);
+  s.page("settings");
+  assert.match(s.nodes.view.innerHTML,/Network information/);
+  assert.match(s.nodes.view.innerHTML,/Wi-Fi address/);
+  assert.match(s.nodes.view.innerHTML,/Ethernet address/);
+  assert.match(s.nodes.view.innerHTML,/SSH target/);
   s.action("feed-up","transport");
   assert.match(s.nodes.transport.innerHTML,/110%/);
   s.action("feed-reset","transport");
@@ -162,4 +167,4 @@ function boot(search, hash) {
   assert.equal(s.window.location.hash,"#/run");
   assert.match(s.nodes.view.innerHTML,/Current job/);
 }
-console.log("HMI smoke checks passed: offline gates, 16 views, persistent feed/transport, settings, splash/timeout, Back fallback and demo lifecycle.");
+console.log("HMI smoke checks passed: offline gates, 16 views, persistent feed/transport, network/address settings, splash/timeout, Back fallback and demo lifecycle.");

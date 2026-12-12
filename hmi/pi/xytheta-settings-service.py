@@ -26,6 +26,21 @@ SYSTEM_ACTIONS = {
     "/poweroff": ("poweroff", "POWER OFF"),
 }
 SYSTEM_ACTION_LOCK = threading.Lock()
+DEVICE_TYPES = ("wifi", "ethernet")
+DEVICE_STATE_NAMES = {
+    10: "unmanaged",
+    20: "unavailable",
+    30: "disconnected",
+    40: "connecting",
+    50: "configuring",
+    60: "authentication required",
+    70: "obtaining address",
+    80: "checking address",
+    90: "connected",
+    100: "connected",
+    110: "disconnecting",
+    120: "failed",
+}
 
 
 def read_timeout():
@@ -48,12 +63,120 @@ def nm(*args, timeout=15):
     return result.stdout
 
 
-def wifi_device():
+def clean_nm_value(value):
+    value = value.strip()
+    if value in ("", "--"):
+        return ""
+    return value.replace("\\:", ":").replace("\\\\", "\\")
+
+
+def nm_value(*args):
+    try:
+        return clean_nm_value(nm("-g", *args))
+    except Exception:
+        return ""
+
+
+def device_for_type(device_type):
     for line in nm("-t", "-f", "DEVICE,TYPE", "device").splitlines():
-        fields = line.split(":")
-        if len(fields) >= 2 and fields[1] == "wifi":
-            return fields[0]
-    raise ValueError("No Wi-Fi device managed by NetworkManager")
+        fields = re.split(r"(?<!\\):", line)
+        if len(fields) < 2:
+            continue
+        if clean_nm_value(fields[1]) == device_type:
+            return clean_nm_value(fields[0])
+    return ""
+
+
+def wifi_device():
+    device = device_for_type("wifi")
+    if not device:
+        raise ValueError("No Wi-Fi device managed by NetworkManager")
+    return device
+
+
+def interface_status(device_type):
+    device = device_for_type(device_type)
+    if not device:
+        return dict(
+            interface="—",
+            state="unavailable",
+            stateCode=None,
+            connection="Not connected",
+            mode="unavailable",
+            ipv4=[],
+            gateway="",
+            carrier=None,
+        )
+
+    state_raw = nm_value("GENERAL.STATE", "device", "show", device)
+    state_match = re.match(r"(\d+)", state_raw)
+    state_code = int(state_match.group(1)) if state_match else None
+    connection = nm_value("GENERAL.CONNECTION", "device", "show", device)
+    ipv4 = [
+        clean_nm_value(line)
+        for line in nm_value("IP4.ADDRESS", "device", "show", device).splitlines()
+        if clean_nm_value(line)
+    ]
+
+    if device_type == "wifi":
+        mode = (
+            nm_value(
+                "802-11-wireless.mode",
+                "connection",
+                "show",
+                connection,
+            )
+            if connection
+            else ""
+        )
+        carrier = state_code == 100
+    else:
+        carrier_raw = nm_value(
+            "WIRED-PROPERTIES.CARRIER", "device", "show", device
+        )
+        carrier = (
+            True
+            if carrier_raw == "on"
+            else False
+            if carrier_raw == "off"
+            else None
+        )
+        mode = (
+            nm_value("ipv4.method", "connection", "show", connection)
+            if connection
+            else ""
+        )
+
+    return dict(
+        interface=device,
+        state=DEVICE_STATE_NAMES.get(state_code, "unknown"),
+        stateCode=state_code,
+        connection=connection or "Not connected",
+        mode=mode or "unavailable",
+        ipv4=ipv4,
+        gateway=nm_value("IP4.GATEWAY", "device", "show", device),
+        carrier=carrier,
+    )
+
+
+def network_status():
+    status = {}
+    for device_type in DEVICE_TYPES:
+        try:
+            status[device_type] = interface_status(device_type)
+        except Exception as error:
+            status[device_type] = dict(
+                interface="—",
+                state="failed",
+                stateCode=None,
+                connection="Unavailable",
+                mode="unknown",
+                ipv4=[],
+                gateway="",
+                carrier=None,
+                error=str(error)[:160],
+            )
+    return status
 
 
 def request_system_action(action):
@@ -113,33 +236,17 @@ class Handler(BaseHTTPRequestHandler):
                 brightness = (
                     int(BACKLIGHT.read_text()) if BACKLIGHT.exists() else 15
                 )
-                try:
-                    device = wifi_device()
-                    active = nm(
-                        "-g", "GENERAL.CONNECTION", "device", "show", device
-                    ).strip()
-                    mode = (
-                        nm(
-                            "-g",
-                            "802-11-wireless.mode",
-                            "connection",
-                            "show",
-                            active,
-                        ).strip()
-                        if active and active != "--"
-                        else "disconnected"
-                    )
-                except Exception:
-                    device = "—"
-                    active = "Unavailable"
-                    mode = "unknown"
+                network = network_status()
+                wifi = network["wifi"]
                 return self.respond(
                     200,
                     dict(
-                        active=active,
-                        interface=device,
-                        mode=mode,
+                        active=wifi["connection"],
+                        interface=wifi["interface"],
+                        mode=wifi["mode"],
                         brightness=brightness,
+                        wifi=wifi,
+                        ethernet=network["ethernet"],
                     ),
                 )
             if self.path == "/scan":
@@ -280,4 +387,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(400, dict(error=str(error)))
 
 
-ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+def main():
+    ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()

@@ -86,9 +86,11 @@ These are feature screens, not permanent nav tabs. Back returns to the prior pag
 - Camera: selectable preview, still and overlay views, no stretched image, clearly separated fake/real imagery.
 - Protected controller macros: existing P100/P116 registration and pen park flows where still applicable, with safety confirmations. Preserve physical retract/park semantics; M5 alone does not prove full retract.
 - Coordinate frames and diagnostics: X/Y/A/Z/B, optical center and zero, calibration uncertainty and camera-to-machine mapping.
-- Pi settings: real local brightness and inactivity controls, read-only network
-  status, and separately confirmed restart/power-off actions. These settings
-  are allowlisted Pi controls rather than motion or inspection commands.
+- Pi settings: real local brightness and inactivity controls, read-only Wi-Fi
+  and Ethernet information with interface, link state, profile, and IPv4
+  addresses, plus separately confirmed restart/power-off actions. These
+  settings are allowlisted Pi controls rather than motion or inspection
+  commands.
 
 ### Inspect
 - After normal program end **M2**, sender-drained completion, controller Idle, confirmed full pen clearance/park, automatically run optical registration, ring check and post-print artwork capture. The HMI reflects a state machine: drawing, registering, scanning, waiting for Windows, evaluating, committed/ready, failure/recovery. Never automatically start after an abort or mere "100% streamed" indication.

@@ -874,9 +874,28 @@ task rather than treated as the active production path.
   to loopback, and grants no serial-device access. Evidence:
   `WSW-20261212-003` and
   [`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
+- [x] **Expose Pi Wi-Fi and Ethernet information on the local HMI.**
+  Show interface, profile, state, cable state, every IPv4 address, and the
+  Wi-Fi SSH target without adding risky network-changing controls. Acceptance:
+  the loopback settings API reports both interfaces, mocked parsing tests and
+  the HMI smoke suite pass, and a native settings render shows the addresses.
+  Evidence: `RPSW-20261212-001`.
 
 ## Known technical debt
 
+- [ ] Add an atomic OTA release path for the browser HMI and settings service.
+  Problem: the 2026-12-12 network-information deployment used timestamped SCP
+  backups, explicit ownership repair, and a temporary rollback wrapper. This
+  works but depends on operator discipline and permits tooling mismatches such
+  as running a Windows-only JavaScript check on the Pi.
+  Benefit: static UI and root settings-service updates can use one checksummed,
+  versioned, health-gated deployment with the same recovery properties as the
+  sender service.
+  Risk: the root settings service and kiosk restart must remain isolated from
+  Wi-Fi, SSH, controller, and motion configuration.
+  Acceptance: clean-worktree publish, remote checksum, versioned activation,
+  service/API health gate, kiosk reload, automatic rollback, and evidence that
+  SSH, Wi-Fi, HMI, and sender services remain available.
 - [ ] Split intersection routing from endpoint joining.
   Problem: `software/converter_core/path_join.py` now owns conservative
   endpoint chaining, intersection detection, graph construction, parity

@@ -30,8 +30,8 @@ The machine-side deployment on 2026-11-13 uses:
 
 - Debian 13 (Trixie) on a Raspberry Pi 4, Raspberry Pi Touch Display 2 at the
   active DSI mode **720×1280**, Wayland/labwc, and Chromium 156.
-- `/home/rpi/xytheta-hmi/` for the three static UI files, matching commit
-  `a8ecec1`.
+- `/home/rpi/xytheta-hmi/` for the static UI and settings-service files,
+  matching the source-backed deployment recorded by `RPSW-20261212-001`.
 - Loopback URL **http://127.0.0.1:8766/?demo=1**. The existing
   `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, and timeout
   settings, so it was left unchanged.
@@ -91,9 +91,15 @@ full HMI locally merely to provide remote access.
 - Display brightness uses the existing allowlisted backlight endpoint.
 - The 0/1/5/10/30-minute inactivity setting displays the branded CMY-ring
   splash with a touch-to-resume prompt.
-- Wi-Fi connection and interface state are displayed read-only. Network
-  reconnection remains unavailable in the browser until a reliable on-screen
-  keyboard is configured.
+- **Network information** displays Wi-Fi and Ethernet separately. Each block
+  reports interface, connection/profile, state, and every current IPv4 address;
+  Ethernet also reports cable carrier, and Wi-Fi supplies the ready-to-use SSH
+  target. The 2026-12-12 deployment showed Wi-Fi `192.168.7.188/22` and
+  Ethernet `eth0` with **No IPv4 address / No cable** before the switch was
+  installed.
+- Network information is read-only. Reconnection and address changes remain
+  unavailable in the browser until a reliable on-screen keyboard and a reviewed
+  wired-network profile are configured.
 - Restart Pi and Power off Pi each require an explicit confirmation dialog.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
   confirmation value and accepts the POST only from the local HMI origin.
@@ -202,6 +208,7 @@ A **single authenticated Pi-local motion supervisor / sender** must own the RP23
 On a development machine with Node.js, run:
 
     node hmi/tests/smoke.cjs
+    python -m unittest discover -s hmi/tests -p "test_*.py" -v
 
 The dependency-free smoke script checks offline lockouts, all 16 views, the
 persistent feed/transport deck,
@@ -210,6 +217,9 @@ sync, and direct-link Back fallback. It passed on Node.js 25.5.0 on the Windows
 development host. Node.js is not installed on RPI4-HMI, and no package was
 installed solely for this test. The deployed Chromium page was instead tested
 through its loopback DevTools endpoint with coordinate-level touch input.
+The 2026-12-12 network-information deployment was rendered natively at
+720×1280; see
+[`2026-12-12-hmi-network-information.png`](../docs/research/assets/2026-12-12-hmi-network-information.png).
 
 ## Checks run on the first implementation
 
@@ -231,6 +241,8 @@ mock transition with a tested machine integration.
 - [index.html](index.html) — accessible shell, app bar, five-axis DRO, content viewport.
 - [styles.css](styles.css) — high-contrast portrait layout, nested menu cards, controls and confirmations.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
+- [`tests/test_settings_service.py`](tests/test_settings_service.py) — mocked
+  NetworkManager contract tests for Wi-Fi/Ethernet address reporting.
 - [`deploy/`](deploy/) — installed systemd and labwc startup definitions.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off

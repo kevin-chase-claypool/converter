@@ -35,9 +35,8 @@
     dialog: null,
     brightness: null,
     timeoutMinutes: 5,
-    networkActive: "—",
-    networkMode: "—",
-    networkInterface: "—",
+    networkWifi: unavailableNetworkInterface(),
+    networkEthernet: unavailableNetworkInterface(),
     settingsAttempted: false,
     settingsLoading: false,
     settingsError: "",
@@ -62,6 +61,61 @@
   function canHold() { return app.demo && app.machine === "run"; }
   function canResume() { return app.demo && app.machine === "hold"; }
   function canStop() { return app.demo && (app.machine === "run" || app.machine === "hold"); }
+  function escapeHtml(value) {
+    return String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g,function(c) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function unavailableNetworkInterface() {
+    return {interface:"—",state:"reading",connection:"Reading…",mode:"unknown",ipv4:[],gateway:"",carrier:null};
+  }
+  function normalizeNetworkInterface(value) {
+    value=value||{};
+    return {
+      interface:value.interface||"—",
+      state:value.state||"unknown",
+      connection:value.connection||"Not connected",
+      mode:value.mode||"unknown",
+      ipv4:Array.isArray(value.ipv4)?value.ipv4.filter(function(item){return typeof item==="string"&&item;}):[],
+      gateway:value.gateway||"",
+      carrier:typeof value.carrier==="boolean"?value.carrier:null
+    };
+  }
+  function networkAddress(info) {
+    if(info.state==="reading")return "Reading…";
+    if(!info.ipv4.length)return "No IPv4 address";
+    return info.ipv4.map(escapeHtml).join("<br>");
+  }
+  function networkModeLabel(mode) {
+    return {"auto":"DHCP","manual":"Static","infrastructure":"Infrastructure","ap":"Access point"}[mode]||mode||"Unknown";
+  }
+  function networkLinkLabel(info) {
+    if(info.state==="reading")return "Reading…";
+    if(info.carrier===true)return "Cable connected";
+    if(info.carrier===false)return "No cable";
+    return "Unknown";
+  }
+  function renderNetworkBlock(title,info,kind) {
+    var connected=info.state==="connected";
+    var label=kind==="ethernet"&&info.carrier===false?"NO LINK":connected?"CONNECTED":String(info.state||"UNKNOWN").toUpperCase();
+    var rows=kind==="wifi"?[
+      ["Wi-Fi address",'<span class="network-address">'+networkAddress(info)+"</span>"],
+      ["Network",escapeHtml(info.connection)],
+      ["Interface",escapeHtml(info.interface)],
+      ["State",escapeHtml(info.state)],
+      ["SSH target",info.ipv4.length?"rpi@"+escapeHtml(info.ipv4[0].split("/")[0]):"—"]
+    ]:[
+      ["Ethernet address",'<span class="network-address">'+networkAddress(info)+"</span>"],
+      ["Profile",escapeHtml(info.connection)],
+      ["Interface",escapeHtml(info.interface)],
+      ["Link",networkLinkLabel(info)],
+      ["Address mode",escapeHtml(networkModeLabel(info.mode))]
+    ];
+    return '<div class="network-block '+kind+'">'+
+      '<div class="split"><h3>'+title+'</h3>'+badge(label,connected?"good":"warn")+'</div>'+
+      meta(rows)+
+    '</div>';
+  }
   function badge(label,kind) { return '<span class="badge '+(kind||"")+'">'+label+"</span>"; }
   function button(label,action,style,enabled) {
     return '<button type="button" class="btn '+(style||"")+'" data-action="'+action+'"'+(enabled?"":' disabled title="Unavailable in this state"')+'>'+label+"</button>";
@@ -100,7 +154,7 @@
     if (typeof fetch !== "function") {
       return Promise.reject(new Error("Local settings service unavailable"));
     }
-    var options = {method: payload === undefined ? "GET" : "POST", headers:{}};
+    var options = {method: payload === undefined ? "GET" : "POST", headers:{}, cache:"no-store"};
     if (payload !== undefined) {
       options.headers["Content-Type"] = "application/json";
       options.body = JSON.stringify(payload);
@@ -123,13 +177,16 @@
     ]).then(function(results) {
       var network = results[0];
       app.brightness = Number(network.brightness);
-      app.networkActive = network.active || "Not connected";
-      app.networkMode = network.mode || "unknown";
-      app.networkInterface = network.interface || "—";
+      app.networkWifi = normalizeNetworkInterface(network.wifi);
+      app.networkEthernet = normalizeNetworkInterface(network.ethernet);
       app.timeoutMinutes = Number(results[1].minutes);
       resetIdleTimer();
     }).catch(function(error) {
       app.settingsError = error.message || "Local settings service unavailable";
+      app.networkWifi = unavailableNetworkInterface();
+      app.networkEthernet = unavailableNetworkInterface();
+      app.networkWifi.connection = "Settings service unavailable";
+      app.networkEthernet.connection = "Settings service unavailable";
     }).finally(function() {
       app.settingsLoading = false;
       if (app.page === "settings") render();
@@ -293,7 +350,7 @@
     var powerEnabled = settingsReady && !app.systemActionPending && app.machine === "idle";
     return '<div class="stack">'+
       strip("<b>LOCAL PI CONTROLS.</b> Brightness, timeout and power actions affect this Raspberry Pi immediately. They are not simulation controls.","warn")+
-      (app.settingsError?strip("<b>Settings service unavailable.</b> "+app.settingsError,"danger"):'')+
+      (app.settingsError?strip("<b>Settings service unavailable.</b> "+escapeHtml(app.settingsError),"danger"):'')+
       card('<div class="split"><h2>Display brightness</h2>'+badge(settingsReady?"LOCAL":"CHECKING",settingsReady?"good":"warn")+'</div>'+
         '<div class="split"><span class="field-label">Panel brightness</span><b id="brightness-label">'+brightness+'</b></div>'+
         '<input type="range" class="slider" min="1" max="31" step="1" value="'+brightnessValue+'" data-input="brightness" aria-label="Display brightness"'+(settingsReady?'':' disabled')+'>'+
@@ -312,9 +369,10 @@
           choose("timeout","10","10 min",String(app.timeoutMinutes),settingsReady)+
           choose("timeout","30","30 min",String(app.timeoutMinutes),settingsReady)+
         '</div>',false)+
-      card('<div class="split"><h2>Network status</h2>'+button("Refresh","refresh-settings","ghost",!app.settingsLoading)+'</div>'+
-        meta([["Connection",app.networkActive],["Interface",app.networkInterface],["Mode",app.networkMode]])+
-        '<p class="small muted">Wi-Fi connection changes remain unavailable here until a reliable on-screen keyboard is configured.</p>',false)+
+      card('<div class="split"><h2>Network information</h2>'+button("Refresh","refresh-settings","ghost",!app.settingsLoading)+'</div>'+
+        renderNetworkBlock("Wi-Fi",app.networkWifi,"wifi")+
+        renderNetworkBlock("Ethernet",app.networkEthernet,"ethernet")+
+        '<p class="small muted">Addresses and link state are read-only. Network-changing controls remain unavailable here until an on-screen keyboard and a safe wired-network profile are configured.</p>',false)+
       card('<h2>System power</h2>'+
         meta([["Cutting power",app.machine==="idle"?"Machine state is idle":"Stop or hold before proceeding"],["Scope","The Raspberry Pi only"]])+
         '<div class="btn-row two">'+

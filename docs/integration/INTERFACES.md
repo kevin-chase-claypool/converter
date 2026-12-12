@@ -115,7 +115,7 @@ and rollback procedure is in
 
 | Endpoint | Contract |
 |---|---|
-| `GET /status` | Read the active Wi-Fi connection, interface, mode, and display brightness |
+| `GET /status` | Read display brightness plus separate Wi-Fi and Ethernet interface, connection/profile, state, carrier, gateways where present, and all IPv4 addresses |
 | `GET /timeout` | Read the stored HMI inactivity timeout in minutes |
 | `POST /brightness` | Set raw panel brightness from 1 through 31 |
 | `POST /timeout` | Set inactivity timeout to 0, 1, 5, 10, or 30 minutes |
