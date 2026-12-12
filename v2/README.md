@@ -29,6 +29,8 @@ machine motion.
 | `ConverterV2.Svg` | `Svg 3.4.8` adapter for files and shapes; transform/reference traversal; explicit unsupported-construct diagnostics |
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
+| `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
+| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host on `127.0.0.1:8767` |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
@@ -51,6 +53,28 @@ The fork is intentionally outside `ConverterV2.slnx`. Upstream targets .NET
 Framework 4.6.2 and expects several sibling binaries that are not present.
 Staging it does not enable Device upload or Start Print. See `ADR-021` for the
 ownership, dependency, license, and safe migration boundary.
+
+## Pi sender service staging
+
+[`src/ConverterV2.Sender.Service`](src/ConverterV2.Sender.Service/README.md)
+is a runnable Linux-compatible ASP.NET Core service with a mock controller
+transport. It exposes authenticated job upload and mock start/pause/resume/stop
+operations while reporting:
+
+```json
+{
+  "serviceMode": "mock",
+  "hasHardwareAuthority": false
+}
+```
+
+It does not open an RP23CNC connection, stream real motion, or change the HMI
+transport controls. The systemd and environment templates are under
+[`deploy/rpi4`](deploy/rpi4/README.md). Linux ARM64 framework-dependent publish
+has passed.
+
+The current API contract is documented in
+[`../docs/integration/SENDER_SUPERVISOR_API.md`](../docs/integration/SENDER_SUPERVISOR_API.md).
 
 ## Build and test
 
@@ -155,7 +179,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 21 passed, zero failed or skipped.
+- xUnit v3/MTP: 27 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -165,6 +189,9 @@ with the explicit Python 3.13 executable:
 - Prepare, Preview, and Device stages render and remain responsive.
 - Device WebView2 loads the local HMI; Upload and Start Print are visibly
   disabled with the motion-authority reason.
+- Pi sender staging service: loopback API authentication, idempotent upload,
+  mock start/hold/resume/stop, and return to Idle verified.
+- Linux ARM64 framework-dependent publish passed for `Sender.Service`.
 - NuGet vulnerability and deprecation scans: clean, including transitive graph.
 
 Evidence:

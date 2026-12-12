@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261212-pi-sender-service-staging"></a>
+### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Stage the headless Pi sender service
+
+- Added `ConverterV2.Sender.Core` and `ConverterV2.Sender.Service`, targeting
+  the future single Pi-local sender/motion supervisor.
+- The service binds `127.0.0.1:8767`, requires a bearer token of at least 32
+  characters on `/api`, and uses a mock controller transport with
+  `hardwareAuthority=false`.
+- Added authenticated status, job list/get/upload, start, pause, resume, and
+  stop routes. Uploads are capped at 8 MiB by default, hashed with SHA-256,
+  deduplicated by idempotency key, and stored in memory for this staging stage.
+- Added mock lifecycle tests and live HTTP verification. The active suite now
+  passes 27 tests.
+- Live API results: unauthorized status `401`; health mode `mock`; hardware
+  authority `false`; idempotent upload passed; controller transitions were
+  `Idle -> Run -> Hold -> Run -> Idle`; job transitions were
+  `Uploaded -> Running -> Held -> Running -> Stopped`.
+- Startup with a non-loopback `0.0.0.0` URL was rejected by the service guard.
+- Enum serialization initially emitted numeric values. The API now uses stable
+  named strings such as `Uploaded`, `Running`, `Held`, and `Stopped`; no
+  controller commands are exposed.
+- Added systemd and environment templates under `v2/deploy/rpi4`.
+- Linux ARM64 framework-dependent publish passed.
+- The HMI and Windows Device page are not connected to this service. Real
+  controller transport, persistent jobs, status parsing, acknowledged
+  safe-state, P100/pen-clear/park proof, and on-device deployment remain open.
+- Evidence: `WSW-20261212-002`, `ADR-022`,
+  `docs/integration/SENDER_SUPERVISOR_API.md`, and
+  `v2/src/ConverterV2.Sender.Service/README.md`.
+- Category: windows-software, converter-v2, pi4, sender, motion-supervisor,
+  mock-transport, aspnet-core, loopback, bearer-token, job-lifecycle,
+  linux-arm64, systemd.
+
 <a id="elog-20261212-iosender-fork-staging"></a>
 ### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Stage stable ioSender source for a controlled fork
 

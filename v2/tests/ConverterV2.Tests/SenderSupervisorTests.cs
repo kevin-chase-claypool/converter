@@ -1,0 +1,164 @@
+using ConverterV2.Sender.Core;
+
+namespace ConverterV2.Tests;
+
+public sealed class SenderSupervisorTests
+{
+    [Fact]
+    public async Task Mock_supervisor_never_claims_hardware_authority()
+    {
+        var supervisor = await CreateSupervisorAsync();
+
+        var status = supervisor.GetStatus();
+
+        Assert.Equal("mock", status.ServiceMode);
+        Assert.False(status.HasHardwareAuthority);
+        Assert.Equal(SenderControllerState.Idle, status.ControllerState);
+    }
+
+    [Fact]
+    public async Task Upload_is_hashed_and_idempotency_key_returns_same_job()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var request = new JobUploadRequest(
+            "sample.gcode",
+            "plotter-profile",
+            "G21\nG90\nM5\n",
+            "same-upload");
+
+        var first = supervisor.Upload(request);
+        var second = supervisor.Upload(request);
+
+        Assert.Equal(first.Id, second.Id);
+        Assert.Equal(64, first.Sha256.Length);
+        Assert.Equal(3, first.LineCount);
+        Assert.Equal(SenderJobState.Uploaded, first.State);
+    }
+
+    [Fact]
+    public async Task Mock_job_follows_start_pause_resume_stop_lifecycle()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var job = supervisor.Upload(new JobUploadRequest(
+            "lifecycle.gcode",
+            "profile",
+            "G21\nG90\nG1 X0 Y0\nM2\n"));
+
+        var running = await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Running, running.State);
+        Assert.Equal(SenderControllerState.Run, supervisor.GetStatus().ControllerState);
+
+        var held = await supervisor.PauseAsync(job.Id, TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Held, held.State);
+        Assert.Equal(SenderControllerState.Hold, supervisor.GetStatus().ControllerState);
+
+        var resumed = await supervisor.ResumeAsync(job.Id, TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Running, resumed.State);
+
+        var stopped = await supervisor.StopAsync(job.Id, TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Stopped, stopped.State);
+        Assert.Equal(SenderControllerState.Idle, supervisor.GetStatus().ControllerState);
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+    }
+
+    [Fact]
+    public async Task Upload_over_budget_is_rejected()
+    {
+        var supervisor = await CreateSupervisorAsync(maximumJobBytes: 8);
+
+        Assert.Throws<ArgumentException>(() =>
+            supervisor.Upload(new JobUploadRequest(
+                "large.gcode",
+                "profile",
+                "G21 G90 G94 G17 G54")));
+    }
+
+    [Fact]
+    public async Task Start_rejects_an_already_running_job()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var job = supervisor.Upload(new JobUploadRequest(
+            "conflict.gcode",
+            "profile",
+            "G21\nM2\n"));
+        await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Transport_receives_the_immutable_uploaded_gcode()
+    {
+        var transport = new RecordingTransport();
+        var supervisor = new SenderSupervisor(transport);
+        await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
+        const string gcode = "G21\nG90\nG1 X1 Y2\nM2\n";
+        var job = supervisor.Upload(new JobUploadRequest(
+            "payload.gcode",
+            "profile",
+            gcode));
+
+        await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(transport.StartedJob);
+        Assert.Equal(gcode, transport.StartedJob.GCode);
+        Assert.Equal(job.Id, transport.StartedJob.Summary.Id);
+    }
+
+    private static async Task<SenderSupervisor> CreateSupervisorAsync(int maximumJobBytes = 1024)
+    {
+        var supervisor = new SenderSupervisor(
+            new MockControllerTransport(),
+            maximumJobBytes);
+        await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
+        return supervisor;
+    }
+
+    private sealed class RecordingTransport : IControllerTransport
+    {
+        public string Mode => "recording";
+
+        public bool HasHardwareAuthority => false;
+
+        public SenderControllerState State { get; private set; } = SenderControllerState.Disconnected;
+
+        public SenderJob? StartedJob { get; private set; }
+
+        public Task ConnectAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            State = SenderControllerState.Idle;
+            return Task.CompletedTask;
+        }
+
+        public Task StartAsync(SenderJob job, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            StartedJob = job;
+            State = SenderControllerState.Run;
+            return Task.CompletedTask;
+        }
+
+        public Task PauseAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            State = SenderControllerState.Hold;
+            return Task.CompletedTask;
+        }
+
+        public Task ResumeAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            State = SenderControllerState.Run;
+            return Task.CompletedTask;
+        }
+
+        public Task StopAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            State = SenderControllerState.Idle;
+            return Task.CompletedTask;
+        }
+    }
+}

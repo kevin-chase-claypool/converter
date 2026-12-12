@@ -800,7 +800,7 @@ task rather than treated as the active production path.
   gate, lazy WebView2 Device view, and `IPlannerBackend` bridging to the
   authoritative Python planner. Evidence: `WSW-20261211-006`, `ADR-020`,
   [`../architecture/CONVERTER_V2_WORKFLOW.md`](../architecture/CONVERTER_V2_WORKFLOW.md),
-  the 21-test suite, and Prepare/Device screenshots under
+  the current suite, and Prepare/Device screenshots under
   `docs/research/assets/`.
 - [ ] **Migrate the original converter generator and process surfaces.**
   Inventory the 20 Python generator tabs and the editable geometry, fill,
@@ -852,6 +852,18 @@ task rather than treated as the active production path.
   browser action can enable before current plan, Idle, home/registration,
   pen-clear, park, and selected-profile evidence; webview responsiveness alone
   never unlocks control.
+  Progress 2026-12-12: `Sender.Core` and the loopback `Sender.Service` stage
+  authenticated status/job upload and mock Start/Pause/Resume/Stop with
+  idempotency and `hardwareAuthority=false`. Linux ARM64 publish passes. A real
+  controller transport, durable jobs, status parsing, and safe-state
+  acknowledgements remain open.
+- [x] **Stage the headless Pi sender service boundary.**
+  Add a Linux-compatible .NET 10 service with a mock controller transport,
+  authenticated loopback API, upload limits, immutable job hashes, job
+  lifecycle tests, ARM64 publish, and systemd templates. Evidence:
+  `WSW-20261212-002`, `ADR-022`,
+  [`../integration/SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md),
+  and the 27-test suite.
 
 ## Known technical debt
 

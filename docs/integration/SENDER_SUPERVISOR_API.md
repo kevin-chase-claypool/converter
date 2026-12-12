@@ -1,0 +1,137 @@
+# Converter V2 Sender Supervisor API
+
+## Status
+
+This is the staged loopback contract for the future single Pi-local sender and
+motion supervisor. The current implementation uses
+`ConverterV2.Sender.Core.MockControllerTransport` and always reports:
+
+```json
+{
+  "serviceMode": "mock",
+  "hasHardwareAuthority": false
+}
+```
+
+It does not connect to RP23CNC, stream real motion, or unlock HMI controls.
+
+## Runtime boundary
+
+| Item | Current staging value |
+|---|---|
+| Service | `ConverterV2.Sender.Service` |
+| Host | `127.0.0.1` |
+| Port | `8767` |
+| Authentication | `Authorization: Bearer <token>` |
+| Token source | `CONVERTER_V2_SENDER_TOKEN` |
+| Minimum token length | 32 characters |
+| Job limit | 8 MiB by default |
+| Job storage | In memory |
+| Controller | Mock transport only |
+| Hardware authority | `false` |
+
+The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
+`127.0.0.1:8766`. The sender service is a separate process.
+The service refuses to start if `Sender:Urls` resolves to a non-loopback host.
+
+## Routes
+
+### GET `/healthz`
+
+Unauthenticated local readiness check. It reports mock mode, controller state,
+hardware-authority status, and freshness.
+
+### GET `/api/v1/status`
+
+```json
+{
+  "serviceMode": "mock",
+  "hasHardwareAuthority": false,
+  "controllerState": "Idle",
+  "activeJobId": null,
+  "updatedAt": "2026-12-12T..."
+}
+```
+
+### GET `/api/v1/jobs`
+
+Returns uploaded job summaries newest first.
+
+### GET `/api/v1/jobs/{id}`
+
+Returns one job summary or `404`.
+
+### POST `/api/v1/jobs`
+
+The body is raw UTF-8 G-code text. Required headers:
+
+```text
+X-Job-Name: <operator-visible filename>
+X-Profile-Id: <job/profile identity>
+Idempotency-Key: <stable caller key>
+Content-Type: text/plain
+```
+
+The service computes the lowercase SHA-256 digest, line count, and byte size.
+The same idempotency key returns the existing job rather than creating a second
+job. Payloads over the configured limit return `413`.
+
+### POST `/api/v1/jobs/{id}/start`
+
+Mock transition:
+
+```text
+Uploaded or Stopped -> Running
+Controller Idle     -> Run
+```
+
+### POST `/api/v1/jobs/{id}/pause`
+
+```text
+Running -> Held
+Run     -> Hold
+```
+
+### POST `/api/v1/jobs/{id}/resume`
+
+```text
+Held -> Running
+Hold -> Run
+```
+
+### POST `/api/v1/jobs/{id}/stop`
+
+```text
+Running or Held -> Stopped
+Run or Hold     -> Idle
+```
+
+The active job pointer clears when stopped.
+
+## Failure model
+
+| HTTP | Meaning |
+|---:|---|
+| `400` | Invalid metadata, missing G-code, or oversized content |
+| `401` | Missing or invalid bearer token |
+| `404` | Job not found |
+| `409` | Action invalid for current job/controller state |
+| `413` | Upload body exceeds configured limit |
+
+## Production requirements
+
+Before replacing the mock transport:
+
+1. Port only the selected job/transport/status classes from staged ioSender.
+2. Pin or replace all external ioSender binary references.
+3. Add persistent atomic job storage and restart recovery.
+4. Add controller status/event freshness and authoritative Idle/Alarm state.
+5. Add authenticated upload/start/pause/resume/stop with idempotency keys.
+6. Distinguish sender-drained completion from confirmed controller completion.
+7. Require pen-clear/retract/park acknowledgements and the P100 frame.
+8. Test with the grblHAL simulator and mock transport before real hardware.
+9. Keep the service loopback-only behind authenticated Tailscale Serve or an
+   equivalent proxy for Windows access.
+
+The API must never expose raw shell commands, arbitrary macros, direct G-code
+socket access, or a path that bypasses this single authority.

@@ -8,6 +8,11 @@ deliberately never sends motor commands, G-code, machine macros, or synthetic
 calibration approvals. Its only connected controls are the allowlisted local Pi
 display, timeout, and system-power settings described below.
 
+A mock-only .NET 10 sender service contract is now staged in the repository at
+`127.0.0.1:8767`, but this HMI is not connected to it. It reports
+`hasHardwareAuthority=false` and cannot move hardware. The transport deck and
+motion-related controls above remain disabled or simulation-only.
+
 ## Launch on the Pi (or a desktop for review)
 
 Run from the repository root:

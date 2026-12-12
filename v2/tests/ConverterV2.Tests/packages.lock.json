@@ -367,6 +367,12 @@
           "OpenTK.GLWpfControl": "[4.3.6, )"
         }
       },
+      "converterv2.sender.core": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.IoSender.Abstractions": "[1.0.0, )"
+        }
+      },
       "converterv2.svg": {
         "type": "Project",
         "dependencies": {

@@ -65,6 +65,13 @@ Framework 4.6.2, expects missing sibling binaries, and includes features outside
 the first plotter slice. Staging the source does not authorize controller
 connection, upload, or print.
 
+`ConverterV2.Sender.Core` and `ConverterV2.Sender.Service` now stage the
+Pi-side supervisor boundary as a loopback ASP.NET Core service with mock
+transport. The API requires a bearer token, supports idempotent job upload and
+mock lifecycle actions, and always reports `hasHardwareAuthority=false`.
+Linux ARM64 publishing and systemd/environment templates are included, but no
+controller transport or HMI connection is enabled.
+
 ```powershell
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 & $dotnet restore ..\v2\ConverterV2.slnx --locked-mode
@@ -83,7 +90,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The first
-production test set passes 21 xUnit v3/MTP tests, locked restore and
+production test set passes 27 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

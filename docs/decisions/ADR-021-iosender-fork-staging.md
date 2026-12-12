@@ -62,6 +62,8 @@ requirements remain unchanged.
   receives real supervisor evidence.
 - Upstream updates require an explicit tag/commit review and a new source
   snapshot; current `master` is not followed automatically.
+- [`ADR-022`](ADR-022-pi-sender-service-staging.md) stages the Pi-side service
+  and mock API boundary; it does not yet port the real controller transport.
 
 ## Verification
 

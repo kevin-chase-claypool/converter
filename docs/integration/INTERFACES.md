@@ -97,6 +97,13 @@ acknowledgement, stale-state rejection, job/profile identity, and safe-state
 contract. Loading a responsive page is not proof of Idle, pen clearance,
 registration, or job acceptance.
 
+The staged Pi sender supervisor contract is documented in
+[`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
+implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32
+characters on every `/api` route, caps job uploads, and exposes job lifecycle
+operations. It uses a mock transport and reports `hasHardwareAuthority=false`.
+It is not connected to the HMI, Windows Device stage, or RP23CNC.
+
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read the active Wi-Fi connection, interface, mode, and display brightness |

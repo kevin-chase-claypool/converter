@@ -48,8 +48,8 @@ public static class FeatureMigrationCatalog
         new(
             "Device",
             "Upload and start print",
-            "Blocked",
-            "Requires one authenticated server-side sender/motion supervisor."),
+            "Staged / locked",
+            "Mock Pi sender API exists; real transport and motion authority remain disabled."),
         new(
             "Inspection",
             "Post-print capture and calibration sync",

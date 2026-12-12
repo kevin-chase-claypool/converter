@@ -41,6 +41,8 @@ Search its relevant section instead of reading it front to back.
 - Use M3/M5 as the toolhead ENGAGE/LIFT contract.
 - Start with fixed G4 settling delays. Add a feedback handshake only after basic motion and force control work independently.
 - Keep motion timing isolated from toolhead sensor/control work.
+- Route future Windows and HMI job actions through one authenticated Pi-local
+  sender/motion supervisor. Do not create parallel controller connections.
 
 ## Session handoff procedure
 

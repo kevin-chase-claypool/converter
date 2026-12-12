@@ -3,6 +3,8 @@
     <Project Path="src/ConverterV2.Domain/ConverterV2.Domain.csproj" />
     <Project Path="src/ConverterV2.IoSender.Abstractions/ConverterV2.IoSender.Abstractions.csproj" />
     <Project Path="src/ConverterV2.Planning/ConverterV2.Planning.csproj" />
+    <Project Path="src/ConverterV2.Sender.Core/ConverterV2.Sender.Core.csproj" />
+    <Project Path="src/ConverterV2.Sender.Service/ConverterV2.Sender.Service.csproj" />
     <Project Path="src/ConverterV2.Svg/ConverterV2.Svg.csproj" />
     <Project Path="src/ConverterV2.Telemetry/ConverterV2.Telemetry.csproj" />
     <Project Path="src/ConverterV2.Workflow/ConverterV2.Workflow.csproj" />

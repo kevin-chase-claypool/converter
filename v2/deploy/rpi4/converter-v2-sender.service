@@ -1,0 +1,25 @@
+[Unit]
+Description=Converter V2 Pi sender staging service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=converter
+Group=converter
+WorkingDirectory=/opt/converter-v2/sender
+EnvironmentFile=/etc/converter-v2/sender.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+ExecStart=/opt/converter-v2/sender/ConverterV2.Sender.Service
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGINT
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/converter-v2/sender
+
+[Install]
+WantedBy=multi-user.target

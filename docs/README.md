@@ -23,6 +23,7 @@ For the intended P100 command/sensor/reply ownership by stage, open
 | Converter V2 Windows/.NET foundation | [`research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](research/2026-12-11-converter-v2-windows-dotnet-foundation.md) | `ADR-019`; the external compatibility lab; package lock files |
 | Converter V2 workflow, planner bridge, and SVG/GPU shell | [`architecture/CONVERTER_V2_WORKFLOW.md`](architecture/CONVERTER_V2_WORKFLOW.md) | [`../v2/README.md`](../v2/README.md), `ADR-020`, package locks, planner tests, runtime evidence |
 | ioSender fork staging and migration boundary | [`../v2/forks/ioSender/FORK.md`](../v2/forks/ioSender/FORK.md) | `ADR-021`, upstream `2.0.48` pin, dependency and license inventory |
+| Pi sender supervisor staging API | [`integration/SENDER_SUPERVISOR_API.md`](integration/SENDER_SUPERVISOR_API.md) | `ADR-022`, `ConverterV2.Sender.Service`, mock transport, Linux deployment templates |
 | CMYK calibration print/scan analysis (AI handoff) | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
 | Converter algorithms or historical tradeoffs | [`HANDOFF.md`](HANDOFF.md) relevant section only | Code under `software/converter_core/`; deep rationale in `HANDOFF.md` |
 | Kaleidoscope designs (image to mirrored artwork) | [`../software/README.md`](../software/README.md) | `software/qt_kaleidoscope.pyw` and `software/converter_core/kaleidoscope.py` |
