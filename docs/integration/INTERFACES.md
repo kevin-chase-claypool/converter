@@ -104,6 +104,15 @@ characters on every `/api` route, caps job uploads, and exposes job lifecycle
 operations. It uses a mock transport and reports `hasHardwareAuthority=false`.
 It is not connected to the HMI, Windows Device stage, or RP23CNC.
 
+The service is deployed on the Pi4 under
+`converter-v2-sender.service` from an atomically switched versioned release.
+The deployment verified the loopback listener and mock/no-authority health
+state while leaving `xytheta-hmi-web.service` active. The mock service account
+has no serial-device access. OTA touches only the sender release, unit,
+environment, state, service account, and sender service state; the deployment
+and rollback procedure is in
+[`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
+
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read the active Wi-Fi connection, interface, mode, and display brightness |

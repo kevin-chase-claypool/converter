@@ -14,6 +14,9 @@ motion supervisor. The current implementation uses
 ```
 
 It does not connect to RP23CNC, stream real motion, or unlock HMI controls.
+The mock service was deployed to the Pi4 under
+`converter-v2-sender.service` on 2026-12-12. It is enabled, listens only on the
+Pi loopback interface, and remained mock/no-authority after the OTA restart.
 
 ## Runtime boundary
 
@@ -29,10 +32,14 @@ It does not connect to RP23CNC, stream real motion, or unlock HMI controls.
 | Job storage | In memory |
 | Controller | Mock transport only |
 | Hardware authority | `false` |
+| Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
+| Deployment | versioned OTA release behind an atomic symlink |
 
 The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
 `127.0.0.1:8766`. The sender service is a separate process.
 The service refuses to start if `Sender:Urls` resolves to a non-loopback host.
+The Windows OTA command, checksum, rollback, and verification boundary are in
+[`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
 
 ## Routes
 

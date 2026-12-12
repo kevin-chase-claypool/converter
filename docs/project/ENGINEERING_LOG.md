@@ -1,5 +1,50 @@
 # Engineering Log
 
+<a id="elog-20261212-pi-sender-ota"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Deploy the mock Pi sender by atomic OTA
+
+- Added `v2/tools/deploy-rpi4-sender.ps1` and
+  `v2/deploy/rpi4/install-sender-release.sh` for a Windows-to-Pi4 image upload.
+  The path publishes a self-contained `linux-arm64` bundle, verifies SHA-256 on
+  the Pi, extracts a versioned release, switches `/opt/converter-v2/sender`
+  through an atomic symlink, preserves the root-only token file, requires a
+  fresh mock/no-authority health response, and restores the prior release after
+  a failed restart or health check.
+- The first Windows-created archive did not retain the apphost executable bit.
+  Service verification rejected the release and no usable new release was
+  activated. Extracting into staging and explicitly applying `chmod 0755` to
+  `ConverterV2.Sender.Service` corrected the portability issue.
+- Manual and automated releases both passed. The active release after the
+  hardened deployment is `6b9cbfaa-20261212220048`, with the service active and
+  enabled under systemd.
+- Live verification reported
+  `serviceMode=mock`, `hasHardwareAuthority=false`, controller state `Idle`,
+  listener `127.0.0.1:8767`, token mode `0600 root:root`, state mode
+  `0750 converter:converter`, and `xytheta-hmi-web.service` still active.
+- The initial installer also added the mock service account to `dialout`.
+  Because no serial transport exists yet, that unnecessary access was removed;
+  the installer now revokes the membership on staging deployment. The live
+  account and running process were both verified to have only group
+  `converter`. The systemd unit also sets `PrivateDevices=true`, and the live
+  unit reports the setting enabled.
+- Locked restore then caught that runtime-specific publish was adding an
+  untracked `linux-arm64` section to three package-lock files, making normal
+  cross-platform locked restore inconsistent. The OTA client now snapshots and
+  restores the exact lock-file bytes around publish; both the subsequent locked
+  restore and a clean dry-run publish passed without lock-file changes.
+- Final checks passed: locked restore, Release build with zero warnings/errors,
+  `27/27` tests, vulnerability and deprecation scans, PowerShell/bash deployment
+  syntax checks, and the documentation index gate over 622 change notes.
+- The deployment explicitly leaves SSH, network/Wi-Fi, firewall, HMI files and
+  services, and RP23CNC configuration unchanged. No controller connection or
+  machine motion was created.
+- Evidence: `WSW-20261212-003`, `ADR-022`,
+  `v2/deploy/rpi4/README.md`, and
+  `docs/integration/SENDER_SUPERVISOR_API.md`.
+- Category: windows-software, converter-v2, pi4, sender, ota, deployment,
+  linux-arm64, self-contained, systemd, atomic-release, rollback, checksum,
+  least-privilege, loopback, mock-transport.
+
 <a id="elog-20261212-pi-sender-service-staging"></a>
 ### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Stage the headless Pi sender service
 

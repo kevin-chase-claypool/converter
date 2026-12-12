@@ -854,9 +854,11 @@ task rather than treated as the active production path.
   never unlocks control.
   Progress 2026-12-12: `Sender.Core` and the loopback `Sender.Service` stage
   authenticated status/job upload and mock Start/Pause/Resume/Stop with
-  idempotency and `hardwareAuthority=false`. Linux ARM64 publish passes. A real
-  controller transport, durable jobs, status parsing, and safe-state
-  acknowledgements remain open.
+  idempotency and `hardwareAuthority=false`. The self-contained ARM64 OTA path
+  is deployed and verified on the Pi4 with atomic release switching and
+  rollback, and the mock service has no serial-device access. A real controller
+  transport, durable jobs, status parsing, and safe-state acknowledgements
+  remain open.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -864,6 +866,14 @@ task rather than treated as the active production path.
   `WSW-20261212-002`, `ADR-022`,
   [`../integration/SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md),
   and the 27-test suite.
+- [x] **Add and verify atomic OTA deployment for the Pi sender stage.**
+  Publish a self-contained ARM64 bundle, verify its checksum remotely, install
+  versioned releases, preserve a root-only token file, require mock/no-authority
+  health after restart, and roll back failed updates. Acceptance: live Pi4
+  verification leaves the existing HMI service active, binds the sender only
+  to loopback, and grants no serial-device access. Evidence:
+  `WSW-20261212-003` and
+  [`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
 
 ## Known technical debt
 

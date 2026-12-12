@@ -69,9 +69,20 @@ operations while reporting:
 ```
 
 It does not open an RP23CNC connection, stream real motion, or change the HMI
-transport controls. The systemd and environment templates are under
-[`deploy/rpi4`](deploy/rpi4/README.md). Linux ARM64 framework-dependent publish
-has passed.
+transport controls. The atomic OTA installer under
+[`deploy/rpi4`](deploy/rpi4/README.md) publishes a self-contained ARM64 bundle,
+verifies its checksum on the Pi, switches a versioned release symlink, and rolls
+back failed restarts or health checks. On 2026-12-12 the mock service was
+installed under systemd on the Pi4, remained loopback-only, and left the
+existing HMI service active.
+
+```powershell
+.\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi
+```
+
+The current release keeps no serial-device access. Do not grant `dialout` or
+enable controller transport until the safety acceptance in the deployment
+guide passes.
 
 The current API contract is documented in
 [`../docs/integration/SENDER_SUPERVISOR_API.md`](../docs/integration/SENDER_SUPERVISOR_API.md).
@@ -86,6 +97,9 @@ $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 & $dotnet build .\ConverterV2.slnx --no-restore -c Debug
 & $dotnet test --solution .\ConverterV2.slnx --no-build -c Debug
 ```
+
+Run these commands from this `v2` directory so `global.json` selects the
+Microsoft.Testing.Platform runner.
 
 `global.json` pins SDK `10.0.405` and selects Microsoft.Testing.Platform.
 `Directory.Packages.props` owns all package versions. Restore writes and
@@ -191,7 +205,11 @@ with the explicit Python 3.13 executable:
   disabled with the motion-authority reason.
 - Pi sender staging service: loopback API authentication, idempotent upload,
   mock start/hold/resume/stop, and return to Idle verified.
-- Linux ARM64 framework-dependent publish passed for `Sender.Service`.
+- Self-contained Linux ARM64 publish and OTA deployment passed for
+  `Sender.Service`.
+- Pi4 live deployment: systemd service active/enabled, health
+  `serviceMode=mock` and `hasHardwareAuthority=false`, listener
+  `127.0.0.1:8767`, token `0600 root:root`, and HMI service still active.
 - NuGet vulnerability and deprecation scans: clean, including transitive graph.
 
 Evidence:

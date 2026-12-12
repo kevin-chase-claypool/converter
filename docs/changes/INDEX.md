@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-003` | windows-software | verified | [Deploy the mock Pi sender by atomic OTA](windows-software/2026/2026-12-12-deploy-pi-sender-ota.md) |
 | 2026-12-12 | `WSW-20261212-002` | windows-software | implemented | [Stage the headless Pi sender service](windows-software/2026/2026-12-12-stage-pi-sender-service.md) |
 | 2026-12-12 | `WSW-20261212-001` | windows-software | implemented | [Stage stable ioSender source as a Converter V2 fork](windows-software/2026/2026-12-12-stage-iosender-fork.md) |
 | 2026-12-11 | `WSW-20261211-006` | windows-software | verified | [Structure Converter V2 around a Prepare/Preview/Device workflow](windows-software/2026/2026-12-11-converter-v2-workflow-shell.md) |

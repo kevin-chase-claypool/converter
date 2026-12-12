@@ -17,6 +17,7 @@ TimeoutStopSec=15
 KillSignal=SIGINT
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/var/lib/converter-v2/sender

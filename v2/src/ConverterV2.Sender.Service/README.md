@@ -24,6 +24,26 @@ $env:Sender__Urls = "http://127.0.0.1:8767"
 The bearer token is required on every `/api` route. `/healthz` is available for
 local readiness checks and reports the mock mode.
 
+## Pi4 OTA deployment
+
+The reviewed Windows-to-Pi4 path publishes a self-contained ARM64 release,
+uploads it over interactive SSH, verifies its checksum, switches a versioned
+release symlink atomically, and rolls back if restart or health verification
+fails:
+
+```powershell
+.\v2\tools\deploy-rpi4-sender.ps1 `
+  -RemoteHost rpi4-hmi.local `
+  -User rpi
+```
+
+The Pi4 service currently runs from
+`/opt/converter-v2/sender-releases/<release-id>` through
+`/opt/converter-v2/sender`, listens only on `127.0.0.1:8767`, and reports mock
+mode with no hardware authority. The installer does not grant `dialout` access
+in this stage. See [`../../deploy/rpi4/README.md`](../../deploy/rpi4/README.md)
+for the exact deployment, rollback, and verification boundary.
+
 ## API
 
 | Method | Route | Purpose |
@@ -57,8 +77,10 @@ Idempotent uploads return the existing job.
 ```powershell
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
 & $dotnet publish .\src\ConverterV2.Sender.Service\ConverterV2.Sender.Service.csproj `
-  -c Release -r linux-arm64 --self-contained false `
+  -c Release -r linux-arm64 --self-contained true `
   -o .\artifacts\sender-linux-arm64
 ```
 
-Deployment templates are in [`../../deploy/rpi4`](../../deploy/rpi4/README.md).
+The OTA script wraps this publish with a deterministic archive and remote
+install. Deployment details are in
+[`../../deploy/rpi4`](../../deploy/rpi4/README.md).

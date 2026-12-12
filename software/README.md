@@ -69,15 +69,30 @@ connection, upload, or print.
 Pi-side supervisor boundary as a loopback ASP.NET Core service with mock
 transport. The API requires a bearer token, supports idempotent job upload and
 mock lifecycle actions, and always reports `hasHardwareAuthority=false`.
-Linux ARM64 publishing and systemd/environment templates are included, but no
-controller transport or HMI connection is enabled.
+The reviewed OTA path now builds a self-contained Linux ARM64 bundle, verifies
+its checksum on the Pi, switches a versioned release atomically, and rolls back
+failed health checks. The mock service is installed and active under systemd on
+the Pi4 at `127.0.0.1:8767`; it has no serial-device access, controller
+transport, or HMI connection.
+
+```powershell
+.\v2\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi
+```
+
+See [`../v2/deploy/rpi4/README.md`](../v2/deploy/rpi4/README.md) for the exact
+files touched, rollback behavior, and live verification commands.
 
 ```powershell
 $dotnet = "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe"
-& $dotnet restore ..\v2\ConverterV2.slnx --locked-mode
-& $dotnet build ..\v2\ConverterV2.slnx --no-restore -c Debug
-& $dotnet test --solution ..\v2\ConverterV2.slnx --no-build -c Debug
+Push-Location ..\v2
+& $dotnet restore .\ConverterV2.slnx --locked-mode
+& $dotnet build .\ConverterV2.slnx --no-restore -c Debug
+& $dotnet test --solution .\ConverterV2.slnx --no-build -c Debug
+Pop-Location
 ```
+
+The working directory matters because the `v2/global.json` file selects the
+Microsoft.Testing.Platform runner.
 
 Run the V2 preview with:
 

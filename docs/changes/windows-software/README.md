@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-003` | verified | [Deploy the mock Pi sender by atomic OTA](2026/2026-12-12-deploy-pi-sender-ota.md) | `converter-v2`, `pi4`, `sender`, `ota`, `deployment`, `linux-arm64`, `self-contained`, `systemd`, `atomic-release`, `rollback`, `checksum`, `least-privilege`, `loopback` |
 | 2026-12-12 | `WSW-20261212-002` | implemented | [Stage the headless Pi sender service](2026/2026-12-12-stage-pi-sender-service.md) | `converter-v2`, `pi4`, `sender`, `motion-supervisor`, `mock-transport`, `aspnet-core`, `loopback`, `bearer-token`, `job-lifecycle`, `linux-arm64`, `systemd` |
 | 2026-12-12 | `WSW-20261212-001` | implemented | [Stage stable ioSender source as a Converter V2 fork](2026/2026-12-12-stage-iosender-fork.md) | `iosender`, `fork`, `source-import`, `net-framework-462`, `net10-migration`, `sender`, `transport`, `streaming`, `license-review` |
 | 2026-12-11 | `WSW-20261211-006` | verified | [Structure Converter V2 around a Prepare/Preview/Device workflow](2026/2026-12-11-converter-v2-workflow-shell.md) | `converter-v2`, `workflow`, `orca-workflow`, `prepare-preview-device`, `python-bridge`, `planner`, `webview2`, `motion-authority`, `wpf`, `opengl` |

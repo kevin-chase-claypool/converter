@@ -1,48 +1,133 @@
-# RPi4 Sender Staging Deployment
+# RPi4 Sender OTA Deployment
 
-These files prepare a future Pi-local sender service but do not install it.
-The staged service uses a mock transport and has no hardware authority.
+This directory owns the repeatable Windows-to-Pi4 deployment path for the
+staged sender service. The deployed service is mock-only and must keep
+reporting `hardwareAuthority=false`.
 
-Current owner:
+Current ownership remains:
 
 ```text
 Windows Converter V2
     -> no direct controller connection
     -> Device webview/client only
 
-RPi4 service
-    -> future sole controller transport and job supervisor
+RPi4 sender service
+    -> authenticated loopback job API
+    -> future sole controller transport and motion supervisor
 ```
 
-## Prerequisites
+## Current Pi4 state
 
-- Raspberry Pi 4 on the existing Debian 13 ARM64 installation.
-- .NET 10 ASP.NET Core runtime for the Pi architecture.
-- Dedicated `converter` service account.
-- Writable `/var/lib/converter-v2/sender` for future persistent job state.
-- Token file at `/etc/converter-v2/sender.env`, owned by root and mode `0600`.
+The staging service was deployed and verified on 2026-12-12:
 
-## Staged install sequence
+| Item | Verified state |
+|---|---|
+| Host | Raspberry Pi4, Debian 13, ARM64 |
+| Service | `converter-v2-sender.service`, active and enabled |
+| Release | `6b9cbfaa-20261212220048` |
+| Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
+| Listener | `127.0.0.1:8767` only |
+| Health | mock service, no hardware authority, controller `Idle` |
+| Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
+| State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
+| Existing HMI | `xytheta-hmi-web.service` remained active |
+| Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-1. Review the service's mock-only state and merge no hardware transport yet.
-2. Publish `ConverterV2.Sender.Service` for `linux-arm64`.
-3. Copy the published files to `/opt/converter-v2/sender`.
-4. Copy `converter-v2-sender.service` to `/etc/systemd/system`.
-5. Copy `sender.env.example` to `/etc/converter-v2/sender.env`, replace the
-   token, and apply mode `0600`.
-6. Create the service account and state directory.
-7. Run `systemctl daemon-reload`, enable, start, and inspect `/healthz`.
-8. Verify `hardwareAuthority=false` before attaching any client.
+The exact release target can be reset by a later deployment; the service,
+ownership, and authority facts are the stable acceptance criteria.
+
+## Deploy a release
+
+Run from any checkout of this repository on Windows:
+
+```powershell
+.\v2\tools\deploy-rpi4-sender.ps1 `
+  -RemoteHost rpi4-hmi.local `
+  -User rpi
+```
+
+The script requires a clean worktree by default, publishes a self-contained
+`linux-arm64` build, creates a checksummed OTA archive, and uses interactive
+`scp`/`ssh` authentication. Do not put a login password or service bearer
+token in the script, command arguments, repository, or logs. An SSH key can be
+selected with `-IdentityFile`; password authentication remains interactive.
+
+Useful bounded options:
+
+- `-DryRun` publishes and validates the local archive without uploading it.
+- `-NoRestart` installs and activates a release without restarting the service;
+  health and rollback verification are skipped for that operation.
+- `-AllowDirty` must be explicit when intentionally deploying uncommitted code.
+
+The normal deployment performs these steps:
+
+1. Verify the worktree is clean unless `-AllowDirty` was explicitly supplied.
+2. Publish the self-contained ARM64 service and bundle the systemd unit.
+3. Create a release ID from the commit, an optional `dirty` marker, and UTC
+   timestamp.
+4. SCP the archive and installer to `/tmp` on the Pi.
+5. Verify the archive SHA-256 on the Pi.
+6. Extract into a new versioned directory under
+   `/opt/converter-v2/sender-releases`.
+7. Create or preserve the root-owned token environment file and enforce mode
+   `0600`.
+8. Atomically switch `/opt/converter-v2/sender` to the new release.
+9. Restart the service and require a fresh mock/no-authority health response.
+10. Roll back to the prior release if restart or health verification fails.
+11. Remove the temporary archive and installer from `/tmp`.
+
+Old release directories are retained for recovery and are not automatically
+pruned.
+
+## Safety boundary
+
+The installer is intentionally limited to:
+
+- `/opt/converter-v2`, the versioned releases, and the active symlink;
+- `/etc/systemd/system/converter-v2-sender.service`;
+- `/etc/converter-v2/sender.env`;
+- `/var/lib/converter-v2/sender`;
+- the dedicated `converter` system account/group and removal of any `dialout`
+  membership while the service is mock-only;
+- the sender unit's enable/restart state and loopback port `8767`.
+
+It does not edit SSH configuration, network or Wi-Fi configuration, firewall
+rules, the HMI application, `xytheta-hmi-web.service`, or RP23CNC settings. A
+failed first install disables the sender unit. A failed update restores the
+previous release link and restarts that release.
+
+## Verify over SSH
+
+These checks expose state only and do not read the bearer token:
+
+```bash
+systemctl is-active converter-v2-sender.service
+systemctl is-enabled converter-v2-sender.service
+systemctl show -p PrivateDevices -p NoNewPrivileges converter-v2-sender.service
+readlink -f /opt/converter-v2/sender
+curl --silent --show-error http://127.0.0.1:8767/healthz
+sudo ss -ltn 'sport = :8767'
+systemctl is-active xytheta-hmi-web.service
+id -nG converter
+```
+
+Required result: active, enabled, `serviceMode":"mock"`,
+`hasHardwareAuthority":false`, listener `127.0.0.1:8767`, HMI still active,
+`PrivateDevices=yes`, and no `dialout` membership.
 
 ## Acceptance before hardware transport
 
-- API token rejection and malformed upload tests.
-- Idempotent upload and job hash tests.
+- API token rejection, malformed upload, and oversized upload tests.
+- Idempotent upload and immutable job hash tests.
 - Start/pause/resume/stop state-machine tests.
 - Mock controller and grblHAL simulator tests.
-- Network isolation proves the API is loopback-only.
-- No serial/Telnet/WebSocket controller connection is created by this stage.
+- Persistent atomic job storage and restart recovery.
+- Controller status freshness, stale-state rejection, and acknowledged
+  preflight.
+- P100 frame, pen-clear, completion, park, and recovery evidence.
+- A separately reviewed service-account permission change before any serial
+  device is opened.
 
-Do not copy a real controller transport or enable HMI Run controls merely
-because the service starts. The machine-side safety gates remain external
-acceptance requirements.
+Do not add a real controller transport, grant serial access, connect the HMI
+Run controls, or unlock Converter V2 Upload/Start merely because this mock
+service is deployed. The machine-side safety gates remain required.
