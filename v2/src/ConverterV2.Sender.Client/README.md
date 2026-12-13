@@ -1,0 +1,28 @@
+# Converter V2 Sender Client
+
+Typed Windows client for the authenticated Pi sender API.
+
+## Configuration
+
+```text
+CONVERTER_V2_SENDER_TOKEN=<required bearer token>
+CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767
+CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
+```
+
+The bearer token is read from the Windows user environment and is not rendered
+or stored by the client. The default URL assumes an SSH local forward; a
+Tailscale Serve URL may be configured once that route exists.
+
+## Boundary
+
+- `HttpSenderApiClient` owns authentication, the owner lease, typed responses,
+  exact UTF-8 upload identity, Preflight, and lifecycle calls.
+- `SenderWorkflowActions` enforces action ordering and the workflow gate.
+- Disk-only Upload requires a planned job, authenticated sender, and matching
+  profile.
+- Start requires sender hardware authority and fresh Ready safety.
+- Combined Upload + Start always performs a new upload, validation, and
+  Preflight before calling Start.
+
+The client never opens the RP23CNC connection and cannot create motion authority.

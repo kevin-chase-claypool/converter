@@ -1,0 +1,26 @@
+{
+  "version": 2,
+  "dependencies": {
+    "net10.0": {
+      "converterv2.domain": {
+        "type": "Project"
+      },
+      "converterv2.iosender.abstractions": {
+        "type": "Project"
+      },
+      "converterv2.sender.core": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.IoSender.Abstractions": "[1.0.0, )"
+        }
+      },
+      "converterv2.workflow": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )",
+          "ConverterV2.IoSender.Abstractions": "[1.0.0, )"
+        }
+      }
+    }
+  }
+}

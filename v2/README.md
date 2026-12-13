@@ -17,9 +17,10 @@ SVG input -> typed geometry -> GPU-ready paths -> embedded OpenGL preview
 ```
 
 The Python/PySide6 converter remains the authoritative production planner in
-this phase. The C# planner bridge can save its G-code, but the shell does not
-connect to a controller, upload, stream a job, execute calibration, or own
-machine motion.
+this phase. The C# planner bridge saves its G-code and the Device stage can now
+use a typed, authenticated Pi sender client. The desktop still has no controller
+connection, G-code streaming transport, calibration execution, or motion
+authority.
 
 ## Project boundaries
 
@@ -31,6 +32,7 @@ machine motion.
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
+| `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, and gated lifecycle sequencing |
 | `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host on `127.0.0.1:8767`, including authenticated SSE monitor and G-code preview |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
@@ -98,6 +100,37 @@ guide passes.
 The current API contract is documented in
 [`../docs/integration/SENDER_SUPERVISOR_API.md`](../docs/integration/SENDER_SUPERVISOR_API.md).
 
+## Windows sender client
+
+`ConverterV2.Host` uses
+[`src/ConverterV2.Sender.Client`](src/ConverterV2.Sender.Client/ConverterV2.Sender.Client.csproj)
+for Device actions. Configure the Windows user environment:
+
+```powershell
+$env:CONVERTER_V2_SENDER_TOKEN = "<the Pi sender bearer token>"
+$env:CONVERTER_V2_SENDER_URL = "http://127.0.0.1:8767"
+$env:CONVERTER_V2_SENDER_PROFILE_ID = "converter-v2-python-bridge"
+```
+
+Do not save the token in the repository. The default URL requires an SSH local
+forward or other authenticated route because the Pi sender binds only to Pi
+loopback. A Tailscale Serve route can replace it later.
+
+The client:
+
+- checks `/api/v1/status`;
+- lists persisted jobs;
+- claims/renews one owner lease;
+- reads planned G-code as strict UTF-8 and computes its SHA-256;
+- uploads with exact profile and idempotency identity;
+- validates the stored program;
+- evaluates Preflight and surfaces `reasons`.
+
+Disk-only Upload becomes available with an authenticated sender and matching
+planned profile. Start remains disabled until `hasHardwareAuthority=true` and a
+fresh Ready preflight exists. The combined Upload + fresh preflight + Start
+action cannot reuse older safety evidence.
+
 ## Build and test
 
 Use the user-local .NET 10 SDK explicitly:
@@ -151,20 +184,20 @@ Device lazily initializes `Microsoft.Web.WebView2` and loads the configurable
 HMI URL. The default is:
 
 ```text
-http://127.0.0.1:8766/?demo=1
+http://127.0.0.1:8766/
 ```
 
 The URL can be changed at runtime or launch:
 
 ```powershell
 $host = ".\src\ConverterV2.Host\bin\Debug\net10.0-windows\ConverterV2.Host.exe"
-& $host --device-url "http://127.0.0.1:8766/?demo=1"
+& $host --device-url "http://127.0.0.1:8766/"
 ```
 
 The webview is review-only. Host objects, web messages, DevTools, default
-context menus, and pop-up windows are disabled. Upload and Start Print remain
-disabled until a single authenticated Pi-local sender/motion supervisor exposes
-stable actions, acknowledgements, job/profile identity, and safe-state evidence.
+context menus, and pop-up windows are disabled. The adjacent Device controls use
+the typed sender client; they do not inject JavaScript or gain authority through
+the webview.
 
 ## Runtime render self-test
 
@@ -204,7 +237,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 57 passed, zero failed or skipped.
+- xUnit v3/MTP: 69 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -212,8 +245,18 @@ with the explicit Python 3.13 executable:
 - Framebuffer: complete; readback RGBA `31,199,235,255`; `NoError`.
 - Interactive drag pan, cursor-centred wheel zoom, and reset verified.
 - Prepare, Preview, and Device stages render and remain responsive.
-- Device WebView2 loads the local HMI; Upload and Start Print are visibly
-  disabled with the motion-authority reason.
+- Device WebView2 loads the live HMI. Sender URL/token state, Check sender,
+  upload, upload-plus-fresh-preflight-plus-start, and Start controls are
+  present and command-gated.
+- Sender client tests verify bearer auth, one owner lease, exact file hash and
+  idempotency, required upload headers, Uploaded -> Validated -> Preflight ->
+  Start ordering, structured safety reasons, and zero HTTP calls for gated
+  actions.
+- A process-level compatibility test starts the actual ASP.NET sender and
+  uploads/validates through the Windows client to confirm the real fail-closed
+  Preflight contract.
+- Workflow gate tests verify disk-only upload is available with a matching
+  authenticated sender while Start remains locked without hardware/safe state.
 - Pi sender staging service: loopback API authentication, idempotent upload,
   mock start/hold/resume/stop, and return to Idle verified.
 - Persistent sender jobs: immutable G-code and versioned manifests survive
@@ -252,6 +295,8 @@ with the explicit Python 3.13 executable:
 - HMI sender monitor: same-origin EventSource, token-isolated loopback proxy,
   automatic Run navigation on start/hold, registration-mode selection, disabled
   transport, and node/python proxy tests.
+- WPF runtime self-test with the new Device controls: WPF started, shaders
+  compiled, complete framebuffer, RGBA `31,199,235,255`, OpenGL `NoError`.
 
 Evidence:
 
@@ -265,8 +310,9 @@ Evidence:
 
 - No native G-code or motion-planning implementation; the legacy Python bridge
   writes G-code in this migration phase.
-- No ioSender migration beyond placeholder interfaces or direct upload action.
-- No signal connection to Raspberry Pi4 and no motion-supervisor implementation.
+- No full ioSender migration or real controller transport.
+- No direct Windows-to-Pi route yet; a tunnel/Serve mapping is configuration
+  work, not implicit connectivity.
 - No controller connection, streaming, homing, calibration, or physical motion.
 - No changes to firmware, settings, Python production behavior, or machine
   interfaces.

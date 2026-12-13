@@ -10,6 +10,8 @@ using ConverterV2.Host.ViewModels;
 using ConverterV2.Planning;
 using ConverterV2.Preview.Camera;
 using ConverterV2.Preview.Rendering;
+using ConverterV2.Sender.Client;
+using ConverterV2.Sender.Core;
 using ConverterV2.Svg;
 using ConverterV2.Workflow;
 using Microsoft.Win32;
@@ -23,9 +25,12 @@ public partial class MainWindow : Window
     private readonly StartupOptions _startupOptions;
     private readonly MainViewModel _viewModel;
     private readonly Viewport2D _viewport = new();
+    private readonly CancellationTokenSource _senderLifetime = new();
 
     private readonly IPlannerBackend? _plannerBridge;
     private readonly string? _plannerInitializationError;
+    private ISenderApiClient? _senderClient;
+    private string? _senderClientUrl;
     private OpenGlSceneRenderer? _renderer;
     private GpuScene? _pendingScene;
     private GpuScene? _activeScene;
@@ -39,7 +44,13 @@ public partial class MainWindow : Window
     public MainWindow(StartupOptions startupOptions)
     {
         _startupOptions = startupOptions;
-        _viewModel = new MainViewModel(startupOptions.DeviceUrl);
+        _viewModel = new MainViewModel(
+            startupOptions.DeviceUrl,
+            startupOptions.SenderUrl,
+            startupOptions.SenderProfileId,
+            !string.IsNullOrWhiteSpace(
+                Environment.GetEnvironmentVariable(
+                    SenderApiClientOptions.TokenEnvironmentVariable)));
         try
         {
             _plannerBridge = CreatePlannerBridge();
@@ -58,6 +69,10 @@ public partial class MainWindow : Window
         _viewModel.ResetViewRequested += ViewModel_ResetViewRequested;
         _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
         _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
+        _viewModel.CheckSenderRequested += ViewModel_CheckSenderRequested;
+        _viewModel.UploadGcodeRequested += ViewModel_UploadGcodeRequested;
+        _viewModel.UploadAndStartRequested += ViewModel_UploadAndStartRequested;
+        _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -306,6 +321,157 @@ public partial class MainWindow : Window
         await NavigateDeviceAsync();
     }
 
+    private async void ViewModel_CheckSenderRequested(object? sender, EventArgs e)
+    {
+        _viewModel.SetSenderBusy(true, "Authenticating to the Pi sender...");
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var status = await client.GetStatusAsync(_senderLifetime.Token);
+            _viewModel.SetSenderConnection(status);
+            var jobs = await client.ListJobsAsync(_senderLifetime.Token);
+            var matchingJob = jobs.FirstOrDefault(job =>
+                string.Equals(
+                    job.ProfileId,
+                    _viewModel.SenderProfileId,
+                    StringComparison.Ordinal));
+            if (matchingJob is not null)
+            {
+                _viewModel.SetSenderJob(matchingJob);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderConnectionFailure(FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_UploadGcodeRequested(object? sender, EventArgs e)
+    {
+        if (!_viewModel.CurrentGate.UploadEnabled ||
+            string.IsNullOrWhiteSpace(_viewModel.GcodePath))
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(true, "Uploading immutable G-code to the Pi sender...");
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var actions = new SenderWorkflowActions(client);
+            var plan = await SenderJobUploadPlan.FromFileAsync(
+                _viewModel.GcodePath,
+                _viewModel.SenderProfileId,
+                cancellationToken: _senderLifetime.Token);
+            var job = await actions.UploadAndValidateAsync(
+                _viewModel.CurrentGate,
+                plan,
+                _senderLifetime.Token);
+            _viewModel.SetSenderJob(job);
+            _viewModel.SetSenderOperationStatus(
+                $"Uploaded and validated {job.Id} at revision {job.Revision}.");
+
+            try
+            {
+                var ready = await actions.PreflightAsync(
+                    _viewModel.CurrentGate,
+                    job.Id,
+                    _senderLifetime.Token);
+                _viewModel.SetSenderJob(ready, preflightPassed: true);
+                _viewModel.SetSenderOperationStatus(
+                    $"Preflight ready at revision {ready.Revision}. Start Print remains subject to the motion gate.");
+            }
+            catch (Exception preflightException)
+            {
+                _viewModel.SetSenderPreflightBlocked(
+                    "Uploaded and validated; preflight blocked: " +
+                    FormatSenderError(preflightException));
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderOperationStatus(
+                "Upload failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_UploadAndStartRequested(object? sender, EventArgs e)
+    {
+        if (!_viewModel.CurrentGate.UploadEnabled ||
+            !_viewModel.HasHardwareAuthority ||
+            string.IsNullOrWhiteSpace(_viewModel.GcodePath))
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(true, "Uploading and starting through the Pi sender...");
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var actions = new SenderWorkflowActions(client);
+            var plan = await SenderJobUploadPlan.FromFileAsync(
+                _viewModel.GcodePath,
+                _viewModel.SenderProfileId,
+                cancellationToken: _senderLifetime.Token);
+            var job = await actions.UploadAndStartAsync(
+                _viewModel.CurrentGate,
+                plan,
+                _senderLifetime.Token);
+            _viewModel.SetSenderJob(job, preflightPassed: true);
+            _viewModel.SetSenderOperationStatus(
+                $"Sender accepted {job.Id}; revision {job.Revision} is {job.State}.");
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderOperationStatus(
+                "Upload and start failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_StartPrintRequested(object? sender, EventArgs e)
+    {
+        if (!_viewModel.CurrentGate.StartPrintEnabled ||
+            string.IsNullOrWhiteSpace(_viewModel.SenderJobId))
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(true, "Requesting sender preflight and start...");
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var actions = new SenderWorkflowActions(client);
+            var job = await actions.StartAsync(
+                _viewModel.CurrentGate,
+                _viewModel.SenderJobId,
+                _senderLifetime.Token);
+            _viewModel.SetSenderJob(job, preflightPassed: true);
+            _viewModel.SetSenderOperationStatus(
+                $"Sender accepted {job.Id}; revision {job.Revision} is {job.State}.");
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderOperationStatus(
+                "Start Print failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
     private void DeviceBrowser_StatusChanged(object? sender, Views.DeviceBrowserStatus status)
     {
         _viewModel.SetDeviceStatus(status.Message, status.Url);
@@ -324,6 +490,47 @@ public partial class MainWindow : Window
     {
         _viewModel.SetDeviceStatus("Initializing the embedded device HMI...");
         await DeviceBrowser.NavigateAsync(_viewModel.DeviceUrl);
+    }
+
+    private ISenderApiClient GetOrCreateSenderClient()
+    {
+        var token = Environment.GetEnvironmentVariable(
+            SenderApiClientOptions.TokenEnvironmentVariable);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            throw new InvalidOperationException(
+                $"{SenderApiClientOptions.TokenEnvironmentVariable} is not configured for the Windows user.");
+        }
+
+        if (_senderClient is not null &&
+            string.Equals(
+                _senderClientUrl,
+                _viewModel.SenderUrl,
+                StringComparison.Ordinal))
+        {
+            return _senderClient;
+        }
+
+        _senderClient?.Dispose();
+        var options = new SenderApiClientOptions(
+            _viewModel.SenderUrl,
+            token,
+            SenderApiClientOptions.DefaultOwnerId);
+        _senderClient = new HttpSenderApiClient(options);
+        _senderClientUrl = _viewModel.SenderUrl;
+        return _senderClient;
+    }
+
+    private static string FormatSenderError(Exception exception)
+    {
+        return exception switch
+        {
+            SenderApiException api when api.Reasons.Count > 0 =>
+                $"{api.Message}{Environment.NewLine}{string.Join(Environment.NewLine, api.Reasons)}",
+            SenderActionBlockedException blocked =>
+                blocked.Message,
+            _ => exception.Message
+        };
     }
 
     private void ResetView()
@@ -508,6 +715,9 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _renderProbeTimer?.Stop();
+        _senderLifetime.Cancel();
+        _senderLifetime.Dispose();
+        _senderClient?.Dispose();
         _renderer?.Dispose();
         DeviceBrowser.Dispose();
         GlControl.Dispose();

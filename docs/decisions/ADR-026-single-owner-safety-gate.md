@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-12
+- Extended by: ADR-028
 
 ## Context
 
@@ -70,7 +71,10 @@ state machine.
 - Real grblHAL streaming.
 - Controller command acknowledgements and alarm recovery.
 - Physical home/P100/pen-clear integration.
-- HMI or Windows client implementation of the lease workflow.
+- HMI mutation or direct browser implementation of the lease workflow.
+
+The Windows Converter V2 client now implements the lease workflow through
+ADR-028 while keeping Start behind current safety evidence.
 
 ## Verification
 
@@ -90,4 +94,5 @@ state machine.
 - [`ADR-023`](ADR-023-read-only-grblhal-probe.md)
 - [`ADR-025`](ADR-025-atomic-persistent-sender-jobs.md)
 - [`ADR-027`](ADR-027-sender-monitor-sse-proxy.md)
+- [`ADR-028`](ADR-028-non-motion-upload-before-start-gate.md)
 - [`SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md)

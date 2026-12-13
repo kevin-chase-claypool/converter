@@ -66,15 +66,16 @@ Current implementation:
 - Loads a configurable HTTP/HTTPS HMI URL.
 - Disables host objects, web messages, DevTools, and pop-up creation.
 - Shows the real HMI in review-only mode.
-- Disables Upload and Start Print whenever plans or motion authority are absent.
+- Provides a typed Windows sender client with bearer authentication, owner
+  lease, upload, validation, preflight, and lifecycle routes.
+- Enables disk-only Upload after one authenticated sender and a matching planned
+  job/profile are present.
+- Disables Start Print until hardware authority and fresh safe state exist.
+- Parses sender safety rejection reasons without enabling motion.
 
 Future implementation:
 
-- Connect the Device page only to an authenticated Pi-local sender/motion
-  supervisor API.
-- Upload an immutable planned-job artifact with hash/profile identity.
-- Enable Start Print only after an acknowledged preflight that includes current
-  Idle, homing/registration, pen-clear state, selected profile, and job revision.
+- Add the authenticated persistent Windows-to-Pi transport.
 - Surface Pause, Resume, Stop, cancellation, recovery, and completed-park state
   through the same supervisor.
 
@@ -86,6 +87,7 @@ Future implementation:
 | Svg | Source-artwork adapter |
 | Workflow | Stage concepts, feature migration map, action-gate evaluation |
 | Planning | Planner contract and Python process bridge |
+| Sender.Client | Authenticated sender HTTP client, owner lease, upload/preflight/start sequencing |
 | Preview | GPU scene, camera, render, and readback |
 | Host | WPF composition, file dialogs, stage views, WebView2, planner command |
 | Camera.Abstractions | Separate ESP32-P4 status, full-resolution still, and live-preview contract; no motion authority |
@@ -132,24 +134,33 @@ The workflow gate is intentionally stricter than UI connectivity:
 ```text
 plan ready
     AND
-authenticated single sender/motion supervisor
-    AND
-fresh safe-state acknowledgements
+authenticated single sender
     AND
 job/profile identity match
     =>
-Upload / Start Print available
+Upload + Validate + Preflight available
+
+Upload capability
+    AND
+sender hardware authority
+    AND
+fresh safe-state acknowledgements
+    =>
+Start Print available
 ```
 
-The current implementation has no supervisor adapter, so both actions remain
-disabled even when a planned job exists. A loaded web page is not evidence of
-authority.
+Upload is sender filesystem state only. Start remains fail-closed. The combined
+Upload + Start action uploads, validates, performs a fresh preflight, and starts
+only if that new preflight returns Ready. A loaded web page is never authority.
 
 ## Verification
 
 - `PythonPlannerBridgeTests` executes the real Python converter on
   `sample.svg`.
 - Workflow tests verify the plan and motion-authority gate combinations.
+- Sender-client tests verify bearer auth, owner-lease reuse, exact upload
+  identity, operation ordering, structured safety rejection, and zero requests
+  for gated actions.
 - Runtime render evidence continues to require an actual WPF/OpenGL context and
   offscreen readback.
 - Visual evidence covers the Prepare and Device stages.
@@ -164,6 +175,7 @@ authority.
 - [ADR-024](../decisions/ADR-024-stationary-west-camera.md)
 - [ADR-025](../decisions/ADR-025-atomic-persistent-sender-jobs.md)
 - [ADR-026](../decisions/ADR-026-single-owner-safety-gate.md)
+- [ADR-028](../decisions/ADR-028-non-motion-upload-before-start-gate.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

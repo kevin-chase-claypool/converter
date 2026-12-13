@@ -9,13 +9,13 @@ public sealed class WorkflowTests
     {
         var gate = WorkflowGateEvaluator.Evaluate(
             hasPlannedJob: true,
-            hasAuthenticatedMotionSupervisor: false);
+            hasAuthenticatedSender: false);
 
         Assert.False(gate.UploadEnabled);
         Assert.False(gate.StartPrintEnabled);
         Assert.Contains(
             gate.Reasons,
-            reason => reason.Contains("single sender/motion supervisor", StringComparison.Ordinal));
+            reason => reason.Contains("authenticated Pi sender", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -23,9 +23,10 @@ public sealed class WorkflowTests
     {
         var gate = WorkflowGateEvaluator.Evaluate(
             hasPlannedJob: true,
-            hasAuthenticatedMotionSupervisor: true,
+            hasAuthenticatedSender: true,
             hasFreshSafeState: true,
-            hasMatchingJobProfile: true);
+            hasMatchingJobProfile: true,
+            hasHardwareAuthority: true);
 
         Assert.True(gate.UploadEnabled);
         Assert.True(gate.StartPrintEnabled);
@@ -33,22 +34,38 @@ public sealed class WorkflowTests
     }
 
     [Fact]
-    public void Gate_requires_safe_state_and_matching_profile_even_with_a_supervisor()
+    public void Gate_allows_non_motion_upload_before_safe_state_but_locks_start()
     {
-        var incomplete = WorkflowGateEvaluator.Evaluate(
+        var gate = WorkflowGateEvaluator.Evaluate(
             hasPlannedJob: true,
-            hasAuthenticatedMotionSupervisor: true,
+            hasAuthenticatedSender: true,
             hasFreshSafeState: false,
-            hasMatchingJobProfile: true);
-        var complete = WorkflowGateEvaluator.Evaluate(
-            hasPlannedJob: true,
-            hasAuthenticatedMotionSupervisor: true,
-            hasFreshSafeState: true,
-            hasMatchingJobProfile: true);
+            hasMatchingJobProfile: true,
+            hasHardwareAuthority: true);
 
-        Assert.False(incomplete.StartPrintEnabled);
-        Assert.Contains(incomplete.Reasons, reason => reason.Contains("Fresh Idle", StringComparison.Ordinal));
-        Assert.True(complete.StartPrintEnabled);
+        Assert.True(gate.UploadEnabled);
+        Assert.False(gate.StartPrintEnabled);
+        Assert.Empty(gate.UploadReasons);
+        Assert.Contains(
+            gate.StartPrintReasons,
+            reason => reason.Contains("Fresh Idle", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Gate_requires_hardware_authority_for_start()
+    {
+        var gate = WorkflowGateEvaluator.Evaluate(
+            hasPlannedJob: true,
+            hasAuthenticatedSender: true,
+            hasFreshSafeState: true,
+            hasMatchingJobProfile: true,
+            hasHardwareAuthority: false);
+
+        Assert.True(gate.UploadEnabled);
+        Assert.False(gate.StartPrintEnabled);
+        Assert.Contains(
+            gate.StartPrintReasons,
+            reason => reason.Contains("hardware control", StringComparison.Ordinal));
     }
 
     [Fact]

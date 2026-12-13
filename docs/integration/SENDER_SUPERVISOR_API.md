@@ -48,6 +48,8 @@ The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
 `127.0.0.1:8766`. The HMI web service proxies the sender with a systemd
 credential, so browser JavaScript never receives the sender bearer token. The
 sender service remains a separate process.
+The Windows Converter V2 client connects directly to the configured sender URL
+with a bearer token from its user environment. It does not reuse the HMI proxy.
 The service refuses to start if `Sender:Urls` resolves to a non-loopback host.
 The Windows OTA command, checksum, rollback, and verification boundary are in
 [`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
@@ -133,6 +135,47 @@ every ten seconds.
 The HMI does not connect directly. Its Python server on `127.0.0.1:8766`
 proxies the stream, adds the bearer token from
 `$CREDENTIALS_DIRECTORY/sender-token`, and returns only same-origin SSE data.
+
+### Windows Converter V2 client
+
+`ConverterV2.Sender.Client` implements the authenticated HTTP contract used by
+the Windows Device stage. Runtime configuration is:
+
+```text
+CONVERTER_V2_SENDER_TOKEN=<bearer token>       # required, user environment
+CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767  # default; proxy/tunnel URL allowed
+CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
+```
+
+The token is never rendered, stored in the repository, or placed in a URL.
+Launch arguments may override the URL and profile identity but cannot provide a
+token.
+
+The client:
+
+- checks authenticated `/api/v1/status` and lists jobs;
+- acquires/reuses/renews one owner lease;
+- reads the planned G-code as strict UTF-8, enforces the 8 MiB limit, computes
+  SHA-256, and builds a stable `profile:hash` idempotency key;
+- uploads exact file content and the job/profile headers;
+- validates the immutable stored hash;
+- maps server `error`/`reasons` into typed client errors;
+- supports Pause, Resume, and Stop methods for later UI wiring.
+
+The desktop motion gate separates capabilities:
+
+```text
+planned job + authenticated sender + matching profile
+    => Upload + Validate + Preflight
+
+previous conditions + hardware authority + fresh safety
+    => Start Print
+```
+
+The combined Upload + Start path requires hardware authority, always performs a
+new upload/validate/preflight sequence, requires that new result to be Ready,
+and only then calls Start. It cannot reuse an old Ready revision. The sender
+still rechecks safety in `/start`.
 
 ### Owner lease routes
 
@@ -221,6 +264,8 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
 The current production provider is deliberately unsafe/unavailable, so this
 stage cannot make a real job Ready.
+Preflight is a non-motion evaluation and is available after validated upload
+under ADR-028; Start remains gated separately.
 
 ### POST `/api/v1/jobs/{id}/recover`
 
@@ -318,6 +363,11 @@ Before replacing the mock transport:
 
 The API must never expose raw shell commands, arbitrary macros, direct G-code
 socket access, or a path that bypasses this single authority.
+
+The Windows client is implemented, but Windows cannot directly reach the Pi's
+loopback listener until an authenticated Tailscale Serve mapping or SSH local
+forward is configured. A configured URL being syntactically valid is not proof
+of reachability, authority, or safety.
 
 Tailscale is now installed on the Pi as `rpi4-hmi`, but no Serve route exists
 and ShieldsUp is enabled. The sender remains loopback-only. The local HMI proxy

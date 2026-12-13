@@ -16,6 +16,7 @@
     <ProjectReference Include="..\ConverterV2.IoSender.Abstractions\ConverterV2.IoSender.Abstractions.csproj" />
     <ProjectReference Include="..\ConverterV2.Planning\ConverterV2.Planning.csproj" />
     <ProjectReference Include="..\ConverterV2.Preview\ConverterV2.Preview.csproj" />
+    <ProjectReference Include="..\ConverterV2.Sender.Client\ConverterV2.Sender.Client.csproj" />
     <ProjectReference Include="..\ConverterV2.Svg\ConverterV2.Svg.csproj" />
     <ProjectReference Include="..\ConverterV2.Telemetry\ConverterV2.Telemetry.csproj" />
     <ProjectReference Include="..\ConverterV2.Workflow\ConverterV2.Workflow.csproj" />

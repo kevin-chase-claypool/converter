@@ -48,8 +48,8 @@ public static class FeatureMigrationCatalog
         new(
             "Device",
             "Upload and start print",
-            "Staged / locked",
-            "Mock Pi sender API exists; real transport and motion authority remain disabled."),
+            "Client available / start locked",
+            "Typed Windows client supports leased upload, validation, and preflight; Start requires real hardware authority and fresh safe state."),
         new(
             "Inspection",
             "Post-print capture and calibration sync",

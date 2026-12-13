@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261212-converter-v2-sender-client"></a>
+### 🟩 2026-12-12 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add the Converter V2 sender client behind the safe workflow gate
+
+- Added `ConverterV2.Sender.Client` with typed status/job/error records,
+  bearer authentication, one owner lease with reuse/renew/release, exact strict
+  UTF-8 file loading, 8 MiB enforcement, SHA-256 and stable idempotency keys,
+  and all sender lifecycle calls.
+- Added command-gated sequencing for Uploaded -> Validated -> Preflight and
+  optional Start. Client tests verify required headers, body identity,
+  structured 409 reasons, and that a locked action sends no HTTP request.
+- Refined the motion gate under ADR-028. Upload/Validate/Preflight now require a
+  planned job, authenticated sender, and matching profile. Start additionally
+  requires hardware authority and fresh safe evidence.
+- The combined Upload + fresh preflight + Start path requires sender hardware
+  authority, performs a new upload/validate/preflight sequence, requires Ready,
+  and never reuses an older preflight revision.
+- Wired the Device stage with sender URL, token-configured state, Check sender,
+  Upload, combined Start, standalone Start, job/revision status, and operation
+  lockout. The bearer token is read from the Windows user environment and never
+  rendered.
+- Changed the default Device URL to the live HMI monitor. Windows still needs an
+  authenticated tunnel or Serve route because the sender remains loopback-only.
+- Verification: locked restore, zero-warning build, `69/69` tests, and real WPF
+  render self-test with 5 paths / 169 vertices, complete framebuffer, RGBA
+  `31,199,235,255`, and OpenGL `NoError`.
+- A process-level test started the actual ASP.NET sender, uploaded and validated
+  through `HttpSenderApiClient`, and confirmed the deployed fail-closed
+  Preflight response returns typed `409` reasons.
+- Evidence: `WSW-20261212-010` and `ADR-028`.
+- Category: windows-software, rp23cnc-software, converter-v2, sender-client,
+  bearer-auth, owner-lease, upload, preflight, start-print, motion-gate,
+  idempotency, safety-reasons, windows, pi4.
+
 <a id="elog-20261212-prune-sender-releases"></a>
 ### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Bound sender OTA releases and reclaim Pi storage
 

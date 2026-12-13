@@ -78,7 +78,7 @@
                     <TextBlock HorizontalAlignment="Right"
                                FontSize="10"
                                Foreground="#F1B261"
-                               Text="DEVICE MOTION / LOCKED" />
+                               Text="{Binding MotionAuthorityLabel}" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -531,6 +531,48 @@
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="PI SENDER CLIENT" />
+                                    <TextBlock Margin="0,7,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Sender URL" />
+                                    <TextBox Padding="8"
+                                             Background="#0A131C"
+                                             BorderBrush="#3C5970"
+                                             Foreground="#EAF2F8"
+                                             Text="{Binding SenderUrl, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,8,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SenderProfileId, StringFormat=Profile identity: {0}}" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SenderTokenStatus}" />
+                                    <Button Margin="0,10,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding CheckSenderCommand}"
+                                            Content="Check sender" />
+                                    <TextBlock Margin="0,9,0,0"
+                                               FontSize="11"
+                                               Foreground="#C4D3DF"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SenderConnectionStatus}" />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontSize="10"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SenderJobStatus}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
                                                Foreground="#F3BE72"
                                                Text="SINGLE AUTHORITY GATE" />
                                     <TextBlock Margin="0,6,0,0"
@@ -543,17 +585,21 @@
 
                             <Button Margin="0,0,0,8"
                                     Style="{StaticResource PrimaryButtonStyle}"
-                                    IsEnabled="{Binding CanUpload}"
+                                    Command="{Binding UploadGcodeCommand}"
                                     Content="Upload planned G-code" />
+                            <Button Margin="0,0,0,8"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding UploadAndStartCommand}"
+                                    Content="Upload + fresh preflight + start" />
                             <Button Style="{StaticResource PrimaryButtonStyle}"
-                                    IsEnabled="{Binding CanStartPrint}"
+                                    Command="{Binding StartPrintCommand}"
                                     Content="Start print" />
 
                             <TextBlock Margin="0,10,0,0"
                                        FontSize="10"
                                        Foreground="#6F879A"
                                        TextWrapping="Wrap"
-                                       Text="These actions intentionally remain disabled. The desktop must call one authenticated Pi-local sender/motion supervisor and require plan, profile, home/registration, pen-clear, and Idle acknowledgements." />
+                                       Text="Upload is disk-only and becomes available after the Pi sender is authenticated and the plan profile matches. Start Print stays locked until hardware authority and fresh safe-state evidence are confirmed." />
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>

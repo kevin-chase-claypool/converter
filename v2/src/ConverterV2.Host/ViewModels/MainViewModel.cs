@@ -2,15 +2,26 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ConverterV2.Domain.Scene;
 using ConverterV2.Planning;
+using ConverterV2.Sender.Client;
+using ConverterV2.Sender.Core;
 using ConverterV2.Workflow;
 
 namespace ConverterV2.Host.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject
 {
-    public MainViewModel(string deviceUrl)
+    public MainViewModel(
+        string deviceUrl,
+        string senderUrl,
+        string senderProfileId,
+        bool senderTokenConfigured)
     {
         _deviceUrl = deviceUrl;
+        _senderUrl = senderUrl;
+        SenderProfileId = senderProfileId;
+        SenderTokenStatus = senderTokenConfigured
+            ? "API token configured in the Windows user environment."
+            : $"API token not configured. Set {SenderApiClientOptions.TokenEnvironmentVariable} for this Windows user.";
         UpdateGate();
     }
 
@@ -21,6 +32,14 @@ public sealed partial class MainViewModel : ObservableObject
     public event EventHandler? PlanWithPythonRequested;
 
     public event EventHandler? NavigateDeviceRequested;
+
+    public event EventHandler? CheckSenderRequested;
+
+    public event EventHandler? UploadGcodeRequested;
+
+    public event EventHandler? UploadAndStartRequested;
+
+    public event EventHandler? StartPrintRequested;
 
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
@@ -91,7 +110,63 @@ public sealed partial class MainViewModel : ObservableObject
     private string _deviceStatus =
         "Open the Device stage to initialize the embedded HMI.";
 
+    [ObservableProperty]
+    private string _senderUrl;
+
+    [ObservableProperty]
+    private string _senderTokenStatus;
+
+    [ObservableProperty]
+    private string _senderConnectionStatus =
+        "Check the Pi sender to verify authentication and current authority.";
+
+    [ObservableProperty]
+    private string _senderJobStatus = "No sender job selected.";
+
+    [ObservableProperty]
+    private bool _isSenderBusy;
+
+    [ObservableProperty]
+    private bool _hasAuthenticatedSender;
+
+    [ObservableProperty]
+    private bool _hasHardwareAuthority;
+
+    [ObservableProperty]
+    private bool _hasFreshSafeState;
+
+    [ObservableProperty]
+    private bool _hasMatchingJobProfile;
+
+    [ObservableProperty]
+    private string _senderJobId = string.Empty;
+
+    [ObservableProperty]
+    private WorkflowGate _currentGate = WorkflowGateEvaluator.Evaluate(
+        hasPlannedJob: false,
+        hasAuthenticatedSender: false);
+
+    public string SenderProfileId { get; }
+
     public bool CanPlan => HasSource && !IsPlanning;
+
+    public string MotionAuthorityLabel => HasHardwareAuthority
+        ? "HARDWARE CONTROL / REPORTED"
+        : "DEVICE MOTION / LOCKED";
+
+    public bool CanCheckSender => !IsSenderBusy;
+
+    public bool CanUploadGcode => CanUpload && !IsSenderBusy;
+
+    public bool CanStartPrintAction =>
+        CanStartPrint &&
+        !IsSenderBusy &&
+        !string.IsNullOrWhiteSpace(SenderJobId);
+
+    public bool CanUploadAndStart =>
+        CanUpload &&
+        HasHardwareAuthority &&
+        !IsSenderBusy;
 
     public void SetStage(WorkflowStage stage)
     {
@@ -104,6 +179,10 @@ public sealed partial class MainViewModel : ObservableObject
         SourcePath = sourcePath;
         HasSource = true;
         HasPlannedJob = false;
+        HasFreshSafeState = false;
+        HasMatchingJobProfile = false;
+        SenderJobId = string.Empty;
+        SenderJobStatus = "No sender job selected.";
         GcodePath = string.Empty;
         PlanStatus = "Artwork loaded";
         PlanSummary = "Plan this artwork to create an authoritative Python-planner G-code file.";
@@ -150,6 +229,9 @@ public sealed partial class MainViewModel : ObservableObject
                 ? $"Planner exited with code {result.ExitCode}."
                 : result.StandardError;
         GcodePath = result.OutputPath;
+        HasMatchingJobProfile =
+            result.Succeeded &&
+            !string.IsNullOrWhiteSpace(SenderProfileId);
         UpdateGate();
         if (result.Succeeded)
         {
@@ -161,6 +243,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         IsPlanning = false;
         HasPlannedJob = false;
+        HasFreshSafeState = false;
+        HasMatchingJobProfile = false;
+        SenderJobId = string.Empty;
+        SenderJobStatus = "No sender job selected.";
         PlanStatus = "Planning failed";
         PlanSummary = message;
         UpdateGate();
@@ -173,6 +259,71 @@ public sealed partial class MainViewModel : ObservableObject
         {
             DeviceUrl = url;
         }
+    }
+
+    public void SetSenderBusy(bool value, string? status = null)
+    {
+        IsSenderBusy = value;
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            SenderConnectionStatus = status;
+        }
+    }
+
+    public void SetSenderConnection(SenderServiceStatus status)
+    {
+        ArgumentNullException.ThrowIfNull(status);
+        HasAuthenticatedSender = true;
+        HasHardwareAuthority = status.HasHardwareAuthority;
+        HasFreshSafeState = false;
+        SenderTokenStatus =
+            "API token accepted from the Windows user environment.";
+        var authority = status.HasHardwareAuthority
+            ? "hardware authority"
+            : "no hardware authority";
+        var activeJob = string.IsNullOrWhiteSpace(status.ActiveJobId)
+            ? "no active job"
+            : $"active job {status.ActiveJobId}";
+        SenderConnectionStatus =
+            $"{status.ServiceMode} | {status.ControllerState} | {authority} | {activeJob}";
+        UpdateGate();
+    }
+
+    public void SetSenderConnectionFailure(string message)
+    {
+        HasAuthenticatedSender = false;
+        HasHardwareAuthority = false;
+        HasFreshSafeState = false;
+        SenderConnectionStatus = message;
+        UpdateGate();
+    }
+
+    public void SetSenderJob(
+        SenderJobSummary job,
+        bool preflightPassed = false)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        SenderJobId = job.Id;
+        HasMatchingJobProfile = string.Equals(
+            job.ProfileId,
+            SenderProfileId,
+            StringComparison.Ordinal);
+        HasFreshSafeState = preflightPassed && job.State == SenderJobState.Ready;
+        SenderJobStatus =
+            $"{job.Name} | {job.State} | rev {job.Revision} | {job.ProfileId}";
+        UpdateGate();
+    }
+
+    public void SetSenderPreflightBlocked(string message)
+    {
+        HasFreshSafeState = false;
+        SenderJobStatus = message;
+        UpdateGate();
+    }
+
+    public void SetSenderOperationStatus(string message)
+    {
+        SenderJobStatus = message;
     }
 
     partial void OnSelectedStageChanged(WorkflowStage value)
@@ -192,6 +343,56 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanPlan));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsSenderBusyChanged(bool value)
+    {
+        NotifySenderCommandStates();
+    }
+
+    partial void OnCanUploadChanged(bool value)
+    {
+        NotifySenderCommandStates();
+    }
+
+    partial void OnCanStartPrintChanged(bool value)
+    {
+        NotifySenderCommandStates();
+    }
+
+    partial void OnHasAuthenticatedSenderChanged(bool value)
+    {
+        UpdateGate();
+    }
+
+    partial void OnHasHardwareAuthorityChanged(bool value)
+    {
+        OnPropertyChanged(nameof(MotionAuthorityLabel));
+        UpdateGate();
+    }
+
+    partial void OnHasFreshSafeStateChanged(bool value)
+    {
+        UpdateGate();
+    }
+
+    partial void OnHasMatchingJobProfileChanged(bool value)
+    {
+        UpdateGate();
+    }
+
+    partial void OnSenderJobIdChanged(string value)
+    {
+        NotifySenderCommandStates();
+    }
+
+    partial void OnSenderUrlChanged(string value)
+    {
+        HasAuthenticatedSender = false;
+        HasHardwareAuthority = false;
+        HasFreshSafeState = false;
+        SenderConnectionStatus =
+            "Sender URL changed. Check the sender again before device actions.";
     }
 
     [RelayCommand]
@@ -236,15 +437,73 @@ public sealed partial class MainViewModel : ObservableObject
         NavigateDeviceRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanCheckSender))]
+    private void CheckSender()
+    {
+        CheckSenderRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUploadGcode))]
+    private void UploadGcode()
+    {
+        UploadGcodeRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUploadAndStart))]
+    private void UploadAndStart()
+    {
+        UploadAndStartRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanStartPrintAction))]
+    private void StartPrint()
+    {
+        StartPrintRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void UpdateGate()
     {
         var gate = WorkflowGateEvaluator.Evaluate(
             HasPlannedJob,
-            hasAuthenticatedMotionSupervisor: false);
+            HasAuthenticatedSender,
+            hasFreshSafeState: HasFreshSafeState,
+            hasMatchingJobProfile: HasMatchingJobProfile,
+            hasHardwareAuthority: HasHardwareAuthority);
+        CurrentGate = gate;
         CanUpload = gate.UploadEnabled;
         CanStartPrint = gate.StartPrintEnabled;
-        GateSummary = gate.Reasons.Count == 0
-            ? "Device actions are enabled."
-            : string.Join(Environment.NewLine, gate.Reasons);
+        if (gate.StartPrintEnabled)
+        {
+            GateSummary = "Upload and Start Print are enabled by current motion-authority evidence.";
+        }
+        else if (gate.UploadEnabled)
+        {
+            GateSummary =
+                "Upload is available. Start Print remains locked:" +
+                Environment.NewLine +
+                string.Join(Environment.NewLine, gate.StartPrintReasons);
+        }
+        else
+        {
+            GateSummary = string.Join(
+                Environment.NewLine,
+                gate.UploadReasons.Count == 0
+                    ? gate.StartPrintReasons
+                    : gate.UploadReasons);
+        }
+
+        NotifySenderCommandStates();
+    }
+
+    private void NotifySenderCommandStates()
+    {
+        OnPropertyChanged(nameof(CanCheckSender));
+        OnPropertyChanged(nameof(CanUploadGcode));
+        OnPropertyChanged(nameof(CanStartPrintAction));
+        OnPropertyChanged(nameof(CanUploadAndStart));
+        CheckSenderCommand.NotifyCanExecuteChanged();
+        UploadGcodeCommand.NotifyCanExecuteChanged();
+        UploadAndStartCommand.NotifyCanExecuteChanged();
+        StartPrintCommand.NotifyCanExecuteChanged();
     }
 }

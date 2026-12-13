@@ -51,12 +51,26 @@ gesture.
 is a staged migration seam, not a second planner. The native C# planner remains
 future work behind parity evidence.
 
-The Device stage can display an operator-served HMI URL, but Upload and Start
-Print stay disabled until one authenticated Pi-local sender/motion supervisor
-owns the controller and exposes stable safe-state and job/profile
-acknowledgements. A responsive webview is not motion authority. No controller
-connection, streaming, calibration execution, homing, or physical motion is
-implemented in V2 yet.
+The Device stage displays the operator-served HMI and uses a separate typed
+Windows sender client. With a configured sender URL, user-environment bearer
+token, matching profile, and planned job, it can upload immutable G-code,
+validate the stored hash, and request Preflight. Start Print remains disabled
+until the sender reports hardware authority and current safe-state evidence.
+The webview itself has no host bridge or motion authority. No controller
+streaming, calibration execution, homing, or physical motion is implemented in
+V2 yet.
+
+Sender configuration is environment-only:
+
+```text
+CONVERTER_V2_SENDER_TOKEN=<token>
+CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767
+CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
+```
+
+The default sender URL requires an SSH local forward or another authenticated
+route because the Pi service remains loopback-only. Upload and a freshly
+preflighted Start are separate capabilities under ADR-028.
 
 The stable ioSender `2.0.48` source is staged under
 [`../v2/forks/ioSender`](../v2/forks/ioSender/FORK.md) for a selected .NET 10
@@ -116,7 +130,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 52 xUnit v3/MTP tests, locked restore and
+production test set passes 69 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

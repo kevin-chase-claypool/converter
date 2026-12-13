@@ -5,9 +5,12 @@ namespace ConverterV2.Host;
 public sealed record StartupOptions(
     string FixturePath,
     string? RenderEvidencePath,
-    string DeviceUrl)
+    string DeviceUrl,
+    string SenderUrl,
+    string SenderProfileId)
 {
-    public const string DefaultDeviceUrl = "http://127.0.0.1:8766/?demo=1";
+    public const string DefaultDeviceUrl = "http://127.0.0.1:8766/";
+    public const string DefaultSenderProfileId = "converter-v2-python-bridge";
 
     public bool IsRenderSelfTest => RenderEvidencePath is not null;
 
@@ -18,6 +21,12 @@ public sealed record StartupOptions(
         var fixturePath = Path.Combine(applicationDirectory, "Assets", "sample.svg");
         string? renderEvidencePath = null;
         var deviceUrl = DefaultDeviceUrl;
+        var senderUrl =
+            Environment.GetEnvironmentVariable("CONVERTER_V2_SENDER_URL") ??
+            "http://127.0.0.1:8767";
+        var senderProfileId =
+            Environment.GetEnvironmentVariable("CONVERTER_V2_SENDER_PROFILE_ID") ??
+            DefaultSenderProfileId;
 
         for (var index = 0; index < arguments.Count; index++)
         {
@@ -31,6 +40,12 @@ public sealed record StartupOptions(
                     break;
                 case "--device-url":
                     deviceUrl = ReadValue(arguments, ref index, "--device-url");
+                    break;
+                case "--sender-url":
+                    senderUrl = ReadValue(arguments, ref index, "--sender-url");
+                    break;
+                case "--sender-profile-id":
+                    senderProfileId = ReadValue(arguments, ref index, "--sender-profile-id");
                     break;
                 default:
                     throw new ArgumentException($"Unknown argument '{arguments[index]}'.");
@@ -48,7 +63,17 @@ public sealed record StartupOptions(
             renderEvidencePath = Path.GetFullPath(renderEvidencePath);
         }
 
-        return new StartupOptions(fixturePath, renderEvidencePath, deviceUrl);
+        if (string.IsNullOrWhiteSpace(senderProfileId))
+        {
+            throw new ArgumentException("Sender profile id must not be empty.");
+        }
+
+        return new StartupOptions(
+            fixturePath,
+            renderEvidencePath,
+            deviceUrl,
+            senderUrl,
+            senderProfileId.Trim());
     }
 
     private static string ReadValue(

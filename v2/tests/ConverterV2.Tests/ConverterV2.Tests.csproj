@@ -21,8 +21,10 @@
     <ProjectReference Include="..\ConverterV2.TestSupport\ConverterV2.TestSupport.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Camera.Abstractions\ConverterV2.Camera.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Domain\ConverterV2.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.Host\ConverterV2.Host.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.IoSender.Abstractions\ConverterV2.IoSender.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Planning\ConverterV2.Planning.csproj" />
+    <ProjectReference Include="..\..\src\ConverterV2.Sender.Client\ConverterV2.Sender.Client.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Sender.Core\ConverterV2.Sender.Core.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Sender.Service\ConverterV2.Sender.Service.csproj" />
     <ProjectReference Include="..\..\src\ConverterV2.Preview\ConverterV2.Preview.csproj" />

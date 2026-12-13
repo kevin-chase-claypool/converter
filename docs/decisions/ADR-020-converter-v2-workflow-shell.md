@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-11
+- Refined by: ADR-028
 
 ## Context
 
@@ -53,12 +54,14 @@ WebView2 has host objects and web messages disabled. It can display and navigate
 to an operator-served HMI, but it receives no direct controller or file-upload
 authority from the desktop.
 
-Upload and Start Print remain disabled until all are true:
+The motion boundary is:
 
-- A planned G-code job is ready.
-- A single authenticated Pi-local sender/motion supervisor is available.
-- The supervisor exposes a stable action contract, acknowledgements, stale-state
-  rejection, job/profile identity, and explicit safe-state proveout.
+- Disk-only Upload requires a planned job, one authenticated sender, and a
+  matching job/profile identity.
+- Start Print additionally requires authoritative hardware control and fresh
+  safe-state evidence.
+- The supervisor exposes the stable action, acknowledgement, stale-state
+  rejection, revision, and safe-state contracts that enforce both layers.
 
 ## Consequences
 
@@ -66,7 +69,9 @@ Upload and Start Print remain disabled until all are true:
   the full native converter or ioSender migration is complete.
 - The existing Python converter remains usable as the planner while V2 grows a
   native settings and feature surface.
-- A server outage or responsive webview cannot enable print actions.
+- A server outage or responsive webview cannot enable upload or print actions.
+- Uploading an immutable planned job does not grant motion authority; Start
+  remains fail-closed.
 - The desktop cannot implement direct upload by injecting JavaScript or calling
   undocumented HMI routes. The future supervisor API is the required seam.
 - Preview currently validates source geometry and displays plan metadata. Native
@@ -75,6 +80,8 @@ Upload and Start Print remain disabled until all are true:
 - [`ADR-021`](ADR-021-iosender-fork-staging.md) stages ioSender `2.0.48` as
   source evidence for the future sender/supervisor migration; it does not
   enable Device actions.
+- [`ADR-028`](ADR-028-non-motion-upload-before-start-gate.md) separates
+  disk-only upload from the motion-authoritative Start gate.
 
 ## Verification
 
@@ -83,8 +90,9 @@ Upload and Start Print remain disabled until all are true:
   Microsoft.Testing.Platform.
 - `PythonPlannerBridgeTests` runs the authoritative Python planner on a fixture
   and verifies the generated modal setup plus `M3`/`M5` commands.
-- Workflow tests prove Upload/Start Print stay disabled without motion
-  authority.
+- Workflow tests prove upload requires an authenticated sender and matching
+  profile while Start additionally requires hardware authority and fresh safe
+  state.
 - Runtime inspection verifies all three stages, shared GPU preview, lazy
   WebView2 HMI load, and visibly disabled device actions.
 

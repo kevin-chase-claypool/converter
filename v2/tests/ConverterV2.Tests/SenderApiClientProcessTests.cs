@@ -1,0 +1,181 @@
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Net.Sockets;
+using ConverterV2.Sender.Client;
+using ConverterV2.Workflow;
+
+namespace ConverterV2.Tests;
+
+public sealed class SenderApiClientProcessTests
+{
+    private const string Token =
+        "process-client-token-0123456789abcdef0123456789abcdef";
+
+    [Fact]
+    public async Task Client_matches_the_real_loopback_sender_service()
+    {
+        var configuration =
+            Directory.GetParent(AppContext.BaseDirectory.TrimEnd(
+                Path.DirectorySeparatorChar,
+                Path.AltDirectorySeparatorChar))?.Name ??
+            "Debug";
+        var serviceDll = Path.Combine(
+            RepositoryPaths.Root,
+            "v2",
+            "src",
+            "ConverterV2.Sender.Service",
+            "bin",
+            configuration,
+            "net10.0",
+            "ConverterV2.Sender.Service.dll");
+        Assert.True(File.Exists(serviceDll), serviceDll);
+
+        var port = FindFreePort();
+        var baseUrl = $"http://127.0.0.1:{port}";
+        var stateDirectory = Path.Combine(
+            Path.GetTempPath(),
+            "converter-v2-sender-client-process",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(stateDirectory);
+        using var process = StartSender(
+            serviceDll,
+            baseUrl,
+            stateDirectory);
+        try
+        {
+            await WaitForHealthAsync(baseUrl, process);
+            using var client = new HttpSenderApiClient(
+                new SenderApiClientOptions(baseUrl, Token));
+
+            var status = await client.GetStatusAsync(
+                TestContext.Current.CancellationToken);
+            Assert.Equal("mock", status.ServiceMode);
+            Assert.False(status.HasHardwareAuthority);
+            Assert.Equal(
+                ConverterV2.Sender.Core.SenderControllerState.Idle,
+                status.ControllerState);
+
+            var actions = new SenderWorkflowActions(client);
+            var gate = WorkflowGateEvaluator.Evaluate(
+                hasPlannedJob: true,
+                hasAuthenticatedSender: true,
+                hasFreshSafeState: false,
+                hasMatchingJobProfile: true,
+                hasHardwareAuthority: false);
+            var plan = new SenderJobUploadPlan(
+                "process.gcode",
+                "process-profile",
+                "G21\nG90\nM2\n",
+                new string('f', 64),
+                "process-profile:process-test");
+
+            var validated = await actions.UploadAndValidateAsync(
+                gate,
+                plan,
+                TestContext.Current.CancellationToken);
+            Assert.Equal(
+                ConverterV2.Sender.Core.SenderJobState.Validated,
+                validated.State);
+
+            var preflight = await Assert.ThrowsAsync<SenderApiException>(() =>
+                actions.PreflightAsync(
+                    gate,
+                    validated.Id,
+                    TestContext.Current.CancellationToken));
+            Assert.Equal(HttpStatusCode.Conflict, preflight.StatusCode);
+            Assert.NotEmpty(preflight.Reasons);
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            await process.WaitForExitAsync(
+                TestContext.Current.CancellationToken);
+            if (Directory.Exists(stateDirectory))
+            {
+                Directory.Delete(stateDirectory, recursive: true);
+            }
+        }
+    }
+
+    private static Process StartSender(
+        string serviceDll,
+        string baseUrl,
+        string stateDirectory)
+    {
+        var startInfo = new ProcessStartInfo(RepositoryPaths.DotnetExecutable)
+        {
+            WorkingDirectory = RepositoryPaths.Root,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        startInfo.ArgumentList.Add(serviceDll);
+        startInfo.Environment["CONVERTER_V2_SENDER_TOKEN"] = Token;
+        startInfo.Environment["Sender__Urls"] = baseUrl;
+        startInfo.Environment["Sender__StateDirectory"] = stateDirectory;
+        var process = new Process { StartInfo = startInfo };
+        Assert.True(process.Start(), "Sender process did not start.");
+        _ = process.StandardOutput.ReadToEndAsync();
+        _ = process.StandardError.ReadToEndAsync();
+        return process;
+    }
+
+    private static async Task WaitForHealthAsync(
+        string baseUrl,
+        Process process)
+    {
+        using var client = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(2)
+        };
+        for (var attempt = 0; attempt < 40; attempt++)
+        {
+            if (process.HasExited)
+            {
+                throw new InvalidOperationException(
+                    $"Sender process exited with code {process.ExitCode} before readiness.");
+            }
+
+            try
+            {
+                using var response = await client.GetAsync(
+                    $"{baseUrl}/healthz",
+                    TestContext.Current.CancellationToken);
+                if (response.IsSuccessStatusCode)
+                {
+                    return;
+                }
+            }
+            catch (HttpRequestException)
+            {
+            }
+
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(100),
+                TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException("Sender process did not become healthy.");
+    }
+
+    private static int FindFreePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        try
+        {
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+}

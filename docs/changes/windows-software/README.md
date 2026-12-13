@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-010` | verified | [Add the Converter V2 sender client behind the safe workflow gate](2026/2026-12-12-converter-v2-sender-client.md) | `sender-client`, `bearer-auth`, `owner-lease`, `upload`, `preflight`, `start-print`, `motion-gate`, `idempotency`, `safety-reasons`, `windows`, `pi4` |
 | 2026-12-12 | `WSW-20261212-009` | verified | [Connect the HMI to a read-only sender monitor](2026/2026-12-12-hmi-sender-monitor.md) | `sender-monitor`, `hmi`, `sse`, `event-stream`, `read-only`, `bearer-token-isolation`, `systemd-credential`, `reconnect`, `run-view`, `gcode-preview`, `motion-mode`, `bed-registration`, `p100`, `p113` |
 | 2026-12-12 | `WSW-20261212-008` | verified | [Gate sender mutation behind one lease and safe evidence](2026/2026-12-12-sender-owner-lease-safety-gate.md) | `sender`, `ownership-lease`, `single-owner`, `job-state-machine`, `safety-gate`, `stale-state`, `revision`, `interrupted-recovery`, `fail-closed`, `mock-transport` |
 | 2026-12-12 | `WSW-20261212-007` | verified | [Persist sender jobs atomically across restart](2026/2026-12-12-atomic-persistent-sender-jobs.md) | `sender`, `persistence`, `filesystem`, `atomic-write`, `crash-recovery`, `idempotency`, `quarantine`, `interrupted-job`, `storage-quota`, `pi4`, `ota` |

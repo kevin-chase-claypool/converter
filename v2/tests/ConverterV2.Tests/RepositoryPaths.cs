@@ -31,4 +31,12 @@ internal static class RepositoryPaths
             "Python",
             "Python313",
             "python.exe");
+
+    public static string DotnetExecutable =>
+        Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ??
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Microsoft",
+            "dotnet",
+            "dotnet.exe");
 }

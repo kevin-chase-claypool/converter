@@ -50,7 +50,9 @@ It never opens a controller transport and cannot move hardware.
   persistent storage, controller status mapping, and acknowledged safe-state
   actions replace the mock.
 - The Pi HMI Run controls remain disabled.
-- Windows Upload and Start Print remain disabled.
+- The Windows client now supports disk-only authenticated upload/validate/
+  preflight under ADR-028. Start Print remains disabled behind hardware and
+  fresh safety evidence.
 
 ## Next gate
 

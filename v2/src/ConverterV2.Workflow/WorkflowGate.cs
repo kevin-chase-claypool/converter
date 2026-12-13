@@ -3,40 +3,56 @@ namespace ConverterV2.Workflow;
 public sealed record WorkflowGate(
     bool UploadEnabled,
     bool StartPrintEnabled,
-    IReadOnlyList<string> Reasons);
+    IReadOnlyList<string> UploadReasons,
+    IReadOnlyList<string> StartPrintReasons)
+{
+    public IReadOnlyList<string> Reasons => StartPrintReasons;
+}
 
 public static class WorkflowGateEvaluator
 {
     public static WorkflowGate Evaluate(
         bool hasPlannedJob,
-        bool hasAuthenticatedMotionSupervisor,
+        bool hasAuthenticatedSender,
         bool hasFreshSafeState = false,
-        bool hasMatchingJobProfile = false)
+        bool hasMatchingJobProfile = false,
+        bool hasHardwareAuthority = false)
     {
-        var reasons = new List<string>();
+        var uploadReasons = new List<string>();
         if (!hasPlannedJob)
         {
-            reasons.Add("No planned G-code job is ready.");
+            uploadReasons.Add("No planned G-code job is ready.");
         }
 
-        if (!hasAuthenticatedMotionSupervisor)
+        if (!hasAuthenticatedSender)
         {
-            reasons.Add(
-                "No authenticated single sender/motion supervisor is connected. The webview remains review-only.");
-        }
-
-        if (!hasFreshSafeState)
-        {
-            reasons.Add(
-                "Fresh Idle, registration, pen-clear, park, and controller/toolhead safety acknowledgements are unavailable.");
+            uploadReasons.Add(
+                "No authenticated Pi sender is connected. Device upload remains locked.");
         }
 
         if (!hasMatchingJobProfile)
         {
-            reasons.Add("The planned job and selected machine/profile revision are not matched.");
+            uploadReasons.Add(
+                "The planned job and selected machine/profile revision are not matched.");
         }
 
-        var enabled = reasons.Count == 0;
-        return new WorkflowGate(enabled, enabled, reasons);
+        var startReasons = new List<string>(uploadReasons);
+        if (!hasHardwareAuthority)
+        {
+            startReasons.Add(
+                "The sender has not reported authoritative hardware control.");
+        }
+
+        if (!hasFreshSafeState)
+        {
+            startReasons.Add(
+                "Fresh Idle, registration, pen-clear, park, and controller/toolhead safety acknowledgements are unavailable.");
+        }
+
+        return new WorkflowGate(
+            uploadReasons.Count == 0,
+            startReasons.Count == 0,
+            uploadReasons,
+            startReasons);
     }
 }

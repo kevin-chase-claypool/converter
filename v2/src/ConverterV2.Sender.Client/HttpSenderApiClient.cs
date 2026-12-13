@@ -1,0 +1,371 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using ConverterV2.Sender.Core;
+
+namespace ConverterV2.Sender.Client;
+
+public sealed class HttpSenderApiClient : ISenderApiClient
+{
+    private static readonly JsonSerializerOptions JsonOptions = CreateJsonOptions();
+    private static readonly TimeSpan LeaseRenewalMargin = TimeSpan.FromSeconds(15);
+
+    private readonly SenderApiClientOptions _options;
+    private readonly HttpClient _httpClient;
+    private readonly bool _ownsHttpClient;
+    private string? _leaseToken;
+    private OwnerLeaseSnapshot? _leaseSnapshot;
+    private bool _disposed;
+
+    public HttpSenderApiClient(
+        SenderApiClientOptions options,
+        HttpClient? httpClient = null)
+    {
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _ownsHttpClient = httpClient is null;
+        _httpClient = httpClient ?? new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(20)
+        };
+    }
+
+    public async Task<SenderServiceStatus> GetStatusAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/status");
+        return await SendJsonAsync<SenderServiceStatus>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderMonitorSnapshot> GetMonitorAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/monitor");
+        return await SendJsonAsync<SenderMonitorSnapshot>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SenderJobSummary>> ListJobsAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/jobs");
+        return await SendJsonAsync<SenderJobSummary[]>(
+                   request,
+                   cancellationToken) ??
+               Array.Empty<SenderJobSummary>();
+    }
+
+    public async Task<OwnerLeaseSnapshot> EnsureOwnershipAsync(
+        CancellationToken cancellationToken)
+    {
+        ThrowIfDisposed();
+        var now = DateTimeOffset.UtcNow;
+        if (_leaseToken is not null &&
+            _leaseSnapshot is not null &&
+            _leaseSnapshot.ExpiresAt > now + LeaseRenewalMargin)
+        {
+            return _leaseSnapshot;
+        }
+
+        if (_leaseToken is not null)
+        {
+            try
+            {
+                using var renew = CreateRequest(
+                    HttpMethod.Post,
+                    "api/v1/owner/renew",
+                    includeLease: true);
+                _leaseSnapshot = await SendJsonAsync<OwnerLeaseSnapshot>(
+                    renew,
+                    cancellationToken);
+                return _leaseSnapshot;
+            }
+            catch (SenderApiException exception) when (
+                exception.StatusCode == HttpStatusCode.Conflict)
+            {
+                _leaseToken = null;
+                _leaseSnapshot = null;
+            }
+        }
+
+        using var claim = CreateRequest(
+            HttpMethod.Post,
+            "api/v1/owner/claim");
+        claim.Content = JsonContent.Create(new { ownerId = _options.OwnerId });
+        var result = await SendJsonAsync<OwnerLeaseClaim>(
+            claim,
+            cancellationToken);
+        _leaseToken = result.LeaseToken;
+        _leaseSnapshot = result.Snapshot;
+        return result.Snapshot;
+    }
+
+    public async Task ReleaseOwnershipAsync(CancellationToken cancellationToken)
+    {
+        ThrowIfDisposed();
+        if (_leaseToken is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var request = CreateRequest(
+                HttpMethod.Post,
+                "api/v1/owner/release",
+                includeLease: true);
+            await SendWithoutBodyAsync(request, cancellationToken);
+        }
+        finally
+        {
+            _leaseToken = null;
+            _leaseSnapshot = null;
+        }
+    }
+
+    public async Task<SenderJobSummary> UploadAsync(
+        SenderJobUploadPlan plan,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        await EnsureOwnershipAsync(cancellationToken);
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            "api/v1/jobs",
+            includeLease: true);
+        request.Headers.TryAddWithoutValidation("X-Job-Name", plan.Name);
+        request.Headers.TryAddWithoutValidation("X-Profile-Id", plan.ProfileId);
+        request.Headers.TryAddWithoutValidation(
+            "Idempotency-Key",
+            plan.IdempotencyKey);
+        if (plan.EstimatedDurationSeconds is not null)
+        {
+            request.Headers.TryAddWithoutValidation(
+                "X-Estimated-Duration-Seconds",
+                plan.EstimatedDurationSeconds.Value.ToString(
+                    System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        request.Content = new StringContent(
+            plan.GCode,
+            Encoding.UTF8,
+            "text/plain");
+        return await SendJsonAsync<SenderJobSummary>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderJobSummary> GetJobAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Get,
+            $"api/v1/jobs/{RequireJobId(jobId)}");
+        return await SendJsonAsync<SenderJobSummary>(
+            request,
+            cancellationToken);
+    }
+
+    public Task<SenderJobSummary> ValidateAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "validate", cancellationToken);
+    }
+
+    public Task<SenderJobSummary> PreflightAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "preflight", cancellationToken);
+    }
+
+    public Task<SenderJobSummary> StartAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "start", cancellationToken);
+    }
+
+    public Task<SenderJobSummary> PauseAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "pause", cancellationToken);
+    }
+
+    public Task<SenderJobSummary> ResumeAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "resume", cancellationToken);
+    }
+
+    public Task<SenderJobSummary> StopAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        return RunLeasedActionAsync(jobId, "stop", cancellationToken);
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _leaseToken = null;
+        _leaseSnapshot = null;
+        if (_ownsHttpClient)
+        {
+            _httpClient.Dispose();
+        }
+    }
+
+    private async Task<SenderJobSummary> RunLeasedActionAsync(
+        string jobId,
+        string action,
+        CancellationToken cancellationToken)
+    {
+        await EnsureOwnershipAsync(cancellationToken);
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            $"api/v1/jobs/{RequireJobId(jobId)}/{action}",
+            includeLease: true);
+        return await SendJsonAsync<SenderJobSummary>(
+            request,
+            cancellationToken);
+    }
+
+    private HttpRequestMessage CreateRequest(
+        HttpMethod method,
+        string path,
+        bool includeLease = false)
+    {
+        ThrowIfDisposed();
+        var request = new HttpRequestMessage(
+            method,
+            new Uri(_options.BaseUri, path));
+        request.Headers.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            _options.ApiToken);
+        if (includeLease)
+        {
+            if (string.IsNullOrWhiteSpace(_leaseToken))
+            {
+                request.Dispose();
+                throw new InvalidOperationException(
+                    "The sender owner lease has not been acquired.");
+            }
+
+            request.Headers.TryAddWithoutValidation(
+                "X-Owner-Lease",
+                _leaseToken);
+        }
+
+        return request;
+    }
+
+    private async Task<T> SendJsonAsync<T>(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        using var response = await SendCoreAsync(request, cancellationToken);
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+        var result = JsonSerializer.Deserialize<T>(content, JsonOptions);
+        return result ??
+               throw new InvalidDataException(
+                   $"Sender API returned an empty {typeof(T).Name} response.");
+    }
+
+    private async Task SendWithoutBodyAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        using var response = await SendCoreAsync(request, cancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> SendCoreAsync(
+        HttpRequestMessage request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _httpClient.SendAsync(
+            request,
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+        if (response.IsSuccessStatusCode)
+        {
+            return response;
+        }
+
+        var statusCode = response.StatusCode;
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        response.Dispose();
+        var error = ParseError(body);
+        throw new SenderApiException(
+            statusCode,
+            error?.Error ??
+            $"Sender API returned HTTP {(int)statusCode} ({statusCode}).",
+            error?.Reasons);
+    }
+
+    private static ApiErrorResponse? ParseError(string body)
+    {
+        if (string.IsNullOrWhiteSpace(body) || body.Length > 64 * 1024)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<ApiErrorResponse>(
+                body,
+                JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static string RequireJobId(string jobId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        if (jobId.Length > 128 ||
+            jobId.Any(character =>
+                !char.IsAsciiLetterOrDigit(character) &&
+                character is not ('.' or '_' or '-')))
+        {
+            throw new ArgumentException("Sender job id is invalid.", nameof(jobId));
+        }
+
+        return jobId;
+    }
+
+    private void ThrowIfDisposed()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+    }
+
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            PropertyNameCaseInsensitive = true
+        };
+        options.Converters.Add(new JsonStringEnumConverter());
+        return options;
+    }
+
+    private sealed record ApiErrorResponse(
+        string? Error,
+        IReadOnlyList<string>? Reasons);
+}

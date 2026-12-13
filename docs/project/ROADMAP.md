@@ -838,6 +838,11 @@ task rather than treated as the active production path.
   Progress 2026-12-11: the Device stage can host an operator-served HMI in
   review-only WebView2 mode. Upload and Start Print are deliberately disabled;
   no direct sender, streaming, or motion authority exists yet.
+  Progress 2026-12-12: the Device stage now owns a typed Windows sender client
+  for authenticated, owner-leased upload/validate/preflight. Disk-only Upload
+  is available with a matching plan/profile; Start remains fail-closed behind
+  sender hardware authority and fresh safe evidence. See `WSW-20261212-010`
+  and `ADR-028`.
   Progress 2026-12-12: stable ioSender `2.0.48` at commit
   `288736578c8deed6301b650b1fcec78d98257dd5` is staged byte-for-byte under
   `v2/forks/ioSender` with the BSD license and dependency inventory. It is not
@@ -918,7 +923,14 @@ task rather than treated as the active production path.
   Q3 remains locked pending center-only production review. Evidence:
   `WSW-20261212-009`, `ADR-027`, `57/57` .NET tests, Node HMI smoke, and
   `8/8` HMI Python tests.
-- [ ] 6. Add the Converter V2 sender API client behind the motion gate.
+- [x] 6. Add the Converter V2 sender API client behind the motion gate.
+  Add a typed bearer/owner-lease client with exact UTF-8 upload identity,
+  Uploaded -> Validated -> Preflight sequencing, structured safety reasons, and
+  a combined upload/fresh-preflight/start route. Disk-only upload now requires a
+  planned job, authenticated sender, and matching profile; Start additionally
+  requires hardware authority and fresh safe evidence. Evidence:
+  `WSW-20261212-010`, `ADR-028`, `69/69` .NET tests, and runtime WPF render
+  self-test.
 - [ ] 7. Stage the corrected isolated Pi Ethernet profile without activating it.
 - [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.

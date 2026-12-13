@@ -91,11 +91,11 @@ to the LAN or exposed through Tailscale Funnel. The browser HMI at
 Converter V2 may display that HMI inside a desktop WebView2 Device stage using
 a configurable HTTP/HTTPS URL. This is a presentation boundary only. The
 webview has no host objects, web-message bridge, file-upload authority, or
-controller connection. Upload and Start Print must remain disabled until one
-authenticated Pi-local sender/motion supervisor exposes a stable action,
-acknowledgement, stale-state rejection, job/profile identity, and safe-state
-contract. Loading a responsive page is not proof of Idle, pen clearance,
-registration, or job acceptance.
+controller connection. Adjacent Device controls use the separate typed Windows
+sender client. Disk-only Upload requires the authenticated sender and matching
+profile; Start Print additionally requires hardware authority and fresh
+safe-state evidence. Loading a responsive page is not proof of Idle, pen
+clearance, registration, or job acceptance.
 
 Tailscale `1.106.5` is installed on the Pi as `rpi4-hmi` with ShieldsUp enabled.
 No Serve route or remote HMI/API proxy exists yet. HMI `8766`, settings `8765`,
@@ -122,6 +122,27 @@ The proxy and live kiosk URL were deployed to `RPI4-HMI` on 2026-12-12. The HMI
 web unit stayed loopback-only, returned `event: sender-state` through its fixed
 event route, rejected source-file access with `404`, and kept the sender at
 `hardwareAuthority=false`.
+
+The Windows Converter V2 Device stage now uses
+`ConverterV2.Sender.Client` for the mutation boundary. It authenticates with a
+user-environment bearer token, acquires the single owner lease, uploads exact
+strict-UTF-8 G-code with SHA/profile/idempotency identity, validates the stored
+hash, and evaluates Preflight. It never renders or persists the token in the
+repository.
+
+The workflow gate distinguishes non-motion upload from motion authority:
+
+| Capability | Required evidence |
+|---|---|
+| Upload + Validate + Preflight | planned job, authenticated sender, matching profile |
+| Start Print | upload evidence, `hasHardwareAuthority=true`, current Ready safety, matching revision |
+| Upload + fresh preflight + Start | hardware authority, then a new upload/validate/preflight sequence that returns Ready |
+
+An older Ready result cannot authorize a new upload or a combined action.
+Preflight rejection reasons are shown to the operator while the job remains
+Validated. The deployed sender is still mock/fail-closed, so Start remains
+unavailable; Windows also still needs a Tailscale Serve or SSH-forward route to
+reach the Pi loopback port.
 
 The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
