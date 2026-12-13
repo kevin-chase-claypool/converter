@@ -912,9 +912,9 @@ task rather than treated as the active production path.
 - [ ] 2b. Implement the Pi loopback MJPEG camera proxy and authenticated
   Tailscale Serve live-view path after ESP32 camera bring-up.
   Progress 2026-12-12: Tailscale `1.106.5` is installed, authenticated as
-  `rpi4-hmi`, and directly reachable from the Windows workstation. ShieldsUp is
-  enabled and no Serve route exists; the proxy and explicit ACL-reviewed Serve
-  route remain open.
+  `rpi4-hmi`, and directly reachable from the Windows workstation. Tailnet-only
+  Serve now publishes the dual HMI and sender; the Pi camera proxy and a
+  camera-specific Serve route remain open.
 - [x] 3. Add atomic persistent job storage and crash recovery.
 - [x] 4. Complete the job state machine, ownership lease, and safety gate.
 - [x] 5. Connect the HMI to the sender in read-only monitoring mode.
@@ -956,13 +956,15 @@ task rather than treated as the active production path.
   `5e167de9-20261213023155` retained for rollback. Live rotation rejected the
   old token, accepted the new token, updated Windows user state, and passed all
   service health checks. Evidence: `RPSW-20261212-007` and `ADR-031`.
-- [ ] 10. Add separate touch/browser UIs and tailnet-only HMI/sender access.
+- [x] 10. Add separate touch/browser UIs and tailnet-only HMI/sender access.
   Keep the fixed 720×1280 touch console at `/`; add a wide browser console at
   `/desktop/`, a bounded same-origin settings proxy, HMI `443` and sender
   `8443` Serve routes, no Funnel/Tailscale SSH/subnet routing, and Windows
-  environment defaults. Implementation and local tests are complete; clean OTA
-  and live laptop verification remain. Evidence: `RPSW-20261212-008` and
-  `ADR-032`.
+  environment defaults. Clean HMI release `c0cc8929-20261213031921` and Serve
+  configuration are live. Windows verified both UIs, settings, sender auth,
+  tailnet-only routing, and mock/no-authority state. Evidence:
+  `RPSW-20261212-008`, `ADR-032`, `74/74` .NET tests, `16/16` HMI Python tests,
+  and both browser smoke suites.
 
 ### Sender storage maintenance
 

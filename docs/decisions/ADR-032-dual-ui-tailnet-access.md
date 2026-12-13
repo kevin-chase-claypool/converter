@@ -78,9 +78,11 @@ existing safety gate.
   mutations, cross-origin rejection, and loopback-only upstream URLs.
 - Touch and desktop smoke tests cover the read-only boundary.
 - Converter tests cover environment defaults and command-line overrides.
-- Live verification must show HTTP `200` from both HMI surfaces and sender
-  health, tailnet-only Serve output, no Funnel, and mock/no-authority sender
-  state.
+- Live verification shows HTTP `200` from both HMI surfaces, settings proxy, and
+  authenticated sender; unauthenticated sender returns `401`.
+- Serve reports `tailnet only`; Funnel is inactive, Shields Up is false,
+  Tailscale SSH and subnet routes are disabled, and the sender remains
+  mock/no-authority.
 
 ## Related
 

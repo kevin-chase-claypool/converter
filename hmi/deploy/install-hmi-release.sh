@@ -249,6 +249,8 @@ for _ in $(seq 1 30); do
     if curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/ >/tmp/xytheta-hmi-health-index.html &&
        curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/desktop/ >/tmp/xytheta-hmi-health-desktop.html &&
+       curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/settings/status >/tmp/xytheta-hmi-health-settings-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
@@ -319,6 +321,7 @@ cat >"$backup_dir/install-result.json" <<EOF
 EOF
 
 rm -f /tmp/xytheta-hmi-health-index.html \
+    /tmp/xytheta-hmi-health-desktop.html \
     /tmp/xytheta-hmi-health-settings-proxy.json \
     /tmp/xytheta-hmi-health-status.json \
     /tmp/xytheta-hmi-health-sender.json \

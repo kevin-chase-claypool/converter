@@ -1,5 +1,47 @@
 # Engineering Log
 
+<a id="elog-20261212-dual-ui-tailnet-access"></a>
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add separate touch/browser consoles and tailnet access
+
+- Added a wide `/desktop/` browser console while retaining the fixed touch
+  console at `/`. The browser surface provides overview, job, network,
+  diagnostics, and camera-placeholder views over the same sender SSE and
+  same-origin settings APIs.
+- Added a bounded HMI `/api/settings/*` proxy for status, timeout, brightness,
+  reboot, and poweroff. It enforces fixed routes, JSON requests, body/response
+  limits, loopback upstreams, and same-origin mutations. Port `8765` remains
+  loopback-only.
+- Added tailnet-only Serve routes:
+  `443 -> 127.0.0.1:8766` for touch/browser HMI and
+  `8443 -> 127.0.0.1:8767` for sender API. Funnel, Tailscale SSH, subnet routes,
+  exit-node advertising, and non-loopback application bindings remain disabled.
+- Serve initially timed out despite correct configuration. Tailscale discovery
+  and peer API worked while ordinary TCP failed; packet capture showed valid SYN
+  packets followed by Tailscale peer rejection. Pi `ShieldsUp=true` was the
+  cause. Setting `ShieldsUp=false` restored Serve, and the verifier now enforces
+  the remaining no-Funnel/no-SSH/no-route boundary.
+- Added a root Pi Serve helper and Windows wrapper with existing-route refusal,
+  root backup, health gates, rollback, Windows MagicDNS verification, and
+  persistent Device/sender URLs. Backup:
+  `/var/backups/converter-v2/tailscale/serve/20261213T031936Z/`.
+- Clean HMI OTA `c0cc8929-20261213031921` activated with
+  `7c5c8adc-20261213022255` retained for rollback. Archive SHA-256:
+  `7312d3550ddbbd818f9ab9be6d46df2afca735475f59f42b817d521c2c5cc22b`.
+- From Windows: touch `200`, desktop `200`, settings proxy `200`,
+  unauthenticated sender `401`, authenticated sender `200`. The desktop AX
+  render showed live sender state, Wi-Fi `192.168.7.188/22`, Ethernet
+  unavailable, brightness/timeout, and no browser console errors.
+- Sender, HMI, settings, kiosk, SSH, NetworkManager, and Tailscale remained
+  active. Exactly two HMI releases remain. Sender remains mock with
+  `hasHardwareAuthority=false`.
+- Verification: zero-warning release build, `74/74` .NET tests, `16/16` HMI
+  Python tests, touch/desktop Node smoke suites, PowerShell parser, Bash syntax,
+  and live Windows/Pi checks.
+- Evidence: `RPSW-20261212-008` and `ADR-032`.
+- Category: rp23cnc-software, windows-software, pi4, tailscale, serve, tailnet,
+  browser-ui, touch-ui, desktop, settings-proxy, remote-access, magic-dns,
+  shields-up, ota, rollback, verification.
+
 <a id="elog-20261212-sender-diagnostics-token-rotation"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add and live-verify sender diagnostics and token rotation
 

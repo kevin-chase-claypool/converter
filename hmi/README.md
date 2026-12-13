@@ -89,23 +89,21 @@ the allowlisted HMI files plus:
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The first atomic HMI OTA completed on 2026-12-12. Active release:
+The dual-UI HMI OTA completed on 2026-12-12. Active release:
 
 ```text
-7c5c8adc-20261213022255
+c0cc8929-20261213031921
 ```
 
 Previous rollback release:
 
 ```text
-33e7b5db-20261213021747
+7c5c8adc-20261213022255
 ```
 
 The archive SHA-256 was
-`55e4fb046f06077aa29d8d4423194d65e0b3034eecba39852db357cca9003a51`.
-Exactly two HMI releases remain. A controlled bad-release test initially found
-and fixed missing Bash `errtrace`; the retry automatically returned from the
-bad release to the known-good target and recovered all services.
+`7312d3550ddbbd818f9ab9be6d46df2afca735475f59f42b817d521c2c5cc22b`.
+Exactly two HMI releases remain.
 
 ### HMI OTA
 
@@ -119,11 +117,11 @@ The HMI bundle has a repeatable root OTA sequence. From the repository root:
 ```
 
 The OTA packages the static UI, HMI proxy, root settings/power service, system
-units, kiosk unit, Labwc autostart, and assets. It verifies the archive and
-per-file SHA-256 sums, atomically switches a versioned release, health-checks
-the HMI/settings/sender proxy, and restores the prior release and units on
-failure. It does not modify Wi-Fi, Ethernet, SSH, Tailscale, sender binaries, or
-controller settings.
+units, desktop browser console, settings proxy, kiosk unit, Labwc autostart, and
+assets. It verifies the archive and per-file SHA-256 sums, atomically switches a
+versioned release, health-checks the HMI/desktop/settings/sender proxy, and
+restores the prior release and units on failure. It does not modify Wi-Fi,
+Ethernet, SSH, Tailscale, sender binaries, or controller settings.
 
 See [`deploy/OTA.md`](deploy/OTA.md).
 
@@ -157,6 +155,8 @@ with `server.py`. Verification after restart showed:
 - `LoadCredential`, `PrivateDevices=yes`, and `NoNewPrivileges=yes` on the HMI
   web unit;
 - loopback `/api/sender/events` returned `event: sender-state`;
+- loopback `/api/settings/status` returned the live Wi-Fi and Ethernet snapshot;
+- both `/` and `/desktop/` returned HTTP `200`;
 - `/server.py` returned `404`;
 - the kiosk `ExecStart` used the live `http://127.0.0.1:8766/` URL.
 

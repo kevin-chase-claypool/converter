@@ -14,6 +14,12 @@ Serve is tailnet-only. Funnel remains disabled. Tailscale SSH remains disabled,
 no subnet routes are advertised, and the HMI, settings, and sender services
 remain bound to Pi loopback.
 
+The verified configuration backup is:
+
+```text
+/var/backups/converter-v2/tailscale/serve/20261213T031936Z/
+```
+
 The touch console is the fixed 720×1280 portrait operator surface. The browser
 console is a wide, sidebar-based monitoring view intended for a laptop or
 desktop. Both consume the same read-only sender snapshot and Pi settings. Neither

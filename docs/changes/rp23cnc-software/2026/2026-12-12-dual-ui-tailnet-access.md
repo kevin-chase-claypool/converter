@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - windows-software
-status: implemented
+status: verified
 components:
   - pi4-tailscale
   - hmi-web
@@ -77,7 +77,21 @@ not use the completed client and diagnostics without a tunnel.
 - Touch HMI Node smoke: passed.
 - Desktop browser Node smoke: passed.
 - PowerShell parser and Bash syntax checks: passed.
-- Live deployment and Windows/browser verification are pending at this commit.
+- Clean HMI OTA `c0cc8929-20261213031921` activated with rollback
+  `7c5c8adc-20261213022255`. Archive SHA-256:
+  `7312d3550ddbbd818f9ab9be6d46df2afca735475f59f42b817d521c2c5cc22b`.
+- Tailscale Serve helper completed with root backup:
+  `/var/backups/converter-v2/tailscale/serve/20261213T031936Z/`.
+- From Windows: touch HMI `200`, desktop HMI `200`, settings proxy `200`,
+  unauthenticated sender `401`, authenticated sender `200`.
+- Serve reports both routes as `tailnet only`; Funnel is inactive,
+  `ShieldsUp=false`, `RunSSH=false`, no advertised routes, and only the two
+  explicit tailnet listeners.
+- The desktop console rendered live sender state, Wi-Fi
+  `192.168.7.188/22`, Ethernet `eth0 unavailable`, brightness/timeout, and no
+  browser console errors.
+- Sender, HMI, settings, kiosk, SSH, NetworkManager, and Tailscale services
+  remained active. Exactly two HMI releases remain.
 
 ## Struggles and rejected approaches
 
@@ -86,6 +100,10 @@ not use the completed client and diagnostics without a tunnel.
   `ShieldsUp=true`; disabling it enabled Tailscale Serve traffic.
 - Disabling the Codex Windows firewall rule did not affect the failure and was
   restored.
+- Tailscale discovery pings and peer API worked while ordinary TCP timed out.
+  Packet capture showed repeated valid SYNs and a Tailscale peer rejection,
+  identifying the Pi Shields Up preference rather than Windows firewall or the
+  HMI.
 - User-agent/viewport switching was rejected in favor of explicit routes.
 - Exposing the raw settings service or binding applications to `0.0.0.0` was
   rejected.
