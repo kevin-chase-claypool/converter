@@ -39,4 +39,11 @@ public sealed record MotionProgram(
     double DrawLengthMm,
     double TravelLengthMm,
     TimeSpan EstimatedDuration,
-    PlannerRegistrationPlan RegistrationPlan);
+    PlannerRegistrationPlan RegistrationPlan,
+    BedCompensationInfo? BedCompensation = null);
+
+public sealed record BedCompensationInfo(
+    string Fingerprint,
+    double CoverageRadiusMm,
+    double MaxCorrectionMm,
+    string SourcePath);

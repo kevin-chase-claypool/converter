@@ -75,6 +75,28 @@
       "theta_wrap": false,
       "theta_offset": 0.0
     },
+    "native-compensated-fixed": {
+      "bed_compensation_path": "v2/tests/ConverterV2.Tests/Fixtures/compensation-fixture.json",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-compensated-rtheta": {
+      "bed_compensation_path": "v2/tests/ConverterV2.Tests/Fixtures/compensation-fixture.json",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "optimized",
+      "theta_resolver": "rtheta",
+      "theta_center_hold_diameter_mm": 0.0,
+      "theta_max_step_deg": 180.0,
+      "theta_wrap": false,
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -130,6 +152,16 @@
       "id": "native-tangent-sample",
       "fixture": "sample.svg",
       "profile": "native-tangent-manual"
+    },
+    {
+      "id": "native-compensated-fixed-sample",
+      "fixture": "sample.svg",
+      "profile": "native-compensated-fixed"
+    },
+    {
+      "id": "native-compensated-rtheta-sample",
+      "fixture": "sample.svg",
+      "profile": "native-compensated-rtheta"
     }
   ],
   "layerSets": [

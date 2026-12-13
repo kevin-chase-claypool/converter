@@ -15,7 +15,7 @@ native capability.
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
 | Fill/hatch | Native closed-region linear/crosshatch; advanced patterns and tone fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
-| Bed compensation | Not native; Python fallback |
+| Bed compensation | Native raw spatial profile; row-locked Wave projection falls back |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -34,6 +34,8 @@ Geometry preparation details are in
 [`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md).
 Rotating-motion details and safety bounds are in
 [`CONVERTER_V2_RTHETA_MOTION.md`](CONVERTER_V2_RTHETA_MOTION.md).
+Compensation loading, mapping, subdivision, and reach reserve are in
+[`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
 
 ## Motion program
 
@@ -109,11 +111,14 @@ job. The UI planning summary displays that identity.
 - Planning envelope is `min(bed radius - margin, reach) - pen radius`.
 - Any native point outside the envelope rejects the complete plan.
 - Unsupported SVG constructs reject the plan.
-- Unsupported fill, compensation, Z, DP/greedy resolver, or
+- Unsupported fill, row-locked compensation, Z, DP/greedy resolver, or
   `parked_a_rotates_xy = false` settings reject the native capability before an
   output file is created.
 - Rotating moves are subdivided in the bed frame, hold the bed for oversized
   steps, and use the same controller A-rate/tangential-speed bounds as Python.
+- Compensation is added after nominal bed-angle selection, uses bed-frame
+  angular interpolation, reserves its maximum correction in the reach guard,
+  and rejects any final compensated point outside the ink envelope.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -125,4 +130,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `117/117`.
+- Complete .NET suite: `122/122`.

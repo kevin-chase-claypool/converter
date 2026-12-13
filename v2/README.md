@@ -32,7 +32,7 @@ authority.
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `migration/` | Machine-readable migration scope, parity profiles, generator inventory, and corpus scenarios |
 | `ConverterV2.Planning` | `IPlannerBackend`, typed settings/profiles, plan records, and the authoritative Python process bridge |
-| `ConverterV2.NativePlanning` | Capability-routed native motion events, fixed-bed outline G-code, and Python fallback |
+| `ConverterV2.NativePlanning` | Capability-routed native geometry, fill, fixed/rTheta/tangent motion, bed compensation, and Python fallback |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
 | `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
 | `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host with job lifecycle, SSE/preview, storage integrity, diagnostics, and redacted support bundle |
@@ -123,7 +123,7 @@ output, flattened outline paths, M3/M5 with P115, duplicate removal,
 tolerance-bounded simplification, optional endpoint joining, optional
 intersection routing with graph retracing, nearest/reversed contour ordering,
 closed-region linear/crosshatch fill, reach validation, progress, cancellation,
-and the standard end park.
+raw spatial bed compensation, and the standard end park.
 
 It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
 readback reconstructs the same contract for planned-motion playback. P111/P100
@@ -133,12 +133,14 @@ reports the registration plan derived from bed motion.
 Native fill uses even-odd scanline clipping so holes remain unfilled, supports
 `linear` and `crosshatch`, and enforces minimum-spacing, scanline, and segment
 limits. Image-tone fill, other pattern families, multi-level shading, keep-down
-bridges, stroke-width geometry, compensation, Z motion, DP/greedy resolvers, and
-full theta-aware contour ordering use Python fallback.
+bridges, stroke-width geometry, row-locked Wave projection, Z motion, DP/greedy
+resolvers, and full theta-aware contour ordering use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
 [`../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md`](../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md).
+Native profile loading and correction behavior are in
+[`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
 
 ## Planned-motion playback
 
@@ -365,17 +367,17 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 117 passed, zero failed or skipped after native rotating-motion
+- xUnit v3/MTP: 122 passed, zero failed or skipped after native compensation
   tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  ten planner scenarios, one shared-A layer set, two images, 20 generator
+  twelve planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
 - Native outline tests cover machine-contract G-code, motion events,
   registration derivation, reach rejection, cancellation, Python geometry
   comparison, capability routing, explicit fallback, and saved-G-code motion
-  guard checks for optimized rTheta and tangent motion.
+  guard checks for optimized rTheta, tangent, and compensated motion.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -465,8 +467,9 @@ Evidence:
 ## Deliberate non-goals
 
 - The native planner remains a bounded slice, not full Python parity. Bed
-  compensation, DP/greedy theta resolution, advanced fill screens, and
-  theta-aware contour scheduling still use Python.
+  compensation supports the raw measured field; row-locked Wave projection,
+  DP/greedy theta resolution, advanced fill screens, and theta-aware contour
+  scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

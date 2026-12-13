@@ -124,15 +124,17 @@ Future implementation:
 
 ### Phase C - port geometry and planning incrementally
 
-- The first native fixed-bed outline slice is implemented with motion events,
-  reach validation, M3/M5/P115, end park, progress, and cancellation. Unsupported
-  fill, compensation, and rotating-bed profiles route to Python. See
+- The native planner now covers outline/fill geometry, fixed and
+  rTheta/tangent motion, raw bed compensation, motion events, compensated reach
+  validation, M3/M5/P115, end park, progress, and cancellation. Unsupported
+  advanced fill, row-locked Wave projection, DP/greedy resolvers, and full
+  theta-aware contour scheduling route to Python. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
-- Port pure geometry and transforms before motion planning.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with
   explicit tolerances.
-- Port fill and generator families behind the same `IPlannerBackend` contract.
+- Port remaining fill and generator families behind the same
+  `IPlannerBackend` contract.
 - Keep the Python backend selectable until the complete corpus passes.
 
 ### Phase D - native planner default

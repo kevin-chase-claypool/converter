@@ -17,18 +17,25 @@ public sealed class RThetaMotionSolver
     private const double Epsilon = 1e-9;
 
     private readonly PlannerSettings _settings;
+    private readonly BedCompensationProfile? _compensation;
     private MachinePosition _currentMachine;
+    private MachinePosition _currentNominalMachine;
     private Point2 _currentBedPoint = Point2.Origin;
     private double _currentTheta;
 
-    public RThetaMotionSolver(PlannerSettings settings)
+    public RThetaMotionSolver(
+        PlannerSettings settings,
+        BedCompensationProfile? compensation = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+        _compensation = compensation;
         _currentTheta = settings.Theta.OffsetDegrees;
-        _currentMachine = new MachinePosition(
-            0.0,
-            0.0,
-            _currentTheta * settings.Theta.DriveRatio);
+        _currentNominalMachine = NominalMachine(
+            Point2.Origin,
+            _currentTheta);
+        _currentMachine = MachinePoint(
+            Point2.Origin,
+            _currentTheta);
     }
 
     public MachinePosition CurrentPosition => _currentMachine;
@@ -38,12 +45,15 @@ public sealed class RThetaMotionSolver
     public IReadOnlyList<RThetaMove> PlanTravelTo(Point2 bedPoint)
     {
         var moves = new List<RThetaMove>();
-        if (_settings.Theta.Wrap)
+        if (_settings.Theta.Mode != PlannerBedMotionMode.Fixed &&
+            _settings.Theta.Wrap)
         {
             var wrapped = UnwrapAngle(_currentTheta, 0.0);
             if (Math.Abs(wrapped - _currentTheta) > Epsilon)
             {
-                var wrappedMachine = BedToMachine(_currentBedPoint, wrapped);
+                var wrappedMachine = MachinePoint(
+                    _currentBedPoint,
+                    wrapped);
                 moves.Add(CreateTravelMove(
                     _currentMachine,
                     wrappedMachine,
@@ -51,11 +61,14 @@ public sealed class RThetaMotionSolver
                     wrapped,
                     "wrap"));
                 _currentMachine = wrappedMachine;
+                _currentNominalMachine = NominalMachine(
+                    _currentBedPoint,
+                    wrapped);
                 _currentTheta = wrapped;
             }
         }
 
-        var target = BedToMachine(bedPoint, _currentTheta);
+        var target = MachinePoint(bedPoint, _currentTheta);
         if (Distance(_currentMachine, target) > Epsilon)
         {
             moves.Add(CreateTravelMove(
@@ -65,6 +78,9 @@ public sealed class RThetaMotionSolver
                 _currentTheta,
                 "travel"));
             _currentMachine = target;
+            _currentNominalMachine = NominalMachine(
+                bedPoint,
+                _currentTheta);
         }
         _currentBedPoint = bedPoint;
         return moves;
@@ -111,14 +127,29 @@ public sealed class RThetaMotionSolver
         {
             cancellationToken.ThrowIfCancellationRequested();
             var plan = segmentPlans[segmentIndex];
-            var steps = PolarSubdivisionSteps(
+            var nominalStart = NominalMachine(
+                plan.StartBed,
+                plan.StartTheta);
+            var nominalEnd = NominalMachine(
+                plan.EndBed,
+                plan.EndTheta);
+            var polarSteps = PolarSubdivisionSteps(
                 plan.StartBed,
                 plan.EndBed,
-                plan.StartMachine,
-                plan.EndMachine,
+                nominalStart,
+                nominalEnd,
                 plan.StartTheta,
                 plan.EndTheta,
                 _settings.Artwork.ToleranceMm);
+            var compensationSteps = _compensation?.SubdivisionSteps(
+                plan.StartBed,
+                plan.EndBed,
+                plan.StartTheta,
+                plan.EndTheta,
+                true,
+                _settings.Theta.DriveRatio,
+                _settings.Artwork.ToleranceMm) ?? 1;
+            var steps = Math.Max(polarSteps, compensationSteps);
             var stepDuration = plan.DurationMilliseconds / steps;
             for (var step = 1; step <= steps; step++)
             {
@@ -130,7 +161,7 @@ public sealed class RThetaMotionSolver
                     ? plan.EndTheta
                     : plan.StartTheta +
                       ((plan.EndTheta - plan.StartTheta) * fraction);
-                var endMachine = BedToMachine(endBed, endTheta);
+                var endMachine = MachinePoint(endBed, endTheta);
                 moves.Add(new RThetaMove(
                     startMachine,
                     endMachine,
@@ -142,6 +173,7 @@ public sealed class RThetaMotionSolver
                 startMachine = endMachine;
             }
             _currentMachine = plan.EndMachine;
+            _currentNominalMachine = nominalEnd;
             _currentTheta = plan.EndTheta;
             _currentBedPoint = plan.EndBed;
         }
@@ -155,7 +187,8 @@ public sealed class RThetaMotionSolver
     {
         var plans = new List<SegmentThetaPlan>(contour.Count - 1);
         var previousTheta = _currentTheta;
-        var previousMachine = _currentMachine;
+        var previousMachine = _currentNominalMachine;
+        var previousCompensatedMachine = _currentMachine;
         for (var segmentIndex = 0;
              segmentIndex < contour.Count - 1;
              segmentIndex++)
@@ -178,18 +211,22 @@ public sealed class RThetaMotionSolver
                     previousMachine);
             }
 
-            var endMachine = BedToMachine(endBed, choice.Theta);
+            var endNominalMachine = NominalMachine(
+                endBed,
+                choice.Theta);
+            var endMachine = MachinePoint(endBed, choice.Theta);
             var feed = PlanDrawFeed(
                 startBed,
                 endBed,
-                previousMachine,
+                previousCompensatedMachine,
                 endMachine,
-                endMachine.ADegrees - previousMachine.ADegrees,
+                endMachine.ADegrees -
+                previousCompensatedMachine.ADegrees,
                 _settings);
             plans.Add(new SegmentThetaPlan(
                 startBed,
                 endBed,
-                previousMachine,
+                previousCompensatedMachine,
                 endMachine,
                 previousTheta,
                 choice.Theta,
@@ -197,7 +234,8 @@ public sealed class RThetaMotionSolver
                 feed.DurationMilliseconds,
                 choice.Strategy));
             previousTheta = choice.Theta;
-            previousMachine = endMachine;
+            previousMachine = endNominalMachine;
+            previousCompensatedMachine = endMachine;
         }
         return plans;
     }
@@ -269,7 +307,7 @@ public sealed class RThetaMotionSolver
         {
             return new ThetaChoice(previousTheta, "hold");
         }
-        var bestMachine = BedToMachine(targetBed, best.Theta);
+        var bestMachine = NominalMachine(targetBed, best.Theta);
         return new ThetaChoice(
             best.Theta,
             Math.Abs(bestMachine.X - previousMachine.X) >=
@@ -341,7 +379,7 @@ public sealed class RThetaMotionSolver
         double previousTheta,
         double theta)
     {
-        var machine = BedToMachine(bedPoint, theta);
+        var machine = NominalMachine(bedPoint, theta);
         var xy = Math.Sqrt(
             Math.Pow(machine.X - previousMachine.X, 2.0) +
             Math.Pow(machine.Y - previousMachine.Y, 2.0));
@@ -562,7 +600,7 @@ public sealed class RThetaMotionSolver
         return worst;
     }
 
-    private MachinePosition BedToMachine(Point2 point, double theta)
+    private MachinePosition NominalMachine(Point2 point, double theta)
     {
         var radians = theta * Math.PI / 180.0;
         var cos = Math.Cos(radians);
@@ -571,6 +609,16 @@ public sealed class RThetaMotionSolver
             (point.X * cos) - (point.Y * sin),
             (point.X * sin) + (point.Y * cos),
             theta * _settings.Theta.DriveRatio);
+    }
+
+    private MachinePosition MachinePoint(Point2 point, double theta)
+    {
+        return _compensation?.Map(
+                   point,
+                   theta,
+                   true,
+                   _settings.Theta.DriveRatio) ??
+               NominalMachine(point, theta);
     }
 
     private static Point2 MachineToBed(MachinePosition machine, double theta)

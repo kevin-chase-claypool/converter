@@ -27,10 +27,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
         PlannerSettingsProfiles.Validate(profile);
 
         var settings = profile.Settings;
-        if (!string.IsNullOrWhiteSpace(settings.Compensation.ProfilePath))
+        if (settings.Compensation.RowLocked)
         {
             return Unsupported(
-                "Native outline slice does not yet apply bed compensation.");
+                "Native compensation currently supports the raw spatial field, not row-locked Wave projection.");
         }
         if (settings.Artwork.FitMode != PlannerFitMode.Manual)
         {
@@ -135,6 +135,8 @@ public sealed class NativePlannerBackend : IPlannerBackend
 
         var profile = request.SettingsProfile!;
         var settings = profile.Settings;
+        var compensation = BedCompensationProfile.LoadOptional(
+            settings.Compensation.ProfilePath);
         var inputPath = RequireFile(request.InputPath);
         var outputPath = Path.GetFullPath(request.OutputPath);
         var outputDirectory = Path.GetDirectoryName(outputPath);
@@ -176,7 +178,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
             settings,
             cancellationToken);
         var ordered = postProcessed.Contours;
-        ValidateReach(ordered, settings);
+        ValidateReach(
+            ordered,
+            settings,
+            compensation?.MaxCorrectionMm ?? 0.0);
 
         var motionLabel = settings.Theta.Mode switch
         {
@@ -191,7 +196,16 @@ public sealed class NativePlannerBackend : IPlannerBackend
             ordered,
             settings,
             postProcessed.Diagnostics,
+            compensation,
             cancellationToken);
+        ValidateEmittedReach(program, settings);
+        if (compensation is not null)
+        {
+            program = program with
+            {
+                BedCompensation = compensation.ToInfo()
+            };
+        }
 
         progress?.Report(new PlanningProgress("Writing G-code", 4, 5));
         var gcode = NativeGCodeWriter.Write(program, profile);
@@ -224,7 +238,11 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 $"{postProcessed.Stats.RoutedContours} routed, " +
                 $"{postProcessed.Stats.ReversedContours} reversed; " +
                 $"{postProcessed.Stats.Fill.HatchSegments} hatch segments, " +
-                $"{postProcessed.Stats.Fill.HatchLengthMm:F1} mm hatch.",
+                $"{postProcessed.Stats.Fill.HatchLengthMm:F1} mm hatch." +
+                (compensation is null
+                    ? string.Empty
+                    : $" Bed compensation {compensation.Fingerprint}, " +
+                      $"max {compensation.MaxCorrectionMm:F3} mm."),
             StandardError: string.Empty,
             SettingsProfileId: resolved.ProfileId,
             SettingsFingerprint: resolved.Fingerprint);
@@ -291,17 +309,21 @@ public sealed class NativePlannerBackend : IPlannerBackend
 
     private static void ValidateReach(
         IReadOnlyList<Point2[]> contours,
-        PlannerSettings settings)
+        PlannerSettings settings,
+        double compensationReserveMm)
     {
         var machineRadius = Math.Min(
             (settings.Machine.BedDiameterMm / 2.0) -
             settings.Machine.BedMarginMm,
             settings.Machine.ReachRadiusMm);
-        var planningRadius = machineRadius - (settings.Pen.DiameterMm / 2.0);
+        var planningRadius =
+            machineRadius -
+            compensationReserveMm -
+            (settings.Pen.DiameterMm / 2.0);
         if (planningRadius <= 0.0)
         {
             throw new InvalidDataException(
-                "Pen radius and machine bounds leave no planning radius.");
+                "Compensation reserve, pen radius, and machine bounds leave no planning radius.");
         }
         foreach (var point in contours.SelectMany(contour => contour))
         {
@@ -316,11 +338,44 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
     }
 
+    private static void ValidateEmittedReach(
+        MotionProgram program,
+        PlannerSettings settings)
+    {
+        var machineRadius = Math.Min(
+            (settings.Machine.BedDiameterMm / 2.0) -
+            settings.Machine.BedMarginMm,
+            settings.Machine.ReachRadiusMm);
+        var inkLimit = machineRadius - (settings.Pen.DiameterMm / 2.0);
+        if (inkLimit <= 0.0)
+        {
+            throw new InvalidDataException(
+                "Pen radius and machine bounds leave no emitted ink radius.");
+        }
+        foreach (var motion in program.Events.Where(
+                     motion =>
+                         motion.Kind is
+                             MotionEventKind.Travel or MotionEventKind.Draw))
+        {
+            foreach (var point in new[] { motion.Start, motion.End })
+            {
+                var radius = Math.Sqrt(
+                    (point.X * point.X) + (point.Y * point.Y));
+                if (radius > inkLimit + 1e-6)
+                {
+                    throw new InvalidDataException(
+                        $"Emitted machine point {point.X:F3},{point.Y:F3} is {radius:F3} mm from center, beyond the {inkLimit:F3} mm ink envelope.");
+                }
+            }
+        }
+    }
+
     private static MotionProgram BuildMotionProgram(
         string sourcePath,
         IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
         IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
+        BedCompensationProfile? compensation,
         CancellationToken cancellationToken)
     {
         if (settings.Theta.Mode != PlannerBedMotionMode.Fixed)
@@ -330,11 +385,15 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 contours,
                 settings,
                 postProcessDiagnostics,
+                compensation,
                 cancellationToken);
         }
         var bedAngle = settings.Theta.OffsetDegrees;
-        var aDegrees = bedAngle * settings.Theta.DriveRatio;
-        var current = new MachinePosition(0.0, 0.0, aDegrees);
+        var current = MapMachine(
+            Point2.Origin,
+            bedAngle,
+            settings,
+            compensation);
         var events = new List<MotionEvent>();
         var diagnostics = new List<PlanMotionDiagnostic>(postProcessDiagnostics);
         var drawLength = 0.0;
@@ -347,7 +406,11 @@ public sealed class NativePlannerBackend : IPlannerBackend
         {
             cancellationToken.ThrowIfCancellationRequested();
             var contour = contours[contourIndex];
-            var first = ToMachine(contour[0], bedAngle, settings);
+            var first = MapMachine(
+                contour[0],
+                bedAngle,
+                settings,
+                compensation);
             var travel = Distance(current, first);
             if (travel > 1e-9)
             {
@@ -385,26 +448,49 @@ public sealed class NativePlannerBackend : IPlannerBackend
             for (var pointIndex = 1; pointIndex < contour.Length; pointIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var next = ToMachine(contour[pointIndex], bedAngle, settings);
-                var distance = Distance(current, next);
-                if (distance <= 1e-9)
-                {
-                    continue;
-                }
-                drawLength += distance;
-                var drawSeconds =
-                    distance / settings.Motion.FeedRateMmPerMinute * 60.0;
-                events.Add(new MotionEvent(
-                    MotionEventKind.Draw,
-                    current,
-                    next,
-                    contour[pointIndex],
+                var startBed = contour[pointIndex - 1];
+                var endBed = contour[pointIndex];
+                var steps = compensation?.SubdivisionSteps(
+                    startBed,
+                    endBed,
                     bedAngle,
-                    contourIndex,
-                    settings.Motion.FeedRateMmPerMinute,
-                    drawSeconds * 1000.0,
-                    "fixed"));
-                current = next;
+                    bedAngle,
+                    settings.Theta.ParkedARotatesXY,
+                    settings.Theta.DriveRatio,
+                    settings.Artwork.ToleranceMm) ?? 1;
+                for (var step = 1; step <= steps; step++)
+                {
+                    var fraction = (double)step / steps;
+                    var point = step == steps
+                        ? endBed
+                        : Interpolate(startBed, endBed, fraction);
+                    var next = MapMachine(
+                        point,
+                        bedAngle,
+                        settings,
+                        compensation);
+                    var distance = Distance(current, next);
+                    if (distance <= 1e-9)
+                    {
+                        continue;
+                    }
+                    drawLength += distance;
+                    var drawSeconds =
+                        distance /
+                        settings.Motion.FeedRateMmPerMinute *
+                        60.0;
+                    events.Add(new MotionEvent(
+                        MotionEventKind.Draw,
+                        current,
+                        next,
+                        point,
+                        bedAngle,
+                        contourIndex,
+                        settings.Motion.FeedRateMmPerMinute,
+                        drawSeconds * 1000.0,
+                        "fixed"));
+                    current = next;
+                }
             }
 
             events.Add(new MotionEvent(
@@ -421,8 +507,11 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
 
         diagnostics.Add(new PlanMotionDiagnostic(
-            "OUTLINE_ONLY",
-            "Native slice emits source contours without fill or geometry post-processing."));
+            "NATIVE_MOTION",
+            "Native fixed-bed motion uses the prepared contour program."));
+        AddCompensationDiagnostic(
+            diagnostics,
+            compensation);
         return new MotionProgram(
             sourcePath,
             events,
@@ -443,9 +532,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
         IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
         IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
+        BedCompensationProfile? compensation,
         CancellationToken cancellationToken)
     {
-        var solver = new RThetaMotionSolver(settings);
+        var solver = new RThetaMotionSolver(settings, compensation);
         var events = new List<MotionEvent>();
         var diagnostics = new List<PlanMotionDiagnostic>(postProcessDiagnostics);
         var drawLength = 0.0;
@@ -524,6 +614,9 @@ public sealed class NativePlannerBackend : IPlannerBackend
             "RTHETA_MOTION",
             $"Native {settings.Theta.Mode.ToString().ToLowerInvariant()} motion " +
             $"with {settings.Theta.Resolver.ToString().ToLowerInvariant()} resolver."));
+        AddCompensationDiagnostic(
+            diagnostics,
+            compensation);
         return new MotionProgram(
             sourcePath,
             events,
@@ -536,11 +629,20 @@ public sealed class NativePlannerBackend : IPlannerBackend
             settings.ResolveRegistrationPlan());
     }
 
-    private static MachinePosition ToMachine(
+    private static MachinePosition MapMachine(
         Point2 bedPoint,
         double bedAngleDegrees,
-        PlannerSettings settings)
+        PlannerSettings settings,
+        BedCompensationProfile? compensation)
     {
+        if (compensation is not null)
+        {
+            return compensation.Map(
+                bedPoint,
+                bedAngleDegrees,
+                settings.Theta.ParkedARotatesXY,
+                settings.Theta.DriveRatio);
+        }
         var x = bedPoint.X;
         var y = bedPoint.Y;
         if (settings.Theta.ParkedARotatesXY)
@@ -555,6 +657,31 @@ public sealed class NativePlannerBackend : IPlannerBackend
             x,
             y,
             bedAngleDegrees * settings.Theta.DriveRatio);
+    }
+
+    private static Point2 Interpolate(
+        Point2 start,
+        Point2 end,
+        double fraction)
+    {
+        return new Point2(
+            start.X + ((end.X - start.X) * fraction),
+            start.Y + ((end.Y - start.Y) * fraction));
+    }
+
+    private static void AddCompensationDiagnostic(
+        ICollection<PlanMotionDiagnostic> diagnostics,
+        BedCompensationProfile? compensation)
+    {
+        if (compensation is null)
+        {
+            return;
+        }
+        diagnostics.Add(new PlanMotionDiagnostic(
+            "BED_COMPENSATION",
+            $"Applied bed compensation {compensation.Fingerprint}, " +
+            $"coverage {compensation.CoverageRadiusMm:F3} mm, " +
+            $"maximum {compensation.MaxCorrectionMm:F3} mm."));
     }
 
     private static double Distance(MachinePosition start, MachinePosition end)

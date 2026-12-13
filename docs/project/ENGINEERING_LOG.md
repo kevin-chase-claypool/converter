@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-bed-compensation"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 bed compensation
+
+- Added native loading, validation, angular interpolation, and local-affine
+  spatial interpolation for raw `theta-bed-compensation-v2` profiles.
+- The normalized dense-v3 profile retains Python fingerprint `f85ec410dbac`;
+  a representative correction matches Python numerically.
+- Compensation is applied after nominal fixed/rTheta/tangent theta selection as
+  `machine_XY = R(theta) * bed_XY + correction`.
+- Measured correction vectors are rotated into bed coordinates before
+  interpolation between angles, then rotated into machine coordinates at the
+  selected angle.
+- Compensation deviation adds subdivision within the existing tolerance and
+  600-step cap.
+- The reach guard reserves `profile.max_correction_mm`, then every final
+  compensated travel/draw point is checked against the ink envelope.
+- Native motion and G-code record compensation fingerprint, coverage, maximum
+  correction, angular-interpolation mode, compensation reserve, and planning
+  radius.
+- Row-locked Wave projection remains Python fallback.
+- Added deterministic profile tests, fixed/rTheta native integration tests, two
+  Python parity scenarios, and a strict production-profile G-code guard.
+- Verification: Debug and Release builds zero warnings/errors; `122/122` .NET
+  tests; Python parity current with twelve planner scenarios; production
+  compensation passes `tools/check_gcode_motion.py --strict`.
+- WPF/OpenGL renderer code was unchanged, but two current self-test attempts
+  failed at GLFW context creation with `WGL: The driver does not appear to
+  support OpenGL`. The same test passed at commit `46cf60f5`; rerun in an
+  interactive desktop session remains required.
+- Evidence: `WSW-20261213-015`, `ADR-042`,
+  `docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, bed-compensation, angular-interpolation, local-affine, reach-guard.
+
 <a id="elog-20261213-converter-v2-native-rtheta-tangent"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 rTheta and tangent motion
 

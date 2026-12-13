@@ -74,13 +74,17 @@ source-page placement. It supports fixed-bed XY plus optimized rTheta and
 tangent rotating-bed motion, shared motion events, per-segment feed planning,
 polar subdivision to the configured tolerance, center hold, maximum bed-step
 hold, reverse-direction parking, reach validation, progress/cancellation, and
-the standard setup/toolhead/park contract. Compensation, DP/greedy resolvers,
-full theta-aware contour scheduling, advanced fill, Wave, and CMYK profiles
-explicitly route to the authoritative Python fallback. See
+the standard setup/toolhead/park contract. Raw spatial bed compensation is also
+native in both fixed-bed and rotating motion. Row-locked Wave projection,
+DP/greedy resolvers, full theta-aware contour scheduling, advanced fill, Wave,
+and CMYK profiles explicitly route to the authoritative Python fallback. See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
 are detailed in
 [`../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md`](../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md).
+The native compensation loader, angular interpolation, subdivision, and reach
+reserve are documented in
+[`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
 
 Successful native and Python plans are read back from saved G-code into the
 shared motion model. The Preview stage provides read-only play/pause/restart,

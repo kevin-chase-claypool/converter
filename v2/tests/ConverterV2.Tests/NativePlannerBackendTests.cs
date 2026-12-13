@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 
@@ -126,7 +127,7 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
-    public async Task Unsupported_fill_and_compensation_profiles_fall_back_to_python()
+    public async Task Unsupported_production_profile_falls_back_to_python()
     {
         var fallback = new RecordingPlannerBackend();
         var hybrid = new HybridPlannerBackend(
@@ -371,6 +372,127 @@ public sealed partial class NativePlannerBackendTests
             thetaMode: PlannerBedMotionMode.Optimized,
             thetaResolver: PlannerThetaResolver.Dp);
         Assert.False(backend.GetCapability(dpProfile).IsSupported);
+
+        var rowLockedProfile = CreateNativeSliceProfile();
+        rowLockedProfile = rowLockedProfile with
+        {
+            Settings = rowLockedProfile.Settings with
+            {
+                Compensation =
+                    rowLockedProfile.Settings.Compensation with
+                    {
+                        RowLocked = true
+                    }
+            }
+        };
+        Assert.False(backend.GetCapability(rowLockedProfile).IsSupported);
+    }
+
+    [Fact]
+    public async Task Native_planner_applies_bed_compensation_to_fixed_and_rotating_motion()
+    {
+        var backend = new NativePlannerBackend();
+        using var baseline = JsonDocument.Parse(
+            await File.ReadAllTextAsync(
+                Path.Combine(
+                    FixturePaths.Directory,
+                    "python-parity-baseline.json"),
+                TestContext.Current.CancellationToken));
+        var compensationPath = Path.Combine(
+            FixturePaths.Directory,
+            "compensation-fixture.json");
+        foreach (var mode in new[]
+                 {
+                     PlannerBedMotionMode.Fixed,
+                     PlannerBedMotionMode.Optimized
+                 })
+        {
+            var outputPath = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-compensated-{mode}-{Guid.NewGuid():N}.gcode");
+            try
+            {
+                var profile = CreateNativeSliceProfile(
+                    thetaMode: mode,
+                    centerHoldDiameterMm: 0.0,
+                    maximumStepDegrees: 15.0,
+                    thetaWrap: false,
+                    compensationPath: compensationPath);
+                var capability = backend.GetCapability(profile);
+                Assert.True(capability.IsSupported, capability.Reason);
+
+                var artifact = await backend.PlanNativeAsync(
+                    new PlanningRequest(
+                        FixturePaths.Svg("sample.svg"),
+                        outputPath,
+                        SettingsProfile: profile),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.NotNull(artifact.Program.BedCompensation);
+                Assert.Equal(
+                    "4356859929ab",
+                    artifact.Program.BedCompensation.Fingerprint);
+                Assert.Contains(
+                    artifact.Program.Diagnostics,
+                    diagnostic => diagnostic.Code == "BED_COMPENSATION");
+                var draw = artifact.Program.Events.First(
+                    motion => motion.Kind == MotionEventKind.Draw);
+                var nominal = Rotate(
+                    draw.BedPoint,
+                    draw.BedAngleDegrees);
+                Assert.True(
+                    Math.Abs(draw.End.X - nominal.X) > 1e-4 ||
+                    Math.Abs(draw.End.Y - nominal.Y) > 1e-4);
+
+                var gcode = await File.ReadAllTextAsync(
+                    outputPath,
+                    TestContext.Current.CancellationToken);
+                Assert.Contains(
+                    "bed compensation 4356859929ab",
+                    gcode,
+                    StringComparison.Ordinal);
+                Assert.Contains(
+                    "angular interpolation bed-frame",
+                    gcode,
+                    StringComparison.Ordinal);
+
+                var scenarioId = mode == PlannerBedMotionMode.Fixed
+                    ? "native-compensated-fixed-sample"
+                    : "native-compensated-rtheta-sample";
+                var expectedMaxRadius = baseline.RootElement
+                    .GetProperty("plannerScenarios")
+                    .EnumerateArray()
+                    .Single(
+                        scenario =>
+                            scenario.GetProperty("id").GetString() ==
+                            scenarioId)
+                    .GetProperty("gcode")
+                    .GetProperty("metrics")
+                    .GetProperty("max_xy_radius_mm")
+                    .GetDouble();
+                var maxRadius = File.ReadLines(outputPath)
+                    .Where(
+                        line => !line.Contains(
+                            "(park home)",
+                            StringComparison.Ordinal))
+                    .Select(line => XyMove().Match(line))
+                    .Where(match => match.Success)
+                    .Select(
+                        match => Math.Sqrt(
+                            Math.Pow(
+                                ParseNumber(match.Groups["x"].Value),
+                                2.0) +
+                            Math.Pow(
+                                ParseNumber(match.Groups["y"].Value),
+                                2.0)))
+                    .Max();
+                Assert.Equal(expectedMaxRadius, maxRadius, 0.25);
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
     }
 
     [Fact]
@@ -398,50 +520,46 @@ public sealed partial class NativePlannerBackendTests
                             maximumStepDegrees: 15.0,
                             thetaWrap: false)),
                     TestContext.Current.CancellationToken);
-
-                var startInfo = new ProcessStartInfo
-                {
-                    FileName = RepositoryPaths.Python313Executable,
-                    WorkingDirectory = RepositoryPaths.Root,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                startInfo.ArgumentList.Add(
-                    Path.Combine(
-                        RepositoryPaths.Root,
-                        "tools",
-                        "check_gcode_motion.py"));
-                startInfo.ArgumentList.Add(outputPath);
-                startInfo.ArgumentList.Add("--strict");
-                using var process = Process.Start(startInfo);
-                Assert.NotNull(process);
-                var cancellationToken =
-                    TestContext.Current.CancellationToken;
-                var standardOutput =
-                    process.StandardOutput.ReadToEndAsync(cancellationToken);
-                var standardError =
-                    process.StandardError.ReadToEndAsync(cancellationToken);
-                await process.WaitForExitAsync(cancellationToken);
-                var output = await standardOutput;
-                var error = await standardError;
-
-                Assert.True(
-                    process.ExitCode == 0,
-                    $"Motion guard exited {process.ExitCode} for {mode}." +
-                    Environment.NewLine +
-                    output +
-                    error);
-                Assert.Contains(
-                    "PASS: within the bed-step cap",
-                    output,
-                    StringComparison.Ordinal);
+                await AssertPassesMotionGuardAsync(
+                    outputPath,
+                    mode.ToString());
             }
             finally
             {
                 File.Delete(outputPath);
             }
+        }
+    }
+
+    [Fact]
+    public async Task Native_default_bed_compensation_passes_the_saved_gcode_motion_guard()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-compensation-guard-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            await new NativePlannerBackend().PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile(
+                        thetaMode: PlannerBedMotionMode.Optimized,
+                        centerHoldDiameterMm: 0.0,
+                        maximumStepDegrees: 15.0,
+                        thetaWrap: false,
+                        compensationPath: Path.Combine(
+                            RepositoryPaths.Root,
+                            PlannerSettingsProfiles.DefaultCompensationProfile))),
+                TestContext.Current.CancellationToken);
+
+            await AssertPassesMotionGuardAsync(
+                outputPath,
+                "default compensation");
+        }
+        finally
+        {
+            File.Delete(outputPath);
         }
     }
 
@@ -506,7 +624,8 @@ public sealed partial class NativePlannerBackendTests
         PlannerThetaResolver thetaResolver = PlannerThetaResolver.Rtheta,
         double centerHoldDiameterMm = 60.0,
         double maximumStepDegrees = 15.0,
-        bool thetaWrap = true)
+        bool thetaWrap = true,
+        string compensationPath = "")
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -535,6 +654,11 @@ public sealed partial class NativePlannerBackendTests
                     Pattern = fillPattern,
                     Source = fillSource
                 },
+                Compensation = profile.Settings.Compensation with
+                {
+                    ProfilePath = compensationPath,
+                    RowLocked = false
+                },
                 Theta = profile.Settings.Theta with
                 {
                     Mode = thetaMode,
@@ -546,6 +670,60 @@ public sealed partial class NativePlannerBackendTests
                 }
             }
         };
+    }
+
+    private static Point2 Rotate(Point2 point, double degrees)
+    {
+        var radians = degrees * Math.PI / 180.0;
+        var cosine = Math.Cos(radians);
+        var sine = Math.Sin(radians);
+        return new Point2(
+            (point.X * cosine) - (point.Y * sine),
+            (point.X * sine) + (point.Y * cosine));
+    }
+
+    private static async Task AssertPassesMotionGuardAsync(
+        string outputPath,
+        string label)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = RepositoryPaths.Python313Executable,
+            WorkingDirectory = RepositoryPaths.Root,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        startInfo.ArgumentList.Add(
+            Path.Combine(
+                RepositoryPaths.Root,
+                "tools",
+                "check_gcode_motion.py"));
+        startInfo.ArgumentList.Add(outputPath);
+        startInfo.ArgumentList.Add("--strict");
+        using var process = Process.Start(startInfo);
+        Assert.NotNull(process);
+        var cancellationToken =
+            TestContext.Current.CancellationToken;
+        var standardOutput =
+            process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var standardError =
+            process.StandardError.ReadToEndAsync(cancellationToken);
+        await process.WaitForExitAsync(cancellationToken);
+        var output = await standardOutput;
+        var error = await standardError;
+
+        Assert.True(
+            process.ExitCode == 0,
+            $"Motion guard exited {process.ExitCode} for {label}." +
+            Environment.NewLine +
+            output +
+            error);
+        Assert.Contains(
+            "PASS: within the bed-step cap",
+            output,
+            StringComparison.Ordinal);
     }
 
     private static double ParseNumber(string value)

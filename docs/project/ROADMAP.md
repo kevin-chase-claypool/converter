@@ -863,6 +863,17 @@ task rather than treated as the active production path.
   and the saved-G-code motion guard passes. Native compensation, DP/greedy
   resolvers, advanced fill screens, and full theta-aware contour scheduling
   remain open.
+  Progress 2026-12-13 phase 3E: native Converter V2 now loads and validates raw
+  `theta-bed-compensation-v2` profiles, matches the Python canonical
+  fingerprint and interpolation numerically, and applies compensation after
+  fixed/rTheta/tangent angle selection. Angular interpolation stays in the
+  rotating bed frame; spatial samples use an eight-neighbour local affine fit;
+  compensation deviation increases subdivision within the existing tolerance;
+  and the reach guard reserves the profile maximum before final machine-point
+  validation. The production dense-v3 profile passes the strict saved-G-code
+  motion guard. Row-locked Wave projection, shared cross-ink translation,
+  DP/greedy resolvers, advanced fill screens, and full theta-aware contour
+  scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

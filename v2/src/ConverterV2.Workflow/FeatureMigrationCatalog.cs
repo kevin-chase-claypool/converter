@@ -37,9 +37,9 @@ public static class FeatureMigrationCatalog
             "Grouped C# settings, profile validation/persistence, derived registration plan, and a flat validated Python settings document."),
         new(
             "Planner",
-            "Native fixed-bed outline slice",
+            "Native fixed and rotating planner",
             "Available",
-            "Manual source-page placement, flattened SVG contours, greedy travel order, M3/M5/P115 contract, reach guard, motion events, cancellation, and G-code; unsupported features fall back to Python."),
+            "Manual source-page placement, fixed/rTheta/tangent motion, M3/M5/P115, geometry preparation, basic fill, raw bed compensation, reach guards, motion events, and G-code; unsupported features fall back to Python."),
         new(
             "Planner",
             "Native geometry post-processing",
@@ -52,14 +52,14 @@ public static class FeatureMigrationCatalog
             "Closed-region even-odd scanline clipping, shape/auto source, density caps, and hatch statistics; advanced patterns and image tone fall back to Python."),
         new(
             "Planner",
-            "Native geometry, fill, and kinematics",
-            "Planned",
-            "Port only behind parity tests; the Python result remains the reference."),
+            "Advanced native planner parity",
+            "Partial",
+            "DP/greedy resolvers, row-locked Wave projection, advanced fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
-            "Compensation, registration, and motion guards",
-            "Planned",
-            "Preserve A motor-degree, M3/M5, P100, reach, and tolerance contracts."),
+            "Bed compensation and motion guards",
+            "Partially available",
+            "Raw profiles are native for fixed/rotating plans with angular bed-frame interpolation, compensation-aware subdivision, and reach reserves; P100 remains the registration owner."),
         new(
             "Preview",
             "Generated G-code review and playback",

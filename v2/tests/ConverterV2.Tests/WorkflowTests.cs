@@ -85,13 +85,18 @@ public sealed class WorkflowTests
             feature => feature.Feature.Contains("Typed settings and profile round-trip", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
-            feature => feature.Feature.Contains("Native fixed-bed outline slice", StringComparison.Ordinal));
+            feature => feature.Feature.Contains("Native fixed and rotating planner", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("Native geometry post-processing", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("Native linear and crosshatch fill", StringComparison.Ordinal));
+        Assert.Contains(
+            FeatureMigrationCatalog.Features,
+            feature =>
+                feature.Feature.Contains("Bed compensation and motion guards", StringComparison.Ordinal) &&
+                feature.Status == "Partially available");
         Assert.Contains(
             FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("Generated G-code review and playback", StringComparison.Ordinal) &&
