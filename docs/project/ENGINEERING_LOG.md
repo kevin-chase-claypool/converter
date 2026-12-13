@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-dp-greedy-resolvers"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 DP and greedy theta resolvers
+
+- Added an isolated `DpGreedyThetaResolver` for optimized motion.
+- Greedy scores axis-lock and tangent candidates, applies configured smoothing,
+  and labels moves by dominant gantry axis.
+- DP performs a Viterbi search over tangent flips, axis-lock roots, and optional
+  hold-grid candidates using nearest-wrap motor cost, coordinated XY/A distance,
+  rounding bias, and hold penalty.
+- Both preserve the incoming travel orientation as the first draw pose, apply
+  center hold, and enforce the bed-step cap after smoothing.
+- A first implementation smoothed point zero away from travel, producing large
+  first-draw A moves. Restoring the incoming pose after smoothing and applying a
+  final emitted-step cap fixed the guard failure.
+- Verification: Debug build zero warnings/errors; `129/129` .NET tests pass;
+  Python parity is current with fifteen planner scenarios; DP and greedy native
+  output both pass `tools/check_gcode_motion.py --strict`.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  current automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-018`, `ADR-045`,
+  `docs/architecture/CONVERTER_V2_DP_GREEDY_RESOLVERS.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, DP, Viterbi, greedy, theta, bed-step guard.
+
 <a id="elog-20261213-converter-v2-cross-ink-compensation-set"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 cross-ink compensation set
 

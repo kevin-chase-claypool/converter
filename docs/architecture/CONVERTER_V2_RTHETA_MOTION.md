@@ -4,9 +4,9 @@
 
 Converter V2 can natively plan optimized rTheta and tangent motion for manual
 source-page artwork that is otherwise supported by the bounded native Convert
-slice. Fixed-bed output remains available. Row-locked Wave compensation and
-coordinated cross-ink projection sets are native; DP/greedy resolvers and
-advanced fill screens still use Python fallback.
+slice. Fixed-bed output remains available. Row-locked Wave compensation,
+coordinated cross-ink projection sets, and optimized rTheta/DP/greedy resolvers
+are native; advanced fill screens still use Python fallback.
 
 This is host-side planner behavior. grblHAL remains the owner of G-code parsing,
 look-ahead, acceleration, step generation, limits, and physical motion.
@@ -110,8 +110,8 @@ playback and diagnostics consume the same motion contract as native planning.
 | Fixed | Existing fixed-bed XY path |
 | Optimized + rTheta | Native solver |
 | Tangent | Native tangent solver |
-| Optimized + DP | Python fallback |
-| Optimized + greedy | Python fallback |
+| Optimized + DP | Native Viterbi resolver |
+| Optimized + greedy | Native greedy resolver with smoothing |
 | `parked_a_rotates_xy = false` | Python fallback |
 | Raw spatial compensation profile | Native, applied after theta selection |
 | Row-locked Wave compensation | Native projection |
@@ -129,6 +129,9 @@ report the center-and-outer-index plan; fixed profiles report center only.
   source line after inverse rotation.
 - A-rate and requested tangential speed stay within configured bounds.
 - Oversized turns and reverse-direction clusters hold the bed.
+- DP and greedy sequences retain their incoming travel orientation, apply
+  smoothing, and enforce the configured bed-step cap on every reconstructed
+  move.
 - Native G-code for optimized rTheta and tangent passes
   `tools/check_gcode_motion.py --strict`.
 - Compensated optimized rTheta output passes the same saved-G-code motion guard.
@@ -137,7 +140,9 @@ report the center-and-outer-index plan; fixed profiles report center only.
 
 ## Remaining limits
 
-- DP and greedy resolvers are not native.
+- DP and greedy native resolvers intentionally pin the first draw orientation
+  to the incoming travel pose; this bounded behavior avoids an implicit
+  pre-draw relocation.
 - Full theta-aware contour ordering, monotonic entry scheduling, and all
   ordering-cost heuristics remain Python behavior.
 - Native compensation supports the raw field and row-locked Wave projection.

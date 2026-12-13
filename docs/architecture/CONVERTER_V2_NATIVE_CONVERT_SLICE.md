@@ -19,7 +19,7 @@ native capability.
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
-| Theta resolver | Native rTheta for optimized mode; DP/greedy fall back |
+| Theta resolver | Native rTheta, Viterbi DP, and greedy |
 | Center hold / reversal park | Native hold behavior without changing bed-frame artwork |
 | Registration execution | Not emitted; plan is derived from the selected bed motion |
 | Reach guard | Native preflight before output |
@@ -130,4 +130,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `125/125`.
+- Complete .NET suite: `129/129`.

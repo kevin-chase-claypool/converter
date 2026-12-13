@@ -119,8 +119,9 @@ typed profile -> native capability -> native motion program + G-code
 
 The bounded `ConverterV2.NativePlanning` slice supports manual source-page
 placement, fixed-bed XY output, optimized rTheta and tangent rotating-bed
-output, flattened outline paths, M3/M5 with P115, duplicate removal,
-tolerance-bounded simplification, optional endpoint joining, optional
+output with rTheta, DP, or greedy resolvers, flattened outline paths, M3/M5 with
+P115, duplicate removal, tolerance-bounded simplification, optional endpoint
+joining, optional
 intersection routing with graph retracing, nearest/reversed contour ordering,
 closed-region linear/crosshatch fill, reach validation, progress, cancellation,
 raw spatial bed compensation, and the standard end park.
@@ -133,8 +134,8 @@ reports the registration plan derived from bed motion.
 Native fill uses even-odd scanline clipping so holes remain unfilled, supports
 `linear` and `crosshatch`, and enforces minimum-spacing, scanline, and segment
 limits. Image-tone fill, other pattern families, multi-level shading, keep-down
-bridges, stroke-width geometry, CMYK layer orchestration, Z motion, DP/greedy
-resolvers, and full theta-aware contour ordering use Python fallback.
+bridges, stroke-width geometry, CMYK layer orchestration, Z motion, and full
+theta-aware contour ordering use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -367,10 +368,10 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 125 passed, zero failed or skipped after cross-ink projection
+- xUnit v3/MTP: 129 passed, zero failed or skipped after DP/greedy resolver
   tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  thirteen planner scenarios, one shared-A layer set, two images, 20 generator
+  fifteen planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
@@ -378,8 +379,8 @@ with the explicit Python 3.13 executable:
   registration derivation, reach rejection, cancellation, Python geometry
   comparison, capability routing, explicit fallback, and saved-G-code motion
   guard checks for optimized rTheta, tangent, raw compensation, and row-locked
-  Wave compensation. Cross-ink projection-set identity and screen-angle lookup
-  are covered separately.
+  Wave compensation, plus DP and greedy resolver guard checks. Cross-ink
+  projection-set identity and screen-angle lookup are covered separately.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -471,8 +472,8 @@ Evidence:
 - The native planner remains a bounded slice, not full Python parity. Bed
   compensation supports the raw measured field and row-locked Wave projection;
   coordinated four-angle projection sets are prepared natively, while CMYK
-  orchestration, DP/greedy theta resolution, advanced fill screens, and
-  theta-aware contour scheduling still use Python.
+  orchestration, advanced fill screens, and theta-aware contour scheduling still
+  use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

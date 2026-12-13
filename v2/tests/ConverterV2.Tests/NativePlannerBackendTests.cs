@@ -371,7 +371,11 @@ public sealed partial class NativePlannerBackendTests
         var dpProfile = CreateNativeSliceProfile(
             thetaMode: PlannerBedMotionMode.Optimized,
             thetaResolver: PlannerThetaResolver.Dp);
-        Assert.False(backend.GetCapability(dpProfile).IsSupported);
+        Assert.True(backend.GetCapability(dpProfile).IsSupported);
+        var greedyProfile = CreateNativeSliceProfile(
+            thetaMode: PlannerBedMotionMode.Optimized,
+            thetaResolver: PlannerThetaResolver.Greedy);
+        Assert.True(backend.GetCapability(greedyProfile).IsSupported);
 
         var rowLockedProfile = CreateNativeSliceProfile();
         rowLockedProfile = rowLockedProfile with
@@ -394,6 +398,61 @@ public sealed partial class NativePlannerBackendTests
             rowLockScreenAngleDegrees: 45.0);
         Assert.True(
             backend.GetCapability(supportedRowLockedProfile).IsSupported);
+    }
+
+    [Fact]
+    public async Task Native_planner_routes_dp_and_greedy_resolvers()
+    {
+        var backend = new NativePlannerBackend();
+        foreach (var resolver in new[]
+                 {
+                     PlannerThetaResolver.Dp,
+                     PlannerThetaResolver.Greedy
+                 })
+        {
+            var outputPath = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-{resolver}-{Guid.NewGuid():N}.gcode");
+            try
+            {
+                var profile = CreateNativeSliceProfile(
+                    thetaMode: PlannerBedMotionMode.Optimized,
+                    thetaResolver: resolver,
+                    centerHoldDiameterMm: 0.0,
+                    maximumStepDegrees: 15.0,
+                    thetaWrap: false);
+                Assert.Equal(
+                    15.0,
+                    profile.Settings.Theta.MaximumStepDegrees);
+                var capability = backend.GetCapability(profile);
+                Assert.True(capability.IsSupported, capability.Reason);
+
+                var artifact = await backend.PlanNativeAsync(
+                    new PlanningRequest(
+                        FixturePaths.Svg("sample.svg"),
+                        outputPath,
+                        SettingsProfile: profile),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Contains(
+                    artifact.Program.Events,
+                    motion =>
+                        motion.Kind == MotionEventKind.Draw &&
+                        Math.Abs(motion.End.ADegrees) > 1e-6);
+                Assert.Contains(
+                    artifact.Program.Events,
+                    motion =>
+                        motion.Kind == MotionEventKind.Draw &&
+                        motion.Comment is "x_theta" or "y_theta");
+                await AssertPassesMotionGuardAsync(
+                    outputPath,
+                    resolver.ToString());
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
     }
 
     [Fact]
@@ -818,7 +877,11 @@ public sealed partial class NativePlannerBackendTests
             $"Motion guard exited {process.ExitCode} for {label}." +
             Environment.NewLine +
             output +
-            error);
+            error +
+            Environment.NewLine +
+            string.Join(
+                Environment.NewLine,
+                File.ReadLines(outputPath).Take(30)));
         Assert.Contains(
             "PASS: within the bed-step cap",
             output,

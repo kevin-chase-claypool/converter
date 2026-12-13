@@ -108,6 +108,32 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "native-dp-manual": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "optimized",
+      "theta_resolver": "dp",
+      "theta_center_hold_diameter_mm": 0.0,
+      "theta_max_step_deg": 180.0,
+      "theta_wrap": false,
+      "theta_offset": 0.0
+    },
+    "native-greedy-manual": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "optimized",
+      "theta_resolver": "greedy",
+      "theta_center_hold_diameter_mm": 0.0,
+      "theta_max_step_deg": 180.0,
+      "theta_wrap": false,
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -178,6 +204,16 @@
       "id": "native-row-locked-fixed-sample",
       "fixture": "sample.svg",
       "profile": "native-row-locked-fixed"
+    },
+    {
+      "id": "native-dp-sample",
+      "fixture": "sample.svg",
+      "profile": "native-dp-manual"
+    },
+    {
+      "id": "native-greedy-sample",
+      "fixture": "sample.svg",
+      "profile": "native-greedy-manual"
     }
   ],
   "layerSets": [

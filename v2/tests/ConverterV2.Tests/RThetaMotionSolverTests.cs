@@ -204,6 +204,71 @@ public sealed class RThetaMotionSolverTests
             "A short back-and-forth bed sweep should park the bed across the cluster.");
     }
 
+    [Fact]
+    public void Dp_and_greedy_resolvers_emit_bounded_rotating_motion()
+    {
+        Point2[] contour =
+        [
+            new(18.0, 12.0),
+            new(48.0, 25.0),
+            new(34.0, 55.0),
+            new(12.0, 38.0),
+            new(18.0, 12.0)
+        ];
+        foreach (var resolver in new[]
+                 {
+                     PlannerThetaResolver.Dp,
+                     PlannerThetaResolver.Greedy
+                 })
+        {
+            var settings = CreateSettings(
+                PlannerBedMotionMode.Optimized,
+                centerHoldDiameterMm: 0.0,
+                maximumStepDegrees: 15.0,
+                thetaWrap: false,
+                resolver: resolver);
+            Assert.Equal(15.0, settings.Theta.MaximumStepDegrees);
+            Assert.False(settings.Theta.Wrap);
+            var solver = new RThetaMotionSolver(settings);
+            Assert.Equal(0.0, solver.CurrentThetaDegrees, 6);
+            solver.PlanTravelTo(contour[0]);
+            Assert.Equal(0.0, solver.CurrentThetaDegrees, 6);
+
+            var moves = solver.PlanDrawContour(
+                contour,
+                TestContext.Current.CancellationToken);
+
+            Assert.NotNull(solver.LastResolvedSequence);
+            Assert.Equal(
+                0.0,
+                solver.LastResolvedSequence.Thetas[0],
+                6);
+            Assert.All(
+                Enumerable.Range(
+                    1,
+                    solver.LastResolvedSequence.Thetas.Count - 1),
+                index =>
+                    Assert.True(
+                        Math.Abs(
+                            solver.LastResolvedSequence.Thetas[index] -
+                            solver.LastResolvedSequence.Thetas[index - 1]) <=
+                        settings.Theta.MaximumStepDegrees + 1e-9));
+            Assert.NotEmpty(moves);
+            Assert.Contains(
+                moves,
+                move => move.Strategy is "x_theta" or "y_theta" or "hold");
+            Assert.All(
+                moves,
+                move =>
+                    Assert.True(
+                        Math.Abs(
+                            move.End.ADegrees -
+                            move.Start.ADegrees) /
+                        settings.Theta.DriveRatio <=
+                        settings.Theta.MaximumStepDegrees + 1e-6));
+        }
+    }
+
     private static Point2 BedPoint(
         MachinePosition machine,
         double thetaDegrees)
@@ -243,7 +308,8 @@ public sealed class RThetaMotionSolverTests
         double maximumStepDegrees,
         bool thetaWrap,
         double tolerance = 0.25,
-        double reversalParkMm = 2.5)
+        double reversalParkMm = 2.5,
+        PlannerThetaResolver resolver = PlannerThetaResolver.Rtheta)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile.Settings with
@@ -255,7 +321,7 @@ public sealed class RThetaMotionSolverTests
             Theta = profile.Settings.Theta with
             {
                 Mode = mode,
-                Resolver = PlannerThetaResolver.Rtheta,
+                Resolver = resolver,
                 CenterHoldDiameterMm = centerHoldDiameterMm,
                 MaximumStepDegrees = maximumStepDegrees,
                 Wrap = thetaWrap,

@@ -10,7 +10,8 @@ public sealed record RThetaMove(
     double EndThetaDegrees,
     double FeedRateMmPerMinute,
     double DurationMilliseconds,
-    string Strategy);
+    string Strategy,
+    double StartThetaDegrees);
 
 public sealed class RThetaMotionSolver
 {
@@ -41,6 +42,8 @@ public sealed class RThetaMotionSolver
     public MachinePosition CurrentPosition => _currentMachine;
 
     public double CurrentThetaDegrees => _currentTheta;
+
+    internal ThetaResolution? LastResolvedSequence { get; private set; }
 
     public IReadOnlyList<RThetaMove> PlanTravelTo(Point2 bedPoint)
     {
@@ -127,30 +130,45 @@ public sealed class RThetaMotionSolver
         {
             cancellationToken.ThrowIfCancellationRequested();
             var plan = segmentPlans[segmentIndex];
+            var planEndTheta = plan.EndTheta;
+            var planDelta = planEndTheta - plan.StartTheta;
+            if (Math.Abs(planDelta) >
+                _settings.Theta.MaximumStepDegrees)
+            {
+                planEndTheta =
+                    plan.StartTheta +
+                    Math.CopySign(
+                        _settings.Theta.MaximumStepDegrees,
+                        planDelta);
+            }
+            var planEndMachine = MachinePoint(
+                plan.EndBed,
+                planEndTheta);
             var nominalStart = NominalMachine(
                 plan.StartBed,
                 plan.StartTheta);
             var nominalEnd = NominalMachine(
                 plan.EndBed,
-                plan.EndTheta);
+                planEndTheta);
             var polarSteps = PolarSubdivisionSteps(
                 plan.StartBed,
                 plan.EndBed,
                 nominalStart,
                 nominalEnd,
                 plan.StartTheta,
-                plan.EndTheta,
+                planEndTheta,
                 _settings.Artwork.ToleranceMm);
             var compensationSteps = _compensation?.SubdivisionSteps(
                 plan.StartBed,
                 plan.EndBed,
                 plan.StartTheta,
-                plan.EndTheta,
+                planEndTheta,
                 true,
                 _settings.Theta.DriveRatio,
                 _settings.Artwork.ToleranceMm) ?? 1;
             var steps = Math.Max(polarSteps, compensationSteps);
             var stepDuration = plan.DurationMilliseconds / steps;
+            var startTheta = plan.StartTheta;
             for (var step = 1; step <= steps; step++)
             {
                 var fraction = (double)step / steps;
@@ -158,9 +176,9 @@ public sealed class RThetaMotionSolver
                     ? plan.EndBed
                     : Interpolate(plan.StartBed, plan.EndBed, fraction);
                 var endTheta = step == steps
-                    ? plan.EndTheta
+                    ? planEndTheta
                     : plan.StartTheta +
-                      ((plan.EndTheta - plan.StartTheta) * fraction);
+                      ((planEndTheta - plan.StartTheta) * fraction);
                 var endMachine = MachinePoint(endBed, endTheta);
                 moves.Add(new RThetaMove(
                     startMachine,
@@ -169,12 +187,14 @@ public sealed class RThetaMotionSolver
                     endTheta,
                     plan.FeedRateMmPerMinute,
                     stepDuration,
-                    plan.Strategy));
+                    plan.Strategy,
+                    startTheta));
                 startMachine = endMachine;
+                startTheta = endTheta;
             }
-            _currentMachine = plan.EndMachine;
+            _currentMachine = planEndMachine;
             _currentNominalMachine = nominalEnd;
-            _currentTheta = plan.EndTheta;
+            _currentTheta = planEndTheta;
             _currentBedPoint = plan.EndBed;
         }
         return moves;
@@ -185,6 +205,20 @@ public sealed class RThetaMotionSolver
         IReadOnlySet<int> parkedSegments,
         CancellationToken cancellationToken)
     {
+        var resolved = DpGreedyThetaResolver.TryResolve(
+            contour,
+            _settings,
+            _currentTheta,
+            _currentNominalMachine,
+            cancellationToken);
+        if (resolved is not null)
+        {
+            LastResolvedSequence = resolved;
+            return BuildResolvedThetaPlans(
+                contour,
+                resolved,
+                cancellationToken);
+        }
         var plans = new List<SegmentThetaPlan>(contour.Count - 1);
         var previousTheta = _currentTheta;
         var previousMachine = _currentNominalMachine;
@@ -235,6 +269,60 @@ public sealed class RThetaMotionSolver
                 choice.Strategy));
             previousTheta = choice.Theta;
             previousMachine = endNominalMachine;
+            previousCompensatedMachine = endMachine;
+        }
+        return plans;
+    }
+
+    private IReadOnlyList<SegmentThetaPlan> BuildResolvedThetaPlans(
+        IReadOnlyList<Point2> contour,
+        ThetaResolution resolution,
+        CancellationToken cancellationToken)
+    {
+        var plans = new List<SegmentThetaPlan>(contour.Count - 1);
+        var thetas = resolution.Thetas.ToArray();
+        for (var index = 1; index < thetas.Length; index++)
+        {
+            var delta = thetas[index] - thetas[index - 1];
+            if (Math.Abs(delta) >
+                _settings.Theta.MaximumStepDegrees)
+            {
+                thetas[index] =
+                    thetas[index - 1] +
+                    Math.CopySign(
+                        _settings.Theta.MaximumStepDegrees,
+                        delta);
+            }
+        }
+        var previousCompensatedMachine = _currentMachine;
+        for (var segmentIndex = 0;
+             segmentIndex < contour.Count - 1;
+             segmentIndex++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var startBed = contour[segmentIndex];
+            var endBed = contour[segmentIndex + 1];
+            var startTheta = thetas[segmentIndex];
+            var endTheta = thetas[segmentIndex + 1];
+            var endMachine = MachinePoint(endBed, endTheta);
+            var feed = PlanDrawFeed(
+                startBed,
+                endBed,
+                previousCompensatedMachine,
+                endMachine,
+                endMachine.ADegrees -
+                previousCompensatedMachine.ADegrees,
+                _settings);
+            plans.Add(new SegmentThetaPlan(
+                startBed,
+                endBed,
+                previousCompensatedMachine,
+                endMachine,
+                startTheta,
+                endTheta,
+                feed.FeedRate,
+                feed.DurationMilliseconds,
+                resolution.Strategies[segmentIndex]));
             previousCompensatedMachine = endMachine;
         }
         return plans;
@@ -474,7 +562,8 @@ public sealed class RThetaMotionSolver
             endTheta,
             feed,
             durationMinutes * 60_000.0,
-            strategy);
+            strategy,
+            start.ADegrees / _settings.Theta.DriveRatio);
     }
 
     private static FeedPlan PlanDrawFeed(

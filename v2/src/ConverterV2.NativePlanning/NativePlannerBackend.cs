@@ -94,12 +94,6 @@ public sealed class NativePlannerBackend : IPlannerBackend
             return Unsupported(
                 "Native outline slice currently supports planner-optimized contour order only.");
         }
-        if (settings.Theta.Mode == PlannerBedMotionMode.Optimized &&
-            settings.Theta.Resolver != PlannerThetaResolver.Rtheta)
-        {
-            return Unsupported(
-                $"Native optimized motion currently supports the rtheta resolver, not {settings.Theta.Resolver}.");
-        }
         if (settings.Theta.Mode != PlannerBedMotionMode.Fixed &&
             !settings.Theta.ParkedARotatesXY)
         {

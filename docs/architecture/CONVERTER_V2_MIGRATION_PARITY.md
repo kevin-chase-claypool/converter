@@ -55,10 +55,10 @@ rewrites.
 
 The current baseline records:
 
-- thirteen core planner scenarios: three default SVG fixtures, crosshatch fill,
+- fifteen core planner scenarios: three default SVG fixtures, crosshatch fill,
   a fixed 22.5-degree bed profile, the manual fixed-bed native outline slice, and
   joined/routed geometry post-processing, native linear/crosshatch fill, and
-  native rTheta/tangent motion plus fixed, rotating, and row-locked
+  native rTheta/DP/greedy/tangent motion plus fixed, rotating, and row-locked
   compensation;
 - canonical G-code SHA-256, line/byte counts, command counts, motion labels,
   preamble, and analysed safety metrics;
@@ -128,5 +128,5 @@ see
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
-CMYK layer/set orchestration, DP/greedy resolvers, advanced fill screens, and
-full theta-aware contour scheduling remain open.
+CMYK layer/set orchestration, advanced fill screens, and full theta-aware
+contour scheduling remain open.

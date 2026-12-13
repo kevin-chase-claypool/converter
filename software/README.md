@@ -71,15 +71,15 @@ command is unchanged. See
 
 V2 now executes a bounded native outline and basic-fill slice for manual
 source-page placement. It supports fixed-bed XY plus optimized rTheta and
-tangent rotating-bed motion, shared motion events, per-segment feed planning,
+tangent rotating-bed motion, including rTheta, DP, and greedy resolvers, shared
+motion events, per-segment feed planning,
 polar subdivision to the configured tolerance, center hold, maximum bed-step
 hold, reverse-direction parking, reach validation, progress/cancellation, and
 the standard setup/toolhead/park contract. Raw spatial bed compensation is also
 native in both fixed-bed and rotating motion, including row-locked Wave
 projection and coordinated four-angle cross-ink projection sets. CMYK layer
-orchestration, DP/greedy resolvers, full theta-aware contour scheduling,
-advanced fill, Wave, and CMYK profiles explicitly route to the authoritative
-Python fallback. See
+orchestration, full theta-aware contour scheduling, advanced fill, Wave, and
+CMYK profiles explicitly route to the authoritative Python fallback. See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
 are detailed in

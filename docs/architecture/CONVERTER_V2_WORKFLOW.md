@@ -128,8 +128,9 @@ Future implementation:
   rTheta/tangent motion, raw and row-locked compensation, motion events,
   compensated reach validation, M3/M5/P115, end park, progress, and
   cancellation. Coordinated four-angle projection sets are prepared natively;
-  unsupported advanced fill, CMYK orchestration, DP/greedy resolvers, and full
-  theta-aware contour scheduling route to Python. See
+  optimized rTheta, DP, and greedy resolvers are native; unsupported advanced
+  fill, CMYK orchestration, and full theta-aware contour scheduling route to
+  Python. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with

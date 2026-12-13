@@ -890,6 +890,15 @@ task rather than treated as the active production path.
   four-angle fixture matches Python fingerprint `6fcb5a1e5737`. CMYK layer/set
   orchestration, DP/greedy resolvers, advanced fill screens, native Wave row
   generation, and full theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3H: native optimized DP (Viterbi) and greedy theta
+  resolvers are implemented. Greedy evaluates axis-lock and tangent candidates
+  before configured smoothing; DP uses incoming/outgoing tangent flips,
+  axis-lock roots, and smoothness-dependent hold-grid candidates. Both preserve
+  the incoming travel pose as the first draw orientation, apply center hold,
+  enforce the bed-step cap after smoothing, and pass the strict saved-G-code
+  motion guard. Python parity covers both resolver profiles. CMYK layer/set
+  orchestration, advanced fill screens, native Wave row generation, and full
+  theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
