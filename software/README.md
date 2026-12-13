@@ -51,6 +51,15 @@ gesture.
 is a staged migration seam, not a second planner. The native C# planner remains
 future work behind parity evidence.
 
+The migration scope and initial parity corpus are now explicit under
+`v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are
+parity-required. Plotterfun and Maps retain their local vendored web
+applications behind the future WebView2 boundary. The checked-in Python oracle
+records source/settings fingerprints, G-code digests and command/safety metrics,
+a four-channel shared-A layer set, representative images, and generator/web
+asset hashes. CI rejects a stale oracle; see
+[`../docs/architecture/CONVERTER_V2_MIGRATION_PARITY.md`](../docs/architecture/CONVERTER_V2_MIGRATION_PARITY.md).
+
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
 token, matching profile, and planned job, it can upload immutable G-code,
@@ -136,7 +145,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 72 xUnit v3/MTP tests, locked restore and
+production test set passes 77 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
@@ -165,6 +174,8 @@ The lasting stack decision is
 [`../docs/decisions/ADR-019-windows-desktop-v2-foundation.md`](../docs/decisions/ADR-019-windows-desktop-v2-foundation.md).
 The workflow and motion-authority decision is
 [`../docs/decisions/ADR-020-converter-v2-workflow-shell.md`](../docs/decisions/ADR-020-converter-v2-workflow-shell.md).
+The Python-to-native migration scope and parity gate are defined by
+[`../docs/decisions/ADR-035-converter-v2-migration-scope.md`](../docs/decisions/ADR-035-converter-v2-migration-scope.md).
 
 ## Run
 

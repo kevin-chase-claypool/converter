@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-migration-parity-foundation"></a>
+### 🟩 2026-12-13 - WINDOWS SOFTWARE/VERIFIED - Establish Converter V2 migration scope and parity baseline
+
+- Accepted `ADR-035`: Converter V2 is complete only when the default in-scope
+  workflow runs without Python and preserves the converter, fill, kinematics,
+  compensation, registration, preview, persistence, and machine contracts.
+- Defined 23 parity-required surfaces in `v2/migration/scope.json`: core
+  Convert, all 20 generator tabs, Kaleidoscope, and Maps. Plotterfun and Maps
+  remain local vendored web applications behind the future WebView2 boundary.
+- Added a data-driven Python oracle with five planner scenarios, a four-channel
+  shared-A layer set, two representative images, generator metadata/source
+  hashes, and fingerprints for both embedded web asset trees.
+- The baseline records canonical G-code SHA-256, line/byte counts, command and
+  motion-label counts, modal preamble, analysed safety metrics, effective
+  settings, and layer-set identities. `--check` rejects stale evidence with a
+  unified diff.
+- Generator catalog rows remain `inventory-only`; all 20 require parameterized
+  output fixtures when their migration begins.
+- Verification: parity baseline current with `5` planner scenarios, `1` layer
+  set, and `20` generators; Release build zero warnings/errors; `77/77` .NET
+  tests pass.
+- Evidence: `WSW-20261213-008`, `ADR-035`,
+  `docs/architecture/CONVERTER_V2_MIGRATION_PARITY.md`,
+  `v2/migration/scope.json`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration,
+  parity, Python, C#, generators, golden-corpus.
+
 <a id="elog-20261213-camera-live-view-plumbing"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add isolated camera live-view plumbing
 

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-008` | verified | [Establish Converter V2 migration scope and parity baseline](2026/2026-12-13-converter-v2-migration-parity-foundation.md) | `converter-v2`, `python-to-csharp`, `migration-scope`, `golden-corpus`, `gcode-digest`, `layer-set`, `generator-inventory`, `embedded-web` |
 | 2026-12-13 | `WSW-20261213-007` | verified | [Add the isolated camera live-view plumbing](2026/2026-12-13-camera-live-view-plumbing.md) | `camera`, `mjpeg`, `loopback-proxy`, `live-view`, `disabled-by-default`, `fake-camera`, `rpi4` |
 | 2026-12-13 | `WSW-20261213-006` | verified | [Make the splash and timeout screen borderless](2026/2026-12-13-borderless-splash.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `borderless`, `reduced-motion` |
 | 2026-12-13 | `WSW-20261213-005` | verified | [Replace the splash glow with discrete flame tongues](2026/2026-12-13-flame-tongue-border.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `flame`, `border`, `flame-tongues`, `reduced-motion` |

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-008` | windows-software, rp23cnc-software | verified | [Establish Converter V2 migration scope and parity baseline](windows-software/2026/2026-12-13-converter-v2-migration-parity-foundation.md) |
 | 2026-12-13 | `WSW-20261213-007` | windows-software, rp23cnc-software | verified | [Add the isolated camera live-view plumbing](windows-software/2026/2026-12-13-camera-live-view-plumbing.md) |
 | 2026-12-13 | `WSW-20261213-006` | windows-software, rp23cnc-software | verified | [Make the splash and timeout screen borderless](windows-software/2026/2026-12-13-borderless-splash.md) |
 | 2026-12-13 | `WSW-20261213-005` | windows-software, rp23cnc-software | verified | [Replace the splash glow with discrete flame tongues](windows-software/2026/2026-12-13-flame-tongue-border.md) |

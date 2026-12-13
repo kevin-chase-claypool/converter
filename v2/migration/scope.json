@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "productGoal": "The default Converter V2 workflow, including every in-scope generator and inspection surface, must run without a Python runtime.",
+  "surfaces": [
+    {
+      "id": "core-convert",
+      "title": "Convert",
+      "kind": "core",
+      "strategy": "native",
+      "wave": 0,
+      "status": "migration-active",
+      "parityRequired": true
+    },
+    {
+      "id": "flow-field",
+      "title": "Flow Field",
+      "kind": "generator",
+      "module": "flow_field_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "line-draw",
+      "title": "Line Draw",
+      "kind": "generator",
+      "module": "line_draw_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "cmyk",
+      "title": "CMYK",
+      "kind": "generator",
+      "module": "cmyk_tab.py",
+      "strategy": "native",
+      "wave": 3,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "three-d-wireframe",
+      "title": "3D Wireframe",
+      "kind": "generator",
+      "module": "three_d_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "harmonograph",
+      "title": "Harmonograph",
+      "kind": "generator",
+      "module": "harmonograph_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "snowflake",
+      "title": "Snowflake",
+      "kind": "generator",
+      "module": "snowflake_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "truchet",
+      "title": "Truchet",
+      "kind": "generator",
+      "module": "truchet_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "text",
+      "title": "Text",
+      "kind": "generator",
+      "module": "text_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "substitution",
+      "title": "Substitution",
+      "kind": "generator",
+      "module": "substitution_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "postcard",
+      "title": "Postcard",
+      "kind": "generator",
+      "module": "postcard_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "squigglecam",
+      "title": "SquiggleCam",
+      "kind": "generator",
+      "module": "squigglecam_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "pixel-art",
+      "title": "Pixel Art",
+      "kind": "generator",
+      "module": "pixel_art_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "wobble",
+      "title": "Wobble",
+      "kind": "generator",
+      "module": "wobble_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "plotterfun",
+      "title": "Plotterfun",
+      "kind": "generator",
+      "module": "plotterfun_tab.py",
+      "strategy": "embedded-web",
+      "assetRoot": "software/plotterfun_vendor",
+      "wave": 3,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "voronoi",
+      "title": "Voronoi",
+      "kind": "generator",
+      "module": "voronoi_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "path-prep",
+      "title": "Path Prep",
+      "kind": "generator",
+      "module": "path_prep_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "layers",
+      "title": "Layers",
+      "kind": "generator",
+      "module": "layers_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "stipple-tsp",
+      "title": "Stipple / TSP",
+      "kind": "generator",
+      "module": "stipple_tsp_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "reaction-diffusion",
+      "title": "Reaction-Diffusion",
+      "kind": "generator",
+      "module": "reaction_diffusion_tab.py",
+      "strategy": "native",
+      "wave": 1,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "vector-trace",
+      "title": "Vector Trace",
+      "kind": "generator",
+      "module": "vector_trace_tab.py",
+      "strategy": "native",
+      "wave": 2,
+      "status": "python-reference",
+      "parityRequired": true
+    },
+    {
+      "id": "kaleidoscope",
+      "title": "Kaleidoscope",
+      "kind": "workspace",
+      "source": "software/qt_kaleidoscope.pyw",
+      "strategy": "native",
+      "wave": 2,
+      "status": "planned",
+      "parityRequired": true
+    },
+    {
+      "id": "maps",
+      "title": "Maps",
+      "kind": "workspace",
+      "source": "software/qt_kaleidoscope.pyw",
+      "strategy": "embedded-web",
+      "assetRoot": "software/plotting_maps",
+      "wave": 3,
+      "status": "planned",
+      "parityRequired": true
+    }
+  ],
+  "nonGoals": [
+    "Do not move grblHAL parsing, planning, stepping, homing, limits, or real-time control into Converter V2.",
+    "Do not expose Python COM, scripting, or an in-process interpreter as the default V2 engine.",
+    "Do not rewrite vendored Plotterfun or plotting-maps JavaScript algorithm-by-algorithm in C#; preserve their local assets behind an isolated WebView2 boundary.",
+    "Do not remove the Python planner until all parity-required surfaces and representative physical-machine checks pass."
+  ]
+}

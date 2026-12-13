@@ -106,6 +106,9 @@ Future implementation:
 
 ### Phase B - migrate settings and feature adapters
 
+- The migration scope and initial Python parity corpus are implemented under
+  `v2/migration/`; see [`CONVERTER_V2_MIGRATION_PARITY.md`](CONVERTER_V2_MIGRATION_PARITY.md)
+  and ADR-035.
 - Define typed C# planner settings with one source of supported values.
 - Add profiles for source artwork, fill, pen, motion, theta, compensation, and
   registration.

@@ -809,6 +809,15 @@ task rather than treated as the active production path.
   Acceptance: each migrated surface has a typed contract, Python parity
   evidence, persistence rules, and no unexplained G-code digest change; the
   native backend remains optional until the complete corpus passes.
+  Progress 2026-12-13: migration scope is accepted in ADR-035 and recorded in
+  `v2/migration/scope.json`: core Convert, all 20 generators, Kaleidoscope, and
+  Maps are parity-required; Plotterfun and Maps retain their local vendored web
+  applications behind the future WebView2 boundary. The initial oracle covers
+  five planner profiles, a four-channel shared-A layer set, representative
+  images, all generator source identities, and both embedded web asset trees.
+  `build_python_parity_baseline.py --check` and .NET tests reject stale source,
+  settings, G-code, identity, generator, image, or web-asset evidence. Per-tool
+  output fixtures and typed native settings remain open for the next phase.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

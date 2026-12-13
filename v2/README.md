@@ -30,6 +30,7 @@ authority.
 | `ConverterV2.Camera.Abstractions` | Separate ESP32-P4 camera endpoint, status, source, capture, and preview contracts; no motion authority |
 | `ConverterV2.Svg` | `Svg 3.4.8` adapter for files and shapes; transform/reference traversal; explicit unsupported-construct diagnostics |
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
+| `migration/` | Machine-readable migration scope, parity profiles, generator inventory, and corpus scenarios |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
 | `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
@@ -45,6 +46,39 @@ authority.
 OpenGL preview meet only through domain scene records. Workflow and planning
 contracts do not own controller or motion behavior. The Python converter is not
 modified.
+
+## Migration scope and parity corpus
+
+Converter V2 completion now has an explicit scope and Python oracle:
+
+- [`migration/scope.json`](migration/scope.json) defines 23 parity-required
+  surfaces: core Convert, all 20 generator tabs, Kaleidoscope, and Maps.
+- Plotterfun and Maps remain local embedded web assets behind the future
+  WebView2 boundary rather than algorithm-by-algorithm C# rewrites.
+- [`migration/parity-scenarios.json`](migration/parity-scenarios.json) defines
+  core profiles, SVG scenarios, a four-channel shared-A set, and representative
+  images.
+- `tests/ConverterV2.Tests/Fixtures/python-parity-baseline.json` records
+  settings, source fingerprints, G-code digests and metrics, layer-set
+  identities, generator metadata/source hashes, images, and web asset hashes.
+
+Regenerate a reviewed baseline:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  .\tools\build_python_parity_baseline.py --write
+```
+
+Validate it without modifying files:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  .\tools\build_python_parity_baseline.py --check
+```
+
+The .NET suite also runs this check. Generator entries remain
+`inventory-only` until each has parameterized output fixtures; inventory is not
+feature parity.
 
 ## ioSender fork staging
 
@@ -255,7 +289,10 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 72 passed, zero failed or skipped.
+- xUnit v3/MTP: 77 passed, zero failed or skipped after the parity corpus.
+- Python parity baseline freshness is enforced from the .NET suite; it covers
+  five planner scenarios, one shared-A layer set, two images, 20 generator
+  modules, and both embedded web asset trees.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

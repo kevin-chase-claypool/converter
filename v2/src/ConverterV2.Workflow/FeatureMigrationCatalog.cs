@@ -26,6 +26,11 @@ public static class FeatureMigrationCatalog
             "Available",
             "V2 invokes the authoritative Python planner through IPlannerBackend."),
         new(
+            "Migration",
+            "Scope and Python parity corpus",
+            "Available",
+            "Versioned scope, generator inventory, source fingerprints, G-code digests, shared-A set identity, images, and embedded web assets."),
+        new(
             "Planner",
             "Native geometry, fill, and kinematics",
             "Planned",
