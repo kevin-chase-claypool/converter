@@ -1,15 +1,17 @@
-# ADR-033: Adopt Ashen Covenant as the production HMI visual theme
+# ADR-033: Adopt Theta Turnstone as the production HMI visual theme
 
 ## Status
 
-Accepted — 2026-12-12.
+Accepted — 2026-12-12. Renamed — 2026-12-13.
 
 ## Context
 
 The owner reviewed multiple touch and browser UI directions for the 720×1280
-Raspberry Pi Touch Display 2 and wide browser console. The selected Ashen
-Covenant direction uses a pure-black medieval visual language, Cinzel
-typography, red/gold accents, and original carved-stone borders.
+Raspberry Pi Touch Display 2 and wide browser console. The approved direction
+uses a pure-black medieval visual language, Cinzel typography, red/gold accents,
+and original carved-stone borders. It was initially named Ashen Covenant, then
+renamed **Theta Turnstone** after owner review as a more equipment-like title.
+The visual design and interaction model did not change.
 
 The deployed HMI already contains 16 touch views, five browser sections,
 persistent feed/transport controls, sender monitoring, registration plans,
@@ -19,13 +21,13 @@ or weaken any of those interfaces.
 
 ## Decision
 
-Use Ashen Covenant as the production visual theme for both browser surfaces.
+Use Theta Turnstone as the production visual theme for both browser surfaces.
 
 - Keep the existing HTML structure, route inventory, application state, safety
   gates, command availability, and panel data.
 - Apply the theme as dedicated CSS layers:
-  `hmi/ashen-theme.css` for shared/touch styling and
-  `hmi/desktop/ashen-desktop.css` for the wide browser console.
+  `hmi/theta-turnstone-theme.css` for shared/touch styling and
+  `hmi/desktop/theta-turnstone-desktop.css` for the wide browser console.
 - Use pure black backgrounds, ivory body text, gold headings and focus states,
   red primary/brand accents, green Start/healthy states, amber Hold/warning
   states, and red Stop/danger states.
@@ -33,6 +35,9 @@ Use Ashen Covenant as the production visual theme for both browser surfaces.
   fallbacks for body copy.
 - Use an original transparent-centre SVG stone border with no copied Diablo
   texture, screenshot, logo, or proprietary Exocet font.
+- Keep the current theme names in code and assets aligned to Theta Turnstone;
+  historical Ashen Covenant names remain only in dated change records and Git
+  history.
 - Serve local font and SVG assets only through the existing allowlisted HMI
   server and package them in the checksummed HMI OTA bundle.
 - Render G-code path previews with the same black/gold/red visual language.

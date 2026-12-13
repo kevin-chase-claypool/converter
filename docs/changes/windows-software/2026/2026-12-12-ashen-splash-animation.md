@@ -27,6 +27,10 @@ related:
   - hmi/README.md
 ---
 
+> **Naming supersession (2026-12-13):** The theme and splash were renamed to
+> **Theta Turnstone**; see `WSW-20261213-001`. The record below retains the
+> original implementation name.
+
 # Add the XY-theta soul-forge splash animation
 
 ## Summary

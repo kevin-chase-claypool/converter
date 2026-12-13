@@ -22,7 +22,7 @@ body {
 }
 
 .skip-link {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   background: #000000;
   border: 2px double #7f6844;
   border-radius: 2px;
@@ -31,7 +31,7 @@ body {
 .desktop-shell {
   min-height: 100vh;
   border: 12px solid transparent;
-  border-image: url("../assets/stone-frame.svg") 32 stretch;
+  border-image: url("../assets/turnstone-frame.svg") 32 stretch;
   background-clip: padding-box;
   box-shadow:
     inset 0 0 0 1px #75613f,
@@ -39,9 +39,9 @@ body {
 }
 
 .sidebar {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
   border: 6px solid transparent;
-  border-image: url("../assets/stone-frame.svg") 32 stretch;
+  border-image: url("../assets/turnstone-frame.svg") 32 stretch;
   background:
     radial-gradient(circle at 50% 0, #2e170b55, transparent 35%),
     linear-gradient(#b52a1b0a 1px, transparent 1px),
@@ -60,7 +60,7 @@ body {
 }
 
 .brand-mark {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   background: radial-gradient(circle, #260b05, #000000 70%);
   border: 2px double #a4833e;
   border-radius: 2px;
@@ -69,7 +69,7 @@ body {
 }
 
 .brand b {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   font-family: "Cinzel Local", Georgia, serif;
   font-size: 16px;
   letter-spacing: .08em;
@@ -77,7 +77,7 @@ body {
 }
 
 .brand small {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   font-family: "Cinzel Local", Georgia, serif;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -97,20 +97,20 @@ body {
 }
 
 .nav-button:hover {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   border-color: #493c26;
   background: #080502;
 }
 
 .nav-button.active {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   border-color: #a4833e;
   background: #0a0602;
   box-shadow: inset 3px 0 #b52a1b;
 }
 
 .nav-button:focus-visible {
-  outline-color: var(--ash-focus);
+  outline-color: var(--tt-focus);
 }
 
 .sidebar-footer {
@@ -118,7 +118,7 @@ body {
 }
 
 .sidebar-footer a {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
 }
 
 .read-only-badge {
@@ -139,13 +139,13 @@ body {
 }
 
 .topbar small {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   font-family: "Cinzel Local", Georgia, serif;
   letter-spacing: .11em;
 }
 
 .topbar h1 {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   font-family: "Cinzel Local", Georgia, serif;
   font-size: 30px;
   letter-spacing: .035em;
@@ -178,7 +178,7 @@ body {
 }
 
 .button {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   border: 2px double #5b4b2f;
   border-radius: 2px;
   background: linear-gradient(#120d08, #030201);
@@ -190,17 +190,17 @@ body {
 }
 
 .button:focus-visible {
-  outline-color: var(--ash-focus);
+  outline-color: var(--tt-focus);
 }
 
 #content {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
 }
 
 .card {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
   border: 6px solid transparent;
-  border-image: url("../assets/stone-frame.svg") 32 stretch;
+  border-image: url("../assets/turnstone-frame.svg") 32 stretch;
   border-radius: 2px;
   background:
     radial-gradient(circle at 50% 0, #160a0644, transparent 58%),
@@ -215,7 +215,7 @@ body {
 }
 
 .card h2 {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   font-family: "Cinzel Local", Georgia, serif;
   font-size: 19px;
   letter-spacing: .06em;
@@ -223,18 +223,18 @@ body {
 }
 
 .card h3 {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   font-family: "Cinzel Local", Georgia, serif;
 }
 
 .meta-grid {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
   font-size: 14px;
   line-height: 1.45;
 }
 
 .meta-grid dt {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
 }
 
 .meta-grid dd {
@@ -243,21 +243,21 @@ body {
 }
 
 .empty-state {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   border-color: #57482e;
   border-radius: 2px;
   background: #030201;
 }
 
 .live-metric {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
   border: 2px double #493c26;
   border-radius: 2px;
   background: linear-gradient(#0b0805, #020201);
 }
 
 .live-metric small {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   font-family: "Cinzel Local", Georgia, serif;
   font-size: 12px;
   letter-spacing: .04em;
@@ -271,11 +271,11 @@ body {
 }
 
 .muted {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
 }
 
 .job-heading h3 {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   font-family: "Cinzel Local", Georgia, serif;
 }
 
@@ -335,11 +335,11 @@ body {
 }
 
 .locked-actions span {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
 }
 
 .jobs-table {
-  color: var(--ash-ink);
+  color: var(--tt-ink);
   font-size: 13px;
 }
 
@@ -349,14 +349,14 @@ body {
 }
 
 .jobs-table th {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   background: #060402;
   font-family: "Cinzel Local", Georgia, serif;
   font-size: 11px;
 }
 
 .jobs-table td small {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
 }
 
 .job-preview {
@@ -367,7 +367,7 @@ body {
 
 .network-card {
   border: 3px solid transparent;
-  border-image: url("../assets/stone-frame.svg") 32 stretch;
+  border-image: url("../assets/turnstone-frame.svg") 32 stretch;
   border-radius: 2px;
   background: #000000;
   background-clip: padding-box;
@@ -375,7 +375,7 @@ body {
 }
 
 .network-card strong {
-  color: var(--ash-gold);
+  color: var(--tt-gold);
   font-family: "Cinzel Local", Georgia, serif;
 }
 
@@ -388,7 +388,7 @@ body {
 }
 
 .placeholder {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   border-color: #57482e;
   border-radius: 2px;
   background:
@@ -397,13 +397,13 @@ body {
 }
 
 #footer {
-  color: var(--ash-muted);
+  color: var(--tt-muted);
   border-top: 1px solid #493c26;
   background: #000000;
 }
 
 #toast {
-  color: var(--ash-gold-bright);
+  color: var(--tt-gold-bright);
   border: 2px double #7f6844;
   border-radius: 2px;
   background: #030201;

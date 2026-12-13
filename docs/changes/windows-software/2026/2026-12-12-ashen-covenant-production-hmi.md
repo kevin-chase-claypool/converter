@@ -28,6 +28,10 @@ related:
   - hmi/README.md
 ---
 
+> **Naming supersession (2026-12-13):** The theme was renamed to
+> **Theta Turnstone**; see `WSW-20261213-001`. The record below retains the
+> original implementation name.
+
 # Promote Ashen Covenant into the production HMI
 
 ## Summary

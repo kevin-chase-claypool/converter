@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-001` | implemented | [Rename the production UI theme to Theta Turnstone](2026/2026-12-13-theta-turnstone-theme-name.md) | `ui`, `naming`, `theta-turnstone`, `touchscreen`, `browser-console`, `theme`, `splash`, `feature-parity` |
 | 2026-12-12 | `WSW-20261212-014` | verified | [Add the XY-theta soul-forge splash animation](2026/2026-12-12-ashen-splash-animation.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `touchscreen`, `ashen-covenant`, `svg`, `css`, `reduced-motion` |
 | 2026-12-12 | `WSW-20261212-013` | verified | [Promote Ashen Covenant into the production HMI](2026/2026-12-12-ashen-covenant-production-hmi.md) | `ui`, `touchscreen`, `browser-console`, `ashen-covenant`, `stone-border`, `cinzel`, `feature-parity`, `font-mime`, `gcode-preview`, `ota` |
 | 2026-12-12 | `WSW-20261212-010` | verified | [Add the Converter V2 sender client behind the safe workflow gate](2026/2026-12-12-converter-v2-sender-client.md) | `sender-client`, `bearer-auth`, `owner-lease`, `upload`, `preflight`, `start-print`, `motion-gate`, `idempotency`, `safety-reasons`, `windows`, `pi4` |

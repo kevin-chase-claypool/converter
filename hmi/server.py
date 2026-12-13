@@ -46,13 +46,13 @@ STATIC_FILES = {
     "/app.js",
     "/sender-client.js",
     "/styles.css",
-    "/ashen-theme.css",
+    "/theta-turnstone-theme.css",
     "/desktop",
     "/desktop/",
     "/desktop/index.html",
     "/desktop/desktop.css",
     "/desktop/desktop.js",
-    "/desktop/ashen-desktop.css",
+    "/desktop/theta-turnstone-desktop.css",
 }
 STATIC_ASSET = re.compile(
     r"^/assets/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp|svg|ttf|otf|woff2?)$",

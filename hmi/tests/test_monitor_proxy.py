@@ -231,20 +231,20 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
             body = response.read().decode("utf-8")
 
-        self.assertIn("Ashen Covenant Browser Console", body)
+        self.assertIn("Theta Turnstone Browser Console", body)
         self.assertIn("desktop.js", body)
-        self.assertIn("ashen-desktop.css", body)
+        self.assertIn("theta-turnstone-desktop.css", body)
 
-    def test_theme_styles_font_and_stone_asset_are_served(self):
+    def test_theme_styles_font_and_turnstone_asset_are_served(self):
         cases = (
-            ("/ashen-theme.css", "text/css", "@font-face"),
-            ("/desktop/ashen-desktop.css", "text/css", ".desktop-shell"),
+            ("/theta-turnstone-theme.css", "text/css", "@font-face"),
+            ("/desktop/theta-turnstone-desktop.css", "text/css", ".desktop-shell"),
             (
                 "/assets/Cinzel-VariableFont_wght.ttf",
                 "font/ttf",
                 b"",
             ),
-            ("/assets/stone-frame.svg", "image/svg+xml", b"<svg"),
+            ("/assets/turnstone-frame.svg", "image/svg+xml", b"<svg"),
         )
         for path, content_type, marker in cases:
             with self.subTest(path=path):
@@ -260,15 +260,15 @@ class MonitorProxyTests(unittest.TestCase):
     def test_splash_animation_markup_and_reduced_motion_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             html = response.read().decode("utf-8")
-        with urlopen(self.proxy_url("/ashen-theme.css"), timeout=5) as response:
+        with urlopen(self.proxy_url("/theta-turnstone-theme.css"), timeout=5) as response:
             css = response.read().decode("utf-8")
 
-        self.assertIn('class="ashen-rune-ring"', html)
+        self.assertIn('class="turnstone-rune-ring"', html)
         self.assertIn('class="splash-core">XYθ</div>', html)
         self.assertEqual(html.count("<i></i>"), 12)
-        self.assertIn("@keyframes ashen-orbit", css)
-        self.assertIn("@keyframes ashen-core-pulse", css)
-        self.assertIn("@keyframes ashen-ember-rise", css)
+        self.assertIn("@keyframes turnstone-orbit", css)
+        self.assertIn("@keyframes turnstone-core-pulse", css)
+        self.assertIn("@keyframes turnstone-ember-rise", css)
         self.assertIn("@media(prefers-reduced-motion:reduce)", css)
 
     def test_pi_settings_reads_are_proxied_same_origin(self):

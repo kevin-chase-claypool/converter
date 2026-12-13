@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261213-theta-turnstone-theme-name"></a>
+### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Rename the UI theme to Theta Turnstone
+
+- Renamed the production visual theme from Ashen Covenant to Theta Turnstone
+  after owner review selected the equipment-style title.
+- Updated touch/desktop titles, branding, app-bar text, and splash lettering;
+  the XYθ medallion and stone/rune visual design remain unchanged.
+- Renamed both theme CSS files, the stone-frame asset, `--ash-*` CSS variables,
+  `ashen-*` classes/keyframes, static allowlists, OTA required files, and tests.
+- Retained the original dated Ashen Covenant change records with explicit links
+  to the rename note rather than rewriting history.
+- Verification passed for JavaScript syntax, both smoke suites, `19/19` HMI
+  Python tests, and documentation indexes. Chromium rendered all 16 touch views
+  and five desktop sections with the renamed theme, a one-line splash wordmark,
+  minimum 12 px operational text, equal content widths, and no console errors.
+- The dirty OTA dry-run produced a bundle containing both renamed CSS files,
+  the font/OFL pair, and `assets/turnstone-frame.svg`; clean commit and live
+  deployment remain next.
+- Evidence: `WSW-20261213-001`, `ADR-033`.
+- Category: windows-software, rp23cnc-software, hmi, desktop, theme, naming,
+  theta-turnstone, splash, ota.
+
 <a id="elog-20261212-ashen-splash-animation"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add the XYθ soul-forge splash animation
 

@@ -1,4 +1,4 @@
-# Ashen Covenant Touch Display 2 HMI — navigable frontend
+# Theta Turnstone Touch Display 2 HMI — navigable frontend
 
 **Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
 monitor.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry Pi
@@ -8,7 +8,7 @@ systemd credential, so neither browser receives the sender bearer token. There
 is still **no real motion authority, ESP32-P4 image service, calibration store,
 or Windows synchronization API** connected to these surfaces.
 
-The selected **Ashen Covenant** visual theme uses pure black surfaces with
+The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
 Cinzel display font, and operator-sized touch typography. The theme is a
 separate CSS layer over the existing production layouts, so all routes, safety
@@ -220,7 +220,7 @@ full HMI locally merely to provide remote access.
 **Tools → Pi settings & power** is a real local-control screen, not demo state:
 
 - Display brightness uses the existing allowlisted backlight endpoint.
-- The 0/1/5/10/30-minute inactivity setting displays the Ashen Covenant splash
+- The 0/1/5/10/30-minute inactivity setting displays the Theta Turnstone splash
   with a touch-to-resume prompt.
 - **Network information** displays Wi-Fi and Ethernet separately. Each block
   reports interface, connection/profile, state, and every current IPv4 address;
@@ -307,7 +307,7 @@ Navigation hierarchy:
           ├─ Inspection results
           └─ Approved calibration profiles
 
-Ashen Covenant high-contrast UI, solid high-visibility feed and
+Theta Turnstone high-contrast UI, solid high-visibility feed and
 Start/Pause/Stop controls, ~55px minimum command button heights, and readable
 disabled states.
 Transport actions retain their green, amber, and red identity colors even while
@@ -418,7 +418,7 @@ tested machine integration.
 
 - [index.html](index.html) — accessible shell, app bar, five-axis DRO, content viewport.
 - [styles.css](styles.css) — portrait layout, nested menu cards, controls and confirmations.
-- [ashen-theme.css](ashen-theme.css) — pure-black/red/gold production theme,
+- [theta-turnstone-theme.css](theta-turnstone-theme.css) — pure-black/red/gold production theme,
   Cinzel typography, stone borders, readable touch-scale overrides, and the
   XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
@@ -441,9 +441,9 @@ tested machine integration.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.
-- [desktop/ashen-desktop.css](desktop/ashen-desktop.css) — wide browser-console
+- [desktop/theta-turnstone-desktop.css](desktop/theta-turnstone-desktop.css) — wide browser-console
   theme over the existing five-section desktop layout.
-- [`assets/stone-frame.svg`](assets/stone-frame.svg) — original transparent-centre
+- [`assets/turnstone-frame.svg`](assets/turnstone-frame.svg) — original transparent-centre
   carved-stone border used by both UI surfaces.
 - [`assets/Cinzel-VariableFont_wght.ttf`](assets/Cinzel-VariableFont_wght.ttf)
   and [`assets/OFL-Cinzel.txt`](assets/OFL-Cinzel.txt) — local display font and
