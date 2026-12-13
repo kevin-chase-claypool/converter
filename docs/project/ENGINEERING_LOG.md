@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261213-flame-border-splash"></a>
-### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Replace splash breathing with a slow flame border
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Replace splash breathing with a slow flame border
 
 - Removed medallion pulse, halo, core flare, rune opacity flicker, title glow,
   divider shimmer, and hint pulse from the startup/timeout splash.
@@ -15,7 +15,11 @@
   ward-breathe keyframes.
 - Native Chromium verification reports no animation on the medallion, runes, or
   ward ticks; captures 1.8 seconds apart show flame colors moving around the
-  fixed stone frame with no console errors. OTA and live deployment remain.
+  fixed stone frame with no console errors.
+- Clean release `2f2cf6e5-20261213134037` activated with
+  `1cfa74db-20261213133355` retained for rollback. Live tailnet captures confirm
+  the slow moving fire border around a fixed medallion; HMI/settings/kiosk/sender
+  remained active and sender authority remained false.
 - Evidence: `WSW-20261213-004`, `ADR-033`, `hmi/README.md`.
 - Category: windows-software, rp23cnc-software, hmi, splash, timeout, flame,
   border, animation, reduced-motion.

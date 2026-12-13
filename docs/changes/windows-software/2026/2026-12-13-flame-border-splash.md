@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - splash
@@ -67,6 +67,12 @@ flame animation around the border instead.
   the stone frame while the medallion and rune geometry remain fixed.
 - Splash markup and all existing startup/timeout behavior remain unchanged, with
   no browser console errors.
+- Clean release `2f2cf6e5-20261213134037` activated with
+  `1cfa74db-20261213133355` retained for rollback. Archive SHA-256:
+  `cbd34f4ed27d5234ed98f394d18cb4ea945db3073b0a33b90afe29b120a5d2ce`.
+- Live tailnet captures 1.8 seconds apart show the flame border moving around a
+  fixed medallion. HMI, settings, kiosk, and sender services remained active
+  with no browser console errors.
 
 ## Struggles and rejected approaches
 
@@ -78,8 +84,8 @@ flame animation around the border instead.
 
 ## Risks and follow-up
 
-- Blurred fire pseudo-elements require deployed Chromium and physical-display
-  performance review.
+- Blurred fire pseudo-elements passed remote deployed Chromium review but still
+  require physical-display performance review.
 - The amber timeout palette shares the same mechanics as the red startup border.
 
 ## Files
