@@ -36,9 +36,8 @@
 
     .touch-frame {
       position: relative;
-      width: min(720px, 92vw);
-      height: min(1280px, calc(100vh - 138px));
-      min-height: 620px;
+      width: 720px;
+      height: 1280px;
       aspect-ratio: 9 / 16;
       overflow: hidden;
       border-radius: 30px;
@@ -978,8 +977,172 @@
     .i-touch-nav button{border:2px solid #41484c;background:linear-gradient(#292f33,#15191c);color:#69757b;font-size:17px;box-shadow:inset 0 1px #ffffff10}
     .i-touch-nav button.active{border-color:#8b4b34;color:var(--i-red)}
 
+    /* S: Aegis Synthesis */
+    [data-variant="S"] {
+      --s-bg:#070b10;
+      --s-panel:#0d151d;
+      --s-panel2:#111c25;
+      --s-line:#263947;
+      --s-cyan:#55f0df;
+      --s-ice:#dffaff;
+      --s-lime:#b8f45c;
+      --s-amber:#ffbd63;
+      --s-red:#ff626c;
+      background:#05080c;
+    }
+    [data-variant="S"] .desktop-stage,
+    [data-variant="S"] .touch-frame {
+      color:var(--s-ice);
+      background:
+        radial-gradient(circle at 68% 28%,#0c5b6860,transparent 34%),
+        linear-gradient(135deg,#071018,#0a1017 55%,#060b10);
+    }
+    .s-shell {
+      min-height:100%;
+      padding:14px;
+      display:grid;
+      grid-template-columns:82px minmax(0,1fr);
+      grid-template-rows:62px minmax(0,1fr);
+      gap:12px;
+      border:1px solid #16242e;
+      margin:8px;
+      background-image:linear-gradient(#55f0df08 1px,transparent 1px),linear-gradient(90deg,#55f0df08 1px,transparent 1px);
+      background-size:28px 28px;
+    }
+    .s-rail {
+      grid-row:1 / 3;
+      display:flex;
+      flex-direction:column;
+      gap:7px;
+      padding:10px 7px;
+      border:1px solid var(--s-line);
+      background:#0b1218e8;
+    }
+    .s-logo {
+      width:48px;
+      height:48px;
+      margin:0 auto 10px;
+      display:grid;
+      place-items:center;
+      border:1px solid #3a7580;
+      background:#0c1c23;
+      color:var(--s-cyan);
+      font:900 15px Consolas,monospace;
+      box-shadow:0 0 18px #55f0df22;
+    }
+    .s-rail button {
+      min-height:58px;
+      border:1px solid transparent;
+      background:transparent;
+      color:#6c8793;
+      font:9px Consolas,monospace;
+    }
+    .s-rail button span {display:block;margin-bottom:4px;font-size:18px}
+    .s-rail button.active {border-color:#336572;background:#0d1d25;color:var(--s-cyan)}
+    .s-rail .s-estop {
+      margin-top:auto;
+      min-height:74px;
+      border-color:#74353a;
+      background:#281014;
+      color:#ff7b83;
+      font-weight:900;
+    }
+    .s-topbar {
+      min-width:0;
+      display:flex;
+      align-items:center;
+      gap:14px;
+      padding:0 16px;
+      border:1px solid var(--s-line);
+      background:#0c141be8;
+    }
+    .s-brand {min-width:140px}
+    .s-brand b{display:block;font-size:16px;letter-spacing:.08em;text-transform:uppercase}
+    .s-brand small{color:#65808b;font:9px Consolas,monospace;letter-spacing:.12em;text-transform:uppercase}
+    .s-top-stat{display:grid;gap:2px;padding-left:14px;border-left:1px solid #243641}
+    .s-top-stat small{color:#607a85;font-size:8px;text-transform:uppercase}
+    .s-top-stat b{font:11px Consolas,monospace;color:#cfedf2}
+    .s-topbar .s-live {margin-left:auto;color:var(--s-cyan);font:10px Consolas,monospace}
+    .s-workspace {min-width:0;min-height:0;overflow:hidden}
+    .s-page {height:100%;overflow:auto;padding:2px 2px 8px}
+    .s-page-head {display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:12px}
+    .s-page-head h1{margin:0;font-size:24px;letter-spacing:-.03em}
+    .s-page-head p{margin:4px 0 0;color:#6e8792;font-size:11px}
+    .s-preview-state {display:flex;gap:4px}
+    .s-preview-state button{border:1px solid #2c414d;background:#0b141a;color:#718994;font:9px Consolas,monospace;padding:7px 9px}
+    .s-preview-state button.active{border-color:var(--s-cyan);color:var(--s-cyan);background:#0c2026}
+    .s-grid12 {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+    .s-card {min-width:0;padding:16px;border:1px solid var(--s-line);background:#0d151de8;box-shadow:0 9px 28px #0003}
+    .s-card.span3{grid-column:span 3}.s-card.span4{grid-column:span 4}.s-card.span6{grid-column:span 6}.s-card.span8{grid-column:span 8}.s-card.span12{grid-column:1/-1}
+    .s-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
+    .s-card h2,.s-card h3{margin:0}
+    .s-card h2{font-size:16px}.s-card h3{font-size:11px;color:#6e8995;letter-spacing:.14em;text-transform:uppercase}
+    .s-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid #31515e;background:#0a171d;color:#8fc4ce;font:9px Consolas,monospace;text-transform:uppercase}
+    .s-chip:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+    .s-chip.good{color:var(--s-lime);border-color:#536d33}.s-chip.live{color:var(--s-cyan);border-color:#336d72}.s-chip.warn{color:var(--s-amber);border-color:#705632}.s-chip.bad{color:var(--s-red);border-color:#74363d}
+    .s-job-name h2{margin:0 0 4px;font-size:22px}
+    .s-job-name p{margin:0;color:#6c8792;font:10px Consolas,monospace}
+    .s-progress{height:48px;margin:16px 0 8px;border:1px solid #344b58;background:#070d12;position:relative;overflow:hidden}
+    .s-progress i{display:block;width:62%;height:100%;background:linear-gradient(90deg,#164c7a,#28a7b7,var(--s-cyan));opacity:.72}
+    .s-progress b{position:absolute;inset:0;display:grid;place-items:center;font:900 25px Consolas,monospace}
+    .s-job-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:11px}
+    .s-stat{padding:10px;background:#0a1218;border:1px solid #1d303b}
+    .s-stat small{display:block;color:#657f8a;font-size:8px;text-transform:uppercase}
+    .s-stat b{display:block;margin-top:4px;font:13px Consolas,monospace}
+    .s-angle {position:relative;min-height:250px;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle,#0a59604d,transparent 52%)}
+    .s-ring{width:min(72%,230px);aspect-ratio:1;border:1px solid #4aa8b5;border-radius:50%;display:grid;place-items:center;position:relative;box-shadow:0 0 30px #55f0df22,inset 0 0 40px #55f0df12}
+    .s-ring:before{content:"";position:absolute;inset:-9%;border:1px dashed #55f0df66;border-radius:50%;animation:spin 16s linear infinite}
+    .s-ring:after{content:"";position:absolute;width:66%;height:1px;background:linear-gradient(90deg,transparent,var(--s-cyan),transparent);transform:rotate(-24deg)}
+    .s-ring b{font-size:39px}
+    .s-ring small{position:absolute;bottom:23%;color:#6e929b;font:8px Consolas,monospace;letter-spacing:.12em}
+    .s-data{display:grid;gap:9px;font-size:11px}
+    .s-data div{display:flex;justify-content:space-between;gap:10px;padding-bottom:8px;border-bottom:1px solid #1c2c35}
+    .s-data span{color:#68828d}.s-data b{color:#d7eff2}
+    .s-camera{position:relative;min-height:230px;border:1px solid #253d49;background:repeating-linear-gradient(#55f0df08 0 1px,transparent 1px 18px),#070d12;display:grid;place-items:center;text-align:center}
+    .s-camera:before{content:"";position:absolute;width:90px;height:90px;border:1px dashed #4a7e88;border-radius:50%}
+    .s-camera b{position:relative;padding:8px 12px;background:#071017cc;color:#8fb4bc;font-size:11px}
+    .s-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .s-action{min-height:58px;border:1px solid #304753;background:#0a141b;color:#8aa3ad;font-weight:750}
+    .s-action.primary{border-color:#4d7c54;background:#132218;color:var(--s-lime)}
+    .s-action.pause{border-color:#7c6032;background:#221c10;color:var(--s-amber)}
+    .s-action.stop{border-color:#75343b;background:#2c1116;color:var(--s-red)}
+    .s-lock{margin-top:9px;padding:8px;border:1px solid #64442e;background:#241a10;color:#e6b36e;font:9px Consolas,monospace;text-align:center}
+    .s-alert{padding:11px;border-left:3px solid var(--s-amber);background:#251b0f;color:#e5bd82;font-size:10px;line-height:1.5}
+    .s-history{width:100%;border-collapse:collapse;font-size:10px}
+    .s-history th,.s-history td{padding:8px 9px;border-bottom:1px solid #1e2f39;text-align:left;white-space:nowrap}
+    .s-history th{color:#66808b;font-size:8px;text-transform:uppercase}
+    .s-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .s-home-tile{min-height:145px;padding:17px;border:1px solid var(--s-line);background:#0d151d;color:#dff6fa;text-align:left}
+    .s-home-tile .icon{display:block;margin-bottom:14px;color:var(--s-cyan);font-size:29px}
+    .s-home-tile b{display:block;font-size:17px}.s-home-tile small{display:block;margin-top:5px;color:#6f8994;font-size:10px;line-height:1.4}
+    .s-phases{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+    .s-phase{position:relative;min-height:86px;padding:10px 7px;border:1px solid #273d47;background:#0a1319;text-align:center}
+    .s-phase:after{content:"";position:absolute;top:25px;right:-7px;width:8px;height:1px;background:#46636f}
+    .s-phase:last-child:after{display:none}
+    .s-phase i{display:grid;place-items:center;width:27px;height:27px;margin:0 auto 8px;border:1px solid #3e626e;border-radius:50%;font:10px Consolas,monospace;color:#77939d}
+    .s-phase b{font-size:9px}.s-phase small{display:block;margin-top:3px;color:#607984;font-size:7px}
+    .s-phase.done i{border-color:var(--s-lime);color:var(--s-lime)}.s-phase.active{border-color:#3e8994;background:#0c2026}.s-phase.active i{color:var(--s-cyan);border-color:var(--s-cyan)}
+    .s-touch{height:100%;padding:10px;display:grid;grid-template-rows:58px minmax(0,1fr) auto 72px;gap:8px;background:#060b10}
+    .s-touch .s-topbar{padding-inline:10px;min-height:0}
+    .s-touch .s-brand{min-width:0;flex:1}.s-touch .s-brand b{font-size:14px}.s-touch .s-brand small{font-size:7px}
+    .s-touch .s-top-stat{display:none}
+    .s-touch-main{min-height:0;overflow:auto;padding:1px}
+    .s-touch-main .s-page-head h1{font-size:20px}
+    .s-touch .s-grid12{gap:8px}
+    .s-touch .s-card{padding:12px}.s-touch .s-card.span3,.s-touch .s-card.span4,.s-touch .s-card.span6,.s-touch .s-card.span8{grid-column:1/-1}
+    .s-touch .s-job-stats{grid-template-columns:repeat(2,1fr)}
+    .s-touch .s-angle{min-height:240px}
+    .s-touch .s-home-tile{min-height:122px;padding:13px}.s-touch .s-home-tile .icon{font-size:24px;margin-bottom:8px}.s-touch .s-home-tile b{font-size:15px}
+    .s-touch-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px;border:1px solid var(--s-line);background:#0a1218}
+    .s-touch-nav button{min-height:54px;border:1px solid transparent;background:transparent;color:#69828c;font-size:8px}
+    .s-touch-nav button span{display:block;font-size:19px;margin-bottom:2px}
+    .s-touch-nav button.active{border-color:#376d77;background:#0c1d24;color:var(--s-cyan)}
+    .s-touch-nav .estop{border-color:#74353a;color:var(--s-red)}
+    .s-touch-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
+    .s-touch-actions button{min-height:50px;border:1px solid #2b414c;background:#091218;color:#728a94;font-weight:800}
+
     @media (max-width: 1000px) {
-      .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body, .g-main, .h-main, .i-main { grid-template-columns: 1fr; }
+      .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body, .g-main, .h-main, .i-main, .s-grid12 { grid-template-columns: 1fr; }
       .a-shell, .c-shell, .d-shell, .e-shell { grid-template-rows:auto auto; }
       .a-left, .a-right { display:grid; }
       .b-side, .b-detail { display:block; }
@@ -993,6 +1156,9 @@
       .g-rail{border-right:0;border-bottom:1px solid var(--g-line);padding:0 0 14px}
       .h-col+.h-col{border-left:0;border-top:1px solid #245978}
       .i-module{min-height:220px}
+      .s-shell{grid-template-columns:72px minmax(0,1fr)}
+      .s-card.span3,.s-card.span4,.s-card.span6,.s-card.span8{grid-column:1/-1}
+      .s-top-stat{display:none}
     }
   </style>
 </head>
@@ -1019,12 +1185,15 @@
         F: {name:"Grid Zero", className:"grid-zero"},
         G: {name:"Mission Timeline", className:"mission-timeline"},
         H: {name:"Blueprint Frame", className:"blueprint-frame"},
-        I: {name:"Cyber Cabinet", className:"cyber-cabinet"}
+        I: {name:"Cyber Cabinet", className:"cyber-cabinet"},
+        S: {name:"Aegis Synthesis", className:"aegis-synthesis"}
       };
       const keys = Object.keys(variants);
       const params = new URLSearchParams(location.search);
       let variant = variants[params.get("variant")] ? params.get("variant") : "A";
       let surface = params.get("surface") === "touch" ? "touch" : "desktop";
+      let synthPage = "overview";
+      let synthState = "running";
       const root = document.getElementById("prototype-root");
 
       const svgPath = `
@@ -1384,6 +1553,168 @@
         </div></div></div>`;
       }
 
+      const synthNav = [
+        {id:"overview", icon:"▦", label:"Overview"},
+        {id:"run", icon:"▶", label:"Run"},
+        {id:"register", icon:"⌖", label:"Register"},
+        {id:"inspect", icon:"◫", label:"Inspect"},
+        {id:"camera", icon:"◎", label:"Camera"},
+        {id:"tools", icon:"⚙", label:"Tools"},
+        {id:"settings", icon:"☰", label:"Settings"}
+      ];
+
+      function synthTopbar() {
+        return `<header class="s-topbar">
+          <div class="s-brand"><b>Aegis Console</b><small>XYθ / live machine supervisor</small></div>
+          <div class="s-top-stat"><small>Sender</small><b style="color:#55f0df">● LINKED</b></div>
+          <div class="s-top-stat"><small>Controller</small><b>${synthState === "fault" ? "ALARM" : synthState === "held" ? "HOLD" : synthState === "running" ? "RUN" : "IDLE"}</b></div>
+          <div class="s-top-stat"><small>Network</small><b>WI-FI / 18 MS</b></div>
+          <div class="s-top-stat"><small>Authority</small><b style="color:#ffbd63">LOCKED</b></div>
+          <span class="s-live">◉ E-STOP CLEAR · SEQ 104</span>
+        </header>`;
+      }
+
+      function synthRail() {
+        return `<aside class="s-rail"><div class="s-logo">XYθ</div>${synthNav.map(function(item){
+          return `<button type="button" data-s-page="${item.id}" class="${synthPage===item.id?"active":""}"><span>${item.icon}</span>${item.label}</button>`;
+        }).join("")}<button type="button" class="s-estop" disabled><span>◉</span>E-STOP<br>CLEAR</button></aside>`;
+      }
+
+      function stateControls() {
+        return `<div class="s-preview-state" aria-label="Prototype state controls"><button type="button" data-s-state="idle" class="${synthState==="idle"?"active":""}">IDLE</button><button type="button" data-s-state="running" class="${synthState==="running"?"active":""}">RUNNING</button><button type="button" data-s-state="held" class="${synthState==="held"?"active":""}">HELD</button><button type="button" data-s-state="fault" class="${synthState==="fault"?"active":""}">FAULT</button></div>`;
+      }
+
+      function pageHead(title, subtitle) {
+        return `<div class="s-page-head"><div><h1>${title}</h1><p>${subtitle}</p></div>${stateControls()}</div>`;
+      }
+
+      function stateChip() {
+        if (synthState === "fault") return '<span class="s-chip bad">Faulted</span>';
+        if (synthState === "held") return '<span class="s-chip warn">Feed hold</span>';
+        if (synthState === "running") return '<span class="s-chip live">Running</span>';
+        return '<span class="s-chip good">Ready</span>';
+      }
+
+      function jobCardS() {
+        var running = synthState === "running" || synthState === "held";
+        return `<div class="s-card span8"><div class="s-card-head"><div class="s-job-name"><h2>${running ? "aurora-lines.gcode" : "No active plot"}</h2><p>${running ? "plotter-ultra · revision 17 · Xθ/Yθ" : "Upload a planned job from Converter V2"}</p></div>${stateChip()}</div>
+          <div class="s-progress"><i style="width:${running?62:0}%"></i><b>${running?62:0}%</b></div>
+          <div class="s-job-stats"><div class="s-stat"><small>Elapsed</small><b>${running?"26:14":"—"}</b></div><div class="s-stat"><small>Estimate</small><b>${running?"42:00":"—"}</b></div><div class="s-stat"><small>Lines</small><b>${running?"18,442":"—"}</b></div><div class="s-stat"><small>Revision</small><b>${running?"17":"—"}</b></div></div>
+          <div class="s-lock">Transport is visibly locked because sender hardware authority is false.</div></div>`;
+      }
+
+      function angleCardS() {
+        return `<div class="s-card span4"><div class="s-card-head"><h3>Rotary bed</h3><span class="s-chip live">Angle live</span></div><div class="s-angle"><div class="s-ring"><b>${synthState==="idle"?"0.0°":"12.4°"}</b><small>A MOTOR AXIS</small></div></div><div class="s-data"><div><span>Mode</span><b>Xθ / Yθ</b></div><div><span>Registration</span><b style="color:#b8f45c">P113 valid</b></div><div><span>Pen</span><b>Down / 118 g</b></div></div></div>`;
+      }
+
+      function cameraCardS() {
+        return `<div class="s-card span6"><div class="s-card-head"><h3>West camera</h3><span class="s-chip warn">Awaiting ESP32</span></div><div class="s-camera"><b>Camera proxy ready for bring-up</b></div><div class="s-data" style="margin-top:9px"><div><span>Capture</span><b>Still / preview</b></div><div><span>Route</span><b>Same-origin HMI proxy</b></div></div></div>`;
+      }
+
+      function telemetryCardS() {
+        return `<div class="s-card span6"><div class="s-card-head"><h3>Machine telemetry</h3><span class="s-chip good">All valid</span></div><div class="s-data"><div><span>Controller</span><b>${synthState==="fault"?"ALARM":synthState==="held"?"HOLD":synthState==="running"?"RUN":"IDLE"}</b></div><div><span>X / Y</span><b>142.8 / -36.2 mm</b></div><div><span>Pen force</span><b>118 g</b></div><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>No cable</b></div><div><span>Storage</span><b>1.33 GiB free</b></div><div><span>Integrity</span><b style="color:#b8f45c">All valid</b></div></div></div>`;
+      }
+
+      function actionDeckS(touch) {
+        var held = synthState === "held";
+        return `<div class="${touch?"s-touch-actions":"s-actions"}"><button type="button" class="s-action primary" disabled>${held?"Resume":"Start / Resume"}</button><button type="button" class="s-action pause" disabled>Pause</button><button type="button" class="s-action stop" disabled>Stop</button><button type="button" class="s-action" data-s-page="inspect">${touch?"Inspect":"Review / inspect"}</button></div>`;
+      }
+
+      function synthOverviewS() {
+        return pageHead("Plot overview","Current job, rotary state, camera, registration and machine health in one operator view.")+
+          `<div class="s-grid12">${jobCardS()}${angleCardS()}
+            <div class="s-card span12"><div class="s-card-head"><h3>Start another workflow</h3></div><div class="s-home-grid">
+              <button class="s-home-tile" data-s-page="register"><span class="icon">⌖</span><b>Register bed</b><small>Center magnet + outer A index. Mode follows the G-code header.</small></button>
+              <button class="s-home-tile" data-s-page="camera"><span class="icon">◎</span><b>Camera & alignment</b><small>Live camera proxy, still capture and fiducial inspection.</small></button>
+              <button class="s-home-tile" data-s-page="inspect"><span class="icon">◫</span><b>Inspect result</b><small>Scan, Windows sync and post-print validation workflow.</small></button>
+              <button class="s-home-tile" data-s-page="tools"><span class="icon">⚙</span><b>Machine tools</b><small>Jog, pen, coordinates, profiles, diagnostics and Pi controls.</small></button>
+            </div></div>
+            ${cameraCardS()}${telemetryCardS()}
+          </div>`;
+      }
+
+      function synthRunS() {
+        return pageHead("Run monitor","Live job, progress, rotary pose and lock state. Controls only unlock with authoritative safety.")+
+          `<div class="s-grid12">${jobCardS()}${angleCardS()}
+            <div class="s-card span12"><div class="s-card-head"><h3>Job transport</h3>${stateChip()}</div>${actionDeckS(false)}<div class="s-lock">Mock sender · hardware authority false · motion controls unavailable</div></div>
+            ${cameraCardS()}${telemetryCardS()}
+          </div>`;
+      }
+
+      function synthRegisterS() {
+        var phases = [["M5","Lift pen","done"],["P111","Home X/Y","done"],["Center","Find magnet","done"],["Outer A","Index ring","active"],["G54","Commit frame","pending"]];
+        return pageHead("Bed registration","Registration mode comes from the uploaded G-code; no second mode checkbox.")+
+          `<div class="s-grid12"><div class="s-card span12"><div class="s-card-head"><h3>Selected mode</h3><span class="s-chip live">Xθ / Yθ · P113</span></div><div class="s-data"><div><span>G-code header</span><b>bed motion tangent</b></div><div><span>Sequence</span><b>P111 + P100 Q0</b></div><div><span>Center registration</span><b>Required</b></div><div><span>Outer A registration</span><b>Required</b></div></div></div>
+            <div class="s-card span12"><div class="s-card-head"><h3>Registration phases</h3><span class="s-chip good">Phase 4 of 5</span></div><div class="s-phases">${phases.map(function(p,i){return `<div class="s-phase ${p[2]}"><i>${i+1}</i><b>${p[0]}</b><small>${p[1]}</small></div>`}).join("")}</div></div>
+            ${telemetryCardS()}${angleCardS()}<div class="s-card span12"><div class="s-alert">If the header is “XY only,” the center magnet path is P111 + P100 Q3 and the outer A index stage is intentionally skipped. Q3 remains locked until reviewed.</div>${actionDeckS(false)}</div>
+          </div>`;
+      }
+
+      function synthInspectS() {
+        return pageHead("Inspection workflow","Post-print camera capture, Windows evaluation and result history.")+
+          `<div class="s-grid12"><div class="s-card span12"><div class="s-card-head"><h3>Current inspection</h3><span class="s-chip warn">Awaiting safe job completion</span></div><div class="s-data"><div><span>Scan</span><b>Not started</b></div><div><span>Windows sync</span><b>Offline</b></div><div><span>Comparison</span><b>No result</b></div><div><span>Profile generation</span><b>CAL-003 approved</b></div></div></div>
+            <div class="s-card span6"><div class="s-card-head"><h3>Scan</h3><span class="s-chip">Tile capture</span></div><div class="s-camera" style="min-height:180px"><b>Camera service pending</b></div></div>
+            <div class="s-card span6"><div class="s-card-head"><h3>Evidence</h3></div><div class="s-data"><div><span>Expected strokes</span><b>18,442</b></div><div><span>Missing</span><b>—</b></div><div><span>Extra marks</span><b>—</b></div><div><span>Path deviation</span><b>—</b></div><div><span>Last package</span><b>None</b></div></div></div>
+            <div class="s-card span12"><div class="s-card-head"><h3>Recent plots</h3></div><table class="s-history"><thead><tr><th>Job</th><th>State</th><th>Mode</th><th>Finished</th><th>Result</th></tr></thead><tbody><tr><td>aurora-lines.gcode</td><td style="color:#55f0df">Running</td><td>Xθ/Yθ</td><td>—</td><td>Pending</td></tr><tr><td>registration-ring.gcode</td><td>Completed</td><td>Xθ/Yθ</td><td>14:22</td><td>Valid</td></tr><tr><td>draft-cmyk.K.gcode</td><td>Validated</td><td>XY only</td><td>—</td><td>Queued</td></tr></tbody></table></div>
+          </div>`;
+      }
+
+      function synthCameraS() {
+        return pageHead("Camera and alignment","Stationary west-side ESP32-P4 feed and fiducial evidence.")+
+          `<div class="s-grid12"><div class="s-card span8"><div class="s-card-head"><h3>Live camera</h3><span class="s-chip warn">Device pending</span></div><div class="s-camera" style="min-height:390px"><b>ESP32-P4 MJPEG proxy not connected</b></div></div>
+            <div class="s-card span4"><div class="s-card-head"><h3>Camera state</h3></div><div class="s-data"><div><span>Host</span><b>10.10.10.20</b></div><div><span>Stream</span><b>:81 /stream</b></div><div><span>Preview</span><b>—</b></div><div><span>Capture</span><b>—</b></div><div><span>Freshness</span><b>Offline</b></div></div><div class="s-alert" style="margin-top:14px">Camera failure cannot affect sender, registration or motion state.</div></div>
+            <div class="s-card span12"><div class="s-card-head"><h3>Alignment tools</h3></div><div class="s-actions"><button class="s-action" data-s-page="register">Optical registration</button><button class="s-action" data-s-page="tools">Fiducial diagnostics</button><button class="s-action">Capture still</button><button class="s-action">Show latest image</button></div></div>
+          </div>`;
+      }
+
+      function synthToolsS() {
+        var tools = [["Jog","Manual positioning","◉"],["Pen tools","Lift, park and pressure","✒"],["Fiducials","Permanent ring inspection","⌾"],["Coordinates","Work zero and machine frame","⌗"],["Profiles","Approved calibration history","▤"],["Diagnostics","Sender, network and services","⌁"]];
+        return pageHead("Machine tools","Everything from the active Tools and System screens, grouped by operator intent.")+
+          `<div class="s-grid12"><div class="s-card span12"><div class="s-home-grid">${tools.map(function(t){return `<button class="s-home-tile"><span class="icon">${t[2]}</span><b>${t[0]}</b><small>${t[1]}</small></button>`}).join("")}</div></div>
+            <div class="s-card span6"><div class="s-card-head"><h3>Pi settings & power</h3></div><div class="s-data"><div><span>Brightness</span><b>16 / 31</b></div><div><span>Timeout</span><b>5 minutes</b></div><div><span>Restart</span><b>Protected action</b></div><div><span>Power off</span><b>Protected action</b></div></div></div>
+            <div class="s-card span6"><div class="s-card-head"><h3>System</h3></div><div class="s-data"><div><span>HMI</span><b>Active</b></div><div><span>Sender</span><b>Mock / linked</b></div><div><span>Tailscale</span><b>Connected</b></div><div><span>Backup</span><b>Clean</b></div></div></div>
+          </div>`;
+      }
+
+      function synthSettingsS() {
+        return pageHead("Settings & network","Pi host controls and complete Wi-Fi/Ethernet information.")+
+          `<div class="s-grid12"><div class="s-card span6"><div class="s-card-head"><h3>Wi-Fi</h3><span class="s-chip good">Connected</span></div><div class="s-data"><div><span>Interface</span><b>wlan0</b></div><div><span>Profile</span><b>MyOptimum</b></div><div><span>IPv4</span><b>192.168.7.188/22</b></div><div><span>Gateway</span><b>192.168.4.1</b></div><div><span>SSH</span><b>rpi@192.168.7.188</b></div></div></div>
+            <div class="s-card span6"><div class="s-card-head"><h3>Ethernet</h3><span class="s-chip warn">No cable</span></div><div class="s-data"><div><span>Interface</span><b>eth0</b></div><div><span>Profile</span><b>converter-machine-eth0</b></div><div><span>Planned IPv4</span><b>10.10.10.10/24</b></div><div><span>Controller</span><b>10.10.10.2</b></div><div><span>Camera</span><b>10.10.10.20</b></div></div></div>
+            <div class="s-card span12"><div class="s-card-head"><h3>Display / host</h3></div><div class="s-data"><div><span>Brightness</span><b>16 / 31</b></div><div><span>Inactivity timeout</span><b>5 minutes</b></div><div><span>Tailscale remote</span><b>rpi4-hmi.tail9c7564.ts.net</b></div><div><span>Release</span><b>0452163d</b></div></div><div class="s-actions" style="margin-top:13px"><button class="s-action">Adjust brightness</button><button class="s-action">Change timeout</button><button class="s-action stop">Restart Pi</button><button class="s-action stop">Power off Pi</button></div></div>
+          </div>`;
+      }
+
+      function synthPageContent() {
+        return {
+          overview:synthOverviewS,
+          run:synthRunS,
+          register:synthRegisterS,
+          inspect:synthInspectS,
+          camera:synthCameraS,
+          tools:synthToolsS,
+          settings:synthSettingsS
+        }[synthPage]();
+      }
+
+      function desktopS() {
+        return `<div class="desktop-stage"><div class="s-shell">${synthRail()}${synthTopbar()}<main class="s-workspace"><div class="s-page">${synthPageContent()}</div></main></div></div>`;
+      }
+
+      function touchS() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="s-touch">
+          ${synthTopbar()}
+          <main class="s-touch-main"><div class="s-page">${synthPageContent()}</div></main>
+          ${actionDeckS(true)}
+          <nav class="s-touch-nav">
+            <button type="button" data-s-page="overview" class="${synthPage==="overview"?"active":""}"><span>▦</span>Home</button>
+            <button type="button" data-s-page="run" class="${synthPage==="run"?"active":""}"><span>▶</span>Run</button>
+            <button type="button" data-s-page="register" class="${synthPage==="register"?"active":""}"><span>⌖</span>Register</button>
+            <button type="button" data-s-page="inspect" class="${synthPage==="inspect"?"active":""}"><span>◫</span>Inspect</button>
+            <button type="button" data-s-page="${synthPage==="settings"?"settings":"tools"}" class="${["tools","camera","settings"].includes(synthPage)?"active":""}"><span>⚙</span>${synthPage==="settings"?"Settings":"Tools"}</button>
+          </nav>
+        </div></div></div>`;
+      }
+
       const renderers = {
         A: {desktop:desktopA, touch:touchA},
         B: {desktop:desktopB, touch:touchB},
@@ -1393,13 +1724,24 @@
         F: {desktop:desktopF, touch:touchF},
         G: {desktop:desktopG, touch:touchG},
         H: {desktop:desktopH, touch:touchH},
-        I: {desktop:desktopI, touch:touchI}
+        I: {desktop:desktopI, touch:touchI},
+        S: {desktop:desktopS, touch:touchS}
       };
 
       function updateUrl() {
         params.set("variant", variant);
         params.set("surface", surface);
         history.replaceState(null, "", location.pathname + "?" + params.toString());
+      }
+
+      function fitTouchFrame() {
+        const frame = root.querySelector(".touch-frame");
+        if (!frame) return;
+        const scale = Math.max(
+          0.42,
+          Math.min(1, (window.innerHeight - 138) / 1280, (window.innerWidth - 30) / 720)
+        );
+        frame.style.zoom = scale.toFixed(3);
       }
 
       function render() {
@@ -1409,6 +1751,7 @@
         document.getElementById("surface-label").textContent = surface;
         document.getElementById("surface-toggle").textContent = surface === "desktop" ? "Touch view" : "Desktop view";
         updateUrl();
+        fitTouchFrame();
       }
 
       function cycle(step) {
@@ -1424,12 +1767,27 @@
         render();
       });
 
+      root.addEventListener("click", (event) => {
+        const pageButton = event.target.closest("[data-s-page]");
+        if (pageButton) {
+          synthPage = pageButton.dataset.sPage;
+          render();
+          return;
+        }
+        const stateButton = event.target.closest("[data-s-state]");
+        if (stateButton) {
+          synthState = stateButton.dataset.sState;
+          render();
+        }
+      });
+
       document.addEventListener("keydown", (event) => {
         const target = event.target;
         if (target && (target.matches("input, textarea, [contenteditable=true]"))) return;
         if (event.key === "ArrowLeft") cycle(-1);
         if (event.key === "ArrowRight") cycle(1);
       });
+      window.addEventListener("resize", fitTouchFrame);
 
       render();
     })();

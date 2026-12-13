@@ -35,6 +35,14 @@ Variants:
   geometry and a precise data frame.
 - `I` Cyber Cabinet — physical rack/console language with segmented displays,
   beveled hardware modules, and safety-orange controls.
+- `S` Aegis Synthesis — proposed combined direction based on KlipperScreen,
+  StarStack, RatOS, Mainsail/Fluidd, and the complete active HMI feature set.
+
+`S` is the only interactive synthesis candidate. It keeps a 720×1280
+touch-specific hierarchy and a wide RatOS/Mainsail-style browser hierarchy,
+while preserving the active UI's monitoring, registration, camera, inspection,
+tools, profiles, diagnostics, network, settings, and power workflows. Use the
+prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.
