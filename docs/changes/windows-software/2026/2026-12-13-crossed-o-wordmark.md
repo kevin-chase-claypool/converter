@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - desktop-console
@@ -64,6 +64,13 @@ Blizzard's proprietary Exocet font or logo artwork.
   standard accessible names, a 720 px document width, and no clipped controls.
 - HMI tests passed `20/20`, including checks for both visible theta markup and
   accessible naming.
+- Clean release `6eda07c9-20261213132636` activated with
+  `28346bf3-20261213131908` retained for rollback. Archive SHA-256:
+  `ba79144637d44cf1983e0da748d122f33d6236439217e15efa5b6716ecedfaaf`.
+- Live tailnet rendering showed `THETA TURNSTΘNE` in the touch splash and
+  desktop brand, `Theta TurnstΘne` in the touch app bar, and the standard
+  accessible spelling. HMI, settings, kiosk, and sender services remained
+  active with no browser console errors.
 
 ## Struggles and rejected approaches
 
@@ -76,8 +83,8 @@ Blizzard's proprietary Exocet font or logo artwork.
 
 ## Risks and follow-up
 
-- The theta glyph's size and glow require final visual review on the physical
-  display.
+- The theta glyph's size and glow passed remote Chromium review but still
+  require final inspection on the physical display.
 - Future localized or Unicode-limited fonts must continue to include Greek
   theta; the bundled Cinzel variable font does.
 

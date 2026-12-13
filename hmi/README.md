@@ -119,17 +119,17 @@ status → Try interactive demo** remains available for simulation review.
 The dual-UI HMI OTA was updated on 2026-12-13. Active release:
 
 ```text
-28346bf3-20261213131908
+6eda07c9-20261213132636
 ```
 
 Previous rollback release:
 
 ```text
-b62c8c8b-20261213044839
+28346bf3-20261213131908
 ```
 
 The archive SHA-256 was
-`cf9dc746f80acaee80b51184cfb702a5cf89ab94fbee1d28e252781e2fcbcc62`.
+`ba79144637d44cf1983e0da748d122f33d6236439217e15efa5b6716ecedfaaf`.
 Exactly two HMI releases remain.
 
 ### HMI OTA

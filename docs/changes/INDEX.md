@@ -5,7 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-13 | `WSW-20261213-002` | windows-software, rp23cnc-software | implemented | [Add the TURNSTΘNE crossed-O wordmark](windows-software/2026/2026-12-13-crossed-o-wordmark.md) |
+| 2026-12-13 | `WSW-20261213-002` | windows-software, rp23cnc-software | verified | [Add the TURNSTΘNE crossed-O wordmark](windows-software/2026/2026-12-13-crossed-o-wordmark.md) |
 | 2026-12-13 | `WSW-20261213-001` | windows-software, rp23cnc-software | verified | [Rename the production UI theme to Theta Turnstone](windows-software/2026/2026-12-13-theta-turnstone-theme-name.md) |
 | 2026-12-12 | `WSW-20261212-014` | windows-software, rp23cnc-software | verified | [Add the XY-theta soul-forge splash animation](windows-software/2026/2026-12-12-ashen-splash-animation.md) |
 | 2026-12-12 | `WSW-20261212-013` | windows-software, rp23cnc-software | verified | [Promote Ashen Covenant into the production HMI](windows-software/2026/2026-12-12-ashen-covenant-production-hmi.md) |
