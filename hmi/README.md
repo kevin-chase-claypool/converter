@@ -279,10 +279,13 @@ touch or automatically after four seconds.
 
 The current banner is an original soul-forge animation centered on a large
 golden **XYθ** medallion. Counter-rotating abstract rune rings, a sixfold inner
-star, a breathing red ward, and rising embers animate around the centerpiece;
-the inactivity variant shifts the rune machinery to amber. The animation uses
-only inline SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All
-motion stops and embers disappear when reduced motion is requested.
+star, a steady red ward, slow flame flow around the stone frame, and rising
+embers surround the centerpiece. The inactivity variant shifts both the rune
+machinery and flame border to amber. Core, rune, title, and hint opacity remain
+fixed; motion comes from ring rotation, drifting fog, embers, and the flowing
+fire frame rather than scale/opacity breathing. The animation uses only inline
+SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All motion stops
+and embers disappear when reduced motion is requested.
 
 The interface uses an original crossed-O typeface: every displayed uppercase
 **O** and lowercase **o** in Turnstone Cinzel has a crossbar, including the

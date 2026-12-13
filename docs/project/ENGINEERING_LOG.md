@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261213-flame-border-splash"></a>
+### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Replace splash breathing with a slow flame border
+
+- Removed medallion pulse, halo, core flare, rune opacity flicker, title glow,
+  divider shimmer, and hint pulse from the startup/timeout splash.
+- Added fixed-geometry soft and sharp conic fire rings around the stone splash
+  frame, animated by registered gradient angle at 24 s and 17 s.
+- Changed fog from scale/opacity breathing to slow translation and softened
+  ember brightness variation while retaining slow orbit and ember rise.
+- Added amber flame variables for inactivity and reduced-motion coverage for the
+  flame border.
+- Tests require the new flame contract and reject the removed core-pulse and
+  ward-breathe keyframes.
+- Native Chromium verification reports no animation on the medallion, runes, or
+  ward ticks; captures 1.8 seconds apart show flame colors moving around the
+  fixed stone frame with no console errors. OTA and live deployment remain.
+- Evidence: `WSW-20261213-004`, `ADR-033`, `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, splash, timeout, flame,
+  border, animation, reduced-motion.
+
 <a id="elog-20261213-crossed-o-font"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Apply crossed O/o glyphs across the HMI font
 

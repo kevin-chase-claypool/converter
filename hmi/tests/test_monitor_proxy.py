@@ -267,9 +267,14 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn('class="splash-core">XYθ</div>', html)
         self.assertEqual(html.count("<i></i>"), 12)
         self.assertIn("@keyframes turnstone-orbit", css)
-        self.assertIn("@keyframes turnstone-core-pulse", css)
+        self.assertIn("@property --turnstone-flame-angle", css)
+        self.assertIn("@keyframes turnstone-flame-ring", css)
+        self.assertIn("@keyframes turnstone-flame-rim", css)
         self.assertIn("@keyframes turnstone-ember-rise", css)
+        self.assertIn(".splash-content::before", css)
         self.assertIn("@media(prefers-reduced-motion:reduce)", css)
+        self.assertNotIn("turnstone-core-pulse", css)
+        self.assertNotIn("turnstone-ward-breathe", css)
 
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
