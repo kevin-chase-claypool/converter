@@ -1,0 +1,849 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>XY-Theta UI Exploration</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+      background: #05080d;
+      color: #eef7ff;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body { margin: 0; overflow-x: hidden; }
+    button { font: inherit; }
+
+    #prototype-root {
+      min-height: 100vh;
+      padding: 0 0 92px;
+    }
+
+    .desktop-stage {
+      min-height: calc(100vh - 92px);
+      overflow: hidden;
+    }
+
+    .touch-launcher {
+      min-height: calc(100vh - 92px);
+      display: grid;
+      place-items: center;
+      padding: 22px;
+    }
+
+    .touch-frame {
+      position: relative;
+      width: min(720px, 92vw);
+      height: min(1280px, calc(100vh - 138px));
+      min-height: 620px;
+      aspect-ratio: 9 / 16;
+      overflow: hidden;
+      border-radius: 30px;
+      box-shadow: 0 30px 80px #000b;
+    }
+
+    .prototype-bar {
+      position: fixed;
+      z-index: 999;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: min(760px, calc(100vw - 28px));
+      padding: 8px;
+      border: 1px solid #ffffff2e;
+      border-radius: 16px;
+      background: #07101ce8;
+      box-shadow: 0 16px 50px #000b;
+      backdrop-filter: blur(18px);
+    }
+
+    .prototype-bar button {
+      min-height: 44px;
+      border: 1px solid #ffffff24;
+      border-radius: 10px;
+      background: #ffffff0d;
+      color: #eef7ff;
+      cursor: pointer;
+    }
+
+    .prototype-bar button:hover { background: #ffffff1a; }
+    .prototype-bar .arrow { width: 48px; font-size: 22px; }
+    .prototype-bar .surface-button { padding: 0 14px; font-size: 12px; font-weight: 800; }
+
+    .prototype-label {
+      min-width: 0;
+      flex: 1;
+      padding: 5px 10px;
+      text-align: center;
+    }
+
+    .prototype-label b, .prototype-label small { display: block; }
+    .prototype-label b { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .prototype-label small { margin-top: 2px; color: #8ca4b9; font-size: 10px; text-transform: uppercase; letter-spacing: .12em; }
+
+    .mono { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+    .tiny { font-size: 10px; }
+    .small { font-size: 12px; }
+    .muted { color: #8397aa; }
+    .accent { color: #52f1df; }
+
+    /* A: Command Deck */
+    [data-variant="A"] {
+      --a-cyan: #46f4e5;
+      --a-blue: #2b8cff;
+      --a-magenta: #ff4fd8;
+      --a-panel: #0a1724d9;
+      --a-line: #2b7891;
+      background:
+        radial-gradient(circle at 50% 45%, #0c3650 0, #07131f 34%, #04080d 75%),
+        linear-gradient(#12304422 1px, transparent 1px),
+        linear-gradient(90deg, #12304422 1px, transparent 1px);
+      background-size: auto, 34px 34px, 34px 34px;
+    }
+
+    [data-variant="A"] .desktop-stage,
+    [data-variant="A"] .touch-frame {
+      color: #dffcff;
+      background:
+        radial-gradient(circle at 48% 45%, #0b3b51bf 0, transparent 35%),
+        linear-gradient(135deg, #050b12 0%, #071521 52%, #08101a 100%);
+    }
+
+    .a-shell {
+      min-height: 100%;
+      padding: 18px;
+      display: grid;
+      grid-template-rows: 64px minmax(0, 1fr) 76px;
+      gap: 14px;
+    }
+
+    .a-top {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 20px;
+      border: 1px solid var(--a-line);
+      background: linear-gradient(90deg, #0b2535e8, #0a1724d9);
+      clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
+    }
+
+    .a-logo {
+      font-family: Consolas, monospace;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--a-cyan);
+      text-shadow: 0 0 16px #46f4e599;
+    }
+
+    .a-title { flex: 1; }
+    .a-title b { display: block; font-size: 18px; letter-spacing: .08em; text-transform: uppercase; }
+    .a-title small { color: #78a7b8; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; }
+    .a-status, .a-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 30px;
+      padding: 0 11px;
+      border: 1px solid #3d8aa0;
+      border-radius: 5px;
+      background: #07151f;
+      color: #a8e7ef;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .a-status:before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--a-cyan);
+      box-shadow: 0 0 11px var(--a-cyan);
+    }
+
+    .a-grid {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(190px, .7fr) minmax(360px, 1.7fr) minmax(230px, .85fr);
+      gap: 14px;
+    }
+
+    .a-panel {
+      position: relative;
+      overflow: hidden;
+      padding: 16px;
+      border: 1px solid #27667b;
+      background: var(--a-panel);
+      box-shadow: inset 0 0 40px #0c415130;
+      clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+    }
+
+    .a-panel:before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 48px;
+      height: 2px;
+      background: var(--a-cyan);
+      box-shadow: 0 0 10px var(--a-cyan);
+    }
+
+    .a-panel h2 {
+      margin: 0 0 14px;
+      color: #80bfcc;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .a-left { display: grid; align-content: start; gap: 14px; }
+    .a-readout { display: grid; grid-template-columns: 1fr auto; gap: 7px 12px; font-size: 12px; }
+    .a-readout span:nth-child(odd) { color: #628293; }
+    .a-readout b { color: #d8fbff; font-family: Consolas, monospace; }
+    .a-mini { display: grid; gap: 8px; }
+    .a-meter { height: 6px; overflow: hidden; border: 1px solid #24576a; background: #02080d; }
+    .a-meter i { display: block; height: 100%; background: linear-gradient(90deg, var(--a-blue), var(--a-cyan)); box-shadow: 0 0 10px var(--a-cyan); }
+    .a-meter-row { display: grid; grid-template-columns: 60px 1fr 36px; align-items: center; gap: 8px; font: 10px Consolas, monospace; color: #81a6b5; }
+
+    .a-center { display: grid; place-items: stretch; }
+    .a-center .a-panel { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+    .a-orbit {
+      position: relative;
+      min-height: 340px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle, #13c8d10f 0 22%, transparent 23%),
+        repeating-radial-gradient(circle, transparent 0 58px, #2b789144 59px 60px),
+        linear-gradient(#1b5d7018 1px, transparent 1px),
+        linear-gradient(90deg, #1b5d7018 1px, transparent 1px);
+      background-size: auto, auto, 28px 28px, 28px 28px;
+    }
+
+    .a-orbit:before, .a-orbit:after {
+      content: "";
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: min(78%, 420px);
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border: 1px solid #4af4e455;
+      border-radius: 50%;
+    }
+
+    .a-orbit:after { width: min(54%, 290px); border-style: dashed; animation: spin 14s linear infinite; }
+    @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+
+    .a-bed {
+      position: relative;
+      z-index: 2;
+      width: min(50%, 240px);
+      aspect-ratio: 1;
+      border: 2px solid #55f6e6;
+      border-radius: 50%;
+      background: radial-gradient(circle, #11a1bd44 0, #08141e 65%);
+      box-shadow: 0 0 40px #2fd8df44, inset 0 0 30px #2fd8df22;
+      display: grid;
+      place-items: center;
+    }
+
+    .a-bed:before, .a-bed:after {
+      content: "";
+      position: absolute;
+      background: #55f6e688;
+    }
+
+    .a-bed:before { width: 1px; height: 118%; }
+    .a-bed:after { width: 118%; height: 1px; }
+    .a-bed b { z-index: 1; font: 900 34px Consolas, monospace; color: #dfffff; text-shadow: 0 0 18px #52f1df; }
+    .a-bed small { position: absolute; bottom: 24%; z-index: 1; color: #6cdae0; font: 10px Consolas, monospace; letter-spacing: .14em; }
+
+    .a-job-line { display: flex; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid #245468; }
+    .a-job-line b { color: #c9faff; font-size: 13px; }
+    .a-job-line span { color: var(--a-cyan); font: 11px Consolas, monospace; }
+
+    .a-right { display: grid; align-content: start; gap: 14px; }
+    .a-job h3 { margin: 0 0 4px; font-size: 18px; }
+    .a-job .file { color: #6d8a9a; font: 11px Consolas, monospace; }
+    .a-progress { margin: 18px 0 7px; height: 10px; border: 1px solid #2f7387; background: #02070b; }
+    .a-progress i { display: block; width: 62%; height: 100%; background: linear-gradient(90deg, var(--a-blue), var(--a-cyan)); box-shadow: 0 0 14px var(--a-cyan); }
+    .a-job-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 15px; }
+    .a-job-stat small { display: block; color: #688a9b; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; }
+    .a-job-stat b { display: block; margin-top: 4px; font: 16px Consolas, monospace; }
+    .a-lock { margin-top: 16px; padding: 9px; border: 1px solid #774963; background: #34162a99; color: #ff9bd9; font: 10px Consolas, monospace; text-align: center; }
+
+    .a-bottom {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+
+    .a-bottom div {
+      display: grid;
+      place-content: center;
+      border: 1px solid #215263;
+      background: #07141eD9;
+      text-align: center;
+    }
+
+    .a-bottom small { color: #668b9a; font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+    .a-bottom b { margin-top: 4px; font: 13px Consolas, monospace; color: #d7fbff; }
+
+    .a-touch {
+      height: 100%;
+      padding: 14px 14px 18px;
+      display: grid;
+      grid-template-rows: 58px auto minmax(0, 1fr) auto auto;
+      gap: 12px;
+    }
+
+    .a-touch .a-top { padding-inline: 13px; }
+    .a-touch .a-title b { font-size: 14px; }
+    .a-touch .a-title small { font-size: 8px; }
+    .a-touch .a-orbit { min-height: 0; height: 100%; }
+    .a-touch .a-bed b { font-size: 24px; }
+    .a-touch .a-bed small { bottom: 20%; font-size: 8px; }
+    .a-touch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .a-touch-grid .a-panel { padding: 12px; }
+    .a-touch-job h3 { margin: 0 0 8px; font-size: 17px; }
+    .a-touch-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 10px; border: 1px solid #27667b; background: #07131dd9; }
+    .a-touch-nav button { min-height: 48px; border: 0; background: transparent; color: #82b9c5; font-size: 18px; }
+    .a-touch-nav button:first-child { background: #0c4251; color: var(--a-cyan); }
+    .a-touch-actions { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+    .a-touch-actions button { min-height: 52px; border: 1px solid #27667b; background: #08151f; color: #658696; font-weight: 800; }
+
+    /* B: Industrial Terminal */
+    [data-variant="B"] {
+      --b-bg: #080a09;
+      --b-panel: #0c100e;
+      --b-line: #344039;
+      --b-green: #b7ff6a;
+      --b-amber: #ffbb4b;
+      --b-ink: #dce8df;
+      background: #050706;
+    }
+
+    [data-variant="B"] .desktop-stage,
+    [data-variant="B"] .touch-frame {
+      color: var(--b-ink);
+      background:
+        linear-gradient(#b7ff6a08 1px, transparent 1px),
+        linear-gradient(90deg, #b7ff6a08 1px, transparent 1px),
+        #070a08;
+      background-size: 18px 18px;
+      font-family: "Cascadia Mono", Consolas, monospace;
+    }
+
+    .b-shell {
+      min-height: 100%;
+      display: grid;
+      grid-template-rows: 54px minmax(0,1fr) 42px;
+      border: 1px solid var(--b-line);
+      margin: 12px;
+    }
+
+    .b-top {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--b-line);
+      background: #0c100e;
+    }
+
+    .b-top strong { color: var(--b-green); letter-spacing: .12em; }
+    .b-top .path { flex: 1; color: #66746b; font-size: 11px; }
+    .b-top .online { color: var(--b-green); font-size: 11px; }
+    .b-top .online:before { content: "● "; }
+
+    .b-body {
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 210px minmax(0,1fr) 280px;
+    }
+
+    .b-side, .b-detail { padding: 16px; background: #0a0d0b; }
+    .b-side { border-right: 1px solid var(--b-line); }
+    .b-detail { border-left: 1px solid var(--b-line); }
+
+    .b-menu { display: grid; gap: 4px; }
+    .b-menu button { min-height: 40px; padding: 0 12px; border: 0; background: transparent; color: #77837a; text-align: left; }
+    .b-menu button.active { border-left: 3px solid var(--b-green); background: #141b16; color: var(--b-green); }
+    .b-side h3, .b-detail h3, .b-center h3 {
+      margin: 0 0 10px;
+      color: #79867d;
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .b-side-section { margin-bottom: 24px; }
+    .b-data { display: grid; gap: 8px; font-size: 11px; }
+    .b-data div { display: flex; justify-content: space-between; gap: 10px; }
+    .b-data span { color: #66736a; }
+    .b-data b { color: #dce8df; font-weight: 600; }
+
+    .b-center { min-width: 0; padding: 18px; }
+    .b-command { display: flex; gap: 9px; margin-bottom: 16px; }
+    .b-command input { flex: 1; min-height: 42px; padding: 0 13px; border: 1px solid #334139; background: #050806; color: var(--b-green); font-family: inherit; }
+    .b-command button { width: 48px; border: 1px solid #334139; background: #111712; color: var(--b-green); }
+    .b-table { border: 1px solid var(--b-line); }
+    .b-row { display: grid; grid-template-columns: 1.5fr .8fr .7fr .7fr; gap: 10px; padding: 11px 12px; border-bottom: 1px solid #222b25; font-size: 11px; }
+    .b-row.head { color: #728078; background: #101511; text-transform: uppercase; letter-spacing: .08em; }
+    .b-row:last-child { border-bottom: 0; }
+    .b-state { color: var(--b-green); }
+    .b-warning { color: var(--b-amber); }
+    .b-graph { height: 180px; margin-top: 16px; border: 1px solid var(--b-line); background: repeating-linear-gradient(#b7ff6a0a 0 1px, transparent 1px 22px), #070a08; position: relative; overflow: hidden; }
+    .b-graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    .b-job { padding-bottom: 16px; border-bottom: 1px solid var(--b-line); }
+    .b-job h2 { margin: 0 0 5px; color: #e5eee7; font-size: 17px; }
+    .b-job p { margin: 0; color: #6b786f; font-size: 10px; }
+    .b-bar { height: 12px; margin: 17px 0 8px; border: 1px solid #38433b; padding: 2px; }
+    .b-bar i { display: block; width: 62%; height: 100%; background: var(--b-green); }
+    .b-actions { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; margin-top: 17px; }
+    .b-actions button { min-height: 42px; border: 1px solid #38433b; background: #101511; color: #627066; }
+    .b-lock { margin-top: 12px; padding: 9px; border: 1px dashed #7e6330; color: var(--b-amber); font-size: 9px; text-align: center; }
+
+    .b-bottom { display: flex; align-items: center; gap: 16px; padding: 0 14px; border-top: 1px solid var(--b-line); color: #69766e; font-size: 10px; }
+    .b-bottom span:last-child { margin-left: auto; }
+
+    .b-touch {
+      height: 100%;
+      padding: 10px;
+      display: grid;
+      grid-template-rows: 48px 80px minmax(0,1fr) 70px;
+      gap: 8px;
+    }
+
+    .b-touch .b-top { padding-inline: 10px; }
+    .b-touch .b-path { display: none; }
+    .b-touch-status { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--b-line); }
+    .b-touch-status div { padding: 10px; border-right: 1px solid var(--b-line); border-bottom: 1px solid var(--b-line); }
+    .b-touch-status small { display: block; color: #647068; font-size: 8px; text-transform: uppercase; }
+    .b-touch-status b { display: block; margin-top: 4px; color: var(--b-green); font-size: 15px; }
+    .b-touch-main { overflow: hidden; border: 1px solid var(--b-line); background: #080b09; display: grid; grid-template-rows: 1fr auto; }
+    .b-touch-graph { position: relative; min-height: 0; background: repeating-linear-gradient(#b7ff6a0a 0 1px, transparent 1px 23px); }
+    .b-touch-ring { position: absolute; width: 68%; aspect-ratio: 1; left: 50%; top: 50%; transform: translate(-50%,-50%); border: 1px solid #4b5f50; border-radius: 50%; display: grid; place-items: center; }
+    .b-touch-ring:before { content:""; position:absolute; inset: 14%; border:1px dashed #728076; border-radius:50%; }
+    .b-touch-ring b { color: var(--b-green); font-size: 34px; }
+    .b-touch-job { padding: 11px; border-top: 1px solid var(--b-line); }
+    .b-touch-job h3 { margin:0 0 8px; font-size:14px; }
+    .b-touch-nav { display:grid; grid-template-columns:repeat(5,1fr); gap:4px; }
+    .b-touch-nav button { border:1px solid var(--b-line); background:#0b0e0c; color:#627066; font-size:18px; }
+    .b-touch-nav button.active { color:var(--b-green); background:#111712; }
+
+    /* C: Holographic Studio */
+    [data-variant="C"] {
+      --c-violet: #9e7cff;
+      --c-pink: #ff77c8;
+      --c-cyan: #60e6ff;
+      --c-glass: #11172bcc;
+      --c-line: #655d9a88;
+      background:
+        radial-gradient(circle at 20% 10%, #54258a80, transparent 32%),
+        radial-gradient(circle at 86% 76%, #0e598580, transparent 34%),
+        #080b16;
+    }
+
+    [data-variant="C"] .desktop-stage,
+    [data-variant="C"] .touch-frame {
+      color: #f1edff;
+      background:
+        radial-gradient(circle at 42% 30%, #5e38aa55, transparent 33%),
+        radial-gradient(circle at 80% 70%, #0e6d8f44, transparent 38%),
+        linear-gradient(135deg,#090b15,#101327 55%,#080a14);
+    }
+
+    .c-shell {
+      min-height: 100%;
+      padding: 22px;
+      display: grid;
+      grid-template-rows: 66px minmax(0,1fr);
+      gap: 18px;
+    }
+
+    .c-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 20px;
+      border: 1px solid var(--c-line);
+      border-radius: 18px;
+      background: #11162bc4;
+      backdrop-filter: blur(20px);
+    }
+
+    .c-logo {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(135deg,var(--c-violet),var(--c-pink));
+      box-shadow: 0 0 24px #9e7cff66;
+      font-weight: 900;
+    }
+
+    .c-title { flex:1; }
+    .c-title b { display:block; font-size:17px; letter-spacing:-.02em; }
+    .c-title small { color:#887fa9; font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+    .c-pill { padding:8px 12px; border:1px solid #7568aa; border-radius:999px; background:#161b31; color:#b9aff0; font-size:10px; font-weight:800; }
+    .c-online { color:#76f7d6; }
+
+    .c-grid {
+      min-height:0;
+      display:grid;
+      grid-template-columns:minmax(200px,.65fr) minmax(420px,1.6fr) minmax(220px,.75fr);
+      gap:18px;
+    }
+
+    .c-glass {
+      border:1px solid var(--c-line);
+      border-radius:20px;
+      background:var(--c-glass);
+      backdrop-filter:blur(18px);
+      box-shadow:0 18px 50px #0005;
+      padding:18px;
+      overflow:hidden;
+    }
+
+    .c-glass h3 { margin:0 0 14px; color:#a99ed3; font-size:10px; letter-spacing:.15em; text-transform:uppercase; }
+    .c-stack { display:grid; align-content:start; gap:16px; }
+    .c-stat { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid #ffffff12; }
+    .c-stat:last-child { border-bottom:0; }
+    .c-stat span { color:#8a83a6; font-size:12px; }
+    .c-stat b { font-size:14px; }
+
+    .c-hero { display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+    .c-hero-head { display:flex; justify-content:space-between; gap:12px; }
+    .c-hero-head h2 { margin:0; font-size:20px; }
+    .c-hero-head p { margin:4px 0 0; color:#847c9f; font-size:11px; }
+    .c-ring-stage {
+      position:relative;
+      min-height:360px;
+      display:grid;
+      place-items:center;
+      background:radial-gradient(circle,#39286d55 0,#101322 56%,transparent 70%);
+    }
+    .c-ring {
+      width:min(66%,330px);
+      aspect-ratio:1;
+      border-radius:50%;
+      border:2px solid #a88cff88;
+      box-shadow:0 0 60px #7c5dff44,inset 0 0 70px #3e2e8044;
+      display:grid;
+      place-items:center;
+      position:relative;
+    }
+    .c-ring:before { content:""; position:absolute; inset:-9%; border:1px dashed #64dff388; border-radius:50%; animation:spin 18s linear infinite reverse; }
+    .c-ring:after { content:""; position:absolute; inset:18%; border-radius:50%; background:conic-gradient(from 40deg,#9e7cff,#60e6ff,#ff77c8,#9e7cff); filter:blur(18px); opacity:.28; }
+    .c-ring b { position:relative; z-index:1; font-size:40px; letter-spacing:-.05em; }
+    .c-hero-foot { display:flex; align-items:center; gap:14px; }
+    .c-progress { flex:1; height:8px; border-radius:999px; background:#ffffff12; overflow:hidden; }
+    .c-progress i { display:block; width:62%; height:100%; background:linear-gradient(90deg,var(--c-violet),var(--c-cyan)); box-shadow:0 0 14px var(--c-cyan); }
+
+    .c-job { display:grid; align-content:start; gap:12px; }
+    .c-job h2 { margin:0; font-size:18px; }
+    .c-job .file { color:#837a9e; font-size:11px; }
+    .c-job-metrics { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .c-job-metric { padding:12px; border-radius:13px; background:#ffffff09; }
+    .c-job-metric small { display:block; color:#81799e; font-size:9px; text-transform:uppercase; }
+    .c-job-metric b { display:block; margin-top:5px; font-size:15px; }
+    .c-lock { padding:12px; border:1px solid #7b4b75; border-radius:13px; background:#3b1b3d66; color:#ffafd9; font-size:10px; line-height:1.5; }
+    .c-nav { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:auto; }
+    .c-nav button { min-height:42px; border:1px solid #ffffff14; border-radius:11px; background:#ffffff08; color:#8d85a7; }
+
+    .c-touch { height:100%; padding:14px; display:grid; grid-template-rows:58px minmax(0,1fr) auto; gap:12px; }
+    .c-touch .c-top { padding-inline:12px; border-radius:15px; }
+    .c-touch .c-title b { font-size:14px; }
+    .c-touch-main { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:10px; overflow:hidden; }
+    .c-touch-summary { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    .c-touch-summary .c-glass { padding:12px; border-radius:15px; }
+    .c-touch-summary small { display:block; color:#847c9f; font-size:8px; text-transform:uppercase; }
+    .c-touch-summary b { display:block; margin-top:4px; font-size:15px; }
+    .c-touch .c-glass { padding:14px; }
+    .c-touch .c-ring-stage { min-height:0; height:100%; }
+    .c-touch .c-ring b { font-size:28px; }
+    .c-touch-job { display:grid; gap:8px; }
+    .c-touch-job h3 { margin:0; font-size:16px; }
+    .c-touch-dock { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; padding:8px; border:1px solid var(--c-line); border-radius:18px; background:#11162bcc; }
+    .c-touch-dock button { min-height:50px; border:0; border-radius:12px; background:transparent; color:#81799d; font-size:18px; }
+    .c-touch-dock button.active { background:linear-gradient(135deg,#6b4fd366,#1b6c8166); color:#dcd5ff; }
+
+    @media (max-width: 1000px) {
+      .a-grid, .b-body, .c-grid { grid-template-columns: 1fr; }
+      .a-shell, .c-shell { grid-template-rows:auto auto; }
+      .a-left, .a-right { display:grid; }
+      .b-side, .b-detail { display:block; }
+      .b-body { display:block; }
+      .c-stack { display:grid; }
+    }
+  </style>
+</head>
+<body>
+  <div id="prototype-root"></div>
+  <div class="prototype-bar" aria-label="UI prototype controls">
+    <button class="arrow" id="previous" type="button" aria-label="Previous variant">←</button>
+    <div class="prototype-label">
+      <b id="variant-label">A — Command Deck</b>
+      <small>Prototype only · <span id="surface-label">desktop</span> · use ← →</small>
+    </div>
+    <button class="surface-button" id="surface-toggle" type="button">Touch view</button>
+    <button class="arrow" id="next" type="button" aria-label="Next variant">→</button>
+  </div>
+
+  <script>
+    (() => {
+      const variants = {
+        A: {name:"Command Deck", className:"command-deck"},
+        B: {name:"Industrial Terminal", className:"industrial-terminal"},
+        C: {name:"Holographic Studio", className:"holographic-studio"}
+      };
+      const keys = Object.keys(variants);
+      const params = new URLSearchParams(location.search);
+      let variant = variants[params.get("variant")] ? params.get("variant") : "A";
+      let surface = params.get("surface") === "touch" ? "touch" : "desktop";
+      const root = document.getElementById("prototype-root");
+
+      const svgPath = `
+        <svg viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="0,132 45,132 45,86 95,86 95,118 145,118 145,48 200,48 200,76 250,76 250,33 315,33 315,95 365,95 365,64 420,64 420,110 470,110 470,38 535,38 535,72 600,72"
+            fill="none" stroke="#b7ff6a" stroke-width="2"/>
+          <line x1="0" y1="90" x2="600" y2="90" stroke="#b7ff6a33" stroke-width="1"/>
+        </svg>`;
+
+      function sharedHeaderA() {
+        return `<header class="a-top">
+          <div class="a-logo">XYθ</div>
+          <div class="a-title"><b>Command Deck</b><small>Rotary plotter control / monitor link 01</small></div>
+          <span class="a-status">Sender linked</span>
+          <span class="a-chip">Read only</span>
+        </header>`;
+      }
+
+      function readoutA() {
+        return `<div class="a-panel">
+          <h2>Machine telemetry</h2>
+          <div class="a-readout">
+            <span>Controller</span><b>RUN</b>
+            <span>Bed mode</span><b>Xθ/Yθ</b>
+            <span>Radius</span><b>142.8 mm</b>
+            <span>Feed</span><b>100%</b>
+            <span>Network</span><b>LAN</b>
+            <span>Camera</span><b>OFFLINE</b>
+          </div>
+        </div>
+        <div class="a-panel">
+          <h2>Drive profile</h2>
+          <div class="a-mini">
+            ${["X 62","Y 71","A 48","BUFFER 84"].map((label,index)=>`
+              <div class="a-meter-row"><span>${label}</span><div class="a-meter"><i style="width:${[62,71,48,84][index]}%"></i></div><span>${[62,71,48,84][index]}%</span></div>
+            `).join("")}
+          </div>
+        </div>`;
+      }
+
+      function bedA() {
+        return `<div class="a-panel">
+          <h2>Rotary bed field</h2>
+          <div class="a-orbit"><div class="a-bed"><b>12.4°</b><small>BED A AXIS</small></div></div>
+          <div class="a-job-line"><b>aurora-lines.gcode</b><span>LIVE PATH / 62%</span></div>
+        </div>`;
+      }
+
+      function jobA() {
+        return `<div class="a-panel a-job">
+          <h2>Active program</h2>
+          <h3>aurora-lines.gcode</h3>
+          <div class="file">PROFILE / plotter-ultra · REV 17</div>
+          <div class="a-progress"><i></i></div>
+          <div class="a-job-stats">
+            <div class="a-job-stat"><small>Elapsed</small><b>26m 14s</b></div>
+            <div class="a-job-stat"><small>Estimate</small><b>42m 00s</b></div>
+            <div class="a-job-stat"><small>Lines</small><b>18,442</b></div>
+            <div class="a-job-stat"><small>Layer</small><b>04 / 07</b></div>
+          </div>
+          <div class="a-lock">TRANSPORT LOCKED · SENDER AUTHORITY FALSE</div>
+        </div>
+        <div class="a-panel">
+          <h2>Network / storage</h2>
+          <div class="a-readout">
+            <span>Wi-Fi</span><b>192.168.7.188</b>
+            <span>Ethernet</span><b>NO LINK</b>
+            <span>Jobs</span><b>03 / 64</b>
+            <span>Storage</span><b>1.33 GiB FREE</b>
+          </div>
+        </div>`;
+      }
+
+      function bottomA() {
+        return `<footer class="a-bottom">
+          <div><small>Stream</small><b>SEQ 104</b></div>
+          <div><small>Latency</small><b>18 MS</b></div>
+          <div><small>Pressure</small><b>118 G</b></div>
+          <div><small>Temp</small><b>41.2°C</b></div>
+          <div><small>Uptime</small><b>04:22:18</b></div>
+          <div><small>Mode</small><b>MONITOR</b></div>
+        </footer>`;
+      }
+
+      function desktopA() {
+        return `<div class="desktop-stage"><div class="a-shell">
+          ${sharedHeaderA()}
+          <main class="a-grid"><aside class="a-left">${readoutA()}</aside><section class="a-center">${bedA()}</section><aside class="a-right">${jobA()}</aside></main>
+          ${bottomA()}
+        </div></div>`;
+      }
+
+      function touchA() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="a-touch">
+          ${sharedHeaderA()}
+          <div class="a-touch-grid">${jobA().replace('class="a-panel a-job"','class="a-panel a-touch-job"')}${readoutA().split("</div>\n        <div class=\"a-panel\">")[0]}</div>
+          ${bedA()}
+          <div class="a-touch-actions"><button disabled>START</button><button disabled>HOLD</button><button disabled>STOP</button></div>
+          <nav class="a-touch-nav"><button>▦</button><button>▶</button><button>⌁</button><button>☰</button></nav>
+        </div></div></div>`;
+      }
+
+      function topB(title="MONITOR / OVERVIEW") {
+        return `<header class="b-top"><strong>XYθ://CONTROL</strong><span class="path">NODE/RPI4-HMI · ${title}</span><span class="online">SENDER LINK OK</span></header>`;
+      }
+
+      function desktopB() {
+        return `<div class="desktop-stage"><div class="b-shell">
+          ${topB()}
+          <main class="b-body">
+            <aside class="b-side">
+              <nav class="b-menu"><button class="active">01 OVERVIEW</button><button>02 JOB CONTROL</button><button>03 NETWORK</button><button>04 DIAGNOSTICS</button><button>05 CAMERA</button></nav>
+              <div class="b-side-section"><h3>Machine state</h3><div class="b-data"><div><span>Controller</span><b class="b-state">RUN</b></div><div><span>Authority</span><b class="b-warning">LOCKED</b></div><div><span>Bed mode</span><b>Xθ/Yθ</b></div><div><span>Feed</span><b>100%</b></div></div></div>
+              <div class="b-side-section"><h3>Network</h3><div class="b-data"><div><span>wlan0</span><b>192.168.7.188</b></div><div><span>eth0</span><b class="b-warning">NO LINK</b></div></div></div>
+            </aside>
+            <section class="b-center">
+              <h3>Live job telemetry</h3>
+              <div class="b-command"><input value="> monitor aurora-lines.gcode" readonly><button>↵</button></div>
+              <div class="b-table">
+                <div class="b-row head"><span>PROGRAM</span><span>STATE</span><span>ELAPSED</span><span>PROGRESS</span></div>
+                <div class="b-row"><span>aurora-lines.gcode</span><span class="b-state">RUNNING</span><span>26:14</span><span>62%</span></div>
+                <div class="b-row"><span>registration-ring.gcode</span><span>COMPLETED</span><span>04:12</span><span>100%</span></div>
+                <div class="b-row"><span>draft-cmyk-set.K</span><span>VALIDATED</span><span>—</span><span>—</span></div>
+              </div>
+              <div class="b-graph">${svgPath}</div>
+              <div class="b-table" style="margin-top:16px">
+                <div class="b-row head"><span>SUBSYSTEM</span><span>STATE</span><span>VALUE</span><span>LIMIT</span></div>
+                <div class="b-row"><span>STREAM SEQ</span><span class="b-state">OK</span><span>104</span><span>—</span></div>
+                <div class="b-row"><span>PEN PRESSURE</span><span class="b-state">OK</span><span>118 g</span><span>180 g</span></div>
+                <div class="b-row"><span>STORAGE</span><span>OK</span><span>1.33 GiB</span><span>1.00 GiB</span></div>
+              </div>
+            </section>
+            <aside class="b-detail">
+              <div class="b-job"><h3>Active job</h3><h2>aurora-lines.gcode</h2><p>PROFILE plotter-ultra · REV 17</p><div class="b-bar"><i></i></div><div class="b-data"><div><span>Elapsed</span><b>26m 14s</b></div><div><span>Estimate</span><b>42m</b></div><div><span>Lines</span><b>18,442</b></div><div><span>SHA</span><b>8f91a4c2e9d3</b></div></div><div class="b-actions"><button disabled>START</button><button disabled>PAUSE</button><button disabled>STOP</button></div><div class="b-lock">MOTION AUTHORITY FALSE</div></div>
+              <div class="b-side-section" style="margin-top:18px"><h3>Diagnostics</h3><div class="b-data"><div><span>Sender</span><b>4209fb12</b></div><div><span>Runtime</span><b>.NET 10.0.16</b></div><div><span>Uptime</span><b>04:22:18</b></div><div><span>Integrity</span><b class="b-state">ALL VALID</b></div></div></div>
+            </aside>
+          </main>
+          <footer class="b-bottom"><span>READ-ONLY MONITOR</span><span>LAST EVENT 00:00:02 AGO</span><span>STREAM fd533146</span></footer>
+        </div></div>`;
+      }
+
+      function touchB() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="b-touch">
+          ${topB("TOUCH/OVERVIEW")}
+          <div class="b-touch-status"><div><small>Controller</small><b>RUN</b></div><div><small>Authority</small><b class="b-warning">LOCKED</b></div><div><small>Job</small><b>RUNNING</b></div><div><small>Progress</small><b>62%</b></div></div>
+          <section class="b-touch-main"><div class="b-touch-graph"><div class="b-touch-ring"><b>12.4°</b></div></div><div class="b-touch-job"><h3>aurora-lines.gcode</h3><div class="b-bar"><i></i></div><div class="b-data"><div><span>Elapsed</span><b>26m 14s</b></div><div><span>Estimate</span><b>42m</b></div></div></div></section>
+          <nav class="b-touch-nav"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      function topC() {
+        return `<header class="c-top"><div class="c-logo">XYθ</div><div class="c-title"><b>Holographic Studio</b><small>Live plotter workspace</small></div><span class="c-pill c-online">● Sender linked</span><span class="c-pill">Monitor only</span></header>`;
+      }
+
+      function desktopC() {
+        return `<div class="desktop-stage"><div class="c-shell">
+          ${topC()}
+          <main class="c-grid">
+            <aside class="c-stack">
+              <div class="c-glass"><h3>Machine state</h3><div class="c-stat"><span>Controller</span><b>Running</b></div><div class="c-stat"><span>Bed mode</span><b>Xθ / Yθ</b></div><div class="c-stat"><span>Feed</span><b>100%</b></div><div class="c-stat"><span>Authority</span><b style="color:#ff9fd7">Locked</b></div></div>
+              <div class="c-glass"><h3>Network</h3><div class="c-stat"><span>Wi-Fi</span><b>192.168.7.188</b></div><div class="c-stat"><span>Ethernet</span><b>No cable</b></div><div class="c-stat"><span>Remote</span><b>Tailscale</b></div></div>
+              <div class="c-glass"><h3>Storage</h3><div class="c-stat"><span>Jobs</span><b>3 / 64</b></div><div class="c-stat"><span>Free</span><b>1.33 GiB</b></div><div class="c-stat"><span>Integrity</span><b style="color:#70f7d2">All valid</b></div></div>
+            </aside>
+            <section class="c-glass c-hero">
+              <div class="c-hero-head"><div><h2>Aurora Lines</h2><p>Rotary plot · 62% complete</p></div><span class="c-pill c-online">LIVE PATH</span></div>
+              <div class="c-ring-stage"><div class="c-ring"><b>12.4°</b></div></div>
+              <div class="c-hero-foot"><span class="mono small">26:14 elapsed</span><div class="c-progress"><i></i></div><span class="mono small">42:00 est.</span></div>
+            </section>
+            <aside class="c-stack">
+              <div class="c-glass c-job"><h3>Active job</h3><h2>aurora-lines.gcode</h2><div class="file">plotter-ultra · revision 17</div><div class="c-job-metrics"><div class="c-job-metric"><small>Lines</small><b>18,442</b></div><div class="c-job-metric"><small>Size</small><b>1.8 MiB</b></div><div class="c-job-metric"><small>Started</small><b>21:02</b></div><div class="c-job-metric"><small>Layer</small><b>04 / 07</b></div></div><div class="c-lock">Transport remains locked until controller safety authority is available.</div><nav class="c-nav"><button>◧</button><button>▶</button><button>⌁</button><button>☰</button></nav></div>
+              <div class="c-glass"><h3>Live systems</h3><div class="c-stat"><span>Pen pressure</span><b>118 g</b></div><div class="c-stat"><span>Camera</span><b style="color:#ffb5d9">Offline</b></div><div class="c-stat"><span>Stream</span><b>Seq 104</b></div></div>
+            </aside>
+          </main>
+        </div></div>`;
+      }
+
+      function touchC() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="c-touch">
+          ${topC()}
+          <main class="c-touch-main">
+            <div class="c-touch-summary"><div class="c-glass"><small>Controller</small><b>Running</b></div><div class="c-glass"><small>Progress</small><b>62%</b></div></div>
+            <div class="c-glass c-hero"><div class="c-ring-stage"><div class="c-ring"><b>12.4°</b></div></div><div class="c-hero-foot"><span class="mono small">26:14</span><div class="c-progress"><i></i></div><span class="mono small">42:00</span></div></div>
+            <div class="c-glass c-touch-job"><h3>Aurora Lines</h3><div class="small muted">aurora-lines.gcode · Xθ / Yθ</div><div class="c-touch-summary"><div><small>Elapsed</small><b>26m 14s</b></div><div><small>Estimate</small><b>42m</b></div></div></div>
+          </main>
+          <nav class="c-touch-dock"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      const renderers = {
+        A: {desktop:desktopA, touch:touchA},
+        B: {desktop:desktopB, touch:touchB},
+        C: {desktop:desktopC, touch:touchC}
+      };
+
+      function updateUrl() {
+        params.set("variant", variant);
+        params.set("surface", surface);
+        history.replaceState(null, "", location.pathname + "?" + params.toString());
+      }
+
+      function render() {
+        document.documentElement.dataset.variant = variant;
+        root.innerHTML = renderers[variant][surface]();
+        document.getElementById("variant-label").textContent = `${variant} — ${variants[variant].name}`;
+        document.getElementById("surface-label").textContent = surface;
+        document.getElementById("surface-toggle").textContent = surface === "desktop" ? "Touch view" : "Desktop view";
+        updateUrl();
+      }
+
+      function cycle(step) {
+        const index = keys.indexOf(variant);
+        variant = keys[(index + step + keys.length) % keys.length];
+        render();
+      }
+
+      document.getElementById("previous").addEventListener("click", () => cycle(-1));
+      document.getElementById("next").addEventListener("click", () => cycle(1));
+      document.getElementById("surface-toggle").addEventListener("click", () => {
+        surface = surface === "desktop" ? "touch" : "desktop";
+        render();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        const target = event.target;
+        if (target && (target.matches("input, textarea, [contenteditable=true]"))) return;
+        if (event.key === "ArrowLeft") cycle(-1);
+        if (event.key === "ArrowRight") cycle(1);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
