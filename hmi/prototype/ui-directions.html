@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>XY-Theta UI Exploration</title>
   <style>
+    @font-face {
+      font-family: "Cinzel Local";
+      src: url("./assets/Cinzel-VariableFont_wght.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400 900;
+      font-display: swap;
+    }
+
     :root {
       color-scheme: dark;
       font-family: "Segoe UI", ui-sans-serif, system-ui, sans-serif;
@@ -1139,6 +1147,234 @@
     .s-touch-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px}
     .s-touch-actions button{min-height:50px;border:1px solid #452929;background:#000000;color:#b3b3b3;font-weight:800}
 
+    /* T: Ashen Covenant, a Diablo II-inspired fork of Aegis */
+    [data-variant="T"] {
+      --s-bg:#000000;
+      --s-panel:#000000;
+      --s-panel2:#050403;
+      --s-line:#493c26;
+      --s-primary:#b52a1b;
+      --s-ice:#e5dac1;
+      --s-lime:#a5bd72;
+      --s-amber:#d49a48;
+      --s-red:#d84b2f;
+      background:#000000;
+      font-family:"Palatino Linotype","Book Antiqua",Georgia,serif;
+    }
+    [data-variant="T"] .desktop-stage,
+    [data-variant="T"] .touch-frame {
+      color:var(--s-ice);
+      background:
+        radial-gradient(circle at 50% 0,#2e170b55,transparent 38%),
+        repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px),
+        #000000;
+    }
+    [data-variant="T"] .s-shell {
+      border-color:#4d3d24;
+      background-image:
+        linear-gradient(#b52a1b0d 1px,transparent 1px),
+        linear-gradient(90deg,#b52a1b0d 1px,transparent 1px);
+      box-shadow:inset 0 0 70px #1b0e0555;
+    }
+    [data-variant="T"] .s-rail,
+    [data-variant="T"] .s-topbar,
+    [data-variant="T"] .s-card,
+    [data-variant="T"] .s-home-tile,
+    [data-variant="T"] .s-touch-nav,
+    [data-variant="T"] .s-touch-actions,
+    [data-variant="T"] .s-stat,
+    [data-variant="T"] .s-phase {
+      background:#000000;
+      border-color:#493c26;
+      box-shadow:inset 0 0 0 1px #120d08,0 0 18px #000000;
+    }
+    [data-variant="T"] .s-logo {
+      width:50px;
+      height:58px;
+      border:1px double #a4833e;
+      background:radial-gradient(circle,#260b05,#000000 70%);
+      color:#d7b769;
+      font:900 21px/1 "Cinzel Local",Georgia,serif;
+      text-shadow:0 0 8px #b52a1b,0 1px #000;
+    }
+    [data-variant="T"] .s-brand b,
+    [data-variant="T"] .s-page-head h1,
+    [data-variant="T"] .s-card h2,
+    [data-variant="T"] .s-card h3,
+    [data-variant="T"] .s-job-name h2,
+    [data-variant="T"] .s-home-tile b,
+    [data-variant="T"] .s-rail button,
+    [data-variant="T"] .s-action,
+    [data-variant="T"] .s-touch-nav button {
+      font-family:"Cinzel Local",Georgia,serif;
+    }
+    [data-variant="T"] .s-brand b {
+      color:#d7b769;
+      font-size:20px;
+      letter-spacing:.16em;
+      text-shadow:0 1px #000,0 0 11px #7f3b18;
+    }
+    [data-variant="T"] .s-brand small {
+      color:#927c58;
+      font-family:"Cinzel Local",Georgia,serif;
+      font-size:8px;
+    }
+    [data-variant="T"] .s-top-stat small,
+    [data-variant="T"] .s-page-head p,
+    [data-variant="T"] .s-data span,
+    [data-variant="T"] .s-stat small,
+    [data-variant="T"] .s-ring small,
+    [data-variant="T"] .s-home-tile small,
+    [data-variant="T"] .s-phase small,
+    [data-variant="T"] .s-job-name p {
+      color:#8b7c61;
+    }
+    [data-variant="T"] .s-top-stat {border-left-color:#493c26}
+    [data-variant="T"] .s-top-stat b,
+    [data-variant="T"] .s-data b,
+    [data-variant="T"] .s-stat b {
+      color:#e6dcc6;
+    }
+    [data-variant="T"] .s-rail button {
+      color:#8b7c61;
+      font-size:8px;
+      letter-spacing:.02em;
+    }
+    [data-variant="T"] .s-rail button span {
+      color:#b99a55;
+      font-family:Georgia,serif;
+    }
+    [data-variant="T"] .s-rail button.active {
+      border-color:#a4833e;
+      background:#0a0602;
+      color:#e2c77f;
+      box-shadow:inset 3px 0 #b52a1b;
+    }
+    [data-variant="T"] .s-rail .s-estop {
+      border:1px double #8b2118;
+      background:#080000;
+      color:#e45c41;
+      text-shadow:0 0 8px #b52a1b;
+    }
+    [data-variant="T"] .s-page-head h1 {
+      color:#e2c77f;
+      font-size:27px;
+      font-weight:700;
+      letter-spacing:.03em;
+      text-shadow:0 2px #000,0 0 14px #6e2e14;
+    }
+    [data-variant="T"] .s-page-head h1:after {
+      content:"";
+      display:block;
+      width:180px;
+      height:1px;
+      margin-top:8px;
+      background:linear-gradient(90deg,#b52a1b,#a4833e,transparent);
+    }
+    [data-variant="T"] .s-preview-state button,
+    [data-variant="T"] .s-chip {
+      border-radius:0;
+      border-color:#57482e;
+      background:#000;
+      color:#a89671;
+      font-family:"Cinzel Local",Georgia,serif;
+    }
+    [data-variant="T"] .s-preview-state button.active {
+      border-color:#a4833e;
+      color:#e2c77f;
+      background:#090502;
+    }
+    [data-variant="T"] .s-chip.good {color:#a5bd72;border-color:#556b35}
+    [data-variant="T"] .s-chip.live {color:#d7b769;border-color:#75602f}
+    [data-variant="T"] .s-chip.warn {color:#d49a48;border-color:#73562f}
+    [data-variant="T"] .s-chip.bad {color:#ffd7c6;border-color:#a62b1d;background:#3b0804}
+    [data-variant="T"] .s-card {
+      border:1px double #493c26;
+      border-radius:2px;
+    }
+    [data-variant="T"] .s-card h2,
+    [data-variant="T"] .s-card h3,
+    [data-variant="T"] .s-job-name h2 {
+      color:#d7b769;
+      letter-spacing:.08em;
+    }
+    [data-variant="T"] .s-progress {
+      border:1px double #5a4728;
+      background:#000;
+    }
+    [data-variant="T"] .s-progress i {
+      background:
+        linear-gradient(90deg,#300000,#73120b,#b52a1b),
+        repeating-linear-gradient(90deg,transparent 0 18px,#00000055 18px 20px);
+    }
+    [data-variant="T"] .s-ring {
+      border:1px double #a4833e;
+      box-shadow:0 0 35px #8a1d1155,inset 0 0 50px #39110844;
+    }
+    [data-variant="T"] .s-ring:before {
+      border-color:#b52a1b99;
+    }
+    [data-variant="T"] .s-ring:after {
+      background:linear-gradient(90deg,transparent,#d7b769,transparent);
+    }
+    [data-variant="T"] .s-ring b {
+      color:#eadbb8;
+      font-family:"Cinzel Local",Georgia,serif;
+      text-shadow:0 2px #000,0 0 12px #8d2619;
+    }
+    [data-variant="T"] .s-action {
+      border:1px double #5b4b2f;
+      color:#c5b48b;
+      letter-spacing:.06em;
+    }
+    [data-variant="T"] .s-action.primary {
+      border-color:#748b46;
+      color:#c2d994;
+    }
+    [data-variant="T"] .s-action.pause {
+      border-color:#916c36;
+      color:#e2b969;
+    }
+    [data-variant="T"] .s-action.stop {
+      border:2px double #b52a1b;
+      color:#f07357;
+      text-shadow:0 0 8px #b52a1b;
+    }
+    [data-variant="T"] .s-lock,
+    [data-variant="T"] .s-alert {
+      background:#000;
+      border-color:#73562f;
+      color:#c9a870;
+    }
+    [data-variant="T"] .s-home-tile {
+      border-style:double;
+    }
+    [data-variant="T"] .s-home-tile .icon {
+      color:#b52a1b;
+      text-shadow:0 0 9px #8d2518;
+    }
+    [data-variant="T"] .s-home-tile:hover {
+      border-color:#a4833e;
+      background:#080502;
+    }
+    [data-variant="T"] .s-phase {
+      border-style:double;
+    }
+    [data-variant="T"] .s-phase.active {
+      border-color:#a4833e;
+      background:#070402;
+    }
+    [data-variant="T"] .s-phase.active i {
+      color:#d7b769;
+      border-color:#d7b769;
+    }
+    [data-variant="T"] .s-touch-nav button.active {
+      border-color:#a4833e;
+      background:#080502;
+      color:#e2c77f;
+      box-shadow:inset 0 -2px #b52a1b;
+    }
+
     @media (max-width: 1000px) {
       .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body, .g-main, .h-main, .i-main, .s-grid12 { grid-template-columns: 1fr; }
       .a-shell, .c-shell, .d-shell, .e-shell { grid-template-rows:auto auto; }
@@ -1184,7 +1420,8 @@
         G: {name:"Mission Timeline", className:"mission-timeline"},
         H: {name:"Blueprint Frame", className:"blueprint-frame"},
         I: {name:"Cyber Cabinet", className:"cyber-cabinet"},
-        S: {name:"Aegis Synthesis", className:"aegis-synthesis"}
+        S: {name:"Aegis Synthesis", className:"aegis-synthesis"},
+        T: {name:"Ashen Covenant", className:"ashen-covenant"}
       };
       const keys = Object.keys(variants);
       const params = new URLSearchParams(location.search);
@@ -1193,6 +1430,14 @@
       let synthPage = "overview";
       let synthState = "running";
       const root = document.getElementById("prototype-root");
+
+      function isAshenTheme() {
+        return variant === "T";
+      }
+
+      function uiText(aegis, ashen) {
+        return isAshenTheme() ? ashen : aegis;
+      }
 
       const svgPath = `
         <svg viewBox="0 0 600 180" preserveAspectRatio="none" aria-hidden="true">
@@ -1552,29 +1797,29 @@
       }
 
       const synthNav = [
-        {id:"overview", icon:"▦", label:"Overview"},
-        {id:"run", icon:"▶", label:"Run"},
-        {id:"register", icon:"⌖", label:"Register"},
-        {id:"inspect", icon:"◫", label:"Inspect"},
-        {id:"camera", icon:"◎", label:"Camera"},
-        {id:"tools", icon:"⚙", label:"Tools"},
-        {id:"settings", icon:"☰", label:"Settings"}
+        {id:"overview", icon:"▦", label:"Overview", ashen:"Sanctum"},
+        {id:"run", icon:"▶", label:"Run", ashen:"Ritual"},
+        {id:"register", icon:"⌖", label:"Register", ashen:"Binding"},
+        {id:"inspect", icon:"◫", label:"Inspect", ashen:"Scrying"},
+        {id:"camera", icon:"◎", label:"Camera", ashen:"Far Sight"},
+        {id:"tools", icon:"⚙", label:"Tools", ashen:"Reliquary"},
+        {id:"settings", icon:"☰", label:"Settings", ashen:"Covenant"}
       ];
 
       function synthTopbar() {
         return `<header class="s-topbar">
-          <div class="s-brand"><b>Aegis Console</b><small>XYθ / live machine supervisor</small></div>
-          <div class="s-top-stat"><small>Sender</small><b style="color:#ff0000">● LINKED</b></div>
-          <div class="s-top-stat"><small>Controller</small><b>${synthState === "fault" ? "ALARM" : synthState === "held" ? "HOLD" : synthState === "running" ? "RUN" : "IDLE"}</b></div>
-          <div class="s-top-stat"><small>Network</small><b>WI-FI / 18 MS</b></div>
-          <div class="s-top-stat"><small>Authority</small><b style="color:#ffbd63">LOCKED</b></div>
-          <span class="s-live">◉ E-STOP CLEAR · SEQ 104</span>
+          <div class="s-brand"><b>${uiText("Aegis Console","Ashen Covenant")}</b><small>${uiText("XYθ / live machine supervisor","XYθ / forbidden plotter engine")}</small></div>
+          <div class="s-top-stat"><small>${uiText("Sender","Sigil")}</small><b style="color:var(--s-primary)">● ${uiText("LINKED","BOUND")}</b></div>
+          <div class="s-top-stat"><small>${uiText("Controller","Golem")}</small><b>${synthState === "fault" ? "ALARM" : synthState === "held" ? "HOLD" : synthState === "running" ? "RUN" : "IDLE"}</b></div>
+          <div class="s-top-stat"><small>${uiText("Network","Leyline")}</small><b>WI-FI / 18 MS</b></div>
+          <div class="s-top-stat"><small>${uiText("Authority","Ward")}</small><b style="color:var(--s-amber)">LOCKED</b></div>
+          <span class="s-live">${uiText("◉ E-STOP CLEAR","◉ WARD INTACT")} · SEQ 104</span>
         </header>`;
       }
 
       function synthRail() {
         return `<aside class="s-rail"><div class="s-logo">XYθ</div>${synthNav.map(function(item){
-          return `<button type="button" data-s-page="${item.id}" class="${synthPage===item.id?"active":""}"><span>${item.icon}</span>${item.label}</button>`;
+          return `<button type="button" data-s-page="${item.id}" class="${synthPage===item.id?"active":""}"><span>${item.icon}</span>${uiText(item.label,item.ashen)}</button>`;
         }).join("")}<button type="button" class="s-estop" disabled><span>◉</span>E-STOP<br>CLEAR</button></aside>`;
       }
 
@@ -1583,49 +1828,60 @@
       }
 
       function pageHead(title, subtitle) {
-        return `<div class="s-page-head"><div><h1>${title}</h1><p>${subtitle}</p></div>${stateControls()}</div>`;
+        const ashenCopy = {
+          "Plot overview":["The Great Work","The ritual, the turning bed, the far eye, and the wards of the machine."],
+          "Run monitor":["Rite of Lines","Observe the working. No hand may command the golem without an unbroken ward."],
+          "Bed registration":["Binding the Bed","The program chooses the rite: center sigil alone, or center and outer turning index."],
+          "Inspection workflow":["Scrying the Mark","Read the finished work, judge its signs, and preserve the approved covenant."],
+          "Camera and alignment":["Far Sight","The west eye watches the left circle. Its failure must never disturb the rite."],
+          "Machine tools":["The Reliquary","Every integrated tool, rite, diagnostic, and host covenant in one place."],
+          "Settings & network":["Covenant & Leylines","The Pi wards, network paths, display offerings, and guarded power rites."]
+        }[title];
+        const displayTitle = isAshenTheme() && ashenCopy ? ashenCopy[0] : title;
+        const displaySubtitle = isAshenTheme() && ashenCopy ? ashenCopy[1] : subtitle;
+        return `<div class="s-page-head"><div><h1>${displayTitle}</h1><p>${displaySubtitle}</p></div>${stateControls()}</div>`;
       }
 
       function stateChip() {
-        if (synthState === "fault") return '<span class="s-chip bad">Faulted</span>';
-        if (synthState === "held") return '<span class="s-chip warn">Feed hold</span>';
-        if (synthState === "running") return '<span class="s-chip live">Running</span>';
-        return '<span class="s-chip good">Ready</span>';
+        if (synthState === "fault") return `<span class="s-chip bad">${uiText("Faulted","Broken")}</span>`;
+        if (synthState === "held") return `<span class="s-chip warn">${uiText("Feed hold","Rite stayed")}</span>`;
+        if (synthState === "running") return `<span class="s-chip live">${uiText("Running","Rite active")}</span>`;
+        return `<span class="s-chip good">${uiText("Ready","Prepared")}</span>`;
       }
 
       function jobCardS() {
         var running = synthState === "running" || synthState === "held";
-        return `<div class="s-card span8"><div class="s-card-head"><div class="s-job-name"><h2>${running ? "aurora-lines.gcode" : "No active plot"}</h2><p>${running ? "plotter-ultra · revision 17 · Xθ/Yθ" : "Upload a planned job from Converter V2"}</p></div>${stateChip()}</div>
+        return `<div class="s-card span8"><div class="s-card-head"><div class="s-job-name"><h2>${running ? uiText("aurora-lines.gcode","The Rite of Aurora") : uiText("No active plot","No rite prepared")}</h2><p>${running ? "plotter-ultra · revision 17 · Xθ/Yθ · aurora-lines.gcode" : uiText("Upload a planned job from Converter V2","Consecrate a prepared program in Converter V2")}</p></div>${stateChip()}</div>
           <div class="s-progress"><i style="width:${running?62:0}%"></i><b>${running?62:0}%</b></div>
           <div class="s-job-stats"><div class="s-stat"><small>Elapsed</small><b>${running?"26:14":"—"}</b></div><div class="s-stat"><small>Estimate</small><b>${running?"42:00":"—"}</b></div><div class="s-stat"><small>Lines</small><b>${running?"18,442":"—"}</b></div><div class="s-stat"><small>Revision</small><b>${running?"17":"—"}</b></div></div>
-          <div class="s-lock">Transport is visibly locked because sender hardware authority is false.</div></div>`;
+          <div class="s-lock">${uiText("Transport is visibly locked because sender hardware authority is false.","The rite is sealed: no command may pass while the sender ward is false.")}</div></div>`;
       }
 
       function angleCardS() {
-        return `<div class="s-card span4"><div class="s-card-head"><h3>Rotary bed</h3><span class="s-chip live">Angle live</span></div><div class="s-angle"><div class="s-ring"><b>${synthState==="idle"?"0.0°":"12.4°"}</b><small>A MOTOR AXIS</small></div></div><div class="s-data"><div><span>Mode</span><b>Xθ / Yθ</b></div><div><span>Registration</span><b style="color:#b8f45c">P113 valid</b></div><div><span>Pen</span><b>Down / 118 g</b></div></div></div>`;
+        return `<div class="s-card span4"><div class="s-card-head"><h3>${uiText("Rotary bed","The Turning Bed")}</h3><span class="s-chip live">${uiText("Angle live","Wheel turns")}</span></div><div class="s-angle"><div class="s-ring"><b>${synthState==="idle"?"0.0°":"12.4°"}</b><small>A MOTOR AXIS</small></div></div><div class="s-data"><div><span>Mode</span><b>Xθ / Yθ</b></div><div><span>Registration</span><b style="color:var(--s-lime)">P113 valid</b></div><div><span>Pen</span><b>Down / 118 g</b></div></div></div>`;
       }
 
       function cameraCardS() {
-        return `<div class="s-card span6"><div class="s-card-head"><h3>West camera</h3><span class="s-chip warn">Awaiting ESP32</span></div><div class="s-camera"><b>Camera proxy ready for bring-up</b></div><div class="s-data" style="margin-top:9px"><div><span>Capture</span><b>Still / preview</b></div><div><span>Route</span><b>Same-origin HMI proxy</b></div></div></div>`;
+        return `<div class="s-card span6"><div class="s-card-head"><h3>${uiText("West camera","The West Eye")}</h3><span class="s-chip warn">${uiText("Awaiting ESP32","ESP32 not bound")}</span></div><div class="s-camera"><b>${uiText("Camera proxy ready for bring-up","The far-seeing proxy awaits its eye")}</b></div><div class="s-data" style="margin-top:9px"><div><span>Capture</span><b>Still / preview</b></div><div><span>Route</span><b>Same-origin HMI proxy</b></div></div></div>`;
       }
 
       function telemetryCardS() {
-        return `<div class="s-card span6"><div class="s-card-head"><h3>Machine telemetry</h3><span class="s-chip good">All valid</span></div><div class="s-data"><div><span>Controller</span><b>${synthState==="fault"?"ALARM":synthState==="held"?"HOLD":synthState==="running"?"RUN":"IDLE"}</b></div><div><span>X / Y</span><b>142.8 / -36.2 mm</b></div><div><span>Pen force</span><b>118 g</b></div><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>No cable</b></div><div><span>Storage</span><b>1.33 GiB free</b></div><div><span>Integrity</span><b style="color:#b8f45c">All valid</b></div></div></div>`;
+        return `<div class="s-card span6"><div class="s-card-head"><h3>${uiText("Machine telemetry","Golem Measure")}</h3><span class="s-chip good">${uiText("All valid","All true")}</span></div><div class="s-data"><div><span>Controller</span><b>${synthState==="fault"?"ALARM":synthState==="held"?"HOLD":synthState==="running"?"RUN":"IDLE"}</b></div><div><span>X / Y</span><b>142.8 / -36.2 mm</b></div><div><span>Pen force</span><b>118 g</b></div><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>No cable</b></div><div><span>Storage</span><b>1.33 GiB free</b></div><div><span>Integrity</span><b style="color:var(--s-lime)">All valid</b></div></div></div>`;
       }
 
       function actionDeckS(touch) {
         var held = synthState === "held";
-        return `<div class="${touch?"s-touch-actions":"s-actions"}"><button type="button" class="s-action primary" disabled>${held?"Resume":"Start / Resume"}</button><button type="button" class="s-action pause" disabled>Pause</button><button type="button" class="s-action stop" disabled>Stop</button><button type="button" class="s-action" data-s-page="inspect">${touch?"Inspect":"Review / inspect"}</button></div>`;
+        return `<div class="${touch?"s-touch-actions":"s-actions"}"><button type="button" class="s-action primary" disabled>${held?uiText("Resume","Continue Rite"):uiText("Start / Resume","Begin Rite")}</button><button type="button" class="s-action pause" disabled>${uiText("Pause","Stay Rite")}</button><button type="button" class="s-action stop" disabled>${uiText("Stop","Abandon Rite")}</button><button type="button" class="s-action" data-s-page="inspect">${uiText(touch?"Inspect":"Review / inspect","Scry")}</button></div>`;
       }
 
       function synthOverviewS() {
         return pageHead("Plot overview","Current job, rotary state, camera, registration and machine health in one operator view.")+
           `<div class="s-grid12">${jobCardS()}${angleCardS()}
-            <div class="s-card span12"><div class="s-card-head"><h3>Start another workflow</h3></div><div class="s-home-grid">
-              <button class="s-home-tile" data-s-page="register"><span class="icon">⌖</span><b>Register bed</b><small>Center magnet + outer A index. Mode follows the G-code header.</small></button>
-              <button class="s-home-tile" data-s-page="camera"><span class="icon">◎</span><b>Camera & alignment</b><small>Live camera proxy, still capture and fiducial inspection.</small></button>
-              <button class="s-home-tile" data-s-page="inspect"><span class="icon">◫</span><b>Inspect result</b><small>Scan, Windows sync and post-print validation workflow.</small></button>
-              <button class="s-home-tile" data-s-page="tools"><span class="icon">⚙</span><b>Machine tools</b><small>Jog, pen, coordinates, profiles, diagnostics and Pi controls.</small></button>
+            <div class="s-card span12"><div class="s-card-head"><h3>${uiText("Start another workflow","Choose a Working")}</h3></div><div class="s-home-grid">
+              <button class="s-home-tile" data-s-page="register"><span class="icon">⌖</span><b>${uiText("Register bed","Bind the Bed")}</b><small>${uiText("Center magnet + outer A index. Mode follows the G-code header.","Center sigil and outer turning index. The program chooses the rite.")}</small></button>
+              <button class="s-home-tile" data-s-page="camera"><span class="icon">◎</span><b>${uiText("Camera & alignment","Open Far Sight")}</b><small>${uiText("Live camera proxy, still capture and fiducial inspection.","Watch the west eye, take a still, and read the fiducial signs.")}</small></button>
+              <button class="s-home-tile" data-s-page="inspect"><span class="icon">◫</span><b>${uiText("Inspect result","Scry the Result")}</b><small>${uiText("Scan, Windows sync and post-print validation workflow.","Scan, send to Windows, and judge the finished mark.")}</small></button>
+              <button class="s-home-tile" data-s-page="tools"><span class="icon">⚙</span><b>${uiText("Machine tools","Enter the Reliquary")}</b><small>${uiText("Jog, pen, coordinates, profiles, diagnostics and Pi controls.","Move, pen, coordinates, covenants, diagnostics, and Pi wards.")}</small></button>
             </div></div>
             ${cameraCardS()}${telemetryCardS()}
           </div>`;
@@ -1634,7 +1890,7 @@
       function synthRunS() {
         return pageHead("Run monitor","Live job, progress, rotary pose and lock state. Controls only unlock with authoritative safety.")+
           `<div class="s-grid12">${jobCardS()}${angleCardS()}
-            <div class="s-card span12"><div class="s-card-head"><h3>Job transport</h3>${stateChip()}</div>${actionDeckS(false)}<div class="s-lock">Mock sender · hardware authority false · motion controls unavailable</div></div>
+            <div class="s-card span12"><div class="s-card-head"><h3>${uiText("Job transport","Ritual Command")}</h3>${stateChip()}</div>${actionDeckS(false)}<div class="s-lock">${uiText("Mock sender · hardware authority false · motion controls unavailable","The golem sleeps. The sender ward is false; all motion commands remain sealed.")}</div></div>
             ${cameraCardS()}${telemetryCardS()}
           </div>`;
       }
@@ -1666,7 +1922,14 @@
       }
 
       function synthToolsS() {
-        var tools = [["Jog","Manual positioning","◉"],["Pen tools","Lift, park and pressure","✒"],["Fiducials","Permanent ring inspection","⌾"],["Coordinates","Work zero and machine frame","⌗"],["Profiles","Approved calibration history","▤"],["Diagnostics","Sender, network and services","⌁"]];
+        var tools = [
+          [uiText("Jog","Golem Steps"),uiText("Manual positioning","Command careful movement"),"◉"],
+          [uiText("Pen tools","Stylus Rites"),uiText("Lift, park and pressure","Lift, park and press"),"✒"],
+          [uiText("Fiducials","Sigil Marks"),uiText("Permanent ring inspection","Read the outer ring"),"⌾"],
+          [uiText("Coordinates","Plane Bounds"),uiText("Work zero and machine frame","Set the work and machine frame"),"⌗"],
+          [uiText("Profiles","Blood Covenants"),uiText("Approved calibration history","Remembered offerings"),"▤"],
+          [uiText("Diagnostics","Ward Readings"),uiText("Sender, network and services","Read the hidden machinery"),"⌁"]
+        ];
         return pageHead("Machine tools","Everything from the active Tools and System screens, grouped by operator intent.")+
           `<div class="s-grid12"><div class="s-card span12"><div class="s-home-grid">${tools.map(function(t){return `<button class="s-home-tile"><span class="icon">${t[2]}</span><b>${t[0]}</b><small>${t[1]}</small></button>`}).join("")}</div></div>
             <div class="s-card span6"><div class="s-card-head"><h3>Pi settings & power</h3></div><div class="s-data"><div><span>Brightness</span><b>16 / 31</b></div><div><span>Timeout</span><b>5 minutes</b></div><div><span>Restart</span><b>Protected action</b></div><div><span>Power off</span><b>Protected action</b></div></div></div>
@@ -1723,7 +1986,8 @@
         G: {desktop:desktopG, touch:touchG},
         H: {desktop:desktopH, touch:touchH},
         I: {desktop:desktopI, touch:touchI},
-        S: {desktop:desktopS, touch:touchS}
+        S: {desktop:desktopS, touch:touchS},
+        T: {desktop:desktopS, touch:touchS}
       };
 
       function updateUrl() {

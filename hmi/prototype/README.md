@@ -37,6 +37,9 @@ Variants:
   beveled hardware modules, and safety-orange controls.
 - `S` Aegis Synthesis — proposed combined direction based on KlipperScreen,
   StarStack, RatOS, Mainsail/Fluidd, and the complete active HMI feature set.
+- `T` Ashen Covenant — a separate Diablo II-inspired fork of `S`, using an
+  original black medieval visual language and the SIL OFL `Cinzel` display font.
+  It does not bundle Diablo artwork, logos, or the proprietary Exocet font.
 
 `S` is the only interactive synthesis candidate. It keeps a 720×1280
 touch-specific hierarchy and a wide RatOS/Mainsail-style browser hierarchy,
@@ -45,6 +48,10 @@ tools, profiles, diagnostics, network, settings, and power workflows. Use the
 prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior. Its
 current visual direction is pure `#000000` with primary `#FF0000` accents;
 safety actions retain filled danger treatments rather than relying on hue alone.
+
+Variant `T` reuses the complete `S` information architecture while changing the
+typography, terminology, borders, status marks, and tactical tone. The local
+Cinzel font and OFL license are under `assets/`.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.
