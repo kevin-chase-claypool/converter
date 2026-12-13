@@ -201,6 +201,14 @@
       "converterv2.iosender.abstractions": {
         "type": "Project"
       },
+      "converterv2.nativeplanning": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )",
+          "ConverterV2.Planning": "[1.0.0, )",
+          "ConverterV2.Svg": "[1.0.0, )"
+        }
+      },
       "converterv2.planning": {
         "type": "Project"
       },

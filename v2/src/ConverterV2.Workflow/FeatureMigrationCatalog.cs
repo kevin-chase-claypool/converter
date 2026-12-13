@@ -37,6 +37,11 @@ public static class FeatureMigrationCatalog
             "Grouped C# settings, profile validation/persistence, derived registration plan, and a flat validated Python settings document."),
         new(
             "Planner",
+            "Native fixed-bed outline slice",
+            "Available",
+            "Manual source-page placement, flattened SVG contours, greedy travel order, M3/M5/P115 contract, reach guard, motion events, cancellation, and G-code; unsupported features fall back to Python."),
+        new(
+            "Planner",
             "Native geometry, fill, and kinematics",
             "Planned",
             "Port only behind parity tests; the Python result remains the reference."),

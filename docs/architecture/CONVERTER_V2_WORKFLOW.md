@@ -87,6 +87,7 @@ Future implementation:
 | Svg | Source-artwork adapter |
 | Workflow | Stage concepts, feature migration map, action-gate evaluation |
 | Planning | Planner contract and Python process bridge |
+| NativePlanning | Capability-routed native motion events and G-code, with Python fallback |
 | Sender.Client | Authenticated sender HTTP client, owner lease, upload/preflight/start sequencing |
 | Preview | GPU scene, camera, render, and readback |
 | Host | WPF composition, file dialogs, stage views, WebView2, planner command |
@@ -121,6 +122,11 @@ Future implementation:
 
 ### Phase C - port geometry and planning incrementally
 
+- The first native fixed-bed outline slice is implemented with motion events,
+  reach validation, M3/M5/P115, end park, progress, and cancellation. Unsupported
+  fill, compensation, and rotating-bed profiles route to Python. See
+  [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
+  and ADR-037.
 - Port pure geometry and transforms before motion planning.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with
   explicit tolerances.

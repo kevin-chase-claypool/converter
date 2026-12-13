@@ -3,6 +3,7 @@
     <Project Path="src/ConverterV2.Camera.Abstractions/ConverterV2.Camera.Abstractions.csproj" />
     <Project Path="src/ConverterV2.Domain/ConverterV2.Domain.csproj" />
     <Project Path="src/ConverterV2.IoSender.Abstractions/ConverterV2.IoSender.Abstractions.csproj" />
+    <Project Path="src/ConverterV2.NativePlanning/ConverterV2.NativePlanning.csproj" />
     <Project Path="src/ConverterV2.Planning/ConverterV2.Planning.csproj" />
     <Project Path="src/ConverterV2.Sender.Client/ConverterV2.Sender.Client.csproj" />
     <Project Path="src/ConverterV2.Sender.Core/ConverterV2.Sender.Core.csproj" />

@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-outline-slice"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add the native Converter V2 outline slice
+
+- Added `ConverterV2.NativePlanning`, a capability-routed native fixed-bed
+  outline path with one shared `MotionProgram` for travel, pen, and drawing
+  events.
+- Initial native support is intentionally bounded to manual source-page
+  placement, no fill/post-processing/compensation, M3/M5 without Z, and
+  fixed-bed XY output.
+- The native writer emits modal setup, optional `G65 P115`, fed travel/draw,
+  full retract, G53 park, and M2. Registration remains controller/HMI-owned; the
+  artifact reports the fixed-bed center-only plan without inserting P111/P100.
+- Added reach preflight, nearest-endpoint ordering, stage progress, and
+  per-contour cancellation. The host capability-routes supported profiles to
+  native and unsupported profiles explicitly to Python.
+- Only a typed unsupported-capability result triggers fallback; native
+  cancellation, reach, I/O, and integrity failures remain terminal.
+- Verification: Release build zero warnings/errors; `91/91` .NET tests; native
+  G-code/motion contract, Python radius-envelope comparison, cancellation,
+  reach rejection, and hybrid routing all pass. Parity baseline is current with
+  six planner scenarios. WPF/OpenGL render self-test remains successful with
+  complete framebuffer and `NoError`.
+- Evidence: `WSW-20261213-010`, `ADR-037`,
+  `docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`,
+  `v2/src/ConverterV2.NativePlanning/`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration,
+  native-planner, motion-events, G-code, Python-fallback.
+
 <a id="elog-20261213-converter-v2-typed-settings-profiles"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add typed Converter V2 settings and profiles
 

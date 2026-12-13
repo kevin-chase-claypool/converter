@@ -2,11 +2,11 @@
 
 ## Status
 
-Phases 1 and 2 are implemented: scope and the initial Python golden corpus are
-machine-readable and enforced; Converter V2 also owns a grouped settings/profile
-contract that round-trips through Python without changing G-code. Python remains
-the production planner; no native engine surface has been marked complete merely
-because its inventory exists.
+Phases 1 and 2 are implemented, and phase 3 now has a bounded native vertical
+slice: scope and the initial Python golden corpus are machine-readable and
+enforced; Converter V2 owns a grouped settings/profile contract; and a
+capability-routed native fixed-bed outline planner can emit motion events and
+G-code while Python remains fallback for unsupported features.
 
 The source of truth is:
 
@@ -54,8 +54,8 @@ rewrites.
 
 The current baseline records:
 
-- five core planner scenarios: three default SVG fixtures, crosshatch fill, and
-  a fixed 22.5-degree bed profile;
+- six core planner scenarios: three default SVG fixtures, crosshatch fill, a
+  fixed 22.5-degree bed profile, and the manual fixed-bed native outline slice;
 - canonical G-code SHA-256, line/byte counts, command counts, motion labels,
   preamble, and analysed safety metrics;
 - one four-channel shared-A layer set with its set identity and per-channel
@@ -111,7 +111,9 @@ corresponding project documentation.
 
 ## Next phase
 
-Phase 2 is complete; see
+Phase 2 remains complete in
 [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md).
-Phase 3 now implements the core Convert vertical slice against the typed
-profile and frozen Python corpus.
+Phase 3's first slice is documented in
+[`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
+Native fill, geometry post-processing, compensation, rotating-bed motion, and
+planned-motion preview remain open.

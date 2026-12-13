@@ -826,6 +826,14 @@ task rather than treated as the active production path.
   The shim retains two-argument compatibility and rejects unknown/derived
   fields. Editable process controls, profile selection, per-tool settings, and
   per-generator output fixtures remain open.
+  Progress 2026-12-13 phase 3 slice: `ConverterV2.NativePlanning` now handles
+  manual source-page, fixed-bed outline conversion with flattened contours,
+  greedy travel order, reach validation, ordered motion events, M3/M5/P115,
+  end park, progress, cancellation, and G-code. The host capability-routes
+  supported profiles to native and explicitly falls back to Python for fill,
+  compensation, geometry post-processing, Z, or rotating-bed planning. Native
+  fill, rTheta/tangent planning, compensation, and planned-motion preview remain
+  open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

@@ -362,6 +362,7 @@
           "CommunityToolkit.Mvvm": "[8.4.2, )",
           "ConverterV2.Domain": "[1.0.0, )",
           "ConverterV2.IoSender.Abstractions": "[1.0.0, )",
+          "ConverterV2.NativePlanning": "[1.0.0, )",
           "ConverterV2.Planning": "[1.0.0, )",
           "ConverterV2.Preview": "[1.0.0, )",
           "ConverterV2.Sender.Client": "[1.0.0, )",
@@ -373,6 +374,14 @@
       },
       "converterv2.iosender.abstractions": {
         "type": "Project"
+      },
+      "converterv2.nativeplanning": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )",
+          "ConverterV2.Planning": "[1.0.0, )",
+          "ConverterV2.Svg": "[1.0.0, )"
+        }
       },
       "converterv2.planning": {
         "type": "Project"

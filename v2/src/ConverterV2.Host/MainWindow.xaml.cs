@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using ConverterV2.Domain.Scene;
 using ConverterV2.Host.ViewModels;
+using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 using ConverterV2.Preview.Camera;
 using ConverterV2.Preview.Rendering;
@@ -300,7 +301,12 @@ public partial class MainWindow : Window
                     dialog.FileName,
                     TimeSpan.FromMinutes(10),
                     _plannerSettingsProfile),
-                CancellationToken.None);
+                CancellationToken.None,
+                new Progress<PlanningProgress>(
+                    update => _viewModel.SetPlanning(
+                        update.Total > 0
+                            ? $"{update.Stage} ({update.Completed}/{update.Total})"
+                            : update.Stage)));
             _viewModel.SetPlanResult(result);
             if (!result.Succeeded)
             {
@@ -700,10 +706,12 @@ public partial class MainWindow : Window
                 repositoryRoot,
                 PlannerSettingsProfiles.DefaultCompensationProfile));
 
-        return new PythonPlannerBridge(
-            pythonExecutable,
-            Path.Combine(softwareRoot, "svg_to_gcode.pyw"),
-            softwareRoot);
+        return new HybridPlannerBackend(
+            new NativePlannerBackend(),
+            new PythonPlannerBridge(
+                pythonExecutable,
+                Path.Combine(softwareRoot, "svg_to_gcode.pyw"),
+                softwareRoot));
     }
 
     private static string FindRepositoryRoot()

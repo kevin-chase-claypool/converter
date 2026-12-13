@@ -1,0 +1,345 @@
+using System.Collections.Concurrent;
+using System.Globalization;
+using System.IO;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
+
+namespace ConverterV2.Tests;
+
+public sealed partial class NativePlannerBackendTests
+{
+    [Fact]
+    public async Task Fixed_bed_outline_slice_emits_the_machine_contract_and_motion_events()
+    {
+        var profile = CreateNativeSliceProfile();
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-{Guid.NewGuid():N}.gcode");
+        var progress = new RecordingProgress();
+
+        try
+        {
+            var backend = new NativePlannerBackend();
+            var artifact = await backend.PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                progress,
+                TestContext.Current.CancellationToken);
+
+            Assert.True(artifact.Result.Succeeded);
+            Assert.Equal(backend.Name, artifact.Result.Backend);
+            Assert.Equal(3, artifact.Program.ContourCount);
+            Assert.Equal(
+                PlannerRegistrationPlanKind.CenterOnly,
+                artifact.Program.RegistrationPlan.Kind);
+            Assert.Contains(
+                artifact.Program.Events,
+                motion => motion.Kind == MotionEventKind.Draw);
+            Assert.All(
+                artifact.Program.Events,
+                motion => Assert.Equal(0.0, motion.End.ADegrees, 6));
+            Assert.True(progress.Updates.Count >= 5);
+
+            var gcode = await File.ReadAllTextAsync(
+                outputPath,
+                TestContext.Current.CancellationToken);
+            foreach (var required in new[]
+                     {
+                         "G21",
+                         "G90",
+                         "G94",
+                         "G17",
+                         "G54",
+                         "M5",
+                         "M3",
+                         "G65 P115 Q0 A1 W2",
+                         "G65 P115 Q1 B12 A1 W2",
+                         "G53 G1",
+                         "M2"
+                     })
+            {
+                Assert.Contains(required, gcode, StringComparison.Ordinal);
+            }
+            Assert.DoesNotContain("P111", gcode, StringComparison.Ordinal);
+            Assert.DoesNotContain("P100", gcode, StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public async Task Native_outline_geometry_stays_within_the_python_reference_envelope()
+    {
+        using var baseline = JsonDocument.Parse(
+            await File.ReadAllTextAsync(
+                Path.Combine(FixturePaths.Directory, "python-parity-baseline.json"),
+                TestContext.Current.CancellationToken));
+        var expected = baseline.RootElement
+            .GetProperty("plannerScenarios")
+            .EnumerateArray()
+            .Single(
+                scenario =>
+                    scenario.GetProperty("id").GetString() ==
+                    "native-outline-sample-fixed");
+        var expectedMaxRadius = expected
+            .GetProperty("gcode")
+            .GetProperty("metrics")
+            .GetProperty("max_xy_radius_mm")
+            .GetDouble();
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-radius-{Guid.NewGuid():N}.gcode");
+
+        try
+        {
+            var backend = new NativePlannerBackend();
+            await backend.PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile()),
+                TestContext.Current.CancellationToken);
+
+            var maxRadius = File.ReadLines(outputPath)
+                .Where(line => !line.Contains("(park home)", StringComparison.Ordinal))
+                .Select(line => XyMove().Match(line))
+                .Where(match => match.Success)
+                .Select(
+                    match => Math.Sqrt(
+                        Math.Pow(ParseNumber(match.Groups["x"].Value), 2.0) +
+                        Math.Pow(ParseNumber(match.Groups["y"].Value), 2.0)))
+                .Max();
+
+            Assert.Equal(expectedMaxRadius, maxRadius, 0.10);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public async Task Unsupported_fill_and_compensation_profiles_fall_back_to_python()
+    {
+        var fallback = new RecordingPlannerBackend();
+        var hybrid = new HybridPlannerBackend(
+            new NativePlannerBackend(),
+            fallback);
+        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                RepositoryPaths.Root,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-fallback-{Guid.NewGuid():N}.gcode");
+
+        var result = await hybrid.PlanAsync(
+            new PlanningRequest(
+                FixturePaths.Svg("sample.svg"),
+                outputPath,
+                SettingsProfile: profile),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, fallback.CallCount);
+        Assert.Equal("test fallback", result.Backend);
+        Assert.Contains(
+            "Native capability fallback",
+            result.StandardOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Hybrid_backend_uses_native_when_the_profile_is_supported()
+    {
+        var fallback = new RecordingPlannerBackend();
+        var native = new NativePlannerBackend();
+        var hybrid = new HybridPlannerBackend(native, fallback);
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-hybrid-{Guid.NewGuid():N}.gcode");
+
+        try
+        {
+            var result = await hybrid.PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile()),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(native.Name, result.Backend);
+            Assert.Equal(0, fallback.CallCount);
+            Assert.True(File.Exists(outputPath));
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public async Task Hybrid_backend_does_not_fallback_for_invalid_settings()
+    {
+        var fallback = new RecordingPlannerBackend();
+        var hybrid = new HybridPlannerBackend(
+            new NativePlannerBackend(),
+            fallback);
+        var profile = CreateNativeSliceProfile();
+        profile = profile with
+        {
+            Settings = profile.Settings with
+            {
+                Artwork = profile.Settings.Artwork with
+                {
+                    Scale = double.NaN
+                }
+            }
+        };
+
+        await Assert.ThrowsAnyAsync<ArgumentException>(
+            () => hybrid.PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    Path.Combine(
+                        Path.GetTempPath(),
+                        $"converter-v2-invalid-{Guid.NewGuid():N}.gcode"),
+                    SettingsProfile: profile),
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(0, fallback.CallCount);
+    }
+
+    [Fact]
+    public async Task Cancellation_prevents_native_output()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-cancel-{Guid.NewGuid():N}.gcode");
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => new NativePlannerBackend().PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile()),
+                cancellation.Token));
+
+        Assert.False(File.Exists(outputPath));
+    }
+
+    [Fact]
+    public async Task Reach_guard_rejects_out_of_envelope_native_output()
+    {
+        var profile = CreateNativeSliceProfile();
+        profile = profile with
+        {
+            Settings = profile.Settings with
+            {
+                Artwork = profile.Settings.Artwork with
+                {
+                    Scale = 10.0
+                }
+            }
+        };
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-reach-{Guid.NewGuid():N}.gcode");
+
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => new NativePlannerBackend().PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                TestContext.Current.CancellationToken));
+
+        Assert.Contains("native planning envelope", exception.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(outputPath));
+    }
+
+    private static PlannerSettingsProfile CreateNativeSliceProfile()
+    {
+        var profile = PlannerSettingsProfiles.CreateDefault();
+        return profile with
+        {
+            ProfileId = "native-outline",
+            DisplayName = "Native fixed-bed outline",
+            Settings = profile.Settings with
+            {
+                Artwork = profile.Settings.Artwork with
+                {
+                    FitMode = PlannerFitMode.Manual,
+                    Scale = 1.0,
+                    ToleranceMm = 0.25,
+                    FlipY = true
+                },
+                Geometry = profile.Settings.Geometry with
+                {
+                    CompensatePenWidth = false
+                },
+                Fill = profile.Settings.Fill with
+                {
+                    SpacingMm = 0.0
+                },
+                Theta = profile.Settings.Theta with
+                {
+                    Mode = PlannerBedMotionMode.Fixed,
+                    OffsetDegrees = 0.0
+                }
+            }
+        };
+    }
+
+    private static double ParseNumber(string value)
+    {
+        return double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
+    [GeneratedRegex(@"G1 X(?<x>-?\d+(?:\.\d+)?) Y(?<y>-?\d+(?:\.\d+)?)")]
+    private static partial Regex XyMove();
+
+    private sealed class RecordingProgress : IProgress<PlanningProgress>
+    {
+        public ConcurrentQueue<PlanningProgress> Updates { get; } = new();
+
+        public void Report(PlanningProgress value)
+        {
+            Updates.Enqueue(value);
+        }
+    }
+
+    private sealed class RecordingPlannerBackend : IPlannerBackend
+    {
+        public int CallCount { get; private set; }
+
+        public string Name => "test fallback";
+
+        public Task<PlanningResult> PlanAsync(
+            PlanningRequest request,
+            CancellationToken cancellationToken,
+            IProgress<PlanningProgress>? progress = null)
+        {
+            CallCount++;
+            return Task.FromResult(
+                new PlanningResult(
+                    Name,
+                    request.InputPath,
+                    request.OutputPath,
+                    Succeeded: true,
+                    ExitCode: 0,
+                    LineCount: 1,
+                    FileSizeBytes: 1,
+                    Elapsed: TimeSpan.Zero,
+                    StandardOutput: "fallback",
+                    StandardError: string.Empty));
+        }
+    }
+}

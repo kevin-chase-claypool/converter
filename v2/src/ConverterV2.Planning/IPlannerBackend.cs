@@ -6,5 +6,6 @@ public interface IPlannerBackend
 
     Task<PlanningResult> PlanAsync(
         PlanningRequest request,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        IProgress<PlanningProgress>? progress = null);
 }

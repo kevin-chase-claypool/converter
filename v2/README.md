@@ -32,6 +32,7 @@ authority.
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `migration/` | Machine-readable migration scope, parity profiles, generator inventory, and corpus scenarios |
 | `ConverterV2.Planning` | `IPlannerBackend`, typed settings/profiles, plan records, and the authoritative Python process bridge |
+| `ConverterV2.NativePlanning` | Capability-routed native motion events, fixed-bed outline G-code, and Python fallback |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
 | `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
 | `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host with job lifecycle, SSE/preview, storage integrity, diagnostics, and redacted support bundle |
@@ -105,6 +106,31 @@ The legacy two-argument converter CLI remains compatible.
 The Prepare screen currently displays the active profile, bed mode, feed/travel,
 settings fingerprint, and registration contract. Editable controls and profile
 selection are the remaining UI phase.
+
+## Native Convert slice
+
+The host now routes planning through:
+
+```text
+typed profile -> native capability -> native motion program + G-code
+                       |
+                       +-> unsupported -> Python fallback
+```
+
+The initial `ConverterV2.NativePlanning` slice supports manual source-page
+placement, fixed-bed XY output, flattened outline paths, M3/M5 with P115,
+nearest-endpoint travel ordering, reach validation, progress, cancellation,
+and the standard end park.
+
+It emits one ordered `MotionProgram` consumed by the G-code writer and intended
+for the future planned-motion preview. P111/P100 registration execution is not
+inserted into artwork G-code; the native artifact reports the registration plan
+derived from bed motion.
+
+The native adapter explicitly rejects fill, geometry post-processing,
+compensation, Z motion, and rotating-bed planning. Those profiles use Python.
+Only an explicit capability rejection triggers fallback; native cancellation,
+safety failures, and I/O errors remain terminal.
 
 ## ioSender fork staging
 
@@ -315,13 +341,16 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 84 passed, zero failed or skipped after typed settings and
-  profile tests.
+- xUnit v3/MTP: 91 passed, zero failed or skipped after native Convert slice
+  tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  five planner scenarios, one shared-A layer set, two images, 20 generator
+  six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
+- Native outline tests cover machine-contract G-code, motion events,
+  registration derivation, reach rejection, cancellation, Python geometry
+  comparison, capability routing, and explicit fallback.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

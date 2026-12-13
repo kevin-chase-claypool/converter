@@ -264,7 +264,9 @@ public sealed partial class MainViewModel : ObservableObject
         HasPlannedJob = result.Succeeded;
         PlanStatus = result.Succeeded ? "Plan ready" : "Planning failed";
         PlanSummary = result.Succeeded
-            ? $"{result.LineCount:N0} G-code lines | {result.FileSizeBytes / 1024.0:F1} KB | {result.Elapsed.TotalSeconds:F1} s"
+            ? $"{result.Backend} | {result.LineCount:N0} G-code lines | " +
+              $"{result.FileSizeBytes / 1024.0:F1} KB | " +
+              $"{result.Elapsed.TotalSeconds:F1} s"
             : string.IsNullOrWhiteSpace(result.StandardError)
                 ? $"Planner exited with code {result.ExitCode}."
                 : result.StandardError;

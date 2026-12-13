@@ -1,0 +1,116 @@
+# Converter V2 Native Convert Slice
+
+## Status
+
+The first native Convert vertical slice is executable through the WPF host.
+Python remains authoritative for production profiles outside the explicit
+native capability.
+
+## Capability
+
+| Setting or feature | Initial native support |
+|---|---|
+| Artwork placement | Manual, source-page frame |
+| SVG geometry | Supported typed outlines flattened at the configured tolerance |
+| SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
+| Fill/hatch | Not native; Python fallback |
+| Geometry post-processing | Not native; Python fallback |
+| Bed compensation | Not native; Python fallback |
+| Pen contract | M3/M5, optional `G65 P115`, no Z |
+| Bed motion | Fixed XY only |
+| Contour order | Greedy nearest-endpoint travel order |
+| Registration execution | Not emitted; center-only plan is reported for fixed bed |
+| Reach guard | Native preflight before output |
+| Cancellation | Checked during read, contour build, ordering, and motion planning |
+| Progress | Ordered stage updates through `PlanningProgress` |
+
+`NativePlannerBackend.GetCapability()` is the explicit interface for this
+decision. A feature is added by removing a rejection only after its tests and
+parity scenario exist.
+
+## Motion program
+
+The native planner emits a `MotionProgram` containing:
+
+- ordered `Travel`, `PenDown`, `Draw`, and `PenUp` events;
+- start/end X/Y/A machine positions;
+- the corresponding bed point and bed angle;
+- contour index, duration, and strategy comment;
+- diagnostics, draw/travel length, estimated duration, and registration plan.
+
+`NativeGCodeWriter` consumes the event sequence. The future planned-motion
+preview will consume the same sequence.
+
+## G-code contract
+
+The native writer emits:
+
+```text
+G21
+G90
+G94
+G17
+G54
+G0 F<travel>
+M5
+G65 P115 Q0 A1 W2
+...
+G1 X Y A F<travel> (travel)
+M3
+G65 P115 Q1 B12 A1 W2
+G1 F<draw>
+G1 X Y A F<draw> (fixed)
+M5
+G65 P115 Q1 A1 W2
+...
+M65 P0
+G65 P115 Q0 A3 W1
+M64 P0
+G53 G1 X Y F<travel> (park home)
+M2
+```
+
+`G65 P115` commands are omitted when the toolhead handshake is disabled.
+
+The writer does not emit P111, P100, or P116 in normal artwork G-code.
+Registration remains a controller/HMI action. The selected fixed-bed profile
+reports the center-only registration contract in the native artifact.
+
+## Capability routing
+
+```text
+HybridPlannerBackend
+  -> NativePlannerBackend
+       supported   -> native output
+       unsupported -> NativePlanningNotSupportedException
+                           |
+                           v
+                    PythonPlannerBridge
+```
+
+Only an explicit unsupported-capability result triggers fallback. Invalid
+settings, cancellation, I/O failures, or native safety rejection remain
+terminal errors.
+
+The successful `PlanningResult.Backend` identifies which adapter produced the
+job. The UI planning summary displays that identity.
+
+## Safety
+
+- Planning envelope is `min(bed radius - margin, reach) - pen radius`.
+- Any native point outside the envelope rejects the complete plan.
+- Unsupported SVG constructs reject the plan.
+- Unsupported fill, compensation, Z, or rotating-bed settings reject the native
+  capability before an output file is created.
+- No native fallback occurs after native execution has begun and failed.
+
+## Verification
+
+- G-code contract and motion-event assertions.
+- Registration-plan derivation.
+- Python reference maximum-radius comparison within `0.10 mm`.
+- Pre-cancelled operation creates no output.
+- Excessive scale triggers the reach guard.
+- Hybrid routing selects native for supported profiles and Python only for
+  explicit unsupported capabilities.
+- Complete .NET suite: `91/91`.

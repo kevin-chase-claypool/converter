@@ -17,6 +17,15 @@
       "theta_mode": "fixed",
       "theta_offset": 22.5
     },
+    "native-outline-manual-fixed": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -47,6 +56,11 @@
       "id": "core-sample-fixed-bed",
       "fixture": "sample.svg",
       "profile": "fixed-bed-22-5"
+    },
+    {
+      "id": "native-outline-sample-fixed",
+      "fixture": "sample.svg",
+      "profile": "native-outline-manual-fixed"
     }
   ],
   "layerSets": [

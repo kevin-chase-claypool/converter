@@ -1,0 +1,514 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using ConverterV2.Domain.Geometry;
+using ConverterV2.Domain.Primitives;
+using ConverterV2.Domain.Scene;
+using ConverterV2.Planning;
+using ConverterV2.Svg;
+
+namespace ConverterV2.NativePlanning;
+
+public sealed class NativePlannerBackend : IPlannerBackend
+{
+    private static readonly UTF8Encoding Utf8NoBom =
+        new(encoderShouldEmitUTF8Identifier: false);
+
+    public string Name => "Converter V2 native outline planner";
+
+    public NativePlanningCapability GetCapability(
+        PlannerSettingsProfile? profile)
+    {
+        if (profile is null)
+        {
+            return Unsupported("A typed settings profile is required.");
+        }
+
+        PlannerSettingsProfiles.Validate(profile);
+
+        var settings = profile.Settings;
+        if (!string.IsNullOrWhiteSpace(settings.Compensation.ProfilePath))
+        {
+            return Unsupported(
+                "Native outline slice does not yet apply bed compensation.");
+        }
+        if (settings.Artwork.FitMode != PlannerFitMode.Manual)
+        {
+            return Unsupported(
+                "Native outline slice currently supports manual artwork placement.");
+        }
+        if (settings.Artwork.PaperPreset != PlannerPaperPreset.Source ||
+            settings.Artwork.ThreeHolePunchKeepout ||
+            settings.Artwork.FrameCenterMm is not null ||
+            settings.Artwork.FitFrameMm is not null)
+        {
+            return Unsupported(
+                "Native outline slice currently supports source-page artwork placement only.");
+        }
+        if (settings.Fill.SpacingMm > 1e-9)
+        {
+            return Unsupported(
+                "Native outline slice does not yet generate fill or hatch geometry.");
+        }
+        if (settings.Geometry.CompensatePenWidth ||
+            settings.Geometry.ExpandStrokes ||
+            settings.Geometry.FillWideStrokes ||
+            settings.Geometry.KeepDownBridges ||
+            settings.Geometry.JoinTouchingContours ||
+            settings.Geometry.RouteIntersectingContours)
+        {
+            return Unsupported(
+                "Native outline slice does not yet port geometry post-processing.");
+        }
+        if (settings.Pen.IncludeZ ||
+            !string.Equals(settings.Pen.UpCommand, "M5", StringComparison.Ordinal) ||
+            !string.Equals(settings.Pen.DownCommand, "M3", StringComparison.Ordinal))
+        {
+            return Unsupported(
+                "Native outline slice requires the M3/M5 pen contract without Z.");
+        }
+        if (settings.Motion.ContourOrder != PlannerContourOrder.Optimized)
+        {
+            return Unsupported(
+                "Native outline slice currently supports planner-optimized contour order only.");
+        }
+        if (settings.Theta.Mode != PlannerBedMotionMode.Fixed)
+        {
+            return Unsupported(
+                "Native outline slice currently supports fixed-bed XY output only.");
+        }
+
+        return new NativePlanningCapability(true, "Supported native outline slice.");
+    }
+
+    public async Task<PlanningResult> PlanAsync(
+        PlanningRequest request,
+        CancellationToken cancellationToken,
+        IProgress<PlanningProgress>? progress = null)
+    {
+        var artifact = await PlanNativeAsync(
+            request,
+            progress,
+            cancellationToken).ConfigureAwait(false);
+        return artifact.Result;
+    }
+
+    public async Task<NativePlanningArtifact> PlanNativeAsync(
+        PlanningRequest request,
+        IProgress<PlanningProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var capability = GetCapability(request.SettingsProfile);
+        if (!capability.IsSupported)
+        {
+            throw new NativePlanningNotSupportedException(capability.Reason);
+        }
+
+        var profile = request.SettingsProfile!;
+        var settings = profile.Settings;
+        var inputPath = RequireFile(request.InputPath);
+        var outputPath = Path.GetFullPath(request.OutputPath);
+        var outputDirectory = Path.GetDirectoryName(outputPath);
+        if (string.IsNullOrWhiteSpace(outputDirectory))
+        {
+            throw new ArgumentException(
+                "The output path must include a directory.",
+                nameof(request));
+        }
+        Directory.CreateDirectory(outputDirectory);
+
+        var startedAt = Stopwatch.GetTimestamp();
+        progress?.Report(new PlanningProgress("Reading SVG", 0, 5));
+        var scene = SvgSceneReader.ReadFile(inputPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (scene.Diagnostics.Count > 0)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native outline slice does not silently omit unsupported SVG constructs: " +
+                string.Join(
+                    "; ",
+                    scene.Diagnostics.Select(
+                        diagnostic =>
+                            $"{diagnostic.ElementType}: {diagnostic.Reason}")));
+        }
+
+        progress?.Report(new PlanningProgress("Building contours", 1, 5));
+        var contours = BuildContours(
+            scene,
+            settings,
+            cancellationToken);
+        if (contours.Count == 0)
+        {
+            throw new InvalidDataException("Artwork produced no drawable contours.");
+        }
+        ValidateReach(contours, settings);
+
+        progress?.Report(new PlanningProgress("Ordering travel", 2, 5));
+        var ordered = OrderContours(contours);
+
+        progress?.Report(new PlanningProgress("Planning fixed-bed motion", 3, 5));
+        var program = BuildMotionProgram(
+            inputPath,
+            ordered,
+            settings,
+            cancellationToken);
+
+        progress?.Report(new PlanningProgress("Writing G-code", 4, 5));
+        var gcode = NativeGCodeWriter.Write(program, profile);
+        await File.WriteAllTextAsync(
+            outputPath,
+            gcode,
+            Utf8NoBom,
+            cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var elapsed = Stopwatch.GetElapsedTime(startedAt);
+        var lineCount = gcode.Count(character => character == '\n');
+        var fileSize = new FileInfo(outputPath).Length;
+        var resolved = PlannerSettingsProfiles.ResolveForPython(profile);
+        var result = new PlanningResult(
+            Name,
+            inputPath,
+            outputPath,
+            Succeeded: true,
+            ExitCode: 0,
+            LineCount: lineCount,
+            FileSizeBytes: fileSize,
+            Elapsed: elapsed,
+            StandardOutput:
+                $"Native fixed-bed outline: {program.ContourCount} contours, " +
+                $"{program.PointCount} points, {program.DrawLengthMm:F1} mm draw, " +
+                $"{program.TravelLengthMm:F1} mm travel.",
+            StandardError: string.Empty,
+            SettingsProfileId: resolved.ProfileId,
+            SettingsFingerprint: resolved.Fingerprint);
+        progress?.Report(new PlanningProgress("Native plan ready", 5, 5));
+        return new NativePlanningArtifact(program, result);
+    }
+
+    private static List<IReadOnlyList<Point2>> BuildContours(
+        SvgScene scene,
+        PlannerSettings settings,
+        CancellationToken cancellationToken)
+    {
+        var flattened = new List<IReadOnlyList<Point2>>();
+        foreach (var path in scene.Paths)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var points = PathFlattener
+                .Flatten(path, settings.Artwork.ToleranceMm)
+                .Select(point => new Point2(
+                    point.X * settings.Artwork.Scale,
+                    (settings.Artwork.FlipY
+                        ? scene.PageHeight - point.Y
+                        : point.Y) * settings.Artwork.Scale))
+                .ToArray();
+            if (points.Length >= 2)
+            {
+                flattened.Add(RemoveDuplicatePoints(points));
+            }
+        }
+
+        var allPoints = flattened.SelectMany(points => points).ToArray();
+        var bounds = GeometryBounds.FromPoints(allPoints);
+        var center = bounds.Center;
+        return flattened
+            .Select(
+                points => (IReadOnlyList<Point2>)points
+                    .Select(
+                        point => new Point2(
+                            point.X - center.X + settings.Artwork.OffsetXmm,
+                            point.Y - center.Y + settings.Artwork.OffsetYmm))
+                    .ToArray())
+            .Where(points => points.Count >= 2)
+            .ToList();
+    }
+
+    private static Point2[] RemoveDuplicatePoints(IReadOnlyList<Point2> points)
+    {
+        var result = new List<Point2>(points.Count)
+        {
+            points[0]
+        };
+        foreach (var point in points.Skip(1))
+        {
+            if (result[^1].DistanceTo(point) > 1e-9)
+            {
+                result.Add(point);
+            }
+        }
+        return result.ToArray();
+    }
+
+    private static void ValidateReach(
+        IReadOnlyList<IReadOnlyList<Point2>> contours,
+        PlannerSettings settings)
+    {
+        var machineRadius = Math.Min(
+            (settings.Machine.BedDiameterMm / 2.0) -
+            settings.Machine.BedMarginMm,
+            settings.Machine.ReachRadiusMm);
+        var planningRadius = machineRadius - (settings.Pen.DiameterMm / 2.0);
+        if (planningRadius <= 0.0)
+        {
+            throw new InvalidDataException(
+                "Pen radius and machine bounds leave no planning radius.");
+        }
+        foreach (var point in contours.SelectMany(contour => contour))
+        {
+            var radius = Math.Sqrt((point.X * point.X) + (point.Y * point.Y));
+            if (radius > planningRadius + 1e-9)
+            {
+                throw new InvalidDataException(
+                    $"Artwork point {point.X:F3},{point.Y:F3} is {radius:F3} mm " +
+                    $"from the bed center, beyond the {planningRadius:F3} mm " +
+                    "native planning envelope.");
+            }
+        }
+    }
+
+    private static List<IReadOnlyList<Point2>> OrderContours(
+        List<IReadOnlyList<Point2>> contours)
+    {
+        var remaining = new List<IReadOnlyList<Point2>>(contours);
+        var ordered = new List<IReadOnlyList<Point2>>(contours.Count);
+        var current = Point2.Origin;
+        while (remaining.Count > 0)
+        {
+            var bestIndex = 0;
+            var reverse = false;
+            var bestDistance = double.PositiveInfinity;
+            for (var index = 0; index < remaining.Count; index++)
+            {
+                var distanceToStart = current.DistanceTo(remaining[index][0]);
+                if (distanceToStart < bestDistance)
+                {
+                    bestDistance = distanceToStart;
+                    bestIndex = index;
+                    reverse = false;
+                }
+                var distanceToEnd = current.DistanceTo(remaining[index][^1]);
+                if (distanceToEnd < bestDistance)
+                {
+                    bestDistance = distanceToEnd;
+                    bestIndex = index;
+                    reverse = true;
+                }
+            }
+
+            var selected = remaining[bestIndex];
+            remaining.RemoveAt(bestIndex);
+            if (reverse)
+            {
+                selected = selected.Reverse().ToArray();
+            }
+            ordered.Add(selected);
+            current = selected[^1];
+        }
+        return ordered;
+    }
+
+    private static MotionProgram BuildMotionProgram(
+        string sourcePath,
+        IReadOnlyList<IReadOnlyList<Point2>> contours,
+        PlannerSettings settings,
+        CancellationToken cancellationToken)
+    {
+        var bedAngle = settings.Theta.OffsetDegrees;
+        var aDegrees = bedAngle * settings.Theta.DriveRatio;
+        var current = new MachinePosition(0.0, 0.0, aDegrees);
+        var events = new List<MotionEvent>();
+        var diagnostics = new List<NativePlanDiagnostic>();
+        var drawLength = 0.0;
+        var travelLength = 0.0;
+        var penCycleSeconds =
+            (settings.Pen.UpMs + settings.Pen.DownMs) / 1000.0;
+        var firstPenDown = true;
+
+        for (var contourIndex = 0; contourIndex < contours.Count; contourIndex++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var contour = contours[contourIndex];
+            var first = ToMachine(contour[0], bedAngle, settings);
+            var travel = Distance(current, first);
+            if (travel > 1e-9)
+            {
+                travelLength += travel;
+                var travelSeconds =
+                    travel / settings.Motion.TravelRateMmPerMinute * 60.0;
+                events.Add(new MotionEvent(
+                    MotionEventKind.Travel,
+                    current,
+                    first,
+                    contour[0],
+                    bedAngle,
+                    contourIndex,
+                    travelSeconds * 1000.0,
+                    "travel"));
+                current = first;
+            }
+
+            events.Add(new MotionEvent(
+                MotionEventKind.PenDown,
+                current,
+                current,
+                contour[0],
+                bedAngle,
+                contourIndex,
+                (firstPenDown ? settings.Pen.FirstDownMs : settings.Pen.DownMs),
+                "pen down"));
+            penCycleSeconds +=
+                (firstPenDown ? settings.Pen.FirstDownMs : settings.Pen.DownMs) /
+                1000.0;
+            firstPenDown = false;
+
+            for (var pointIndex = 1; pointIndex < contour.Count; pointIndex++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var next = ToMachine(contour[pointIndex], bedAngle, settings);
+                var distance = Distance(current, next);
+                if (distance <= 1e-9)
+                {
+                    continue;
+                }
+                drawLength += distance;
+                var drawSeconds =
+                    distance / settings.Motion.FeedRateMmPerMinute * 60.0;
+                events.Add(new MotionEvent(
+                    MotionEventKind.Draw,
+                    current,
+                    next,
+                    contour[pointIndex],
+                    bedAngle,
+                    contourIndex,
+                    drawSeconds * 1000.0,
+                    "fixed"));
+                current = next;
+            }
+
+            events.Add(new MotionEvent(
+                MotionEventKind.PenUp,
+                current,
+                current,
+                contour[^1],
+                bedAngle,
+                contourIndex,
+                settings.Pen.UpMs,
+                "pen up"));
+            penCycleSeconds += settings.Pen.UpMs / 1000.0;
+        }
+
+        diagnostics.Add(new NativePlanDiagnostic(
+            "OUTLINE_ONLY",
+            "Native slice emits source contours without fill or geometry post-processing."));
+        return new MotionProgram(
+            sourcePath,
+            events,
+            diagnostics,
+            contours.Count,
+            contours.Sum(contour => contour.Count),
+            drawLength,
+            travelLength,
+            TimeSpan.FromSeconds(
+                penCycleSeconds +
+                (drawLength / settings.Motion.FeedRateMmPerMinute * 60.0) +
+                (travelLength / settings.Motion.TravelRateMmPerMinute * 60.0)),
+            settings.ResolveRegistrationPlan());
+    }
+
+    private static MachinePosition ToMachine(
+        Point2 bedPoint,
+        double bedAngleDegrees,
+        PlannerSettings settings)
+    {
+        var x = bedPoint.X;
+        var y = bedPoint.Y;
+        if (settings.Theta.ParkedARotatesXY)
+        {
+            var angle = bedAngleDegrees * Math.PI / 180.0;
+            var cos = Math.Cos(angle);
+            var sin = Math.Sin(angle);
+            x = (bedPoint.X * cos) - (bedPoint.Y * sin);
+            y = (bedPoint.X * sin) + (bedPoint.Y * cos);
+        }
+        return new MachinePosition(
+            x,
+            y,
+            bedAngleDegrees * settings.Theta.DriveRatio);
+    }
+
+    private static double Distance(MachinePosition start, MachinePosition end)
+    {
+        return Math.Sqrt(
+            Math.Pow(end.X - start.X, 2.0) +
+            Math.Pow(end.Y - start.Y, 2.0) +
+            Math.Pow(end.ADegrees - start.ADegrees, 2.0));
+    }
+
+    private static string RequireFile(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        var fullPath = Path.GetFullPath(path);
+        return File.Exists(fullPath)
+            ? fullPath
+            : throw new FileNotFoundException(
+                "Native planner input SVG was not found.",
+                fullPath);
+    }
+
+    private static NativePlanningCapability Unsupported(string reason)
+    {
+        return new NativePlanningCapability(false, reason);
+    }
+}
+
+public sealed class HybridPlannerBackend : IPlannerBackend
+{
+    private readonly NativePlannerBackend _native;
+    private readonly IPlannerBackend _fallback;
+
+    public HybridPlannerBackend(
+        NativePlannerBackend native,
+        IPlannerBackend fallback)
+    {
+        _native = native ?? throw new ArgumentNullException(nameof(native));
+        _fallback = fallback ?? throw new ArgumentNullException(nameof(fallback));
+    }
+
+    public string Name => $"{_native.Name} with {_fallback.Name} fallback";
+
+    public async Task<PlanningResult> PlanAsync(
+        PlanningRequest request,
+        CancellationToken cancellationToken,
+        IProgress<PlanningProgress>? progress = null)
+    {
+        try
+        {
+            return await _native.PlanAsync(
+                request,
+                cancellationToken,
+                progress).ConfigureAwait(false);
+        }
+        catch (NativePlanningNotSupportedException exception)
+        {
+            progress?.Report(
+                new PlanningProgress(
+                    $"Python fallback: {exception.Message}",
+                    0,
+                    1));
+            var result = await _fallback.PlanAsync(
+                request,
+                cancellationToken,
+                progress).ConfigureAwait(false);
+            var fallbackMessage =
+                $"Native capability fallback: {exception.Message}";
+            return result with
+            {
+                StandardOutput = string.IsNullOrWhiteSpace(result.StandardOutput)
+                    ? fallbackMessage
+                    : $"{fallbackMessage}{Environment.NewLine}{result.StandardOutput}"
+            };
+        }
+    }
+}

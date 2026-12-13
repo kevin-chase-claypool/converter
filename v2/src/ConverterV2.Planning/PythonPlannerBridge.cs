@@ -27,9 +27,11 @@ public sealed class PythonPlannerBridge : IPlannerBackend
 
     public async Task<PlanningResult> PlanAsync(
         PlanningRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IProgress<PlanningProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(request);
+        progress?.Report(new PlanningProgress("Preparing Python planner", 0, 1));
 
         var inputPath = RequireFile(request.InputPath, nameof(request.InputPath));
         var outputPath = Path.GetFullPath(request.OutputPath);
@@ -111,6 +113,10 @@ public sealed class PythonPlannerBridge : IPlannerBackend
             var lineCount = outputExists ? File.ReadLines(outputPath).Count() : 0;
             var fileSize = outputExists ? new FileInfo(outputPath).Length : 0;
             var succeeded = process.ExitCode == 0 && outputExists && fileSize > 0;
+            progress?.Report(new PlanningProgress(
+                succeeded ? "Python planner complete" : "Python planner failed",
+                1,
+                1));
 
             return new PlanningResult(
                 Name,

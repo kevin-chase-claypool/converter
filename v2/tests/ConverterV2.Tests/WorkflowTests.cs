@@ -85,6 +85,9 @@ public sealed class WorkflowTests
             feature => feature.Feature.Contains("Typed settings and profile round-trip", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
+            feature => feature.Feature.Contains("Native fixed-bed outline slice", StringComparison.Ordinal));
+        Assert.Contains(
+            FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("start print", StringComparison.OrdinalIgnoreCase));
     }
 }
