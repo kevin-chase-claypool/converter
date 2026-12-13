@@ -142,8 +142,8 @@ event route, rejected source-file access with `404`, and kept the sender at
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`c0cc8929-20261213031921` and rollback
-`7c5c8adc-20261213022255` are deployed. The OTA transaction owns only
+`0452163d-20261213032455` and rollback
+`c0cc8929-20261213031921` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.

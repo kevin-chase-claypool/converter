@@ -960,11 +960,12 @@ task rather than treated as the active production path.
   Keep the fixed 720×1280 touch console at `/`; add a wide browser console at
   `/desktop/`, a bounded same-origin settings proxy, HMI `443` and sender
   `8443` Serve routes, no Funnel/Tailscale SSH/subnet routing, and Windows
-  environment defaults. Clean HMI release `c0cc8929-20261213031921` and Serve
-  configuration are live. Windows verified both UIs, settings, sender auth,
-  tailnet-only routing, and mock/no-authority state. Evidence:
-  `RPSW-20261212-008`, `ADR-032`, `74/74` .NET tests, `16/16` HMI Python tests,
-  and both browser smoke suites.
+  environment defaults. Clean HMI release `0452163d-20261213032455` and Serve
+  configuration are live. Windows verified both UIs, live job/runtime/storage/
+  network diagnostics, locked transport, settings, sender auth, tailnet-only
+  routing, and mock/no-authority state. Evidence:
+  `RPSW-20261212-008`, `RPSW-20261212-009`, `ADR-032`, `74/74` .NET tests,
+  `17/17` HMI Python tests, and both browser smoke suites.
 
 ### Sender storage maintenance
 

@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - windows-software
-status: implemented
+status: verified
 components:
   - desktop-console
   - hmi-web
@@ -64,7 +64,18 @@ That made the browser view less useful than the physical HMI for monitoring.
 - Touch HMI smoke: passed.
 - Expanded desktop browser smoke: passed.
 - JavaScript parse and release build checks: passed.
-- Clean HMI OTA and live browser verification are pending at this commit.
+- Clean HMI OTA `0452163d-20261213032455` activated with rollback
+  `c0cc8929-20261213031921`. Archive SHA-256:
+  `cec037b91bb2632866a557e755b9e56f8e7887856aae5bb5e00252b40668dad9`.
+- Through the tailnet, touch/desktop, sender diagnostics, storage, integrity,
+  and settings paths all returned HTTP `200`.
+- Axe/browser verification showed live sender build `4209fb12-20261213023344`,
+  controller `Idle`, hardware authority locked, runtime `.NET 10.0.16` on
+  Arm64, `0 / 64` jobs, `256.0 MiB` quota, `1.33 GiB` filesystem free,
+  `All valid` integrity, Wi-Fi profile/gateway/address, and Ethernet no cable.
+- Jobs and Diagnostics views rendered persisted-history, controller/probe,
+  configuration, integrity, and support boundaries with no browser console
+  errors.
 
 ## Struggles and rejected approaches
 

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261212-desktop-live-monitor-depth"></a>
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Complete desktop live-monitoring depth
+
+- Expanded `/desktop/` from a basic live overview into a full read-only monitor:
+  live metric strip, current-job progress/timing/identity/timestamps, persisted
+  job history, controller/probe state, sender runtime, storage capacity and
+  integrity, detailed network fields, and disabled Start/Pause/Stop controls
+  with the hardware-authority lock reason.
+- Added fixed token-isolated HMI proxies for sender status, controller, monitor,
+  diagnostics, storage, and integrity. Browser JavaScript still receives no
+  bearer token, raw G-code, arbitrary sender path, or mutation authority.
+- Live tailnet verification returned HTTP `200` for touch/desktop, diagnostics,
+  storage, integrity, and settings routes. Browser views showed sender release
+  `4209fb12-20261213023344`, controller Idle, authority locked, runtime
+  `.NET 10.0.16` Arm64, `0 / 64` jobs, `256.0 MiB` quota, `1.33 GiB`
+  filesystem free, `All valid` integrity, Wi-Fi profile/gateway/address, and
+  Ethernet no-cable state with no console errors.
+- Clean HMI OTA `0452163d-20261213032455` activated with
+  `c0cc8929-20261213031921` retained for rollback. Archive SHA-256:
+  `cec037b91bb2632866a557e755b9e56f8e7887856aae5bb5e00252b40668dad9`.
+  Exactly two HMI releases remain; sender/HMI/settings/kiosk/SSH/NetworkManager/
+  Tailscale remained active, and sender authority stayed false.
+- Verification: `17/17` HMI Python tests, touch and expanded desktop Node smoke,
+  JavaScript parse, and installer syntax.
+- Evidence: `RPSW-20261212-009`, `ADR-032`.
+- Category: rp23cnc-software, windows-software, pi4, desktop, browser-ui,
+  live-monitor, job-history, diagnostics, storage-integrity, network,
+  token-isolation, read-only, ota, verification.
+
 <a id="elog-20261212-dual-ui-tailnet-access"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add separate touch/browser consoles and tailnet access
 
