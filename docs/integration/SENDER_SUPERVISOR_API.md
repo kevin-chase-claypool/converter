@@ -170,3 +170,13 @@ Before replacing the mock transport:
 
 The API must never expose raw shell commands, arbitrary macros, direct G-code
 socket access, or a path that bypasses this single authority.
+
+## Integration test fixture
+
+`ConverterV2.TestSupport.FakeGrblHalController` provides a loopback-only fake
+controller for broader sender tests. It supports a configurable banner, cyclic
+status responses, `ok` responses to command lines, request history, delays,
+custom alarm/error/malformed responses, and forced disconnects.
+
+The fixture is test-only. It is not included in the published Pi service and
+cannot contact the real controller.

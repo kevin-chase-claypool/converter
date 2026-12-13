@@ -13,5 +13,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ConverterV2.Tests/ConverterV2.Tests.csproj" />
+    <Project Path="tests/ConverterV2.TestSupport/ConverterV2.TestSupport.csproj" />
   </Folder>
 </Solution>

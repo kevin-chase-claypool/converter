@@ -36,6 +36,7 @@ machine motion.
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
 | `ConverterV2.IoSender.Abstractions` | Placeholder status/session/job interfaces only |
 | `ConverterV2.Tests` | xUnit v3 on Microsoft.Testing.Platform |
+| `ConverterV2.TestSupport` | Loopback fake grblHAL controller and reusable integration-test fixtures |
 
 `Domain` does not reference WPF, OpenTK, or the SVG library. The SVG adapter and
 OpenGL preview meet only through domain scene records. Workflow and planning
@@ -197,7 +198,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 32 passed, zero failed or skipped.
+- xUnit v3/MTP: 34 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -212,6 +213,9 @@ with the explicit Python 3.13 executable:
 - Read-only grblHAL probe: parser/client tests cover Idle, Alarm, machine
   position, banner capture, status-only traffic, and automatic reconnect after
   a dropped fake controller connection.
+- Reusable fake controller: loopback tests cover command-line `ok` responses,
+  status sequences, custom error responses, request history, connection counts,
+  and deterministic shutdown.
 - Probe-disabled service integration: `/healthz`, `/api/v1/status`, and
   authenticated `/api/v1/controller` all report the safety default while
   continuing to report `hasHardwareAuthority=false`.

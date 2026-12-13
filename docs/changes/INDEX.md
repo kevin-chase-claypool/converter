@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-005` | windows-software | verified | [Add a reusable fake grblHAL controller](windows-software/2026/2026-12-12-reusable-fake-grblhal-controller.md) |
 | 2026-12-12 | `WSW-20261212-004` | windows-software, rp23cnc-software | verified | [Add the Pi read-only grblHAL probe](windows-software/2026/2026-12-12-read-only-grblhal-probe.md) |
 | 2026-12-12 | `WSW-20261212-003` | windows-software | verified | [Deploy the mock Pi sender by atomic OTA](windows-software/2026/2026-12-12-deploy-pi-sender-ota.md) |
 | 2026-12-12 | `WSW-20261212-002` | windows-software | implemented | [Stage the headless Pi sender service](windows-software/2026/2026-12-12-stage-pi-sender-service.md) |

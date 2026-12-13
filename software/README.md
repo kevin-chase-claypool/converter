@@ -108,7 +108,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 32 xUnit v3/MTP tests, locked restore and
+production test set passes 34 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

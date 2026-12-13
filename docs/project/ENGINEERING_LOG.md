@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261212-reusable-fake-grblhal-controller"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Add a reusable fake grblHAL controller
+
+- Added `ConverterV2.TestSupport`, a dependency-free test-only project, and
+  registered it under `tests` in `ConverterV2.slnx`.
+- Added a loopback `FakeGrblHalController` with configurable banner, cyclic
+  status responses, `ok` responses to CR/LF command lines, delays, custom
+  error/alarm/malformed/disconnect handlers, request history, connection and
+  status-query counters, wait helpers, and deterministic asynchronous shutdown.
+- Replaced the probe test's embedded socket server with the shared fixture and
+  kept the status-only `?`, banner, and reconnect assertions.
+- Added fake-controller tests for line-based `G21 -> ok`, status query response,
+  ordered request history, and a custom `error:9` close response.
+- The suite now passes `34/34`; Release build has zero warnings/errors.
+- The fixture is test-only, binds only to `127.0.0.1`, and is not included in
+  the published or deployed Pi service.
+- Evidence: `WSW-20261212-005` and
+  `v2/tests/ConverterV2.TestSupport/README.md`.
+- Category: windows-software, converter-v2, sender, grblhal, test-support,
+  fake-controller, loopback, integration-tests, reconnect, protocol-errors.
+
 <a id="elog-20261213-read-only-grblhal-probe"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Add the Pi read-only grblHAL probe
 

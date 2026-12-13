@@ -898,7 +898,7 @@ task rather than treated as the active production path.
 ### Focused Pi4 sender sequence
 
 - [x] 1. Add the read-only grblHAL Telnet probe and fake-controller tests.
-- [ ] 2. Add a reusable fake grblHAL controller for broader integration tests.
+- [x] 2. Add a reusable fake grblHAL controller for broader integration tests.
 - [ ] 3. Add atomic persistent job storage and crash recovery.
 - [ ] 4. Complete the job state machine, ownership lease, and safety gate.
 - [ ] 5. Connect the HMI to the sender in read-only monitoring mode.

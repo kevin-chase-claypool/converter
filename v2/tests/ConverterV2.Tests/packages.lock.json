@@ -392,6 +392,9 @@
           "Microsoft.AspNetCore.SignalR.Client": "[10.0.16, )"
         }
       },
+      "converterv2.testsupport": {
+        "type": "Project"
+      },
       "converterv2.workflow": {
         "type": "Project",
         "dependencies": {

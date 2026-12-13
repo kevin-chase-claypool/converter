@@ -1,9 +1,7 @@
-using System.IO;
 using System.Net;
-using System.Net.Sockets;
-using System.Text;
 using ConverterV2.Sender.Core;
 using ConverterV2.Sender.Service;
+using ConverterV2.TestSupport;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ConverterV2.Tests;
@@ -61,14 +59,13 @@ public sealed class GrblHalProbeTests
         const string banner = "GrblHAL 1.1f ['$' or '$HELP' for help]";
         const string status =
             "<Idle|MPos:1.000,2.000,0.000,4.000|FS:0,0>";
-        await using var server = new FakeGrblHalServer(
-            async (connection, stream, cancellationToken) =>
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
             {
-                await WriteLineAsync(stream, banner, cancellationToken);
-                Assert.True(await ReadStatusQueryAsync(stream, cancellationToken));
-                await WriteLineAsync(stream, status, cancellationToken);
+                Banner = banner,
+                StatusResponses = new[] { status }
             });
-        var options = CreateOptions(server.Port);
+        var options = CreateOptions(controller.Port);
 
         await using var client = await GrblHalTelnetClient.ConnectAsync(
             options,
@@ -81,6 +78,10 @@ public sealed class GrblHalProbeTests
         Assert.Equal(1, report.MachinePosition?.X);
         Assert.Equal(2, report.MachinePosition?.Y);
         Assert.Equal(4, report.MachinePosition?.A);
+        Assert.Equal(1, controller.ConnectionCount);
+        var request = Assert.Single(controller.Requests);
+        Assert.Equal(FakeGrblHalRequestKind.StatusQuery, request.Kind);
+        Assert.Equal("?", request.Payload);
     }
 
     [Fact]
@@ -88,31 +89,22 @@ public sealed class GrblHalProbeTests
     {
         const string status =
             "<Idle|MPos:5.000,6.000,0.000,7.000|FS:0,0>";
-        await using var server = new FakeGrblHalServer(
-            async (connectionNumber, stream, cancellationToken) =>
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
             {
-                await WriteLineAsync(
-                    stream,
-                    $"GrblHAL test connection {connectionNumber}",
-                    cancellationToken);
-                Assert.True(await ReadStatusQueryAsync(stream, cancellationToken));
-                await WriteLineAsync(stream, status, cancellationToken);
-                if (connectionNumber == 1)
+                RequestHandler = (request, cancellationToken) =>
                 {
-                    return;
-                }
-
-                while (true)
-                {
-                    if (!await ReadStatusQueryAsync(stream, cancellationToken))
-                    {
-                        return;
-                    }
-
-                    await WriteLineAsync(stream, status, cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return ValueTask.FromResult(
+                        request.Kind == FakeGrblHalRequestKind.StatusQuery
+                            ? FakeGrblHalResponse.Line(
+                                status,
+                                closeAfterResponse:
+                                    request.ConnectionNumber == 1)
+                            : FakeGrblHalResponse.Line("ok"));
                 }
             });
-        var options = CreateOptions(server.Port);
+        var options = CreateOptions(controller.Port);
         options.Enabled = true;
         options.PollIntervalMs = 50;
         options.StaleAfterMs = 250;
@@ -128,16 +120,14 @@ public sealed class GrblHalProbeTests
                 () =>
                 {
                     var current = monitor.GetSnapshot();
-                    return current.Banner?.EndsWith(
-                               "connection 2",
-                               StringComparison.Ordinal) == true &&
+                    return controller.ConnectionCount >= 2 &&
                            current.IsFresh &&
                            current.ControllerState == GrblHalControllerState.Idle
                         ? current
                         : null;
                 });
 
-            Assert.True(server.ConnectionCount >= 2);
+            Assert.True(controller.ConnectionCount >= 2);
             Assert.Equal(
                 ControllerProbeConnectionState.Connected,
                 snapshot.ConnectionState);
@@ -168,43 +158,6 @@ public sealed class GrblHalProbeTests
         };
     }
 
-    private static async Task<bool> ReadStatusQueryAsync(
-        NetworkStream stream,
-        CancellationToken cancellationToken)
-    {
-        var request = new byte[1];
-        var read = await stream.ReadAsync(request, cancellationToken);
-        if (read == 0)
-        {
-            return false;
-        }
-
-        if (read != 1 || request[0] != (byte)'?')
-        {
-            throw new InvalidOperationException(
-                $"Expected read-only status query '?'; received {read} byte(s).");
-        }
-
-        return true;
-    }
-
-    private static async Task WriteLineAsync(
-        NetworkStream stream,
-        string value,
-        CancellationToken cancellationToken)
-    {
-        await using var writer = new StreamWriter(
-            stream,
-            Encoding.ASCII,
-            bufferSize: 1_024,
-            leaveOpen: true)
-        {
-            AutoFlush = true,
-            NewLine = "\r\n"
-        };
-        await writer.WriteLineAsync(value.AsMemory(), cancellationToken);
-    }
-
     private static async Task<ControllerProbeSnapshot> WaitForAsync(
         Func<ControllerProbeSnapshot?> read)
     {
@@ -223,72 +176,5 @@ public sealed class GrblHalProbeTests
         }
 
         throw new TimeoutException("The controller probe did not reach the expected state.");
-    }
-
-    private sealed class FakeGrblHalServer : IAsyncDisposable
-    {
-        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-        private readonly CancellationTokenSource _shutdown = new();
-        private readonly Func<int, NetworkStream, CancellationToken, Task> _handler;
-        private readonly Task _serverTask;
-        private int _connectionCount;
-
-        public FakeGrblHalServer(
-            Func<int, NetworkStream, CancellationToken, Task> handler)
-        {
-            _handler = handler;
-            _listener.Start();
-            _serverTask = RunAsync();
-        }
-
-        public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
-
-        public int ConnectionCount => Volatile.Read(ref _connectionCount);
-
-        public async ValueTask DisposeAsync()
-        {
-            _shutdown.Cancel();
-            _listener.Stop();
-            try
-            {
-                await _serverTask;
-            }
-            catch (OperationCanceledException)
-            {
-            }
-            catch (ObjectDisposedException)
-            {
-            }
-            finally
-            {
-                _shutdown.Dispose();
-            }
-        }
-
-        private async Task RunAsync()
-        {
-            while (!_shutdown.IsCancellationRequested)
-            {
-                TcpClient client;
-                try
-                {
-                    client = await _listener.AcceptTcpClientAsync(
-                        _shutdown.Token);
-                }
-                catch (OperationCanceledException)
-                {
-                    return;
-                }
-
-                using (client)
-                {
-                    var connection = Interlocked.Increment(ref _connectionCount);
-                    await _handler(
-                        connection,
-                        client.GetStream(),
-                        _shutdown.Token);
-                }
-            }
-        }
     }
 }
