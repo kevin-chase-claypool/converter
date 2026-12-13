@@ -75,8 +75,10 @@ outside the transaction.
 - The bundle dry run produces the expected archive, `BUILD_ID`, and
   `SHA256SUMS`.
 - Shell and PowerShell syntax checks pass.
-- A live first migration, service health gate, rollback behavior, and direct
-  `/home/rpi/xytheta-hmi` resource loading are verified during deployment.
+- A live first migration passed every HTTP/systemd/kiosk/network gate.
+- A controlled bad release verified automatic rollback after enabling Bash
+  `errtrace`; the failed release returned to the known-good target and all
+  services recovered.
 
 ## Related
 

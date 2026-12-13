@@ -69,13 +69,25 @@ automatically recoverable without risking SSH, Wi-Fi, or the sender.
   system services, kiosk, Wi-Fi, SSH, Tailscale, and sender.
 - Failure restores the previous symlink or directory and unit files.
 - Successful activation keeps active and immediate rollback HMI releases.
+- Bash uses `errtrace` (`set -Eeuo pipefail`) so failures inside service-start
+  helper functions execute the rollback trap.
+- First migration removes group/world write from the preserved legacy directory.
 
 ## Verification
 
 - Installer shell syntax and PowerShell parser checks pass.
 - Local dry run produced a `108,621`-byte archive with the intended 15-file
   bundle and checksum manifest.
-- Live deployment and rollback health evidence are recorded after activation.
+- First live OTA activated release `33e7b5db-20261213021747`, preserved the
+  original directory as `legacy-33e7b5db-20261213021747`, and passed HMI,
+  settings, sender SSE, systemd, kiosk, Wi-Fi, SSH, and Tailscale checks.
+- The migrated legacy directory was normalized from `0777` to `0755`.
+- A controlled broken-release test initially exposed that `set -e` did not
+  propagate the ERR trap through a service-start function; the active symlink
+  remained on the bad release and was manually restored.
+- After adding `errtrace`, the repeated controlled failure automatically
+  switched from the bad release back to `33e7b5db-20261213021747`; all services
+  recovered, and the failed release/archive/test backup were removed.
 
 ## Struggles and rejected approaches
 
@@ -97,6 +109,8 @@ automatically recoverable without risking SSH, Wi-Fi, or the sender.
 - A health failure triggers automatic rollback; if rollback itself fails, the
   installer exits nonzero with unit logs for manual recovery.
 - Tailscale Serve and camera firmware remain separate.
+- A final successful OTA from the corrected installer must replace the initial
+  first-migration release and retain active plus previous versions.
 
 ## Files
 

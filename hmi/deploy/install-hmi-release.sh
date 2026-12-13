@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 archive=${1:?archive path is required}
 release_id=${2:?release id is required}
@@ -219,6 +219,7 @@ trap on_error ERR
 stop_services
 if [[ "$previous_was_directory" -eq 1 ]]; then
     mv "$current_link" "$previous_release"
+    chmod -R go-w "$previous_release"
     old_directory_moved=1
 fi
 activate_release "$release_dir"
