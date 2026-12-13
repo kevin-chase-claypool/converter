@@ -46,9 +46,9 @@ Use Theta Turnstone as the production visual theme for both browser surfaces.
   server and package them in the checksummed HMI OTA bundle.
 - Render G-code path previews with the same black/gold/red visual language.
 - Keep the splash medallion, rune opacity, title glow, and hint opacity steady.
-  Use slow ring rotation, drifting fog, rising embers, and a flowing fire border
-  made from discrete flame tongues for motion rather than scale/opacity
-  breathing.
+  Keep the splash and timeout screen borderless. Use only slow ring rotation,
+  drifting fog, and rising embers for motion rather than scale/opacity
+  breathing, framing, or flame decoration.
 
 ## Consequences
 

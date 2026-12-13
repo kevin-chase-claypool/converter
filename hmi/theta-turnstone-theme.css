@@ -694,10 +694,6 @@ h3 {
 .splash-overlay {
   --splash-accent: #b52a1b;
   --splash-accent-soft: #d84b2f;
-  --turnstone-flame-deep: #130200;
-  --turnstone-flame-red: #a81800;
-  --turnstone-flame-core: #ff3d00;
-  --turnstone-flame-bright: #ffb12b;
   color: var(--tt-ink);
   background:
     radial-gradient(circle at 50% 22%, #43140852, transparent 42%),
@@ -729,87 +725,11 @@ h3 {
 .splash-content {
   position: relative;
   z-index: 2;
-  isolation: isolate;
   overflow: visible;
-  padding: 20px;
-  border: 10px solid transparent;
-  border-image: url("./assets/turnstone-frame.svg") 32 stretch;
-  background-clip: padding-box;
+  padding: 0 18px;
+  border: 0;
+  background: transparent;
   animation: turnstone-arrival .9s ease-out both;
-}
-
-.splash-border-flames {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-}
-
-.splash-border-flames span {
-  position: absolute;
-  width: 20px;
-  height: 46px;
-  transform-origin: 50% 100%;
-  filter:
-    drop-shadow(0 0 4px #ff5a00aa)
-    drop-shadow(0 0 9px #8e160055);
-}
-
-.splash-border-flames i {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: 50% 100%;
-  background:
-    radial-gradient(ellipse at 50% 91%, #fff0a6 0 8%, var(--turnstone-flame-bright) 20%, var(--turnstone-flame-core) 47%, var(--turnstone-flame-red) 73%, var(--turnstone-flame-deep) 100%);
-  clip-path: polygon(
-    50% 0%,
-    64% 27%,
-    59% 43%,
-    82% 63%,
-    67% 76%,
-    72% 100%,
-    50% 85%,
-    28% 100%,
-    33% 76%,
-    18% 63%,
-    41% 43%,
-    36% 27%
-  );
-  animation: turnstone-border-flame 8.5s ease-in-out infinite alternate;
-}
-
-.splash-border-flames span:nth-child(1) {left:6%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(2) {left:20%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(3) {left:34%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(4) {left:48%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(5) {left:62%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(6) {left:76%;top:-1px;transform:translate(-50%,-100%)}
-.splash-border-flames span:nth-child(7) {left:90%;top:-1px;transform:translate(-50%,-100%)}
-
-.splash-border-flames span:nth-child(8) {left:-1px;top:14%;transform:translate(-100%,-50%) rotate(-90deg)}
-.splash-border-flames span:nth-child(9) {left:-1px;top:32%;transform:translate(-100%,-50%) rotate(-90deg)}
-.splash-border-flames span:nth-child(10) {left:-1px;top:50%;transform:translate(-100%,-50%) rotate(-90deg)}
-.splash-border-flames span:nth-child(11) {left:-1px;top:68%;transform:translate(-100%,-50%) rotate(-90deg)}
-.splash-border-flames span:nth-child(12) {left:-1px;top:86%;transform:translate(-100%,-50%) rotate(-90deg)}
-
-.splash-border-flames span:nth-child(13) {right:-1px;top:14%;transform:translate(100%,-50%) rotate(90deg)}
-.splash-border-flames span:nth-child(14) {right:-1px;top:32%;transform:translate(100%,-50%) rotate(90deg)}
-.splash-border-flames span:nth-child(15) {right:-1px;top:50%;transform:translate(100%,-50%) rotate(90deg)}
-.splash-border-flames span:nth-child(16) {right:-1px;top:68%;transform:translate(100%,-50%) rotate(90deg)}
-.splash-border-flames span:nth-child(17) {right:-1px;top:86%;transform:translate(100%,-50%) rotate(90deg)}
-
-.splash-border-flames span:nth-child(18) {left:6%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(19) {left:20%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(20) {left:34%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(21) {left:48%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(22) {left:62%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(23) {left:76%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-.splash-border-flames span:nth-child(24) {left:90%;bottom:-1px;transform:translate(-50%,100%) rotate(180deg)}
-
-.splash-border-flames span:nth-child(3n + 1) i {animation-duration:9.6s;animation-delay:-2.4s}
-.splash-border-flames span:nth-child(3n + 2) i {animation-duration:7.8s;animation-delay:-5.2s}
-.splash-border-flames span:nth-child(3n) i {animation-duration:10.8s;animation-delay:-7.1s}
 }
 
 .splash-stage {
@@ -958,10 +878,6 @@ h3 {
 .splash-overlay.timeout {
   --splash-accent: #d49a48;
   --splash-accent-soft: #e2c77f;
-  --turnstone-flame-deep: #170b00;
-  --turnstone-flame-red: #8f4a00;
-  --turnstone-flame-core: #e3a536;
-  --turnstone-flame-bright: #ffe19a;
 }
 
 .splash-overlay.timeout h2 {
@@ -1049,13 +965,6 @@ h3 {
   to {transform:rotate(-360deg)}
 }
 
-@keyframes turnstone-border-flame {
-  0%,100% {transform:translateX(-2px) skewX(-5deg)}
-  28% {transform:translateX(2px) skewX(3deg)}
-  54% {transform:translateX(-1px) skewX(-2deg)}
-  78% {transform:translateX(1px) skewX(5deg)}
-}
-
 @keyframes turnstone-ember-rise {
   0% {transform:translate3d(0,0,0) scale(.4);opacity:0}
   10% {opacity:.9}
@@ -1084,7 +993,6 @@ h3 {
   .splash-ring,
   .sigil-outer,
   .sigil-inner,
-  .splash-border-flames i,
   .splash-embers i {
     animation: none !important;
   }

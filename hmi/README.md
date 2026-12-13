@@ -279,13 +279,14 @@ touch or automatically after four seconds.
 
 The current banner is an original soul-forge animation centered on a large
 golden **XYθ** medallion. Counter-rotating abstract rune rings, a sixfold inner
-star, a steady red ward, slow flame flow around the stone frame, and rising
-embers surround the centerpiece. The inactivity variant shifts both the rune
-machinery and flame border to amber. Core, rune, title, and hint opacity remain
-fixed; motion comes from ring rotation, drifting fog, embers, and the flowing
-fire frame rather than scale/opacity breathing. The fire frame consists of 24
-discrete clipped flame tongues around the stone border, each with its own slow
-horizontal sway and skew. The animation uses only inline SVG/CSS and keeps the
+star, a steady red ward, and rising embers surround the centerpiece. The
+inactivity variant shifts the rune machinery to amber.
+
+The splash and timeout are borderless: the sigil and status content float
+directly on the full-screen black/ember background with no stone frame, card,
+or flame overlay. Core, rune, title, and hint opacity remain fixed; motion comes
+only from slow ring rotation, drifting fog, and rising embers rather than
+scale/opacity breathing. The animation uses inline SVG/CSS and keeps the
 preserved CMY ring as a subdued backdrop. All motion stops and embers disappear
 when reduced motion is requested.
 

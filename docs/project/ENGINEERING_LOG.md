@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261213-borderless-splash"></a>
+### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Make the splash and timeout screen borderless
+
+- Removed all 24 border-flame elements and the stone border/card from splash
+  content after owner review rejected both glow and flame-border attempts.
+- Removed flame variables, clipped flame shapes, placement, sway/skew
+  animation, and reduced-motion references.
+- Kept the steady XYθ medallion, counter-rotating rune rings, drifting fog, and
+  rising embers floating directly on the full-screen background.
+- Tests require transparent borderless splash content, exactly 12 embers, and no
+  flame-border CSS or markup.
+- Both smoke suites and `20/20` HMI Python tests pass. Native Chromium confirms
+  zero border, no border image/background, zero flame elements, 12 embers, fixed
+  medallion/runes, a 720 px document width, and no console errors. OTA and live
+  deployment remain.
+- Evidence: `WSW-20261213-006`, `ADR-033`, `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, splash, timeout,
+  borderless, animation, reduced-motion.
+
 <a id="elog-20261213-flame-tongue-border"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Replace the splash glow with discrete flame tongues
 
