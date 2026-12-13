@@ -35,9 +35,10 @@ Use Theta Turnstone as the production visual theme for both browser surfaces.
   fallbacks for body copy.
 - Use an original transparent-centre SVG stone border with no copied Diablo
   texture, screenshot, logo, or proprietary Exocet font.
-- Render the display wordmark with an original crossed-O signature,
-  **TURNSTΘNE**, based on the Greek theta glyph. Keep “Theta Turnstone” as the
-  accessible name, documentation spelling, browser title, and technical term.
+- Use an original OFL-derived Turnstone Cinzel font whose uppercase O and
+  lowercase o glyphs contain a crossbar. Keep ordinary O/o characters in HTML
+  so the accessible name, browser title, documentation spelling, filenames,
+  searching, and technical text remain correct.
 - Keep the current theme names in code and assets aligned to Theta Turnstone;
   historical Ashen Covenant names remain only in dated change records and Git
   history.

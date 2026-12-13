@@ -240,7 +240,7 @@ class MonitorProxyTests(unittest.TestCase):
             ("/theta-turnstone-theme.css", "text/css", "@font-face"),
             ("/desktop/theta-turnstone-desktop.css", "text/css", ".desktop-shell"),
             (
-                "/assets/Cinzel-VariableFont_wght.ttf",
+                "/assets/TurnstoneCinzel-Regular.ttf",
                 "font/ttf",
                 b"",
             ),
@@ -271,22 +271,21 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("@keyframes turnstone-ember-rise", css)
         self.assertIn("@media(prefers-reduced-motion:reduce)", css)
 
-    def test_crossed_o_wordmark_preserves_accessible_name(self):
+    def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             touch_html = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
             desktop_html = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/theta-turnstone-theme.css"), timeout=5) as response:
+            css = response.read().decode("utf-8")
 
+        self.assertIn("T H E T A &nbsp; T U R N S T O N E", touch_html)
+        self.assertIn("THETA<br>TURNSTONE", desktop_html)
         self.assertIn(
-            'class="splash-kicker" role="img" aria-label="Theta Turnstone"',
-            touch_html,
+            'src: url("./assets/TurnstoneCinzel-Regular.ttf")',
+            css,
         )
-        self.assertIn('class="crossed-o">Θ</span>', touch_html)
-        self.assertIn(
-            'class="brand-wordmark" role="img" aria-label="Theta Turnstone"',
-            desktop_html,
-        )
-        self.assertIn('TURNST<span class="crossed-o">Θ</span>NE', desktop_html)
+        self.assertIn('font-family: "Turnstone Cinzel"', css)
 
     def test_pi_settings_reads_are_proxied_same_origin(self):
         with urlopen(

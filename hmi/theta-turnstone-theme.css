@@ -1,8 +1,8 @@
 @font-face {
-  font-family: "Cinzel Local";
-  src: url("./assets/Cinzel-VariableFont_wght.ttf") format("truetype");
+  font-family: "Turnstone Cinzel";
+  src: url("./assets/TurnstoneCinzel-Regular.ttf") format("truetype");
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 100 900;
   font-display: swap;
 }
 
@@ -25,7 +25,7 @@
   --tt-focus: #e2c77f;
   color: var(--tt-ink);
   background: var(--tt-bg);
-  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "Turnstone Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
 html,
@@ -61,7 +61,7 @@ h3,
 .btn,
 .choice,
 .badge {
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 h1,
@@ -84,31 +84,6 @@ h2 {
 
 h3 {
   font-size: 17px;
-}
-
-.crossed-o {
-  display: inline-block;
-  color: #f2d68a;
-  font-family: "Cinzel Local", Georgia, serif;
-  font-style: normal;
-  font-weight: 850;
-  line-height: .82;
-  text-shadow:
-    0 0 5px #d7b76966,
-    0 0 13px #8d25184d;
-  transform: scale(1.08);
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 .app-shell {
@@ -168,7 +143,7 @@ h3 {
   background: radial-gradient(circle, #260b05, #000000 70%);
   border: 2px double #a4833e;
   border-radius: 2px;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 15px;
   text-shadow: 0 0 8px #b52a1b, 0 1px #000;
 }
@@ -226,14 +201,14 @@ h3 {
 
 .axis small {
   color: var(--tt-muted);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 13px;
   letter-spacing: .04em;
 }
 
 .axis strong {
   color: #eee3ce;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 18px;
 }
 
@@ -252,7 +227,7 @@ h3 {
 
 .transport-feed-copy small {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 12px;
 }
 
@@ -267,7 +242,7 @@ h3 {
   border-radius: 2px;
   background: linear-gradient(#161008, #050302);
   color: var(--tt-gold-bright);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 14px;
 }
 
@@ -537,7 +512,7 @@ h3 {
 
 .meta span:nth-child(even) {
   color: #eee3ce;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .metrics {
@@ -552,13 +527,13 @@ h3 {
 
 .metric small {
   color: var(--tt-muted);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 13px;
 }
 
 .metric b {
   color: #f0e4cd;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 20px;
 }
 
@@ -573,7 +548,7 @@ h3 {
 
 .network-address {
   color: var(--tt-gold-bright);
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .camera {
@@ -693,6 +668,7 @@ h3 {
   background: #050302;
   border: 1px solid #3d321f;
   border-radius: 2px;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 14px;
 }
 
@@ -859,7 +835,7 @@ h3 {
   border: 1px solid #b52a1b55;
   border-radius: 50%;
   font-size: clamp(76px, 15vw, 118px);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-weight: 800;
   letter-spacing: -.06em;
   text-shadow: 0 0 16px #8d2518;
@@ -892,7 +868,7 @@ h3 {
 
 .splash-kicker {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: clamp(14px, 2.25vw, 18px);
   letter-spacing: .2em;
   white-space: nowrap;
@@ -918,7 +894,7 @@ h3 {
 
 .splash-hint {
   color: var(--tt-gold-bright);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   animation: turnstone-hint-pulse 2.2s ease-in-out infinite;
 }
 

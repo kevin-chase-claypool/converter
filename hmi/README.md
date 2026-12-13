@@ -10,10 +10,10 @@ or Windows synchronization API** connected to these surfaces.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
-Cinzel display font, and operator-sized touch typography. The theme is a
-separate CSS layer over the existing production layouts, so all routes, safety
-gates, controls, confirmations, and data panels remain intact. It does not
-bundle Diablo artwork, textures, logos, or the proprietary Exocet font.
+Turnstone Cinzel display font, and operator-sized touch typography. The theme
+is a separate CSS layer over the existing production layouts, so all routes,
+safety gates, controls, confirmations, and data panels remain intact. It does
+not bundle Diablo artwork, textures, logos, or the proprietary Exocet font.
 
 The frontend deliberately never sends motor commands, G-code, machine macros,
 or synthetic calibration approvals. Its connected controls remain limited to
@@ -284,10 +284,13 @@ the inactivity variant shifts the rune machinery to amber. The animation uses
 only inline SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All
 motion stops and embers disappear when reduced motion is requested.
 
-The display wordmark uses a crossed-O signature: **TURNSTΘNE**. The theta glyph
-ties the name to the rotating A/Theta bed while reading visually as a
-Diablo-style crossed O. The accessible name and documentation spelling remain
-**Theta Turnstone**, so screen readers and technical text are not misspelled.
+The interface uses an original crossed-O typeface: every displayed uppercase
+**O** and lowercase **o** in Turnstone Cinzel has a crossbar, including the
+brand and normal interface text. The underlying HTML still contains ordinary
+`O`/`o` characters, so filenames, accessible names, searching, and technical
+data remain correct. The derived static font is built from the OFL Cinzel
+variable font by `tools/build_turnstone_font.py`; its modification notice and
+original license are packaged beside the font.
 
 Navigation hierarchy:
 
@@ -451,8 +454,14 @@ tested machine integration.
 - [`assets/turnstone-frame.svg`](assets/turnstone-frame.svg) — original transparent-centre
   carved-stone border used by both UI surfaces.
 - [`assets/Cinzel-VariableFont_wght.ttf`](assets/Cinzel-VariableFont_wght.ttf)
-  and [`assets/OFL-Cinzel.txt`](assets/OFL-Cinzel.txt) — local display font and
-  SIL Open Font License.
+  — original OFL display-font source.
+- [`assets/TurnstoneCinzel-Regular.ttf`](assets/TurnstoneCinzel-Regular.ttf) —
+  generated crossed-O display font used by the UI.
+- [`assets/OFL-Cinzel.txt`](assets/OFL-Cinzel.txt) and
+  [`assets/TURNSTONE-FONT-NOTICE.txt`](assets/TURNSTONE-FONT-NOTICE.txt) —
+  font license and modification notice.
+- [`tools/build_turnstone_font.py`](tools/build_turnstone_font.py) —
+  reproducible OFL derivative builder.
 - [`assets/cmy-ring-v12.png`](assets/cmy-ring-v12.png) — preserved CMY-ring
   artwork used by the themed startup and inactivity splash.
 - [Project HMI specification](../camera-inspection/touchscreen.md) — architecture, navigation and integration requirements.

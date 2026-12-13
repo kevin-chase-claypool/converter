@@ -88,7 +88,9 @@ for required in \
     xytheta-settings-service.py \
     assets/cmy-ring-v12.png \
     assets/Cinzel-VariableFont_wght.ttf \
+    assets/TurnstoneCinzel-Regular.ttf \
     assets/OFL-Cinzel.txt \
+    assets/TURNSTONE-FONT-NOTICE.txt \
     assets/turnstone-frame.svg \
     deploy/xytheta-hmi-web.service \
     deploy/xytheta-settings.service \

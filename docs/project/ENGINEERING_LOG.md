@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261213-crossed-o-font"></a>
+### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Apply crossed O/o glyphs across the HMI font
+
+- Added a reproducible builder for a static 700-weight OFL derivative of Cinzel
+  with crossbar contours in both uppercase O and lowercase o glyphs.
+- Renamed the derivative Turnstone Cinzel and packaged its original license,
+  modification notice, source font, and generated TTF for the HMI OTA.
+- Applied Turnstone Cinzel globally to touch, desktop, technical values, and log
+  text so every displayed O/o uses the crossed letterform while HTML keeps the
+  ordinary character.
+- Restored normal Theta Turnstone strings after the earlier wordmark-only theta
+  glyph experiment, preserving filenames, searching, copying, and accessibility.
+- Verification passed: the static O and o glyphs each contain two added
+  crossbar contours; rebuilding twice produced identical font SHA-256
+  `0558043ae16cb821d9efc91c4ea16836c69182bc25e57cab15399e98cb5a6946`;
+  both smoke suites and `20/20` HMI Python tests pass; native 720×1280 and
+  1280×900 browser renders show crossed O glyphs across all normal text with no
+  Greek theta in page content, no clipped controls, and no console errors.
+- The dirty OTA bundle includes the original font, OFL, modification notice, and
+  generated Turnstone Cinzel TTF. Clean commit and live deployment remain.
+- Evidence: `WSW-20261213-003`, `ADR-033`, `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, desktop, crossed-o, font,
+  turnstone-cinzel, open-font-license, accessibility, original-lettering.
+
 <a id="elog-20261213-crossed-o-wordmark"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add the TURNSTΘNE crossed-O wordmark
 

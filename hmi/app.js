@@ -679,7 +679,7 @@
     var monitorMode=app.demo?"SIMULATION":senderConnected()?"READ-ONLY MONITOR":
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     document.getElementById("app-bar").innerHTML=bar+
-      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub"><span aria-hidden="true">Theta Turnst<span class="crossed-o">Θ</span>ne · '+monitorMode+'</span><span class="sr-only">Theta Turnstone · '+monitorMode+'</span></div></div>'+
+      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
       badge(app.demo?"DEMO":senderConnected()?"READ ONLY":"OFFLINE",app.demo||senderConnected()?"blue":"warn");
     var ax=app.positions;
     document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){

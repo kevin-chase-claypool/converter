@@ -18,7 +18,7 @@ body {
     radial-gradient(circle at 72% 0, #2e170b3d, transparent 34%),
     repeating-linear-gradient(135deg, #ffffff02 0 1px, transparent 1px 9px),
     #000000;
-  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-family: "Turnstone Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
 }
 
 .skip-link {
@@ -64,13 +64,13 @@ body {
   background: radial-gradient(circle, #260b05, #000000 70%);
   border: 2px double #a4833e;
   border-radius: 2px;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   text-shadow: 0 0 8px #b52a1b, 0 1px #000;
 }
 
 .brand b {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 16px;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -78,7 +78,7 @@ body {
 
 .brand small {
   color: var(--tt-muted);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   letter-spacing: .06em;
   text-transform: uppercase;
 }
@@ -87,7 +87,7 @@ body {
   color: #9e8d6c;
   border: 1px solid transparent;
   border-radius: 2px;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   letter-spacing: .035em;
 }
 
@@ -140,13 +140,13 @@ body {
 
 .topbar small {
   color: var(--tt-muted);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   letter-spacing: .11em;
 }
 
 .topbar h1 {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 30px;
   letter-spacing: .035em;
   text-shadow: 0 2px #000, 0 0 14px #6e2e1455;
@@ -156,7 +156,7 @@ body {
   border: 1px solid #57482e;
   border-radius: 0;
   background: #000000;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .status-pill.good {
@@ -182,7 +182,7 @@ body {
   border: 2px double #5b4b2f;
   border-radius: 2px;
   background: linear-gradient(#120d08, #030201);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .button:hover {
@@ -216,7 +216,7 @@ body {
 
 .card h2 {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 19px;
   letter-spacing: .06em;
   text-transform: uppercase;
@@ -224,7 +224,7 @@ body {
 
 .card h3 {
   color: var(--tt-gold-bright);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .meta-grid {
@@ -239,7 +239,7 @@ body {
 
 .meta-grid dd {
   color: #eee3ce;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .empty-state {
@@ -258,7 +258,7 @@ body {
 
 .live-metric small {
   color: var(--tt-muted);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 12px;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -266,7 +266,7 @@ body {
 
 .live-metric b {
   color: #f0e4cd;
-  font-family: "Cascadia Mono", Consolas, monospace;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 17px;
 }
 
@@ -276,7 +276,7 @@ body {
 
 .job-heading h3 {
   color: var(--tt-gold-bright);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .data-badge {
@@ -284,7 +284,7 @@ body {
   border: 1px solid #57482e;
   border-radius: 0;
   background: #000000;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .data-badge.good {
@@ -331,7 +331,7 @@ body {
   border: 1px solid #332a1d;
   border-radius: 2px;
   background: #080604;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .locked-actions span {
@@ -351,7 +351,7 @@ body {
 .jobs-table th {
   color: var(--tt-gold);
   background: #060402;
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
   font-size: 11px;
 }
 
@@ -376,7 +376,7 @@ body {
 
 .network-card strong {
   color: var(--tt-gold);
-  font-family: "Cinzel Local", Georgia, serif;
+  font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
 .notice {
