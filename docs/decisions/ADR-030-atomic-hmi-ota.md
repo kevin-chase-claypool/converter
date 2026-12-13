@@ -79,6 +79,9 @@ outside the transaction.
 - A controlled bad release verified automatic rollback after enabling Bash
   `errtrace`; the failed release returned to the known-good target and all
   services recovered.
+- Final OTA `7c5c8adc-20261213022255` retained
+  `33e7b5db-20261213021747` as rollback, pruned the legacy copy, and passed the
+  complete health gate.
 
 ## Related
 

@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - windows-software
-status: implemented
+status: verified
 components:
   - pi4
   - hmi
@@ -88,6 +88,15 @@ automatically recoverable without risking SSH, Wi-Fi, or the sender.
 - After adding `errtrace`, the repeated controlled failure automatically
   switched from the bad release back to `33e7b5db-20261213021747`; all services
   recovered, and the failed release/archive/test backup were removed.
+- Final corrected OTA activated `7c5c8adc-20261213022255` from archive SHA-256
+  `55e4fb046f06077aa29d8d4423194d65e0b3034eecba39852db357cca9003a51`.
+- Previous rollback remains
+  `33e7b5db-20261213021747`; the pre-OTA legacy directory was pruned.
+- Active and previous release directories are both `0755 root:root`; no failed
+  test releases or temporary OTA files remain.
+- Final health passed for settings JSON, HMI title, sender mock/no-authority
+  health, sender SSE, source `404`, all system/user services, Wi-Fi, SSH, and
+  Tailscale.
 
 ## Struggles and rejected approaches
 
@@ -109,8 +118,6 @@ automatically recoverable without risking SSH, Wi-Fi, or the sender.
 - A health failure triggers automatic rollback; if rollback itself fails, the
   installer exits nonzero with unit logs for manual recovery.
 - Tailscale Serve and camera firmware remain separate.
-- A final successful OTA from the corrected installer must replace the initial
-  first-migration release and retain active plus previous versions.
 
 ## Files
 

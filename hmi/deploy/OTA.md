@@ -46,6 +46,17 @@ existing SSH session.
 The first OTA migrates the existing real directory to a versioned legacy
 rollback directory and replaces the old path with a symlink.
 
+Current state:
+
+```text
+active    7c5c8adc-20261213022255
+rollback  33e7b5db-20261213021747
+archive   55e4fb046f06077aa29d8d4423194d65e0b3034eecba39852db357cca9003a51
+```
+
+Both release directories are `0755 root:root`. The first legacy copy was
+pruned after the second successful OTA.
+
 ## Health gate
 
 The installer requires:

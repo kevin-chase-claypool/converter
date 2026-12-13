@@ -51,8 +51,9 @@ The machine-side deployment on 2026-11-13 uses:
 
 - Debian 13 (Trixie) on a Raspberry Pi 4, Raspberry Pi Touch Display 2 at the
   active DSI mode **720×1280**, Wayland/labwc, and Chromium 156.
-- `/home/rpi/xytheta-hmi/` for the static UI and settings-service files,
-  matching the source-backed deployment recorded by `RPSW-20261212-001`.
+- `/home/rpi/xytheta-hmi` is the atomic symlink to
+  `/home/rpi/xytheta-hmi-releases/<release-id>/`, which contains the static UI,
+  settings service, and deployment units from one verified release.
 - Loopback URL **http://127.0.0.1:8766/**. The existing
   `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, and timeout
   settings, so it was left unchanged.
@@ -77,6 +78,24 @@ the allowlisted HMI files plus:
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
+
+The first atomic HMI OTA completed on 2026-12-12. Active release:
+
+```text
+7c5c8adc-20261213022255
+```
+
+Previous rollback release:
+
+```text
+33e7b5db-20261213021747
+```
+
+The archive SHA-256 was
+`55e4fb046f06077aa29d8d4423194d65e0b3034eecba39852db357cca9003a51`.
+Exactly two HMI releases remain. A controlled bad-release test initially found
+and fixed missing Bash `errtrace`; the retry automatically returned from the
+bad release to the known-good target and recovered all services.
 
 ### HMI OTA
 

@@ -299,6 +299,9 @@ with the explicit Python 3.13 executable:
 - HMI sender monitor: same-origin EventSource, token-isolated loopback proxy,
   automatic Run navigation on start/hold, registration-mode selection, disabled
   transport, and node/python proxy tests.
+- HMI/settings OTA: checksummed versioned releases, atomic symlink activation,
+  settings/HMI/SSE/systemd/kiosk/network health gates, active-plus-previous
+  retention, and controlled automatic rollback are deployed on the Pi.
 - WPF runtime self-test with the new Device controls: WPF started, shaders
   compiled, complete framebuffer, RGBA `31,199,235,255`, OpenGL `NoError`.
 

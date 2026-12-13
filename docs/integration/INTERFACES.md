@@ -123,9 +123,11 @@ web unit stayed loopback-only, returned `event: sender-state` through its fixed
 event route, rejected source-file access with `404`, and kept the sender at
 `hardwareAuthority=false`.
 
-HMI deployment is moving to `/home/rpi/xytheta-hmi-releases/<release-id>` with
-`/home/rpi/xytheta-hmi` as the atomic active symlink. The OTA transaction owns
-only HMI/static files, the loopback proxy, root settings service, units, and
+HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
+`/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
+`7c5c8adc-20261213022255` and rollback
+`33e7b5db-20261213021747` are deployed. The OTA transaction owns only
+HMI/static files, the loopback proxy, root settings service, units, and
 autostart. NetworkManager, SSH, Tailscale, sender releases, controller, and
 firmware remain outside the transaction.
 

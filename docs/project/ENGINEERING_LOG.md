@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261212-hmi-ota-deployment"></a>
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add atomic HMI and settings OTA
+
+- Added a Windows HMI publisher and Pi-side root installer for one coherent
+  bundle containing static UI files, loopback sender proxy, settings/power API,
+  system units, kiosk unit, Labwc autostart, and assets.
+- Bundle creation requires a clean worktree, writes `BUILD_ID` and per-file
+  `SHA256SUMS`, hashes the archive, and uploads through the existing SSH key.
+- Pi activation verifies both archive and extracted file hashes, stages a
+  versioned release, backs up units, stops only HMI/settings/kiosk services,
+  atomically switches `/home/rpi/xytheta-hmi`, restarts, and health-checks HMI
+  HTTP, settings JSON, sender health/SSE, source denial, Wi-Fi, SSH, Tailscale,
+  sender, and systemd.
+- First migration activated `33e7b5db-20261213021747` and moved the old mutable
+  directory to `legacy-33e7b5db-20261213021747`.
+- A controlled bad-release test found that `set -e` alone did not propagate the
+  ERR trap through service-start functions. The first test left the bad symlink
+  active and was manually restored. `set -Eeuo pipefail` fixed error propagation;
+  the repeated failure automatically restored the known-good release and
+  recovered every service.
+- Final OTA from clean commit `7c5c8adc` activated
+  `7c5c8adc-20261213022255`, retained
+  `33e7b5db-20261213021747` for rollback, pruned the older legacy release, and
+  verified active-plus-previous retention.
+- Final archive SHA-256:
+  `55e4fb046f06077aa29d8d4423194d65e0b3034eecba39852db357cca9003a51`.
+  Active and rollback directories are `0755 root:root`; no failed release or
+  temporary OTA files remain. Root free space is `1,423,978,496` bytes.
+- Evidence: `RPSW-20261212-006` and `ADR-030`.
+- Category: rp23cnc-software, windows-software, pi4, hmi, ota, atomic-release,
+  checksum, health-gate, rollback, systemd, settings-api, kiosk.
+
 <a id="elog-20261212-stage-machine-ethernet-profile"></a>
 ### 🟩 2026-12-12 - RP23CNC SOFTWARE/HARDWARE/VERIFIED - Stage the isolated machine Ethernet profile
 

@@ -941,10 +941,14 @@ task rather than treated as the active production path.
   and verify persistence through NetworkManager reload and Netplan generation.
   Evidence: `RPSW-20261212-005`, `ADR-029`, and
   `docs/integration/MACHINE_NETWORK.md`.
-- [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
-  Implementation added under `hmi/tools/deploy-rpi4-hmi.ps1` and
-  `hmi/deploy/install-hmi-release.sh`; live first migration and rollback
-  evidence remain required before checking this task complete.
+- [x] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
+  Versioned HMI/settings releases, remote SHA-256 verification, atomic symlink
+  activation, unit backups, service/API/SSE health gates, automatic rollback,
+  kiosk restart, and active-plus-previous retention are verified. Active
+  `7c5c8adc-20261213022255`; rollback `33e7b5db-20261213021747`. A controlled
+  bad release initially exposed missing Bash `errtrace`; after the fix it
+  automatically rolled back and recovered all services. Evidence:
+  `RPSW-20261212-006` and `ADR-030`.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
 
 ### Sender storage maintenance
@@ -958,7 +962,7 @@ task rather than treated as the active production path.
 
 ## Known technical debt
 
-- [ ] Add an atomic OTA release path for the browser HMI and settings service.
+- [x] Add an atomic OTA release path for the browser HMI and settings service.
   Problem: the 2026-12-12 network-information deployment used timestamped SCP
   backups, explicit ownership repair, and a temporary rollback wrapper. This
   works but depends on operator discipline and permits tooling mismatches such
