@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-004` | verified | [Add the Pi read-only grblHAL probe](../windows-software/2026/2026-12-12-read-only-grblhal-probe.md) | `converter-v2`, `pi4`, `sender`, `grblhal`, `telnet`, `read-only-probe`, `status-parser`, `alarm`, `stale-state`, `reconnect`, `fake-controller`, `ota` |
 | 2026-12-12 | `RPSW-20261212-002` | verified | [Remove the obsolete wired SSH profile](2026/2026-12-12-remove-wired-ssh-profile.md) | `pi4`, `networkmanager`, `ethernet`, `ssh`, `wi-fi`, `least-privilege`, `rollback` |
 | 2026-12-12 | `RPSW-20261212-001` | verified | [Show Wi-Fi and Ethernet information on the Pi HMI](2026/2026-12-12-hmi-network-information.md) | `hmi`, `pi4`, `touchscreen`, `network-information`, `wi-fi`, `ethernet`, `ipv4`, `networkmanager`, `loopback`, `systemd`, `deployment` |
 | 2026-11-26 | `RPSW-20261126-001` | verified | [Restore direct Ethernet access after host-address loss](2026/2026-11-26-direct-ethernet-host-address-recovery.md) | `grblhal`, `ethernet`, `w5500`, `iosender`, `network`, `static-ip`, `recovery`, `app-config` |

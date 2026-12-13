@@ -68,8 +68,12 @@ operations while reporting:
 }
 ```
 
-It does not open an RP23CNC connection, stream real motion, or change the HMI
-transport controls. The atomic OTA installer under
+It includes a disabled-by-default, read-only grblHAL Telnet probe. When enabled,
+the probe captures the banner, sends only the real-time status query `?`, and
+reports state, alarm, machine position, freshness, and reconnect status. It
+cannot stream G-code, issue macros, or change the HMI transport controls.
+
+The atomic OTA installer under
 [`deploy/rpi4`](deploy/rpi4/README.md) publishes a self-contained ARM64 bundle,
 verifies its checksum on the Pi, switches a versioned release symlink, and rolls
 back failed restarts or health checks. On 2026-12-12 the mock service was
@@ -193,7 +197,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 27 passed, zero failed or skipped.
+- xUnit v3/MTP: 32 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -205,6 +209,12 @@ with the explicit Python 3.13 executable:
   disabled with the motion-authority reason.
 - Pi sender staging service: loopback API authentication, idempotent upload,
   mock start/hold/resume/stop, and return to Idle verified.
+- Read-only grblHAL probe: parser/client tests cover Idle, Alarm, machine
+  position, banner capture, status-only traffic, and automatic reconnect after
+  a dropped fake controller connection.
+- Probe-disabled service integration: `/healthz`, `/api/v1/status`, and
+  authenticated `/api/v1/controller` all report the safety default while
+  continuing to report `hasHardwareAuthority=false`.
 - Self-contained Linux ARM64 publish and OTA deployment passed for
   `Sender.Service`.
 - Pi4 live deployment: systemd service active/enabled, health

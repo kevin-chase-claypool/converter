@@ -69,11 +69,14 @@ connection, upload, or print.
 Pi-side supervisor boundary as a loopback ASP.NET Core service with mock
 transport. The API requires a bearer token, supports idempotent job upload and
 mock lifecycle actions, and always reports `hasHardwareAuthority=false`.
+An optional, disabled-by-default read-only grblHAL Telnet probe can capture the
+controller banner and poll `?` for Idle, Run, Hold, Alarm, and machine-position
+state. It has no G-code or command channel and does not unlock Upload or Start.
 The reviewed OTA path now builds a self-contained Linux ARM64 bundle, verifies
 its checksum on the Pi, switches a versioned release atomically, and rolls back
 failed health checks. The mock service is installed and active under systemd on
-the Pi4 at `127.0.0.1:8767`; it has no serial-device access, controller
-transport, or HMI connection.
+the Pi4 at `127.0.0.1:8767`; it has no serial-device access, real job transport,
+or HMI connection. The read-only controller probe remains disabled.
 
 ```powershell
 .\v2\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi
@@ -104,8 +107,8 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 (`net10.0-windows`), OpenTK `4.9.4`, `OpenTK.GLWpfControl` `4.3.6`, and
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
-`Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The first
-production test set passes 27 xUnit v3/MTP tests, locked restore and
+`Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
+production test set passes 32 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

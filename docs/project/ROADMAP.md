@@ -859,6 +859,9 @@ task rather than treated as the active production path.
   rollback, and the mock service has no serial-device access. A real controller
   transport, durable jobs, status parsing, and safe-state acknowledgements
   remain open.
+  Progress 2026-12-12: a disabled-by-default Telnet probe now performs
+  read-only banner/status observation, stale/disconnect handling, and reconnect
+  while keeping `hasHardwareAuthority=false`. The job transport remains mock.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -891,6 +894,18 @@ task rather than treated as the active production path.
   DNS, while retaining Wi-Fi as the management and internet path. Do not apply
   the machine-network profile until its address, gateway behavior, rollback,
   and SSH-safe activation sequence are reviewed.
+
+### Focused Pi4 sender sequence
+
+- [x] 1. Add the read-only grblHAL Telnet probe and fake-controller tests.
+- [ ] 2. Add a reusable fake grblHAL controller for broader integration tests.
+- [ ] 3. Add atomic persistent job storage and crash recovery.
+- [ ] 4. Complete the job state machine, ownership lease, and safety gate.
+- [ ] 5. Connect the HMI to the sender in read-only monitoring mode.
+- [ ] 6. Add the Converter V2 sender API client behind the motion gate.
+- [ ] 7. Stage the corrected isolated Pi Ethernet profile without activating it.
+- [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
+- [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
 
 ## Known technical debt
 

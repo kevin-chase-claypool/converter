@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261213-read-only-grblhal-probe"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Add the Pi read-only grblHAL probe
+
+- Added a disabled-by-default Telnet observation boundary that can connect to
+  RP23CNC, capture its banner, send only the real-time status query `?`, and
+  parse Idle, Run, Hold, Jog, Alarm, Door, Check, Home, Sleep, Tool, and
+  X/Y/Z/A/B machine position.
+- Added bounded connection, banner, status, poll, stale, and reconnect timing.
+  The service-hosted monitor distinguishes `Disabled`, `Connecting`,
+  `Connected`, `Stale`, and `Disconnected` and keeps the latest observation
+  available through `/healthz`, `/api/v1/status`, and authenticated
+  `/api/v1/controller`.
+- Kept the probe separate from `MockControllerTransport`.
+  `hasHardwareAuthority=false`, job controls stay mock-only, and no G-code,
+  macro, jog, settings-write, or generic socket command is exposed.
+- Fake TCP tests verified banner capture, Idle and Alarm parsing, machine
+  position, status-only request traffic, and automatic reconnect after a
+  controller drop. The suite now passes `32/32`.
+- Probe-disabled service integration passed locally and on Pi4 release
+  `d42c5d9d-dirty-20261213003548`. Live health reported mock job authority,
+  `hardwareAuthority=false`, `controllerProbe.enabled=false`, and zero active
+  connections to `10.10.10.2`.
+- The real controller has not yet been contacted because the Ethernet switch is
+  absent. The implementation was not enabled against hardware, and no motion,
+  serial device, or HMI control changed.
+- A first parser/client edit used `StreamReader.DisposeAsync`, which is not
+  available; synchronous disposal corrected the build. The first reconnect test
+  also treated normal EOF during teardown as an invalid status request; the fake
+  server now distinguishes clean disconnect from malformed input.
+- Evidence: `WSW-20261212-004`, `ADR-023`,
+  `docs/integration/SENDER_SUPERVISOR_API.md`, and
+  `v2/src/ConverterV2.Sender.Service/README.md`.
+- Category: windows-software, converter-v2, pi4, sender, grblhal, telnet,
+  read-only-probe, status-parsing, alarm, stale-state, reconnect, mock-test,
+  linux-arm64, ota.
+
 <a id="elog-20261212-remove-pi-wired-ssh-profile"></a>
 ### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Remove the obsolete wired SSH profile
 

@@ -13,7 +13,10 @@ motion supervisor. The current implementation uses
 }
 ```
 
-It does not connect to RP23CNC, stream real motion, or unlock HMI controls.
+It has an optional, disabled-by-default, read-only grblHAL Telnet probe. The
+probe can connect to RP23CNC, capture the banner, send only `?`, and parse
+status/alarm information. It cannot stream G-code, issue macros/jogs, or unlock
+HMI controls.
 The mock service was deployed to the Pi4 under
 `converter-v2-sender.service` on 2026-12-12. It is enabled, listens only on the
 Pi loopback interface, and remained mock/no-authority after the OTA restart.
@@ -32,6 +35,7 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Job storage | In memory |
 | Controller | Mock transport only |
 | Hardware authority | `false` |
+| Read-only probe | disabled by default; optional Telnet `10.10.10.2:23` |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 
@@ -45,8 +49,8 @@ The Windows OTA command, checksum, rollback, and verification boundary are in
 
 ### GET `/healthz`
 
-Unauthenticated local readiness check. It reports mock mode, controller state,
-hardware-authority status, and freshness.
+Unauthenticated local readiness check. It reports mock job/controller state,
+hardware-authority status, and the separate `controllerProbe` observation.
 
 ### GET `/api/v1/status`
 
@@ -56,9 +60,33 @@ hardware-authority status, and freshness.
   "hasHardwareAuthority": false,
   "controllerState": "Idle",
   "activeJobId": null,
-  "updatedAt": "2026-12-12T..."
+  "updatedAt": "2026-12-12T...",
+  "controllerProbe": {
+    "mode": "grblhal-telnet-readonly",
+    "enabled": false,
+    "connectionState": "Disabled",
+    "endpoint": "10.10.10.2:23",
+    "banner": null,
+    "controllerState": "Unknown",
+    "rawControllerState": null,
+    "machinePosition": null,
+    "updatedAt": "2026-12-12T...",
+    "lastStatusAt": null,
+    "isFresh": false,
+    "lastError": null
+  }
 }
 ```
+
+The top-level `controllerState` continues to describe the mock job transport.
+`controllerProbe.controllerState` is the independent observed grblHAL state.
+Only the latter can describe a real controller, and even a fresh `Idle` value
+does not grant motion authority by itself.
+
+### GET `/api/v1/controller`
+
+Returns the latest `ControllerProbeSnapshot`. The endpoint is authenticated and
+read-only.
 
 ### GET `/api/v1/jobs`
 

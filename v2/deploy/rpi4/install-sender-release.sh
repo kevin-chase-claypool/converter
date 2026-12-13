@@ -93,6 +93,15 @@ if [[ ! -f "$env_file" ]]; then
         echo "CONVERTER_V2_SENDER_TOKEN=$token"
         echo "Sender__Urls=http://127.0.0.1:8767"
         echo "Sender__MaxJobBytes=8388608"
+        echo "Sender__ControllerProbe__Enabled=false"
+        echo "Sender__ControllerProbe__Host=10.10.10.2"
+        echo "Sender__ControllerProbe__Port=23"
+        echo "Sender__ControllerProbe__PollIntervalMs=500"
+        echo "Sender__ControllerProbe__ConnectTimeoutMs=2000"
+        echo "Sender__ControllerProbe__BannerTimeoutMs=1000"
+        echo "Sender__ControllerProbe__StatusTimeoutMs=1000"
+        echo "Sender__ControllerProbe__StaleAfterMs=2000"
+        echo "Sender__ControllerProbe__ReconnectDelayMs=3000"
     } >"$env_temp"
     chmod 0600 "$env_temp"
     mv -f "$env_temp" "$env_file"
@@ -129,7 +138,8 @@ if [[ "$no_restart" != "1" ]]; then
     for _ in $(seq 1 30); do
         health=$(curl --silent --show-error --max-time 2 http://127.0.0.1:8767/healthz || true)
         if [[ "$health" == *'"serviceMode":"mock"'* ]] &&
-           [[ "$health" == *'"hasHardwareAuthority":false'* ]]; then
+           [[ "$health" == *'"hasHardwareAuthority":false'* ]] &&
+           [[ "$health" == *'"controllerProbe":'* ]]; then
             health_ok=1
             break
         fi

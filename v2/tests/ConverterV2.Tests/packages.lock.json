@@ -373,6 +373,12 @@
           "ConverterV2.IoSender.Abstractions": "[1.0.0, )"
         }
       },
+      "converterv2.sender.service": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Sender.Core": "[1.0.0, )"
+        }
+      },
       "converterv2.svg": {
         "type": "Project",
         "dependencies": {

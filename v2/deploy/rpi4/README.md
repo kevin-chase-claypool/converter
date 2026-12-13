@@ -13,6 +13,7 @@ Windows Converter V2
 
 RPi4 sender service
     -> authenticated loopback job API
+    -> optional read-only grblHAL status observation
     -> future sole controller transport and motion supervisor
 ```
 
@@ -24,10 +25,10 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `6b9cbfaa-20261212220048` |
+| Release | `d42c5d9d-dirty-20261213003548` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
-| Health | mock service, no hardware authority, controller `Idle` |
+| Health | mock job service, no hardware authority, read-only controller probe disabled |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
 | Existing HMI | `xytheta-hmi-web.service` remained active |
@@ -35,6 +36,12 @@ The staging service was deployed and verified on 2026-12-12:
 
 The exact release target can be reset by a later deployment; the service,
 ownership, and authority facts are the stable acceptance criteria.
+
+The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
+`/etc/converter-v2/sender.env`. It defaults to disabled and can send only the
+grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
+HMI controls. Keep it disabled until the plotter switch and isolated `eth0`
+profile are installed.
 
 ## Deploy a release
 

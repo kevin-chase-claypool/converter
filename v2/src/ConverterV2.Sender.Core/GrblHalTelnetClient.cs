@@ -1,0 +1,166 @@
+using System.Net.Sockets;
+using System.Text;
+
+namespace ConverterV2.Sender.Core;
+
+public sealed class GrblHalTelnetClient : IAsyncDisposable
+{
+    private readonly TcpClient _client;
+    private readonly StreamReader _reader;
+    private readonly StreamWriter _writer;
+    private readonly GrblHalProbeOptions _options;
+
+    private GrblHalTelnetClient(
+        TcpClient client,
+        StreamReader reader,
+        StreamWriter writer,
+        GrblHalProbeOptions options,
+        string? banner)
+    {
+        _client = client;
+        _reader = reader;
+        _writer = writer;
+        _options = options;
+        Banner = banner;
+    }
+
+    public string? Banner { get; }
+
+    public string Endpoint => _options.Endpoint;
+
+    public static async Task<GrblHalTelnetClient> ConnectAsync(
+        GrblHalProbeOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        options.Validate();
+
+        var client = new TcpClient
+        {
+            NoDelay = true
+        };
+        using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken);
+        connectTimeout.CancelAfter(options.ConnectTimeoutMs);
+        try
+        {
+            await client.ConnectAsync(
+                options.Host,
+                options.Port,
+                connectTimeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            client.Dispose();
+            throw new TimeoutException(
+                $"Timed out connecting to {options.Endpoint}.");
+        }
+        catch
+        {
+            client.Dispose();
+            throw;
+        }
+
+        var stream = client.GetStream();
+        var reader = new StreamReader(
+            stream,
+            Encoding.ASCII,
+            detectEncodingFromByteOrderMarks: false,
+            bufferSize: 4_096,
+            leaveOpen: false);
+        var writer = new StreamWriter(
+            stream,
+            Encoding.ASCII,
+            bufferSize: 1_024,
+            leaveOpen: false)
+        {
+            AutoFlush = true,
+            NewLine = "\r\n"
+        };
+
+        string? banner;
+        try
+        {
+            banner = await ReadLineWithTimeoutAsync(
+                reader,
+                options.BannerTimeoutMs,
+                cancellationToken);
+        }
+        catch
+        {
+            await writer.DisposeAsync();
+            reader.Dispose();
+            client.Dispose();
+            throw;
+        }
+
+        return new GrblHalTelnetClient(client, reader, writer, options, banner?.Trim());
+    }
+
+    public async Task<GrblHalStatusReport> PollStatusAsync(
+        CancellationToken cancellationToken)
+    {
+        await _writer.WriteAsync('?');
+        await _writer.FlushAsync(cancellationToken);
+
+        string? lastProtocolLine = null;
+        while (true)
+        {
+            var line = await ReadLineWithTimeoutAsync(
+                _reader,
+                _options.StatusTimeoutMs,
+                cancellationToken);
+            if (line is null)
+            {
+                var detail = string.IsNullOrWhiteSpace(lastProtocolLine)
+                    ? ""
+                    : $" Last response: {lastProtocolLine.Trim()}";
+                throw new TimeoutException(
+                    $"No grblHAL status arrived from {Endpoint}.{detail}");
+            }
+
+            if (GrblHalStatusParser.TryParse(line, out var report) && report is not null)
+            {
+                return report;
+            }
+
+            var trimmed = line.Trim();
+            if (trimmed.StartsWith("error:", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("ALARM:", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new GrblHalProtocolException(trimmed);
+            }
+
+            if (!string.IsNullOrWhiteSpace(trimmed) &&
+                !string.Equals(trimmed, "ok", StringComparison.OrdinalIgnoreCase))
+            {
+                lastProtocolLine = trimmed;
+            }
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _writer.DisposeAsync();
+        _reader.Dispose();
+        _client.Dispose();
+    }
+
+    private static async Task<string?> ReadLineWithTimeoutAsync(
+        StreamReader reader,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(
+            cancellationToken);
+        timeout.CancelAfter(timeoutMs);
+        try
+        {
+            return await reader.ReadLineAsync(timeout.Token);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+}

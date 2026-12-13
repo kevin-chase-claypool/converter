@@ -3,10 +3,14 @@
 This is the first staged Pi-local sender service. It provides an executable
 HTTP contract and job lifecycle using a mock controller transport.
 
-**Safety boundary:** this build has `hardwareAuthority=false`. It does not open
-serial, Telnet, WebSocket, or RP23CNC connections and cannot move hardware.
-Do not install it as the production sender or enable the HMI transport controls
-until the real transport and safety tests pass.
+**Safety boundary:** this build has `hardwareAuthority=false`. It has an
+optional, disabled-by-default, read-only grblHAL Telnet probe. When enabled, the
+probe can connect to `10.10.10.2:23`, capture the banner, send only `?`, and
+parse fresh status/alarm information. It has no G-code, macro, jog, or motion
+command channel.
+
+Do not treat a connected probe as permission to print. Job start/stop and HMI
+transport controls remain mock-only until the separate sender/safety gates pass.
 
 ## Local run
 
@@ -22,7 +26,34 @@ $env:Sender__Urls = "http://127.0.0.1:8767"
 ```
 
 The bearer token is required on every `/api` route. `/healthz` is available for
-local readiness checks and reports the mock mode.
+local readiness checks and reports both mock job authority and the separate
+read-only controller-probe state.
+
+## Read-only grblHAL probe
+
+The probe is disabled by default. Enabling it does not increase
+`hasHardwareAuthority` and does not replace `MockControllerTransport`.
+
+```text
+Sender__ControllerProbe__Enabled=true
+Sender__ControllerProbe__Host=10.10.10.2
+Sender__ControllerProbe__Port=23
+Sender__ControllerProbe__PollIntervalMs=500
+Sender__ControllerProbe__ConnectTimeoutMs=2000
+Sender__ControllerProbe__BannerTimeoutMs=1000
+Sender__ControllerProbe__StatusTimeoutMs=1000
+Sender__ControllerProbe__StaleAfterMs=2000
+Sender__ControllerProbe__ReconnectDelayMs=3000
+```
+
+The probe sends the grblHAL real-time status query `?` and parses `<Idle...>`,
+`<Run...>`, `<Hold...>`, `<Alarm...>`, machine position, freshness, reconnect
+state, and the controller banner. The service exposes the latest observation at
+authenticated `GET /api/v1/controller`.
+
+Leave it disabled until the plotter Ethernet path and switch are present. The
+service survives failed/absent controller connections and keeps retrying when
+the probe is enabled.
 
 ## Pi4 OTA deployment
 
@@ -48,8 +79,9 @@ for the exact deployment, rollback, and verification boundary.
 
 | Method | Route | Purpose |
 |---|---|---|
-| `GET` | `/healthz` | Read mock mode, controller state, and hardware-authority flag |
-| `GET` | `/api/v1/status` | Read current sender/controller status |
+| `GET` | `/healthz` | Read mock mode, hardware-authority flag, and read-only probe state |
+| `GET` | `/api/v1/status` | Read sender status plus the current probe snapshot |
+| `GET` | `/api/v1/controller` | Read the latest read-only grblHAL observation |
 | `GET` | `/api/v1/jobs` | List in-memory jobs |
 | `GET` | `/api/v1/jobs/{id}` | Read one job |
 | `POST` | `/api/v1/jobs` | Upload raw G-code with metadata headers |

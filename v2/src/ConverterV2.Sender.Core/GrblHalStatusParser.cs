@@ -1,0 +1,102 @@
+using System.Globalization;
+
+namespace ConverterV2.Sender.Core;
+
+public static class GrblHalStatusParser
+{
+    public static bool TryParse(string line, out GrblHalStatusReport? report)
+    {
+        report = null;
+        if (string.IsNullOrWhiteSpace(line))
+        {
+            return false;
+        }
+
+        var start = line.IndexOf('<');
+        var end = line.LastIndexOf('>');
+        if (start < 0 || end <= start)
+        {
+            return false;
+        }
+
+        var content = line[(start + 1)..end];
+        var fields = content.Split('|', StringSplitOptions.RemoveEmptyEntries);
+        if (fields.Length == 0 || string.IsNullOrWhiteSpace(fields[0]))
+        {
+            return false;
+        }
+
+        var rawState = fields[0].Trim();
+        GrblHalMachinePosition? position = null;
+        foreach (var field in fields.Skip(1))
+        {
+            var separator = field.IndexOf(':');
+            if (separator <= 0)
+            {
+                continue;
+            }
+
+            var key = field[..separator];
+            if (!string.Equals(key, "MPos", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            position = ParsePosition(field[(separator + 1)..]);
+        }
+
+        report = new GrblHalStatusReport(
+            ParseState(rawState),
+            rawState,
+            position,
+            line.Trim());
+        return true;
+    }
+
+    private static GrblHalControllerState ParseState(string value)
+    {
+        var stateName = value
+            .Split(':', 2, StringSplitOptions.TrimEntries)[0]
+            .ToLowerInvariant();
+        return stateName switch
+        {
+            "idle" => GrblHalControllerState.Idle,
+            "run" => GrblHalControllerState.Run,
+            "hold" => GrblHalControllerState.Hold,
+            "jog" => GrblHalControllerState.Jog,
+            "alarm" => GrblHalControllerState.Alarm,
+            "door" => GrblHalControllerState.Door,
+            "check" => GrblHalControllerState.Check,
+            "home" => GrblHalControllerState.Home,
+            "sleep" => GrblHalControllerState.Sleep,
+            "tool" => GrblHalControllerState.Tool,
+            _ => GrblHalControllerState.Unknown
+        };
+    }
+
+    private static GrblHalMachinePosition ParsePosition(string value)
+    {
+        var values = value.Split(',');
+        return new GrblHalMachinePosition(
+            ParseCoordinate(values, 0),
+            ParseCoordinate(values, 1),
+            ParseCoordinate(values, 2),
+            ParseCoordinate(values, 3),
+            ParseCoordinate(values, 4));
+    }
+
+    private static double? ParseCoordinate(string[] values, int index)
+    {
+        if (index >= values.Length ||
+            !double.TryParse(
+                values[index],
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out var value))
+        {
+            return null;
+        }
+
+        return value;
+    }
+}

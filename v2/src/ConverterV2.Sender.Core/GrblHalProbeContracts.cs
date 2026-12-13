@@ -1,0 +1,54 @@
+namespace ConverterV2.Sender.Core;
+
+public enum GrblHalControllerState
+{
+    Unknown,
+    Idle,
+    Run,
+    Hold,
+    Jog,
+    Alarm,
+    Door,
+    Check,
+    Home,
+    Sleep,
+    Tool
+}
+
+public enum ControllerProbeConnectionState
+{
+    Disabled,
+    Connecting,
+    Connected,
+    Stale,
+    Disconnected
+}
+
+public sealed record GrblHalMachinePosition(
+    double? X = null,
+    double? Y = null,
+    double? Z = null,
+    double? A = null,
+    double? B = null);
+
+public sealed record GrblHalStatusReport(
+    GrblHalControllerState State,
+    string RawState,
+    GrblHalMachinePosition? MachinePosition,
+    string Raw);
+
+public sealed record ControllerProbeSnapshot(
+    string Mode,
+    bool Enabled,
+    ControllerProbeConnectionState ConnectionState,
+    string Endpoint,
+    string? Banner,
+    GrblHalControllerState ControllerState,
+    string? RawControllerState,
+    GrblHalMachinePosition? MachinePosition,
+    DateTimeOffset UpdatedAt,
+    DateTimeOffset? LastStatusAt,
+    bool IsFresh,
+    string? LastError);
+
+public sealed class GrblHalProtocolException(string message) : Exception(message);

@@ -101,8 +101,15 @@ The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
 implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32
 characters on every `/api` route, caps job uploads, and exposes job lifecycle
-operations. It uses a mock transport and reports `hasHardwareAuthority=false`.
-It is not connected to the HMI, Windows Device stage, or RP23CNC.
+operations. It uses a mock job transport and reports
+`hasHardwareAuthority=false`.
+
+The service also has a disabled-by-default, read-only grblHAL probe. When
+configured, it opens one TCP connection to the configured controller endpoint,
+captures the banner, sends only `?`, and reports the latest state, alarm,
+machine position, freshness, and reconnect error. The probe is separate from
+the mock job transport and has no G-code, macro, jog, or motion command channel.
+It is not connected to the HMI or Windows Device stage.
 
 The service is deployed on the Pi4 under
 `converter-v2-sender.service` from an atomically switched versioned release.

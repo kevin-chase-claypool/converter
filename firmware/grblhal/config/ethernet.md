@@ -59,6 +59,18 @@ The W5500 does not implement auto-MDIX; use a crossover cable or a switch port.
 The 10 Mbps requirement belongs to this specific AX88178 adapter, not the
 controller.
 
+## Pi read-only probe
+
+`ConverterV2.Sender.Service` now includes a disabled-by-default Telnet observer
+for the same `10.10.10.2:23` endpoint. When enabled, it captures the banner and
+sends only the real-time status query `?`; it does not send G-code, settings, or
+macros and does not grant hardware authority.
+
+It has not yet connected to the installed controller because the plotter
+Ethernet switch is absent. Keep the probe disabled until the isolated Pi
+`eth0` profile exists, and keep ioSender/Windows off the controller whenever
+the future Pi sender owns a live job.
+
 ## Evidence
 
 - 2026-09-28 initial direct-link bring-up:

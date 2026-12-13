@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Serialization;
 using ConverterV2.Sender.Core;
+using ConverterV2.Sender.Service;
 
 var builder = WebApplication.CreateBuilder(args);
 var serviceUrl = builder.Configuration["Sender:Urls"] ?? "http://127.0.0.1:8767";
@@ -25,9 +26,19 @@ if (string.IsNullOrWhiteSpace(apiToken) || apiToken.Length < 32)
 
 var maximumJobBytes = builder.Configuration.GetValue<int?>("Sender:MaxJobBytes") ??
                       8 * 1024 * 1024;
+var controllerProbeOptions =
+    builder.Configuration
+        .GetSection(GrblHalProbeOptions.SectionName)
+        .Get<GrblHalProbeOptions>() ??
+    new GrblHalProbeOptions();
+controllerProbeOptions.Validate();
 var tokenBytes = Encoding.UTF8.GetBytes(apiToken);
 
 builder.Services.AddSingleton<MockControllerTransport>();
+builder.Services.AddSingleton(controllerProbeOptions);
+builder.Services.AddSingleton<ControllerProbeMonitor>();
+builder.Services.AddHostedService(
+    services => services.GetRequiredService<ControllerProbeMonitor>());
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IControllerTransport>(
@@ -65,7 +76,9 @@ app.Use(async (context, next) =>
     await next();
 });
 
-app.MapGet("/healthz", (SenderSupervisor supervisor) =>
+app.MapGet("/healthz", (
+    SenderSupervisor supervisor,
+    ControllerProbeMonitor controllerProbe) =>
 {
     var status = supervisor.GetStatus();
     return Results.Ok(new
@@ -73,12 +86,29 @@ app.MapGet("/healthz", (SenderSupervisor supervisor) =>
         status.ServiceMode,
         status.HasHardwareAuthority,
         status.ControllerState,
-        status.UpdatedAt
+        status.UpdatedAt,
+        ControllerProbe = controllerProbe.GetSnapshot()
     });
 });
 
-app.MapGet("/api/v1/status", (SenderSupervisor supervisor) =>
-    Results.Ok(supervisor.GetStatus()));
+app.MapGet("/api/v1/status", (
+    SenderSupervisor supervisor,
+    ControllerProbeMonitor controllerProbe) =>
+{
+    var status = supervisor.GetStatus();
+    return Results.Ok(new
+    {
+        status.ServiceMode,
+        status.HasHardwareAuthority,
+        status.ControllerState,
+        status.ActiveJobId,
+        status.UpdatedAt,
+        ControllerProbe = controllerProbe.GetSnapshot()
+    });
+});
+
+app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
+    Results.Ok(controllerProbe.GetSnapshot()));
 
 app.MapGet("/api/v1/jobs", (SenderSupervisor supervisor) =>
     Results.Ok(supervisor.ListJobs()));
@@ -138,7 +168,11 @@ app.MapPost(
 var supervisor = app.Services.GetRequiredService<SenderSupervisor>();
 await supervisor.ConnectAsync(app.Lifetime.ApplicationStopping);
 app.Logger.LogWarning(
-    "Converter V2 sender staging service is running in MOCK mode with hardwareAuthority=false.");
+    "Converter V2 sender service is running in MOCK mode with hardwareAuthority=false. " +
+    "The grblHAL probe is {ProbeState}.",
+    controllerProbeOptions.Enabled
+        ? $"enabled read-only for {controllerProbeOptions.Endpoint}"
+        : "disabled");
 
 app.Run();
 
