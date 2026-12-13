@@ -28,6 +28,14 @@ SETTINGS_POST_PATHS = {
     "/api/settings/reboot": "/reboot",
     "/api/settings/poweroff": "/poweroff",
 }
+SENDER_READ_PATHS = {
+    "/api/sender/status": "/api/v1/status",
+    "/api/sender/controller": "/api/v1/controller",
+    "/api/sender/monitor": "/api/v1/monitor",
+    "/api/sender/diagnostics": "/api/v1/diagnostics",
+    "/api/sender/storage": "/api/v1/storage",
+    "/api/sender/storage/integrity": "/api/v1/storage/integrity",
+}
 PREVIEW_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/preview\.svg$"
 )
@@ -49,6 +57,7 @@ STATIC_ASSET = re.compile(
     re.IGNORECASE,
 )
 MAX_PREVIEW_BYTES = 5 * 1024 * 1024
+MAX_SENDER_READ_BYTES = 2 * 1024 * 1024
 MAX_SETTINGS_REQUEST_BYTES = 4096
 MAX_SETTINGS_RESPONSE_BYTES = 128 * 1024
 
@@ -164,6 +173,11 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.proxy_sender_events()
             return
 
+        sender_path = SENDER_READ_PATHS.get(path)
+        if sender_path:
+            self.proxy_sender_read(sender_path)
+            return
+
         settings_path = SETTINGS_GET_PATHS.get(path)
         if settings_path:
             self.proxy_settings("GET", settings_path)
@@ -276,6 +290,31 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Sender preview unavailable")
 
+    def proxy_sender_read(self, upstream_path: str) -> None:
+        request = Request(
+            f"{self.sender_url}{upstream_path}",
+            headers={
+                "Authorization": f"Bearer {self.sender_token}",
+                "Accept": "application/json",
+            },
+            method="GET",
+        )
+        try:
+            with urlopen(request, timeout=15) as upstream:
+                self.relay_json_response(
+                    upstream.status,
+                    upstream.headers.get("Content-Type", "application/json"),
+                    upstream.read(MAX_SENDER_READ_BYTES + 1),
+                )
+        except HTTPError as error:
+            self.relay_json_response(
+                error.code,
+                error.headers.get("Content-Type", "application/json"),
+                error.read(MAX_SENDER_READ_BYTES + 1),
+            )
+        except (URLError, OSError, TimeoutError):
+            self.send_error(503, "Sender monitor data unavailable")
+
     def has_same_origin(self) -> bool:
         origin = self.headers.get("Origin", "").strip()
         if not origin:
@@ -316,13 +355,13 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         )
         try:
             with urlopen(request, timeout=10) as upstream:
-                self.relay_settings_response(
+                self.relay_json_response(
                     upstream.status,
                     upstream.headers.get("Content-Type", "application/json"),
                     upstream.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
                 )
         except HTTPError as error:
-            self.relay_settings_response(
+            self.relay_json_response(
                 error.code,
                 error.headers.get("Content-Type", "application/json"),
                 error.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
@@ -330,7 +369,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Pi settings service unavailable")
 
-    def relay_settings_response(
+    def relay_json_response(
         self,
         status: int,
         content_type: str,

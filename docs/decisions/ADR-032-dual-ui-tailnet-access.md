@@ -42,6 +42,11 @@ to the existing get/brightness/timeout/reboot/poweroff routes, enforces JSON
 size and origin checks, and never exposes arbitrary settings paths. The root
 settings service remains loopback-only.
 
+The same HMI token-isolation boundary proxies fixed read-only sender status,
+controller, monitor, diagnostics, storage, and integrity routes. The desktop
+console can therefore show complete monitor state without receiving the bearer
+token or arbitrary API access.
+
 Both browser UIs consume the same sender SSE and preview routes. Neither grants
 G-code upload, Start, Stop, jog, macro, registration, or controller authority.
 Windows mutation remains in the typed Converter V2 sender client behind the

@@ -45,6 +45,20 @@ The touch interface targets the official **720×1280 portrait Touch Display 2**.
 The desktop interface uses a wide sidebar layout and remains usable on narrower
 browser windows.
 
+The browser console monitors:
+
+- live connection, controller, job, authority, sender build, and event state;
+- current job progress, elapsed/estimated time, profile, bed mode, revision,
+  immutable identity, line count, size, and timestamps;
+- persisted job history;
+- read-only controller-probe health;
+- sender runtime and release metadata;
+- storage capacity, quota, quarantine, and integrity;
+- detailed Wi-Fi/Ethernet addresses, profiles, modes, gateways, and carrier.
+
+Start, Pause, and Stop are displayed but remain disabled with the sender
+authority lock reason. The browser receives no raw G-code or bearer token.
+
 The production `server.py` requires a valid sender token because it owns the
 fixed sender proxy as well as the static files.
 
@@ -79,6 +93,12 @@ the allowlisted HMI files plus:
 ```text
 /api/sender/events
 /api/sender/jobs/{id}/preview.svg
+/api/sender/status
+/api/sender/controller
+/api/sender/monitor
+/api/sender/diagnostics
+/api/sender/storage
+/api/sender/storage/integrity
 /api/settings/status
 /api/settings/timeout
 /api/settings/brightness

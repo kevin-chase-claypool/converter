@@ -29,6 +29,10 @@ SETTINGS_STATUS_BODY = (
     b'"ethernet":{"interface":"eth0","state":"unavailable","ipv4":[]},'
     b'"brightness":20}'
 )
+SENDER_DIAGNOSTICS_BODY = (
+    b'{"serviceMode":"mock","hasHardwareAuthority":false,'
+    b'"runtime":{"buildId":"test-build"},"jobs":[]}'
+)
 
 
 class FakeSenderHandler(BaseHTTPRequestHandler):
@@ -55,6 +59,13 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(PREVIEW_BODY)))
             self.end_headers()
             self.wfile.write(PREVIEW_BODY)
+            return
+        if self.path == "/api/v1/diagnostics":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(SENDER_DIAGNOSTICS_BODY)))
+            self.end_headers()
+            self.wfile.write(SENDER_DIAGNOSTICS_BODY)
             return
         self.send_error(404)
 
@@ -190,6 +201,22 @@ class MonitorProxyTests(unittest.TestCase):
                 "/api/v1/jobs/job-1/preview.svg",
                 "Bearer " + TEST_TOKEN,
             ),
+            FakeSenderHandler.requests[-1],
+        )
+
+    def test_sender_diagnostics_are_proxied_without_exposing_the_token(self):
+        with urlopen(
+            self.proxy_url("/api/sender/diagnostics"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(SENDER_DIAGNOSTICS_BODY, body)
+        self.assertEqual("application/json", content_type)
+        self.assertNotIn(TEST_TOKEN.encode(), body)
+        self.assertEqual(
+            ("/api/v1/diagnostics", "Bearer " + TEST_TOKEN),
             FakeSenderHandler.requests[-1],
         )
 

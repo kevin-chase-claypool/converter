@@ -112,6 +112,12 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 |---|---|
 | `GET /api/sender/events` | authenticated `GET /api/v1/events` SSE |
 | `GET /api/sender/jobs/{id}/preview.svg` | authenticated bounded G-code X/Y preview |
+| `GET /api/sender/status` | authenticated sender service/probe status |
+| `GET /api/sender/controller` | authenticated read-only controller probe |
+| `GET /api/sender/monitor` | authenticated monitor snapshot |
+| `GET /api/sender/diagnostics` | authenticated sender diagnostics |
+| `GET /api/sender/storage` | authenticated storage diagnostics |
+| `GET /api/sender/storage/integrity` | authenticated read-only integrity results |
 | `GET /api/settings/status` | loopback settings `GET /status` |
 | `GET /api/settings/timeout` | loopback settings `GET /timeout` |
 | `POST /api/settings/brightness` | loopback settings `POST /brightness` |

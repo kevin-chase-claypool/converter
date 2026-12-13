@@ -32,6 +32,7 @@ for (const id of [
 }
 
 const window = {
+  location:{host:"rpi4-hmi.tail9c7564.ts.net", protocol:"https:"},
   XYThetaSenderMonitor: {
     create(callbacks) {
       monitorCallbacks = callbacks;
@@ -45,11 +46,53 @@ const context = vm.createContext({
   document:{
     getElementById(id){return nodes[id];}
   },
-  fetch(){
-    return Promise.resolve({
-      ok:true,
-      json(){return Promise.resolve({wifi:{ipv4:[]},ethernet:{ipv4:[]},minutes:5});}
-    });
+  fetch(url){
+    let body;
+    if (url === "/api/sender/diagnostics") {
+      body = {
+        serviceMode:"mock",
+        hasHardwareAuthority:false,
+        controllerState:"Idle",
+        monitor:{streamId:"desktop-stream",sequence:7},
+        controllerProbe:{
+          enabled:false,
+          connectionState:"Disabled",
+          endpoint:"10.10.10.2:23",
+          controllerState:"Unknown",
+          isFresh:false,
+          lastError:null
+        },
+        storage:{
+          jobCount:0,storedBytes:0,maximumJobs:64,maximumStorageBytes:268435456,
+          quarantineEntryCount:0,filesystemAvailableBytes:1048576
+        },
+        runtime:{
+          buildId:"test-build",processId:123,uptimeSeconds:60,
+          operatingSystem:"Linux",runtimeVersion:".NET 10",processArchitecture:"Arm64"
+        },
+        configuration:{
+          serviceUrl:"http://127.0.0.1:8767",maximumJobBytes:8388608,
+          maximumPersistedJobs:64,maximumPersistedStorageBytes:268435456,
+          ownerLeaseTtlSeconds:60,controllerProbeEnabled:false,
+          controllerProbeEndpoint:"10.10.10.2:23"
+        },
+        jobs:[]
+      };
+    }
+    else if (url === "/api/sender/storage/integrity") {
+      body = {allValid:true,entries:[]};
+    }
+    else if (url === "/api/settings/timeout") {
+      body = {minutes:5};
+    }
+    else {
+      body = {
+        brightness:16,
+        wifi:{interface:"wlan0",state:"connected",ipv4:["192.168.7.188/22"],mode:"auto",carrier:null},
+        ethernet:{interface:"eth0",state:"unavailable",ipv4:[],mode:"manual",carrier:false}
+      };
+    }
+    return Promise.resolve({ok:true,json(){return Promise.resolve(body);}});
   },
   Promise,
   Date,
@@ -61,47 +104,60 @@ const context = vm.createContext({
 
 vm.runInContext(source, context, {filename:"desktop.js"});
 
-assert.match(nodes.content.innerHTML, /Connection health/);
-assert.match(nodes.content.innerHTML, /No job loaded/);
-assert.match(nodes.content.innerHTML, /Safety boundary/);
-assert.doesNotMatch(nodes.content.innerHTML, /data-action="start"/);
+async function verify() {
+  await new Promise(setImmediate);
 
-monitorCallbacks.onConnection("connected", "");
-monitorCallbacks.onSnapshot({
-  streamId:"desktop-stream",
-  sequence:7,
-  eventKind:"job-uploaded",
-  timestamp:"2026-12-13T03:00:00Z",
-  status:{
-    serviceMode:"mock",
-    hasHardwareAuthority:false,
-    controllerState:"Idle"
-  },
-  activeJob:null,
-  latestJob:{
-    id:"job-1",
-    name:"browser-test.gcode",
-    profileId:"desktop-profile",
-    state:"Uploaded",
-    revision:2,
-    lineCount:42,
-    motionMode:"XThetaYTheta"
-  }
-});
+  assert.match(nodes.content.innerHTML, /Hardware authority/);
+  assert.match(nodes.content.innerHTML, /No job loaded/);
+  assert.match(nodes.content.innerHTML, /Monitoring boundary/);
+  assert.match(nodes.content.innerHTML, /<button type="button" disabled>Start<\/button>/);
+  assert.doesNotMatch(nodes.content.innerHTML, /data-action="start"/);
 
-assert.match(nodes.content.innerHTML, /browser-test\.gcode/);
-assert.match(nodes.content.innerHTML, /Xθ \/ Yθ/);
-assert.equal(nodes["connection-pill"].textContent, "Live");
-
-const navEvent = events["desktop-nav:click"];
-assert.ok(navEvent, "Desktop navigation handler is missing");
-navEvent({
-  target:{
-    closest(){
-      return {dataset:{section:"network"}};
+  monitorCallbacks.onConnection("connected", "");
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:7,
+    eventKind:"job-uploaded",
+    timestamp:"2026-12-13T03:00:00Z",
+    status:{
+      serviceMode:"mock",
+      hasHardwareAuthority:false,
+      controllerState:"Idle"
+    },
+    activeJob:null,
+    latestJob:{
+      id:"job-1",
+      name:"browser-test.gcode",
+      profileId:"desktop-profile",
+      state:"Uploaded",
+      revision:2,
+      lineCount:42,
+      motionMode:"XThetaYTheta"
     }
-  }
-});
-assert.match(nodes.content.innerHTML, /Pi network interfaces/);
+  });
+  await new Promise(setImmediate);
 
-console.log("Desktop browser smoke checks passed: wide console, sender monitor, job identity, network view, and read-only boundary.");
+  assert.match(nodes.content.innerHTML, /browser-test\.gcode/);
+  assert.match(nodes.content.innerHTML, /Xθ \/ Yθ/);
+  assert.equal(nodes["connection-pill"].textContent, "Live");
+
+  const navEvent = events["desktop-nav:click"];
+  assert.ok(navEvent, "Desktop navigation handler is missing");
+  navEvent({
+    target:{
+      closest(){
+        return {dataset:{section:"network"}};
+      }
+    }
+  });
+  assert.match(nodes.content.innerHTML, /Pi network interfaces/);
+  assert.match(nodes.content.innerHTML, /192\.168\.7\.188\/22/);
+  assert.match(nodes.content.innerHTML, /Awaiting installation/);
+
+  console.log("Desktop browser smoke checks passed: live metrics, job detail, network data, integrity state, and read-only controls.");
+}
+
+verify().catch(function (error) {
+  console.error(error);
+  process.exitCode = 1;
+});
