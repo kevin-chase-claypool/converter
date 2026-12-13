@@ -42,7 +42,9 @@ Variants:
 touch-specific hierarchy and a wide RatOS/Mainsail-style browser hierarchy,
 while preserving the active UI's monitoring, registration, camera, inspection,
 tools, profiles, diagnostics, network, settings, and power workflows. Use the
-prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior.
+prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior. Its
+current visual direction is pure `#000000` with primary `#FF0000` accents;
+safety actions retain filled danger treatments rather than relying on hue alone.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.
