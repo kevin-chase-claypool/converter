@@ -2,10 +2,12 @@
 
 ## Status
 
-This is the staged device contract for the stationary west-side camera.
-`ConverterV2.Camera.Abstractions` defines Pi-side configuration and interfaces,
-but no production camera client, stream proxy, or ESP32 firmware is implemented
-yet.
+The Pi-side software adapter, same-origin HMI proxy, touch/desktop live-view
+states, and OTA plumbing are implemented for the stationary west-side camera.
+`ConverterV2.Camera.Abstractions` remains the typed contract/reference, while
+the deployed adapter is a deliberately small standard-library Python process.
+No physical ESP32-P4 firmware, switch installation, or camera verification has
+been completed yet.
 
 The camera has no machine-motion authority.
 
@@ -85,6 +87,36 @@ Interfaces:
 
 These are separate from `IControllerTransport` and cannot issue motion.
 
+The deployed adapter is `hmi/pi/xytheta-camera-service.py`, managed by
+`xytheta-camera.service` on `127.0.0.1:8768`. It implements the corresponding
+fixed routes:
+
+| Method | Pi adapter route | Contract |
+|---|---|---|
+| `GET` | `/healthz` | Process health; succeeds while disabled |
+| `GET` | `/api/v1/status` | Normalized camera-device snapshot |
+| `GET` | `/api/v1/still` | Bounded JPEG with capture/receive metadata headers |
+| `GET` | `/api/v1/stream` | Bounded-client MJPEG relay |
+
+Configuration lives in root-controlled `/etc/converter-v2/camera.env`. The
+installed file defaults `CAMERA_ENABLED=false`; disabled status and health paths
+perform zero upstream requests. Existing configuration is preserved by HMI
+OTA. The service rejects non-loopback binds and arbitrary URL input.
+
+When enabled, one background poller refreshes the device snapshot. The status
+endpoint returns that cached state immediately, so an unreachable camera cannot
+block the local kiosk, laptop UI, or OTA health gate for the full HTTP timeout.
+
+Directional bounds:
+
+- status body maximum `256 KiB`;
+- still maximum `8 MiB` by default;
+- at most `2` simultaneous MJPEG clients by default;
+- stream data relayed in `16 KiB` chunks without waiting for a complete stream;
+- connection/status timeout `5 s`, stale after `10 s`, status cache `3 s`.
+
+These are software limits, not measurements of the eventual ESP32 device.
+
 ## HMI and Windows access
 
 The Pi camera service must proxy or rebroadcast the camera preview and stills
@@ -123,13 +155,22 @@ Initial requirements:
 
 Tailscale `1.106.5` is installed and authenticated on RPI4-HMI as `rpi4-hmi`.
 Tailnet-only Serve already publishes the touch/browser HMI and sender. Remote
-camera preview remains unavailable until the Pi camera proxy is implemented and
-an explicit camera route is added behind that same boundary. The ESP32 port
-80/81 endpoints must never be forwarded directly to the internet.
+camera preview uses the existing HMI HTTPS origin rather than a new Serve route:
+
+```text
+/api/camera/status   -> Pi camera /api/v1/status
+/api/camera/still    -> Pi camera /api/v1/still
+/api/camera/stream   -> Pi camera /api/v1/stream
+```
+
+The ESP32 port `80`/`81` endpoints are never exposed directly to the tailnet or
+internet. Both UI surfaces show disabled, unreachable, stale, fault, ready, or
+streaming state; camera readiness never unlocks registration, sender, or motion
+controls.
 
 ## Failure model
 
-The planned camera states are:
+The UI/service camera states are:
 
 ```text
 Disabled

@@ -52,7 +52,8 @@ Use the stationary west-side camera as the baseline:
 
 `ConverterV2.Camera.Abstractions` defines the disabled-by-default endpoint,
 source information, capture metadata, and status/capture/preview interfaces.
-No production camera client or stream proxy is implemented by this decision.
+The Pi-side adapter/proxy was added separately by ADR-034 without changing this
+camera ownership or motion boundary.
 
 ## Network boundary
 
@@ -114,7 +115,10 @@ requires it.
   the official Waveshare API routes.
 - Contract tests pass for default endpoints, invalid host/path rejection, and
   still-stream ownership.
-- No production camera connection, stream, capture, or Pi deployment exists.
+- A disabled-by-default loopback camera adapter, fixed HMI proxy routes, fake
+  camera tests, and atomic deployment plumbing now exist.
+- No physical camera connection, real stream, physical capture, or field-view
+  verification exists.
 
 ## Follow-up
 
@@ -123,8 +127,8 @@ requires it.
 2. Build the Waveshare ESP32-P4-ETH firmware and bring up Ethernet, camera,
    still capture, and MJPEG.
 3. Measure fixed mounting height, FOV, focus, lighting, and geometric coverage.
-4. Implement a separate Pi camera adapter/proxy using
-   `ConverterV2.Camera.Abstractions`.
+4. Implemented a separate Pi camera adapter/proxy using
+   `ConverterV2.Camera.Abstractions`; see ADR-034.
 5. Add authenticated Tailscale Serve for the loopback camera proxy and verify
    direct tailnet vs relayed path latency.
 6. Update the HMI from legacy CoreZB placeholders to stationary-camera preview,

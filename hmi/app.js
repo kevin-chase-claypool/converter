@@ -32,6 +32,15 @@
     jogSystem: "pen",
     jogStep: 1,
     cameraMode: "preview",
+    camera: {
+      status: null,
+      loading: false,
+      error: "",
+      stillRevision: 0,
+      streamRevision: 0,
+      reconnectAttempts: 0,
+      reconnectTimer: null
+    },
     dialog: null,
     brightness: null,
     timeoutMinutes: 5,
@@ -220,10 +229,140 @@
     if(app.sender.connection==="connecting"||app.sender.connection==="reconnecting")return strip("<b>CONNECTING TO PI SENDER.</b> No machine command is available while the monitor is reconnecting.","warn");
     return strip("<b>Sender monitor unavailable.</b> The HMI is not receiving a verified job snapshot. Motion, homing, scanning and approval actions are disabled.","danger");
   }
-  function cameraView(){
-    var mode = app.cameraMode === "preview" ? "Live preview" :
+  var CAMERA_API = "/api/camera";
+  function cameraState() {
+    if (app.camera.error) return "Fault";
+    return app.camera.status && app.camera.status.connectionState || (app.camera.loading ? "Loading" : "Unreachable");
+  }
+  function cameraStateLabel(value) {
+    return {
+      Disabled:"DISABLED",
+      Unreachable:"UNREACHABLE",
+      Ready:"READY",
+      Streaming:"STREAMING",
+      Capturing:"CAPTURING",
+      Stale:"STALE",
+      Fault:"FAULT",
+      Loading:"CHECKING"
+    }[value] || String(value || "UNAVAILABLE").toUpperCase();
+  }
+  function cameraStateKind(value) {
+    if (value === "Ready" || value === "Streaming" || value === "Capturing") return "good";
+    if (value === "Fault" || value === "Stale") return "danger";
+    return "warn";
+  }
+  function cameraBadge() {
+    var state = cameraState();
+    return badge(cameraStateLabel(state), cameraStateKind(state));
+  }
+  function cameraSource() {
+    var sources = app.camera.status && app.camera.status.sources;
+    return Array.isArray(sources) && sources.length ? sources[0] : null;
+  }
+  function cameraCanCapture() {
+    var state = cameraState();
+    return !app.demo && app.camera.status && app.camera.status.enabled &&
+      (state === "Ready" || state === "Streaming" || state === "Capturing");
+  }
+  function cameraCanStream() {
+    var state = cameraState();
+    return !app.demo && app.camera.status && app.camera.status.enabled &&
+      (state === "Ready" || state === "Streaming");
+  }
+  function cameraModeName() {
+    return app.cameraMode === "preview" ? "Live preview" :
       app.cameraMode === "still" ? "Last captured image" : "Calibration overlay";
-    return '<div class="camera" role="img" aria-label="'+mode+' is unavailable; no live image connected"><div class="crosshair"></div><div class="camera-label"><b>◎ '+mode+'</b><div class="small">Image source not connected</div></div></div>';
+  }
+  function cameraRequest(path) {
+    if (typeof fetch !== "function") {
+      return Promise.reject(new Error("Camera adapter unavailable"));
+    }
+    return fetch(CAMERA_API + path, {cache:"no-store"}).then(function(response) {
+      return response.text().then(function(text) {
+        var data = text ? JSON.parse(text) : {};
+        if (!response.ok) throw new Error(data.message || data.error || "Camera adapter unavailable");
+        return data;
+      });
+    });
+  }
+  function cameraSignature(status, error) {
+    if (!status) return "none:" + (error || "");
+    var sources = status.sources || [];
+    var source = sources[0] || {};
+    return [status.enabled,status.connectionState,status.lastError,
+      error,source.index,source.currentFrameRate,
+      source.currentResolution && source.currentResolution.width,
+      source.currentResolution && source.currentResolution.height].join("|");
+  }
+  function refreshCameraStatus(force) {
+    if (app.demo || typeof fetch !== "function" || app.camera.loading) return;
+    app.camera.loading = true;
+    var previous = cameraSignature(app.camera.status, app.camera.error);
+    cameraRequest("/status").then(function(status) {
+      var hadError = !!app.camera.error;
+      app.camera.status = status || {};
+      app.camera.error = "";
+      if (hadError) app.camera.streamRevision += 1;
+      clearTimeout(app.camera.reconnectTimer);
+      app.camera.reconnectTimer = null;
+    }).catch(function(error) {
+      app.camera.error = error.message || "Camera adapter unavailable";
+      app.camera.reconnectAttempts += 1;
+      scheduleCameraReconnect();
+    }).finally(function() {
+      app.camera.loading = false;
+      if (force || previous !== cameraSignature(app.camera.status, app.camera.error)) {
+        if (app.page === "camera" || app.page === "run" || app.page === "system") render();
+      }
+    });
+  }
+  function scheduleCameraReconnect() {
+    if (app.demo || app.camera.reconnectTimer) return;
+    var delay = Math.min(30000, 2000 * Math.pow(2, Math.min(4, app.camera.reconnectAttempts)));
+    app.camera.reconnectTimer = setTimeout(function() {
+      app.camera.reconnectTimer = null;
+      refreshCameraStatus(true);
+    }, delay);
+  }
+  function cameraStreamLoaded() {
+    app.camera.reconnectAttempts = 0;
+  }
+  function cameraStreamFailed() {
+    if (app.demo) return;
+    app.camera.error = "Live stream disconnected. Reconnecting…";
+    app.camera.reconnectAttempts += 1;
+    scheduleCameraReconnect();
+    if (app.page === "camera" || app.page === "run") render();
+  }
+  function cameraStillFailed() {
+    app.camera.error = "Still capture failed. Check camera status.";
+    toast("Camera still unavailable.");
+    if (app.page === "camera") render();
+  }
+  function cameraUnavailable(detail) {
+    return '<div class="camera" role="img" aria-label="'+escapeHtml(cameraModeName())+' unavailable"><div class="crosshair"></div><div class="camera-label"><b>◎ '+escapeHtml(cameraModeName())+'</b><div class="small">'+escapeHtml(detail)+'</div></div></div>';
+  }
+  function cameraView(){
+    if (app.demo) return cameraUnavailable("Simulation only; no image source connected");
+    if (app.cameraMode === "overlay") return cameraUnavailable("Calibration overlay unavailable until camera registration is commissioned");
+    var state = cameraState();
+    if (state === "Loading") return cameraUnavailable("Checking the Pi camera adapter");
+    if (state === "Disabled") return cameraUnavailable("Camera disabled by root-controlled configuration");
+    if (state === "Stale") return cameraUnavailable("Camera status is stale; no live frame is being claimed");
+    if (state === "Fault" || state === "Unreachable") {
+      return cameraUnavailable(app.camera.error || app.camera.status && app.camera.status.lastError || "Camera unreachable");
+    }
+    if (app.cameraMode === "still") {
+      if (!app.camera.stillRevision) return cameraUnavailable(cameraCanCapture()?"Ready to capture a full-resolution still":"No still captured");
+      return '<div class="camera camera-live"><img class="camera-feed" data-camera-still src="'+escapeHtml(CAMERA_API+'/still?capture='+app.camera.stillRevision)+'" alt="Latest still from the stationary camera"><div class="camera-live-label"><b>◎ '+escapeHtml(cameraStateLabel(state))+'</b><span>Last captured image</span></div></div>';
+    }
+    if (cameraCanStream()) {
+      var source = cameraSource();
+      var resolution = source && source.currentResolution ?
+        source.currentResolution.width+"×"+source.currentResolution.height : "resolution pending";
+      return '<div class="camera camera-live"><img class="camera-feed" data-camera-stream src="'+escapeHtml(CAMERA_API+'/stream?session='+app.camera.streamRevision)+'" alt="Live MJPEG view from the stationary camera"><div class="camera-live-label"><b>◎ '+escapeHtml(cameraStateLabel(state))+'</b><span>'+escapeHtml(resolution)+'</span></div></div>';
+    }
+    return cameraUnavailable(app.camera.status && app.camera.status.lastError || "Camera is not ready");
   }
   function progress(value) {
     return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+value+'"><div style="width:'+value+'%"></div></div>';
@@ -327,7 +466,7 @@
         card('<div class="split"><h2>Current job</h2>'+badge(app.machine.toUpperCase(),"blue")+'</div>'+
           meta([["File","calibration_test.gcode"],["Bed motion","Xθ / Yθ"],["Progress",app.progress+"%"],["ETA","Unavailable"]])+
           progress(app.progress),true)+
-        card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
+        card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
           button("Open camera views","camera-page","ghost",true),true)+
         strip("Simulation state only. Physical emergency stop remains separate.","")+
         '</div>';
@@ -338,7 +477,7 @@
       return '<div class="stack">'+motionBanner()+
         card('<div class="split"><h2>Current job</h2>'+badge("NO JOB",senderConnected()?"blue":"warn")+'</div>'+
           '<p class="muted">The Pi sender has not published an uploaded or active job.</p>',true)+
-        card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
+        card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
           button("Open camera views","camera-page","ghost",true),true)+
         '</div>';
     }
@@ -373,7 +512,7 @@
       card('<div class="split"><h2>Pre-print registration</h2>'+badge(job.motionMode==="XYOnly"?"CENTER ONLY":job.motionMode==="XThetaYTheta"?"CENTER + INDEX":"UNKNOWN",job.motionMode==="Unknown"?"warn":"blue")+'</div>'+
         '<p class="small">'+escapeHtml(registration.summary)+'</p>'+
         button("Open registration requirements","open-register","ghost",true),false)+
-      card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
+      card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
         button("Open camera views","camera-page","ghost",true),true)+
       strip("Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
       '</div>';
@@ -473,13 +612,23 @@
       nav("camera","▣","Inspect camera image","Verify field of view and fiducial visibility")+'</div>';
   }
   function renderCamera(){
+    var status=app.camera.status;
+    var source=cameraSource();
+    var resolution=source&&source.currentResolution?source.currentResolution.width+"×"+source.currentResolution.height:"Unavailable";
     return '<div class="stack">'+motionBanner()+
-      card('<h2>Image source</h2><div class="choice-row">'+
-      choose("cameraMode","preview","Preview",app.cameraMode)+
-      choose("cameraMode","still","Last still",app.cameraMode)+
-      choose("cameraMode","overlay","Overlay",app.cameraMode)+'</div>'+
-      cameraView()+
-      '<p class="small muted">Frames must be stamped with actual CoreZB pose and Theta position at exposure. Overlays remain unavailable until calibrated capture data exists.</p>',false)+
+      card('<div class="split"><h2>Stationary west camera</h2>'+cameraBadge()+'</div>'+
+        '<div class="choice-row">'+
+        choose("cameraMode","preview","Preview",app.cameraMode)+
+        choose("cameraMode","still","Last still",app.cameraMode)+
+        choose("cameraMode","overlay","Overlay",app.cameraMode)+'</div>'+
+        cameraView()+
+        meta([["Camera state",escapeHtml(cameraStateLabel(cameraState()))],["Endpoint",escapeHtml(status&&status.endpoint||"Configured on Pi")],["Resolution",escapeHtml(resolution)],["Last response",escapeHtml(status&&status.lastResponseAt||"None")]])+
+        (app.camera.error||status&&status.lastError?strip('<b>Camera error.</b> '+escapeHtml(app.camera.error||status.lastError),"danger"):"")+
+        '<div class="btn-row two">'+
+        button("Refresh camera status","refresh-camera","ghost",!app.demo&&typeof fetch==="function")+
+        button("Capture full-resolution still","capture-camera","primary",cameraCanCapture())+'</div>'+
+        '<p class="small muted">MJPEG preview is proxied through the Pi. Captures remain separate from preview compression. This surface cannot start a scan or unlock motion.</p>',false)+
+      strip("Camera availability never grants machine authority. The ESP32-P4 is reachable only on the isolated machine Ethernet path after switch commissioning.","warn")+
       nav("fiducials","▦","Fiducial visibility","View expected tag IDs and registration status")+'</div>';
   }
   function renderPen(){
@@ -591,7 +740,7 @@
     var senderState=app.demo?"Simulation":app.sender.connection;
     var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
-      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Sender transport",app.demo?"Simulated":app.sender.status?app.sender.status.controllerState:"Unknown"],["RP23CNC probe",app.demo?"Simulated Idle":"Independent probe not included in monitor snapshot"],["ESP32-P4",app.demo?"Simulated endpoint":"Independent camera service pending"],["Hardware authority",app.demo?"None (simulation)":app.sender.status&&app.sender.status.hasHardwareAuthority?"Reported true":"Locked / false"],["Emergency stop","External physical circuit"]])+
+      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Sender transport",app.demo?"Simulated":app.sender.status?app.sender.status.controllerState:"Unknown"],["RP23CNC probe",app.demo?"Simulated Idle":"Independent probe not included in monitor snapshot"],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",app.demo?"None (simulation)":app.sender.status&&app.sender.status.hasHardwareAuthority?"Reported true":"Locked / false"],["Emergency stop","External physical circuit"]])+
       (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
       card('<h2>Preview controls</h2>'+
         (app.demo?
@@ -686,9 +835,22 @@
       return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(app.demo?ax[a].toFixed(a==="A"?1:2):"—")+'</strong></div>';
     }).join("");
     root.innerHTML=renderers[page]();
+    bindCameraMedia();
     renderTransport();
     root.scrollTop=0;
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);
+  }
+  function bindCameraMedia(){
+    if(typeof root.querySelector!=="function")return;
+    var stream=root.querySelector("[data-camera-stream]");
+    if(stream&&typeof stream.addEventListener==="function"){
+      stream.addEventListener("error",cameraStreamFailed);
+      stream.addEventListener("load",cameraStreamLoaded);
+    }
+    var still=root.querySelector("[data-camera-still]");
+    if(still&&typeof still.addEventListener==="function"){
+      still.addEventListener("error",cameraStillFailed);
+    }
   }
   function go(page) {
     if(!pages[page])return;
@@ -799,6 +961,15 @@
   function action(name){
     if(name==="back"){back();return;}
     if(name==="camera-page"){go("camera");return;}
+    if(name==="refresh-camera"){refreshCameraStatus(true);return;}
+    if(name==="capture-camera"){
+      if(!cameraCanCapture()){toast("Camera still capture is unavailable.");return;}
+      app.camera.error="";
+      app.camera.stillRevision=Date.now();
+      app.cameraMode="still";
+      render();
+      return;
+    }
     if(name==="open-register"){go("register");return;}
     if(name==="enter-demo"){window.location.search="?demo=1";return;}
     if(name==="exit-demo"){window.location.search="";return;}
@@ -864,7 +1035,10 @@
       var type=b.dataset.choose,val=b.dataset.value;
       if(type==="jogSystem")app.jogSystem=val;
       else if(type==="jogStep")app.jogStep=Number(val);
-      else if(type==="cameraMode")app.cameraMode=val;
+      else if(type==="cameraMode"){
+        app.cameraMode=val;
+        if(val==="still"&&!app.camera.stillRevision&&cameraCanCapture())app.camera.stillRevision=Date.now();
+      }
       else if(type==="timeout"){saveTimeout(val);}
       render();return;
     }
@@ -915,6 +1089,8 @@
   window.history.replaceState({page:app.page,depth:0},"","#/"+app.page);
   render();
   connectSenderMonitor();
+  refreshCameraStatus(false);
+  if(typeof setInterval==="function")setInterval(function(){refreshCameraStatus(false);},5000);
   if(typeof setInterval==="function")setInterval(updateRunClock,1000);
   setSplash("startup");
   startupSplashTimer=setTimeout(function(){

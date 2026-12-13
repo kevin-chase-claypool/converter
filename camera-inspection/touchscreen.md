@@ -3,15 +3,17 @@
 **Implementation status:** The standalone frontend lives in
 [../hmi/](../hmi/README.md) and is deployed as an RPI4-HMI Chromium kiosk on
 the Touch Display 2. It has navigation, responsive layout and an explicitly
-marked interactive simulation. It is **not attached to a live sender, motor
-controller, camera or calibration service.** Hardware actions remain disabled
-outside mock mode.
+marked interactive simulation. It is attached to the read-only sender monitor
+and a disabled-by-default loopback camera adapter. It is **not attached to a
+live motor controller, physical camera, or calibration service.** Hardware
+actions remain disabled outside mock mode.
 
 > **Current camera decision:** the baseline camera is stationary on the west
 > side, so Camera ZB/CoreZB jog controls and pose fields in this document are
 > obsolete placeholders. They remain visibly disabled until the HMI is migrated
-> to stationary-camera preview, stream health, capture, and bed-angle scan
-> controls. No camera backend exists yet.
+> to bed-angle scan controls. Status, bounded still, and MJPEG preview plumbing
+> now exists through `/api/camera/*`; physical camera and scan verification
+> remain pending.
 
 ## Device and design system
 
@@ -89,7 +91,9 @@ These are feature screens, not permanent nav tabs. Back returns to the prior pag
   without adding another navigation level.
 - Optical registration with steps: (1) home CoreZB and establish calibrated pose; (2) estimate **physical bed center first** from multi-angle ring observations; (3) align uniquely coded B00 to the east station for optical θ=0°; (4) inspect ring; (5) save confidence/measurements. **Drawing/paper remains taped down**. All 20 peripheral tags must be unobstructed as needed.
 - Fiducial diagnostics: 20 distinct B00–B19 identities, visibility/quality/position and capture errors.
-- Camera: selectable preview, still and overlay views, no stretched image, clearly separated fake/real imagery.
+- Camera: same-origin status, MJPEG preview, bounded still and overlay choices;
+  no stretched image and clearly separated fake/real imagery. The Pi adapter
+  defaults disabled and the overlay stays unavailable until calibration exists.
 - Protected controller macros: existing P100/P116 registration and pen park flows where still applicable, with safety confirmations. Preserve physical retract/park semantics; M5 alone does not prove full retract.
 - Coordinate frames and diagnostics: X/Y/A/Z/B, optical center and zero, calibration uncertainty and camera-to-machine mapping.
 - Pi settings: real local brightness and inactivity controls, read-only Wi-Fi

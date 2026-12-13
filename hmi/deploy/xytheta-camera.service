@@ -1,0 +1,39 @@
+[Unit]
+Description=XY-Theta loopback ESP32-P4 camera adapter
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/home/rpi/xytheta-hmi/xytheta-camera-service.py
+ConditionPathExists=/etc/converter-v2/camera.env
+
+[Service]
+Type=simple
+User=rpi
+Group=rpi
+WorkingDirectory=/home/rpi/xytheta-hmi
+EnvironmentFile=/etc/converter-v2/camera.env
+ExecStart=/usr/bin/python3 /home/rpi/xytheta-hmi/xytheta-camera-service.py --bind 127.0.0.1 --port 8768
+Restart=on-failure
+RestartSec=2s
+UMask=0077
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=read-only
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

@@ -14,7 +14,16 @@
     network: null,
     brightness: null,
     timeoutMinutes: null,
-    settingsError: ""
+    settingsError: "",
+    camera: {
+      status: null,
+      error: "",
+      loading: false,
+      mode: "preview",
+      stillRevision: 0,
+      streamRevision: 0,
+      reconnectTimer: null
+    }
   };
 
   var sections = {
@@ -43,6 +52,121 @@
       if (!response.ok) throw new Error(path + " returned HTTP " + response.status);
       return response.json();
     });
+  }
+
+  function cameraState() {
+    if (app.camera.error) return "Fault";
+    return app.camera.status && app.camera.status.connectionState ||
+      (app.camera.loading ? "Loading" : "Unreachable");
+  }
+
+  function cameraStateLabel(value) {
+    return {
+      Disabled:"Disabled",
+      Unreachable:"Unreachable",
+      Ready:"Ready",
+      Streaming:"Streaming",
+      Capturing:"Capturing",
+      Stale:"Stale",
+      Fault:"Fault",
+      Loading:"Checking"
+    }[value] || "Unavailable";
+  }
+
+  function cameraStateStyle(value) {
+    if (value === "Ready" || value === "Streaming" || value === "Capturing") return "good";
+    if (value === "Fault" || value === "Stale") return "bad";
+    return "waiting";
+  }
+
+  function cameraSource() {
+    var sources = app.camera.status && app.camera.status.sources;
+    return Array.isArray(sources) && sources.length ? sources[0] : null;
+  }
+
+  function cameraCanCapture() {
+    var state = cameraState();
+    return app.camera.status && app.camera.status.enabled &&
+      ["Ready", "Streaming", "Capturing"].indexOf(state) >= 0;
+  }
+
+  function cameraCanStream() {
+    var state = cameraState();
+    return app.camera.status && app.camera.status.enabled &&
+      ["Ready", "Streaming"].indexOf(state) >= 0;
+  }
+
+  function cameraSignature(status, error) {
+    if (!status) return "none:" + (error || "");
+    var source = (status.sources && status.sources[0]) || {};
+    return [
+      status.enabled, status.connectionState, status.lastError, error,
+      source.currentFrameRate,
+      source.currentResolution && source.currentResolution.width,
+      source.currentResolution && source.currentResolution.height
+    ].join("|");
+  }
+
+  function loadCameraStatus(force) {
+    if (app.camera.loading) return;
+    app.camera.loading = true;
+    var previous = cameraSignature(app.camera.status, app.camera.error);
+    fetchJson("/api/camera/status").then(function (status) {
+      var hadError = !!app.camera.error;
+      app.camera.status = status || {};
+      app.camera.error = "";
+      if (hadError) app.camera.streamRevision += 1;
+      clearTimeout(app.camera.reconnectTimer);
+      app.camera.reconnectTimer = null;
+    }).catch(function (error) {
+      app.camera.error = error.message || "Camera adapter unavailable";
+      scheduleCameraReconnect();
+    }).finally(function () {
+      app.camera.loading = false;
+      if (force || previous !== cameraSignature(app.camera.status, app.camera.error)) {
+        render();
+      }
+    });
+  }
+
+  function scheduleCameraReconnect() {
+    if (app.camera.reconnectTimer) return;
+    app.camera.reconnectTimer = setTimeout(function () {
+      app.camera.reconnectTimer = null;
+      if (app.section === "camera") loadCameraStatus(true);
+    }, 5000);
+  }
+
+  function cameraPlaceholder(message) {
+    return '<div class="camera-stage camera-placeholder"><div><b>Camera image unavailable</b><br><span>' +
+      escapeHtml(message) + '</span></div></div>';
+  }
+
+  function cameraView() {
+    var state = cameraState();
+    if (state === "Loading") return cameraPlaceholder("Checking the Pi camera adapter.");
+    if (state === "Disabled") return cameraPlaceholder("Disabled by root-controlled configuration. No camera request is being made.");
+    if (state === "Stale") return cameraPlaceholder("The last device response is stale; this page will not present it as live.");
+    if (state === "Fault" || state === "Unreachable") {
+      return cameraPlaceholder(app.camera.error ||
+        (app.camera.status && app.camera.status.lastError) ||
+        "The camera adapter or ESP32-P4 endpoint is unavailable.");
+    }
+    if (app.camera.mode === "still") {
+      if (!app.camera.stillRevision) return cameraPlaceholder("No still has been captured in this session.");
+      return '<div class="camera-stage"><img class="camera-feed" data-camera-still alt="Latest still from the stationary camera" src="/api/camera/still?capture=' +
+        encodeURIComponent(app.camera.stillRevision) + '"><span class="camera-stage-label">Last still · ' +
+        escapeHtml(cameraStateLabel(state)) + '</span></div>';
+    }
+    if (app.camera.mode === "overlay") {
+      return cameraPlaceholder("Calibration overlay is unavailable until camera registration is commissioned.");
+    }
+    if (cameraCanStream()) {
+      return '<div class="camera-stage"><img class="camera-feed" data-camera-stream alt="Live MJPEG view from the stationary camera" src="/api/camera/stream?session=' +
+        encodeURIComponent(app.camera.streamRevision) + '"><span class="camera-stage-label">Live MJPEG · ' +
+        escapeHtml(cameraStateLabel(state)) + '</span></div>';
+    }
+    return cameraPlaceholder((app.camera.status && app.camera.status.lastError) || "Camera is not ready.");
   }
 
   function readySnapshot() {
@@ -382,12 +506,44 @@
   }
 
   function renderCamera() {
+    var state = cameraState();
+    var status = app.camera.status;
+    var source = cameraSource();
+    var resolution = source && source.currentResolution ?
+      source.currentResolution.width + "×" + source.currentResolution.height : "Unavailable";
     return '<div class="dashboard-grid">' +
       card("Stationary west-side camera",
-        '<div class="placeholder"><div><b>Camera integration pending</b><br><span>The ESP32-P4 proxy will appear here after camera hardware bring-up.</span></div></div>',
+        '<div class="camera-toolbar"><span>Status</span>' +
+          badge(cameraStateLabel(state), cameraStateStyle(state)) +
+          '<div class="camera-mode-buttons">' +
+          '<button type="button" class="button' + (app.camera.mode === "preview" ? ' active' : '') +
+            '" data-camera-action="preview">Preview</button>' +
+          '<button type="button" class="button' + (app.camera.mode === "still" ? ' active' : '') +
+            '" data-camera-action="still">Last still</button>' +
+          '<button type="button" class="button' + (app.camera.mode === "overlay" ? ' active' : '') +
+            '" data-camera-action="overlay">Overlay</button>' +
+          '</div></div>' +
+          cameraView() +
+          (app.camera.error || status && status.lastError ?
+            '<div class="notice camera-error"><b>Camera error.</b> ' +
+            escapeHtml(app.camera.error || status.lastError) + '</div>' : '') +
+          '<div class="camera-actions">' +
+          '<button type="button" class="button" data-camera-action="refresh">Refresh status</button>' +
+          '<button type="button" class="button primary" data-camera-action="capture"' +
+            (cameraCanCapture() ? '' : ' disabled') + '>Capture still</button>' +
+          '</div>',
         "wide") +
-      card("Planned live-view path",
-        '<div class="notice">ESP32-P4 MJPEG → Pi loopback camera proxy → this browser console through Tailscale Serve. Camera failure cannot affect the sender or motion services.</div>',
+      card("Camera device and stream",
+        meta([
+          ["Adapter state", badge(cameraStateLabel(state), cameraStateStyle(state))],
+          ["Endpoint", escapeHtml(status && status.endpoint || "Configured on Pi")],
+          ["Source", escapeHtml(source && source.name || "Source 0")],
+          ["Resolution", escapeHtml(resolution)],
+          ["Frame rate", source && source.currentFrameRate ? escapeHtml(source.currentFrameRate + " fps") : "Unavailable"],
+          ["Last response", escapeHtml(dateLabel(status && status.lastResponseAt))]
+        ]), "wide") +
+      card("Live-view boundary",
+        '<div class="notice">ESP32-P4 MJPEG → Pi loopback camera adapter → this same-origin HMI route through Tailscale Serve. Preview failure cannot affect sender or motion services, and camera readiness never grants machine authority.</div>',
         "wide") +
     '</div>';
   }
@@ -473,11 +629,49 @@
     if (!button) return;
     app.section = button.dataset.section;
     render();
+    if (app.section === "camera") loadCameraStatus(false);
   });
+
+  content.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-camera-action]");
+    if (!button || button.disabled) return;
+    var action = button.dataset.cameraAction;
+    if (action === "refresh") {
+      loadCameraStatus(true);
+      return;
+    }
+    if (action === "capture") {
+      if (!cameraCanCapture()) return;
+      app.camera.mode = "still";
+      app.camera.stillRevision = Date.now();
+      render();
+      return;
+    }
+    if (["preview", "still", "overlay"].indexOf(action) >= 0) {
+      app.camera.mode = action;
+      if (action === "still" && !app.camera.stillRevision && cameraCanCapture()) {
+        app.camera.stillRevision = Date.now();
+      }
+      render();
+    }
+  });
+
+  content.addEventListener("error", function (event) {
+    var image = event.target;
+    if (!image || typeof image.matches !== "function") return;
+    if (image.matches("[data-camera-stream]")) {
+      app.camera.error = "Live camera stream disconnected. Waiting for the Pi adapter.";
+      scheduleCameraReconnect();
+      render();
+    } else if (image.matches("[data-camera-still]")) {
+      toast("Camera still unavailable. Check the camera state and retry.");
+    }
+  }, true);
 
   document.getElementById("refresh-button").addEventListener("click", function () {
     loadSettings();
     loadSenderDiagnostics();
+    loadCameraStatus(true);
     toast("Refreshing live monitor data.");
   });
 
@@ -502,4 +696,9 @@
   render();
   loadSettings();
   loadSenderDiagnostics();
+  if (typeof setInterval === "function") {
+    setInterval(function () {
+      if (app.section === "camera") loadCameraStatus(false);
+    }, 5000);
+  }
 })();

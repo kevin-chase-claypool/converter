@@ -911,6 +911,13 @@ task rather than treated as the active production path.
   shared loopback TCP test base before persistent job storage.
 - [ ] 2b. Implement the Pi loopback MJPEG camera proxy and authenticated
   Tailscale Serve live-view path after ESP32 camera bring-up.
+  Progress 2026-12-13: the isolated loopback camera adapter, fixed same-origin
+  HMI status/still/stream routes, touch/desktop camera states, fake-device
+  tests, and OTA plumbing are implemented. The existing tailnet-only HMI origin
+  carries the camera routes, so no separate Serve port is required. A new
+  installation defaults `CAMERA_ENABLED=false`; physical ESP32 firmware,
+  Ethernet switch install, field-of-view, latency, and Pi-load verification
+  remain open.
   Progress 2026-12-12: Tailscale `1.106.5` is installed, authenticated as
   `rpi4-hmi`, and directly reachable from the Windows workstation. Tailnet-only
   Serve now publishes the dual HMI and sender; the Pi camera proxy and a

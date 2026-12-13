@@ -583,6 +583,42 @@ h3 {
   color: var(--tt-muted);
 }
 
+.camera.camera-live {
+  display: block;
+  padding: 0;
+  background: #000000;
+}
+
+.camera-feed {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000000;
+}
+
+.camera-live-label {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  color: var(--tt-gold-bright);
+  border: 1px solid #57482e;
+  border-radius: 2px;
+  background: #020201e8;
+  font-size: 13px;
+}
+
+.camera-live-label span {
+  color: var(--tt-muted);
+}
+
 .job-preview {
   border: 2px double #57482e;
   border-radius: 2px;

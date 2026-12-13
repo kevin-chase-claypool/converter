@@ -8,14 +8,22 @@ One HMI release transaction includes:
 - browser console files under `desktop/`;
 - the loopback HMI/proxy server;
 - the root settings/power service;
+- the loopback ESP32-P4 camera adapter and its disabled default configuration;
 - `xytheta-hmi-web.service`;
 - `xytheta-settings.service`;
+- `xytheta-camera.service`;
 - the user `xytheta-hmi-kiosk.service`;
 - the Labwc autostart entry;
 - static assets.
 
 The transaction does not modify Wi-Fi, Ethernet/NetworkManager, SSH, Tailscale,
 the sender release, RP23CNC settings, or firmware.
+
+An existing `/etc/converter-v2/camera.env` is preserved byte-for-byte. A new
+installation creates it with `CAMERA_ENABLED=false` and the staged
+`10.10.10.20:80/81` endpoints. The service can therefore be installed and
+health-checked before the camera or Ethernet switch exists without making
+upstream requests.
 
 ## Deploy
 
@@ -50,13 +58,18 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    c5019252-dirty-20261213135801
-rollback  57d21117-20261213134926
-archive   abc25d8110315ee60798ec8db47efd6dd1190245de732db25ce76646a42bfc27
+active    3b7b1127-dirty-20261213143746
+rollback  3b7b1127-dirty-20261213142949
+archive   f28645a7abc6a6156c54aeda3a4bab3ce729d9701c0e8dafddebe359d9d9a051
 ```
 
 Both release directories are `0755 root:root`. The first legacy copy was
 pruned after the second successful OTA.
+
+The `dirty` suffix records only unrelated untracked workspace items `G-code`,
+`host`, and `ioSender`; those paths are not in the HMI bundle. The camera
+configuration was created disabled and the installed 0640 root-owned file is
+preserved by later OTAs.
 
 ## Health gate
 
@@ -64,8 +77,10 @@ The installer requires:
 
 - `xytheta-settings.service`, `xytheta-hmi-web.service`, and the user kiosk
   service active;
+- `xytheta-camera.service` active on `127.0.0.1:8768`;
 - HTTP `200` from HMI touch and desktop routes on port `8766`;
 - valid same-origin JSON from `/api/settings/status`;
+- valid camera JSON from both `/api/camera/status` and camera `/healthz`;
 - valid JSON from settings port `8765`;
 - sender mock/no-authority health on port `8767`;
 - `event: sender-state` from the HMI sender proxy;

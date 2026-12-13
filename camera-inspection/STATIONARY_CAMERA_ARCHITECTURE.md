@@ -1,6 +1,7 @@
 # Stationary West-Side Camera Architecture
 
-**Status:** selected baseline; firmware and Pi camera service not implemented.
+**Status:** selected baseline; Pi camera adapter/proxy and UI plumbing are
+implemented, while physical ESP32 firmware and installation remain pending.
 
 This document supersedes the moving CoreZB camera-carriage baseline in
 [`architecture.md`](architecture.md) and
@@ -84,9 +85,11 @@ The camera is not exposed directly to the house LAN or Tailnet. Tailscale
 provides authenticated tailnet access to the Pi proxy only. Funnel/public
 exposure is not part of the design.
 
-Tailscale is installed and authenticated on RPI4-HMI as `rpi4-hmi`.
-ShieldsUp is enabled and no Serve route exists yet, so camera preview is not
-currently reachable over the tailnet.
+Tailscale is installed and authenticated on RPI4-HMI as `rpi4-hmi`. The existing
+tailnet-only Serve HMI origin proxies `/api/camera/status`, `/api/camera/still`,
+and `/api/camera/stream` to the loopback camera adapter. The current camera
+state is `Disabled` because no physical device or machine Ethernet switch is
+installed. The ESP32 ports are not published directly and Funnel is disabled.
 
 The initial live preview may use the ESP32 MJPEG stream. It targets a bounded
 preview profile suitable for browser/Tailscale bandwidth and Raspberry Pi
@@ -103,8 +106,8 @@ ESP32-P4 camera
 Pi camera service
   -> polls device status
   -> proxies and bounds live preview
-  -> captures stills and associates bed/controller context
-  -> proxies preview and stores bounded image batches
+  -> proxies bounded stills with receive/device timing headers
+  -> remains independent of sender/motion and exposes no command path
 
 Pi sender/motion supervisor
   -> owns RP23CNC motion/job state
@@ -155,3 +158,4 @@ profile, or approve calibration.
 - Occlusion map from pen carriage, toolhead, and structure.
 - Exposure timestamp behavior over Ethernet.
 - Long-run stream stability and reconnect behavior.
+- Physical live-view latency through the local HMI and remote Tailscale path.

@@ -124,6 +124,9 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `POST /api/settings/timeout` | loopback settings `POST /timeout` |
 | `POST /api/settings/reboot` | loopback settings `POST /reboot` |
 | `POST /api/settings/poweroff` | loopback settings `POST /poweroff` |
+| `GET /api/camera/status` | loopback camera `GET /api/v1/status` |
+| `GET /api/camera/still` | loopback camera `GET /api/v1/still` |
+| `GET /api/camera/stream` | loopback camera `GET /api/v1/stream` MJPEG |
 
 The Python proxy reads the sender token from
 `$CREDENTIALS_DIRECTORY/sender-token`, supplied from
@@ -260,11 +263,26 @@ management/default-route path. See
 [`MACHINE_NETWORK.md`](MACHINE_NETWORK.md) for the switch-install activation
 and rollback sequence.
 
-The planned Pi adapter uses
-`/api/get_camera_info`, `/api/capture_image`, and `/stream` and is defined by
-`ConverterV2.Camera.Abstractions`. Preview and stills are proxied through the Pi
-camera service rather than exposing the camera directly to the HMI or machine
-controller.
+The Pi adapter uses `/api/get_camera_info`, `/api/capture_image`, and `/stream`
+and is defined by `ConverterV2.Camera.Abstractions`. Its separate
+`xytheta-camera.service` process binds only to `127.0.0.1:8768`; preview and
+stills are proxied through that service rather than exposing the camera
+directly to the HMI or machine controller. The root-controlled
+`/etc/converter-v2/camera.env` defaults to `CAMERA_ENABLED=false`, so the
+installed service performs no upstream request until an operator enables it
+after physical camera/network verification.
+
+The service exposes only `GET /healthz`, `/api/v1/status`, `/api/v1/still`, and
+`/api/v1/stream`. Still responses are size-bounded. MJPEG bytes are relayed
+without buffering a complete stream and concurrent stream clients are capped.
+The HMI refuses a non-loopback camera-service URL and exposes only the three
+fixed same-origin browser routes in the table above. No arbitrary camera URL or
+config write path is reachable from a browser.
+
+The software path is staged on RPI4-HMI, but no physical ESP32-P4 camera or
+machine Ethernet switch is installed. The expected state remains `Disabled`
+today; if enabled before hardware is present, the honest state is `Unreachable`
+rather than a fabricated feed.
 
 The camera cannot send G-code, jog, home, select a motion profile, or unlock
 job controls. Camera status and capture interfaces are independent of

@@ -1,5 +1,44 @@
 # Engineering Log
 
+<a id="elog-20261213-camera-live-view-plumbing"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add isolated camera live-view plumbing
+
+- Added `xytheta-camera.service` on loopback `127.0.0.1:8768` for normalized
+  ESP32-P4 status, bounded JPEG stills, and backpressured MJPEG relay. The
+  adapter has no sender, controller, motion, registration, macro, or config
+  mutation route.
+- Added fixed same-origin HMI routes `/api/camera/status`, `/api/camera/still`,
+  and `/api/camera/stream`; a browser cannot supply an upstream camera URL.
+  The existing tailnet-only HMI HTTPS origin carries these routes, so the ESP32
+  ports remain unpublished.
+- Added disabled, checking, unreachable, stale, fault, ready, capturing, and
+  streaming presentation to both touch and desktop UIs. Still capture is
+  separate from MJPEG, and calibration overlay remains unavailable.
+- `/etc/converter-v2/camera.env` is root-controlled and defaults
+  `CAMERA_ENABLED=false`. OTA preserves an existing config, health-gates the
+  service, and includes it in rollback.
+- Fake-camera tests verify disabled zero-request behavior, status normalization,
+  unreachable/error reporting, bounded/oversized stills, MJPEG relay, loopback
+  enforcement, fixed HMI routes, and OTA config preservation.
+- Verification: `37/37` HMI Python tests and both Node smoke suites pass.
+  Deployed release `3b7b1127-dirty-20261213143746` retained
+  `3b7b1127-dirty-20261213142949`; archive SHA-256
+  `f28645a7abc6a6156c54aeda3a4bab3ce729d9701c0e8dafddebe359d9d9a051`.
+- Live Pi state: camera service active/enabled, only `127.0.0.1:8768` listening,
+  camera config root-owned `0640` with `CAMERA_ENABLED=false`, and raw plus
+  HMI-proxied status both `Disabled`.
+- Deployed touch and desktop Chromium both show the disabled state, disable still
+  capture, render no fabricated image, and produce no console errors. The dirty
+  suffix comes only from unrelated untracked `G-code`, `host`, and `ioSender`
+  paths, which were not packaged.
+- Boundary: no physical ESP32, switch, PoE, frame, field-of-view, latency, or Pi
+  live-stream load has been tested. Camera readiness never grants machine
+  authority.
+- Evidence: `WSW-20261213-007`, `ADR-024`, `ADR-034`,
+  `docs/integration/CAMERA_DEVICE_API.md`, `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, camera, esp32-p4, mjpeg,
+  loopback-proxy, live-view, ota, tailscale.
+
 <a id="elog-20261213-borderless-splash"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Make the splash and timeout screen borderless
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static HMI server plus a token-isolated, read-only sender monitor proxy."""
+"""Static HMI server plus token-isolated sender and loopback camera proxies."""
 
 from __future__ import annotations
 
@@ -21,6 +21,9 @@ SENDER_TOKEN_CREDENTIAL = "sender-token"
 SETTINGS_GET_PATHS = {
     "/api/settings/status": "/status",
     "/api/settings/timeout": "/timeout",
+}
+CAMERA_READ_PATHS = {
+    "/api/camera/status": "/api/v1/status",
 }
 SETTINGS_POST_PATHS = {
     "/api/settings/brightness": "/brightness",
@@ -62,6 +65,8 @@ MAX_PREVIEW_BYTES = 5 * 1024 * 1024
 MAX_SENDER_READ_BYTES = 2 * 1024 * 1024
 MAX_SETTINGS_REQUEST_BYTES = 4096
 MAX_SETTINGS_RESPONSE_BYTES = 128 * 1024
+MAX_CAMERA_STATUS_BYTES = 512 * 1024
+MAX_CAMERA_STILL_BYTES = 8 * 1024 * 1024
 
 
 def load_sender_token(
@@ -140,6 +145,10 @@ def require_loopback_settings_url(value: str) -> str:
     return require_loopback_service_url(value, "settings")
 
 
+def require_loopback_camera_url(value: str) -> str:
+    return require_loopback_service_url(value, "camera")
+
+
 class HmiHttpServer(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -160,11 +169,13 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         directory: str,
         sender_url: str,
         settings_url: str,
+        camera_url: str,
         sender_token: str,
         **kwargs,
     ) -> None:
         self.sender_url = sender_url
         self.settings_url = settings_url
+        self.camera_url = camera_url
         self.sender_token = sender_token
         super().__init__(*args, directory=directory, **kwargs)
 
@@ -190,6 +201,17 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         settings_path = SETTINGS_GET_PATHS.get(path)
         if settings_path:
             self.proxy_settings("GET", settings_path)
+            return
+
+        camera_path = CAMERA_READ_PATHS.get(path)
+        if camera_path:
+            self.proxy_camera_read(camera_path)
+            return
+        if path == "/api/camera/still":
+            self.proxy_camera_still()
+            return
+        if path == "/api/camera/stream":
+            self.proxy_camera_stream()
             return
 
         match = PREVIEW_PATH.fullmatch(path)
@@ -314,15 +336,138 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                     upstream.status,
                     upstream.headers.get("Content-Type", "application/json"),
                     upstream.read(MAX_SENDER_READ_BYTES + 1),
+                    maximum_bytes=MAX_SENDER_READ_BYTES,
+                    service_label="Sender monitor",
                 )
         except HTTPError as error:
             self.relay_json_response(
                 error.code,
                 error.headers.get("Content-Type", "application/json"),
                 error.read(MAX_SENDER_READ_BYTES + 1),
+                maximum_bytes=MAX_SENDER_READ_BYTES,
+                service_label="Sender monitor",
             )
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Sender monitor data unavailable")
+
+    def proxy_camera_read(self, upstream_path: str) -> None:
+        request = Request(
+            f"{self.camera_url}{upstream_path}",
+            headers={"Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with urlopen(request, timeout=10) as upstream:
+                self.relay_json_response(
+                    upstream.status,
+                    upstream.headers.get("Content-Type", "application/json"),
+                    upstream.read(MAX_CAMERA_STATUS_BYTES + 1),
+                    maximum_bytes=MAX_CAMERA_STATUS_BYTES,
+                    service_label="Camera adapter",
+                )
+        except HTTPError as error:
+            self.relay_json_response(
+                error.code,
+                error.headers.get("Content-Type", "application/json"),
+                error.read(MAX_CAMERA_STATUS_BYTES + 1),
+                maximum_bytes=MAX_CAMERA_STATUS_BYTES,
+                service_label="Camera adapter",
+            )
+        except (URLError, OSError, TimeoutError):
+            self.send_error(503, "Camera adapter unavailable")
+
+    def proxy_camera_still(self) -> None:
+        request = Request(
+            f"{self.camera_url}/api/v1/still",
+            headers={"Accept": "image/jpeg"},
+            method="GET",
+        )
+        try:
+            with urlopen(request, timeout=15) as upstream:
+                content_type = upstream.headers.get("Content-Type", "").split(
+                    ";",
+                    1,
+                )[0].strip().casefold()
+                if content_type != "image/jpeg":
+                    self.send_error(502, "Camera still was not JPEG")
+                    return
+                content = upstream.read(MAX_CAMERA_STILL_BYTES + 1)
+                if len(content) > MAX_CAMERA_STILL_BYTES:
+                    self.send_error(502, "Camera still exceeded its size limit")
+                    return
+                self.send_response(upstream.status)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(content)))
+                for header in (
+                    "X-Camera-Source-Index",
+                    "X-Camera-Received-At",
+                    "X-Camera-Device-Timestamp",
+                    "X-Camera-Capture-Id",
+                    "X-Camera-Device-Uptime-Ms",
+                ):
+                    value = upstream.headers.get(header, "")
+                    if value:
+                        self.send_header(header, value)
+                self.end_headers()
+                self.wfile.write(content)
+        except HTTPError as error:
+            self.relay_camera_service_error(error)
+        except (URLError, OSError, TimeoutError):
+            self.send_error(503, "Camera still unavailable")
+
+    def proxy_camera_stream(self) -> None:
+        response_started = False
+        request = Request(
+            f"{self.camera_url}/api/v1/stream",
+            headers={"Accept": "multipart/x-mixed-replace"},
+            method="GET",
+        )
+        try:
+            with urlopen(request, timeout=20) as upstream:
+                content_type = upstream.headers.get(
+                    "Content-Type",
+                    "multipart/x-mixed-replace; boundary=frame",
+                )
+                if not content_type.casefold().startswith(
+                    "multipart/x-mixed-replace"
+                ):
+                    self.send_error(502, "Camera stream was not MJPEG")
+                    return
+                self.send_response(upstream.status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Cache-Control", "no-store, no-transform")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+                response_started = True
+                self.close_connection = True
+                while True:
+                    chunk = upstream.read1(16 * 1024)
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except HTTPError as error:
+            if not response_started:
+                self.relay_camera_service_error(error)
+        except (URLError, OSError, TimeoutError):
+            if not response_started:
+                self.send_error(503, "Camera stream unavailable")
+
+    def relay_camera_service_error(self, error: HTTPError) -> None:
+        content_type = error.headers.get("Content-Type", "")
+        if content_type.casefold().startswith("application/json"):
+            self.relay_json_response(
+                error.code,
+                content_type,
+                error.read(MAX_CAMERA_STATUS_BYTES + 1),
+                maximum_bytes=MAX_CAMERA_STATUS_BYTES,
+                service_label="Camera adapter",
+            )
+            return
+        self.send_error(503, "Camera adapter unavailable")
 
     def has_same_origin(self) -> bool:
         origin = self.headers.get("Origin", "").strip()
@@ -368,12 +513,16 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                     upstream.status,
                     upstream.headers.get("Content-Type", "application/json"),
                     upstream.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
+                    maximum_bytes=MAX_SETTINGS_RESPONSE_BYTES,
+                    service_label="Pi settings",
                 )
         except HTTPError as error:
             self.relay_json_response(
                 error.code,
                 error.headers.get("Content-Type", "application/json"),
                 error.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
+                maximum_bytes=MAX_SETTINGS_RESPONSE_BYTES,
+                service_label="Pi settings",
             )
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Pi settings service unavailable")
@@ -383,9 +532,12 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         status: int,
         content_type: str,
         content: bytes,
+        *,
+        maximum_bytes: int = MAX_SETTINGS_RESPONSE_BYTES,
+        service_label: str = "Pi settings",
     ) -> None:
-        if len(content) > MAX_SETTINGS_RESPONSE_BYTES:
-            self.send_error(502, "Pi settings response exceeded its size limit")
+        if len(content) > maximum_bytes:
+            self.send_error(502, f"{service_label} response exceeded its size limit")
             return
         self.send_response(status)
         self.send_header("Content-Type", content_type)
@@ -409,16 +561,19 @@ def create_server(
     port: int = 8766,
     sender_url: str = "http://127.0.0.1:8767",
     settings_url: str = "http://127.0.0.1:8765",
+    camera_url: str = "http://127.0.0.1:8768",
 ) -> HmiHttpServer:
     if not root.is_dir():
         raise ValueError(f"HMI root does not exist: {root}")
     normalized_sender_url = require_loopback_sender_url(sender_url)
     normalized_settings_url = require_loopback_settings_url(settings_url)
+    normalized_camera_url = require_loopback_camera_url(camera_url)
     handler = functools.partial(
         HmiRequestHandler,
         directory=str(root),
         sender_url=normalized_sender_url,
         settings_url=normalized_settings_url,
+        camera_url=normalized_camera_url,
         sender_token=require_valid_token(sender_token),
     )
     return HmiHttpServer((bind, port), handler)
@@ -435,6 +590,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--sender-url", default="http://127.0.0.1:8767")
     parser.add_argument("--settings-url", default="http://127.0.0.1:8765")
+    parser.add_argument("--camera-url", default="http://127.0.0.1:8768")
     parser.add_argument("--token-file")
     return parser.parse_args(argv)
 
@@ -450,6 +606,7 @@ def main(argv: list[str] | None = None) -> int:
             port=args.port,
             sender_url=args.sender_url,
             settings_url=args.settings_url,
+            camera_url=args.camera_url,
         )
     except (RuntimeError, ValueError, OSError) as error:
         print(f"HMI monitor proxy startup failed: {error}", file=sys.stderr)
@@ -458,7 +615,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"XY-Theta HMI listening on http://{args.bind}:{server.server_port}/ "
         f"with read-only sender proxy {args.sender_url} "
-        f"and same-origin settings proxy {args.settings_url}",
+        f"same-origin settings proxy {args.settings_url} "
+        f"and loopback camera proxy {args.camera_url}",
         flush=True,
     )
     try:

@@ -85,6 +85,18 @@ const context = vm.createContext({
     else if (url === "/api/settings/timeout") {
       body = {minutes:5};
     }
+    else if (url === "/api/camera/status") {
+      body = {
+        enabled:false,
+        connectionState:"Disabled",
+        endpoint:"10.10.10.20:80",
+        sources:[],
+        updatedAt:"2026-12-13T14:00:00Z",
+        lastResponseAt:null,
+        isFresh:false,
+        lastError:null
+      };
+    }
     else {
       body = {
         brightness:16,
@@ -160,7 +172,7 @@ async function verify() {
     jobs:[/Persisted job history/, /Browser policy/],
     network:[/Pi network interfaces/, /Pi display settings/, /Remote access/, /Machine Ethernet/],
     diagnostics:[/Monitor stream/, /Configuration/, /Read-only integrity inspection/, /Support workflow/],
-    camera:[/Stationary west-side camera/, /Planned live-view path/]
+    camera:[/Stationary west-side camera/, /Camera device and stream/, /Live-view boundary/, /Disabled/]
   };
   for (const [section, patterns] of Object.entries(sectionCases)) {
     navEvent({
@@ -170,12 +182,13 @@ async function verify() {
         }
       }
     });
+    if (section === "camera") await new Promise(setImmediate);
     for (const pattern of patterns) {
       assert.match(nodes.content.innerHTML, pattern, "Missing "+section+" feature");
     }
   }
 
-  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, job detail, network data, diagnostics, camera placeholder, integrity state, and read-only controls.");
+  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
 }
 
 verify().catch(function (error) {

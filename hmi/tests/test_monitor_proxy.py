@@ -33,6 +33,16 @@ SENDER_DIAGNOSTICS_BODY = (
     b'{"serviceMode":"mock","hasHardwareAuthority":false,'
     b'"runtime":{"buildId":"test-build"},"jobs":[]}'
 )
+CAMERA_STATUS_BODY = (
+    b'{"enabled":true,"connectionState":"Ready","endpoint":"127.0.0.1:80",'
+    b'"sources":[],"updatedAt":"2026-12-13T14:00:00Z",'
+    b'"lastResponseAt":"2026-12-13T14:00:00Z","isFresh":true,"lastError":null}'
+)
+CAMERA_STILL_BODY = b"\xff\xd8\xff\xe0proxy-jpeg\xff\xd9"
+CAMERA_STREAM_BODY = (
+    b"--frame\r\nContent-Type: image/jpeg\r\n"
+    b"X-Timestamp: 12345\r\nContent-Length: 4\r\n\r\njpeg\r\n"
+)
 
 
 class FakeSenderHandler(BaseHTTPRequestHandler):
@@ -120,6 +130,55 @@ class FakeSettingsHandler(BaseHTTPRequestHandler):
         return
 
 
+class FakeCameraHandler(BaseHTTPRequestHandler):
+    requests: list[str] = []
+
+    def do_GET(self) -> None:
+        type(self).requests.append(self.path)
+        if self.path == "/api/v1/status":
+            self.send_bytes(200, "application/json", CAMERA_STATUS_BODY)
+            return
+        if self.path == "/api/v1/still":
+            self.send_bytes(
+                200,
+                "image/jpeg",
+                CAMERA_STILL_BODY,
+                extra_headers={
+                    "X-Camera-Source-Index": "0",
+                    "X-Camera-Received-At": "2026-12-13T14:00:01Z",
+                    "X-Camera-Capture-Id": "capture-7",
+                },
+            )
+            return
+        if self.path == "/api/v1/stream":
+            self.send_bytes(
+                200,
+                "multipart/x-mixed-replace; boundary=frame",
+                CAMERA_STREAM_BODY,
+            )
+            return
+        self.send_error(404)
+
+    def send_bytes(
+        self,
+        status: int,
+        content_type: str,
+        content: bytes,
+        *,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(content)))
+        for name, value in (extra_headers or {}).items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(content)
+
+    def log_message(self, *_args) -> None:
+        return
+
+
 class LocalServer:
     def __init__(self, handler):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -147,13 +206,16 @@ class MonitorProxyTests(unittest.TestCase):
     def setUp(self) -> None:
         FakeSenderHandler.requests = []
         FakeSettingsHandler.requests = []
+        FakeCameraHandler.requests = []
         self.sender = LocalServer(FakeSenderHandler).__enter__()
         self.settings = LocalServer(FakeSettingsHandler).__enter__()
+        self.camera = LocalServer(FakeCameraHandler).__enter__()
         self.hmi = hmi_server.create_server(
             HMI_ROOT,
             port=0,
             sender_url=f"http://127.0.0.1:{self.sender.port}",
             settings_url=f"http://127.0.0.1:{self.settings.port}",
+            camera_url=f"http://127.0.0.1:{self.camera.port}",
             sender_token=TEST_TOKEN,
         )
         self.hmi_thread = threading.Thread(
@@ -167,6 +229,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.hmi.shutdown()
         self.hmi.server_close()
         self.hmi_thread.join(timeout=5)
+        self.camera.__exit__(None, None, None)
         self.settings.__exit__(None, None, None)
         self.sender.__exit__(None, None, None)
 
@@ -219,6 +282,57 @@ class MonitorProxyTests(unittest.TestCase):
             ("/api/v1/diagnostics", "Bearer " + TEST_TOKEN),
             FakeSenderHandler.requests[-1],
         )
+
+    def test_camera_status_is_proxied_through_a_fixed_route(self):
+        with urlopen(
+            self.proxy_url("/api/camera/status"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(CAMERA_STATUS_BODY, body)
+        self.assertEqual("application/json", content_type)
+        self.assertEqual(["/api/v1/status"], FakeCameraHandler.requests)
+
+    def test_camera_still_is_proxied_with_metadata(self):
+        with urlopen(
+            self.proxy_url("/api/camera/still"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            self.assertEqual("image/jpeg", response.headers["Content-Type"])
+            self.assertEqual("capture-7", response.headers["X-Camera-Capture-Id"])
+
+        self.assertEqual(CAMERA_STILL_BODY, body)
+        self.assertEqual(["/api/v1/still"], FakeCameraHandler.requests)
+
+    def test_camera_mjpeg_stream_is_proxied_without_buffering(self):
+        with urlopen(
+            self.proxy_url("/api/camera/stream"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+            no_buffer = response.headers["X-Accel-Buffering"]
+
+        self.assertEqual(CAMERA_STREAM_BODY, body)
+        self.assertIn("multipart/x-mixed-replace", content_type)
+        self.assertEqual("no", no_buffer)
+        self.assertEqual(["/api/v1/stream"], FakeCameraHandler.requests)
+
+    def test_camera_routes_cannot_be_used_as_an_arbitrary_proxy(self):
+        for path in (
+            "/api/camera",
+            "/api/camera/?url=http://10.10.10.20/",
+            "/api/camera/raw",
+            "/api/camera/stream/../../server.py",
+        ):
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(self.proxy_url(path), timeout=5)
+                self.assertEqual(404, raised.exception.code)
+        self.assertEqual([], FakeCameraHandler.requests)
 
     def test_static_source_and_arbitrary_job_paths_are_not_served(self):
         for path in ("/server.py", "/README.md", "/assets/../server.py"):
@@ -361,6 +475,15 @@ class MonitorProxyTests(unittest.TestCase):
                 HMI_ROOT,
                 port=0,
                 settings_url="http://192.168.7.188:8765",
+                sender_token=TEST_TOKEN,
+            )
+
+    def test_camera_url_must_remain_loopback(self):
+        with self.assertRaises(ValueError):
+            hmi_server.create_server(
+                HMI_ROOT,
+                port=0,
+                camera_url="http://10.10.10.20:8768",
                 sender_token=TEST_TOKEN,
             )
 

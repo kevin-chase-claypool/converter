@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-007` | verified | [Add the isolated camera live-view plumbing](../windows-software/2026/2026-12-13-camera-live-view-plumbing.md) | `camera`, `mjpeg`, `loopback-proxy`, `live-view`, `disabled-by-default`, `fake-camera`, `rpi4` |
 | 2026-12-13 | `WSW-20261213-006` | verified | [Make the splash and timeout screen borderless](../windows-software/2026/2026-12-13-borderless-splash.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `borderless`, `reduced-motion` |
 | 2026-12-13 | `WSW-20261213-005` | verified | [Replace the splash glow with discrete flame tongues](../windows-software/2026/2026-12-13-flame-tongue-border.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `flame`, `border`, `flame-tongues`, `reduced-motion` |
 | 2026-12-13 | `WSW-20261213-004` | verified | [Replace splash breathing with a slow flame border](../windows-software/2026/2026-12-13-flame-border-splash.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `flame`, `border`, `reduced-motion` |

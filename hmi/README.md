@@ -1,12 +1,13 @@
 # Theta Turnstone Touch Display 2 HMI — navigable frontend
 
 **Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
-monitor.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry Pi
-Touch Display 2. A separate wide browser console is available at `/desktop/`.
-The Pi-local HMI server proxies the sender's authenticated SSE feed with a
-systemd credential, so neither browser receives the sender bearer token. There
-is still **no real motion authority, ESP32-P4 image service, calibration store,
-or Windows synchronization API** connected to these surfaces.
+monitor and an installed, disabled-by-default camera adapter.** The fixed touch
+frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. A
+separate wide browser console is available at `/desktop/`. The Pi-local HMI
+server proxies the sender's authenticated SSE feed with a systemd credential,
+so neither browser receives the sender bearer token. There is still **no real
+motion authority, physical ESP32-P4 image source, calibration store, or Windows
+synchronization API** connected to these surfaces.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -25,15 +26,17 @@ A mock-only .NET 10 sender service contract is now staged in the repository at
 hardware. The HMI transport deck, registration execution, jog, and other
 motion-related controls remain disabled or simulation-only.
 
-The camera baseline is now a stationary west-side ESP32-P4-ETH over the left
-radial half of the bed. The current Camera ZB/CoreZB jog and axis placeholders
-predate that decision; they remain disabled and must be replaced during the
-camera-integration milestone.
+The camera baseline is a stationary west-side ESP32-P4-ETH over the left radial
+half of the bed. The legacy Camera ZB/CoreZB jog and axis placeholders remain
+disabled because the selected camera has no motion carriage.
 
-The planned camera page will use a Pi-local MJPEG proxy for a Mainsail-like live
-view. The same browser console can later consume that proxy through Tailscale
-Serve; the ESP32 camera ports remain on the isolated machine network. The HMI
-and desktop console already have tailnet-only Serve access.
+The camera page now uses a separate Pi-local adapter on `127.0.0.1:8768` for
+status, bounded JPEG stills, and MJPEG preview. Both UI surfaces call only the
+fixed same-origin `/api/camera/*` routes; the ESP32 address is never a browser
+fetch target and its ports remain on the isolated machine network. The root
+configuration `/etc/converter-v2/camera.env` defaults to
+`CAMERA_ENABLED=false`, so the currently installed adapter makes **no upstream
+request** until the switch and camera are physically verified.
 
 ## Launch on the Pi (or a desktop for review)
 
@@ -42,7 +45,8 @@ Run from the repository root:
     cd hmi
     CONVERTER_V2_SENDER_TOKEN="replace-with-the-sender-token" \
       python3 server.py --root . --port 8080 \
-      --sender-url http://127.0.0.1:8767
+      --sender-url http://127.0.0.1:8767 \
+      --camera-url http://127.0.0.1:8768
 
 Open **http://127.0.0.1:8080/** for the touch console or
 **http://127.0.0.1:8080/desktop/** for the browser console. For a dedicated Pi
@@ -61,7 +65,9 @@ The browser console monitors:
 - read-only controller-probe health;
 - sender runtime and release metadata;
 - storage capacity, quota, quarantine, and integrity;
-- detailed Wi-Fi/Ethernet addresses, profiles, modes, gateways, and carrier.
+- detailed Wi-Fi/Ethernet addresses, profiles, modes, gateways, and carrier;
+- camera adapter/device health, MJPEG preview, bounded stills, and explicit
+  disabled/unreachable/stale states.
 
 Start, Pause, and Stop are displayed but remain disabled with the sender
 authority lock reason. The browser receives no raw G-code or bearer token.
@@ -87,6 +93,8 @@ The machine-side deployment on 2026-11-13 uses:
   and user service `xytheta-hmi-kiosk.service` for Chromium.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
   settings and power API on port 8765.
+- System service `xytheta-camera.service` for the disabled-by-default camera
+  adapter on loopback port 8768.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for
@@ -111,26 +119,38 @@ the allowlisted HMI files plus:
 /api/settings/brightness
 /api/settings/reboot
 /api/settings/poweroff
+/api/camera/status
+/api/camera/still
+/api/camera/stream
 ```
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The dual-UI HMI OTA was updated on 2026-12-13. Active release:
+The camera-plumbing HMI OTA was deployed on 2026-12-13. Active release:
 
 ```text
-c5019252-dirty-20261213135801
+3b7b1127-dirty-20261213143746
 ```
 
 Previous rollback release:
 
 ```text
-57d21117-20261213134926
+3b7b1127-dirty-20261213142949
 ```
 
 The archive SHA-256 was
-`abc25d8110315ee60798ec8db47efd6dd1190245de732db25ce76646a42bfc27`.
-Exactly two HMI releases remain.
+`f28645a7abc6a6156c54aeda3a4bab3ce729d9701c0e8dafddebe359d9d9a051`.
+Exactly two HMI releases remain. The `dirty` suffix is caused only by unrelated
+untracked workspace items `G-code`, `host`, and `ioSender`, which are not in the
+HMI bundle.
+
+Post-deploy verification showed `xytheta-camera.service` active and enabled,
+`127.0.0.1:8768` as its only listener, root-owned mode `0640`
+`/etc/converter-v2/camera.env` with `CAMERA_ENABLED=false`, and both loopback and
+Tailscale HMI status responses reporting `Disabled`. The real browser rendered
+the touch and desktop camera pages as `DISABLED`/`Disabled`, the still button
+disabled, no stream image, and zero browser console errors.
 
 ### HMI OTA
 
@@ -143,12 +163,14 @@ The HMI bundle has a repeatable root OTA sequence. From the repository root:
   -IdentityFile "$env:USERPROFILE\.ssh\xytheta_hmi_deploy_ed25519"
 ```
 
-The OTA packages the static UI, HMI proxy, root settings/power service, system
-units, desktop browser console, settings proxy, kiosk unit, Labwc autostart, and
-assets. It verifies the archive and per-file SHA-256 sums, atomically switches a
-versioned release, health-checks the HMI/desktop/settings/sender proxy, and
-restores the prior release and units on failure. It does not modify Wi-Fi,
-Ethernet, SSH, Tailscale, sender binaries, or controller settings.
+The OTA packages the static UI, HMI proxy, root settings/power service,
+loopback camera adapter, system units, desktop browser console, proxy routes,
+kiosk unit, Labwc autostart, and assets. It preserves an existing camera
+configuration, creates a disabled default only when absent, verifies the archive
+and per-file SHA-256 sums, atomically switches a versioned release, health-checks
+the HMI/desktop/settings/sender/camera paths, and restores the prior release and
+units on failure. It does not modify Wi-Fi, Ethernet, SSH, Tailscale, sender
+binaries, or controller settings.
 
 See [`deploy/OTA.md`](deploy/OTA.md).
 
@@ -158,6 +180,8 @@ The reproducible unit and autostart files are in
 ```text
 /etc/systemd/system/xytheta-hmi-web.service
 /etc/systemd/system/xytheta-settings.service
+/etc/systemd/system/xytheta-camera.service
+/etc/converter-v2/camera.env
 /home/rpi/.config/systemd/user/xytheta-hmi-kiosk.service
 /home/rpi/.config/labwc/autostart
 ```
@@ -183,6 +207,7 @@ with `server.py`. Verification after restart showed:
   web unit;
 - loopback `/api/sender/events` returned `event: sender-state`;
 - loopback `/api/settings/status` returned the live Wi-Fi and Ethernet snapshot;
+- loopback `/api/camera/status` returned the disabled camera snapshot;
 - both `/` and `/desktop/` returned HTTP `200`;
 - `/server.py` returned `404`;
 - the kiosk `ExecStart` used the live `http://127.0.0.1:8766/` URL.
@@ -199,6 +224,10 @@ https://rpi4-hmi.tail9c7564.ts.net/desktop/  -> 127.0.0.1:8766 browser console
 https://rpi4-hmi.tail9c7564.ts.net:8443      -> 127.0.0.1:8767 sender API
 ```
 
+Camera status, stills, and MJPEG use the same authenticated HMI HTTPS origin
+through `/api/camera/*`; port `8768` and ESP32 ports `80`/`81` are not published
+through Serve.
+
 `ShieldsUp=false` is required for Serve TCP traffic with Tailscale `1.106.5`.
 Funnel, Tailscale SSH, subnet routes, exit-node advertising, and app connectors
 remain disabled. The HMI and settings processes still bind only to loopback.
@@ -211,9 +240,10 @@ authenticated sender/motion supervisor and its acknowledgements exist.
 
 The measured browser footprint while the UI-only deployment was active was
 about **384 MiB proportional set size**, with **420 MiB** total system use and
-about **1.4 GiB** available on the 2 GB Pi. Recheck this budget after adding
-AprilTag processing, image storage, or a live-camera path. Do not run a second
-full HMI locally merely to provide remote access.
+about **1.4 GiB** available on the 2 GB Pi. The disabled camera adapter adds no
+upstream polling or streaming load. Recheck memory, CPU, relay throughput, and
+storage after enabling the physical camera, AprilTag processing, or image
+storage. Do not run a second full HMI locally merely to provide remote access.
 
 ### Local Pi settings and power
 
@@ -376,7 +406,9 @@ A **single authenticated Pi-local motion supervisor / sender** must own the RP23
 - Reject jogs when machine is not safely Idle, and reject new G-code until the previous inspection outcome is committed or an explicit cancel/revert was acknowledged. No optimistic UI unlock.
 - Calibrate camera intrinsics/extrinsics and CoreZB-to-machine mapping, confirm optical center/Theta zero against actual reference, protect against fiducial occlusion, and distinguish controller A coordinates from optical Theta angles.
 - Store inspection metadata/images in bounded batches on Pi 4 (2GB); Windows owns full artwork-to-executed-G-code comparison and rolling candidate evaluation. The Pi handles lightweight AprilTag detection/orbit fitting and the image queue. Optional paper fiducials may help resolve paper slip but are not mandatory.
-- Supply the camera preview/still/overlay endpoints without stretching imagery, plus scan and sync progress; the UI currently provides placeholders only.
+- Camera status, bounded JPEG still, and MJPEG preview plumbing exists. Physical
+  device bring-up, calibrated overlay data, scan control, and sync progress
+  remain unavailable; a preview frame is not metrology evidence.
 
 **Do not activate motion buttons merely because a server responds.** Require an audited single-authority action contract, controller and toolhead safety testing, an explicit enablement mechanism, and on-device validation.
 
@@ -385,6 +417,7 @@ A **single authenticated Pi-local motion supervisor / sender** must own the RP23
 On a development machine with Node.js, run:
 
     node hmi/tests/smoke.cjs
+    node hmi/tests/desktop_smoke.cjs
     python -m unittest discover -s hmi/tests -p "test_*.py" -v
 
 The dependency-free smoke script checks offline lockouts, all 16 views, live
@@ -394,8 +427,10 @@ Hold/Resume, confirmation-gated simulated completion, registration, scanning,
 sync, and direct-link Back fallback. It passed on Node.js 25.5.0 on the Windows
 development host. Node.js is not installed on RPI4-HMI, and no package was
 installed solely for this test. The Python suite checks token injection and
-absence, the fixed preview route, source-file denial, loopback sender
-enforcement, and systemd credential parsing. The deployed Chromium page is
+absence, the fixed preview route, source-file denial, loopback sender/camera
+enforcement, camera disabled/ready/unreachable states, bounded still and MJPEG
+relay behavior, and systemd credential parsing. The `37/37` Python suite passed
+on the Windows development host. The deployed Chromium page is
 tested through its loopback DevTools endpoint with coordinate-level touch input.
 The 2026-12-12 network-information deployment was rendered natively at
 720×1280; see
@@ -415,18 +450,25 @@ The 2026-12-12 network-information deployment was rendered natively at
   Xθ/Yθ produces `P113 → P111 + P100 Q0`.
 - The HMI proxy passes the sender bearer token upstream, never returns it, and
   serves only fixed sender event/preview paths plus allowlisted static files.
+- The camera adapter makes zero upstream requests while disabled, normalizes
+  device status, bounds still size and client count, relays MJPEG bytes without
+  buffering a full stream, and rejects non-loopback configuration.
+- HMI camera tests cover the fixed status/still/stream routes and reject
+  arbitrary upstream paths. Touch/desktop smoke tests cover disabled, ready,
+  and unreachable rendering without direct ESP32 image URLs.
 - A real loopback sender process returned `200` SSE and SVG preview responses
   with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
 - The staged machine Ethernet keyfile test verifies manual
   `10.10.10.10/24`, no gateway/DNS/default route, IPv6 disabled, and
   autoconnect false.
 
-**Not yet tested:** cold-boot persistence of the new HMI proxy, physical
-finger/multitouch mapping, focus trapping, touchscreen multi-hour stability,
-photo transfer performance, Pi CPU/RAM during AprilTag detection, controller
-alarms, real transport progress, live motion state, any real jog/macro/feed
-control, or calibration accuracy. Never confuse a tested mock transition with a
-tested machine integration.
+**Not yet tested:** physical ESP32-P4 status/still/MJPEG, PoE and switch
+compatibility, real live-view latency and Pi load, camera field of view, cold-
+boot persistence of the new HMI proxy, physical finger/multitouch mapping, focus
+trapping, touchscreen multi-hour stability, photo transfer performance, Pi
+CPU/RAM during AprilTag detection, controller alarms, real transport progress,
+live motion state, any real jog/macro/feed control, or calibration accuracy.
+Never confuse a fake camera or mock transition with machine integration.
 
 ## Files
 
@@ -437,13 +479,18 @@ tested machine integration.
   XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
-- [server.py](server.py) — allowlisted static server and token-isolated sender SSE/preview proxy.
+- [server.py](server.py) — allowlisted static server plus token-isolated
+  sender proxy and fixed loopback camera proxy.
 - [`tests/test_settings_service.py`](tests/test_settings_service.py) — mocked
   NetworkManager contract tests for Wi-Fi/Ethernet address reporting.
 - [`tests/test_monitor_proxy.py`](tests/test_monitor_proxy.py) — fake sender,
   bearer isolation, preview, path, and credential tests.
 - [`tests/test_machine_ethernet_profile.py`](tests/test_machine_ethernet_profile.py)
   — static/no-default machine-network contract.
+- [`pi/xytheta-camera-service.py`](pi/xytheta-camera-service.py) — separate
+  loopback ESP32 status, still, and MJPEG adapter with no motion interface.
+- [`tests/test_camera_service.py`](tests/test_camera_service.py) — fake-camera
+  disabled, ready, unreachable, still, stream, bound, and config tests.
 - [`deploy/`](deploy/) — installed systemd and labwc startup definitions.
 - [`deploy/install-hmi-release.sh`](deploy/install-hmi-release.sh) — Pi-side
   checksum, health gate, atomic activation, and rollback.
@@ -452,6 +499,9 @@ tested machine integration.
   SSH deployment command.
 - [`deploy/networkmanager/converter-machine-eth0.nmconnection`](deploy/networkmanager/converter-machine-eth0.nmconnection)
   — staged isolated machine Ethernet profile.
+- [`deploy/xytheta-camera.service`](deploy/xytheta-camera.service) and
+  [`deploy/camera.env`](deploy/camera.env) — hardened loopback camera unit and
+  disabled-by-default device configuration.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.

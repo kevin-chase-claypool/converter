@@ -13,10 +13,13 @@ backup_root=/var/backups/converter-v2/hmi
 backup_dir=$backup_root/$release_id
 web_unit=/etc/systemd/system/xytheta-hmi-web.service
 settings_unit=/etc/systemd/system/xytheta-settings.service
+camera_unit=/etc/systemd/system/xytheta-camera.service
+camera_env=/etc/converter-v2/camera.env
 kiosk_unit=/home/rpi/.config/systemd/user/xytheta-hmi-kiosk.service
 autostart_file=/home/rpi/.config/labwc/autostart
 web_service=xytheta-hmi-web.service
 settings_service=xytheta-settings.service
+camera_service=xytheta-camera.service
 kiosk_service=xytheta-hmi-kiosk.service
 run_user=rpi
 run_uid=1000
@@ -86,6 +89,7 @@ for required in \
     desktop/desktop.js \
     desktop/theta-turnstone-desktop.css \
     xytheta-settings-service.py \
+    xytheta-camera-service.py \
     assets/cmy-ring-v12.png \
     assets/Cinzel-VariableFont_wght.ttf \
     assets/TurnstoneCinzel-Regular.ttf \
@@ -94,6 +98,8 @@ for required in \
     assets/turnstone-frame.svg \
     deploy/xytheta-hmi-web.service \
     deploy/xytheta-settings.service \
+    deploy/xytheta-camera.service \
+    deploy/camera.env \
     deploy/xytheta-hmi-kiosk.service \
     deploy/labwc-autostart \
     BUILD_ID; do
@@ -107,6 +113,7 @@ chown -R root:root "$staging_dir"
 find "$staging_dir" -type d -exec chmod 0755 {} +
 find "$staging_dir" -type f -exec chmod 0644 {} +
 chmod 0755 "$staging_dir/xytheta-settings-service.py" \
+    "$staging_dir/xytheta-camera-service.py" \
     "$staging_dir/deploy/labwc-autostart"
 mv "$staging_dir" "$release_dir"
 trap - EXIT
@@ -122,8 +129,19 @@ copy_if_present() {
 install -d -m 0700 "$backup_dir/units"
 copy_if_present "$web_unit" "$backup_dir/units/xytheta-hmi-web.service"
 copy_if_present "$settings_unit" "$backup_dir/units/xytheta-settings.service"
+copy_if_present "$camera_unit" "$backup_dir/units/xytheta-camera.service"
 copy_if_present "$kiosk_unit" "$backup_dir/units/xytheta-hmi-kiosk.service"
 copy_if_present "$autostart_file" "$backup_dir/units/labwc-autostart"
+
+camera_unit_was_present=0
+camera_was_enabled=0
+camera_env_created=0
+if [[ -f "$camera_unit" ]]; then
+    camera_unit_was_present=1
+fi
+if systemctl is-enabled --quiet "$camera_service" >/dev/null 2>&1; then
+    camera_was_enabled=1
+fi
 
 previous_release=""
 previous_was_directory=0
@@ -168,11 +186,15 @@ run_user_systemctl() {
 stop_services() {
     run_user_systemctl stop "$kiosk_service" >/dev/null 2>&1 || true
     systemctl stop "$web_service" >/dev/null 2>&1 || true
+    systemctl stop "$camera_service" >/dev/null 2>&1 || true
     systemctl stop "$settings_service" >/dev/null 2>&1 || true
 }
 
 start_services() {
     systemctl start "$settings_service"
+    if [[ -f "$camera_unit" ]]; then
+        systemctl start "$camera_service"
+    fi
     systemctl start "$web_service"
     run_user_systemctl daemon-reload
     run_user_systemctl restart "$kiosk_service"
@@ -186,6 +208,13 @@ restore_units() {
     if [[ -f "$backup_dir/units/xytheta-settings.service" ]]; then
         install -o root -g root -m 0644 \
             "$backup_dir/units/xytheta-settings.service" "$settings_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-camera.service" ]]; then
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-camera.service" "$camera_unit"
+    elif [[ "$camera_unit_was_present" -eq 0 ]]; then
+        systemctl disable "$camera_service" >/dev/null 2>&1 || true
+        rm -f -- "$camera_unit"
     fi
     if [[ -f "$backup_dir/units/xytheta-hmi-kiosk.service" ]]; then
         install -o "$run_user" -g "$run_user" -m 0644 \
@@ -208,9 +237,16 @@ rollback() {
         activate_release "$previous_release"
     fi
     restore_units
+    if [[ "$camera_env_created" -eq 1 ]]; then
+        rm -f -- "$camera_env"
+    fi
+    if [[ "$camera_unit_was_present" -eq 1 && "$camera_was_enabled" -eq 0 ]]; then
+        systemctl disable "$camera_service" >/dev/null 2>&1 || true
+    fi
     systemctl daemon-reload
     start_services
-    journalctl -u "$web_service" -u "$settings_service" -n 60 --no-pager >&2 || true
+    journalctl -u "$web_service" -u "$settings_service" -u "$camera_service" \
+        -n 60 --no-pager >&2 || true
     run_user_systemctl status "$kiosk_service" --no-pager -n 30 >&2 || true
     set -e
 }
@@ -238,6 +274,14 @@ install -o root -g root -m 0644 \
     "$release_dir/deploy/xytheta-hmi-web.service" "$web_unit"
 install -o root -g root -m 0644 \
     "$release_dir/deploy/xytheta-settings.service" "$settings_unit"
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-camera.service" "$camera_unit"
+install -d -o root -g root -m 0750 /etc/converter-v2
+if [[ ! -f "$camera_env" ]]; then
+    install -o root -g root -m 0640 \
+        "$release_dir/deploy/camera.env" "$camera_env"
+    camera_env_created=1
+fi
 install -d -o "$run_user" -g "$run_user" -m 0755 \
     /home/rpi/.config/systemd/user /home/rpi/.config/labwc
 install -o "$run_user" -g "$run_user" -m 0644 \
@@ -246,7 +290,7 @@ install -o "$run_user" -g "$run_user" -m 0755 \
     "$release_dir/deploy/labwc-autostart" "$autostart_file"
 
 systemctl daemon-reload
-systemctl enable "$web_service" "$settings_service" >/dev/null
+systemctl enable "$web_service" "$settings_service" "$camera_service" >/dev/null
 run_user_systemctl daemon-reload
 run_user_systemctl enable "$kiosk_service" >/dev/null
 start_services
@@ -260,11 +304,15 @@ for _ in $(seq 1 30); do
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/settings/status >/tmp/xytheta-hmi-health-settings-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/api/camera/status >/tmp/xytheta-hmi-health-camera-proxy.json &&
+       curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8768/healthz >/tmp/xytheta-hmi-health-camera.json &&
+       curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8767/healthz >/tmp/xytheta-hmi-health-sender.json &&
-       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json"))' &&
-       systemctl is-active --quiet "$web_service" "$settings_service" &&
+       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json")); a=json.load(open("/tmp/xytheta-hmi-health-camera.json")); c=json.load(open("/tmp/xytheta-hmi-health-camera-proxy.json")); assert a.get("status") == "ok" and isinstance(c.get("enabled"), bool) and c.get("connectionState")' &&
+       systemctl is-active --quiet "$web_service" "$settings_service" "$camera_service" &&
        run_user_systemctl is-active --quiet "$kiosk_service"; then
         health_ok=1
         break
@@ -330,6 +378,8 @@ EOF
 rm -f /tmp/xytheta-hmi-health-index.html \
     /tmp/xytheta-hmi-health-desktop.html \
     /tmp/xytheta-hmi-health-settings-proxy.json \
+    /tmp/xytheta-hmi-health-camera-proxy.json \
+    /tmp/xytheta-hmi-health-camera.json \
     /tmp/xytheta-hmi-health-status.json \
     /tmp/xytheta-hmi-health-sender.json \
     /tmp/xytheta-hmi-health-events.txt

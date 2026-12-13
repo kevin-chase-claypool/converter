@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(source, {filename:"app.js"});
 
-function boot(search, hash) {
+function boot(search, hash, cameraStatus) {
   const events = {};
   const nodes = {};
   const timers = [];
@@ -62,6 +62,10 @@ function boot(search, hash) {
   };
   const context=vm.createContext({
     window,document,URLSearchParams,
+    fetch:cameraStatus?function(url){
+      if(url==="/api/camera/status")return Promise.resolve({ok:true,text(){return Promise.resolve(JSON.stringify(cameraStatus));}});
+      return Promise.reject(new Error("Unexpected fetch "+url));
+    }:undefined,
     setTimeout(callback, milliseconds){timers.push({callback,milliseconds});return timers.length;},
     clearTimeout(){},
     setInterval(callback, milliseconds){intervals.push({callback,milliseconds});return intervals.length;}
@@ -191,7 +195,7 @@ function senderSnapshot(options) {
   const cases={
     home:"Machine overview",run:"Current job",jog:"Manual positioning",
     tools:"Machine tools",register:"Registration sequence",
-    fiducials:"Permanent ring",camera:"Image source",pen:"Protected operations",
+    fiducials:"Permanent ring",camera:"Stationary west camera",pen:"Protected operations",
     frames:"Coordinate references",settings:"Display brightness",inspect:"Post-print workflow",
     scan:"Capture workflow",sync:"Inspection package",results:"Artwork comparison",
     profiles:"Approved profiles",system:"Connection health"
@@ -285,4 +289,47 @@ function senderSnapshot(options) {
   assert.equal(s.window.location.hash,"#/run");
   assert.match(s.nodes.view.innerHTML,/Current job/);
 }
-console.log("HMI smoke checks passed: read-only sender monitor, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, network/address settings, splash/timeout, Back fallback and demo lifecycle.");
+
+(async function(){
+  const disabled=boot("","#/camera",{
+    enabled:false,connectionState:"Disabled",endpoint:"10.10.10.20:80",
+    sources:[],updatedAt:"2026-12-13T14:00:00Z",lastResponseAt:null,
+    isFresh:false,lastError:null
+  });
+  await new Promise(setImmediate);
+  assert.match(disabled.nodes.view.innerHTML,/DISABLED/);
+  assert.match(disabled.nodes.view.innerHTML,/Camera disabled by root-controlled configuration/);
+  assert.doesNotMatch(disabled.nodes.view.innerHTML,/data-camera-stream/);
+
+  const ready=boot("","#/camera",{
+    enabled:true,connectionState:"Ready",endpoint:"10.10.10.20:80",
+    sources:[{
+      index:0,name:"OV5647",
+      currentResolution:{width:1920,height:1080},
+      currentFrameRate:30,currentImageFormat:1,currentQuality:80,
+      imageFormats:[],previewUri:"/api/v1/stream"
+    }],
+    updatedAt:"2026-12-13T14:00:00Z",
+    lastResponseAt:"2026-12-13T14:00:00Z",isFresh:true,lastError:null
+  });
+  await new Promise(setImmediate);
+  assert.match(ready.nodes.view.innerHTML,/READY/);
+  assert.match(ready.nodes.view.innerHTML,/data-camera-stream/);
+  assert.match(ready.nodes.view.innerHTML,/src="\/api\/camera\/stream\?session=0"/);
+  assert.doesNotMatch(ready.nodes.view.innerHTML,/src="http:\/\/10\.10\.10\.20/);
+
+  const unreachable=boot("","#/camera",{
+    enabled:true,connectionState:"Unreachable",endpoint:"10.10.10.20:80",
+    sources:[],updatedAt:"2026-12-13T14:00:00Z",lastResponseAt:null,
+    isFresh:false,lastError:"Connection refused"
+  });
+  await new Promise(setImmediate);
+  assert.match(unreachable.nodes.view.innerHTML,/UNREACHABLE/);
+  assert.match(unreachable.nodes.view.innerHTML,/Connection refused/);
+  assert.doesNotMatch(unreachable.nodes.view.innerHTML,/data-camera-stream/);
+
+  console.log("HMI smoke checks passed: read-only sender monitor, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
+})().catch(function(error){
+  console.error(error);
+  process.exitCode=1;
+});
