@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-019` | verified | [Add native Converter V2 uniform Wave fill](../windows-software/2026/2026-12-13-converter-v2-native-uniform-wave-fill.md) | `converter-v2`, `python-to-csharp`, `wave-fill`, `even-odd`, `row-lock`, `compensation` |
 | 2026-12-13 | `WSW-20261213-018` | verified | [Add native Converter V2 DP and greedy theta resolvers](../windows-software/2026/2026-12-13-converter-v2-dp-greedy-resolvers.md) | `converter-v2`, `python-to-csharp`, `dp`, `viterbi`, `greedy`, `theta`, `bed-step-guard` |
 | 2026-12-13 | `WSW-20261213-017` | verified | [Add native Converter V2 cross-ink compensation projection set](../windows-software/2026/2026-12-13-converter-v2-cross-ink-compensation-set.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `row-locked`, `compensation`, `shared-translation` |
 | 2026-12-13 | `WSW-20261213-016` | verified | [Add native Converter V2 row-locked Wave compensation](../windows-software/2026/2026-12-13-converter-v2-native-row-locked-compensation.md) | `converter-v2`, `python-to-csharp`, `row-locked`, `wave`, `compensation`, `common-translation` |

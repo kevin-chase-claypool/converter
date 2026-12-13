@@ -2,9 +2,9 @@
 
 ## Status
 
-Native linear and crosshatch fill is implemented for fixed-bed closed-region
-outline artwork. Advanced screens, image-tone fill, Wave, CMYK, stipple, and
-other pattern families remain Python fallback.
+Native linear, crosshatch, and uniform Wave fill is implemented for
+closed-region outline artwork. Tone-driven sine gradients, CMYK, stipple, and
+other advanced pattern families remain Python fallback.
 
 ## Pipeline position
 
@@ -26,7 +26,8 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch` |
+| Pattern | `linear`, `crosshatch`, `waves` |
+| Wave pitch | `wave_size_mm` override or fill spacing |
 | Fill source | `auto`, `shapes` |
 | Shade levels | `1` |
 | Keep-down bridges | No native support |
@@ -55,6 +56,21 @@ inside/outside owner.
 
 Crosshatch repeats the process at angle plus 90 degrees.
 
+## Uniform Wave rows
+
+`WaveFillGenerator` generates alternating-phase sinusoidal rows:
+
+- wavelength is twice the effective Wave pitch;
+- default crest amplitude is `0.42 * pitch`;
+- 24 samples are emitted per wavelength;
+- rows run through the rotated region bounds with half-pitch alternation;
+- every row polyline is clipped to the even-odd closed region;
+- clipping splits inside runs at exact polygon intersections;
+- nested holes break both wave geometry and fill.
+
+`wave_size_mm > 0` enables Waves even when the fallback fill spacing is zero.
+The same `0.02 mm` minimum pitch applies.
+
 ## Density and cancellation
 
 Native limits:
@@ -63,6 +79,8 @@ Native limits:
 minimum spacing      0.02 mm
 maximum scanlines    100,000
 maximum segments     250,000
+maximum Wave rows    100,000
+maximum Wave samples 2,000,000
 ```
 
 Cancellation is checked per scanline. Limit violations throw
@@ -99,3 +117,8 @@ Generated hatch moves are read back from normal G-code for playback.
 - Open-only artwork rejects native fill.
 - Native planner reports non-zero crosshatch segments and length.
 - Python parity includes a native crosshatch fill scenario.
+- Uniform Wave rows remain inside the source polygon, preserve holes, and
+  support the Wave-size override.
+- Native plans generate Wave fill with row-locked compensation and report
+  `WAVE_FILL` statistics.
+- Python parity includes a uniform Wave fill scenario.

@@ -317,6 +317,48 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_generates_uniform_wave_fill_with_row_lock()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-wave-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("fill-hatch.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile(
+                        thetaMode: PlannerBedMotionMode.Fixed,
+                        fillSpacing: 0.0,
+                        waveSize: 2.0,
+                        fillPattern: PlannerFillPattern.Waves,
+                        fillSource: PlannerFillSource.Shapes,
+                        compensationPath: Path.Combine(
+                            FixturePaths.Directory,
+                            "compensation-fixture.json"),
+                        rowLocked: true,
+                        rowLockScreenAngleDegrees: 45.0)),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.Equal(
+                "waves",
+                artifact.PostProcessing.Fill.Pattern);
+            Assert.True(artifact.PostProcessing.Fill.HatchSegments > 0);
+            Assert.True(artifact.PostProcessing.Fill.HatchLengthMm > 0.0);
+            Assert.Contains(
+                artifact.Program.Diagnostics,
+                diagnostic => diagnostic.Code == "WAVE_FILL");
+            Assert.True(artifact.Program.BedCompensation?.RowLocked);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
     public async Task Native_planner_capability_routes_optimized_and_tangent_motion()
     {
         var backend = new NativePlannerBackend();
@@ -774,6 +816,7 @@ public sealed partial class NativePlannerBackendTests
         double fillSpacing = 0.0,
         PlannerFillPattern fillPattern = PlannerFillPattern.Crosshatch,
         PlannerFillSource fillSource = PlannerFillSource.Shapes,
+        double waveSize = 0.0,
         PlannerBedMotionMode thetaMode = PlannerBedMotionMode.Fixed,
         PlannerThetaResolver thetaResolver = PlannerThetaResolver.Rtheta,
         double centerHoldDiameterMm = 60.0,
@@ -808,7 +851,8 @@ public sealed partial class NativePlannerBackendTests
                 {
                     SpacingMm = fillSpacing,
                     Pattern = fillPattern,
-                    Source = fillSource
+                    Source = fillSource,
+                    WaveSizeMm = waveSize
                 },
                 Compensation = profile.Settings.Compensation with
                 {

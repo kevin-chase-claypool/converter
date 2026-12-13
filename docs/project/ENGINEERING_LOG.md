@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-uniform-wave-fill"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 uniform Wave fill
+
+- Added `WaveFillGenerator` for the `waves` pattern on closed shape/auto
+  regions.
+- Effective pitch uses `wave_size_mm` when non-zero, otherwise fill spacing.
+- Rows use alternating phase, wavelength `2 * pitch`, amplitude `0.42 * pitch`,
+  and 24 samples per wavelength.
+- Exact even-odd clipping splits rows at polygon intersections, preserves
+  nested holes, and chains inside intervals into continuous Wave contours.
+- Caps are 100,000 rows, 2,000,000 samples, and 250,000 contours.
+- Wave fill integrates with ordering, row-locked compensation, reach checks,
+  G-code, and planned-motion playback.
+- Verification: Debug build zero warnings/errors; `133/133` .NET tests pass;
+  Python parity is current with sixteen planner scenarios.
+- Tone-driven `sine_gradient`, CMYK Wave variants, and advanced screens remain
+  Python behavior.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-019`, `ADR-046`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, waves, row-lock, even-odd clipping.
+
 <a id="elog-20261213-converter-v2-dp-greedy-resolvers"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 DP and greedy theta resolvers
 

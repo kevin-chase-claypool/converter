@@ -50,6 +50,19 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "native-wave-fill": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "wave_size_mm": 2.0,
+      "hatch_pattern": "waves",
+      "hatch_angle_deg": 0.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "native-rtheta-manual": {
       "bed_compensation_path": "",
       "fit_mode": "manual",
@@ -179,6 +192,11 @@
       "id": "native-fill-crosshatch",
       "fixture": "fill-hatch.svg",
       "profile": "native-fill-crosshatch"
+    },
+    {
+      "id": "native-wave-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-wave-fill"
     },
     {
       "id": "native-rtheta-sample",

@@ -46,15 +46,23 @@ public sealed class NativePlannerBackend : IPlannerBackend
             return Unsupported(
                 "Native outline slice currently supports source-page artwork placement only.");
         }
-        if (settings.Fill.SpacingMm > 1e-9)
+        var waveFillEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.Waves &&
+            settings.Fill.WaveSizeMm > 1e-9;
+        if (settings.Fill.SpacingMm > 1e-9 || waveFillEnabled)
         {
-            if (settings.Fill.SpacingMm < HatchFillGenerator.MinimumSpacingMm)
+            var effectivePitch = waveFillEnabled
+                ? settings.Fill.WaveSizeMm
+                : settings.Fill.SpacingMm;
+            if (effectivePitch < HatchFillGenerator.MinimumSpacingMm)
             {
                 return Unsupported(
-                    $"Native fill spacing must be at least {HatchFillGenerator.MinimumSpacingMm:F2} mm.");
+                    $"Native fill/Wave pitch must be at least {HatchFillGenerator.MinimumSpacingMm:F2} mm.");
             }
             if (settings.Fill.Pattern is not (
-                    PlannerFillPattern.Linear or PlannerFillPattern.Crosshatch))
+                    PlannerFillPattern.Linear or
+                    PlannerFillPattern.Crosshatch or
+                    PlannerFillPattern.Waves))
             {
                 return Unsupported(
                     $"Native fill does not yet support pattern {settings.Fill.Pattern}.");

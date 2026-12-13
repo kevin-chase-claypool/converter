@@ -115,7 +115,7 @@ playback and diagnostics consume the same motion contract as native planning.
 | `parked_a_rotates_xy = false` | Python fallback |
 | Raw spatial compensation profile | Native, applied after theta selection |
 | Row-locked Wave compensation | Native projection |
-| Advanced fill / Wave / CMYK | Python fallback |
+| Tone-driven / advanced fill / CMYK Wave | Python fallback |
 
 Registration is never executed inside artwork G-code. Rotating native profiles
 report the center-and-outer-index plan; fixed profiles report center only.

@@ -52,14 +52,14 @@ public static class FeatureMigrationCatalog
             "Duplicate removal, tolerance simplification, endpoint joining, intersection routing/retrace, contour reversal, ordering, and transform statistics."),
         new(
             "Planner",
-            "Native linear and crosshatch fill",
+            "Native line, crosshatch, and Wave fill",
             "Available",
-            "Closed-region even-odd scanline clipping, shape/auto source, density caps, and hatch statistics; advanced patterns and image tone fall back to Python."),
+            "Closed-region even-odd clipping for line/crosshatch and continuous uniform Wave rows, shape/auto source, density caps, and fill statistics; tone-driven and advanced patterns fall back to Python."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets are native; CMYK layer orchestration, advanced fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets and uniform Wave rows are native; CMYK orchestration, tone-driven/advanced fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

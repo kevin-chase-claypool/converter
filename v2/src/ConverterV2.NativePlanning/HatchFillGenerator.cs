@@ -28,21 +28,28 @@ public static class HatchFillGenerator
     {
         ArgumentNullException.ThrowIfNull(contours);
         ArgumentNullException.ThrowIfNull(settings);
-        if (settings.Fill.SpacingMm <= 1e-9)
+        var wavePitchEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.Waves &&
+            settings.Fill.WaveSizeMm > 1e-9;
+        if (settings.Fill.SpacingMm <= 1e-9 &&
+            !wavePitchEnabled)
         {
             return Empty("none", 0);
         }
-        if (settings.Fill.SpacingMm < MinimumSpacingMm)
+        if (settings.Fill.SpacingMm > 1e-9 &&
+            settings.Fill.SpacingMm < MinimumSpacingMm)
         {
             throw new NativePlanningNotSupportedException(
                 $"Fill spacing {settings.Fill.SpacingMm:F3} mm is below the native " +
                 $"{MinimumSpacingMm:F2} mm density limit.");
         }
         if (settings.Fill.Pattern is not (
-                PlannerFillPattern.Linear or PlannerFillPattern.Crosshatch))
+                PlannerFillPattern.Linear or
+                PlannerFillPattern.Crosshatch or
+                PlannerFillPattern.Waves))
         {
             throw new NativePlanningNotSupportedException(
-                $"Native fill currently supports linear and crosshatch patterns, not {settings.Fill.Pattern}.");
+                $"Native fill currently supports linear, crosshatch, and uniform Wave patterns, not {settings.Fill.Pattern}.");
         }
         if (settings.Fill.Source == PlannerFillSource.Tone)
         {
@@ -67,6 +74,13 @@ public static class HatchFillGenerator
         {
             throw new NativePlanningNotSupportedException(
                 "Native fill requires at least one closed artwork region.");
+        }
+        if (settings.Fill.Pattern == PlannerFillPattern.Waves)
+        {
+            return WaveFillGenerator.Generate(
+                polygons,
+                settings,
+                cancellationToken);
         }
 
         var segments = new List<Point2[]>();

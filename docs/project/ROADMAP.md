@@ -899,6 +899,14 @@ task rather than treated as the active production path.
   motion guard. Python parity covers both resolver profiles. CMYK layer/set
   orchestration, advanced fill screens, native Wave row generation, and full
   theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3I: native uniform Wave fill now supports the
+  `waves` pattern on closed shape/auto regions. Rows use alternating phase,
+  `wave_size_mm` override or fill spacing, 24 samples per wavelength, and exact
+  even-odd clipping through holes. Clipped intervals are chained into continuous
+  rows with 100k-row, 2m-sample, and 250k-contour caps. Wave fill combines with
+  row-locked compensation and is covered by a Python parity scenario.
+  Tone-driven `sine_gradient`, CMYK Wave variants, advanced fill screens, and
+  full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
