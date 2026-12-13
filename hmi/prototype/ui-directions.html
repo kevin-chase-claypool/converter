@@ -1375,6 +1375,107 @@
       box-shadow:inset 0 -2px #b52a1b;
     }
 
+    /* Native 720×1280 operator typography for the synthesis variants.
+       The HMI is roughly 210 PPI, so laptop-preview scaling is avoided and
+       secondary text stays above the decorative-label size range. */
+    [data-variant="S"] .s-touch,
+    [data-variant="T"] .s-touch {
+      font-size:16px;
+      grid-template-rows:70px minmax(0,1fr) auto 94px;
+      gap:10px;
+      padding:12px;
+    }
+    [data-variant="S"] .s-touch .s-brand b,
+    [data-variant="T"] .s-touch .s-brand b {font-size:20px;line-height:1.15}
+    [data-variant="S"] .s-touch .s-brand small,
+    [data-variant="T"] .s-touch .s-brand small {font-size:12px;line-height:1.35}
+    [data-variant="S"] .s-touch .s-live,
+    [data-variant="T"] .s-touch .s-live {font-size:13px;line-height:1.35}
+    [data-variant="S"] .s-touch .s-page-head,
+    [data-variant="T"] .s-touch .s-page-head {align-items:flex-start;flex-wrap:wrap;gap:10px 14px;margin-bottom:15px}
+    [data-variant="S"] .s-touch .s-page-head > div:first-child,
+    [data-variant="T"] .s-touch .s-page-head > div:first-child {flex:1 1 390px;min-width:0}
+    [data-variant="S"] .s-touch .s-page-head h1,
+    [data-variant="T"] .s-touch .s-page-head h1 {font-size:31px;line-height:1.1}
+    [data-variant="S"] .s-touch .s-page-head p,
+    [data-variant="T"] .s-touch .s-page-head p {margin-top:6px;font-size:17px;line-height:1.42}
+    [data-variant="S"] .s-touch .s-preview-state button,
+    [data-variant="T"] .s-touch .s-preview-state button {min-height:42px;padding:8px 13px;font-size:14px}
+    [data-variant="S"] .s-touch .s-card,
+    [data-variant="T"] .s-touch .s-card {padding:16px}
+    [data-variant="S"] .s-touch .s-card-head,
+    [data-variant="T"] .s-touch .s-card-head {align-items:flex-start;flex-wrap:wrap;gap:9px 12px;margin-bottom:14px}
+    [data-variant="S"] .s-touch .s-card h2,
+    [data-variant="T"] .s-touch .s-card h2 {font-size:21px;line-height:1.2}
+    [data-variant="S"] .s-touch .s-card h3,
+    [data-variant="T"] .s-touch .s-card h3 {font-size:15px;line-height:1.3}
+    [data-variant="S"] .s-touch .s-chip,
+    [data-variant="T"] .s-touch .s-chip {min-height:34px;padding:7px 11px;font-size:13px;line-height:1.25}
+    [data-variant="S"] .s-touch .s-job-name h2,
+    [data-variant="T"] .s-touch .s-job-name h2 {font-size:29px;line-height:1.15}
+    [data-variant="S"] .s-touch .s-job-name p,
+    [data-variant="T"] .s-touch .s-job-name p {font-size:15px;line-height:1.42}
+    [data-variant="S"] .s-touch .s-stat small,
+    [data-variant="T"] .s-touch .s-stat small {font-size:13px;line-height:1.25}
+    [data-variant="S"] .s-touch .s-stat b,
+    [data-variant="T"] .s-touch .s-stat b {font-size:19px;line-height:1.25}
+    [data-variant="S"] .s-touch .s-data,
+    [data-variant="T"] .s-touch .s-data {font-size:16px;line-height:1.45}
+    [data-variant="S"] .s-touch .s-data div,
+    [data-variant="T"] .s-touch .s-data div {padding-bottom:11px}
+    [data-variant="S"] .s-touch .s-ring b,
+    [data-variant="T"] .s-touch .s-ring b {font-size:48px}
+    [data-variant="S"] .s-touch .s-ring small,
+    [data-variant="T"] .s-touch .s-ring small {font-size:13px;line-height:1.3}
+    [data-variant="S"] .s-touch .s-home-tile,
+    [data-variant="T"] .s-touch .s-home-tile {min-height:178px;padding:16px}
+    [data-variant="S"] .s-touch .s-home-tile b,
+    [data-variant="T"] .s-touch .s-home-tile b {font-size:22px;line-height:1.2}
+    [data-variant="S"] .s-touch .s-home-tile small,
+    [data-variant="T"] .s-touch .s-home-tile small {font-size:15px;line-height:1.42}
+    [data-variant="S"] .s-touch .s-phase,
+    [data-variant="T"] .s-touch .s-phase {min-height:122px;padding:11px 6px}
+    [data-variant="S"] .s-touch .s-phase i,
+    [data-variant="T"] .s-touch .s-phase i {width:31px;height:31px;font-size:13px}
+    [data-variant="S"] .s-touch .s-phase b,
+    [data-variant="T"] .s-touch .s-phase b {font-size:14px;line-height:1.2}
+    [data-variant="S"] .s-touch .s-phase small,
+    [data-variant="T"] .s-touch .s-phase small {font-size:12px;line-height:1.3}
+    [data-variant="S"] .s-touch .s-lock,
+    [data-variant="T"] .s-touch .s-lock {padding:12px;font-size:15px;line-height:1.45}
+    [data-variant="S"] .s-touch .s-alert,
+    [data-variant="T"] .s-touch .s-alert {font-size:15px;line-height:1.5}
+    [data-variant="S"] .s-touch .s-camera b,
+    [data-variant="T"] .s-touch .s-camera b {padding:10px 14px;font-size:15px;line-height:1.45}
+    [data-variant="S"] .s-touch .s-progress,
+    [data-variant="T"] .s-touch .s-progress {height:52px}
+    [data-variant="S"] .s-touch .s-progress b,
+    [data-variant="T"] .s-touch .s-progress b {font-size:29px}
+    [data-variant="S"] .s-touch .s-history,
+    [data-variant="T"] .s-touch .s-history {font-size:14px}
+    [data-variant="S"] .s-touch .s-history th,
+    [data-variant="T"] .s-touch .s-history th {font-size:12px}
+    [data-variant="S"] .s-touch .s-touch-actions button,
+    [data-variant="T"] .s-touch .s-touch-actions button {min-height:60px;font-size:16px}
+    [data-variant="S"] .s-touch .s-action,
+    [data-variant="T"] .s-touch .s-action {min-height:62px;font-size:16px}
+    [data-variant="S"] .s-touch .s-touch-nav button,
+    [data-variant="T"] .s-touch .s-touch-nav button {min-height:76px;font-size:13px;line-height:1.2}
+    [data-variant="S"] .s-touch .s-touch-nav,
+    [data-variant="T"] .s-touch .s-touch-nav {grid-template-columns:repeat(6,1fr)}
+    [data-variant="S"] .s-touch .s-touch-nav button span,
+    [data-variant="T"] .s-touch .s-touch-nav button span {font-size:24px}
+    [data-variant="T"] .s-touch .s-brand b {font-size:22px}
+    [data-variant="T"] .s-touch .s-page-head h1 {font-size:33px}
+    [data-variant="T"] .s-touch .s-card h2,
+    [data-variant="T"] .s-touch .s-job-name h2 {font-size:30px}
+    [data-variant="T"] .s-touch .s-home-tile b {font-size:23px}
+    [data-variant="T"] .s-touch .s-touch-nav button {font-size:14px}
+
+    @media (max-width: 760px) {
+      .touch-launcher {padding-inline:0}
+    }
+
     @media (max-width: 1000px) {
       .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body, .g-main, .h-main, .i-main, .s-grid12 { grid-template-columns: 1fr; }
       .a-shell, .c-shell, .d-shell, .e-shell { grid-template-rows:auto auto; }
@@ -1967,11 +2068,12 @@
           <main class="s-touch-main"><div class="s-page">${synthPageContent()}</div></main>
           ${actionDeckS(true)}
           <nav class="s-touch-nav">
-            <button type="button" data-s-page="overview" class="${synthPage==="overview"?"active":""}"><span>▦</span>Home</button>
-            <button type="button" data-s-page="run" class="${synthPage==="run"?"active":""}"><span>▶</span>Run</button>
-            <button type="button" data-s-page="register" class="${synthPage==="register"?"active":""}"><span>⌖</span>Register</button>
-            <button type="button" data-s-page="inspect" class="${synthPage==="inspect"?"active":""}"><span>◫</span>Inspect</button>
-            <button type="button" data-s-page="${synthPage==="settings"?"settings":"tools"}" class="${["tools","camera","settings"].includes(synthPage)?"active":""}"><span>⚙</span>${synthPage==="settings"?"Settings":"Tools"}</button>
+            <button type="button" data-s-page="overview" class="${synthPage==="overview"?"active":""}"><span>▦</span>${uiText("Home","Sanctum")}</button>
+            <button type="button" data-s-page="run" class="${synthPage==="run"?"active":""}"><span>▶</span>${uiText("Run","Ritual")}</button>
+            <button type="button" data-s-page="register" class="${synthPage==="register"?"active":""}"><span>⌖</span>${uiText("Register","Binding")}</button>
+            <button type="button" data-s-page="inspect" class="${synthPage==="inspect"?"active":""}"><span>◫</span>${uiText("Inspect","Scrying")}</button>
+            <button type="button" data-s-page="tools" class="${["tools","camera"].includes(synthPage)?"active":""}"><span>⚙</span>${uiText("Tools","Reliquary")}</button>
+            <button type="button" data-s-page="settings" class="${synthPage==="settings"?"active":""}"><span>☰</span>${uiText("Settings","Covenant")}</button>
           </nav>
         </div></div></div>`;
       }
@@ -1999,10 +2101,9 @@
       function fitTouchFrame() {
         const frame = root.querySelector(".touch-frame");
         if (!frame) return;
-        const scale = Math.max(
-          0.42,
-          Math.min(1, (window.innerHeight - 138) / 1280, (window.innerWidth - 30) / 720)
-        );
+        const scale = window.innerWidth >= 720
+          ? 1
+          : Math.max(0.42, (window.innerWidth - 24) / 720);
         frame.style.zoom = scale.toFixed(3);
       }
 

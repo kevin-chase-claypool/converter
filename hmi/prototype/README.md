@@ -41,17 +41,29 @@ Variants:
   original black medieval visual language and the SIL OFL `Cinzel` display font.
   It does not bundle Diablo artwork, logos, or the proprietary Exocet font.
 
-`S` is the only interactive synthesis candidate. It keeps a 720×1280
+`S` and `T` are interactive synthesis candidates. They keep a 720×1280
 touch-specific hierarchy and a wide RatOS/Mainsail-style browser hierarchy,
 while preserving the active UI's monitoring, registration, camera, inspection,
 tools, profiles, diagnostics, network, settings, and power workflows. Use the
-prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior. Its
-current visual direction is pure `#000000` with primary `#FF0000` accents;
-safety actions retain filled danger treatments rather than relying on hue alone.
+prototype-only IDLE/RUNNING/HELD/FAULT controls to inspect state behavior. Their
+current visual direction is pure `#000000`; safety actions retain filled danger
+treatments rather than relying on hue alone.
 
 Variant `T` reuses the complete `S` information architecture while changing the
 typography, terminology, borders, status marks, and tactical tone. The local
 Cinzel font and OFL license are under `assets/`.
+
+The synthesis touch views use operator-sized type for the 7-inch, 720×1280
+panel: supporting labels are at least 12 px, operational body/data copy is
+15–17 px, controls are 14–16 px, and primary headings are 22–33 px. Content
+scrolls vertically inside the fixed monitor while the transport controls and
+six-destination navigation remain visible. `Home`, `Run`, `Register`, `Inspect`,
+`Tools`, and `Settings` are directly reachable; the camera remains a Home tile.
+
+At browser widths of 720 CSS pixels or wider, the touch frame is shown at its
+native 1:1 size and the page scrolls instead of shrinking the HMI. Narrower
+windows scale the frame down to avoid horizontal cropping. This keeps laptop
+review honest about physical text size.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.

@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261212-ashen-touch-typography"></a>
+### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Enlarge Ashen Covenant touch typography
+
+- Owner review selected the `T` Ashen Covenant direction but found much of the
+  touch text too small on the 7-inch 720×1280 HMI.
+- Raised the synthesis touch type floor: supporting labels to at least 12 px,
+  operational body/data copy to 15–17 px, controls to 14–16 px, and primary
+  headings to 22–33 px. Card and page headers now wrap instead of clipping.
+- Added a sixth direct navigation destination so Settings is reachable from the
+  touch UI. Home, Run, Register, Inspect, Tools, and Settings now remain
+  persistent; Camera remains a Home workflow tile.
+- Stopped the browser prototype from downscaling the HMI on laptop-sized
+  windows. The 720×1280 frame renders at 1:1 and the outer page scrolls;
+  narrower windows still scale to prevent horizontal cropping.
+- Native browser verification covered all seven touch destinations. Computed
+  text minimum was 12 px with no text below 12 px, the six navigation buttons
+  fit, and the touch work area had no horizontal overflow. The rotary-ring and
+  phase-connector overhangs are intentional decoration.
+- The larger interface intentionally needs more vertical scrolling inside the
+  fixed monitor. Physical arm's-length verification and promotion into the
+  production HMI remain separate work; no Pi deployment occurred.
+- Evidence: `WSW-20261212-011`, `hmi/prototype/README.md`.
+- Category: windows-software, hmi-prototype, touchscreen, 720x1280, typography,
+  readability, navigation, ashen-covenant, browser-preview.
+
 <a id="elog-20261212-desktop-live-monitor-depth"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Complete desktop live-monitoring depth
 
