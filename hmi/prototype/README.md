@@ -23,6 +23,12 @@ Variants:
 - `A` Command Deck — cockpit/HUD, cyan instrument language, rotary field.
 - `B` Industrial Terminal — dense monochrome terminal, amber/green status rails.
 - `C` Holographic Studio — deep violet glass, large artwork stage.
+- `D` Neon Forge — high-energy magenta/orange instrumentation and oversized
+  progress field.
+- `E` Orbital Command — clean blue aerospace-console layout and radar-style
+  rotary view.
+- `F` Grid Zero — sharp edge-to-edge grid, giant angle typography, and minimal
+  lime/cyan linework.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.

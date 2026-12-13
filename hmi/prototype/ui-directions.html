@@ -580,13 +580,239 @@
     .c-touch-dock button { min-height:50px; border:0; border-radius:12px; background:transparent; color:#81799d; font-size:18px; }
     .c-touch-dock button.active { background:linear-gradient(135deg,#6b4fd366,#1b6c8166); color:#dcd5ff; }
 
+    /* D: Neon Forge */
+    [data-variant="D"] {
+      --d-orange: #ff9e4a;
+      --d-pink: #ff3ca6;
+      --d-cyan: #6cf8ff;
+      --d-panel: #141019;
+      --d-line: #ff8c4b55;
+      background: radial-gradient(circle at 70% 30%,#ff3ca622,transparent 32%), #07070b;
+    }
+    [data-variant="D"] .desktop-stage,
+    [data-variant="D"] .touch-frame {
+      color:#fff2ea;
+      background:
+        linear-gradient(115deg,#ff9e4a0b,transparent 35%),
+        radial-gradient(circle at 25% 85%,#ff3ca622,transparent 32%),
+        #07070b;
+    }
+    .d-shell { min-height:100%; padding:18px; display:grid; grid-template-rows:62px minmax(0,1fr) 42px; gap:14px; }
+    .d-top { display:flex; align-items:center; gap:16px; padding:0 20px; border:1px solid var(--d-line); background:#100d14d9; }
+    .d-logo { color:var(--d-orange); font:900 24px Consolas,monospace; text-shadow:0 0 18px #ff9e4a; }
+    .d-name { flex:1; }
+    .d-name b { display:block; font-size:18px; letter-spacing:.04em; text-transform:uppercase; }
+    .d-name small { color:#9f8b83; font:10px Consolas,monospace; letter-spacing:.15em; text-transform:uppercase; }
+    .d-tabs { display:flex; gap:4px; }
+    .d-tabs button { min-height:32px; padding:0 12px; border:1px solid #4d3d40; background:#0b090d; color:#887a7d; font:10px Consolas,monospace; }
+    .d-tabs button.active { border-color:var(--d-orange); color:var(--d-orange); background:#24150e; }
+    .d-main { min-height:0; display:grid; grid-template-columns:minmax(420px,1.2fr) minmax(340px,.8fr); gap:14px; }
+    .d-hero { position:relative; min-height:520px; overflow:hidden; border:1px solid var(--d-line); background:#0d0b10e8; }
+    .d-hero:before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(120deg,#ff9e4a08 0 1px,transparent 1px 18px); pointer-events:none; }
+    .d-hero-head { position:relative; z-index:1; display:flex; justify-content:space-between; padding:18px 20px; border-bottom:1px solid #3e3036; }
+    .d-hero-head h2 { margin:0; font-size:21px; }
+    .d-hero-head span { color:var(--d-cyan); font:10px Consolas,monospace; }
+    .d-orbit { position:absolute; inset:78px 0 88px; display:grid; place-items:center; }
+    .d-orbit-ring { width:min(66%,380px); aspect-ratio:1; border-radius:50%; border:8px solid #23171d; box-shadow:0 0 0 1px #ff9e4a55,0 0 60px #ff3ca626; position:relative; display:grid; place-items:center; }
+    .d-orbit-ring:before { content:""; position:absolute; inset:-20px; border-radius:50%; background:conic-gradient(var(--d-orange) 0 16%,transparent 16% 29%,var(--d-pink) 29% 57%,transparent 57%); mask:radial-gradient(circle,transparent 62%,#000 63%); filter:drop-shadow(0 0 9px #ff6b8a); }
+    .d-orbit-ring:after { content:""; position:absolute; inset:17%; border:1px dashed #6cf8ff66; border-radius:50%; }
+    .d-orbit-ring b { font-size:56px; color:#fff; text-shadow:0 0 24px var(--d-pink); }
+    .d-orbit-ring small { position:absolute; bottom:22%; color:#a98f8f; font:10px Consolas,monospace; letter-spacing:.14em; }
+    .d-hero-foot { position:absolute; left:20px; right:20px; bottom:18px; display:flex; justify-content:space-between; color:#9f8b8d; font:11px Consolas,monospace; }
+    .d-stack { display:grid; align-content:start; gap:14px; }
+    .d-card { padding:18px; border:1px solid #413238; background:#110e14e8; }
+    .d-card h3 { margin:0 0 14px; color:#a7857f; font:10px Consolas,monospace; letter-spacing:.15em; text-transform:uppercase; }
+    .d-job h2 { margin:0 0 5px; font-size:20px; }
+    .d-job p { margin:0 0 15px; color:#8f777a; font:10px Consolas,monospace; }
+    .d-big-progress { position:relative; height:66px; border:1px solid #4a363c; overflow:hidden; background:#09080b; }
+    .d-big-progress i { display:block; height:100%; width:62%; background:linear-gradient(90deg,#7e1c4a,var(--d-pink),var(--d-orange)); opacity:.75; }
+    .d-big-progress b { position:absolute; inset:0; display:grid; place-items:center; font:900 31px Consolas,monospace; }
+    .d-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .d-kpi { padding:11px; border:1px solid #3d3035; background:#0b090d; }
+    .d-kpi small { display:block; color:#806f73; font-size:9px; text-transform:uppercase; }
+    .d-kpi b { display:block; margin-top:4px; font:15px Consolas,monospace; }
+    .d-lock { margin-top:12px; padding:10px; border:1px solid #743451; color:#ff8ac5; font:10px Consolas,monospace; text-align:center; }
+    .d-ticker { display:flex; align-items:center; gap:22px; padding:0 15px; border:1px solid #3b2e34; color:#8b777c; font:10px Consolas,monospace; overflow:hidden; }
+    .d-ticker b { color:var(--d-cyan); }
+    .d-touch { height:100%; padding:12px; display:grid; grid-template-rows:56px minmax(0,1fr) auto 62px; gap:10px; }
+    .d-touch .d-top { padding-inline:12px; }
+    .d-touch .d-name b { font-size:14px; }
+    .d-touch .d-tabs { display:none; }
+    .d-touch-main { position:relative; border:1px solid var(--d-line); overflow:hidden; display:grid; grid-template-rows:minmax(0,1fr) auto; }
+    .d-touch-orbit { position:relative; display:grid; place-items:center; }
+    .d-touch .d-orbit-ring { width:min(72%,320px); }
+    .d-touch .d-orbit-ring b { font-size:42px; }
+    .d-touch-job { padding:14px; border-top:1px solid #42333a; }
+    .d-touch-job h3 { margin:0 0 7px; font-size:17px; }
+    .d-touch-status { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+    .d-touch-status div { padding:10px; border:1px solid #413238; background:#0b090d; text-align:center; }
+    .d-touch-status small { display:block; color:#816d73; font-size:8px; text-transform:uppercase; }
+    .d-touch-status b { display:block; margin-top:4px; color:#fff; font:13px Consolas,monospace; }
+    .d-touch-dock { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+    .d-touch-dock button { border:1px solid #49363e; background:#0c090e; color:#8d747d; font-size:18px; }
+    .d-touch-dock button.active { border-color:var(--d-orange); color:var(--d-orange); background:#25140e; }
+
+    /* E: Orbital Command */
+    [data-variant="E"] {
+      --e-blue: #45a8ff;
+      --e-teal: #2fffd2;
+      --e-ice: #d9f5ff;
+      --e-panel: #071522;
+      --e-line: #2d6380;
+      background: #030a10;
+    }
+    [data-variant="E"] .desktop-stage,
+    [data-variant="E"] .touch-frame {
+      color:var(--e-ice);
+      background:
+        radial-gradient(circle at 60% 30%,#075a8c66,transparent 38%),
+        linear-gradient(145deg,#04101b,#071626 55%,#030b12);
+    }
+    .e-shell { min-height:100%; padding:18px; display:grid; grid-template-rows:62px minmax(0,1fr); gap:14px; }
+    .e-top { display:flex; align-items:center; gap:16px; padding:0 20px; border:1px solid var(--e-line); background:#071726d9; }
+    .e-mark { width:40px; height:40px; display:grid; place-items:center; border:1px solid var(--e-teal); border-radius:50%; color:var(--e-teal); box-shadow:0 0 18px #2fffd233; font-weight:900; }
+    .e-title { flex:1; }
+    .e-title b { display:block; font-size:17px; letter-spacing:.09em; text-transform:uppercase; }
+    .e-title small { color:#658da4; font:10px Consolas,monospace; letter-spacing:.13em; text-transform:uppercase; }
+    .e-state { padding:7px 11px; border:1px solid #31627c; background:#0a1c2a; color:#9cc9df; font-size:10px; font-weight:800; }
+    .e-state.live { border-color:#2a8d78; color:var(--e-teal); }
+    .e-main { min-height:0; display:grid; grid-template-columns:270px minmax(0,1fr); gap:14px; }
+    .e-side { display:grid; align-content:start; gap:12px; }
+    .e-card { padding:16px; border:1px solid var(--e-line); background:#071522e8; }
+    .e-card h3 { margin:0 0 13px; color:#6a9ab1; font-size:9px; letter-spacing:.16em; text-transform:uppercase; }
+    .e-nav { display:grid; gap:4px; }
+    .e-nav button { min-height:40px; border:1px solid transparent; background:transparent; color:#6e92a5; text-align:left; padding:0 12px; }
+    .e-nav button.active { border-color:#2e6681; background:#0c2333; color:var(--e-teal); }
+    .e-data { display:grid; gap:9px; font-size:11px; }
+    .e-data div { display:flex; justify-content:space-between; gap:10px; }
+    .e-data span { color:#698ba0; }
+    .e-data b { color:#d7f6ff; }
+    .e-command { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:14px; }
+    .e-command-grid { min-height:0; display:grid; grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr); gap:14px; }
+    .e-visual { position:relative; min-height:420px; overflow:hidden; border:1px solid var(--e-line); background:#06101a; display:grid; place-items:center; }
+    .e-visual:before { content:""; position:absolute; inset:0; background:linear-gradient(transparent 49.7%,#2d638044 50%,transparent 50.3%),linear-gradient(90deg,transparent 49.7%,#2d638044 50%,transparent 50.3%); background-size:80px 80px; }
+    .e-radar { position:relative; z-index:1; width:min(68%,360px); aspect-ratio:1; border:1px solid #3c86aa; border-radius:50%; display:grid; place-items:center; box-shadow:0 0 40px #45a8ff22,inset 0 0 50px #2fffd208; }
+    .e-radar:before { content:""; position:absolute; inset:-11%; border:1px dashed #45a8ff55; border-radius:50%; }
+    .e-radar:after { content:""; position:absolute; width:58%; height:1px; transform-origin:left center; left:50%; top:50%; background:linear-gradient(90deg,var(--e-teal),transparent); transform:rotate(-32deg); box-shadow:0 0 10px var(--e-teal); }
+    .e-radar b { font-size:46px; }
+    .e-job-card { display:grid; grid-template-rows:auto auto 1fr auto; }
+    .e-job-card h2 { margin:0 0 4px; font-size:19px; }
+    .e-job-card .file { color:#678da2; font:10px Consolas,monospace; }
+    .e-wave { margin:18px 0; border:1px solid #24475d; background:repeating-linear-gradient(#45a8ff08 0 1px,transparent 1px 22px),#040c13; min-height:160px; }
+    .e-wave svg { width:100%; height:100%; min-height:160px; }
+    .e-kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .e-kpi { padding:11px; background:#0a1a27; }
+    .e-kpi small { display:block; color:#678da2; font-size:8px; text-transform:uppercase; }
+    .e-kpi b { display:block; margin-top:4px; font:14px Consolas,monospace; }
+    .e-bottom { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .e-bottom .e-card { display:flex; justify-content:space-between; align-items:center; padding:12px 15px; }
+    .e-bottom small { color:#66899f; font-size:9px; text-transform:uppercase; }
+    .e-bottom b { color:#d7f6ff; font:12px Consolas,monospace; }
+    .e-lock { margin-top:12px; padding:9px; border-left:3px solid #ffb24c; background:#2a1d0c; color:#ffc970; font-size:9px; }
+    .e-touch { height:100%; padding:12px; display:grid; grid-template-rows:58px 74px minmax(0,1fr) 66px; gap:9px; }
+    .e-touch .e-top { padding-inline:12px; }
+    .e-touch .e-title b { font-size:14px; }
+    .e-touch-tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+    .e-touch-tabs button { border:1px solid #254a5f; background:#071522; color:#688ca0; font-size:10px; }
+    .e-touch-tabs button.active { border-color:var(--e-teal); color:var(--e-teal); }
+    .e-touch-main { min-height:0; border:1px solid var(--e-line); background:#06101a; display:grid; grid-template-rows:minmax(0,1fr) auto; }
+    .e-touch-radar { position:relative; display:grid; place-items:center; background:radial-gradient(circle,#0b5c7155,transparent 45%); }
+    .e-touch-radar .e-radar { width:min(70%,300px); }
+    .e-touch-radar .e-radar b { font-size:35px; }
+    .e-touch-info { padding:12px; border-top:1px solid #24475d; }
+    .e-touch-info h3 { margin:0 0 6px; font-size:15px; }
+    .e-touch-info .e-kpis { margin-top:9px; }
+    .e-touch-dock { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+    .e-touch-dock button { border:1px solid #24475d; background:#071522; color:#668ba0; font-size:18px; }
+    .e-touch-dock button.active { border-color:var(--e-teal); color:var(--e-teal); background:#0a2530; }
+
+    /* F: Grid Zero */
+    [data-variant="F"] {
+      --f-lime: #d4ff34;
+      --f-cyan: #55eaff;
+      --f-ink: #f4f6f1;
+      --f-line: #d4ff344d;
+      background:#050605;
+    }
+    [data-variant="F"] .desktop-stage,
+    [data-variant="F"] .touch-frame {
+      color:var(--f-ink);
+      background:#050605;
+      font-family:"Cascadia Mono",Consolas,monospace;
+    }
+    .f-shell { min-height:100%; padding:14px; display:grid; grid-template-rows:54px minmax(0,1fr) 36px; border:1px solid var(--f-line); margin:8px; }
+    .f-top { display:flex; align-items:center; border-bottom:1px solid var(--f-line); }
+    .f-top b { color:var(--f-lime); font-size:19px; letter-spacing:.08em; }
+    .f-top span { margin-left:auto; color:#83908b; font-size:10px; }
+    .f-body { min-height:0; display:grid; grid-template-columns:220px minmax(0,1fr) 250px; border-left:1px solid var(--f-line); border-right:1px solid var(--f-line); }
+    .f-col { min-width:0; padding:16px; }
+    .f-col + .f-col { border-left:1px solid var(--f-line); }
+    .f-label { margin-bottom:12px; color:#7f8b86; font-size:9px; letter-spacing:.16em; text-transform:uppercase; }
+    .f-menu { display:grid; }
+    .f-menu button { min-height:38px; padding:0; border:0; border-bottom:1px solid #1f2622; background:transparent; color:#69756f; text-align:left; }
+    .f-menu button.active { color:var(--f-lime); }
+    .f-readout { display:grid; gap:11px; }
+    .f-readout div { display:flex; justify-content:space-between; gap:8px; color:#84908b; font-size:11px; }
+    .f-readout b { color:var(--f-ink); }
+    .f-center { min-height:500px; display:grid; grid-template-rows:auto minmax(0,1fr) auto; }
+    .f-huge { padding:20px 16px 10px; border-bottom:1px solid var(--f-line); }
+    .f-huge small { color:#7e8a85; font-size:10px; letter-spacing:.15em; text-transform:uppercase; }
+    .f-huge b { display:block; margin-top:4px; font:900 clamp(52px,9vw,104px) Consolas,monospace; letter-spacing:-.08em; line-height:.95; }
+    .f-huge b span { color:var(--f-lime); }
+    .f-grid { min-height:0; display:grid; grid-template-columns:repeat(12,1fr); grid-template-rows:repeat(8,1fr); background-image:linear-gradient(#d4ff3412 1px,transparent 1px),linear-gradient(90deg,#d4ff3412 1px,transparent 1px); background-size:100% 12.5%,8.333% 100%; }
+    .f-reticle { grid-column:2/12; grid-row:1/9; align-self:center; justify-self:center; width:min(62%,330px); aspect-ratio:1; border:1px solid var(--f-cyan); border-radius:50%; display:grid; place-items:center; box-shadow:0 0 35px #55eaff22; }
+    .f-reticle:before { content:""; position:absolute; width:1px; height:70%; background:var(--f-cyan); }
+    .f-reticle:after { content:""; position:absolute; width:70%; height:1px; background:var(--f-cyan); }
+    .f-reticle b { position:relative; z-index:1; background:#050605; padding:8px; color:var(--f-lime); font-size:32px; }
+    .f-footline { display:grid; grid-template-columns:1fr 1fr 1fr; border-top:1px solid var(--f-line); }
+    .f-footline div { padding:12px 16px; }
+    .f-footline div + div { border-left:1px solid var(--f-line); }
+    .f-footline small { display:block; color:#74807a; font-size:8px; text-transform:uppercase; }
+    .f-footline b { display:block; margin-top:4px; font-size:13px; }
+    .f-job-name { margin:0 0 5px; font-size:17px; }
+    .f-file { color:#74807a; font-size:9px; }
+    .f-job-grid { display:grid; gap:8px; margin-top:15px; }
+    .f-job-grid div { display:flex; justify-content:space-between; gap:8px; padding-bottom:8px; border-bottom:1px solid #1d2420; color:#79857f; font-size:10px; }
+    .f-job-grid b { color:var(--f-ink); }
+    .f-progress { margin-top:15px; border:1px solid #3c4736; }
+    .f-progress i { display:block; width:62%; height:20px; background:var(--f-lime); }
+    .f-lock { margin-top:12px; padding:9px; border:1px solid #7c6722; color:#e5c95f; font-size:9px; }
+    .f-actions { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:10px; }
+    .f-actions button { min-height:38px; border:1px solid #313a34; background:#090b09; color:#58635d; }
+    .f-bottom { display:flex; align-items:center; gap:20px; padding:0 10px; border-top:1px solid var(--f-line); color:#6d7973; font-size:9px; }
+    .f-bottom span:last-child { margin-left:auto; }
+    .f-touch { height:100%; display:grid; grid-template-rows:52px 150px minmax(0,1fr) 62px; border:1px solid var(--f-line); margin:8px; }
+    .f-touch .f-top { padding:0 12px; }
+    .f-touch .f-top b { font-size:15px; }
+    .f-touch-hero { border-bottom:1px solid var(--f-line); padding:16px 14px; display:grid; grid-template-columns:1fr auto; align-items:end; }
+    .f-touch-hero small { color:#7b8781; font-size:9px; text-transform:uppercase; }
+    .f-touch-hero b { display:block; margin-top:4px; font-size:48px; letter-spacing:-.06em; }
+    .f-touch-hero b span { color:var(--f-lime); }
+    .f-touch-hero .f-statebox { padding:10px; border:1px solid var(--f-line); text-align:right; font-size:10px; color:var(--f-lime); }
+    .f-touch-main { min-height:0; display:grid; grid-template-rows:1fr auto; }
+    .f-touch-ring { position:relative; display:grid; place-items:center; background-image:linear-gradient(#d4ff340c 1px,transparent 1px),linear-gradient(90deg,#d4ff340c 1px,transparent 1px); background-size:30px 30px; }
+    .f-touch-ring .f-reticle { width:min(72%,310px); }
+    .f-touch-job { border-top:1px solid var(--f-line); padding:12px; }
+    .f-touch-job h3 { margin:0 0 7px; font-size:15px; }
+    .f-touch-bar { height:14px; border:1px solid #384233; margin-top:8px; }
+    .f-touch-bar i { display:block; width:62%; height:100%; background:var(--f-lime); }
+    .f-touch-nav { display:grid; grid-template-columns:repeat(5,1fr); border-top:1px solid var(--f-line); }
+    .f-touch-nav button { border:0; border-right:1px solid var(--f-line); background:#070807; color:#68736d; font-size:18px; }
+    .f-touch-nav button:last-child { border-right:0; }
+    .f-touch-nav button.active { color:var(--f-lime); }
+
     @media (max-width: 1000px) {
-      .a-grid, .b-body, .c-grid { grid-template-columns: 1fr; }
-      .a-shell, .c-shell { grid-template-rows:auto auto; }
+      .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body { grid-template-columns: 1fr; }
+      .a-shell, .c-shell, .d-shell, .e-shell { grid-template-rows:auto auto; }
       .a-left, .a-right { display:grid; }
       .b-side, .b-detail { display:block; }
       .b-body { display:block; }
       .c-stack { display:grid; }
+      .d-stack, .e-side { display:grid; }
+      .d-hero { min-height:380px; }
+      .e-visual { min-height:340px; }
+      .f-center { min-height:420px; }
+      .f-col + .f-col { border-left:0; border-top:1px solid var(--f-line); }
     }
   </style>
 </head>
@@ -607,7 +833,10 @@
       const variants = {
         A: {name:"Command Deck", className:"command-deck"},
         B: {name:"Industrial Terminal", className:"industrial-terminal"},
-        C: {name:"Holographic Studio", className:"holographic-studio"}
+        C: {name:"Holographic Studio", className:"holographic-studio"},
+        D: {name:"Neon Forge", className:"neon-forge"},
+        E: {name:"Orbital Command", className:"orbital-command"},
+        F: {name:"Grid Zero", className:"grid-zero"}
       };
       const keys = Object.keys(variants);
       const params = new URLSearchParams(location.search);
@@ -801,10 +1030,111 @@
         </div></div></div>`;
       }
 
+      function topD() {
+        return `<header class="d-top"><div class="d-logo">XYθ</div><div class="d-name"><b>Neon Forge</b><small>Live rotary plotting console</small></div><nav class="d-tabs"><button class="active">MONITOR</button><button>JOBS</button><button>NETWORK</button><button>DIAG</button></nav><span class="c-pill c-online">● LINKED</span></header>`;
+      }
+
+      function desktopD() {
+        return `<div class="desktop-stage"><div class="d-shell">
+          ${topD()}
+          <main class="d-main">
+            <section class="d-hero">
+              <div class="d-hero-head"><div><h2>Aurora Lines</h2><span>ROTARY PLOT · Xθ/Yθ · REV 17</span></div><span>LIVE PATH / 62%</span></div>
+              <div class="d-orbit"><div class="d-orbit-ring"><b>12.4°</b><small>BED POSITION</small></div></div>
+              <div class="d-hero-foot"><span>26:14 ELAPSED</span><span>42:00 ESTIMATE</span><span>18,442 LINES</span></div>
+            </section>
+            <aside class="d-stack">
+              <div class="d-card d-job"><h3>Active program</h3><h2>aurora-lines.gcode</h2><p>plotter-ultra · revision 17</p><div class="d-big-progress"><i></i><b>62%</b></div><div class="d-grid2"><div class="d-kpi"><small>Controller</small><b>RUN</b></div><div class="d-kpi"><small>Authority</small><b style="color:#ff8ac5">LOCKED</b></div><div class="d-kpi"><small>Pen force</small><b>118 g</b></div><div class="d-kpi"><small>Storage</small><b>1.33 GiB</b></div></div><div class="d-lock">TRANSPORT LOCKED · SENDER AUTHORITY FALSE</div></div>
+              <div class="d-card"><h3>Live systems</h3><div class="e-data"><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b style="color:#ffb06b">NO LINK</b></div><div><span>Camera</span><b style="color:#ff8ac5">OFFLINE</b></div><div><span>Integrity</span><b style="color:#6cf8ff">ALL VALID</b></div><div><span>Stream</span><b>SEQ 104</b></div></div></div>
+            </aside>
+          </main>
+          <footer class="d-ticker"><span><b>STREAM 104</b></span><span>18 MS</span><span>PRESSURE 118 G</span><span>TEMP 41.2°C</span><span>UPTIME 04:22:18</span><span>READ-ONLY MONITOR</span></footer>
+        </div></div>`;
+      }
+
+      function touchD() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="d-touch">
+          ${topD()}
+          <section class="d-touch-main"><div class="d-touch-orbit"><div class="d-orbit-ring"><b>12.4°</b><small>BED POSITION</small></div></div><div class="d-touch-job"><h3>aurora-lines.gcode</h3><div class="d-big-progress" style="height:44px"><i></i><b>62%</b></div></div></section>
+          <div class="d-touch-status"><div><small>Controller</small><b>RUN</b></div><div><small>Pen force</small><b>118 g</b></div><div><small>Authority</small><b style="color:#ff8ac5">LOCKED</b></div></div>
+          <nav class="d-touch-dock"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      function topE(title="ORBITAL / OVERVIEW") {
+        return `<header class="e-top"><div class="e-mark">θ</div><div class="e-title"><b>Orbital Command</b><small>${title} · rpi4-hmi</small></div><span class="e-state live">● SENDER ONLINE</span><span class="e-state">MONITOR</span></header>`;
+      }
+
+      function desktopE() {
+        return `<div class="desktop-stage"><div class="e-shell">
+          ${topE()}
+          <main class="e-main">
+            <aside class="e-side">
+              <div class="e-card"><h3>Navigation</h3><nav class="e-nav"><button class="active">Overview</button><button>Job control</button><button>Network</button><button>Diagnostics</button><button>Camera</button></nav></div>
+              <div class="e-card"><h3>Machine state</h3><div class="e-data"><div><span>Controller</span><b style="color:#2fffd2">RUN</b></div><div><span>Authority</span><b style="color:#ffc970">LOCKED</b></div><div><span>Bed mode</span><b>Xθ/Yθ</b></div><div><span>Feed</span><b>100%</b></div></div></div>
+              <div class="e-card"><h3>Interfaces</h3><div class="e-data"><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>NO LINK</b></div><div><span>Remote</span><b>Tailscale</b></div></div></div>
+            </aside>
+            <section class="e-command">
+              <div class="e-command-grid">
+                <div class="e-visual"><div class="e-radar"><b>12.4°</b></div></div>
+                <div class="e-card e-job-card"><h3>Active job</h3><h2>aurora-lines.gcode</h2><div class="file">plotter-ultra · revision 17</div><div class="e-wave" style="margin:0">${svgPath}</div><div class="e-kpis"><div class="e-kpi"><small>Elapsed</small><b>26:14</b></div><div class="e-kpi"><small>Estimate</small><b>42:00</b></div><div class="e-kpi"><small>Progress</small><b>62%</b></div></div><div class="e-lock">Transport remains locked until authoritative controller safety is available.</div></div>
+              </div>
+              <div class="e-bottom">
+                <div class="e-card"><small>Controller</small><b>IDLE / READY</b></div>
+                <div class="e-card"><small>Pen pressure</small><b>118 g</b></div>
+                <div class="e-card"><small>Storage</small><b>1.33 GiB</b></div>
+                <div class="e-card"><small>Integrity</small><b style="color:#2fffd2">ALL VALID</b></div>
+              </div>
+            </section>
+          </main>
+        </div></div>`;
+      }
+
+      function touchE() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="e-touch">
+          ${topE("TOUCH / OVERVIEW")}
+          <nav class="e-touch-tabs"><button class="active">OVERVIEW</button><button>JOB</button><button>NET</button><button>DIAG</button></nav>
+          <section class="e-touch-main"><div class="e-touch-radar"><div class="e-radar"><b>12.4°</b></div></div><div class="e-touch-info"><h3>aurora-lines.gcode</h3><div class="e-kpis"><div class="e-kpi"><small>Elapsed</small><b>26:14</b></div><div class="e-kpi"><small>Estimate</small><b>42:00</b></div><div class="e-kpi"><small>Progress</small><b>62%</b></div></div></div></section>
+          <nav class="e-touch-dock"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      function topF() {
+        return `<header class="f-top"><b>XYθ / GRID ZERO</b><span>READ-ONLY MONITOR · SEQ 104 · 18 MS</span></header>`;
+      }
+
+      function desktopF() {
+        return `<div class="desktop-stage"><div class="f-shell">
+          ${topF()}
+          <main class="f-body">
+            <aside class="f-col"><div class="f-label">Navigation</div><nav class="f-menu"><button class="active">01 / OVERVIEW</button><button>02 / JOBS</button><button>03 / NETWORK</button><button>04 / DIAGNOSTICS</button><button>05 / CAMERA</button></nav><div class="f-label" style="margin-top:22px">Machine</div><div class="f-readout"><div><span>CTRL</span><b>RUN</b></div><div><span>AUTH</span><b style="color:#d4ff34">LOCKED</b></div><div><span>MODE</span><b>Xθ/Yθ</b></div><div><span>DIAG</span><b>VALID</b></div></div></aside>
+            <section class="f-col f-center">
+              <div class="f-huge"><small>Rotary bed / current angle</small><b>12<span>.4°</span></b></div>
+              <div class="f-grid"><div class="f-reticle"><b>62%</b></div></div>
+              <div class="f-footline"><div><small>Elapsed</small><b>26:14</b></div><div><small>Estimate</small><b>42:00</b></div><div><small>Lines</small><b>18,442</b></div></div>
+            </section>
+            <aside class="f-col"><div class="f-label">Active job</div><h2 class="f-job-name">aurora-lines.gcode</h2><div class="f-file">plotter-ultra · revision 17</div><div class="f-progress"><i></i></div><div class="f-job-grid"><div><span>Elapsed</span><b>26:14</b></div><div><span>Estimate</span><b>42:00</b></div><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>NO LINK</b></div><div><span>Storage</span><b>1.33 GiB</b></div><div><span>Integrity</span><b style="color:#d4ff34">ALL VALID</b></div></div><div class="f-lock">MOTION AUTHORITY FALSE</div><div class="f-actions"><button disabled>START</button><button disabled>PAUSE</button><button disabled>STOP</button></div></aside>
+          </main>
+          <footer class="f-bottom"><span>● SENDER LIVE</span><span>PRESSURE 118 G</span><span>TEMP 41.2°C</span><span>UPTIME 04:22:18</span><span>READ-ONLY</span></footer>
+        </div></div>`;
+      }
+
+      function touchF() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="f-touch">
+          ${topF()}
+          <div class="f-touch-hero"><div><small>Rotary bed / current angle</small><b>12<span>.4°</span></b></div><div class="f-statebox">LIVE<br>62%</div></div>
+          <main class="f-touch-main"><div class="f-touch-ring"><div class="f-reticle"><b>62%</b></div></div><div class="f-touch-job"><h3>aurora-lines.gcode</h3><div class="f-file">Xθ/Yθ · elapsed 26:14 · estimate 42:00</div><div class="f-touch-bar"><i></i></div></div></main>
+          <nav class="f-touch-nav"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
       const renderers = {
         A: {desktop:desktopA, touch:touchA},
         B: {desktop:desktopB, touch:touchB},
-        C: {desktop:desktopC, touch:touchC}
+        C: {desktop:desktopC, touch:touchC},
+        D: {desktop:desktopD, touch:touchD},
+        E: {desktop:desktopE, touch:touchE},
+        F: {desktop:desktopF, touch:touchF}
       };
 
       function updateUrl() {
