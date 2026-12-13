@@ -3,7 +3,7 @@ using System.Text;
 
 namespace ConverterV2.Sender.Core;
 
-public sealed class SenderSupervisor
+public sealed partial class SenderSupervisor
 {
     private readonly object _gate = new();
     private readonly SemaphoreSlim _operationGate = new(1, 1);
@@ -13,6 +13,7 @@ public sealed class SenderSupervisor
         new(StringComparer.Ordinal);
     private readonly IControllerTransport _transport;
     private readonly IJobStore _store;
+    private readonly IMachineSafetyStateSource _safetySource;
     private readonly int _maximumJobBytes;
     private string? _activeJobId;
     private DateTimeOffset _updatedAt = DateTimeOffset.UtcNow;
@@ -21,10 +22,13 @@ public sealed class SenderSupervisor
     public SenderSupervisor(
         IControllerTransport transport,
         IJobStore store,
+        IMachineSafetyStateSource safetySource,
         int maximumJobBytes = 8 * 1024 * 1024)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        _safetySource = safetySource ??
+                        throw new ArgumentNullException(nameof(safetySource));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumJobBytes, 0);
         _maximumJobBytes = maximumJobBytes;
     }
@@ -178,7 +182,8 @@ public sealed class SenderSupervisor
                 bytes.Length,
                 SenderJobState.Uploaded,
                 now,
-                now);
+                now,
+                1);
             var persisted = await _store.CreateAsync(
                 summary,
                 bytes,
@@ -217,13 +222,14 @@ public sealed class SenderSupervisor
             lock (_gate)
             {
                 var current = GetRequiredJob(jobId).Summary;
-                if (current.State is not (SenderJobState.Uploaded or SenderJobState.Stopped))
+                if (current.State != SenderJobState.Ready)
                 {
                     throw new SenderConflictException(
-                        $"Job {current.Id} cannot start from state {current.State}.");
+                        $"Job {current.Id} cannot start from state {current.State}; Validate and Preflight must pass first.");
                 }
             }
 
+            await RequireSafeStartAsync(jobId, cancellationToken);
             await UpdateJobStateAsync(
                 jobId,
                 SenderJobState.Starting,
@@ -421,7 +427,8 @@ public sealed class SenderSupervisor
                 Summary = current.Summary with
                 {
                     State = state,
-                    UpdatedAt = DateTimeOffset.UtcNow
+                    UpdatedAt = DateTimeOffset.UtcNow,
+                    Revision = current.Summary.Revision + 1
                 }
             };
         }

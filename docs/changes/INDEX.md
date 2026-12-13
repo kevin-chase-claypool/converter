@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-008` | windows-software | verified | [Gate sender mutation behind one lease and safe evidence](windows-software/2026/2026-12-12-sender-owner-lease-safety-gate.md) |
 | 2026-12-12 | `WSW-20261212-007` | windows-software | verified | [Persist sender jobs atomically across restart](windows-software/2026/2026-12-12-atomic-persistent-sender-jobs.md) |
 | 2026-12-12 | `WSW-20261212-006` | windows-software, hardware | verified | [Establish the stationary ESP32-P4 camera foundation](windows-software/2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) |
 | 2026-12-12 | `WSW-20261212-005` | windows-software | verified | [Add a reusable fake grblHAL controller](windows-software/2026/2026-12-12-reusable-fake-grblhal-controller.md) |

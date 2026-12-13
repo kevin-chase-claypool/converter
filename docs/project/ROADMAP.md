@@ -908,7 +908,7 @@ task rather than treated as the active production path.
   enabled and no Serve route exists; the proxy and explicit ACL-reviewed Serve
   route remain open.
 - [x] 3. Add atomic persistent job storage and crash recovery.
-- [ ] 4. Complete the job state machine, ownership lease, and safety gate.
+- [x] 4. Complete the job state machine, ownership lease, and safety gate.
 - [ ] 5. Connect the HMI to the sender in read-only monitoring mode.
 - [ ] 6. Add the Converter V2 sender API client behind the motion gate.
 - [ ] 7. Stage the corrected isolated Pi Ethernet profile without activating it.

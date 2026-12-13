@@ -199,7 +199,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 43 passed, zero failed or skipped.
+- xUnit v3/MTP: 52 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -214,6 +214,9 @@ with the explicit Python 3.13 executable:
 - Persistent sender jobs: immutable G-code and versioned manifests survive
   restart; idempotency remains effective; active jobs reload as Interrupted;
   corrupt jobs are quarantined; count/storage quotas are enforced.
+- Sender ownership gate: one expiring owner lease controls all mutations;
+  Uploaded -> Validated -> Ready -> Starting is enforced; Start rechecks current
+  safety evidence; Interrupted jobs require reviewed-safe recovery.
 - Read-only grblHAL probe: parser/client tests cover Idle, Alarm, machine
   position, banner capture, status-only traffic, and automatic reconnect after
   a dropped fake controller connection.

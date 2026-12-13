@@ -125,6 +125,16 @@ environment, state, service account, and sender service state; the deployment
 and rollback procedure is in
 [`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
 
+All sender mutations now require one short-lived owner lease in addition to the
+bearer token. The persisted job gate is
+`Uploaded -> Validated -> Ready -> Starting -> Running`; Preflight and Start
+require current controller Idle, home, P100 registration, pen-clear, matching
+profile, plan hash, and revision evidence. The production safety provider is
+fail-closed, so no real job can reach Ready or Start yet. Interrupted recovery
+requires explicit `REVIEWED_SAFE` confirmation and moves to Stopped, never
+Running. See [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md) and
+[`ADR-026`](../decisions/ADR-026-single-owner-safety-gate.md).
+
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read display brightness plus separate Wi-Fi and Ethernet interface, connection/profile, state, carrier, gateways where present, and all IPv4 addresses |

@@ -31,7 +31,8 @@ public sealed class SenderPersistenceTests
         var secondStore = new FileSystemJobStore(directory.Path);
         var second = new SenderSupervisor(
             new MockControllerTransport(),
-            secondStore);
+            secondStore,
+            new MachineSafetyTestSource());
         var initialization = await second.InitializeAsync(
             TestContext.Current.CancellationToken);
         await second.ConnectAsync(TestContext.Current.CancellationToken);
@@ -82,6 +83,12 @@ public sealed class SenderPersistenceTests
                 "profile-a",
                 "G21\nG1 X1\nM2\n"),
             TestContext.Current.CancellationToken);
+        await first.ValidateAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
+        await first.PreflightAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
         await first.StartAsync(
             uploaded.Id,
             TestContext.Current.CancellationToken);
@@ -89,7 +96,8 @@ public sealed class SenderPersistenceTests
 
         var second = new SenderSupervisor(
             new MockControllerTransport(),
-            new FileSystemJobStore(directory.Path));
+            new FileSystemJobStore(directory.Path),
+            new MachineSafetyTestSource());
         var initialization = await second.InitializeAsync(
             TestContext.Current.CancellationToken);
         await second.ConnectAsync(TestContext.Current.CancellationToken);
@@ -104,6 +112,10 @@ public sealed class SenderPersistenceTests
             second.StartAsync(
                 uploaded.Id,
                 TestContext.Current.CancellationToken));
+        var recovered = await second.RecoverInterruptedAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Stopped, recovered.State);
     }
 
     [Fact]
@@ -128,7 +140,8 @@ public sealed class SenderPersistenceTests
 
         var second = new SenderSupervisor(
             new MockControllerTransport(),
-            new FileSystemJobStore(directory.Path));
+            new FileSystemJobStore(directory.Path),
+            new MachineSafetyTestSource());
         var initialization = await second.InitializeAsync(
             TestContext.Current.CancellationToken);
         await second.ConnectAsync(TestContext.Current.CancellationToken);
@@ -137,6 +150,43 @@ public sealed class SenderPersistenceTests
         Assert.Equal(new[] { uploaded.Id }, initialization.QuarantinedJobIds);
         Assert.NotEmpty(Directory.GetDirectories(
             Path.Combine(directory.Path, "quarantine")));
+    }
+
+    [Fact]
+    public async Task Interrupted_job_recovery_requires_current_safe_state()
+    {
+        using var directory = new TemporaryDirectory();
+        var first = await CreateSupervisorAsync(directory.Path);
+        var uploaded = await first.UploadAsync(
+            new JobUploadRequest(
+                "recovery.gcode",
+                "profile-a",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
+        await first.ValidateAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
+        await first.PreflightAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
+        await first.StartAsync(
+            uploaded.Id,
+            TestContext.Current.CancellationToken);
+
+        var second = new SenderSupervisor(
+            new MockControllerTransport(),
+            new FileSystemJobStore(directory.Path),
+            new MachineSafetyTestSource { IsSafe = false });
+        await second.InitializeAsync(TestContext.Current.CancellationToken);
+        await second.ConnectAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            second.RecoverInterruptedAsync(
+                uploaded.Id,
+                TestContext.Current.CancellationToken));
+        Assert.Equal(
+            SenderJobState.Interrupted,
+            second.GetJob(uploaded.Id).State);
     }
 
     [Fact]
@@ -199,7 +249,8 @@ public sealed class SenderPersistenceTests
             new FileSystemJobStore(
                 path,
                 maximumJobs,
-                maximumStorageBytes: 4 * 1024 * 1024));
+                maximumStorageBytes: 4 * 1024 * 1024),
+            new MachineSafetyTestSource());
         await supervisor.InitializeAsync(
             TestContext.Current.CancellationToken);
         await supervisor.ConnectAsync(TestContext.Current.CancellationToken);

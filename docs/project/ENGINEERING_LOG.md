@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261212-sender-owner-safety-gate"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Gate sender mutation behind one lease and safe evidence
+
+- Added a single in-memory owner lease with random token, 60-second default TTL,
+  renewal, release, expiry, owner conflict, and fixed-time token comparison.
+  The token is returned only on claim; status exposes owner/expiry only.
+- All mutating job routes now require `X-Owner-Lease` in addition to the API
+  bearer token. Leases clear on restart.
+- Expanded job state:
+  `Uploaded -> Validated -> Ready -> Starting -> Running`; `Validated` and
+  `Ready` are persisted, and every transition increments a durable revision.
+- Added Validate and Preflight routes. Validate rereads the immutable program and
+  verifies hash. Preflight requires fresh connected Idle state, home, P100
+  registration, pen-clear, matching profile, matching plan hash/revision, and no
+  provider blocking reasons.
+- Start now accepts only Ready and rechecks safety immediately. A stale or
+  mismatched Ready job downgrades to Validated and is rejected.
+- Added explicit Interrupted recovery: owner lease plus
+  `X-Recovery-Confirm: REVIEWED_SAFE` can move Interrupted to Stopped after a
+  current safe-state check. It never resumes or starts the job.
+- Added a production safety source that fails closed because real controller
+  ownership and safe-state acknowledgements remain unimplemented. The current
+  Pi service therefore cannot make a real job Ready or start it.
+- Added owner-lease and safety-gate tests. The suite now passes `52/52`.
+- A live local HTTP flow verified unleased upload `409`, successful lease
+  claim/upload/validate, production preflight `409` with explicit reasons, and a
+  second owner claim `409`.
+- OTA deployed release `c77ae134-dirty-20261213012332` to the Pi. The mock
+  service remains active with no owner lease, no jobs, no controller
+  connection, and no hardware authority.
+- Evidence: `WSW-20261212-008`, `ADR-026`, and
+  `docs/integration/SENDER_SUPERVISOR_API.md`.
+- Category: windows-software, converter-v2, sender, ownership-lease,
+  single-owner, job-state-machine, safety-gate, stale-state, revision,
+  interrupted-recovery, fail-closed, mock-transport.
+
 <a id="elog-20261212-atomic-persistent-sender-jobs"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Persist sender jobs atomically across restart
 

@@ -7,7 +7,7 @@ namespace ConverterV2.Sender.Core;
 
 public sealed class FileSystemJobStore : IJobStore
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private const string ManifestFileName = "job.json";
     private const string ProgramFileName = "program.gcode";
     private readonly string _root;
@@ -223,7 +223,7 @@ public sealed class FileSystemJobStore : IJobStore
                            await File.ReadAllTextAsync(manifestPath, cancellationToken),
                            _jsonOptions) ??
                        throw new SenderStorageException("Job manifest is empty.");
-        if (manifest.SchemaVersion != SchemaVersion)
+        if (manifest.SchemaVersion is not (1 or SchemaVersion))
         {
             throw new SenderStorageException(
                 $"Unsupported job schema version {manifest.SchemaVersion}.");
@@ -253,7 +253,8 @@ public sealed class FileSystemJobStore : IJobStore
             manifest.SizeBytes,
             manifest.State,
             manifest.CreatedAt,
-            manifest.UpdatedAt);
+            manifest.UpdatedAt,
+            manifest.Revision <= 0 ? 1 : manifest.Revision);
         return new PersistedSenderJob(summary, manifest.IdempotencyKeyHash);
     }
 
@@ -273,6 +274,7 @@ public sealed class FileSystemJobStore : IJobStore
             job.Summary.State,
             job.Summary.CreatedAt,
             job.Summary.UpdatedAt,
+            job.Summary.Revision,
             job.IdempotencyKeyHash);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest, _jsonOptions);
         await WriteDurableAtomicAsync(path, bytes, cancellationToken);
@@ -351,5 +353,6 @@ public sealed class FileSystemJobStore : IJobStore
         SenderJobState State,
         DateTimeOffset CreatedAt,
         DateTimeOffset UpdatedAt,
+        long Revision,
         string? IdempotencyKeyHash);
 }

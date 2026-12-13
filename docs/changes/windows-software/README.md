@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-008` | verified | [Gate sender mutation behind one lease and safe evidence](2026/2026-12-12-sender-owner-lease-safety-gate.md) | `sender`, `ownership-lease`, `single-owner`, `job-state-machine`, `safety-gate`, `stale-state`, `revision`, `interrupted-recovery`, `fail-closed`, `mock-transport` |
 | 2026-12-12 | `WSW-20261212-007` | verified | [Persist sender jobs atomically across restart](2026/2026-12-12-atomic-persistent-sender-jobs.md) | `sender`, `persistence`, `filesystem`, `atomic-write`, `crash-recovery`, `idempotency`, `quarantine`, `interrupted-job`, `storage-quota`, `pi4`, `ota` |
 | 2026-12-12 | `WSW-20261212-006` | verified | [Establish the stationary ESP32-P4 camera foundation](2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) | `camera`, `esp32-p4`, `esp32-p4-eth`, `stationary-camera`, `west-side`, `mipi-csi`, `ethernet`, `poe`, `http`, `mjpeg`, `camera-abstractions`, `loopback-test-support` |
 | 2026-12-12 | `WSW-20261212-005` | verified | [Add a reusable fake grblHAL controller](2026/2026-12-12-reusable-fake-grblhal-controller.md) | `converter-v2`, `test-support`, `fake-controller`, `grblhal`, `sender`, `loopback`, `integration-tests`, `status-query`, `command-response`, `reconnect`, `protocol-errors` |

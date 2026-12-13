@@ -34,6 +34,13 @@ var maximumPersistedJobs =
 var maximumPersistedStorageBytes =
     builder.Configuration.GetValue<long?>("Sender:MaxPersistedStorageBytes") ??
     256L * 1024 * 1024;
+var ownerLeaseTtlSeconds =
+    builder.Configuration.GetValue<int?>("Sender:OwnerLeaseTtlSeconds") ?? 60;
+if (ownerLeaseTtlSeconds is < 10 or > 600)
+{
+    throw new InvalidOperationException(
+        "Sender:OwnerLeaseTtlSeconds must be between 10 and 600.");
+}
 var controllerProbeOptions =
     builder.Configuration
         .GetSection(GrblHalProbeOptions.SectionName)
@@ -56,10 +63,16 @@ builder.Services.AddSingleton<IJobStore>(
         stateDirectory,
         maximumPersistedJobs,
         maximumPersistedStorageBytes));
+builder.Services.AddSingleton<IMachineSafetyStateSource, UnsafeMachineSafetyStateSource>();
+builder.Services.AddSingleton(
+    new OwnershipLeaseManager(
+        TimeProvider.System,
+        TimeSpan.FromSeconds(ownerLeaseTtlSeconds)));
 builder.Services.AddSingleton(
     services => new SenderSupervisor(
         services.GetRequiredService<IControllerTransport>(),
         services.GetRequiredService<IJobStore>(),
+        services.GetRequiredService<IMachineSafetyStateSource>(),
         maximumJobBytes));
 
 var app = builder.Build();
@@ -92,7 +105,8 @@ app.Use(async (context, next) =>
 
 app.MapGet("/healthz", (
     SenderSupervisor supervisor,
-    ControllerProbeMonitor controllerProbe) =>
+    ControllerProbeMonitor controllerProbe,
+    OwnershipLeaseManager ownershipLease) =>
 {
     var status = supervisor.GetStatus();
     return Results.Ok(new
@@ -101,13 +115,15 @@ app.MapGet("/healthz", (
         status.HasHardwareAuthority,
         status.ControllerState,
         status.UpdatedAt,
-        ControllerProbe = controllerProbe.GetSnapshot()
+        ControllerProbe = controllerProbe.GetSnapshot(),
+        OwnerLease = ownershipLease.GetStatus()
     });
 });
 
 app.MapGet("/api/v1/status", (
     SenderSupervisor supervisor,
-    ControllerProbeMonitor controllerProbe) =>
+    ControllerProbeMonitor controllerProbe,
+    OwnershipLeaseManager ownershipLease) =>
 {
     var status = supervisor.GetStatus();
     return Results.Ok(new
@@ -117,12 +133,60 @@ app.MapGet("/api/v1/status", (
         status.ControllerState,
         status.ActiveJobId,
         status.UpdatedAt,
-        ControllerProbe = controllerProbe.GetSnapshot()
+        ControllerProbe = controllerProbe.GetSnapshot(),
+        OwnerLease = ownershipLease.GetStatus()
     });
 });
 
 app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
     Results.Ok(controllerProbe.GetSnapshot()));
+
+app.MapGet("/api/v1/owner", (OwnershipLeaseManager ownershipLease) =>
+    Results.Ok(new { lease = ownershipLease.GetStatus() }));
+
+app.MapPost(
+    "/api/v1/owner/claim",
+    (OwnerClaimRequest claim, OwnershipLeaseManager ownershipLease) =>
+    {
+        try
+        {
+            return Results.Ok(ownershipLease.Claim(claim.OwnerId));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
+    "/api/v1/owner/renew",
+    (HttpRequest request, OwnershipLeaseManager ownershipLease) =>
+    {
+        try
+        {
+            return Results.Ok(
+                ownershipLease.Renew(ReadLeaseToken(request)));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
+    "/api/v1/owner/release",
+    (HttpRequest request, OwnershipLeaseManager ownershipLease) =>
+    {
+        try
+        {
+            ownershipLease.Release(ReadLeaseToken(request));
+            return Results.NoContent();
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
 
 app.MapGet("/api/v1/jobs", (SenderSupervisor supervisor) =>
     Results.Ok(supervisor.ListJobs()));
@@ -135,8 +199,15 @@ app.MapPost(
     async (
         HttpRequest request,
         SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
         CancellationToken cancellationToken) =>
     {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
         if (request.ContentLength is > 0 && request.ContentLength > maximumJobBytes)
         {
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
@@ -161,24 +232,153 @@ app.MapPost(
     });
 
 app.MapPost(
+    "/api/v1/jobs/{jobId}/validate",
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.ValidateAsync(
+            jobId,
+            cancellationToken));
+    });
+
+app.MapPost(
+    "/api/v1/jobs/{jobId}/preflight",
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.PreflightAsync(
+            jobId,
+            cancellationToken));
+    });
+
+app.MapPost(
+    "/api/v1/jobs/{jobId}/recover",
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        if (!string.Equals(
+                request.Headers["X-Recovery-Confirm"].ToString(),
+                "REVIEWED_SAFE",
+                StringComparison.Ordinal))
+        {
+            return Results.BadRequest(
+                new { error = "Recovery confirmation must be REVIEWED_SAFE." });
+        }
+
+        return await ExecuteAction(() => supervisor.RecoverInterruptedAsync(
+            jobId,
+            cancellationToken));
+    });
+
+app.MapPost(
     "/api/v1/jobs/{jobId}/start",
-    (string jobId, SenderSupervisor supervisor, CancellationToken cancellationToken) =>
-        ExecuteAction(() => supervisor.StartAsync(jobId, cancellationToken)));
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.StartAsync(
+            jobId,
+            cancellationToken));
+    });
 
 app.MapPost(
     "/api/v1/jobs/{jobId}/pause",
-    (string jobId, SenderSupervisor supervisor, CancellationToken cancellationToken) =>
-        ExecuteAction(() => supervisor.PauseAsync(jobId, cancellationToken)));
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.PauseAsync(
+            jobId,
+            cancellationToken));
+    });
 
 app.MapPost(
     "/api/v1/jobs/{jobId}/resume",
-    (string jobId, SenderSupervisor supervisor, CancellationToken cancellationToken) =>
-        ExecuteAction(() => supervisor.ResumeAsync(jobId, cancellationToken)));
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.ResumeAsync(
+            jobId,
+            cancellationToken));
+    });
 
 app.MapPost(
     "/api/v1/jobs/{jobId}/stop",
-    (string jobId, SenderSupervisor supervisor, CancellationToken cancellationToken) =>
-        ExecuteAction(() => supervisor.StopAsync(jobId, cancellationToken)));
+    async (
+        string jobId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.StopAsync(
+            jobId,
+            cancellationToken));
+    });
 
 var supervisor = app.Services.GetRequiredService<SenderSupervisor>();
 var initialization = await supervisor.InitializeAsync(
@@ -197,6 +397,28 @@ app.Logger.LogWarning(
         : "disabled");
 
 app.Run();
+
+static string ReadLeaseToken(HttpRequest request)
+{
+    return request.Headers["X-Owner-Lease"].ToString();
+}
+
+static IResult? RequireLease(
+    HttpRequest request,
+    OwnershipLeaseManager ownershipLease)
+{
+    try
+    {
+        ownershipLease.Require(ReadLeaseToken(request));
+        return null;
+    }
+    catch (SenderLeaseException exception)
+    {
+        return Results.Json(
+            new { error = exception.Message },
+            statusCode: StatusCodes.Status409Conflict);
+    }
+}
 
 static async Task<IResult> ExecuteAction(
     Func<Task<SenderJobSummary>> action)
@@ -229,6 +451,10 @@ static IResult MapException(Exception exception)
     {
         SenderNotFoundException => Results.NotFound(new { error = exception.Message }),
         SenderConflictException => Results.Conflict(new { error = exception.Message }),
+        SenderLeaseException => Results.Conflict(new { error = exception.Message }),
+        SenderSafetyBlockedException safety => Results.Json(
+            new { error = safety.Message, reasons = safety.Reasons },
+            statusCode: StatusCodes.Status409Conflict),
         SenderStorageException => Results.Json(
             new { error = exception.Message },
             statusCode: StatusCodes.Status507InsufficientStorage),
@@ -282,3 +508,5 @@ static string DefaultStateDirectory()
 }
 
 public partial class Program;
+
+public sealed record OwnerClaimRequest(string OwnerId);

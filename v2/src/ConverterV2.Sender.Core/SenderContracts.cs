@@ -12,6 +12,8 @@ public enum SenderControllerState
 public enum SenderJobState
 {
     Uploaded,
+    Validated,
+    Ready,
     Starting,
     Running,
     Held,
@@ -30,7 +32,8 @@ public sealed record SenderJobSummary(
     long SizeBytes,
     SenderJobState State,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    long Revision = 1);
 
 public sealed record SenderJob(
     string GCode,
@@ -59,3 +62,16 @@ public sealed class SenderConflictException(string message) : Exception(message)
 public sealed class SenderNotFoundException(string message) : Exception(message);
 
 public sealed class SenderStorageException(string message) : Exception(message);
+
+public sealed class SenderLeaseException(string message) : Exception(message);
+
+public sealed class SenderSafetyBlockedException : Exception
+{
+    public SenderSafetyBlockedException(IReadOnlyList<string> reasons)
+        : base($"Safety preflight failed: {string.Join("; ", reasons)}")
+    {
+        Reasons = reasons;
+    }
+
+    public IReadOnlyList<string> Reasons { get; }
+}

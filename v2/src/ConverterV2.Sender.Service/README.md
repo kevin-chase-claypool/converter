@@ -16,6 +16,17 @@ Jobs are now persisted atomically on disk. A restart reloads uploaded jobs and
 idempotency keys. Any job persisted in `Starting`, `Running`, or `Held` becomes
 `Interrupted`; it is never made active or resumed automatically.
 
+Job mutation now requires a single short-lived owner lease. A job follows:
+
+```text
+Uploaded -> Validated -> Ready -> Starting -> Running
+```
+
+The production safety source is intentionally fail-closed until real controller
+ownership, fresh Idle state, homing/P100 registration, pen-clear proof, profile
+identity, and plan revision checks exist. This build therefore cannot make a
+real job Ready or Start it.
+
 ## Local run
 
 The API token must be at least 32 characters. The service binds loopback on
@@ -87,6 +98,41 @@ Startup quarantines invalid directories, removes abandoned staging directories,
 loads valid jobs, and marks any `Starting`, `Running`, or `Held` job
 `Interrupted`. There is no auto-resume.
 
+## Owner lease and safety gate
+
+Claim the single mutation lease:
+
+```text
+POST /api/v1/owner/claim
+{"ownerId":"windows-converter"}
+```
+
+The response contains a random lease token and its owner/expiry snapshot.
+Mutating job requests use:
+
+```text
+X-Owner-Lease: <lease-token>
+```
+
+Renew at `/api/v1/owner/renew` and release at `/api/v1/owner/release`. The
+default TTL is 60 seconds. A restart or expiry clears ownership; no lease is
+persisted.
+
+Job lifecycle now requires:
+
+1. Upload with a valid owner lease.
+2. `POST /jobs/{id}/validate` verifies the immutable program hash and records
+   `Validated`.
+3. `POST /jobs/{id}/preflight` evaluates a fail-closed safety snapshot and
+   changes the job to `Ready` only when controller, plan, profile, home,
+   registration, and pen-clear evidence all match.
+4. Start rechecks the same safety evidence immediately before `Starting`.
+
+An `Interrupted` job cannot start. `POST /jobs/{id}/recover` requires header
+`X-Recovery-Confirm: REVIEWED_SAFE`; it changes the job to `Stopped` only after a
+current safe-state check passes. The caller must then validate/preflight it
+again.
+
 ## Pi4 OTA deployment
 
 The reviewed Windows-to-Pi4 path publishes a self-contained ARM64 release,
@@ -114,9 +160,16 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/healthz` | Read mock mode, hardware-authority flag, and read-only probe state |
 | `GET` | `/api/v1/status` | Read sender status plus the current probe snapshot |
 | `GET` | `/api/v1/controller` | Read the latest read-only grblHAL observation |
-| `GET` | `/api/v1/jobs` | List in-memory jobs |
+| `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
+| `POST` | `/api/v1/owner/claim` | Claim the single short-lived mutation lease |
+| `POST` | `/api/v1/owner/renew` | Renew using `X-Owner-Lease` |
+| `POST` | `/api/v1/owner/release` | Release using `X-Owner-Lease` |
+| `GET` | `/api/v1/jobs` | List persisted jobs |
 | `GET` | `/api/v1/jobs/{id}` | Read one job |
 | `POST` | `/api/v1/jobs` | Upload raw G-code with metadata headers |
+| `POST` | `/api/v1/jobs/{id}/validate` | Verify the stored job identity |
+| `POST` | `/api/v1/jobs/{id}/preflight` | Evaluate current safe-state evidence |
+| `POST` | `/api/v1/jobs/{id}/recover` | Review an Interrupted job as safely stopped |
 | `POST` | `/api/v1/jobs/{id}/start` | Start the mock job |
 | `POST` | `/api/v1/jobs/{id}/pause` | Enter mock hold |
 | `POST` | `/api/v1/jobs/{id}/resume` | Resume mock hold |
@@ -126,6 +179,7 @@ Upload headers:
 
 ```text
 Authorization: Bearer <token>
+X-Owner-Lease: <lease-token>
 X-Job-Name: sample.gcode
 X-Profile-Id: profile-sha-or-id
 Idempotency-Key: caller-generated-stable-key

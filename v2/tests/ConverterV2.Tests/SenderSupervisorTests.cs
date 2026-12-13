@@ -50,6 +50,7 @@ public sealed class SenderSupervisorTests
                 "G21\nG90\nG1 X0 Y0\nM2\n"),
             TestContext.Current.CancellationToken);
 
+        await MakeReadyAsync(supervisor, job);
         var running = await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
         Assert.Equal(SenderJobState.Running, running.State);
         Assert.Equal(SenderControllerState.Run, supervisor.GetStatus().ControllerState);
@@ -91,10 +92,94 @@ public sealed class SenderSupervisorTests
                 "profile",
                 "G21\nM2\n"),
             TestContext.Current.CancellationToken);
+        await MakeReadyAsync(supervisor, job);
         await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<SenderConflictException>(() =>
             supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Start_requires_validate_and_preflight_states()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "gated.gcode",
+                "profile",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.StartAsync(
+                job.Id,
+                TestContext.Current.CancellationToken));
+        var validated = await supervisor.ValidateAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Validated, validated.State);
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.StartAsync(
+                job.Id,
+                TestContext.Current.CancellationToken));
+        var ready = await supervisor.PreflightAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Ready, ready.State);
+        var running = await supervisor.StartAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Running, running.State);
+    }
+
+    [Fact]
+    public async Task Unsafe_preflight_keeps_job_validated()
+    {
+        var safety = new MachineSafetyTestSource { IsSafe = false };
+        var supervisor = await CreateSupervisorAsync(safetySource: safety);
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "unsafe.gcode",
+                "profile",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
+        await supervisor.ValidateAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            supervisor.PreflightAsync(
+                job.Id,
+                TestContext.Current.CancellationToken));
+
+        Assert.NotEmpty(exception.Reasons);
+        Assert.Equal(
+            SenderJobState.Validated,
+            supervisor.GetJob(job.Id).State);
+    }
+
+    [Fact]
+    public async Task Start_rechecks_safety_and_downgrades_stale_ready_job()
+    {
+        var safety = new MachineSafetyTestSource();
+        var supervisor = await CreateSupervisorAsync(safetySource: safety);
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "stale.gcode",
+                "profile",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
+        await MakeReadyAsync(supervisor, job);
+        safety.IsSafe = false;
+
+        await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            supervisor.StartAsync(
+                job.Id,
+                TestContext.Current.CancellationToken));
+
+        Assert.Equal(
+            SenderJobState.Validated,
+            supervisor.GetJob(job.Id).State);
     }
 
     [Fact]
@@ -103,7 +188,8 @@ public sealed class SenderSupervisorTests
         var transport = new RecordingTransport();
         var supervisor = new SenderSupervisor(
             transport,
-            new InMemoryJobStore());
+            new InMemoryJobStore(),
+            new MachineSafetyTestSource());
         await supervisor.InitializeAsync(
             TestContext.Current.CancellationToken);
         await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
@@ -115,6 +201,7 @@ public sealed class SenderSupervisorTests
                 gcode),
             TestContext.Current.CancellationToken);
 
+        await MakeReadyAsync(supervisor, job);
         await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
 
         Assert.NotNull(transport.StartedJob);
@@ -122,16 +209,31 @@ public sealed class SenderSupervisorTests
         Assert.Equal(job.Id, transport.StartedJob.Summary.Id);
     }
 
-    private static async Task<SenderSupervisor> CreateSupervisorAsync(int maximumJobBytes = 1024)
+    private static async Task<SenderSupervisor> CreateSupervisorAsync(
+        int maximumJobBytes = 1024,
+        MachineSafetyTestSource? safetySource = null)
     {
         var supervisor = new SenderSupervisor(
             new MockControllerTransport(),
             new InMemoryJobStore(),
+            safetySource ?? new MachineSafetyTestSource(),
             maximumJobBytes);
         await supervisor.InitializeAsync(
             TestContext.Current.CancellationToken);
         await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
         return supervisor;
+    }
+
+    private static async Task MakeReadyAsync(
+        SenderSupervisor supervisor,
+        SenderJobSummary job)
+    {
+        await supervisor.ValidateAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+        await supervisor.PreflightAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
     }
 
     private sealed class RecordingTransport : IControllerTransport

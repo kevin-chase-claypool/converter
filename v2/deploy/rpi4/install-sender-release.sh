@@ -96,6 +96,7 @@ if [[ ! -f "$env_file" ]]; then
         echo "Sender__StateDirectory=/var/lib/converter-v2/sender"
         echo "Sender__MaxPersistedJobs=64"
         echo "Sender__MaxPersistedStorageBytes=268435456"
+        echo "Sender__OwnerLeaseTtlSeconds=60"
         echo "Sender__ControllerProbe__Enabled=false"
         echo "Sender__ControllerProbe__Host=10.10.10.2"
         echo "Sender__ControllerProbe__Port=23"
