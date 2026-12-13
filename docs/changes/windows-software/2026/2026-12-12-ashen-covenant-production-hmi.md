@@ -91,6 +91,10 @@ transport, or confirmation features.
   correction.
 - Chromium rendered all five desktop sections at 1280×900 with no horizontal
   content overflow or clipped visible controls.
+- Live tailnet review found that the legacy `.network-block.ethernet` selector
+  had higher specificity than the initial black override and retained its old
+  light background. The production theme now explicitly covers that selector;
+  the Wi-Fi and Ethernet blocks were rechecked as black with gold headings.
 - Browser interaction verification passed Home → Run, feed increment/reset,
   Start, Pause/Resume, Stop confirmation/cancel, and the three-group/seven-link
   Tools hub.

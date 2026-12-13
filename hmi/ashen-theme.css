@@ -329,7 +329,8 @@ h3 {
 
 .nav-item,
 .tile,
-.network-block {
+.network-block,
+.network-block.ethernet {
   color: var(--ash-ink);
   border: 4px solid transparent;
   border-image: url("./assets/stone-frame.svg") 32 stretch;

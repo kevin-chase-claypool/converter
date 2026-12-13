@@ -23,6 +23,9 @@
 - The first OTA dry-run caught a missing root-theme copy. The corrected bundle
   contains `ashen-theme.css`, `desktop/ashen-desktop.css`, the Cinzel font/OFL,
   and `stone-frame.svg`.
+- Live tailnet review then caught the legacy Ethernet block's higher-specificity
+  light background. An explicit black override restores the same stone-framed
+  treatment for both network interfaces.
 - Physical display contrast and deployment remain separate follow-up gates.
 - Evidence: `WSW-20261212-013`, `ADR-033`, `hmi/README.md`.
 - Category: rp23cnc-software, windows-software, hmi, touchscreen,
