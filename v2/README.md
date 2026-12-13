@@ -287,6 +287,10 @@ with the explicit Python 3.13 executable:
 - Pi4 live deployment: systemd service active/enabled, health
   `serviceMode=mock` and `hasHardwareAuthority=false`, listener
   `127.0.0.1:8767`, token `0600 root:root`, and HMI service still active.
+- Pi machine Ethernet: one staged `converter-machine-eth0` profile at
+  `10.10.10.10/24`, autoconnect false, no default route/DNS, IPv6 disabled.
+  `eth0` remains inactive until switch installation; Wi-Fi remains the sole
+  management/default route.
 - OTA retention: the installer keeps active plus immediate rollback releases
   and prunes older versions only after service health passes. Pi cleanup raised
   root free space from about `214 MiB` to `1.32 GiB` without changing the active

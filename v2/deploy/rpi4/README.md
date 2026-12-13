@@ -48,8 +48,9 @@ active/enabled after deployment.
 The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 `/etc/converter-v2/sender.env`. It defaults to disabled and can send only the
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
-HMI controls. Keep it disabled until the plotter switch and isolated `eth0`
-profile are installed.
+HMI controls. Keep it disabled until the plotter switch is physically installed
+and the staged, currently inactive `converter-machine-eth0` profile is raised
+and verified.
 
 ## Deploy a release
 

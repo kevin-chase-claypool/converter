@@ -156,8 +156,12 @@ full HMI locally merely to provide remote access.
   wired-network profile are configured.
 - SSH management uses the Pi's Wi-Fi address. The obsolete wired `direct-ssh`
   NetworkManager profile was removed on 2026-12-12 after a root-only backup was
-  created. The remaining `netplan-eth0` DHCP profile must be replaced with the
-  reviewed static machine-network profile before the plotter switch is used.
+  created. The remaining `netplan-eth0` DHCP profile was then replaced by the
+  inactive `converter-machine-eth0` profile: `eth0`, `10.10.10.10/24`, no
+  gateway/DNS/default route, IPv6 disabled, and `autoconnect=false`.
+- The machine Ethernet profile is staged only. `eth0` remains without carrier
+  and must be manually raised and verified during switch installation. Wi-Fi
+  remains the management and internet path.
 - Restart Pi and Power off Pi each require an explicit confirmation dialog.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
   confirmation value and accepts the POST only from the local HMI origin.
@@ -312,6 +316,9 @@ The 2026-12-12 network-information deployment was rendered natively at
   serves only fixed sender event/preview paths plus allowlisted static files.
 - A real loopback sender process returned `200` SSE and SVG preview responses
   with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
+- The staged machine Ethernet keyfile test verifies manual
+  `10.10.10.10/24`, no gateway/DNS/default route, IPv6 disabled, and
+  autoconnect false.
 
 **Not yet tested:** cold-boot persistence of the new HMI proxy, physical
 finger/multitouch mapping, focus trapping, touchscreen multi-hour stability,
@@ -331,7 +338,11 @@ tested machine integration.
   NetworkManager contract tests for Wi-Fi/Ethernet address reporting.
 - [`tests/test_monitor_proxy.py`](tests/test_monitor_proxy.py) — fake sender,
   bearer isolation, preview, path, and credential tests.
+- [`tests/test_machine_ethernet_profile.py`](tests/test_machine_ethernet_profile.py)
+  — static/no-default machine-network contract.
 - [`deploy/`](deploy/) — installed systemd and labwc startup definitions.
+- [`deploy/networkmanager/converter-machine-eth0.nmconnection`](deploy/networkmanager/converter-machine-eth0.nmconnection)
+  — staged isolated machine Ethernet profile.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.

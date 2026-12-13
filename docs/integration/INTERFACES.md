@@ -218,6 +218,13 @@ the isolated machine Ethernet subnet. Its planned address is
 `10.10.10.20/24`; official-compatible HTTP control/UI uses port `80` and MJPEG
 preview uses port `81`.
 
+The Pi's NetworkManager profile is staged but inactive:
+`converter-machine-eth0`, `eth0`, `10.10.10.10/24`, no gateway/DNS, no default
+route, IPv6 and link-local disabled, and `autoconnect=false`. Wi-Fi remains the
+management/default-route path. See
+[`MACHINE_NETWORK.md`](MACHINE_NETWORK.md) for the switch-install activation
+and rollback sequence.
+
 The planned Pi adapter uses
 `/api/get_camera_info`, `/api/capture_image`, and `/stream` and is defined by
 `ConverterV2.Camera.Abstractions`. Preview and stills are proxied through the Pi

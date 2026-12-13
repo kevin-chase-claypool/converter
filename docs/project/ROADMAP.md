@@ -894,11 +894,14 @@ task rather than treated as the active production path.
   a root-only backup, delete the profile through NetworkManager, and verify
   Wi-Fi SSH, HMI services, and the Ethernet no-carrier state remain intact.
   Evidence: `RPSW-20261212-002`.
-- [ ] **Replace the remaining Pi Ethernet DHCP profile before switch install.**
+- [x] **Replace the remaining Pi Ethernet DHCP profile before switch install.**
   Configure one deterministic isolated `eth0` profile with no default route or
   DNS, while retaining Wi-Fi as the management and internet path. Do not apply
   the machine-network profile until its address, gateway behavior, rollback,
   and SSH-safe activation sequence are reviewed.
+  Evidence: `converter-machine-eth0` is staged at `10.10.10.10/24`,
+  autoconnect false, with no gateway/DNS/default route and IPv6/link-local
+  disabled. `eth0` remains inactive; see `RPSW-20261212-005` and `ADR-029`.
 
 ### Focused Pi4 sender sequence
 
@@ -931,7 +934,13 @@ task rather than treated as the active production path.
   requires hardware authority and fresh safe evidence. Evidence:
   `WSW-20261212-010`, `ADR-028`, `69/69` .NET tests, and runtime WPF render
   self-test.
-- [ ] 7. Stage the corrected isolated Pi Ethernet profile without activating it.
+- [x] 7. Stage the corrected isolated Pi Ethernet profile without activating it.
+  Create one static `eth0` profile for `10.10.10.10/24`, no gateway/DNS/default
+  route, IPv6/link-local disabled, and autoconnect false. Remove the DHCP
+  profile after Ethernet-only backup, keep Wi-Fi as the only management route,
+  and verify persistence through NetworkManager reload and Netplan generation.
+  Evidence: `RPSW-20261212-005`, `ADR-029`, and
+  `docs/integration/MACHINE_NETWORK.md`.
 - [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
 

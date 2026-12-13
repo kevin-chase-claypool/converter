@@ -56,7 +56,7 @@ No production camera client or stream proxy is implemented by this decision.
 
 ## Network boundary
 
-Planned machine network:
+Isolated machine network:
 
 ```text
 RP23CNC/grblHAL   10.10.10.2/24
@@ -66,7 +66,8 @@ Windows optional  10.10.10.100/24
 ```
 
 Wi-Fi remains the Pi management path. The camera network has no internet
-uplink by default.
+uplink by default. ADR-029 stages the Pi `eth0` profile as
+`10.10.10.10/24`, non-autoconnecting, with no gateway, DNS, or default route.
 
 Planned live-view path:
 
@@ -78,8 +79,7 @@ ESP32-P4 port 81 MJPEG
     -> laptop browser/HMI
 ```
 
-Tailscale is not currently installed on RPI4-HMI. Installing and authenticating
-it is a separate host-access milestone.
+Tailscale is installed and authenticated on RPI4-HMI. No Serve route exists yet.
 
 The Amazon listing includes a PoE module, but its exact PoE class and the chosen
 switch port behavior must be verified before energizing. Do not connect a
@@ -134,3 +134,4 @@ requires it.
 - [`CAMERA_DEVICE_API.md`](../integration/CAMERA_DEVICE_API.md)
 - [`ESP32-P4-ETH research`](../research/2026-12-12-esp32-p4-eth-camera-foundation.md)
 - [`ADR-023`](ADR-023-read-only-grblhal-probe.md)
+- [`ADR-029`](ADR-029-isolated-machine-ethernet-profile.md)

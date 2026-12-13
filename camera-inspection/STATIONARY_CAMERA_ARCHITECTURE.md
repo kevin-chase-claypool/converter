@@ -57,7 +57,10 @@ full-resolution stills whenever possible.
 | Windows Ethernet | `10.10.10.100/24` optional | development access |
 
 The wired network is isolated from the house LAN. Pi Wi-Fi remains the
-management/SSH path.
+management/SSH path. The Pi profile is staged as `converter-machine-eth0`
+(`10.10.10.10/24`, no gateway/DNS/default route, IPv6/link-local disabled,
+autoconnect false) and remains inactive until the switch is installed. See
+[`MACHINE_NETWORK.md`](../docs/integration/MACHINE_NETWORK.md).
 
 PoE is not authorized by the listing alone. Verify the delivered module's
 standard/class and use only a compatible switch port.

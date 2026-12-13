@@ -151,7 +151,9 @@ A stale or disconnected camera:
 
 ## Network and power
 
-- Use the isolated machine subnet only.
+- Use the isolated machine subnet only. The Pi's inactive
+  `converter-machine-eth0` profile is staged at `10.10.10.10/24` with no
+  gateway/DNS/default route; see [`MACHINE_NETWORK.md`](MACHINE_NETWORK.md).
 - Use a standards-compliant PoE switch port only after verifying the PoE
   module's class and voltage.
 - Keep the USB-C power path available for bench commissioning.

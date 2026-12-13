@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261212-stage-machine-ethernet-profile"></a>
+### 🟩 2026-12-12 - RP23CNC SOFTWARE/HARDWARE/VERIFIED - Stage the isolated machine Ethernet profile
+
+- Replaced the Pi's remaining `netplan-eth0` DHCP profile with one inactive
+  `converter-machine-eth0` NetworkManager profile pinned to `eth0` at
+  `10.10.10.10/24`.
+- Set manual addressing, no gateway/DNS, `never-default=true`, automatic DNS
+  ignored, IPv4 link-local disabled, IPv6 disabled, and autoconnect false.
+- Preserved the Ethernet-only Netplan source and field snapshot under
+  `/var/backups/converter-v2/networkmanager/`, mode `0600 root:root`, before
+  deleting the old profile.
+- NetworkManager removed the old generated Netplan file. The new keyfile
+  persisted through `nmcli connection reload`; `netplan generate` passed.
+- `eth0` remained unavailable with no carrier, IP, IPv6, or local route. Wi-Fi
+  remained connected at `192.168.7.188/22` and the sole default route via
+  `192.168.4.1`.
+- NetworkManager, SSH, settings, HMI, and sender services remained active. Live
+  HMI network status continued to report Wi-Fi connected and Ethernet
+  unavailable/no carrier/no IPv4.
+- Added the exact keyfile and contract test to the repository. The switch is not
+  installed and the profile was not activated.
+- Evidence: `RPSW-20261212-005`, `ADR-029`, and
+  `docs/integration/MACHINE_NETWORK.md`.
+- Category: rp23cnc-software, hardware, pi4, networkmanager, ethernet,
+  static-ip, isolated-network, no-default-route, no-dns, wi-fi, ssh, rollback,
+  switch.
+
 <a id="elog-20261212-converter-v2-sender-client"></a>
 ### 🟩 2026-12-12 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add the Converter V2 sender client behind the safe workflow gate
 
