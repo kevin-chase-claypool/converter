@@ -147,6 +147,53 @@ public sealed class GCodeMotionReaderTests
     }
 
     [Fact]
+    public void Readback_preserves_rotating_move_feed_and_bed_angle()
+    {
+        const string gcode = """
+            G21
+            G90
+            G54
+            G0 F3000
+            M5
+            (contour 0)
+            G1 X0 Y50 A0 F3000 (travel)
+            M3
+            G1 X35 Y35 A270.7479 F900 (x_theta)
+            M5
+            M2
+            """;
+        var profile = CreateNativeSliceProfile();
+        profile = profile with
+        {
+            Settings = profile.Settings with
+            {
+                Theta = profile.Settings.Theta with
+                {
+                    Mode = PlannerBedMotionMode.Optimized,
+                    Resolver = PlannerThetaResolver.Rtheta
+                }
+            }
+        };
+
+        var program = GCodeMotionReader.ReadText(
+            gcode,
+            "rotating.gcode",
+            profile);
+        var draw = Assert.Single(
+            program.Events,
+            motion => motion.Kind == MotionEventKind.Draw);
+
+        Assert.Equal(900.0, draw.FeedRateMmPerMinute, 6);
+        Assert.Equal(
+            270.7479 / profile.Settings.Theta.DriveRatio,
+            draw.BedAngleDegrees,
+            6);
+        Assert.Equal(
+            PlannerRegistrationPlanKind.CenterAndOuterIndex,
+            program.RegistrationPlan.Kind);
+    }
+
+    [Fact]
     public void Playback_view_model_commands_are_gated_by_readback_availability()
     {
         var program = GCodeMotionReader.ReadText(

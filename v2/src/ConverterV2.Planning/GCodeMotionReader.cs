@@ -123,6 +123,7 @@ public static partial class GCodeMotionReader
                 ToBedPoint(end, settings),
                 end.ADegrees / settings.Theta.DriveRatio,
                 contourIndex,
+                currentFeed,
                 eventDuration,
                 comment));
             if (penDown)
@@ -178,6 +179,7 @@ public static partial class GCodeMotionReader
             ToBedPoint(end, settings),
             end.ADegrees / settings.Theta.DriveRatio,
             contourIndex,
+            settings.Motion.FeedRateMmPerMinute,
             DurationMilliseconds: 0.0,
             kind == MotionEventKind.PenDown ? "M3" : "M5");
     }

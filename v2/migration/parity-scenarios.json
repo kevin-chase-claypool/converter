@@ -50,6 +50,31 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "native-rtheta-manual": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "optimized",
+      "theta_resolver": "rtheta",
+      "theta_center_hold_diameter_mm": 0.0,
+      "theta_max_step_deg": 180.0,
+      "theta_wrap": false,
+      "theta_offset": 0.0
+    },
+    "native-tangent-manual": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "tangent",
+      "theta_center_hold_diameter_mm": 0.0,
+      "theta_max_step_deg": 180.0,
+      "theta_wrap": false,
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -95,6 +120,16 @@
       "id": "native-fill-crosshatch",
       "fixture": "fill-hatch.svg",
       "profile": "native-fill-crosshatch"
+    },
+    {
+      "id": "native-rtheta-sample",
+      "fixture": "sample.svg",
+      "profile": "native-rtheta-manual"
+    },
+    {
+      "id": "native-tangent-sample",
+      "fixture": "sample.svg",
+      "profile": "native-tangent-manual"
     }
   ],
   "layerSets": [

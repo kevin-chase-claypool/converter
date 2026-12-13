@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -315,6 +316,136 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_capability_routes_optimized_and_tangent_motion()
+    {
+        var backend = new NativePlannerBackend();
+        foreach (var mode in new[]
+                 {
+                     PlannerBedMotionMode.Optimized,
+                     PlannerBedMotionMode.Tangent
+                 })
+        {
+            var outputPath = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-theta-{mode}-{Guid.NewGuid():N}.gcode");
+            try
+            {
+                var profile = CreateNativeSliceProfile(
+                    thetaMode: mode,
+                    centerHoldDiameterMm: 0.0,
+                    maximumStepDegrees: 180.0,
+                    thetaWrap: false);
+                var capability = backend.GetCapability(profile);
+                Assert.True(capability.IsSupported, capability.Reason);
+
+                var artifact = await backend.PlanNativeAsync(
+                    new PlanningRequest(
+                        FixturePaths.Svg("sample.svg"),
+                        outputPath,
+                        SettingsProfile: profile),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.Contains(
+                    artifact.Program.Events,
+                    motion =>
+                        motion.Kind == MotionEventKind.Draw &&
+                        Math.Abs(motion.End.ADegrees) > 1e-6);
+                Assert.Contains(
+                    artifact.Program.Diagnostics,
+                    diagnostic => diagnostic.Code == "RTHETA_MOTION");
+                var gcode = await File.ReadAllTextAsync(
+                    outputPath,
+                    TestContext.Current.CancellationToken);
+                var expectedLabel = mode == PlannerBedMotionMode.Tangent
+                    ? "bed motion tangent"
+                    : "bed motion x_theta/y_theta";
+                Assert.Contains(expectedLabel, gcode, StringComparison.Ordinal);
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
+
+        var dpProfile = CreateNativeSliceProfile(
+            thetaMode: PlannerBedMotionMode.Optimized,
+            thetaResolver: PlannerThetaResolver.Dp);
+        Assert.False(backend.GetCapability(dpProfile).IsSupported);
+    }
+
+    [Fact]
+    public async Task Native_rotating_motion_passes_the_saved_gcode_motion_guard()
+    {
+        var backend = new NativePlannerBackend();
+        foreach (var mode in new[]
+                 {
+                     PlannerBedMotionMode.Optimized,
+                     PlannerBedMotionMode.Tangent
+                 })
+        {
+            var outputPath = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-theta-guard-{mode}-{Guid.NewGuid():N}.gcode");
+            try
+            {
+                await backend.PlanAsync(
+                    new PlanningRequest(
+                        FixturePaths.Svg("sample.svg"),
+                        outputPath,
+                        SettingsProfile: CreateNativeSliceProfile(
+                            thetaMode: mode,
+                            centerHoldDiameterMm: 0.0,
+                            maximumStepDegrees: 15.0,
+                            thetaWrap: false)),
+                    TestContext.Current.CancellationToken);
+
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = RepositoryPaths.Python313Executable,
+                    WorkingDirectory = RepositoryPaths.Root,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                startInfo.ArgumentList.Add(
+                    Path.Combine(
+                        RepositoryPaths.Root,
+                        "tools",
+                        "check_gcode_motion.py"));
+                startInfo.ArgumentList.Add(outputPath);
+                startInfo.ArgumentList.Add("--strict");
+                using var process = Process.Start(startInfo);
+                Assert.NotNull(process);
+                var cancellationToken =
+                    TestContext.Current.CancellationToken;
+                var standardOutput =
+                    process.StandardOutput.ReadToEndAsync(cancellationToken);
+                var standardError =
+                    process.StandardError.ReadToEndAsync(cancellationToken);
+                await process.WaitForExitAsync(cancellationToken);
+                var output = await standardOutput;
+                var error = await standardError;
+
+                Assert.True(
+                    process.ExitCode == 0,
+                    $"Motion guard exited {process.ExitCode} for {mode}." +
+                    Environment.NewLine +
+                    output +
+                    error);
+                Assert.Contains(
+                    "PASS: within the bed-step cap",
+                    output,
+                    StringComparison.Ordinal);
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Cancellation_prevents_native_output()
     {
         var outputPath = Path.Combine(
@@ -370,7 +501,12 @@ public sealed partial class NativePlannerBackendTests
         double joinTolerance = 0.02,
         double fillSpacing = 0.0,
         PlannerFillPattern fillPattern = PlannerFillPattern.Crosshatch,
-        PlannerFillSource fillSource = PlannerFillSource.Shapes)
+        PlannerFillSource fillSource = PlannerFillSource.Shapes,
+        PlannerBedMotionMode thetaMode = PlannerBedMotionMode.Fixed,
+        PlannerThetaResolver thetaResolver = PlannerThetaResolver.Rtheta,
+        double centerHoldDiameterMm = 60.0,
+        double maximumStepDegrees = 15.0,
+        bool thetaWrap = true)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -401,8 +537,12 @@ public sealed partial class NativePlannerBackendTests
                 },
                 Theta = profile.Settings.Theta with
                 {
-                    Mode = PlannerBedMotionMode.Fixed,
-                    OffsetDegrees = 0.0
+                    Mode = thetaMode,
+                    Resolver = thetaResolver,
+                    OffsetDegrees = 0.0,
+                    CenterHoldDiameterMm = centerHoldDiameterMm,
+                    MaximumStepDegrees = maximumStepDegrees,
+                    Wrap = thetaWrap
                 }
             }
         };

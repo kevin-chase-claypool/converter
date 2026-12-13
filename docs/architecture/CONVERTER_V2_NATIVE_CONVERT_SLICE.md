@@ -17,9 +17,11 @@ native capability.
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Not native; Python fallback |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
-| Bed motion | Fixed XY only |
+| Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
-| Registration execution | Not emitted; center-only plan is reported for fixed bed |
+| Theta resolver | Native rTheta for optimized mode; DP/greedy fall back |
+| Center hold / reversal park | Native hold behavior without changing bed-frame artwork |
+| Registration execution | Not emitted; plan is derived from the selected bed motion |
 | Reach guard | Native preflight before output |
 | Cancellation | Checked during read, contour build, ordering, and motion planning |
 | Progress | Ordered stage updates through `PlanningProgress` |
@@ -30,6 +32,8 @@ parity scenario exist.
 
 Geometry preparation details are in
 [`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md).
+Rotating-motion details and safety bounds are in
+[`CONVERTER_V2_RTHETA_MOTION.md`](CONVERTER_V2_RTHETA_MOTION.md).
 
 ## Motion program
 
@@ -63,7 +67,7 @@ G1 X Y A F<travel> (travel)
 M3
 G65 P115 Q1 B12 A1 W2
 G1 F<draw>
-G1 X Y A F<draw> (fixed)
+G1 X Y A F<draw> (x_theta | y_theta | tangent | hold)
 M5
 G65 P115 Q1 A1 W2
 ...
@@ -78,7 +82,8 @@ M2
 
 The writer does not emit P111, P100, or P116 in normal artwork G-code.
 Registration remains a controller/HMI action. The selected fixed-bed profile
-reports the center-only registration contract in the native artifact.
+reports the center-only registration contract in the native artifact. Native
+rotating-bed profiles report the center-and-outer-index contract.
 
 ## Capability routing
 
@@ -104,8 +109,11 @@ job. The UI planning summary displays that identity.
 - Planning envelope is `min(bed radius - margin, reach) - pen radius`.
 - Any native point outside the envelope rejects the complete plan.
 - Unsupported SVG constructs reject the plan.
-- Unsupported fill, compensation, Z, or rotating-bed settings reject the native
-  capability before an output file is created.
+- Unsupported fill, compensation, Z, DP/greedy resolver, or
+  `parked_a_rotates_xy = false` settings reject the native capability before an
+  output file is created.
+- Rotating moves are subdivided in the bed frame, hold the bed for oversized
+  steps, and use the same controller A-rate/tangential-speed bounds as Python.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -117,4 +125,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `91/91`.
+- Complete .NET suite: `117/117`.

@@ -93,10 +93,17 @@ public sealed class NativePlannerBackend : IPlannerBackend
             return Unsupported(
                 "Native outline slice currently supports planner-optimized contour order only.");
         }
-        if (settings.Theta.Mode != PlannerBedMotionMode.Fixed)
+        if (settings.Theta.Mode == PlannerBedMotionMode.Optimized &&
+            settings.Theta.Resolver != PlannerThetaResolver.Rtheta)
         {
             return Unsupported(
-                "Native outline slice currently supports fixed-bed XY output only.");
+                $"Native optimized motion currently supports the rtheta resolver, not {settings.Theta.Resolver}.");
+        }
+        if (settings.Theta.Mode != PlannerBedMotionMode.Fixed &&
+            !settings.Theta.ParkedARotatesXY)
+        {
+            return Unsupported(
+                "Native rotating-bed motion requires parked_a_rotates_xy.");
         }
 
         return new NativePlanningCapability(true, "Supported native outline slice.");
@@ -171,7 +178,14 @@ public sealed class NativePlannerBackend : IPlannerBackend
         var ordered = postProcessed.Contours;
         ValidateReach(ordered, settings);
 
-        progress?.Report(new PlanningProgress("Planning fixed-bed motion", 3, 5));
+        var motionLabel = settings.Theta.Mode switch
+        {
+            PlannerBedMotionMode.Fixed => "fixed-bed",
+            PlannerBedMotionMode.Tangent => "tangent",
+            _ => "rTheta"
+        };
+        progress?.Report(
+            new PlanningProgress($"Planning {motionLabel} motion", 3, 5));
         var program = BuildMotionProgram(
             inputPath,
             ordered,
@@ -202,7 +216,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
             FileSizeBytes: fileSize,
             Elapsed: elapsed,
             StandardOutput:
-                $"Native fixed-bed outline: {program.ContourCount} contours, " +
+                $"Native {motionLabel} outline: {program.ContourCount} contours, " +
                 $"{program.PointCount} points, {program.DrawLengthMm:F1} mm draw, " +
                 $"{program.TravelLengthMm:F1} mm travel; " +
                 $"{postProcessed.Stats.SimplifiedPointsRemoved} simplified points, " +
@@ -309,6 +323,15 @@ public sealed class NativePlannerBackend : IPlannerBackend
         IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
         CancellationToken cancellationToken)
     {
+        if (settings.Theta.Mode != PlannerBedMotionMode.Fixed)
+        {
+            return BuildRotatingMotionProgram(
+                sourcePath,
+                contours,
+                settings,
+                postProcessDiagnostics,
+                cancellationToken);
+        }
         var bedAngle = settings.Theta.OffsetDegrees;
         var aDegrees = bedAngle * settings.Theta.DriveRatio;
         var current = new MachinePosition(0.0, 0.0, aDegrees);
@@ -338,6 +361,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     contour[0],
                     bedAngle,
                     contourIndex,
+                    settings.Motion.TravelRateMmPerMinute,
                     travelSeconds * 1000.0,
                     "travel"));
                 current = first;
@@ -350,6 +374,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 contour[0],
                 bedAngle,
                 contourIndex,
+                settings.Motion.FeedRateMmPerMinute,
                 (firstPenDown ? settings.Pen.FirstDownMs : settings.Pen.DownMs),
                 "pen down"));
             penCycleSeconds +=
@@ -376,6 +401,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     contour[pointIndex],
                     bedAngle,
                     contourIndex,
+                    settings.Motion.FeedRateMmPerMinute,
                     drawSeconds * 1000.0,
                     "fixed"));
                 current = next;
@@ -388,6 +414,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 contour[^1],
                 bedAngle,
                 contourIndex,
+                settings.Motion.FeedRateMmPerMinute,
                 settings.Pen.UpMs,
                 "pen up"));
             penCycleSeconds += settings.Pen.UpMs / 1000.0;
@@ -408,6 +435,104 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 penCycleSeconds +
                 (drawLength / settings.Motion.FeedRateMmPerMinute * 60.0) +
                 (travelLength / settings.Motion.TravelRateMmPerMinute * 60.0)),
+            settings.ResolveRegistrationPlan());
+    }
+
+    private static MotionProgram BuildRotatingMotionProgram(
+        string sourcePath,
+        IReadOnlyList<Point2[]> contours,
+        PlannerSettings settings,
+        IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
+        CancellationToken cancellationToken)
+    {
+        var solver = new RThetaMotionSolver(settings);
+        var events = new List<MotionEvent>();
+        var diagnostics = new List<PlanMotionDiagnostic>(postProcessDiagnostics);
+        var drawLength = 0.0;
+        var travelLength = 0.0;
+        var totalMilliseconds = 0.0;
+        var firstPenDown = true;
+
+        for (var contourIndex = 0; contourIndex < contours.Count; contourIndex++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var contour = contours[contourIndex];
+            foreach (var travel in solver.PlanTravelTo(contour[0]))
+            {
+                travelLength += Distance(travel.Start, travel.End);
+                totalMilliseconds += travel.DurationMilliseconds;
+                events.Add(new MotionEvent(
+                    MotionEventKind.Travel,
+                    travel.Start,
+                    travel.End,
+                    travel.BedEnd,
+                    travel.EndThetaDegrees,
+                    contourIndex,
+                    travel.FeedRateMmPerMinute,
+                    travel.DurationMilliseconds,
+                    travel.Strategy));
+            }
+
+            var penDownMs = firstPenDown
+                ? settings.Pen.FirstDownMs
+                : settings.Pen.DownMs;
+            events.Add(new MotionEvent(
+                MotionEventKind.PenDown,
+                solver.CurrentPosition,
+                solver.CurrentPosition,
+                contour[0],
+                solver.CurrentThetaDegrees,
+                contourIndex,
+                settings.Motion.FeedRateMmPerMinute,
+                penDownMs,
+                "pen down"));
+            totalMilliseconds += penDownMs;
+            firstPenDown = false;
+
+            foreach (var draw in solver.PlanDrawContour(
+                         contour,
+                         cancellationToken))
+            {
+                drawLength += Distance(draw.Start, draw.End);
+                totalMilliseconds += draw.DurationMilliseconds;
+                events.Add(new MotionEvent(
+                    MotionEventKind.Draw,
+                    draw.Start,
+                    draw.End,
+                    draw.BedEnd,
+                    draw.EndThetaDegrees,
+                    contourIndex,
+                    draw.FeedRateMmPerMinute,
+                    draw.DurationMilliseconds,
+                    draw.Strategy));
+            }
+
+            events.Add(new MotionEvent(
+                MotionEventKind.PenUp,
+                solver.CurrentPosition,
+                solver.CurrentPosition,
+                contour[^1],
+                solver.CurrentThetaDegrees,
+                contourIndex,
+                settings.Motion.FeedRateMmPerMinute,
+                settings.Pen.UpMs,
+                "pen up"));
+            totalMilliseconds += settings.Pen.UpMs;
+        }
+
+        diagnostics.Add(new PlanMotionDiagnostic(
+            "RTHETA_MOTION",
+            $"Native {settings.Theta.Mode.ToString().ToLowerInvariant()} motion " +
+            $"with {settings.Theta.Resolver.ToString().ToLowerInvariant()} resolver."));
+        return new MotionProgram(
+            sourcePath,
+            events,
+            diagnostics,
+            contours.Count,
+            contours.Sum(contour => contour.Length),
+            drawLength,
+            travelLength,
+            TimeSpan.FromMilliseconds(totalMilliseconds),
             settings.ResolveRegistrationPlan());
     }
 

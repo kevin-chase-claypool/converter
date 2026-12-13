@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-rtheta-tangent"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 rTheta and tangent motion
+
+- Added a native optimized rTheta and tangent motion solver to the
+  capability-routed Converter V2 planner.
+- Optimized motion evaluates `x_theta` and `y_theta` axis-lock candidates using
+  coordinated X/Y/A motor distance. Tangent motion follows the source segment
+  direction with the configured offset.
+- The solver applies center hold, maximum bed-step hold, reverse-direction
+  parking, nearest-turn wrap, radius-aware tangential feed, controller A-rate,
+  and acceleration bounds.
+- Draw segments are subdivided from the intended bed point and theta, then
+  converted back to machine X/Y/A. This keeps the saved path within tolerance;
+  straight machine-chord subdivision was rejected because it does not reduce
+  bed-frame bow.
+- Every subdivision retains the winning `x_theta`, `y_theta`, `tangent`, or
+  `hold` strategy and the segment's feed plan.
+- Added feed to the shared `MotionEvent`. Saved-G-code readback now preserves
+  rotating move speed and bed angle for planned-motion playback.
+- Native capability now accepts optimized rTheta and tangent profiles. DP,
+  greedy, compensation, advanced fill, and unsupported placement still use the
+  Python fallback.
+- Added Python parity scenarios for native rTheta and tangent motion.
+- Verification: Debug and Release builds have zero warnings/errors; `117/117`
+  .NET tests pass; Python parity is current with ten planner scenarios; both
+  rotating modes pass `tools/check_gcode_motion.py --strict`.
+- WPF/OpenGL runtime self-test passed with shaders compiled, complete
+  framebuffer, RGBA `31,199,235,255`, OpenGL `4.6`, and `NoError`.
+- Evidence: `WSW-20261213-014`, `ADR-041`,
+  `docs/architecture/CONVERTER_V2_RTHETA_MOTION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, rtheta, tangent, polar-subdivision, tangential-feed, playback.
+
 <a id="elog-20261213-converter-v2-native-fill-hatch"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 fill and hatch
 

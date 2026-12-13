@@ -5,8 +5,9 @@
 Phases 1 and 2 are implemented, and phase 3 now has a bounded native vertical
 slice: scope and the initial Python golden corpus are machine-readable and
 enforced; Converter V2 owns a grouped settings/profile contract; and a
-capability-routed native fixed-bed outline planner can emit motion events and
-G-code while Python remains fallback for unsupported features.
+capability-routed native outline/fill planner can emit fixed-bed, optimized
+rTheta, and tangent motion events and G-code while Python remains fallback for
+unsupported features.
 
 The source of truth is:
 
@@ -54,9 +55,10 @@ rewrites.
 
 The current baseline records:
 
-- eight core planner scenarios: three default SVG fixtures, crosshatch fill, a
+- ten core planner scenarios: three default SVG fixtures, crosshatch fill, a
   fixed 22.5-degree bed profile, the manual fixed-bed native outline slice, and
-  joined/routed geometry post-processing, plus native linear/crosshatch fill;
+  joined/routed geometry post-processing, native linear/crosshatch fill, and
+  native rTheta/tangent motion;
 - canonical G-code SHA-256, line/byte counts, command counts, motion labels,
   preamble, and analysed safety metrics;
 - one four-channel shared-A layer set with its set identity and per-channel
@@ -114,10 +116,14 @@ corresponding project documentation.
 
 Phase 2 remains complete in
 [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md).
-Phase 3's first slice is documented in
+Phase 3's native Convert slice is documented in
 [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
-Native compensation and rotating-bed motion remain open. Native geometry
-simplification/joining/routing, basic shape fill, and planned-motion playback are implemented; see
-[`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md) and
-[`CONVERTER_V2_FILL_HATCH.md`](CONVERTER_V2_FILL_HATCH.md), and
+Native geometry simplification/joining/routing, basic shape fill,
+optimized rTheta/tangent motion, and planned-motion playback are implemented;
+see
+[`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md),
+[`CONVERTER_V2_FILL_HATCH.md`](CONVERTER_V2_FILL_HATCH.md),
+[`CONVERTER_V2_RTHETA_MOTION.md`](CONVERTER_V2_RTHETA_MOTION.md), and
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
+Native compensation, DP/greedy resolvers, advanced fill screens, and full
+theta-aware contour scheduling remain open.

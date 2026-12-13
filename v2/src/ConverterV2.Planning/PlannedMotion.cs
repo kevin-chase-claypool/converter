@@ -22,6 +22,7 @@ public sealed record MotionEvent(
     Point2 BedPoint,
     double BedAngleDegrees,
     int ContourIndex,
+    double FeedRateMmPerMinute,
     double DurationMilliseconds,
     string Comment);
 

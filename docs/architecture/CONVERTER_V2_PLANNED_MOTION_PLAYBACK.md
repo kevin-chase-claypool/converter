@@ -29,7 +29,7 @@ The shared contract now lives in `ConverterV2.Planning` and contains:
 - Travel, PenDown, Draw, and PenUp events;
 - start/end X/Y/A machine positions;
 - inverse-projected bed point and bed angle;
-- contour index, duration, and strategy comment;
+- contour index, emitted feed rate, duration, and strategy comment;
 - diagnostics and registration plan;
 - contour/point counts and draw/travel lengths.
 
@@ -78,6 +78,7 @@ estimated machine duration remains a separate displayed value.
 ## Verification
 
 - G-code readback reconstructs contour, pen, travel, and drawing events.
+- Rotating moves retain their emitted feed and bed angle through readback.
 - Native plan and readback agree on contour count and draw/travel length within
   `0.001 mm`.
 - Playback advances, completes, reports position, and builds completed/pending

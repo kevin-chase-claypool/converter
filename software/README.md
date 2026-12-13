@@ -69,12 +69,18 @@ over `default_settings()`, unknown/derived fields are rejected, and the existing
 command is unchanged. See
 [`../docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md`](../docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md).
 
-V2 now executes a bounded native fixed-bed outline slice for manual source-page
-placement, no fill or compensation, and M3/M5 output. It creates a shared motion
-event stream, validates reach, supports progress/cancellation, and writes the
-standard setup/toolhead/park contract. All unsupported profiles explicitly route
-to the authoritative Python fallback. See
+V2 now executes a bounded native outline and basic-fill slice for manual
+source-page placement. It supports fixed-bed XY plus optimized rTheta and
+tangent rotating-bed motion, shared motion events, per-segment feed planning,
+polar subdivision to the configured tolerance, center hold, maximum bed-step
+hold, reverse-direction parking, reach validation, progress/cancellation, and
+the standard setup/toolhead/park contract. Compensation, DP/greedy resolvers,
+full theta-aware contour scheduling, advanced fill, Wave, and CMYK profiles
+explicitly route to the authoritative Python fallback. See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
+The native rotating-motion contract, guard behavior, and remaining parity gaps
+are detailed in
+[`../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md`](../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md).
 
 Successful native and Python plans are read back from saved G-code into the
 shared motion model. The Preview stage provides read-only play/pause/restart,

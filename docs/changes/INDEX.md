@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-014` | windows-software, rp23cnc-software | verified | [Add native Converter V2 rTheta and tangent motion](windows-software/2026/2026-12-13-converter-v2-native-rtheta-tangent.md) |
 | 2026-12-13 | `WSW-20261213-013` | windows-software, rp23cnc-software | verified | [Add native Converter V2 fill and hatch](windows-software/2026/2026-12-13-converter-v2-native-fill-hatch.md) |
 | 2026-12-13 | `WSW-20261213-012` | windows-software, rp23cnc-software | verified | [Add native Converter V2 geometry post-processing](windows-software/2026/2026-12-13-converter-v2-native-geometry-postprocessing.md) |
 | 2026-12-13 | `WSW-20261213-011` | windows-software, rp23cnc-software | verified | [Add Converter V2 planned-motion playback](windows-software/2026/2026-12-13-converter-v2-planned-motion-playback.md) |

@@ -853,6 +853,16 @@ task rather than treated as the active production path.
   segment caps, and hatch statistics. Advanced patterns, image-tone fill,
   multi-level shading, keep-down bridges, stroke-width expansion, compensation,
   and rotating-bed planning remain open.
+  Progress 2026-12-13 phase 3D: native optimized rTheta and tangent motion now
+  produce the shared X/Y/A motion event stream, enforce the 15-degree default
+  bed-step hold, park reversal-dense stretches, hold the bed inside the center
+  diameter, apply radius-aware tangential feed and controller A-rate limits,
+  and subdivide in the bed frame so saved G-code stays inside the configured
+  tolerance. G-code motion readback preserves per-move feed and rotating-bed
+  position for playback. Python and C# parity scenarios cover both motion modes,
+  and the saved-G-code motion guard passes. Native compensation, DP/greedy
+  resolvers, advanced fill screens, and full theta-aware contour scheduling
+  remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

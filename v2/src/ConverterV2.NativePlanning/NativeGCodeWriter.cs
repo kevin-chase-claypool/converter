@@ -24,7 +24,11 @@ internal static class NativeGCodeWriter
                 $"(program scale {settings.Artwork.Scale:0.000000000}, A schedule per-contour)"),
             FormattableString.Invariant(
                 $"(reach guard {settings.Machine.ReachRadiusMm:0.000} mm, pen radius {settings.Pen.DiameterMm / 2.0:0.000} mm)"),
-            "(frame artwork bbox, bed motion XY only)",
+            settings.Theta.Mode == PlannerBedMotionMode.Fixed
+                ? "(frame artwork bbox, bed motion XY only)"
+                : settings.Theta.Mode == PlannerBedMotionMode.Tangent
+                    ? "(frame artwork bbox, bed motion tangent)"
+                    : "(frame artwork bbox, bed motion x_theta/y_theta)",
             "G21",
             "G90",
             "G94",
@@ -49,7 +53,7 @@ internal static class NativeGCodeWriter
                 case MotionEventKind.Travel:
                     lines.Add(
                         FormattableString.Invariant(
-                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
+                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
                     break;
                 case MotionEventKind.PenDown:
                     lines.Add(settings.Pen.DownCommand);
@@ -60,7 +64,7 @@ internal static class NativeGCodeWriter
                 case MotionEventKind.Draw:
                     lines.Add(
                         FormattableString.Invariant(
-                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(settings.Motion.FeedRateMmPerMinute)} (fixed)"));
+                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
                     break;
                 case MotionEventKind.PenUp:
                     lines.Add(settings.Pen.UpCommand);
