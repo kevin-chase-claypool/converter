@@ -31,7 +31,7 @@ authority.
 | `ConverterV2.Svg` | `Svg 3.4.8` adapter for files and shapes; transform/reference traversal; explicit unsupported-construct diagnostics |
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `migration/` | Machine-readable migration scope, parity profiles, generator inventory, and corpus scenarios |
-| `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
+| `ConverterV2.Planning` | `IPlannerBackend`, typed settings/profiles, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
 | `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
 | `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host with job lifecycle, SSE/preview, storage integrity, diagnostics, and redacted support bundle |
@@ -79,6 +79,32 @@ Validate it without modifying files:
 The .NET suite also runs this check. Generator entries remain
 `inventory-only` until each has parameterized output fixtures; inventory is not
 feature parity.
+
+## Typed settings and profiles
+
+Converter V2 now owns the editable planning contract in C#:
+
+- grouped artwork, geometry, fill, pen, motion, theta, machine, compensation,
+  preview, and generator-recipe records;
+- schema/version validation and safety checks before Python starts;
+- deterministic profile save/load with generator recipes;
+- a single flattening adapter at the Python process seam;
+- profile id and planner-settings fingerprint in `PlanningResult`;
+- registration requirements derived from bed motion rather than duplicated.
+
+`Plan G-code...` sends the typed production profile to:
+
+```text
+software/svg_to_gcode.pyw input.svg output.gcode --settings-file <temporary.json>
+```
+
+Python merges the validated settings over `default_settings()`, rejects unknown
+or derived fields, runs the existing `validate_settings()`, and emits G-code.
+The legacy two-argument converter CLI remains compatible.
+
+The Prepare screen currently displays the active profile, bed mode, feed/travel,
+settings fingerprint, and registration contract. Editable controls and profile
+selection are the remaining UI phase.
 
 ## ioSender fork staging
 
@@ -289,10 +315,13 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 77 passed, zero failed or skipped after the parity corpus.
+- xUnit v3/MTP: 84 passed, zero failed or skipped after typed settings and
+  profile tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   five planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
+- The C# default profile matches Python's 81-field editable settings mapping,
+  and the real bridge reproduces the `sample.svg` G-code digest.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

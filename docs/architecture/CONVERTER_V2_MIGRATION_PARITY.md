@@ -2,10 +2,11 @@
 
 ## Status
 
-Phase 1 is implemented: scope is explicit and the initial Python golden corpus
-is machine-readable, reproducible, and enforced by Converter V2 tests. Python
-remains the production planner; no native engine surface has been marked
-complete merely because its inventory exists.
+Phases 1 and 2 are implemented: scope and the initial Python golden corpus are
+machine-readable and enforced; Converter V2 also owns a grouped settings/profile
+contract that round-trips through Python without changing G-code. Python remains
+the production planner; no native engine surface has been marked complete merely
+because its inventory exists.
 
 The source of truth is:
 
@@ -64,6 +65,8 @@ The current baseline records:
 - both embedded web asset trees;
 - two representative PNG source identities and dimensions;
 - aggregate fingerprints for core converter and generator Python sources.
+- the 81-field editable Python default-settings mapping used to verify the C#
+  default profile.
 
 Source, fixture, G-code, and text-asset fingerprints normalize line endings to
 LF before hashing; PNG and other binary assets hash their exact bytes.
@@ -108,6 +111,7 @@ corresponding project documentation.
 
 ## Next phase
 
-Phase 2 defines typed Converter V2 settings and profiles, initially routed
-through the Python bridge. That contract must consume the same fields represented
-in this corpus before native geometry and motion work begins.
+Phase 2 is complete; see
+[`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md).
+Phase 3 now implements the core Convert vertical slice against the typed
+profile and frozen Python corpus.

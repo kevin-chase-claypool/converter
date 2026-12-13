@@ -82,6 +82,9 @@ public sealed class WorkflowTests
             feature => feature.Feature.Contains("Scope and Python parity corpus", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
+            feature => feature.Feature.Contains("Typed settings and profile round-trip", StringComparison.Ordinal));
+        Assert.Contains(
+            FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("start print", StringComparison.OrdinalIgnoreCase));
     }
 }

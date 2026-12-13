@@ -1,5 +1,8 @@
 import math
+import json
+import dataclasses
 from pathlib import Path
+from collections.abc import Mapping
 import re
 from dataclasses import dataclass, field, fields
 
@@ -675,6 +678,16 @@ FIELD_TOOLTIPS = {
 }
 
 SETTING_TYPES = {field.name: field.type for field in fields(Settings)}
+PROFILE_DERIVED_FIELDS = frozenset({
+    "row_lock_projection",
+    "shared_theta_schedule",
+    "a_schedule_identity",
+    "registration_pen_offsets_mm",
+})
+PROFILE_FIELD_NAMES = tuple(
+    field.name for field in fields(Settings)
+    if field.name not in PROFILE_DERIVED_FIELDS
+)
 
 PATTERN_SIZE_FIELDS = {
     "triangular": "triangle_size_mm",
@@ -749,6 +762,92 @@ def settings_from_values(text_values, bool_values):
         elif field.name in text_values:
             kwargs[field.name] = coerce_setting(field.name, text_values[field.name])
     return validate_settings(Settings(**kwargs))
+
+
+def settings_from_mapping(values, base=None):
+    """Merge a JSON-compatible settings mapping over a validated profile."""
+    if not isinstance(values, Mapping):
+        raise ValueError("settings document must be a JSON object.")
+    unknown = sorted(set(values) - set(PROFILE_FIELD_NAMES))
+    if unknown:
+        raise ValueError(
+            "settings document contains unsupported fields: "
+            + ", ".join(unknown)
+        )
+
+    kwargs = {}
+    for field in fields(Settings):
+        if field.name in PROFILE_DERIVED_FIELDS or field.name not in values:
+            continue
+        value = values[field.name]
+        field_type = SETTING_TYPES[field.name]
+        if field.name == "theta_controller_limits":
+            if not isinstance(value, Mapping):
+                raise ValueError("theta_controller_limits must be an object.")
+            allowed = {
+                "max_rate_deg_min",
+                "max_acceleration_deg_s2",
+            }
+            extra = sorted(set(value) - allowed)
+            if extra:
+                raise ValueError(
+                    "theta_controller_limits contains unsupported fields: "
+                    + ", ".join(extra)
+                )
+            value = ThetaControllerLimits(
+                max_rate_deg_min=float(value.get("max_rate_deg_min", 30000.0)),
+                max_acceleration_deg_s2=float(
+                    value.get("max_acceleration_deg_s2", 6000.0)
+                ),
+            )
+        elif field_type is bool:
+            if not isinstance(value, bool):
+                raise ValueError(f"{field.name} must be true or false.")
+        elif field_type is int:
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise ValueError(f"{field.name} must be an integer.")
+        elif field_type is float:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{field.name} must be numeric.")
+            value = float(value)
+        elif field_type is str:
+            if not isinstance(value, str):
+                raise ValueError(f"{field.name} must be a string.")
+        elif field_type == tuple | None:
+            if value is not None:
+                if not isinstance(value, list):
+                    raise ValueError(f"{field.name} must be an array or null.")
+                value = tuple(value)
+        kwargs[field.name] = value
+
+    baseline = default_settings() if base is None else validate_settings(base)
+    return validate_settings(dataclasses.replace(baseline, **kwargs))
+
+
+def settings_from_json_file(path, base=None):
+    """Load and validate a converter settings JSON object from disk."""
+    try:
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise ValueError(f"could not read settings document {path}: {error}") from error
+    return settings_from_mapping(payload, base=base)
+
+
+def settings_to_profile_mapping(settings):
+    """Return the editable, JSON-compatible subset of a Settings instance."""
+    settings = validate_settings(settings)
+    payload = {}
+    for name in PROFILE_FIELD_NAMES:
+        value = getattr(settings, name)
+        if name == "theta_controller_limits":
+            value = {
+                "max_rate_deg_min": float(value.max_rate_deg_min),
+                "max_acceleration_deg_s2": float(value.max_acceleration_deg_s2),
+            }
+        elif isinstance(value, tuple):
+            value = list(value)
+        payload[name] = value
+    return payload
 
 
 def validate_settings(settings):

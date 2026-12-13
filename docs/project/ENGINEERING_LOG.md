@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-typed-settings-profiles"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add typed Converter V2 settings and profiles
+
+- Added grouped C# records for artwork, geometry, fill, pen, motion, theta,
+  machine, compensation, preview, and versioned generator recipe settings.
+- Added validation, deterministic profile save/load, planner fingerprinting, and
+  profile id/fingerprint propagation through `PlanningResult`.
+- Registration is derived from bed motion: fixed/XY-only uses center-only
+  `P111 + P100 Q3`; rotating modes use `P113`. No duplicate registration setting
+  can disagree with emitted G-code.
+- `PythonPlannerBridge` now sends a typed profile as a temporary flat JSON
+  document through `svg_to_gcode.pyw --settings-file`; the legacy two-argument
+  command remains supported.
+- Python merges the document over production defaults, rejects unknown and
+  derived fields, validates types/controller limits, and invokes the existing
+  conversion pipeline.
+- The Python parity baseline now records the 81-field editable default mapping.
+  The C# default matches it exactly, and the real bridge reproduces the existing
+  `sample.svg` G-code digest.
+- Verification: Python settings bridge `4/4`; complete Python converter suite
+  `842` passed with `1` skipped; Release build zero warnings/errors; `84/84`
+  .NET tests; WPF/OpenGL render self-test still passes.
+- Evidence: `WSW-20261213-009`, `ADR-036`,
+  `docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md`,
+  `v2/src/ConverterV2.Planning/PlannerSettingsProfiles.cs`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration,
+  settings, profiles, Python, C#, registration.
+
 <a id="elog-20261213-converter-v2-migration-parity-foundation"></a>
 ### 🟩 2026-12-13 - WINDOWS SOFTWARE/VERIFIED - Establish Converter V2 migration scope and parity baseline
 

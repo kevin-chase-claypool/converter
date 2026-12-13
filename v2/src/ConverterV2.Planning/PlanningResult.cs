@@ -10,4 +10,6 @@ public sealed record PlanningResult(
     long FileSizeBytes,
     TimeSpan Elapsed,
     string StandardOutput,
-    string StandardError);
+    string StandardError,
+    string? SettingsProfileId = null,
+    string? SettingsFingerprint = null);

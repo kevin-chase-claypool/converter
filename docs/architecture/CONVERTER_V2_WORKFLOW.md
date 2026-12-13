@@ -109,7 +109,11 @@ Future implementation:
 - The migration scope and initial Python parity corpus are implemented under
   `v2/migration/`; see [`CONVERTER_V2_MIGRATION_PARITY.md`](CONVERTER_V2_MIGRATION_PARITY.md)
   and ADR-035.
-- Define typed C# planner settings with one source of supported values.
+- The grouped typed settings/profile model, validation, persistence, Python
+  settings-file round-trip, and derived registration contract are implemented;
+  see [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md)
+  and ADR-036.
+- Add editable process controls and profile selection over the typed model.
 - Add profiles for source artwork, fill, pen, motion, theta, compensation, and
   registration.
 - Route settings through the Python bridge first and compare equivalent output.

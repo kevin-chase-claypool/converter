@@ -818,6 +818,14 @@ task rather than treated as the active production path.
   `build_python_parity_baseline.py --check` and .NET tests reject stale source,
   settings, G-code, identity, generator, image, or web-asset evidence. Per-tool
   output fixtures and typed native settings remain open for the next phase.
+  Progress 2026-12-13 phase 2: added the grouped C# settings/profile model,
+  deterministic validation and persistence, generator recipe envelopes,
+  bed-motion-derived registration requirements, and a flat Python settings-file
+  adapter. The C# default matches Python's 81-field editable mapping and the
+  typed production profile reproduces the existing `sample.svg` G-code digest.
+  The shim retains two-argument compatibility and rejects unknown/derived
+  fields. Editable process controls, profile selection, per-tool settings, and
+  per-generator output fixtures remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

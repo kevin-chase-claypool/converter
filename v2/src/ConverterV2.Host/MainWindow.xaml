@@ -405,6 +405,21 @@
                                                Foreground="#F0B466"
                                                TextWrapping="Wrap"
                                                Text="{Binding PlanSummary}" />
+                                    <TextBlock Margin="0,10,0,0"
+                                               FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="TYPED PROFILE" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SettingsProfileSummary}" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="9"
+                                               Foreground="#6F879A"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SettingsFingerprint, StringFormat=Fingerprint {0}}" />
                                 </StackPanel>
                             </Border>
 
@@ -450,7 +465,7 @@
                             <TextBlock FontSize="10"
                                        Foreground="#6F879A"
                                        TextWrapping="Wrap"
-                                       Text="These values are read-only until the native planner settings model replaces the bridge. Changing them here would misrepresent the current Python output." />
+                                       Text="These summaries remain read-only while the typed profile is routed through the authoritative Python backend. Editable process controls arrive in the next phase." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -484,6 +499,19 @@
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding PlanWithPythonCommand}"
                                             Content="Re-plan with Python..." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="REGISTRATION CONTRACT" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding RegistrationPlanSummary}" />
                                 </StackPanel>
                             </Border>
 

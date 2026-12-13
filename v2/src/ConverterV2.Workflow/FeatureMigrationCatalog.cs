@@ -32,6 +32,11 @@ public static class FeatureMigrationCatalog
             "Versioned scope, generator inventory, source fingerprints, G-code digests, shared-A set identity, images, and embedded web assets."),
         new(
             "Planner",
+            "Typed settings and profile round-trip",
+            "Available",
+            "Grouped C# settings, profile validation/persistence, derived registration plan, and a flat validated Python settings document."),
+        new(
+            "Planner",
             "Native geometry, fill, and kinematics",
             "Planned",
             "Port only behind parity tests; the Python result remains the reference."),

@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-009` | verified | [Add typed Converter V2 planner settings and profiles](../windows-software/2026/2026-12-13-converter-v2-typed-settings-profiles.md) | `converter-v2`, `python-to-csharp`, `typed-settings`, `profile-persistence`, `settings-fingerprint`, `registration`, `generator-recipes` |
 | 2026-12-13 | `WSW-20261213-008` | verified | [Establish Converter V2 migration scope and parity baseline](../windows-software/2026/2026-12-13-converter-v2-migration-parity-foundation.md) | `converter-v2`, `python-to-csharp`, `migration-scope`, `golden-corpus`, `gcode-digest`, `layer-set`, `generator-inventory`, `embedded-web` |
 | 2026-12-13 | `WSW-20261213-007` | verified | [Add the isolated camera live-view plumbing](../windows-software/2026/2026-12-13-camera-live-view-plumbing.md) | `camera`, `mjpeg`, `loopback-proxy`, `live-view`, `disabled-by-default`, `fake-camera`, `rpi4` |
 | 2026-12-13 | `WSW-20261213-006` | verified | [Make the splash and timeout screen borderless](../windows-software/2026/2026-12-13-borderless-splash.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `borderless`, `reduced-motion` |

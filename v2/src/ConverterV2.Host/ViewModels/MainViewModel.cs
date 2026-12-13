@@ -94,6 +94,17 @@ public sealed partial class MainViewModel : ObservableObject
         "The Python 3.13 converter remains the authoritative planner in this migration phase.";
 
     [ObservableProperty]
+    private string _settingsProfileSummary =
+        "Planner settings profile has not been initialized.";
+
+    [ObservableProperty]
+    private string _settingsFingerprint = "Unavailable";
+
+    [ObservableProperty]
+    private string _registrationPlanSummary =
+        "Registration requirements are unavailable.";
+
+    [ObservableProperty]
     private string _gcodePath = string.Empty;
 
     [ObservableProperty]
@@ -231,6 +242,20 @@ public sealed partial class MainViewModel : ObservableObject
         PlanStatus = "Planning";
         PlanSummary = status;
         UpdateGate();
+    }
+
+    public void SetSettingsProfile(PlannerSettingsProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        var resolved = PlannerSettingsProfiles.ResolveForPython(profile);
+        var registration = profile.Settings.ResolveRegistrationPlan();
+        SettingsProfileSummary =
+            $"{profile.DisplayName} | {profile.Settings.Theta.Mode} | " +
+            $"{profile.Settings.Motion.FeedRateMmPerMinute:F0}/" +
+            $"{profile.Settings.Motion.TravelRateMmPerMinute:F0} mm/min";
+        SettingsFingerprint = resolved.Fingerprint;
+        RegistrationPlanSummary =
+            $"{registration.Kind}: {registration.MacroSequence}. {registration.Summary}";
     }
 
     public void SetPlanResult(PlanningResult result)

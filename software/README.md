@@ -60,6 +60,15 @@ a four-channel shared-A layer set, representative images, and generator/web
 asset hashes. CI rejects a stale oracle; see
 [`../docs/architecture/CONVERTER_V2_MIGRATION_PARITY.md`](../docs/architecture/CONVERTER_V2_MIGRATION_PARITY.md).
 
+Converter V2 also owns a grouped typed settings/profile contract. Profiles are
+validated and persisted in C#, then flattened only at the Python process seam.
+The compatibility shim accepts
+`input.svg output.gcode --settings-file settings.json`; the document is merged
+over `default_settings()`, unknown/derived fields are rejected, and the existing
+`validate_settings()` remains the final semantic gate. The legacy two-argument
+command is unchanged. See
+[`../docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md`](../docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md).
+
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
 token, matching profile, and planned job, it can upload immutable G-code,
@@ -145,7 +154,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 77 xUnit v3/MTP tests, locked restore and
+production test set passes 84 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
@@ -176,6 +185,8 @@ The workflow and motion-authority decision is
 [`../docs/decisions/ADR-020-converter-v2-workflow-shell.md`](../docs/decisions/ADR-020-converter-v2-workflow-shell.md).
 The Python-to-native migration scope and parity gate are defined by
 [`../docs/decisions/ADR-035-converter-v2-migration-scope.md`](../docs/decisions/ADR-035-converter-v2-migration-scope.md).
+The typed settings/profile seam is defined by
+[`../docs/decisions/ADR-036-typed-planner-settings-profiles.md`](../docs/decisions/ADR-036-typed-planner-settings-profiles.md).
 
 ## Run
 

@@ -38,6 +38,7 @@ from converter_core import (  # noqa: E402
     default_settings,
     plan_layer_set,
     read_svg,
+    settings_to_profile_mapping,
     validate_settings,
 )
 from export_python_svg_baseline import build_baseline as build_svg_baseline  # noqa: E402
@@ -436,6 +437,9 @@ def build_baseline() -> dict[str, Any]:
             "embeddedWebAssets": embedded_web_fingerprints(scope),
             "workspaceSources": workspace_sources(scope),
         },
+        "defaultSettingsProfile": json_ready(
+            settings_to_profile_mapping(default_settings())
+        ),
         "svgGeometry": build_svg_baseline(),
         "plannerScenarios": scenario_rows,
         "layerSets": layer_set_rows,

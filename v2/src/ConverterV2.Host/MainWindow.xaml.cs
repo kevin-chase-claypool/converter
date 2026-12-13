@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _senderLifetime = new();
 
     private readonly IPlannerBackend? _plannerBridge;
+    private readonly PlannerSettingsProfile? _plannerSettingsProfile;
     private readonly string? _plannerInitializationError;
     private ISenderApiClient? _senderClient;
     private string? _senderClientUrl;
@@ -53,7 +54,9 @@ public partial class MainWindow : Window
                     SenderApiClientOptions.TokenEnvironmentVariable)));
         try
         {
-            _plannerBridge = CreatePlannerBridge();
+            _plannerBridge = CreatePlannerBridge(out var settingsProfile);
+            _plannerSettingsProfile = settingsProfile;
+            _viewModel.SetSettingsProfile(settingsProfile);
         }
         catch (Exception exception)
         {
@@ -295,7 +298,8 @@ public partial class MainWindow : Window
                 new PlanningRequest(
                     _viewModel.SourcePath,
                     dialog.FileName,
-                    TimeSpan.FromMinutes(10)),
+                    TimeSpan.FromMinutes(10),
+                    _plannerSettingsProfile),
                 CancellationToken.None);
             _viewModel.SetPlanResult(result);
             if (!result.Succeeded)
@@ -678,7 +682,8 @@ public partial class MainWindow : Window
         return new Vector2d(point.X, GlControl.ActualHeight - point.Y);
     }
 
-    private static IPlannerBackend CreatePlannerBridge()
+    private static IPlannerBackend CreatePlannerBridge(
+        out PlannerSettingsProfile settingsProfile)
     {
         var repositoryRoot = FindRepositoryRoot();
         var pythonExecutable =
@@ -690,6 +695,10 @@ public partial class MainWindow : Window
                 "Python313",
                 "python.exe");
         var softwareRoot = Path.Combine(repositoryRoot, "software");
+        settingsProfile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                repositoryRoot,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
 
         return new PythonPlannerBridge(
             pythonExecutable,
