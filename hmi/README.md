@@ -220,8 +220,8 @@ full HMI locally merely to provide remote access.
 **Tools → Pi settings & power** is a real local-control screen, not demo state:
 
 - Display brightness uses the existing allowlisted backlight endpoint.
-- The 0/1/5/10/30-minute inactivity setting displays the branded CMY-ring
-  splash with a touch-to-resume prompt.
+- The 0/1/5/10/30-minute inactivity setting displays the Ashen Covenant splash
+  with a touch-to-resume prompt.
 - **Network information** displays Wi-Fi and Ethernet separately. Each block
   reports interface, connection/profile, state, and every current IPv4 address;
   Ethernet also reports cable carrier, and Wi-Fi supplies the ready-to-use SSH
@@ -275,8 +275,14 @@ sender/supervisor is connected. In the demo, Pause changes only simulated
 feed-hold state.
 
 On load, the same CMY-ring visual appears as a startup splash. It clears on
-touch or automatically after four seconds. The animation uses the preserved
-static ring artwork and is disabled when reduced motion is requested.
+touch or automatically after four seconds.
+
+The current banner is an original soul-forge animation centered on a large
+golden **XYθ** medallion. Counter-rotating abstract rune rings, a sixfold inner
+star, a breathing red ward, and rising embers animate around the centerpiece;
+the inactivity variant shifts the rune machinery to amber. The animation uses
+only inline SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All
+motion stops and embers disappear when reduced motion is requested.
 
 Navigation hierarchy:
 
@@ -413,7 +419,8 @@ tested machine integration.
 - [index.html](index.html) — accessible shell, app bar, five-axis DRO, content viewport.
 - [styles.css](styles.css) — portrait layout, nested menu cards, controls and confirmations.
 - [ashen-theme.css](ashen-theme.css) — pure-black/red/gold production theme,
-  Cinzel typography, stone borders, and readable touch-scale overrides.
+  Cinzel typography, stone borders, readable touch-scale overrides, and the
+  XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
 - [server.py](server.py) — allowlisted static server and token-isolated sender SSE/preview proxy.

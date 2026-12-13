@@ -691,6 +691,8 @@ h3 {
 }
 
 .splash-overlay {
+  --splash-accent: #b52a1b;
+  --splash-accent-soft: #d84b2f;
   color: var(--ash-ink);
   background:
     radial-gradient(circle at 50% 22%, #43140852, transparent 42%),
@@ -698,27 +700,176 @@ h3 {
     #000000;
 }
 
+.splash-overlay::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 48%, transparent 0 24%, #6c130810 38%, #000000d9 70%),
+    conic-gradient(from 0deg, transparent, #7f180a12, transparent 22%, #2e0c0614, transparent 58%);
+  animation: ashen-fog 12s ease-in-out infinite alternate;
+}
+
+.splash-overlay::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 120px #000000,
+    inset 0 0 26px #4a10084d;
+}
+
 .splash-content {
+  position: relative;
+  z-index: 2;
   padding: 20px;
   border: 10px solid transparent;
   border-image: url("./assets/stone-frame.svg") 32 stretch;
   background-clip: padding-box;
+  animation: ashen-arrival .9s ease-out both;
+}
+
+.splash-stage {
+  isolation: isolate;
+  width: min(86vw, 560px);
 }
 
 .splash-ring {
-  filter: sepia(.5) saturate(.7) brightness(.72) contrast(1.12);
+  z-index: 1;
+  opacity: .24;
+  filter: sepia(.78) saturate(.5) brightness(.62) contrast(1.2);
+  animation: splash-spin 26s linear infinite reverse;
+}
+
+.ashen-rune-ring {
+  position: absolute;
+  z-index: 2;
+  inset: .5%;
+  width: 99%;
+  height: 99%;
+  color: var(--splash-accent);
+  overflow: visible;
+  pointer-events: none;
+  filter:
+    drop-shadow(0 0 5px #b52a1b88)
+    drop-shadow(0 0 15px #6e130944);
+}
+
+.sigil-outer,
+.sigil-inner,
+.sigil-ticks {
+  transform-origin: 200px 200px;
+}
+
+.sigil-outer {
+  animation: ashen-orbit 34s linear infinite;
+}
+
+.sigil-inner {
+  animation: ashen-orbit-reverse 20s linear infinite;
+}
+
+.sigil-ticks {
+  animation: ashen-ward-breathe 3.4s ease-in-out infinite;
+}
+
+.sigil-line,
+.sigil-runes,
+.sigil-star,
+.sigil-ticks {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sigil-line {
+  stroke-width: 1.4;
+  opacity: .68;
+}
+
+.sigil-dashed {
+  stroke-dasharray: 3 8;
+  stroke-width: 1.8;
+}
+
+.sigil-faint {
+  opacity: .32;
+}
+
+.sigil-runes {
+  stroke-width: 2.1;
+  animation: ashen-runes-ignite 3.8s ease-in-out infinite;
+}
+
+.sigil-runes > g:nth-child(3n + 1) {
+  animation: ashen-rune-flicker 2.8s ease-in-out infinite;
+}
+
+.sigil-runes > g:nth-child(3n + 2) {
+  animation: ashen-rune-flicker 3.3s .55s ease-in-out infinite;
+}
+
+.sigil-runes > g:nth-child(3n) {
+  animation: ashen-rune-flicker 3.7s 1.1s ease-in-out infinite;
+}
+
+.sigil-star {
+  stroke-width: 1;
+  opacity: .42;
+}
+
+.sigil-ticks {
+  stroke-width: 2.2;
+  opacity: .82;
 }
 
 .splash-core {
+  z-index: 3;
+  width: 52%;
   color: var(--ash-gold);
   background: #000000;
+  border: 1px solid #b52a1b55;
+  border-radius: 50%;
+  font-size: clamp(76px, 15vw, 118px);
   font-family: "Cinzel Local", Georgia, serif;
+  font-weight: 800;
+  letter-spacing: -.06em;
   text-shadow: 0 0 16px #8d2518;
+  box-shadow:
+    0 0 0 1px #b52a1b44,
+    0 0 28px #b52a1b55,
+    inset 0 0 38px #3a0804bb;
+  animation: ashen-core-pulse 2.8s ease-in-out infinite;
+}
+
+.splash-core::before,
+.splash-core::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.splash-core::before {
+  inset: -10%;
+  border: 1px solid #b52a1b66;
+  animation: ashen-halo 3.4s ease-out infinite;
+}
+
+.splash-core::after {
+  inset: 17%;
+  background: radial-gradient(circle, #d84b2f29, transparent 68%);
+  animation: ashen-core-flare 2.4s ease-in-out infinite alternate;
 }
 
 .splash-kicker {
   color: var(--ash-gold);
   font-family: "Cinzel Local", Georgia, serif;
+  text-shadow: 0 0 10px #7f180a88;
+  animation: ashen-letter-glow 3.8s ease-in-out infinite;
 }
 
 .splash-sub,
@@ -728,6 +879,7 @@ h3 {
 
 .splash-rule {
   background: linear-gradient(90deg, transparent, #a4833e, transparent);
+  animation: ashen-rule-shimmer 3s ease-in-out infinite;
 }
 
 .splash-mode {
@@ -739,16 +891,73 @@ h3 {
 .splash-hint {
   color: var(--ash-gold-bright);
   font-family: "Cinzel Local", Georgia, serif;
+  animation: ashen-hint-pulse 2.2s ease-in-out infinite;
+}
+
+.splash-overlay.timeout {
+  --splash-accent: #d49a48;
+  --splash-accent-soft: #e2c77f;
 }
 
 .splash-overlay.timeout h2 {
   color: var(--ash-amber);
 }
 
+.splash-overlay.timeout .ashen-rune-ring {
+  filter:
+    drop-shadow(0 0 6px #d49a4877)
+    drop-shadow(0 0 17px #7b4a1944);
+}
+
+.splash-overlay.timeout .splash-core {
+  color: var(--ash-amber);
+  text-shadow: 0 0 17px #9b5a1d;
+  animation-duration: 4.6s;
+}
+
 .splash-overlay.timeout .splash-mode {
   border-color: #73562f;
   color: var(--ash-amber);
 }
+
+.splash-embers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.splash-embers i {
+  position: absolute;
+  bottom: -16px;
+  left: calc(6% * var(--ember-x));
+  width: var(--ember-size);
+  height: var(--ember-size);
+  border-radius: 50%;
+  background: var(--splash-accent-soft);
+  box-shadow:
+    0 0 6px var(--splash-accent-soft),
+    0 0 14px var(--splash-accent);
+  opacity: 0;
+  animation:
+    ashen-ember-rise var(--ember-duration) linear infinite,
+    ashen-ember-flicker .7s ease-in-out infinite alternate;
+  animation-delay: var(--ember-delay), var(--ember-delay);
+}
+
+.splash-embers i:nth-child(1) {--ember-x:2;--ember-size:3px;--ember-duration:8.4s;--ember-delay:-1.2s}
+.splash-embers i:nth-child(2) {--ember-x:7;--ember-size:2px;--ember-duration:10.2s;--ember-delay:-6.1s}
+.splash-embers i:nth-child(3) {--ember-x:12;--ember-size:4px;--ember-duration:7.8s;--ember-delay:-3.4s}
+.splash-embers i:nth-child(4) {--ember-x:17;--ember-size:2px;--ember-duration:9.6s;--ember-delay:-7.7s}
+.splash-embers i:nth-child(5) {--ember-x:23;--ember-size:3px;--ember-duration:11.1s;--ember-delay:-4.8s}
+.splash-embers i:nth-child(6) {--ember-x:28;--ember-size:2px;--ember-duration:8.9s;--ember-delay:-2.1s}
+.splash-embers i:nth-child(7) {--ember-x:34;--ember-size:4px;--ember-duration:12s;--ember-delay:-9.2s}
+.splash-embers i:nth-child(8) {--ember-x:39;--ember-size:2px;--ember-duration:9.3s;--ember-delay:-5.5s}
+.splash-embers i:nth-child(9) {--ember-x:45;--ember-size:3px;--ember-duration:10.7s;--ember-delay:-1.8s}
+.splash-embers i:nth-child(10) {--ember-x:51;--ember-size:2px;--ember-duration:8.1s;--ember-delay:-6.8s}
+.splash-embers i:nth-child(11) {--ember-x:57;--ember-size:4px;--ember-duration:11.6s;--ember-delay:-3.2s}
+.splash-embers i:nth-child(12) {--ember-x:63;--ember-size:2px;--ember-duration:9.9s;--ember-delay:-7.4s}
 
 #toast {
   color: var(--ash-gold-bright);
@@ -758,6 +967,86 @@ h3 {
   box-shadow: 0 8px 24px #000c, inset 0 0 18px #1a0d06;
 }
 
+@keyframes ashen-fog {
+  from {transform:scale(.94) rotate(-2deg);opacity:.55}
+  to {transform:scale(1.05) rotate(2deg);opacity:.9}
+}
+
+@keyframes ashen-arrival {
+  from {opacity:0;transform:scale(.96);filter:brightness(.45)}
+  to {opacity:1;transform:scale(1);filter:brightness(1)}
+}
+
+@keyframes ashen-orbit {
+  to {transform:rotate(360deg)}
+}
+
+@keyframes ashen-orbit-reverse {
+  to {transform:rotate(-360deg)}
+}
+
+@keyframes ashen-ward-breathe {
+  0%,100% {opacity:.45;transform:scale(.98)}
+  50% {opacity:.95;transform:scale(1.025)}
+}
+
+@keyframes ashen-runes-ignite {
+  0%,100% {opacity:.58}
+  48% {opacity:1}
+  54% {opacity:.72}
+  61% {opacity:1}
+}
+
+@keyframes ashen-rune-flicker {
+  0%,100% {opacity:.5}
+  45% {opacity:1}
+  51% {opacity:.62}
+  58% {opacity:.95}
+}
+
+@keyframes ashen-core-pulse {
+  0%,100% {transform:scale(.985);box-shadow:0 0 0 1px #b52a1b33,0 0 20px #b52a1b44,inset 0 0 34px #2d0603aa}
+  50% {transform:scale(1.025);box-shadow:0 0 0 1px #d84b2f77,0 0 38px #b52a1b77,inset 0 0 48px #4b0905cc}
+}
+
+@keyframes ashen-halo {
+  0% {transform:scale(.86);opacity:0}
+  30% {opacity:.8}
+  100% {transform:scale(1.34);opacity:0}
+}
+
+@keyframes ashen-core-flare {
+  from {opacity:.38;transform:scale(.88)}
+  to {opacity:.9;transform:scale(1.08)}
+}
+
+@keyframes ashen-letter-glow {
+  0%,100% {text-shadow:0 0 8px #7f180a66;letter-spacing:.45em}
+  50% {text-shadow:0 0 18px #b52a1baa;letter-spacing:.49em}
+}
+
+@keyframes ashen-rule-shimmer {
+  0%,100% {opacity:.45;transform:scaleX(.72)}
+  50% {opacity:1;transform:scaleX(1)}
+}
+
+@keyframes ashen-hint-pulse {
+  0%,100% {opacity:.58;text-shadow:0 0 0 transparent}
+  50% {opacity:1;text-shadow:0 0 12px #d7b76977}
+}
+
+@keyframes ashen-ember-rise {
+  0% {transform:translate3d(0,0,0) scale(.4);opacity:0}
+  10% {opacity:.9}
+  45% {transform:translate3d(22px,-46vh,0) scale(.8) rotate(70deg);opacity:.75}
+  100% {transform:translate3d(-14px,-112vh,0) scale(1.2) rotate(180deg);opacity:0}
+}
+
+@keyframes ashen-ember-flicker {
+  from {filter:brightness(.7)}
+  to {filter:brightness(1.55)}
+}
+
 @media(max-width:460px) {
   .bar-title {
     font-size: 21px;
@@ -765,5 +1054,29 @@ h3 {
 
   .app-shell {
     border-width: 8px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .splash-content,
+  .splash-overlay::before,
+  .splash-ring,
+  .sigil-outer,
+  .sigil-inner,
+  .sigil-ticks,
+  .sigil-runes,
+  .sigil-runes > g,
+  .splash-core,
+  .splash-core::before,
+  .splash-core::after,
+  .splash-kicker,
+  .splash-rule,
+  .splash-hint,
+  .splash-embers i {
+    animation: none !important;
+  }
+
+  .splash-embers {
+    display: none;
   }
 }

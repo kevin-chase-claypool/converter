@@ -19,9 +19,43 @@
   </div>
   <div id="dialog-root"></div>
   <div id="splash-overlay" class="splash-overlay" role="dialog" aria-modal="true" aria-labelledby="splash-title" tabindex="-1">
+    <div class="splash-embers" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+      <i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
     <div class="splash-content">
       <div class="splash-stage" aria-hidden="true">
         <img class="splash-ring" src="./assets/cmy-ring-v12.png" alt="">
+        <svg class="ashen-rune-ring" viewBox="0 0 400 400">
+          <g class="sigil-outer">
+            <circle cx="200" cy="200" r="185" class="sigil-line sigil-faint"></circle>
+            <circle cx="200" cy="200" r="171" class="sigil-line sigil-dashed"></circle>
+            <circle cx="200" cy="200" r="156" class="sigil-line"></circle>
+            <g class="sigil-runes">
+              <g transform="translate(200 38)"><path d="M-7 9V-9M-7 0H7M7-9V3"></path></g>
+              <g transform="translate(281 58) rotate(30)"><path d="M0-11L9 8M0-11L-9 8M-5 2H5"></path></g>
+              <g transform="translate(342 119) rotate(60)"><path d="M-8-9L8 9M8-9L-8 9M0-12V12"></path></g>
+              <g transform="translate(362 200) rotate(90)"><path d="M-9-8H9V8H-9ZM0-8V8"></path></g>
+              <g transform="translate(342 281) rotate(120)"><path d="M-7-10L0 10L7-10M-4 2H4"></path></g>
+              <g transform="translate(281 342) rotate(150)"><path d="M-8 9V-9H8M-8 0H3"></path></g>
+              <g transform="translate(200 362) rotate(180)"><path d="M-10-9L0 10L10-9M-5-2H5"></path></g>
+              <g transform="translate(119 342) rotate(210)"><path d="M-7-10V10H8M-7 0H4"></path></g>
+              <g transform="translate(58 281) rotate(240)"><path d="M0-11L8 8H-8ZM0 0V10"></path></g>
+              <g transform="translate(38 200) rotate(270)"><path d="M-9-9L9 9M0-12V12M-6 6L6-6"></path></g>
+              <g transform="translate(58 119) rotate(300)"><path d="M-8 9L0-10L8 9M-4 0H4"></path></g>
+              <g transform="translate(119 58) rotate(330)"><path d="M-8-9H8V9M-8 0H6M0-9V9"></path></g>
+            </g>
+          </g>
+          <g class="sigil-inner">
+            <circle cx="200" cy="200" r="121" class="sigil-line sigil-dashed"></circle>
+            <circle cx="200" cy="200" r="106" class="sigil-line sigil-faint"></circle>
+            <path class="sigil-star" d="M200 81L284 285H92ZM92 115L308 200L92 285ZM116 116L284 284M284 116L116 284"></path>
+          </g>
+          <g class="sigil-ticks">
+            <path d="M200 8V25M392 200H375M200 392V375M8 200H25"></path>
+            <path d="M336 64L324 76M336 336L324 324M64 336L76 324M64 64L76 76"></path>
+          </g>
+        </svg>
         <div class="splash-core">XYθ</div>
       </div>
       <div class="splash-kicker">A S H E N &nbsp; C O V E N A N T</div>

@@ -257,6 +257,20 @@ class MonitorProxyTests(unittest.TestCase):
                 else:
                     self.assertIn(marker, body)
 
+    def test_splash_animation_markup_and_reduced_motion_contract(self):
+        with urlopen(self.proxy_url("/"), timeout=5) as response:
+            html = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/ashen-theme.css"), timeout=5) as response:
+            css = response.read().decode("utf-8")
+
+        self.assertIn('class="ashen-rune-ring"', html)
+        self.assertIn('class="splash-core">XYθ</div>', html)
+        self.assertEqual(html.count("<i></i>"), 12)
+        self.assertIn("@keyframes ashen-orbit", css)
+        self.assertIn("@keyframes ashen-core-pulse", css)
+        self.assertIn("@keyframes ashen-ember-rise", css)
+        self.assertIn("@media(prefers-reduced-motion:reduce)", css)
+
     def test_pi_settings_reads_are_proxied_same_origin(self):
         with urlopen(
             self.proxy_url("/api/settings/status"),

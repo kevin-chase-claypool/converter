@@ -1,5 +1,23 @@
 # Engineering Log
 
+<a id="elog-20261212-ashen-splash-animation"></a>
+### 🟨 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/IMPLEMENTED - Add the XYθ soul-forge splash animation
+
+- Replaced the splash's simple rotating-ring presentation with an original
+  animated soul-forge centered on a large golden `XYθ` medallion.
+- Added counter-rotating abstract rune rings, a sixfold star, red ward pulses,
+  ambient fog, and twelve rising embers. The inactivity variant uses amber rune
+  machinery while preserving the existing touch-to-resume behavior.
+- Kept the established CMY ring as a dimmed background and implemented all new
+  effects with inline SVG and CSS. No Diablo artwork or symbols are copied.
+- Chromium verification at native 720×1280 measured `XYθ` at `108 px` inside a
+  `291 px` medallion and a `560 px` stage. Animation names, twelve embers, rune
+  color, and document width all matched the contract.
+- Reduced-motion mode disables the animation and removes embers.
+- Evidence: `WSW-20261212-014`, `ADR-033`, `hmi/README.md`.
+- Category: rp23cnc-software, windows-software, hmi, splash, timeout, animation,
+  svg, css, ashen-covenant, reduced-motion.
+
 <a id="elog-20261212-ashen-covenant-production-hmi"></a>
 ### 🟨 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/IMPLEMENTED - Promote Ashen Covenant into the production HMI
 
