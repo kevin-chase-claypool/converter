@@ -1,5 +1,22 @@
 # Engineering Log
 
+<a id="elog-20261213-crossed-o-wordmark"></a>
+### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Add the TURNSTΘNE crossed-O wordmark
+
+- Added an original theta-based crossed-O signature to the Theta Turnstone
+  splash, touch app bar, and desktop sidebar brand.
+- Kept “Theta Turnstone” as the accessible name, browser title, documentation
+  spelling, and technical term; the touch app bar includes visually hidden
+  standard-spelling text.
+- Added Cinzel gold/red theta styling and static markup/accessibility tests.
+- Browser verification passed at native 720×1280 and 1280×900: the splash and
+  both brands showed the theta signature, accessible labels retained standard
+  “Theta Turnstone,” the touch document stayed 720 px wide, and no controls were
+  clipped. HMI tests passed `20/20`. Live deployment remains.
+- Evidence: `WSW-20261213-002`, `ADR-033`, `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, desktop, wordmark,
+  crossed-o, theta-turnstone, accessibility, original-lettering.
+
 <a id="elog-20261213-theta-turnstone-theme-name"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Rename the UI theme to Theta Turnstone
 

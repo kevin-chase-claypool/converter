@@ -284,6 +284,11 @@ the inactivity variant shifts the rune machinery to amber. The animation uses
 only inline SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All
 motion stops and embers disappear when reduced motion is requested.
 
+The display wordmark uses a crossed-O signature: **TURNSTΘNE**. The theta glyph
+ties the name to the rotating A/Theta bed while reading visually as a
+Diablo-style crossed O. The accessible name and documentation spelling remain
+**Theta Turnstone**, so screen readers and technical text are not misspelled.
+
 Navigation hierarchy:
 
     Home

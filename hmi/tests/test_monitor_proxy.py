@@ -271,6 +271,23 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("@keyframes turnstone-ember-rise", css)
         self.assertIn("@media(prefers-reduced-motion:reduce)", css)
 
+    def test_crossed_o_wordmark_preserves_accessible_name(self):
+        with urlopen(self.proxy_url("/"), timeout=5) as response:
+            touch_html = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
+            desktop_html = response.read().decode("utf-8")
+
+        self.assertIn(
+            'class="splash-kicker" role="img" aria-label="Theta Turnstone"',
+            touch_html,
+        )
+        self.assertIn('class="crossed-o">Θ</span>', touch_html)
+        self.assertIn(
+            'class="brand-wordmark" role="img" aria-label="Theta Turnstone"',
+            desktop_html,
+        )
+        self.assertIn('TURNST<span class="crossed-o">Θ</span>NE', desktop_html)
+
     def test_pi_settings_reads_are_proxied_same_origin(self):
         with urlopen(
             self.proxy_url("/api/settings/status"),

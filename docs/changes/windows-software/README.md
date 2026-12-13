@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-002` | implemented | [Add the TURNSTΘNE crossed-O wordmark](2026/2026-12-13-crossed-o-wordmark.md) | `ui`, `wordmark`, `crossed-o`, `theta-turnstone`, `accessibility`, `diablo-inspired`, `original-lettering` |
 | 2026-12-13 | `WSW-20261213-001` | verified | [Rename the production UI theme to Theta Turnstone](2026/2026-12-13-theta-turnstone-theme-name.md) | `ui`, `naming`, `theta-turnstone`, `touchscreen`, `browser-console`, `theme`, `splash`, `feature-parity` |
 | 2026-12-12 | `WSW-20261212-014` | verified | [Add the XY-theta soul-forge splash animation](2026/2026-12-12-ashen-splash-animation.md) | `ui`, `animation`, `splash`, `inactivity-timeout`, `touchscreen`, `ashen-covenant`, `svg`, `css`, `reduced-motion` |
 | 2026-12-12 | `WSW-20261212-013` | verified | [Promote Ashen Covenant into the production HMI](2026/2026-12-12-ashen-covenant-production-hmi.md) | `ui`, `touchscreen`, `browser-console`, `ashen-covenant`, `stone-border`, `cinzel`, `feature-parity`, `font-mime`, `gcode-preview`, `ota` |
