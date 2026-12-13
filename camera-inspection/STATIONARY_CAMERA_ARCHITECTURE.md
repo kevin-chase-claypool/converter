@@ -81,8 +81,9 @@ The camera is not exposed directly to the house LAN or Tailnet. Tailscale
 provides authenticated tailnet access to the Pi proxy only. Funnel/public
 exposure is not part of the design.
 
-Tailscale is not currently installed on RPI4-HMI; it must be installed and
-authenticated in a later maintenance step.
+Tailscale is installed and authenticated on RPI4-HMI as `rpi4-hmi`.
+ShieldsUp is enabled and no Serve route exists yet, so camera preview is not
+currently reachable over the tailnet.
 
 The initial live preview may use the ESP32 MJPEG stream. It targets a bounded
 preview profile suitable for browser/Tailscale bandwidth and Raspberry Pi

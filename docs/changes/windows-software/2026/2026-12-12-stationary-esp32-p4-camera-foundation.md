@@ -76,8 +76,9 @@ contract so video failure cannot affect machine-control ownership.
   current-state architecture document.
 - Recorded live preview as a first-class requirement: ESP32 MJPEG port 81 to a
   bounded Pi loopback proxy to the local HMI or authenticated Tailscale Serve.
-- Verified the current Pi has no Tailscale installation; remote live view
-  remains a later host-access milestone.
+- At foundation time the Pi had no Tailscale installation. It was installed and
+  authenticated later in `RPSW-20261212-003`; remote live view still depends on
+  the planned Pi camera proxy and an explicit Serve route.
 - Marked older moving-CoreZB sections as historical or optional and documented
   that the current Camera ZB HMI placeholders are obsolete.
 
@@ -122,8 +123,9 @@ contract so video failure cannot affect machine-control ownership.
   measurement evidence.
 - Camera firmware, Pi HTTP client, proxy, capture coordinator, and HMI preview
   remain unimplemented.
-- Tailscale is absent from RPI4-HMI. It must be installed, authenticated,
-  ACL-reviewed, and tested before laptop preview is available.
+- Tailscale is now installed and authenticated, but ShieldsUp is enabled and no
+  Serve route exists. Laptop preview still depends on the camera proxy and an
+  explicit ACL-reviewed Serve configuration.
 - MJPEG preview bandwidth, latency, Pi load, reconnect behavior, and
   direct-versus-DERP Tailscale paths remain to be measured.
 - The current HMI still shows disabled Camera ZB/CoreZB placeholders and has not

@@ -21,7 +21,8 @@ camera-integration milestone.
 The planned camera page will use a Pi-local MJPEG proxy for a Mainsail-like live
 view. The same proxy can be exposed to the laptop through authenticated
 Tailscale Serve; the ESP32 camera ports remain on the isolated machine network.
-Tailscale is not installed on RPI4-HMI yet, and no live camera endpoint exists.
+Tailscale is installed, authenticated, and connected as `rpi4-hmi`, but no live
+camera endpoint or Serve route exists yet.
 
 ## Launch on the Pi (or a desktop for review)
 
@@ -77,11 +78,17 @@ mapping remain acceptance checks.
 
 ### Remote access
 
-Tailscale is not currently installed or active on RPI4-HMI. If remote access is
-added, keep the HMI server bound to loopback and proxy only its port through
-Tailscale Serve rather than binding Python to `0.0.0.0`. The same browser UI can
-then serve both the local touchscreen and an authenticated tailnet client
-without exposing another controller or camera API.
+Tailscale `1.106.5` is installed and authenticated as `rpi4-hmi`: the device has
+tailnet IPv4 `100.124.145.14` and MagicDNS name
+`rpi4-hmi.tail9c7564.ts.net`. It runs with `--accept-dns=false`,
+`--shields-up=true`, no subnet routes, and Tailscale SSH disabled. The operator
+is `rpi`.
+
+No Serve routes are configured. The HMI remains loopback-only on
+`127.0.0.1:8766`, and the settings/sender APIs remain on loopback ports
+`8765`/`8767`. When remote browser access is added, keep Python/ASP.NET bound to
+loopback and proxy explicit routes through Tailscale Serve rather than binding
+any service to `0.0.0.0` or exposing Funnel.
 
 Converter V2 may also render this frontend in a desktop WebView2 Device stage
 through a configured proxy URL. That remains review-only: the webview receives

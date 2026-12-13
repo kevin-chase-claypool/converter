@@ -97,6 +97,11 @@ acknowledgement, stale-state rejection, job/profile identity, and safe-state
 contract. Loading a responsive page is not proof of Idle, pen clearance,
 registration, or job acceptance.
 
+Tailscale `1.106.5` is installed on the Pi as `rpi4-hmi` with ShieldsUp enabled.
+No Serve route or remote HMI/API proxy exists yet. HMI `8766`, settings `8765`,
+and sender `8767` remain loopback-only; future remote browser access must use an
+explicit authenticated Tailscale Serve mapping to those loopback ports.
+
 The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
 implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32

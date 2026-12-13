@@ -121,9 +121,11 @@ Initial requirements:
   bounded;
 - full-resolution stills bypass the preview downscale path.
 
-Tailscale is not installed on RPI4-HMI today. Until it is installed and
-authenticated, remote preview requires an SSH tunnel or remains unavailable.
-The ESP32 port 80/81 endpoints must never be forwarded directly to the internet.
+Tailscale `1.106.5` is installed and authenticated on RPI4-HMI as `rpi4-hmi`.
+ShieldsUp is currently enabled and no Serve route exists. Remote preview
+therefore remains unavailable until the Pi camera proxy is implemented and an
+explicit loopback Serve route is configured. The ESP32 port 80/81 endpoints
+must never be forwarded directly to the internet.
 
 ## Failure model
 

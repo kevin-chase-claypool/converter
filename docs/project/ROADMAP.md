@@ -903,6 +903,10 @@ task rather than treated as the active production path.
   shared loopback TCP test base before persistent job storage.
 - [ ] 2b. Implement the Pi loopback MJPEG camera proxy and authenticated
   Tailscale Serve live-view path after ESP32 camera bring-up.
+  Progress 2026-12-12: Tailscale `1.106.5` is installed, authenticated as
+  `rpi4-hmi`, and directly reachable from the Windows workstation. ShieldsUp is
+  enabled and no Serve route exists; the proxy and explicit ACL-reviewed Serve
+  route remain open.
 - [ ] 3. Add atomic persistent job storage and crash recovery.
 - [ ] 4. Complete the job state machine, ownership lease, and safety gate.
 - [ ] 5. Connect the HMI to the sender in read-only monitoring mode.

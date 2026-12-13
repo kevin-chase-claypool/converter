@@ -98,8 +98,9 @@ Converter V2.
   calibrated measurement system.
 - Exposure timing over Ethernet must be tested; stationary captures avoid
   motion blur but still need durable bed-angle association.
-- Tailscale is absent from the current Pi. Remote live view requires installing,
-  authenticating, and ACL-scoping it before laptop access can be claimed.
+- Tailscale was absent when this foundation was authored but was subsequently
+  installed and authenticated as `rpi4-hmi` with ShieldsUp enabled. Camera
+  access is still blocked until an explicit loopback Serve route exists.
 - MJPEG bandwidth/latency through direct LAN, Tailscale direct paths, and
   DERP-relayed paths must be measured separately.
 - The current HMI Camera ZB/CoreZB placeholders are obsolete for this baseline

@@ -171,6 +171,9 @@ Before replacing the mock transport:
 The API must never expose raw shell commands, arbitrary macros, direct G-code
 socket access, or a path that bypasses this single authority.
 
+Tailscale is now installed on the Pi as `rpi4-hmi`, but no Serve route exists
+and ShieldsUp is enabled. The sender remains loopback-only.
+
 ## Integration test fixture
 
 `ConverterV2.TestSupport.FakeGrblHalController` provides a loopback-only fake

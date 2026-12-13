@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261212-pi-tailscale-install"></a>
+### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Add RPI4-HMI to the existing Tailscale tailnet
+
+- Installed Tailscale `1.106.5` from the official Debian 13 `trixie` repository.
+  `tailscaled.service` is enabled and active.
+- Authenticated the Pi as `rpi4-hmi` with operator `rpi`, MagicDNS enabled for
+  the tailnet, Tailscale IPv4 `100.124.145.14`, and a Windows-to-Pi direct-LAN
+  tailnet ping of 53 ms.
+- Kept takeover risk disabled: `accept-dns=false`, `route-all=false`,
+  `shields-up=true`, Tailscale SSH disabled, and no Serve configuration.
+- Confirmed existing services remain loopback-only: HMI `8766`, settings
+  `8765`, sender `8767`. No camera or plotter API became reachable over the
+  tailnet.
+- Wi-Fi SSH remained at `192.168.7.188`; Ethernet remained disconnected with no
+  carrier.
+- The install added about 82.5 MB to a filesystem with roughly 1 GB free before
+  installation, so normal package growth and image storage remain constrained.
+- Evidence: `RPSW-20261212-003`.
+- Category: rp23cnc-software, pi4, tailscale, tailnet, remote-access,
+  magic-dns, shields-up, tailscale-ssh, network-security.
+
 <a id="elog-20261212-stationary-camera-foundation"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Establish the stationary ESP32-P4 camera boundary
 
@@ -28,9 +49,9 @@
   `37/37`; build has zero warnings/errors.
 - No ESP32 firmware, camera connection, MJPEG proxy, Pi camera service, image
   capture, or HMI preview is implemented. No Pi service was redeployed.
-- The current Pi was checked and has no Tailscale installation or serve
-  configuration. Remote camera viewing requires a later authenticated
-  Tailscale milestone.
+- At camera-foundation time the Pi had no Tailscale installation. It was
+  installed and authenticated later in `RPSW-20261212-003`; camera viewing still
+  requires the planned proxy and explicit Serve route.
 - Evidence: `WSW-20261212-006`, `ADR-024`,
   `docs/integration/CAMERA_DEVICE_API.md`, and
   `docs/research/2026-12-12-esp32-p4-eth-camera-foundation.md`.
