@@ -45,6 +45,11 @@ The bearer token is required on every `/api` route. `/healthz` is available for
 local readiness checks and reports both mock job authority and the separate
 read-only controller-probe state.
 
+The local HMI server on `127.0.0.1:8766` proxies the authenticated SSE stream
+and fixed G-code preview route. Systemd passes the sender environment file as a
+credential, so the proxy can add the bearer header upstream while browser
+JavaScript never receives the token.
+
 ## Read-only grblHAL probe
 
 The probe is disabled by default. Enabling it does not increase
@@ -160,12 +165,15 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/healthz` | Read mock mode, hardware-authority flag, and read-only probe state |
 | `GET` | `/api/v1/status` | Read sender status plus the current probe snapshot |
 | `GET` | `/api/v1/controller` | Read the latest read-only grblHAL observation |
+| `GET` | `/api/v1/monitor` | Read active/latest job monitor snapshot |
+| `GET` | `/api/v1/events` | Authenticated SSE `sender-state` snapshots |
 | `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
 | `POST` | `/api/v1/owner/claim` | Claim the single short-lived mutation lease |
 | `POST` | `/api/v1/owner/renew` | Renew using `X-Owner-Lease` |
 | `POST` | `/api/v1/owner/release` | Release using `X-Owner-Lease` |
 | `GET` | `/api/v1/jobs` | List persisted jobs |
 | `GET` | `/api/v1/jobs/{id}` | Read one job |
+| `GET` | `/api/v1/jobs/{id}/preview.svg` | Render bounded X/Y preview from immutable G-code |
 | `POST` | `/api/v1/jobs` | Upload raw G-code with metadata headers |
 | `POST` | `/api/v1/jobs/{id}/validate` | Verify the stored job identity |
 | `POST` | `/api/v1/jobs/{id}/preflight` | Evaluate current safe-state evidence |
@@ -189,6 +197,18 @@ Content-Type: text/plain
 The service computes a lowercase SHA-256 of the uploaded G-code, rejects
 payloads above 8 MiB by default, and stores immutable jobs on disk.
 Idempotent uploads return the existing job across service restarts.
+
+Optional upload header:
+
+```text
+X-Estimated-Duration-Seconds: 3600
+```
+
+The value is display metadata from 1 second through 7 days. Upload parses the
+converter's existing `bed motion XY only` or `bed motion x_theta/y_theta`
+header into `motionMode`. The HMI uses that field to choose center-only
+`P111 + P100 Q3` or full `P113` (`P111 + P100 Q0`) registration. Q3 remains
+locked in the current firmware source.
 
 ## Linux publish
 

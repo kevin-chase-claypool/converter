@@ -1,0 +1,170 @@
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import urlopen
+
+
+HMI_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(HMI_ROOT))
+
+import server as hmi_server  # noqa: E402
+
+
+TEST_TOKEN = "test-sender-token-" + ("x" * 32)
+EVENT_BODY = (
+    b"retry: 2000\n\n"
+    b"id: stream-a:4\n"
+    b"event: sender-state\n"
+    b'data: {"streamId":"stream-a","sequence":4}\n\n'
+)
+PREVIEW_BODY = b'<svg xmlns="http://www.w3.org/2000/svg"><title>preview</title></svg>'
+
+
+class FakeSenderHandler(BaseHTTPRequestHandler):
+    requests: list[tuple[str, str]] = []
+
+    def do_GET(self) -> None:
+        type(self).requests.append(
+            (self.path, self.headers.get("Authorization", ""))
+        )
+        if self.headers.get("Authorization") != f"Bearer {TEST_TOKEN}":
+            self.send_error(401)
+            return
+        if self.path == "/api/v1/events":
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Connection", "close")
+            self.send_header("Content-Length", str(len(EVENT_BODY)))
+            self.end_headers()
+            self.wfile.write(EVENT_BODY)
+            return
+        if self.path == "/api/v1/jobs/job-1/preview.svg":
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml")
+            self.send_header("Content-Length", str(len(PREVIEW_BODY)))
+            self.end_headers()
+            self.wfile.write(PREVIEW_BODY)
+            return
+        self.send_error(404)
+
+    def log_message(self, *_args) -> None:
+        return
+
+
+class LocalServer:
+    def __init__(self, handler):
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        self.server.daemon_threads = True
+        self.thread = threading.Thread(
+            target=self.server.serve_forever,
+            daemon=True,
+        )
+
+    @property
+    def port(self) -> int:
+        return self.server.server_port
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, exc_type, exc, traceback):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=5)
+
+
+class MonitorProxyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        FakeSenderHandler.requests = []
+        self.sender = LocalServer(FakeSenderHandler).__enter__()
+        self.hmi = hmi_server.create_server(
+            HMI_ROOT,
+            port=0,
+            sender_url=f"http://127.0.0.1:{self.sender.port}",
+            sender_token=TEST_TOKEN,
+        )
+        self.hmi_thread = threading.Thread(
+            target=self.hmi.serve_forever,
+            kwargs={"poll_interval": 0.05},
+            daemon=True,
+        )
+        self.hmi_thread.start()
+
+    def tearDown(self) -> None:
+        self.hmi.shutdown()
+        self.hmi.server_close()
+        self.hmi_thread.join(timeout=5)
+        self.sender.__exit__(None, None, None)
+
+    def proxy_url(self, path: str) -> str:
+        return f"http://127.0.0.1:{self.hmi.server_port}{path}"
+
+    def test_event_stream_adds_sender_auth_without_exposing_the_token(self):
+        with urlopen(self.proxy_url("/api/sender/events"), timeout=5) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(EVENT_BODY, body)
+        self.assertIn("text/event-stream", content_type)
+        self.assertNotIn(TEST_TOKEN.encode(), body)
+        self.assertEqual(
+            ("/api/v1/events", "Bearer " + TEST_TOKEN),
+            FakeSenderHandler.requests[-1],
+        )
+
+    def test_preview_is_proxied_through_a_fixed_job_route(self):
+        with urlopen(
+            self.proxy_url("/api/sender/jobs/job-1/preview.svg"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(PREVIEW_BODY, body)
+        self.assertEqual("image/svg+xml", content_type)
+        self.assertEqual(
+            (
+                "/api/v1/jobs/job-1/preview.svg",
+                "Bearer " + TEST_TOKEN,
+            ),
+            FakeSenderHandler.requests[-1],
+        )
+
+    def test_static_source_and_arbitrary_job_paths_are_not_served(self):
+        for path in ("/server.py", "/README.md", "/assets/../server.py"):
+            with self.subTest(path=path):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(self.proxy_url(path), timeout=5)
+                self.assertEqual(404, raised.exception.code)
+
+    def test_sender_url_must_remain_loopback(self):
+        with self.assertRaises(ValueError):
+            hmi_server.create_server(
+                HMI_ROOT,
+                port=0,
+                sender_url="http://192.168.7.188:8767",
+                sender_token=TEST_TOKEN,
+            )
+
+    def test_token_can_be_loaded_from_a_systemd_credential_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            credentials = Path(directory)
+            (credentials / "sender-token").write_text(
+                f'CONVERTER_V2_SENDER_TOKEN="{TEST_TOKEN}"\n',
+                encoding="utf-8",
+            )
+            token = hmi_server.load_sender_token(
+                {"CREDENTIALS_DIRECTORY": directory}
+            )
+        self.assertEqual(TEST_TOKEN, token)
+
+
+if __name__ == "__main__":
+    unittest.main()

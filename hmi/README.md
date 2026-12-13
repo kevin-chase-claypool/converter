@@ -1,17 +1,22 @@
 # XY-Theta Touch Display 2 HMI — navigable frontend
 
-**Status: browser UI deployed to RPI4-HMI; no machine backend yet.** The
-frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. There is
-**no live sender, motion supervisor, ESP32-P4 image service, calibration store,
-or Windows synchronization API** connected to these screens yet. The frontend
-deliberately never sends motor commands, G-code, machine macros, or synthetic
-calibration approvals. Its only connected controls are the allowlisted local Pi
-display, timeout, and system-power settings described below.
+**Status: browser UI deployed to RPI4-HMI with a read-only sender monitor.**
+The frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. The
+Pi-local HMI server proxies the sender's authenticated SSE feed with a systemd
+credential, so the browser can show active job state without receiving the
+sender bearer token. There is still **no real motion authority, ESP32-P4 image
+service, calibration store, or Windows synchronization API** connected to these
+screens.
+
+The frontend deliberately never sends motor commands, G-code, machine macros,
+or synthetic calibration approvals. Its connected controls remain limited to
+the allowlisted local Pi display, timeout, and system-power settings described
+below. Sender job state and G-code path previews are read-only.
 
 A mock-only .NET 10 sender service contract is now staged in the repository at
-`127.0.0.1:8767`, but this HMI is not connected to it. It reports
-`hasHardwareAuthority=false` and cannot move hardware. The transport deck and
-motion-related controls above remain disabled or simulation-only.
+`127.0.0.1:8767`. It reports `hasHardwareAuthority=false` and cannot move
+hardware. The HMI transport deck, registration execution, jog, and other
+motion-related controls remain disabled or simulation-only.
 
 The camera baseline is now a stationary west-side ESP32-P4-ETH over the left
 radial half of the bed. The current Camera ZB/CoreZB jog and axis placeholders
@@ -29,11 +34,16 @@ camera endpoint or Serve route exists yet.
 Run from the repository root:
 
     cd hmi
-    python3 -m http.server 8080 --bind 127.0.0.1
+    CONVERTER_V2_SENDER_TOKEN="replace-with-the-sender-token" \
+      python3 server.py --root . --port 8080 \
+      --sender-url http://127.0.0.1:8767
 
 Open **http://127.0.0.1:8080/** in Chromium. For a dedicated Pi kiosk, open the URL with Chromium's --kiosk flag once screen orientation, touch mapping, startup, screen blanking, and display scaling have been verified. The interface targets the official **720×1280 portrait Touch Display 2**, is responsive to smaller browser windows, and uses no external JavaScript/CSS libraries.
 
-**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the screen says **OFFLINE** and all hardware actions are unavailable.
+The production `server.py` requires a valid sender token because it owns the
+fixed sender proxy as well as the static files.
+
+**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the page shows the live read-only sender monitor when available and keeps all hardware actions unavailable.
 
 ## Deployed RPI4-HMI configuration
 
@@ -43,10 +53,10 @@ The machine-side deployment on 2026-11-13 uses:
   active DSI mode **720×1280**, Wayland/labwc, and Chromium 156.
 - `/home/rpi/xytheta-hmi/` for the static UI and settings-service files,
   matching the source-backed deployment recorded by `RPSW-20261212-001`.
-- Loopback URL **http://127.0.0.1:8766/?demo=1**. The existing
+- Loopback URL **http://127.0.0.1:8766/**. The existing
   `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, and timeout
   settings, so it was left unchanged.
-- System service `xytheta-hmi-web.service` for the static Python HTTP server,
+- System service `xytheta-hmi-web.service` for the Python static/proxy server,
   and user service `xytheta-hmi-kiosk.service` for Chromium.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
   settings and power API on port 8765.
@@ -54,6 +64,19 @@ The machine-side deployment on 2026-11-13 uses:
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for
   manual fallback.
+
+The web unit uses `LoadCredential=sender-token:/etc/converter-v2/sender.env`.
+The Python server reads the token from `$CREDENTIALS_DIRECTORY` and adds the
+`Authorization` header only on loopback requests to the sender. It serves only
+the allowlisted HMI files plus:
+
+```text
+/api/sender/events
+/api/sender/jobs/{id}/preview.svg
+```
+
+The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
+status → Try interactive demo** remains available for simulation review.
 
 The reproducible unit and autostart files are in
 [`deploy/`](deploy/). Their installed locations are:
@@ -88,7 +111,9 @@ No Serve routes are configured. The HMI remains loopback-only on
 `127.0.0.1:8766`, and the settings/sender APIs remain on loopback ports
 `8765`/`8767`. When remote browser access is added, keep Python/ASP.NET bound to
 loopback and proxy explicit routes through Tailscale Serve rather than binding
-any service to `0.0.0.0` or exposing Funnel.
+any service to `0.0.0.0` or exposing Funnel. Browser sender calls are relative
+same-origin paths, so they continue to work through such a proxy without
+pointing a remote browser at its own `127.0.0.1`.
 
 Converter V2 may also render this frontend in a desktop WebView2 Device stage
 through a configured proxy URL. That remains review-only: the webview receives
@@ -201,20 +226,37 @@ diagnostics.
 
 ## Workflow implemented as UI/demo states
 
-1. **RUN:** start/resume, feed hold, confirmation-protected stop, commanded
-   override 10–200%, and reset to 100%. Feed and transport controls are
-   persistently available outside the scrolling page body (demo controls only).
+1. **RUN:** live read-only sender state opens this page automatically when the
+   active job enters `Starting`, `Running`, or `Held`. It shows the job name,
+   profile, revision, state, elapsed time, optional estimate/progress, path
+   preview, fault/hold/recovery status, and the required registration plan.
+   Start/resume, feed hold, confirmation-protected stop, and override controls
+   remain disabled outside demo mode.
 2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
 3. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
 4. **INSPECT:** after verified normal end and safe pen park, optical registration → artwork scan → queued still-image package → Windows analysis and validation → Pi commit or cancel/revert acknowledgment → gate release. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
 5. **SYNC:** Retry and confirmation-protected Cancel & Revert UI, pending-job lockout, and simulation of acknowledged resolution.
 6. **PROFILES:** current and two prior approved generations. Candidate fitting and validation belong to Windows; Pi stores approved outcomes. Displayed demo profile IDs are illustrative, never actual profiles.
 
-## Required production adapter (not implemented)
+A pre-print registration page derives its sequence from the existing G-code
+header, not a duplicated UI choice:
 
-A **single authenticated Pi-local motion supervisor / sender** must own the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. The frontend must only call this supervisor; it must *not* create another independent grblHAL/ioSender connection. Before enabling any presently disabled action:
+| Converter mode | Registration plan |
+|---|---|
+| `XY only` | `G65 P111`, then existing center-only `G65 P100 Q3`; outer A index not required |
+| `Xθ / Yθ` | verified `G65 P113`, which performs `P111 + P100 Q0` for center and outer index |
 
-- Define a stable status/events API with freshness timestamps, controller state, pen-clear/full-retract and park acknowledgments, job hash, calibration/profile hash, camera CoreZB pose, encoder/step uncertainty, optical-registration confidence, queue checkpoint and Windows sync state.
+`P100 Q3` remains intentionally locked in the current firmware source. The HMI
+selects and explains that center-only path without unlocking it. No new `P1XX`
+macro is introduced.
+
+## Required production authority (mutation controls not implemented)
+
+A **single authenticated Pi-local motion supervisor / sender** must own the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. The frontend must only call this supervisor; it must *not* create another independent grblHAL/ioSender connection. The current SSE/proxy provides the read-only status half of that adapter. Before enabling any presently disabled action:
+
+- Extend the stable status/events API with authoritative pen-clear/full-retract
+  and park acknowledgments, homing/P100/Q3-mode evidence, camera pose,
+  encoder/step uncertainty, optical-registration confidence, and sync state.
 - Define acknowledged commands, idempotency keys, rejection reasons and cancellation semantics for sender Run/Hold/Stop, protected P100/P116-style macros, jogs, camera capture, registration and synchronization. Distinguish sender stream completion from confirmed controller execution.
 - Retain the existing **M2** program-end and toolhead retract/park handshake contract in docs/integration/INTERFACES.md. Completion requires normal full-program execution, sender drain, controller Idle, full pen clearance and machine-coordinate park; a textual M2 or 100%-streamed progress alone is insufficient. Physical E-stop remains independent.
 - Reject jogs when machine is not safely Idle, and reject new G-code until the previous inspection outcome is committed or an explicit cancel/revert was acknowledged. No optimistic UI unlock.
@@ -231,39 +273,52 @@ On a development machine with Node.js, run:
     node hmi/tests/smoke.cjs
     python -m unittest discover -s hmi/tests -p "test_*.py" -v
 
-The dependency-free smoke script checks offline lockouts, all 16 views, the
-persistent feed/transport deck,
+The dependency-free smoke script checks offline lockouts, all 16 views, live
+snapshot restoration, upload-versus-Run navigation, transport lockout,
+mode-specific registration, the persistent feed/transport deck,
 Hold/Resume, confirmation-gated simulated completion, registration, scanning,
 sync, and direct-link Back fallback. It passed on Node.js 25.5.0 on the Windows
 development host. Node.js is not installed on RPI4-HMI, and no package was
-installed solely for this test. The deployed Chromium page was instead tested
-through its loopback DevTools endpoint with coordinate-level touch input.
+installed solely for this test. The Python suite checks token injection and
+absence, the fixed preview route, source-file denial, loopback sender
+enforcement, and systemd credential parsing. The deployed Chromium page is
+tested through its loopback DevTools endpoint with coordinate-level touch input.
 The 2026-12-12 network-information deployment was rendered natively at
 720×1280; see
 [`2026-12-12-hmi-network-information.png`](../docs/research/assets/2026-12-12-hmi-network-information.png).
 
-## Checks run on the first implementation
+## Current automated checks
 
-- JavaScript syntax compiled successfully.
-- All 16 rendered views loaded through the navigation logic in a simulated DOM.
-- Synthetic journey checked: Run → verified-completion confirmation → five registration steps → four scan increments → pending package → evaluation → submission gate unlocked.
-- Start is available globally while idle, Pause while running, Resume while
-  held, and Stop while running or held. The persistent strip remains visible
-  on every screen.
+- All JavaScript files pass `node --check`.
+- All 16 rendered views and the existing demo journey load in the smoke DOM.
+- Live snapshot tests verify latest-state reconnect, no navigation on Upload,
+  one-time Run navigation on start, no repeated navigation for the same active
+  job, and disabled transport throughout monitoring.
+- Both registration plans are covered: XY-only produces `P111 + P100 Q3` and
+  Xθ/Yθ produces `P113 → P111 + P100 Q0`.
+- The HMI proxy passes the sender bearer token upstream, never returns it, and
+  serves only fixed sender event/preview paths plus allowlisted static files.
+- A real loopback sender process returned `200` SSE and SVG preview responses
+  with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
 
-**Not yet tested:** cold-boot persistence, physical finger/multitouch mapping,
-focus trapping, touchscreen multi-hour stability, photo transfer performance,
-Pi CPU/RAM during AprilTag detection, controller alarms, state staleness, any
-real jog/macro/feed control, or calibration accuracy. Never confuse a tested
-mock transition with a tested machine integration.
+**Not yet tested:** deployed credential restart, cold-boot persistence, physical
+finger/multitouch mapping, focus trapping, touchscreen multi-hour stability,
+photo transfer performance, Pi CPU/RAM during AprilTag detection, controller
+alarms, real transport progress, live motion state, any real jog/macro/feed
+control, or calibration accuracy. Never confuse a tested mock transition with a
+tested machine integration.
 
 ## Files
 
 - [index.html](index.html) — accessible shell, app bar, five-axis DRO, content viewport.
 - [styles.css](styles.css) — high-contrast portrait layout, nested menu cards, controls and confirmations.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
+- [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
+- [server.py](server.py) — allowlisted static server and token-isolated sender SSE/preview proxy.
 - [`tests/test_settings_service.py`](tests/test_settings_service.py) — mocked
   NetworkManager contract tests for Wi-Fi/Ethernet address reporting.
+- [`tests/test_monitor_proxy.py`](tests/test_monitor_proxy.py) — fake sender,
+  bearer isolation, preview, path, and credential tests.
 - [`deploy/`](deploy/) — installed systemd and labwc startup definitions.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off

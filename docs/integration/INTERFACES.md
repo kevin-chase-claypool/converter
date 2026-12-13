@@ -102,12 +102,40 @@ No Serve route or remote HMI/API proxy exists yet. HMI `8766`, settings `8765`,
 and sender `8767` remain loopback-only; future remote browser access must use an
 explicit authenticated Tailscale Serve mapping to those loopback ports.
 
+The HMI web service is no longer a bare static server. It serves only the HMI
+assets and these read-only same-origin sender paths:
+
+| HMI route | Upstream sender contract |
+|---|---|
+| `GET /api/sender/events` | authenticated `GET /api/v1/events` SSE |
+| `GET /api/sender/jobs/{id}/preview.svg` | authenticated bounded G-code X/Y preview |
+
+The Python proxy reads the sender token from
+`$CREDENTIALS_DIRECTORY/sender-token`, supplied from
+`/etc/converter-v2/sender.env` by systemd `LoadCredential`. Browser JavaScript
+never sees the token. The proxy rejects arbitrary upstream paths and refuses a
+non-loopback sender URL. The HMI may show live read-only job state and may open
+the Run screen on `Starting`, `Running`, or `Held`; it still has no upload,
+Start, Stop, jog, macro, or registration command.
+
 The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
 implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32
 characters on every `/api` route, caps job uploads, and exposes job lifecycle
 operations. It uses a mock job transport and reports
 `hasHardwareAuthority=false`.
+
+Each uploaded job records the converter's `bed motion` header as `XYOnly`,
+`XThetaYTheta`, or `Unknown`. The pre-print registration selection is therefore
+derived from the program rather than a second UI checkbox:
+
+- `XYOnly` requires the bed center/G54 X/Y registration only, using the existing
+  `G65 P111` then `G65 P100 Q3` path. Q3 remains locked pending center-only
+  production review and cannot be executed by the current HMI.
+- `XThetaYTheta` requires center plus outer A-index registration, using the
+  verified `G65 P113` wrapper (`P111 + P100 Q0`).
+
+No new `P1XX` macro or parallel registration implementation is introduced.
 
 The service also has a disabled-by-default, read-only grblHAL probe. When
 configured, it opens one TCP connection to the configured controller endpoint,

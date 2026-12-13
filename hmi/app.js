@@ -41,7 +41,20 @@
     settingsLoading: false,
     settingsError: "",
     systemActionPending: false,
-    splashMode: "startup"
+    splashMode: "startup",
+    senderMonitor: null,
+    sender: {
+      connection: "offline",
+      connectionError: "",
+      streamId: "",
+      sequence: 0,
+      eventKind: "",
+      timestamp: "",
+      status: null,
+      activeJob: null,
+      latestJob: null,
+      autoOpenedJobId: ""
+    }
   };
   if (!app.demo) app.loaded = false;
   var root = document.getElementById("view");
@@ -50,9 +63,73 @@
     scanning:"Scanning",awaiting_windows:"Awaiting Windows",evaluating:"Evaluating"
   };
   function status() {
-    return app.demo ? statusNames[app.stage] : "Not connected";
+    if (app.demo) return statusNames[app.stage];
+    var job = senderJob();
+    if (job && jobStateNames[job.state]) return jobStateNames[job.state];
+    if (app.sender.connection === "connected" && app.sender.status) {
+      var controller = app.sender.status.controllerState || "Disconnected";
+      return controller === "Idle" ? "Monitor ready" : controller;
+    }
+    return app.sender.connection === "connecting" ? "Connecting" : "Not connected";
   }
   function locked() { return !app.demo || app.stage !== "ready"; }
+  var jobStateNames = {
+    Uploaded:"Uploaded",Validated:"Validated",Ready:"Ready",
+    Starting:"Starting",Running:"Running",Held:"Feed hold",
+    Interrupted:"Interrupted",Completed:"Completed",Stopped:"Stopped",Faulted:"Fault"
+  };
+  function senderConnected() { return app.sender.connection === "connected"; }
+  function senderJob() { return app.sender.activeJob || app.sender.latestJob; }
+  function senderActiveJob() { return app.sender.activeJob; }
+  function isAutoRunState(job) {
+    return !!job && ["Starting","Running","Held"].indexOf(job.state) >= 0;
+  }
+  function motionModeLabel(mode) {
+    if (mode === "XYOnly") return "XY only";
+    if (mode === "XThetaYTheta") return "Xθ / Yθ";
+    return "Mode unavailable";
+  }
+  function registrationPlan(job) {
+    if (!job || job.motionMode === "Unknown") {
+      return {
+        title:"Registration mode unavailable",
+        summary:"Upload a converter program with a recognized bed-motion header before registration.",
+        steps:[],
+        macros:"—"
+      };
+    }
+    if (job.motionMode === "XYOnly") {
+      return {
+        title:"XY only · center registration",
+        summary:"The bed remains parked. The existing center-only path is P111 followed by P100 Q3; the outer A-index registration is deliberately skipped.",
+        steps:["G65 P111: M5, settle, then home X/Y","G65 P100 Q3: center-magnet raster and G54 X/Y registration","Verify G54 X0 Y0 and keep the bed parked; do not run the outer-index stage"],
+        macros:"P111 + P100 Q3"
+      };
+    }
+    return {
+      title:"Xθ / Yθ · full registration",
+      summary:"The program rotates the bed. The existing production wrapper performs P111, the center-magnet raster, and the outer A-index survey in one reviewed sequence.",
+      steps:["G65 P113: M5, settle, and physical X/Y home through P111","P100 Q0: center-magnet centroid and two-pass outer A-index surveys","Write G54 X0 Y0 and A0 only after both surveys pass","Recheck the registered center and A reference before motion"],
+      macros:"P113 → P111 + P100 Q0"
+    };
+  }
+  function formatDuration(seconds) {
+    if (seconds === null || seconds === undefined || !isFinite(Number(seconds))) return "Unavailable";
+    var value=Math.max(0,Math.round(Number(seconds)));
+    var hours=Math.floor(value/3600), minutes=Math.floor((value%3600)/60), remainder=value%60;
+    return (hours?hours+"h ":"")+(minutes?minutes+"m ":"")+remainder+"s";
+  }
+  function elapsedSeconds(job) {
+    if (!job || !job.startedAt) return null;
+    var end=job.finishedAt?new Date(job.finishedAt).getTime():Date.now();
+    var start=new Date(job.startedAt).getTime();
+    if (!isFinite(start)||!isFinite(end)) return null;
+    return Math.max(0,Math.floor((end-start)/1000));
+  }
+  function previewUrl(job) {
+    if (!job||!job.id) return "";
+    return "/api/sender/jobs/"+encodeURIComponent(job.id)+"/preview.svg?revision="+encodeURIComponent(job.revision);
+  }
   function normalizePage(value) {
     return pages[value] ? value : (value === "feed" ? "run" : "home");
   }
@@ -138,8 +215,10 @@
     return '<button type="button" class="choice'+(current===value?' active':'')+'" data-choose="'+type+'" data-value="'+value+'" aria-pressed="'+(current===value)+'"'+(enabled===false?' disabled':'')+'>'+label+"</button>";
   }
   function motionBanner() {
-    return app.demo ? strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn"):
-      strip("<b>Read-only preview.</b> No sender/supervisor connection exists. Motion, homing, scanning and approval actions are disabled.","warn");
+    if(app.demo)return strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn");
+    if(senderConnected())return strip("<b>LIVE READ-ONLY MONITOR.</b> Job state is coming from the Pi sender. Hardware authority remains false, so print, jog, registration and system-motion controls stay disabled.","warn");
+    if(app.sender.connection==="connecting"||app.sender.connection==="reconnecting")return strip("<b>CONNECTING TO PI SENDER.</b> No machine command is available while the monitor is reconnecting.","warn");
+    return strip("<b>Sender monitor unavailable.</b> The HMI is not receiving a verified job snapshot. Motion, homing, scanning and approval actions are disabled.","danger");
   }
   function cameraView(){
     var mode = app.cameraMode === "preview" ? "Live preview" :
@@ -224,11 +303,15 @@
     });
   }
   function renderHome(){
+    var job=senderJob();
+    var jobName=app.demo?"calibration_test.gcode":(job?job.name:"No job loaded");
+    var motion=app.demo?(app.machine==="idle"?"Idle":app.machine):(senderConnected()?"Read-only monitor":"Sender unavailable");
+    var role=app.sender.activeJob?"Active job":app.sender.latestJob?"Latest job":"Job";
     return '<div class="stack">'+
-      '<div class="section-head"><h1>Machine overview</h1>'+badge(status(),app.demo?"blue":"warn")+'</div>'+
+      '<div class="section-head"><h1>Machine overview</h1>'+badge(status(),app.demo||senderConnected()?"blue":"warn")+'</div>'+
       (!app.demo?motionBanner():strip("Simulation enabled. The interface is interactive; no machine is being controlled."))+
-      card('<div class="split"><h2>XY-Theta</h2>'+badge(app.demo?"Controller (demo)":"Controller offline",app.demo?"good":"warn")+'</div>'+
-        meta([["Job",app.demo?"calibration_test.gcode":"None loaded"],["Motion",app.demo?(app.machine==="idle"?"Idle":app.machine):"Unknown"],["Inspection",status()],["Next job",locked()?"Locked":"Available"]]),true)+
+      card('<div class="split"><h2>XY-Theta</h2>'+badge(app.demo?"Controller (demo)":senderConnected()?"READ ONLY":"Controller offline",app.demo?"good":senderConnected()?"blue":"warn")+'</div>'+
+        meta([[role,app.demo?"calibration_test.gcode":jobName],["Bed motion",app.demo?"Xθ / Yθ":motionModeLabel(job&&job.motionMode)],["State",status()],["Machine authority",app.demo?"Simulation":senderConnected()?"Locked":"Unknown"]]),true)+
       '<div class="home-grid">'+
         tile("run","▶","Run","Plot, pause, stop & feed")+
         tile("jog","✥","Jog","Pen, camera & rotary")+
@@ -239,13 +322,60 @@
       '</div>';
   }
   function renderRun(){
+    if(app.demo){
+      return '<div class="stack">'+motionBanner()+
+        card('<div class="split"><h2>Current job</h2>'+badge(app.machine.toUpperCase(),"blue")+'</div>'+
+          meta([["File","calibration_test.gcode"],["Bed motion","Xθ / Yθ"],["Progress",app.progress+"%"],["ETA","Unavailable"]])+
+          progress(app.progress),true)+
+        card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
+          button("Open camera views","camera-page","ghost",true),true)+
+        strip("Simulation state only. Physical emergency stop remains separate.","")+
+        '</div>';
+    }
+
+    var job=senderJob();
+    if(!job){
+      return '<div class="stack">'+motionBanner()+
+        card('<div class="split"><h2>Current job</h2>'+badge("NO JOB",senderConnected()?"blue":"warn")+'</div>'+
+          '<p class="muted">The Pi sender has not published an uploaded or active job.</p>',true)+
+        card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
+          button("Open camera views","camera-page","ghost",true),true)+
+        '</div>';
+    }
+
+    var active=app.sender.activeJob&&app.sender.activeJob.id===job.id;
+    var jobBadge=active?"ACTIVE":"LATEST";
+    var stateBadge=job.state==="Faulted"?"danger":job.state==="Held"?"warn":"blue";
+    var progressValue=typeof job.progressPercent==="number"?Math.max(0,Math.min(100,job.progressPercent)):null;
+    var progressLabel=progressValue===null?"Not reported":progressValue+"%";
+    var elapsed=elapsedSeconds(job);
+    var registration=registrationPlan(job);
+    var stateNotice="";
+    if(job.state==="Held")stateNotice=strip("<b>Feed hold.</b> The job is active but paused. Resume remains locked until the real sender/safety authority is integrated.","warn");
+    else if(job.state==="Faulted")stateNotice=strip("<b>Faulted job.</b> Inspect the sender and controller state before recovery. This screen cannot clear or restart it.","danger");
+    else if(job.state==="Interrupted")stateNotice=strip("<b>Interrupted job.</b> Review the physical machine before the explicit reviewed-safe recovery flow. The sender never auto-resumes.","danger");
+    else if(job.state==="Stopped")stateNotice=strip("<b>Job stopped.</b> The active-job pointer is clear. Validate and preflight are required before another start.","warn");
+    else if(job.state==="Starting")stateNotice=strip("<b>Starting.</b> Waiting for the sender to acknowledge the running state.","");
+
     return '<div class="stack">'+motionBanner()+
-      card('<div class="split"><h2>Current job</h2>'+badge(app.demo?app.machine.toUpperCase():"NO SENDER",app.demo?"blue":"warn")+'</div>'+
-        meta([["File",app.demo?"calibration_test.gcode":"No G-code loaded"],["Progress",app.demo?app.progress+"%":"—"],["ETA","Unavailable"]])+
-        progress(app.demo?app.progress:0),true)+
+      card('<div class="split"><h2>'+escapeHtml(job.name)+'</h2><span>'+badge(jobBadge,"blue")+badge(jobStateNames[job.state]||job.state,stateBadge)+'</span></div>'+
+        '<img class="job-preview" src="'+escapeHtml(previewUrl(job))+'" alt="X/Y preview generated from '+escapeHtml(job.name)+'">'+
+        meta([["Profile",escapeHtml(job.profileId)],["Bed motion",motionModeLabel(job.motionMode)],["Revision",String(job.revision)],["Lines",String(job.lineCount)]])+
+        '<div class="metrics">'+
+          metric("Progress",progressLabel)+
+          metric("Estimated",formatDuration(job.estimatedDurationSeconds))+
+          metric("Elapsed",'<span data-elapsed>'+formatDuration(elapsed)+'</span>')+
+          metric("State",jobStateNames[job.state]||escapeHtml(job.state))+
+        '</div>'+
+        (progressValue===null?'<div class="progress unknown" role="progressbar" aria-label="Job progress not reported"><div></div></div>':progress(progressValue))+
+        '<p class="small muted">Elapsed time is measured from the sender Running transition. Progress and duration appear only when the transport or converter supplies them; the mock sender does not fabricate either.</p>',false)+
+      stateNotice+
+      card('<div class="split"><h2>Pre-print registration</h2>'+badge(job.motionMode==="XYOnly"?"CENTER ONLY":job.motionMode==="XThetaYTheta"?"CENTER + INDEX":"UNKNOWN",job.motionMode==="Unknown"?"warn":"blue")+'</div>'+
+        '<p class="small">'+escapeHtml(registration.summary)+'</p>'+
+        button("Open registration requirements","open-register","ghost",true),false)+
       card('<div class="split"><h2>Camera</h2>'+badge("Still/preview","blue")+'</div>'+cameraView()+
         button("Open camera views","camera-page","ghost",true),true)+
-      strip((locked()?"New G-code submission is locked or unavailable.":"Next job submission available (simulation only).")+" Physical emergency stop remains separate.","")+
+      strip("Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
       '</div>';
   }
   function renderJog(){
@@ -289,18 +419,41 @@
         nav("system","ℹ","System diagnostics","Connection health and demo controls"))+
       '</div>';
   }
-  function regSteps(){
-    var labels=["Home CoreZB and verify geometry","Fit bed center from rotating fiducials","Align B00 to calibrated east-side θ=0°","Check outer fiducial ring","Save registration evidence"];
+  function regSteps(labels){
     return '<div class="steps">'+labels.map(function(t,i){
       var k=app.demo&&app.regIndex>i?"done":app.demo&&app.stage==="registering"&&app.regIndex===i?"active":"";
       return '<div class="step '+k+'"><span class="step-number">'+(k==="done"?"✓":i+1)+'</span><span>'+t+'</span></div>';
     }).join("")+'</div>';
   }
   function renderRegister(){
+    if(!app.demo){
+      var job=senderJob();
+      var plan=registrationPlan(job);
+      var mode=job?job.motionMode:"Unknown";
+      var modeBadge=mode==="XYOnly"?"CENTER ONLY":mode==="XThetaYTheta"?"CENTER + OUTER INDEX":"MODE UNKNOWN";
+      return '<div class="stack">'+motionBanner()+
+        card('<div class="split"><h2>Registration selection</h2>'+badge(modeBadge,mode==="Unknown"?"warn":"blue")+'</div>'+
+          meta([["Job",job?escapeHtml(job.name):"No job"],["Bed motion",motionModeLabel(mode)],["Source","G-code header"],["Revision",job?String(job.revision):"—"]])+
+          meta([["Existing macro path",escapeHtml(plan.macros)]])+
+          '<p class="small">'+escapeHtml(plan.summary)+'</p>',false)+
+        card('<div class="split"><h2>'+escapeHtml(plan.title)+'</h2>'+badge("REQUIRED",mode==="Unknown"?"warn":"blue")+'</div>'+
+          (plan.steps.length?regSteps(plan.steps):strip("No registration sequence is selected until a recognized bed-motion mode is present.","warn"))+
+          '<div class="metrics">'+
+            metric("Bed center / G54",plan.steps.length?"Required":"Unknown")+
+            metric("Outer A index",mode==="XThetaYTheta"?"Required":mode==="XYOnly"?"Not required":"Unknown")+
+          '</div>',false)+
+        card('<h2>Execution boundary</h2>'+
+          (mode==="XYOnly"?strip("P100 Q3 exists in the installed macro source but is still deliberately locked pending center-only production review. This screen selects the correct procedure; it does not unlock the macro.","warn"):'')+
+          '<p class="small muted">This page derives the correct pre-print registration plan from the uploaded program. The actual controller-owned center and index procedures remain locked until the real sender/safety authority is integrated.</p>'+
+          button("Registration execution locked","registration-locked","primary",false),false)+
+        '</div>';
+    }
+
+    var labels=["Home CoreZB and verify geometry","Fit bed center from rotating fiducials","Align B00 to calibrated east-side θ=0°","Check outer fiducial ring","Save registration evidence"];
     return '<div class="stack">'+motionBanner()+
       strip("Leave the completed artwork taped in place. Keep all permanent outer-ring AprilTags unobstructed.")+
       card('<div class="split"><h2>Registration sequence</h2>'+badge(app.stage==="registering"?"In progress (demo)":"Not running",app.stage==="registering"?"blue":"")+'</div>'+
-        regSteps()+
+        regSteps(labels)+
         button(app.stage==="registering"?"Advance simulation":"Run registration",app.stage==="registering"?"advance-register":"start-register","primary",app.demo&&(app.machine==="idle")&&(app.stage==="ready"||app.stage==="registering")),false)+
       card('<h2>Measured references</h2><div class="metrics">'+
         metric("Rotation center X",app.demo&&app.regIndex>=2?"0.00 mm (demo)":"— mm")+
@@ -435,9 +588,11 @@
       '<p class="small muted">Windows fits and validates candidates. The Pi stores only committed approvals and enforces profile/hash checks before accepting new G-code.</p>',false)+'</div>';
   }
   function renderSystem(){
+    var senderState=app.demo?"Simulation":app.sender.connection;
+    var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
-      meta([["RP23CNC",app.demo?"Simulated Idle":"Unavailable"],["ESP32-P4",app.demo?"Simulated endpoint":"Unavailable"],["Windows analysis",app.demo?"Disconnected (demo)":"Unavailable"],["Motion authority","Not integrated"],["Last valid status","Not available"],["Emergency stop","External physical circuit"]])+
-      strip("This frontend does not connect to grblHAL, send G-code, control motors, capture live frames, or approve calibration. It is an interface preview.","warn"),false)+
+      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Sender transport",app.demo?"Simulated":app.sender.status?app.sender.status.controllerState:"Unknown"],["RP23CNC probe",app.demo?"Simulated Idle":"Independent probe not included in monitor snapshot"],["ESP32-P4",app.demo?"Simulated endpoint":"Independent camera service pending"],["Hardware authority",app.demo?"None (simulation)":app.sender.status&&app.sender.status.hasHardwareAuthority?"Reported true":"Locked / false"],["Emergency stop","External physical circuit"]])+
+      (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
       card('<h2>Preview controls</h2>'+
         (app.demo?
           button("Exit demo","exit-demo","ghost",true)+
@@ -452,6 +607,55 @@
     frames:renderFrames,settings:renderPiSettings,inspect:renderInspect,scan:renderScan,sync:renderSync,
     results:renderResults,profiles:renderProfiles,system:renderSystem
   };
+  function applySenderConnection(state,error){
+    if(app.demo)return;
+    var previous=app.sender.connection;
+    app.sender.connection=state||"offline";
+    app.sender.connectionError=error||"";
+    if(state==="connected"&&previous!=="connected"&&app.sender.sequence){
+      toast("Sender monitor connected; latest snapshot restored.");
+    }
+    render();
+  }
+  function applySenderSnapshot(snapshot){
+    if(app.demo||!snapshot)return;
+    if(snapshot.streamId===app.sender.streamId&&
+       Number(snapshot.sequence)<Number(app.sender.sequence))return;
+    app.sender.streamId=String(snapshot.streamId||"");
+    app.sender.sequence=Number(snapshot.sequence)||0;
+    app.sender.eventKind=String(snapshot.eventKind||"");
+    app.sender.timestamp=String(snapshot.timestamp||"");
+    app.sender.status=snapshot.status||null;
+    app.sender.activeJob=snapshot.activeJob||null;
+    app.sender.latestJob=snapshot.latestJob||null;
+    app.sender.connection="connected";
+    app.sender.connectionError="";
+    var active=senderActiveJob();
+    if(isAutoRunState(active)&&app.sender.autoOpenedJobId!==active.id){
+      app.sender.autoOpenedJobId=active.id;
+      toast("Print received. Opening the read-only run monitor.");
+      if(app.page==="run"){
+        render();
+        return;
+      }
+      go("run");
+      return;
+    }
+    render();
+  }
+  function connectSenderMonitor(){
+    if(app.demo||!window.XYThetaSenderMonitor)return;
+    app.senderMonitor=window.XYThetaSenderMonitor.create({
+      onConnection:applySenderConnection,
+      onSnapshot:applySenderSnapshot
+    });
+  }
+  function updateRunClock(){
+    if(app.demo||app.page!=="run"||typeof document.querySelectorAll!=="function")return;
+    var labels=document.querySelectorAll("[data-elapsed]");
+    var text=formatDuration(elapsedSeconds(senderJob()));
+    for(var i=0;i<labels.length;i++)labels[i].textContent=text;
+  }
   function renderTransport(){
     var feedEnabled=app.demo;
     document.getElementById("transport").innerHTML=
@@ -472,9 +676,11 @@
     var page=pages[app.page]?app.page:"home";
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
     if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
+    var monitorMode=app.demo?"SIMULATION":senderConnected()?"READ-ONLY MONITOR":
+      app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     document.getElementById("app-bar").innerHTML=bar+
-      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">XY-Theta Plotter · '+(app.demo?"SIMULATION":"UI PREVIEW")+'</div></div>'+
-      badge(app.demo?"DEMO":"OFFLINE",app.demo?"blue":"warn");
+      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">XY-Theta Plotter · '+monitorMode+'</div></div>'+
+      badge(app.demo?"DEMO":senderConnected()?"READ ONLY":"OFFLINE",app.demo||senderConnected()?"blue":"warn");
     var ax=app.positions;
     document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
       return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(app.demo?ax[a].toFixed(a==="A"?1:2):"—")+'</strong></div>';
@@ -708,6 +914,8 @@
   app.page=normalizePage(initial);
   window.history.replaceState({page:app.page,depth:0},"","#/"+app.page);
   render();
+  connectSenderMonitor();
+  if(typeof setInterval==="function")setInterval(updateRunClock,1000);
   setSplash("startup");
   startupSplashTimer=setTimeout(function(){
     if(app.splashMode==="startup")dismissSplash();

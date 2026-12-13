@@ -27,6 +27,10 @@ quarantine/<invalid-job>
 job identity, profile, SHA-256, size, line count, lifecycle state, timestamps,
 and a hash of the idempotency key. The raw idempotency key is not persisted.
 
+`ADR-027` advances the manifest to version 3 to add motion mode, optional
+estimated duration, and start/finish timestamps. The atomic storage and
+never-auto-resume decisions are unchanged.
+
 Creation uses a temporary staging directory and same-filesystem rename.
 Manifest updates use a durable temporary file and atomic replacement. Files are
 flushed to disk before activation where the platform supports it.
@@ -88,5 +92,6 @@ Those remain under the focused sender sequence.
 
 - [`ADR-022`](ADR-022-pi-sender-service-staging.md)
 - [`ADR-023`](ADR-023-read-only-grblhal-probe.md)
+- [`ADR-027`](ADR-027-sender-monitor-sse-proxy.md)
 - [`SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md)
 - [`INTERFACES.md`](../integration/INTERFACES.md)

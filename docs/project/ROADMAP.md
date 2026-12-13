@@ -909,7 +909,15 @@ task rather than treated as the active production path.
   route remain open.
 - [x] 3. Add atomic persistent job storage and crash recovery.
 - [x] 4. Complete the job state machine, ownership lease, and safety gate.
-- [ ] 5. Connect the HMI to the sender in read-only monitoring mode.
+- [x] 5. Connect the HMI to the sender in read-only monitoring mode.
+  Add authenticated SSE snapshots with reconnect restoration, a token-isolated
+  HMI proxy, active/latest job and state display, automatic Run navigation on
+  start, bounded G-code path preview, and disabled transport controls. Upload
+  parses the converter's `bed motion` header: `XY only` selects center-only
+  `P111 + P100 Q3`, while `Xθ/Yθ` selects verified `P113` (`P111 + P100 Q0`).
+  Q3 remains locked pending center-only production review. Evidence:
+  `WSW-20261212-009`, `ADR-027`, `57/57` .NET tests, Node HMI smoke, and
+  `8/8` HMI Python tests.
 - [ ] 6. Add the Converter V2 sender API client behind the motion gate.
 - [ ] 7. Stage the corrected isolated Pi Ethernet profile without activating it.
 - [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.

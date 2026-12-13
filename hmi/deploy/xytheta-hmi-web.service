@@ -1,17 +1,19 @@
 # Static UI server for the RPI4-HMI deployment.
 # The existing settings API owns loopback port 8765, so the HMI uses 8766.
 [Unit]
-Description=XY-Theta HMI static web server
+Description=XY-Theta HMI server and read-only sender monitor proxy
 Documentation=https://github.com/kevin-chase-claypool/converter/tree/main/hmi
-After=network.target
+After=network.target converter-v2-sender.service
 ConditionPathExists=/home/rpi/xytheta-hmi/index.html
+ConditionPathExists=/etc/converter-v2/sender.env
 
 [Service]
 Type=simple
 User=rpi
 Group=rpi
 WorkingDirectory=/home/rpi/xytheta-hmi
-ExecStart=/usr/bin/python3 -m http.server 8766 --bind 127.0.0.1 --directory /home/rpi/xytheta-hmi
+LoadCredential=sender-token:/etc/converter-v2/sender.env
+ExecStart=/usr/bin/python3 /home/rpi/xytheta-hmi/server.py --root /home/rpi/xytheta-hmi --bind 127.0.0.1 --port 8766 --sender-url http://127.0.0.1:8767
 Restart=on-failure
 RestartSec=2s
 UMask=0077
@@ -33,6 +35,7 @@ RestrictSUIDSGID=true
 LockPersonality=true
 SystemCallArchitectures=native
 Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
 
 [Install]
 WantedBy=multi-user.target

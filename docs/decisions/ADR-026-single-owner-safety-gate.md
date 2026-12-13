@@ -89,4 +89,5 @@ state machine.
 - [`ADR-022`](ADR-022-pi-sender-service-staging.md)
 - [`ADR-023`](ADR-023-read-only-grblhal-probe.md)
 - [`ADR-025`](ADR-025-atomic-persistent-sender-jobs.md)
+- [`ADR-027`](ADR-027-sender-monitor-sse-proxy.md)
 - [`SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md)

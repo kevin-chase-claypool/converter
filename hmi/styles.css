@@ -92,8 +92,10 @@ h3{font-size:16px}
 .camera .crosshair:before,.camera .crosshair:after{content:"";position:absolute;background:#6f89ac}
 .camera .crosshair:before{height:1px;left:-24px;right:-24px;top:29px}.camera .crosshair:after{width:1px;top:-24px;bottom:-24px;left:29px}
 .camera .camera-label{z-index:1;background:#ffffffdf;padding:8px 16px;border-radius:12px}
+.job-preview{display:block;width:100%;aspect-ratio:320/220;border:1px solid #d4dfec;border-radius:13px;background:#f4f7fb;object-fit:contain}
 .progress{height:12px;background:#e3eaf5;border-radius:99px;overflow:hidden}
 .progress div{height:100%;background:#1766d8;border-radius:99px;transition:width .2s}
+.progress.unknown div{width:38%;background:linear-gradient(90deg,#7ea7df,#1766d8,#7ea7df);animation:progress-wait 1.8s ease-in-out infinite}
 .choice-row{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .choice{min-height:51px;padding:9px 8px;background:white;border:2px solid #d4dfef;color:#354c6a;border-radius:11px;font-weight:750}
 .choice.active{border-color:#1765d5;background:#e9f1ff;color:#114fae}
@@ -134,8 +136,9 @@ h3{font-size:16px}
 .splash-overlay.timeout h2{color:#f3c481}
 .splash-overlay.timeout .splash-mode{border-color:#8d6835;color:#e6bd80}
 @keyframes splash-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes progress-wait{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
 #toast{position:fixed;bottom:calc(var(--transport-height) + 12px);left:50%;transform:translateX(-50%);z-index:30;background:#1e304b;color:#fff;border-radius:12px;padding:12px 17px;min-width:160px;max-width:90vw;box-shadow:0 8px 24px #0003;display:none;text-align:center;font-size:14px}
 #toast.visible{display:block}
 @media(max-width:460px){.app-shell{grid-template-rows:60px 74px minmax(0,1fr) var(--transport-height)}.app-bar{padding:0 12px}.bar-title{font-size:18px}.view{padding:12px 13px 18px}.dro{padding:8px 6px;gap:5px}.axis{padding:8px 2px}.axis strong{font-size:13px}.tile{min-height:136px;padding:14px}.tile b{font-size:17px}.tile small{font-size:11px}.btn{padding:8px 6px}.card{padding:14px}.tag-grid{gap:5px}.transport{padding:8px 12px;gap:7px}.transport-feed{grid-template-columns:50px 42px minmax(90px,1fr) 42px 52px;gap:4px}.transport-step,.transport-reset{height:44px;font-size:12px}.transport-slider{min-height:44px}.transport-actions{gap:5px}.transport .btn{min-height:56px;font-size:15px}}
 @media(max-height:800px){.view{padding-top:11px}.tile{min-height:125px}.stack{gap:10px}.splash-stage{width:min(68vw,430px)}.splash-hint{margin-top:20px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.splash-ring{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.splash-ring,.progress.unknown div{animation:none!important}}

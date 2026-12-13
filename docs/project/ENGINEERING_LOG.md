@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261212-hmi-sender-monitor"></a>
+### 🟩 2026-12-12 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Connect the HMI to a read-only sender monitor
+
+- Added authenticated sender `/api/v1/events` SSE with process-specific stream
+  ID, monotonic sequence, event kind/timestamp, active job, and latest job.
+  Every reconnect begins with the complete current snapshot, restoring state
+  across dropped connections and sender restarts.
+- Added `/api/v1/monitor` and bounded `/api/v1/jobs/{id}/preview.svg`. The preview
+  is generated locally from immutable X/Y G-code moves, escapes job metadata,
+  and never exposes the sender token.
+- Replaced the bare static HMI command with `hmi/server.py`. It serves only
+  allowlisted HMI assets and proxies the fixed sender event/preview routes.
+  Systemd supplies `/etc/converter-v2/sender.env` as `sender-token` through
+  `LoadCredential`; browser JavaScript never receives the token.
+- Added live HMI state and automatic Run navigation when an active job enters
+  `Starting`, `Running`, or `Held`. Upload/validation does not steal navigation,
+  and the same active job is opened only once.
+- The Run view renders job/profile/revision/state, elapsed time, optional
+  estimate/progress, A/start/finish/fault/hold/recovery status, and an X/Y path
+  preview. Transport and registration execution remain disabled.
+- Upload now parses the existing converter `bed motion` header. `XY only`
+  selects center-only `G65 P111` then `P100 Q3`; `Xθ/Yθ` selects verified
+  `G65 P113` (`P111 + P100 Q0`). No new P1XX macro was added. Q3 remains
+  intentionally locked pending center-only production review.
+- Persisted optional estimated duration and start/finish timestamps; job
+  manifest schema advanced to version 3 while retaining v1/v2 reads.
+- Verification: build zero warnings/errors; xUnit `57/57`; Node HMI smoke
+  passed; HMI Python `8/8`; real loopback sender returned `200`
+  `text/event-stream` and `200 image/svg+xml`, parsed `XYOnly`, and kept
+  `hardwareAuthority=false`.
+- Evidence: `WSW-20261212-009` and `ADR-027`.
+- Category: windows-software, rp23cnc-software, converter-v2, sender-monitor,
+  hmi, sse, event-stream, read-only, bearer-token-isolation, systemd-credential,
+  reconnect, run-view, gcode-preview, motion-mode, bed-registration, p100,
+  p113.
+
 <a id="elog-20261212-sender-owner-safety-gate"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Gate sender mutation behind one lease and safe evidence
 

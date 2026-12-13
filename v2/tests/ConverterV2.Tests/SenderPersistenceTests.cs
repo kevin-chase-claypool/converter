@@ -10,13 +10,16 @@ public sealed class SenderPersistenceTests
     {
         using var directory = new TemporaryDirectory();
         var first = await CreateSupervisorAsync(directory.Path);
-        const string gcode = "G21\nG90\nG1 X1 Y2\nM2\n";
+        const string gcode =
+            "(frame center 0,0 mm, bed motion XY only)\n" +
+            "G21\nG90\nG1 X1 Y2\nM2\n";
         var uploaded = await first.UploadAsync(
             new JobUploadRequest(
                 "persistent.gcode",
                 "profile-a",
                 gcode,
-                "stable-key"),
+                "stable-key",
+                EstimatedDurationSeconds: 321),
             TestContext.Current.CancellationToken);
 
         var jobDirectory = Path.Combine(directory.Path, "jobs", uploaded.Id);
@@ -43,6 +46,8 @@ public sealed class SenderPersistenceTests
         var reloaded = Assert.Single(second.ListJobs());
         Assert.Equal(uploaded.Id, reloaded.Id);
         Assert.Equal(SenderJobState.Uploaded, reloaded.State);
+        Assert.Equal(SenderMotionMode.XYOnly, reloaded.MotionMode);
+        Assert.Equal(321, reloaded.EstimatedDurationSeconds);
         Assert.Equal(gcode, await secondStore.ReadProgramAsync(
             reloaded.Id,
             reloaded.Sha256,
@@ -107,6 +112,8 @@ public sealed class SenderPersistenceTests
         Assert.Equal(
             SenderJobState.Interrupted,
             second.GetJob(uploaded.Id).State);
+        Assert.NotNull(second.GetJob(uploaded.Id).StartedAt);
+        Assert.NotNull(second.GetJob(uploaded.Id).FinishedAt);
 
         await Assert.ThrowsAsync<SenderConflictException>(() =>
             second.StartAsync(

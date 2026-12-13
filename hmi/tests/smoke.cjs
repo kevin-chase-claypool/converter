@@ -4,13 +4,30 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(source, {filename:"app.js"});
 
 function boot(search, hash) {
   const events = {};
   const nodes = {};
   const timers = [];
+  const intervals = [];
+  let eventSource = null;
+  class FakeEventSource {
+    constructor(url, options) {
+      this.url=url; this.options=options; this.readyState=0; this.listeners={};
+      eventSource=this;
+    }
+    addEventListener(name, callback) {
+      (this.listeners[name] ||= []).push(callback);
+    }
+    close() {this.readyState=2;}
+    emit(name, event) {
+      for (const callback of this.listeners[name] || []) callback(event || {});
+    }
+  }
   ["app-bar", "dro", "view", "transport", "dialog-root", "splash-overlay", "splash-title", "splash-message", "splash-mode", "toast"].forEach((id) => {
     nodes[id] = {
       innerHTML: "", textContent: "", scrollTop: 0, hidden: false, focus() {}, addEventListener(event, callback) {events[id+":"+event]=callback;},
@@ -22,6 +39,7 @@ function boot(search, hash) {
   let at=0;
   const window={
     location,
+    EventSource:FakeEventSource,
     history:{
       get state(){return historyItems[at].state;},
       pushState(state,unused,next){
@@ -39,13 +57,17 @@ function boot(search, hash) {
   };
   const document={
     getElementById(id){return nodes[id];},
-    addEventListener(name,callback){events["document:"+name]=callback;}
+    addEventListener(name,callback){events["document:"+name]=callback;},
+    querySelectorAll(){return [];}
   };
-  vm.runInNewContext(source,{
+  const context=vm.createContext({
     window,document,URLSearchParams,
     setTimeout(callback, milliseconds){timers.push({callback,milliseconds});return timers.length;},
-    clearTimeout(){}
+    clearTimeout(){},
+    setInterval(callback, milliseconds){intervals.push({callback,milliseconds});return intervals.length;}
   });
+  vm.runInContext(monitorSource,context,{filename:"sender-client.js"});
+  vm.runInContext(source,context,{filename:"app.js"});
   function click(id, attr, value){
     const element={disabled:false,dataset:{[attr]:value}};
     const callback=events[id+":click"];
@@ -54,12 +76,58 @@ function boot(search, hash) {
   }
   function page(to){click("view","page",to);}
   function action(what,region){click(region||"view","action",what);}
-  return {nodes,window,page,action,timers,events};
+  function emitSnapshot(snapshot) {
+    assert.ok(eventSource,"No sender EventSource in this boot");
+    eventSource.readyState=1;
+    eventSource.emit("open");
+    eventSource.emit("sender-state",{
+      data:JSON.stringify(snapshot),
+      lastEventId:snapshot.streamId+":"+snapshot.sequence
+    });
+  }
+  return {nodes,window,page,action,timers,intervals,events,emitSnapshot,eventSource:()=>eventSource};
+}
+function senderSnapshot(options) {
+  options=options||{};
+  const state=options.state||"Uploaded";
+  const active=options.active===undefined?(state==="Running"||state==="Held"||state==="Starting"):options.active;
+  const job={
+    id:options.id||"abc12345-profile1",
+    name:options.name||"plotter-art.gcode",
+    profileId:options.profileId||"plotter-profile",
+    sha256:"a".repeat(64),
+    lineCount:42,
+    sizeBytes:512,
+    state:state,
+    createdAt:"2026-12-12T10:00:00Z",
+    updatedAt:"2026-12-12T10:01:00Z",
+    revision:options.revision||7,
+    motionMode:options.motionMode||"XYOnly",
+    startedAt:active||options.startedAt?"2026-12-12T10:01:00Z":null,
+    finishedAt:options.finishedAt||null,
+    estimatedDurationSeconds:options.estimatedDurationSeconds===undefined?125:options.estimatedDurationSeconds,
+    progressPercent:options.progressPercent===undefined?null:options.progressPercent
+  };
+  return {
+    streamId:"stream-a",
+    sequence:options.sequence||10,
+    eventKind:options.eventKind||("job-"+state.toLowerCase()),
+    timestamp:"2026-12-12T10:01:00Z",
+    status:{
+      serviceMode:"mock",
+      hasHardwareAuthority:false,
+      controllerState:state==="Running"?"Run":state==="Held"?"Hold":"Idle",
+      activeJobId:active?job.id:null,
+      updatedAt:"2026-12-12T10:01:00Z"
+    },
+    activeJob:active?job:null,
+    latestJob:job
+  };
 }
 {
   const s=boot("");
   assert.match(s.nodes.view.innerHTML,/Machine overview/);
-  assert.match(s.nodes.view.innerHTML,/Read-only preview/);
+  assert.match(s.nodes.view.innerHTML,/CONNECTING TO PI SENDER/);
   assert.match(s.nodes.transport.innerHTML,/>Start<\/button>/);
   assert.match(s.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
@@ -67,6 +135,38 @@ function boot(search, hash) {
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-down"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-input="override"[^>]+disabled/);
+}
+{
+  const s=boot("","#/home");
+  s.emitSnapshot(senderSnapshot({state:"Uploaded",motionMode:"XYOnly",sequence:11}));
+  assert.equal(s.window.location.hash,"#/home","Upload must not open the run view");
+  assert.match(s.nodes.view.innerHTML,/plotter-art\.gcode/);
+  s.page("register");
+  assert.match(s.nodes.view.innerHTML,/XY only · center registration/);
+  assert.match(s.nodes.view.innerHTML,/P111 \+ P100 Q3/);
+  assert.match(s.nodes.view.innerHTML,/Outer A index<\/small><b>Not required/);
+
+  s.emitSnapshot(senderSnapshot({state:"Running",motionMode:"XYOnly",sequence:12}));
+  assert.equal(s.window.location.hash,"#/run");
+  assert.match(s.nodes.view.innerHTML,/plotter-art\.gcode/);
+  assert.match(s.nodes.view.innerHTML,/READ-ONLY MONITOR/);
+  assert.match(s.nodes.view.innerHTML,/data-elapsed/);
+  assert.match(s.nodes.view.innerHTML,/2m 5s/);
+  assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.match(s.nodes.transport.innerHTML,/data-action="stop"[^>]+disabled/);
+
+  s.page("home");
+  s.emitSnapshot(senderSnapshot({state:"Held",motionMode:"XYOnly",sequence:13}));
+  assert.equal(s.window.location.hash,"#/home","The same active job must not repeatedly steal navigation");
+
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",motionMode:"XThetaYTheta",sequence:14,id:"theta-job",name:"rotary-art.gcode"
+  }));
+  assert.equal(s.window.location.hash,"#/run");
+  s.page("register");
+  assert.match(s.nodes.view.innerHTML,/Xθ \/ Yθ · full registration/);
+  assert.match(s.nodes.view.innerHTML,/P113 → P111 \+ P100 Q0/);
+  assert.match(s.nodes.view.innerHTML,/Outer A index<\/small><b>Required/);
 }
 {
   const s=boot("?demo=1");
@@ -140,13 +240,13 @@ function boot(search, hash) {
   for(let i=0;i<4;i++)s.action("advance-scan");
   assert.match(s.nodes.view.innerHTML,/100%/);
   s.page("home");
-  assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Locked/);
+  assert.match(s.nodes.view.innerHTML,/Machine authority<\/span><span>Simulation/);
   s.page("sync");
   assert.match(s.nodes.view.innerHTML,/1 \(demo\)/);
   s.action("retry-sync");
   s.action("finish-evaluation");
   s.page("home");
-  assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Available/);
+  assert.match(s.nodes.view.innerHTML,/Machine authority<\/span><span>Simulation/);
 }
 {
   const s=boot("?demo=1","#/settings");
@@ -167,4 +267,4 @@ function boot(search, hash) {
   assert.equal(s.window.location.hash,"#/run");
   assert.match(s.nodes.view.innerHTML,/Current job/);
 }
-console.log("HMI smoke checks passed: offline gates, 16 views, persistent feed/transport, network/address settings, splash/timeout, Back fallback and demo lifecycle.");
+console.log("HMI smoke checks passed: read-only sender monitor, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, network/address settings, splash/timeout, Back fallback and demo lifecycle.");

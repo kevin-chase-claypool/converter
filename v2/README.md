@@ -31,7 +31,7 @@ machine motion.
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
-| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host on `127.0.0.1:8767` |
+| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host on `127.0.0.1:8767`, including authenticated SSE monitor and G-code preview |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
@@ -74,6 +74,11 @@ It includes a disabled-by-default, read-only grblHAL Telnet probe. When enabled,
 the probe captures the banner, sends only the real-time status query `?`, and
 reports state, alarm, machine position, freshness, and reconnect status. It
 cannot stream G-code, issue macros, or change the HMI transport controls.
+
+The service also exposes authenticated `/api/v1/events`, `/api/v1/monitor`, and
+`/api/v1/jobs/{id}/preview.svg`. Event IDs combine a process stream ID with a
+monotonic sequence. Each new connection receives the current full monitor
+snapshot, so the HMI restores the latest active/latest job state after reconnect.
 
 The atomic OTA installer under
 [`deploy/rpi4`](deploy/rpi4/README.md) publishes a self-contained ARM64 bundle,
@@ -199,7 +204,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 52 passed, zero failed or skipped.
+- xUnit v3/MTP: 57 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -217,6 +222,11 @@ with the explicit Python 3.13 executable:
 - Sender ownership gate: one expiring owner lease controls all mutations;
   Uploaded -> Validated -> Ready -> Starting is enforced; Start rechecks current
   safety evidence; Interrupted jobs require reviewed-safe recovery.
+- Sender monitor: process stream IDs, monotonic sequences, active/latest job
+  snapshots, persisted start/finish timestamps, optional duration, parsed
+  `XYOnly`/`XThetaYTheta` motion mode, and authenticated SSE are covered.
+- Toolpath preview: uploaded G-code produces a bounded, escaped SVG X/Y trace
+  without exposing the sender token.
 - Read-only grblHAL probe: parser/client tests cover Idle, Alarm, machine
   position, banner capture, status-only traffic, and automatic reconnect after
   a dropped fake controller connection.
@@ -235,6 +245,9 @@ with the explicit Python 3.13 executable:
   `serviceMode=mock` and `hasHardwareAuthority=false`, listener
   `127.0.0.1:8767`, token `0600 root:root`, and HMI service still active.
 - NuGet vulnerability and deprecation scans: clean, including transitive graph.
+- HMI sender monitor: same-origin EventSource, token-isolated loopback proxy,
+  automatic Run navigation on start/hold, registration-mode selection, disabled
+  transport, and node/python proxy tests.
 
 Evidence:
 

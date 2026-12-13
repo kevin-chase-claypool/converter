@@ -7,7 +7,7 @@ namespace ConverterV2.Sender.Core;
 
 public sealed class FileSystemJobStore : IJobStore
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = 3;
     private const string ManifestFileName = "job.json";
     private const string ProgramFileName = "program.gcode";
     private readonly string _root;
@@ -223,7 +223,7 @@ public sealed class FileSystemJobStore : IJobStore
                            await File.ReadAllTextAsync(manifestPath, cancellationToken),
                            _jsonOptions) ??
                        throw new SenderStorageException("Job manifest is empty.");
-        if (manifest.SchemaVersion is not (1 or SchemaVersion))
+        if (manifest.SchemaVersion is not (1 or 2 or SchemaVersion))
         {
             throw new SenderStorageException(
                 $"Unsupported job schema version {manifest.SchemaVersion}.");
@@ -254,7 +254,17 @@ public sealed class FileSystemJobStore : IJobStore
             manifest.State,
             manifest.CreatedAt,
             manifest.UpdatedAt,
-            manifest.Revision <= 0 ? 1 : manifest.Revision);
+            manifest.Revision <= 0 ? 1 : manifest.Revision,
+            manifest.MotionMode == SenderMotionMode.Unknown
+                ? GCodeJobMetadataParser.ParseMotionMode(
+                    Encoding.UTF8.GetString(program))
+                : manifest.MotionMode,
+            manifest.StartedAt,
+            manifest.FinishedAt,
+            manifest.EstimatedDurationSeconds,
+            manifest.ProgressPercent is >= 0 and <= 100
+                ? manifest.ProgressPercent
+                : null);
         return new PersistedSenderJob(summary, manifest.IdempotencyKeyHash);
     }
 
@@ -275,7 +285,12 @@ public sealed class FileSystemJobStore : IJobStore
             job.Summary.CreatedAt,
             job.Summary.UpdatedAt,
             job.Summary.Revision,
-            job.IdempotencyKeyHash);
+            job.IdempotencyKeyHash,
+            job.Summary.MotionMode,
+            job.Summary.StartedAt,
+            job.Summary.FinishedAt,
+            job.Summary.EstimatedDurationSeconds,
+            job.Summary.ProgressPercent);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest, _jsonOptions);
         await WriteDurableAtomicAsync(path, bytes, cancellationToken);
     }
@@ -354,5 +369,10 @@ public sealed class FileSystemJobStore : IJobStore
         DateTimeOffset CreatedAt,
         DateTimeOffset UpdatedAt,
         long Revision,
-        string? IdempotencyKeyHash);
+        string? IdempotencyKeyHash,
+        SenderMotionMode MotionMode = SenderMotionMode.Unknown,
+        DateTimeOffset? StartedAt = null,
+        DateTimeOffset? FinishedAt = null,
+        int? EstimatedDurationSeconds = null,
+        int? ProgressPercent = null);
 }

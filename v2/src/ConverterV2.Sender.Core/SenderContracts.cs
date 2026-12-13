@@ -23,6 +23,13 @@ public enum SenderJobState
     Faulted
 }
 
+public enum SenderMotionMode
+{
+    Unknown,
+    XYOnly,
+    XThetaYTheta
+}
+
 public sealed record SenderJobSummary(
     string Id,
     string Name,
@@ -33,7 +40,12 @@ public sealed record SenderJobSummary(
     SenderJobState State,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
-    long Revision = 1);
+    long Revision = 1,
+    SenderMotionMode MotionMode = SenderMotionMode.Unknown,
+    DateTimeOffset? StartedAt = null,
+    DateTimeOffset? FinishedAt = null,
+    int? EstimatedDurationSeconds = null,
+    int? ProgressPercent = null);
 
 public sealed record SenderJob(
     string GCode,
@@ -46,11 +58,21 @@ public sealed record SenderStatusSnapshot(
     string? ActiveJobId,
     DateTimeOffset UpdatedAt);
 
+public sealed record SenderMonitorSnapshot(
+    string StreamId,
+    long Sequence,
+    string EventKind,
+    DateTimeOffset Timestamp,
+    SenderStatusSnapshot Status,
+    SenderJobSummary? ActiveJob,
+    SenderJobSummary? LatestJob);
+
 public sealed record JobUploadRequest(
     string Name,
     string ProfileId,
     string GCode,
-    string? IdempotencyKey = null);
+    string? IdempotencyKey = null,
+    int? EstimatedDurationSeconds = null);
 
 public sealed record SenderInitializationResult(
     int LoadedJobs,

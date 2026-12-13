@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using ConverterV2.Sender.Core;
 using ConverterV2.Sender.Service;
@@ -138,6 +139,16 @@ app.MapGet("/api/v1/status", (
     });
 });
 
+app.MapGet("/api/v1/monitor", (SenderSupervisor supervisor) =>
+    Results.Ok(supervisor.GetMonitorSnapshot()));
+
+app.MapGet("/api/v1/events", async (
+    HttpContext context,
+    SenderSupervisor supervisor) =>
+{
+    await StreamSenderEventsAsync(context, supervisor);
+});
+
 app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
     Results.Ok(controllerProbe.GetSnapshot()));
 
@@ -194,6 +205,46 @@ app.MapGet("/api/v1/jobs", (SenderSupervisor supervisor) =>
 app.MapGet("/api/v1/jobs/{jobId}", (string jobId, SenderSupervisor supervisor) =>
     Execute(() => Results.Ok(supervisor.GetJob(jobId))));
 
+app.MapGet(
+    "/api/v1/jobs/{jobId}/preview.svg",
+    async (
+        string jobId,
+        HttpContext context,
+        SenderSupervisor supervisor,
+        IJobStore store,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            var job = supervisor.GetJob(jobId);
+            var program = await store.ReadProgramAsync(
+                job.Id,
+                job.Sha256,
+                cancellationToken);
+            var svg = GCodePreviewRenderer.Render(job.Name, program);
+            context.Response.ContentType = "image/svg+xml; charset=utf-8";
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers["Content-Security-Policy"] =
+                "default-src 'none'; style-src 'unsafe-inline'";
+            await context.Response.WriteAsync(svg, cancellationToken);
+        }
+        catch (SenderNotFoundException exception)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            await context.Response.WriteAsJsonAsync(
+                new { error = exception.Message },
+                cancellationToken);
+        }
+        catch (SenderStorageException exception)
+        {
+            context.Response.StatusCode =
+                StatusCodes.Status507InsufficientStorage;
+            await context.Response.WriteAsJsonAsync(
+                new { error = exception.Message },
+                cancellationToken);
+        }
+    });
+
 app.MapPost(
     "/api/v1/jobs",
     async (
@@ -216,6 +267,25 @@ app.MapPost(
         var name = request.Headers["X-Job-Name"].ToString();
         var profileId = request.Headers["X-Profile-Id"].ToString();
         var idempotencyKey = request.Headers["Idempotency-Key"].ToString();
+        var estimatedDurationHeader =
+            request.Headers["X-Estimated-Duration-Seconds"].ToString();
+        int? estimatedDurationSeconds = null;
+        if (!string.IsNullOrWhiteSpace(estimatedDurationHeader))
+        {
+            if (!int.TryParse(estimatedDurationHeader, out var parsedDuration) ||
+                parsedDuration is <= 0 or > 7 * 24 * 60 * 60)
+            {
+                return Results.BadRequest(
+                    new
+                    {
+                        error =
+                            "X-Estimated-Duration-Seconds must be an integer between 1 and 604800."
+                    });
+            }
+
+            estimatedDurationSeconds = parsedDuration;
+        }
+
         var gcode = await ReadBodyLimitedAsync(
             request.Body,
             maximumJobBytes,
@@ -226,7 +296,12 @@ app.MapPost(
         }
 
         var job = await supervisor.UploadAsync(
-            new JobUploadRequest(name, profileId, gcode, idempotencyKey),
+            new JobUploadRequest(
+                name,
+                profileId,
+                gcode,
+                idempotencyKey,
+                estimatedDurationSeconds),
             cancellationToken);
         return Results.Created($"/api/v1/jobs/{job.Id}", job);
     });
@@ -494,6 +569,57 @@ static bool IsLoopbackHost(Uri uri)
     return uri.Scheme == Uri.UriSchemeHttp &&
            (uri.IsLoopback ||
             string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase));
+}
+
+static async Task StreamSenderEventsAsync(
+    HttpContext context,
+    SenderSupervisor supervisor)
+{
+    var cancellationToken = context.RequestAborted;
+    context.Response.StatusCode = StatusCodes.Status200OK;
+    context.Response.ContentType = "text/event-stream; charset=utf-8";
+    context.Response.Headers.CacheControl = "no-cache, no-transform";
+    context.Response.Headers.Connection = "keep-alive";
+    context.Response.Headers["X-Accel-Buffering"] = "no";
+    var serializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    serializerOptions.Converters.Add(new JsonStringEnumConverter());
+    long lastSequence = -1;
+    var lastHeartbeat = DateTimeOffset.MinValue;
+    await context.Response.WriteAsync("retry: 2000\n\n", cancellationToken);
+    await context.Response.Body.FlushAsync(cancellationToken);
+    try
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var snapshot = supervisor.GetMonitorSnapshot();
+            var now = DateTimeOffset.UtcNow;
+            if (snapshot.Sequence != lastSequence)
+            {
+                var data = JsonSerializer.Serialize(snapshot, serializerOptions);
+                await context.Response.WriteAsync(
+                    $"id: {snapshot.StreamId}:{snapshot.Sequence}\n" +
+                    "event: sender-state\n" +
+                    $"data: {data}\n\n",
+                    cancellationToken);
+                await context.Response.Body.FlushAsync(cancellationToken);
+                lastSequence = snapshot.Sequence;
+                lastHeartbeat = now;
+            }
+            else if (now - lastHeartbeat >= TimeSpan.FromSeconds(10))
+            {
+                await context.Response.WriteAsync(
+                    ": keepalive\n\n",
+                    cancellationToken);
+                await context.Response.Body.FlushAsync(cancellationToken);
+                lastHeartbeat = now;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
+    }
+    catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+    {
+    }
 }
 
 static string DefaultStateDirectory()

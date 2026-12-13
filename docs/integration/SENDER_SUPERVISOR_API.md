@@ -41,9 +41,13 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
 | Mutation ownership | one short-lived owner lease; 60 s default |
 | Production safety gate | fail-closed until real safe-state authority exists |
+| HMI monitor | authenticated SSE through `127.0.0.1:8766`; read-only |
+| Preview | bounded SVG generated from immutable G-code X/Y moves |
 
 The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
-`127.0.0.1:8766`. The sender service is a separate process.
+`127.0.0.1:8766`. The HMI web service proxies the sender with a systemd
+credential, so browser JavaScript never receives the sender bearer token. The
+sender service remains a separate process.
 The service refuses to start if `Sender:Urls` resolves to a non-loopback host.
 The Windows OTA command, checksum, rollback, and verification boundary are in
 [`../../v2/deploy/rpi4/README.md`](../../v2/deploy/rpi4/README.md).
@@ -92,6 +96,44 @@ does not grant motion authority by itself.
 Returns the latest `ControllerProbeSnapshot`. The endpoint is authenticated and
 read-only.
 
+### GET `/api/v1/monitor`
+
+Returns the current `SenderMonitorSnapshot`:
+
+```json
+{
+  "streamId": "process-specific-id",
+  "sequence": 12,
+  "eventKind": "job-running",
+  "timestamp": "2026-12-12T...",
+  "status": {
+    "serviceMode": "mock",
+    "hasHardwareAuthority": false,
+    "controllerState": "Run",
+    "activeJobId": "job-id",
+    "updatedAt": "2026-12-12T..."
+  },
+  "activeJob": {},
+  "latestJob": {}
+}
+```
+
+`activeJob` is null unless a job is active. `latestJob` remains populated after
+Stop/Fault so the HMI can display the terminal state. The snapshot is a complete
+read model; no mutation authority is encoded in it.
+
+### GET `/api/v1/events`
+
+Authenticated `text/event-stream`. Each `sender-state` event carries a complete
+`SenderMonitorSnapshot`; the SSE ID is `<streamId>:<sequence>`. A new connection
+immediately receives the latest snapshot, making reconnect restoration
+independent of durable event history. The service sends a keepalive comment
+every ten seconds.
+
+The HMI does not connect directly. Its Python server on `127.0.0.1:8766`
+proxies the stream, adds the bearer token from
+`$CREDENTIALS_DIRECTORY/sender-token`, and returns only same-origin SSE data.
+
 ### Owner lease routes
 
 | Method | Route | Contract |
@@ -126,9 +168,32 @@ Content-Type: text/plain
 ```
 
 The service computes the lowercase SHA-256 digest, line count, and byte size.
+The optional `X-Estimated-Duration-Seconds` header records a caller-supplied
+estimate from 1 second through 7 days. It is display metadata, not controller
+timing evidence.
 The same idempotency key returns the existing job rather than creating a second
 job, including after restart because the service stores a hash of the key.
 Payloads over the configured limit return `413`.
+
+Upload also parses the first generated `bed motion` header:
+
+- `XY only` becomes `motionMode: "XYOnly"`;
+- `x_theta/y_theta` or `bed motion tangent` becomes
+  `motionMode: "XThetaYTheta"`;
+- missing/unrecognized headers become `Unknown`.
+
+The HMI maps `XYOnly` to center-only registration through the existing
+`G65 P111` then `G65 P100 Q3`. `P100 Q3` remains locked in the current firmware
+source. It maps `XThetaYTheta` to verified `G65 P113`, which performs `P111` and
+`P100 Q0`.
+
+### GET `/api/v1/jobs/{id}/preview.svg`
+
+Returns a bounded, locally generated X/Y trace from the immutable stored
+G-code. Drawing moves after `M3` are blue, pen-up moves are light gray, and the
+bed center is marked in red. The route requires the bearer token, returns
+`image/svg+xml`, applies a content security policy, and never includes the
+token. This is a toolpath preview, not the source SVG or a camera image.
 
 ### POST `/api/v1/jobs/{id}/validate`
 
@@ -213,9 +278,10 @@ jobs/<job-id>/job.json
 quarantine/<invalid-job>
 ```
 
-Program bytes are immutable. Manifests use schema version 2 and record profile,
-hash, size, line count, lifecycle state, revision, timestamps, and hashed
-idempotency key. Version-1 manifests remain readable.
+Program bytes are immutable. Manifests use schema version 3 and record profile,
+hash, size, line count, lifecycle state, revision, motion mode, optional
+estimated duration, start/finish timestamps, and hashed idempotency key.
+Version-1 and version-2 manifests remain readable.
 New job directories and manifest updates activate through same-filesystem
 rename. Startup removes abandoned staging directories; malformed, mismatched, or
 hash-invalid job directories are moved to quarantine.

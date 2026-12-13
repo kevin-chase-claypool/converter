@@ -15,8 +15,13 @@ public sealed partial class SenderSupervisor
     private readonly IJobStore _store;
     private readonly IMachineSafetyStateSource _safetySource;
     private readonly int _maximumJobBytes;
+    private readonly string _eventStreamId =
+        Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture);
     private string? _activeJobId;
     private DateTimeOffset _updatedAt = DateTimeOffset.UtcNow;
+    private DateTimeOffset _lastEventAt = DateTimeOffset.UtcNow;
+    private long _eventSequence;
+    private string _lastEventKind = "starting";
     private bool _initialized;
 
     public SenderSupervisor(
@@ -60,6 +65,9 @@ public sealed partial class SenderSupervisor
                 _updatedAt = loaded.Jobs.Count == 0
                     ? DateTimeOffset.UtcNow
                     : loaded.Jobs.Max(job => job.Summary.UpdatedAt);
+                _lastEventAt = DateTimeOffset.UtcNow;
+                _eventSequence = 0;
+                _lastEventKind = "jobs-loaded";
                 _initialized = true;
             }
 
@@ -79,6 +87,7 @@ public sealed partial class SenderSupervisor
                 interrupted++;
             }
 
+            PublishEvent("sender-initialized");
             return new SenderInitializationResult(
                 loaded.Jobs.Count,
                 interrupted,
@@ -94,7 +103,7 @@ public sealed partial class SenderSupervisor
     {
         EnsureInitialized();
         await _transport.ConnectAsync(cancellationToken).ConfigureAwait(false);
-        Touch();
+        PublishEvent("controller-connected");
     }
 
     public SenderStatusSnapshot GetStatus()
@@ -130,6 +139,36 @@ public sealed partial class SenderSupervisor
         }
     }
 
+    public SenderMonitorSnapshot GetMonitorSnapshot()
+    {
+        lock (_gate)
+        {
+            var activeJob = _activeJobId is not null &&
+                            _jobs.TryGetValue(_activeJobId, out var active)
+                ? active.Summary
+                : null;
+            var latestJob = _jobs.Values
+                .Select(job => job.Summary)
+                .OrderByDescending(job => job.UpdatedAt)
+                .ThenByDescending(job => job.CreatedAt)
+                .FirstOrDefault();
+            var status = new SenderStatusSnapshot(
+                _transport.Mode,
+                _transport.HasHardwareAuthority,
+                _transport.State,
+                _activeJobId,
+                _updatedAt);
+            return new SenderMonitorSnapshot(
+                _eventStreamId,
+                _eventSequence,
+                _lastEventKind,
+                _lastEventAt,
+                status,
+                activeJob,
+                latestJob);
+        }
+    }
+
     public async Task<SenderJobSummary> UploadAsync(
         JobUploadRequest request,
         CancellationToken cancellationToken)
@@ -139,6 +178,12 @@ public sealed partial class SenderSupervisor
         ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.GCode);
         EnsureInitialized();
+        if (request.EstimatedDurationSeconds is <= 0 or > 7 * 24 * 60 * 60)
+        {
+            throw new ArgumentException(
+                "EstimatedDurationSeconds must be between 1 second and 7 days.",
+                nameof(request));
+        }
 
         var bytes = Encoding.UTF8.GetBytes(request.GCode);
         if (bytes.Length > _maximumJobBytes)
@@ -153,6 +198,7 @@ public sealed partial class SenderSupervisor
             SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim()))).ToLowerInvariant();
         var id = $"{hash[..12]}-{profileHash[..8]}";
         var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
+        var motionMode = GCodeJobMetadataParser.ParseMotionMode(request.GCode);
 
         await _operationGate.WaitAsync(cancellationToken);
         try
@@ -183,7 +229,9 @@ public sealed partial class SenderSupervisor
                 SenderJobState.Uploaded,
                 now,
                 now,
-                1);
+                1,
+                motionMode,
+                EstimatedDurationSeconds: request.EstimatedDurationSeconds);
             var persisted = await _store.CreateAsync(
                 summary,
                 bytes,
@@ -201,6 +249,7 @@ public sealed partial class SenderSupervisor
                 }
 
                 _updatedAt = now;
+                PublishEventLocked("job-uploaded");
             }
 
             return persisted.Summary;
@@ -422,13 +471,31 @@ public sealed partial class SenderSupervisor
         lock (_gate)
         {
             var current = GetRequiredJob(jobId);
+            var now = DateTimeOffset.UtcNow;
+            var startedAt = current.Summary.StartedAt;
+            var finishedAt = current.Summary.FinishedAt;
+            if (state == SenderJobState.Running &&
+                (startedAt is null || finishedAt is not null))
+            {
+                startedAt = now;
+                finishedAt = null;
+            }
+
+            if (state is SenderJobState.Stopped or SenderJobState.Faulted or
+                SenderJobState.Interrupted or SenderJobState.Completed)
+            {
+                finishedAt ??= now;
+            }
+
             updated = current with
             {
                 Summary = current.Summary with
                 {
                     State = state,
-                    UpdatedAt = DateTimeOffset.UtcNow,
-                    Revision = current.Summary.Revision + 1
+                    UpdatedAt = now,
+                    Revision = current.Summary.Revision + 1,
+                    StartedAt = startedAt,
+                    FinishedAt = finishedAt
                 }
             };
         }
@@ -448,6 +515,7 @@ public sealed partial class SenderSupervisor
             }
 
             _updatedAt = updated.Summary.UpdatedAt;
+            PublishEventLocked($"job-{state.ToString().ToLowerInvariant()}");
             return updated.Summary;
         }
     }
@@ -486,6 +554,7 @@ public sealed partial class SenderSupervisor
                     }
 
                     _updatedAt = now;
+                    PublishEventLocked("job-faulted");
                 }
             }
         }
@@ -520,12 +589,20 @@ public sealed partial class SenderSupervisor
         }
     }
 
-    private void Touch()
+    private void PublishEvent(string eventKind)
     {
         lock (_gate)
         {
             _updatedAt = DateTimeOffset.UtcNow;
+            PublishEventLocked(eventKind);
         }
+    }
+
+    private void PublishEventLocked(string eventKind)
+    {
+        _eventSequence++;
+        _lastEventAt = DateTimeOffset.UtcNow;
+        _lastEventKind = eventKind;
     }
 
     private static string? HashIdempotencyKey(string? value)
