@@ -72,6 +72,9 @@ health gate.
   restarts sender/HMI, verifies API/SSE/host services, and rolls back on failure.
 - The Windows wrapper updates the current user environment without printing the
   token and requires a Converter V2 restart.
+- Runtime diagnostics use sender-service construction time and
+  `Environment.ProcessId`; a `Process.StartTime` lookup caused a slow first-call
+  path on the protected Pi service and was removed.
 
 ## Verification
 
@@ -99,6 +102,10 @@ health gate.
 - Printing or logging the new token was rejected. The Windows helper captures
   it over SSH into the user environment while normal output contains no secret.
 - Rotating during active/non-Idle sender state was rejected.
+- Querying `Process.StartTime` for runtime diagnostics was rejected after the
+  first live call stalled on the Pi. Storage, integrity, and bundle routes were
+  individually healthy; replacing the process-start lookup made subsequent
+  diagnostics calls fast and deterministic.
 
 ## Risks and follow-up
 

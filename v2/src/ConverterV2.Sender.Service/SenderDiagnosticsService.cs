@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -42,6 +41,7 @@ public sealed class SenderDiagnosticsService(
         ownershipLease ?? throw new ArgumentNullException(nameof(ownershipLease));
     private readonly SenderServiceDiagnosticsOptions _options =
         options ?? throw new ArgumentNullException(nameof(options));
+    private readonly DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
 
     public async Task<SenderDiagnosticsSnapshot> GetDiagnosticsAsync(
         CancellationToken cancellationToken)
@@ -140,13 +140,11 @@ public sealed class SenderDiagnosticsService(
 
     private SenderRuntimeDiagnostics CreateRuntimeDiagnostics()
     {
-        using var process = Process.GetCurrentProcess();
-        var startedAt = new DateTimeOffset(process.StartTime.ToUniversalTime());
         return new SenderRuntimeDiagnostics(
             ReadBuildId(),
-            process.Id,
-            startedAt,
-            Math.Max(0, (DateTimeOffset.UtcNow - startedAt).TotalSeconds),
+            Environment.ProcessId,
+            _startedAt,
+            Math.Max(0, (DateTimeOffset.UtcNow - _startedAt).TotalSeconds),
             RuntimeInformation.OSDescription,
             RuntimeInformation.FrameworkDescription,
             RuntimeInformation.ProcessArchitecture.ToString());
