@@ -16,11 +16,16 @@
 - The first root-pruner invocation lacked `sudo` and failed before deleting a
   release. The checksummed pruner then removed ten obsolete releases plus a
   stale `44 MiB` `/tmp` OTA archive.
+- A production OTA from commit `d073b393` then installed
+  `d073b393-20261213014935`, kept `ca508a95-20261213014019` as rollback, and
+  automatically pruned `c77ae134-dirty-20261213012332`. Exactly two release
+  directories remain.
 - Sender, HMI web proxy, and kiosk remained active. Sender health stayed
   `mock`/`hardwareAuthority=false`, and the HMI SSE still returned
   `event: sender-state`.
 - Root free space increased from approximately `214 MiB` before cleanup to
-  `1,420,132,352` bytes (`1.32 GiB`, 80% used).
+  `1,420,095,488` bytes (`1.32 GiB`, 80% used) after the retention-verifying
+  OTA.
 - Evidence: `RPSW-20261212-004`.
 - Category: rp23cnc-software, windows-software, pi4, microsd, storage-retention,
   sender-ota, release-pruning, rollback, zram, swap, disk-space.

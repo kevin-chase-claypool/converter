@@ -59,7 +59,8 @@ ordinary growth.
 - Updated the Pi installer to run pruning only after restart and mock/
 no-authority health checks pass. `-NoRestart` installations explicitly skip
 pruning until a health-verified activation.
-- Preserved the active release `ca508a95-20261213014019` and rollback release
+- The immediate cleanup preserved the then-active release
+  `ca508a95-20261213014019` and rollback release
   `c77ae134-dirty-20261213012332`.
 - Removed ten older release directories and the stale
   `/tmp/converter-v2-sender-6b9cbfaa-20261212214759.tar.gz`.
@@ -73,12 +74,17 @@ pruning until a health-verified activation.
   release; the same checksummed script was then run as root.
 - Live cleanup reported `PRUNED_COUNT=10`; exactly two release directories
   remain.
+- A production OTA from commit `d073b393` then installed
+  `d073b393-20261213014935`, retained `ca508a95-20261213014019` as rollback,
+  and automatically pruned `c77ae134-dirty-20261213012332` with
+  `PRUNED_COUNT=1`. Exactly two releases remain after the OTA.
 - `converter-v2-sender.service`, `xytheta-hmi-web.service`, and the user kiosk
   service remained active.
 - Sender health remained `serviceMode=mock` with
   `hasHardwareAuthority=false`.
 - The HMI proxy still returned `event: sender-state`.
-- Root free space became `1,420,132,352` bytes (`1.32 GiB`, `80%` used).
+- Root free space became `1,420,095,488` bytes (`1.32 GiB`, `80%` used) after
+  the retention-verifying OTA.
 
 ## Struggles and rejected approaches
 

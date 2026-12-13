@@ -25,7 +25,7 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `ca508a95-20261213014019` |
+| Release | `d073b393-20261213014935` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | mock job service, no hardware authority, read-only controller probe disabled |
@@ -107,6 +107,13 @@ archive, raising root free space from about `214 MiB` to `1.32 GiB`. The active
 and previous releases remained intact. `/var/swap` was deliberately retained:
 `/sys/block/zram0/backing_dev=/dev/loop0`, and loop0 is backed by that file for
 the Pi's hybrid zram/file swap.
+
+A production OTA from commit `d073b393` then verified the automatic policy. It
+installed `d073b393-20261213014935`, kept
+`ca508a95-20261213014019` as rollback, and pruned
+`c77ae134-dirty-20261213012332`. Exactly two release directories remain, the
+sender and HMI services are active, health remains mock/no-authority, and root
+free space is `1,420,095,488` bytes (`1.32 GiB`, 80% used).
 
 ## Safety boundary
 

@@ -103,7 +103,7 @@ The 2026-12-12 read-only monitor deployment replaced the static web command
 with `server.py`. Verification after restart showed:
 
 - `xytheta-hmi-web.service` and `xytheta-hmi-kiosk.service` active;
-- sender release `ca508a95-20261213014019` active/enabled with
+- sender release `d073b393-20261213014935` active/enabled with
   `hardwareAuthority=false`;
 - `LoadCredential`, `PrivateDevices=yes`, and `NoNewPrivileges=yes` on the HMI
   web unit;
