@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-020` | windows-software, rp23cnc-software | verified | [Add native Converter V2 multi-angle line fill](windows-software/2026/2026-12-13-converter-v2-multi-angle-line-fill.md) |
 | 2026-12-13 | `WSW-20261213-019` | windows-software, rp23cnc-software | verified | [Add native Converter V2 uniform Wave fill](windows-software/2026/2026-12-13-converter-v2-native-uniform-wave-fill.md) |
 | 2026-12-13 | `WSW-20261213-018` | windows-software, rp23cnc-software | verified | [Add native Converter V2 DP and greedy theta resolvers](windows-software/2026/2026-12-13-converter-v2-dp-greedy-resolvers.md) |
 | 2026-12-13 | `WSW-20261213-017` | windows-software, rp23cnc-software | verified | [Add native Converter V2 cross-ink compensation projection set](windows-software/2026/2026-12-13-converter-v2-cross-ink-compensation-set.md) |

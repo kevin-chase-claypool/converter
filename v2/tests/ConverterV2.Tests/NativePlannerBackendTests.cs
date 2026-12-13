@@ -316,6 +316,39 @@ public sealed partial class NativePlannerBackendTests
         }
     }
 
+    [Theory]
+    [InlineData(PlannerFillPattern.DiagonalCrosshatch)]
+    [InlineData(PlannerFillPattern.Cubic)]
+    public async Task Native_planner_routes_multi_angle_line_fills(
+        PlannerFillPattern pattern)
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-{pattern}-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("fill-hatch.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile(
+                        fillSpacing: 2.0,
+                        fillPattern: pattern,
+                        fillSource: PlannerFillSource.Shapes)),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.True(artifact.PostProcessing.Fill.HatchSegments > 0);
+            Assert.Equal(
+                pattern.ToString().ToLowerInvariant(),
+                artifact.PostProcessing.Fill.Pattern);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
     [Fact]
     public async Task Native_planner_generates_uniform_wave_fill_with_row_lock()
     {

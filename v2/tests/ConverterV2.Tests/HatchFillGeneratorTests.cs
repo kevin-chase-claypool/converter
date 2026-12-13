@@ -54,6 +54,79 @@ public sealed class HatchFillGeneratorTests
     }
 
     [Fact]
+    public void Multi_angle_line_families_use_the_expected_pass_counts()
+    {
+        var square = ClosedRectangle(-5.0, -5.0, 5.0, 5.0);
+        var diagonal = HatchFillGenerator.Generate(
+            [square],
+            CreateSettings(
+                spacing: 2.0,
+                pattern: PlannerFillPattern.Diagonal,
+                angle: 0.0),
+            TestContext.Current.CancellationToken);
+        var diagonalCrosshatch = HatchFillGenerator.Generate(
+            [square],
+            CreateSettings(
+                spacing: 2.0,
+                pattern: PlannerFillPattern.DiagonalCrosshatch,
+                angle: 0.0),
+            TestContext.Current.CancellationToken);
+        var cubic = HatchFillGenerator.Generate(
+            [square],
+            CreateSettings(
+                spacing: 2.0,
+                pattern: PlannerFillPattern.Cubic,
+                angle: 0.0),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(diagonal.Stats.ScanlinePasses > 0);
+        Assert.Equal(
+            HatchFillGenerator.Generate(
+                [square],
+                CreateSettings(
+                    spacing: 2.0,
+                    pattern: PlannerFillPattern.Linear,
+                    angle: 45.0),
+                TestContext.Current.CancellationToken).Stats.ScanlinePasses +
+            HatchFillGenerator.Generate(
+                [square],
+                CreateSettings(
+                    spacing: 2.0,
+                    pattern: PlannerFillPattern.Linear,
+                    angle: 135.0),
+                TestContext.Current.CancellationToken).Stats.ScanlinePasses,
+            diagonalCrosshatch.Stats.ScanlinePasses);
+        Assert.Equal(
+            HatchFillGenerator.Generate(
+                [square],
+                CreateSettings(
+                    spacing: 2.0,
+                    pattern: PlannerFillPattern.Linear,
+                    angle: 30.0),
+                TestContext.Current.CancellationToken).Stats.ScanlinePasses +
+            HatchFillGenerator.Generate(
+                [square],
+                CreateSettings(
+                    spacing: 2.0,
+                    pattern: PlannerFillPattern.Linear,
+                    angle: 90.0),
+                TestContext.Current.CancellationToken).Stats.ScanlinePasses +
+            HatchFillGenerator.Generate(
+                [square],
+                CreateSettings(
+                    spacing: 2.0,
+                    pattern: PlannerFillPattern.Linear,
+                    angle: 150.0),
+                TestContext.Current.CancellationToken).Stats.ScanlinePasses,
+            cubic.Stats.ScanlinePasses);
+        Assert.Equal("diagonal", diagonal.Stats.Pattern);
+        Assert.Equal(
+            "diagonalcrosshatch",
+            diagonalCrosshatch.Stats.Pattern);
+        Assert.Equal("cubic", cubic.Stats.Pattern);
+    }
+
+    [Fact]
     public void Even_odd_containment_leaves_nested_holes_unfilled()
     {
         var outer = ClosedRectangle(-10.0, -10.0, 10.0, 10.0);

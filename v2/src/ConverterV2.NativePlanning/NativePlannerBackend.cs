@@ -62,6 +62,9 @@ public sealed class NativePlannerBackend : IPlannerBackend
             if (settings.Fill.Pattern is not (
                     PlannerFillPattern.Linear or
                     PlannerFillPattern.Crosshatch or
+                    PlannerFillPattern.Diagonal or
+                    PlannerFillPattern.DiagonalCrosshatch or
+                    PlannerFillPattern.Cubic or
                     PlannerFillPattern.Waves))
             {
                 return Unsupported(

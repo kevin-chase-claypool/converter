@@ -2,9 +2,10 @@
 
 ## Status
 
-Native linear, crosshatch, and uniform Wave fill is implemented for
-closed-region outline artwork. Tone-driven sine gradients, CMYK, stipple, and
-other advanced pattern families remain Python fallback.
+Native linear, crosshatch, diagonal-family, cubic, and uniform Wave fill is
+implemented for closed-region outline artwork. Tone-driven sine gradients,
+lattice families, concentric/gyroid fills, CMYK, stipple, and other advanced
+patterns remain Python fallback.
 
 ## Pipeline position
 
@@ -26,7 +27,7 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch`, `waves` |
+| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves` |
 | Wave pitch | `wave_size_mm` override or fill spacing |
 | Fill source | `auto`, `shapes` |
 | Shade levels | `1` |
@@ -55,6 +56,17 @@ Even-odd pairing means nested holes require no contour orientation or explicit
 inside/outside owner.
 
 Crosshatch repeats the process at angle plus 90 degrees.
+
+The other native line families are:
+
+| Pattern | Angle offsets from Fill angle |
+|---|---|
+| `diagonal` | `45` |
+| `diagonal_crosshatch` | `45`, `135` |
+| `cubic` | `30`, `90`, `150` |
+
+Each family reuses the same exact even-odd scanline clipping and contributes all
+of its scanlines to the existing pass/segment/length limits.
 
 ## Uniform Wave rows
 
@@ -117,6 +129,8 @@ Generated hatch moves are read back from normal G-code for playback.
 - Open-only artwork rejects native fill.
 - Native planner reports non-zero crosshatch segments and length.
 - Python parity includes a native crosshatch fill scenario.
+- Diagonal-crosshatch and cubic report the expected number of scanline passes
+  and native plan statistics.
 - Uniform Wave rows remain inside the source polygon, preserve holes, and
   support the Wave-size override.
 - Native plans generate Wave fill with row-locked compensation and report

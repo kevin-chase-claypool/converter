@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-020` | verified | [Add native Converter V2 multi-angle line fill](2026/2026-12-13-converter-v2-multi-angle-line-fill.md) | `converter-v2`, `python-to-csharp`, `fill`, `diagonal`, `diagonal-crosshatch`, `cubic` |
 | 2026-12-13 | `WSW-20261213-019` | verified | [Add native Converter V2 uniform Wave fill](2026/2026-12-13-converter-v2-native-uniform-wave-fill.md) | `converter-v2`, `python-to-csharp`, `wave-fill`, `even-odd`, `row-lock`, `compensation` |
 | 2026-12-13 | `WSW-20261213-018` | verified | [Add native Converter V2 DP and greedy theta resolvers](2026/2026-12-13-converter-v2-dp-greedy-resolvers.md) | `converter-v2`, `python-to-csharp`, `dp`, `viterbi`, `greedy`, `theta`, `bed-step-guard` |
 | 2026-12-13 | `WSW-20261213-017` | verified | [Add native Converter V2 cross-ink compensation projection set](2026/2026-12-13-converter-v2-cross-ink-compensation-set.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `row-locked`, `compensation`, `shared-translation` |

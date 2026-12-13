@@ -907,6 +907,13 @@ task rather than treated as the active production path.
   row-locked compensation and is covered by a Python parity scenario.
   Tone-driven `sine_gradient`, CMYK Wave variants, advanced fill screens, and
   full theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3J: native fill now covers the multi-angle line
+  families `diagonal` (`+45 deg`), `diagonal_crosshatch` (`+45/+135 deg`), and
+  `cubic` (`+30/+90/+150 deg`) through the existing exact even-odd scanline
+  clipper. Each family shares density, segment, hole, reach, compensation, and
+  playback guards. Python parity covers diagonal crosshatch and cubic.
+  Lattice, concentric, gyroid, terrain, tone-driven fill, CMYK orchestration,
+  and full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

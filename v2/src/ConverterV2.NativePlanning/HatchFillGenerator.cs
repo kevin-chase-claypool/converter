@@ -46,10 +46,13 @@ public static class HatchFillGenerator
         if (settings.Fill.Pattern is not (
                 PlannerFillPattern.Linear or
                 PlannerFillPattern.Crosshatch or
+                PlannerFillPattern.Diagonal or
+                PlannerFillPattern.DiagonalCrosshatch or
+                PlannerFillPattern.Cubic or
                 PlannerFillPattern.Waves))
         {
             throw new NativePlanningNotSupportedException(
-                $"Native fill currently supports linear, crosshatch, and uniform Wave patterns, not {settings.Fill.Pattern}.");
+                $"Native fill does not yet support pattern {settings.Fill.Pattern}.");
         }
         if (settings.Fill.Source == PlannerFillSource.Tone)
         {
@@ -86,19 +89,13 @@ public static class HatchFillGenerator
         var segments = new List<Point2[]>();
         var scanlines = 0;
         var length = 0.0;
-        GenerateAnglePass(
-            polygons,
-            settings.Fill.AngleDegrees,
-            settings.Fill.SpacingMm,
-            segments,
-            ref scanlines,
-            ref length,
-            cancellationToken);
-        if (settings.Fill.Pattern == PlannerFillPattern.Crosshatch)
+        foreach (var angle in PatternAngles(
+                     settings.Fill.Pattern,
+                     settings.Fill.AngleDegrees))
         {
             GenerateAnglePass(
                 polygons,
-                settings.Fill.AngleDegrees + 90.0,
+                angle,
                 settings.Fill.SpacingMm,
                 segments,
                 ref scanlines,
@@ -119,6 +116,30 @@ public static class HatchFillGenerator
                 "SHAPE_FILL",
                 $"Generated {segments.Count} {stats.Pattern} segments across " +
                 $"{polygons.Length} closed regions."));
+    }
+
+    private static IReadOnlyList<double> PatternAngles(
+        PlannerFillPattern pattern,
+        double baseAngle)
+    {
+        return pattern switch
+        {
+            PlannerFillPattern.Linear => [baseAngle],
+            PlannerFillPattern.Crosshatch =>
+                [baseAngle, baseAngle + 90.0],
+            PlannerFillPattern.Diagonal =>
+                [baseAngle + 45.0],
+            PlannerFillPattern.DiagonalCrosshatch =>
+                [baseAngle + 45.0, baseAngle + 135.0],
+            PlannerFillPattern.Cubic =>
+                [
+                    baseAngle + 30.0,
+                    baseAngle + 90.0,
+                    baseAngle + 150.0
+                ],
+            _ => throw new NativePlanningNotSupportedException(
+                $"Native line-family fill does not support pattern {pattern}.")
+        };
     }
 
     private static void GenerateAnglePass(

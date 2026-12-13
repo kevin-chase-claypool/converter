@@ -55,8 +55,8 @@ rewrites.
 
 The current baseline records:
 
-- sixteen core planner scenarios: three default SVG fixtures, crosshatch and
-  uniform Wave fill,
+- eighteen core planner scenarios: three default SVG fixtures, crosshatch,
+  multi-angle line-family, and uniform Wave fill,
   a fixed 22.5-degree bed profile, the manual fixed-bed native outline slice, and
   joined/routed geometry post-processing, native linear/crosshatch fill, and
   native rTheta/DP/greedy/tangent motion plus fixed, rotating, and row-locked

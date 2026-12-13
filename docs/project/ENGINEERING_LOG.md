@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-multi-angle-line-fill"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 multi-angle line fill
+
+- Generalized native line-family fill routing.
+- `diagonal` uses the configured fill angle plus 45 degrees.
+- `diagonal_crosshatch` uses plus 45 and 135 degrees.
+- `cubic` uses plus 30, 90, and 150 degrees.
+- Every family reuses exact even-odd scanline clipping, hole handling, and
+  shared density/segment limits.
+- Verification: Debug build zero warnings/errors; `136/136` .NET tests pass;
+  Python parity is current with eighteen planner scenarios.
+- Lattice, concentric, gyroid, terrain, tone-driven fill, and CMYK orchestration
+  remain open.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-020`, `ADR-047`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, diagonal, crosshatch, cubic.
+
 <a id="elog-20261213-converter-v2-native-uniform-wave-fill"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 uniform Wave fill
 
