@@ -81,4 +81,82 @@ public sealed class InMemoryJobStore : IJobStore
 
         return Task.FromResult(Encoding.UTF8.GetString(program));
     }
+
+    public Task<SenderStorageDiagnostics> GetDiagnosticsAsync(
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new SenderStorageDiagnostics(
+            "memory",
+            _jobs.Count,
+            _programs.Values.Sum(program => program.LongLength),
+            null,
+            null,
+            0,
+            0,
+            null,
+            DateTimeOffset.UtcNow));
+    }
+
+    public Task<SenderStorageInspection> InspectAsync(
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var entries = new List<SenderJobIntegrityEntry>();
+        foreach (var job in _jobs.Values.OrderBy(
+                     job => job.Summary.Id,
+                     StringComparer.Ordinal))
+        {
+            if (!_programs.TryGetValue(job.Summary.Id, out var program))
+            {
+                entries.Add(new SenderJobIntegrityEntry(
+                    job.Summary.Id,
+                    job.Summary.Name,
+                    job.Summary.State,
+                    true,
+                    false,
+                    true,
+                    job.Summary.Sha256,
+                    null,
+                    job.Summary.SizeBytes,
+                    null,
+                    SenderJobIntegrityStatus.ProgramMissing,
+                    "Program is missing from the in-memory store."));
+                continue;
+            }
+
+            var actualHash = Convert.ToHexString(
+                    SHA256.HashData(program))
+                .ToLowerInvariant();
+            var status = program.LongLength != job.Summary.SizeBytes
+                ? SenderJobIntegrityStatus.SizeMismatch
+                : !string.Equals(
+                    actualHash,
+                    job.Summary.Sha256,
+                    StringComparison.Ordinal)
+                    ? SenderJobIntegrityStatus.HashMismatch
+                    : SenderJobIntegrityStatus.Valid;
+            entries.Add(new SenderJobIntegrityEntry(
+                job.Summary.Id,
+                job.Summary.Name,
+                job.Summary.State,
+                true,
+                true,
+                true,
+                job.Summary.Sha256,
+                actualHash,
+                job.Summary.SizeBytes,
+                program.LongLength,
+                status,
+                status == SenderJobIntegrityStatus.Valid
+                    ? null
+                    : "In-memory program identity does not match its summary."));
+        }
+
+        return Task.FromResult(new SenderStorageInspection(
+            "memory",
+            entries,
+            entries.All(entry => entry.Status == SenderJobIntegrityStatus.Valid),
+            DateTimeOffset.UtcNow));
+    }
 }

@@ -212,6 +212,67 @@ public sealed class FileSystemJobStore : IJobStore
         return Encoding.UTF8.GetString(program);
     }
 
+    public Task<SenderStorageDiagnostics> GetDiagnosticsAsync(
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var jobDirectories = Directory.EnumerateDirectories(
+                _jobsRoot,
+                "*",
+                SearchOption.TopDirectoryOnly)
+            .Where(directory =>
+                !Path.GetFileName(directory).StartsWith(
+                    ".staging-",
+                    StringComparison.Ordinal))
+            .ToArray();
+        var quarantineEntries = Directory.Exists(_quarantineRoot)
+            ? Directory.GetDirectories(_quarantineRoot)
+            : Array.Empty<string>();
+        var result = new SenderStorageDiagnostics(
+            _root,
+            jobDirectories.Length,
+            jobDirectories.Sum(TryGetDirectorySize),
+            _maximumJobs,
+            _maximumStorageBytes,
+            quarantineEntries.Length,
+            quarantineEntries.Sum(TryGetDirectorySize),
+            TryGetAvailableBytes(),
+            DateTimeOffset.UtcNow);
+        return Task.FromResult(result);
+    }
+
+    public async Task<SenderStorageInspection> InspectAsync(
+        CancellationToken cancellationToken)
+    {
+        var entries = new List<SenderJobIntegrityEntry>();
+        foreach (var directory in Directory.EnumerateDirectories(
+                     _jobsRoot,
+                     "*",
+                     SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var jobId = Path.GetFileName(directory);
+            if (jobId.StartsWith(".staging-", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            entries.Add(await InspectJobAsync(
+                directory,
+                jobId,
+                cancellationToken));
+        }
+
+        var ordered = entries
+            .OrderBy(entry => entry.JobId, StringComparer.Ordinal)
+            .ToArray();
+        return new SenderStorageInspection(
+            _root,
+            ordered,
+            ordered.All(entry => entry.Status == SenderJobIntegrityStatus.Valid),
+            DateTimeOffset.UtcNow);
+    }
+
     private async Task<PersistedSenderJob> LoadJobAsync(
         string directory,
         string directoryName,
@@ -266,6 +327,169 @@ public sealed class FileSystemJobStore : IJobStore
                 ? manifest.ProgressPercent
                 : null);
         return new PersistedSenderJob(summary, manifest.IdempotencyKeyHash);
+    }
+
+    private async Task<SenderJobIntegrityEntry> InspectJobAsync(
+        string directory,
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        var manifestPath = Path.Combine(directory, ManifestFileName);
+        var programPath = Path.Combine(directory, ProgramFileName);
+        var manifestPresent = File.Exists(manifestPath);
+        var programPresent = File.Exists(programPath);
+        if (!manifestPresent)
+        {
+            return IntegrityEntry(
+                jobId,
+                null,
+                null,
+                manifestPresent: false,
+                programPresent,
+                manifestValid: false,
+                SenderJobIntegrityStatus.ManifestMissing,
+                "job.json is missing");
+        }
+        if (!programPresent)
+        {
+            return IntegrityEntry(
+                jobId,
+                null,
+                null,
+                manifestPresent: true,
+                programPresent: false,
+                manifestValid: false,
+                SenderJobIntegrityStatus.ProgramMissing,
+                "program.gcode is missing");
+        }
+
+        JobManifest? manifest = null;
+        try
+        {
+            manifest = JsonSerializer.Deserialize<JobManifest>(
+                await File.ReadAllTextAsync(manifestPath, cancellationToken),
+                _jsonOptions);
+            if (manifest is null)
+            {
+                return IntegrityEntry(
+                    jobId,
+                    null,
+                    null,
+                    true,
+                    true,
+                    false,
+                    SenderJobIntegrityStatus.ManifestInvalid,
+                    "job.json is empty");
+            }
+
+            var manifestValid =
+                manifest.SchemaVersion is 1 or 2 or SchemaVersion &&
+                string.Equals(manifest.Id, jobId, StringComparison.Ordinal) &&
+                IsSafeJobId(manifest.Id);
+            if (!manifestValid)
+            {
+                return IntegrityEntry(
+                    jobId,
+                    manifest.Name,
+                    manifest.State,
+                    true,
+                    true,
+                    false,
+                    SenderJobIntegrityStatus.IdentityMismatch,
+                    "job.json schema or identity does not match its directory");
+            }
+
+            await using var stream = new FileStream(
+                programPath,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                bufferSize: 64 * 1024,
+                FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var actualSize = stream.Length;
+            using var sha256 = SHA256.Create();
+            var actualHash = Convert.ToHexString(
+                    await sha256.ComputeHashAsync(stream, cancellationToken))
+                .ToLowerInvariant();
+            var status = actualSize != manifest.SizeBytes
+                ? SenderJobIntegrityStatus.SizeMismatch
+                : !string.Equals(
+                    actualHash,
+                    manifest.Sha256,
+                    StringComparison.Ordinal)
+                    ? SenderJobIntegrityStatus.HashMismatch
+                    : SenderJobIntegrityStatus.Valid;
+            return new SenderJobIntegrityEntry(
+                jobId,
+                manifest.Name,
+                manifest.State,
+                true,
+                true,
+                true,
+                manifest.Sha256,
+                actualHash,
+                manifest.SizeBytes,
+                actualSize,
+                status,
+                status switch
+                {
+                    SenderJobIntegrityStatus.SizeMismatch =>
+                        "program.gcode size does not match job.json",
+                    SenderJobIntegrityStatus.HashMismatch =>
+                        "program.gcode SHA-256 does not match job.json",
+                    _ => null
+                });
+        }
+        catch (JsonException exception)
+        {
+            return IntegrityEntry(
+                jobId,
+                null,
+                null,
+                true,
+                true,
+                false,
+                SenderJobIntegrityStatus.ManifestInvalid,
+                $"job.json is invalid: {exception.Message}");
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            return IntegrityEntry(
+                jobId,
+                manifest?.Name,
+                manifest?.State,
+                manifestPresent,
+                programPresent,
+                manifest is not null,
+                SenderJobIntegrityStatus.ReadError,
+                exception.Message);
+        }
+    }
+
+    private static SenderJobIntegrityEntry IntegrityEntry(
+        string jobId,
+        string? name,
+        SenderJobState? state,
+        bool manifestPresent,
+        bool programPresent,
+        bool manifestValid,
+        SenderJobIntegrityStatus status,
+        string issue)
+    {
+        return new SenderJobIntegrityEntry(
+            jobId,
+            name,
+            state,
+            manifestPresent,
+            programPresent,
+            manifestValid,
+            null,
+            null,
+            null,
+            null,
+            status,
+            issue);
     }
 
     private async Task WriteManifestAsync(
@@ -347,6 +571,35 @@ public sealed class FileSystemJobStore : IJobStore
                 "*",
                 SearchOption.TopDirectoryOnly)
             .Sum(path => new FileInfo(path).Length);
+    }
+
+    private static long TryGetDirectorySize(string directory)
+    {
+        try
+        {
+            return GetDirectorySize(directory);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            return 0;
+        }
+    }
+
+    private long? TryGetAvailableBytes()
+    {
+        try
+        {
+            var root = Path.GetPathRoot(_root);
+            return string.IsNullOrWhiteSpace(root)
+                ? null
+                : new DriveInfo(root).AvailableFreeSpace;
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
     }
 
     private static bool IsSafeJobId(string value)

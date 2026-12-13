@@ -43,6 +43,8 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Production safety gate | fail-closed until real safe-state authority exists |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766`; read-only |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
+| Diagnostics | authenticated read-only status/storage/integrity/support bundle |
+| Token rotation | explicit root maintenance transaction with rollback |
 
 The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
 `127.0.0.1:8766`. The HMI web service proxies the sender with a systemd
@@ -97,6 +99,19 @@ does not grant motion authority by itself.
 
 Returns the latest `ControllerProbeSnapshot`. The endpoint is authenticated and
 read-only.
+
+### Diagnostics and support routes
+
+| Route | Contract |
+|---|---|
+| `GET /api/v1/diagnostics` | Status, monitor, probe, owner snapshot, storage, runtime/config, jobs |
+| `GET /api/v1/storage` | Capacity, stored bytes, quota, quarantine, disk availability |
+| `GET /api/v1/storage/integrity` | Read-only per-job manifest/program size/hash results |
+| `GET /api/v1/support-bundle` | `application/zip` with redacted support artifacts |
+
+Inspection never changes, quarantines, or deletes jobs. The support ZIP contains
+`README.txt`, `diagnostics.json`, and `SHA256SUMS`; it excludes bearer/lease
+tokens and raw G-code. See [`SENDER_DIAGNOSTICS.md`](SENDER_DIAGNOSTICS.md).
 
 ### GET `/api/v1/monitor`
 
@@ -368,6 +383,11 @@ The Windows client is implemented, but Windows cannot directly reach the Pi's
 loopback listener until an authenticated Tailscale Serve mapping or SSH local
 forward is configured. A configured URL being syntactically valid is not proof
 of reachability, authority, or safety.
+
+Token rotation is intentionally not an API route. Use
+`v2/tools/rotate-rpi4-sender-token.ps1`; the root helper refuses active/non-Idle
+state, preserves non-token environment settings, restarts sender and HMI proxy,
+verifies new-token health, and rolls back on failure.
 
 Tailscale is now installed on the Pi as `rpi4-hmi`, but no Serve route exists
 and ShieldsUp is enabled. The sender remains loopback-only. The local HMI proxy

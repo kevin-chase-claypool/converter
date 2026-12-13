@@ -75,6 +75,15 @@ builder.Services.AddSingleton(
         services.GetRequiredService<IJobStore>(),
         services.GetRequiredService<IMachineSafetyStateSource>(),
         maximumJobBytes));
+builder.Services.AddSingleton(
+    new SenderServiceDiagnosticsOptions(
+        serviceUrl,
+        maximumJobBytes,
+        maximumPersistedJobs,
+        maximumPersistedStorageBytes,
+        ownerLeaseTtlSeconds,
+        controllerProbeOptions));
+builder.Services.AddSingleton<SenderDiagnosticsService>();
 
 var app = builder.Build();
 app.Use(async (context, next) =>
@@ -151,6 +160,40 @@ app.MapGet("/api/v1/events", async (
 
 app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
     Results.Ok(controllerProbe.GetSnapshot()));
+
+app.MapGet(
+    "/api/v1/diagnostics",
+    async (
+        SenderDiagnosticsService diagnostics,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await diagnostics.GetDiagnosticsAsync(cancellationToken)));
+
+app.MapGet(
+    "/api/v1/storage",
+    async (
+        SenderDiagnosticsService diagnostics,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await diagnostics.GetStorageAsync(cancellationToken)));
+
+app.MapGet(
+    "/api/v1/storage/integrity",
+    async (
+        SenderDiagnosticsService diagnostics,
+        CancellationToken cancellationToken) =>
+        Results.Ok(await diagnostics.InspectStorageAsync(cancellationToken)));
+
+app.MapGet(
+    "/api/v1/support-bundle",
+    async (
+        SenderDiagnosticsService diagnostics,
+        CancellationToken cancellationToken) =>
+    {
+        var bytes = await diagnostics.CreateSupportBundleAsync(cancellationToken);
+        return Results.File(
+            bytes,
+            "application/zip",
+            $"converter-v2-support-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}.zip");
+    });
 
 app.MapGet("/api/v1/owner", (OwnershipLeaseManager ownershipLease) =>
     Results.Ok(new { lease = ownershipLease.GetStatus() }));

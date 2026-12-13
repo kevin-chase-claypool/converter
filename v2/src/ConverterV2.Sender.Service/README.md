@@ -165,6 +165,10 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/healthz` | Read mock mode, hardware-authority flag, and read-only probe state |
 | `GET` | `/api/v1/status` | Read sender status plus the current probe snapshot |
 | `GET` | `/api/v1/controller` | Read the latest read-only grblHAL observation |
+| `GET` | `/api/v1/diagnostics` | Read status, storage, runtime, config, probe, and jobs |
+| `GET` | `/api/v1/storage` | Read capacity, bytes, quota, quarantine, and free space |
+| `GET` | `/api/v1/storage/integrity` | Read-only manifest/program identity inspection |
+| `GET` | `/api/v1/support-bundle` | Download redacted diagnostic ZIP |
 | `GET` | `/api/v1/monitor` | Read active/latest job monitor snapshot |
 | `GET` | `/api/v1/events` | Authenticated SSE `sender-state` snapshots |
 | `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
@@ -209,6 +213,19 @@ converter's existing `bed motion XY only` or `bed motion x_theta/y_theta`
 header into `motionMode`. The HMI uses that field to choose center-only
 `P111 + P100 Q3` or full `P113` (`P111 + P100 Q0`) registration. Q3 remains
 locked in the current firmware source.
+
+## Diagnostics and token rotation
+
+Authenticated diagnostics expose status, runtime/config, storage capacity,
+read-only per-job manifest/program integrity, and a redacted support ZIP.
+Support bundles include `README.txt`, `diagnostics.json`, and `SHA256SUMS`;
+they exclude the bearer/lease token and raw G-code.
+
+Token rotation is not an API route. Run
+[`rotate-rpi4-sender-token.ps1`](../../tools/rotate-rpi4-sender-token.ps1). The
+root helper refuses non-Idle/active-job state, atomically rotates the root-only
+environment file, restarts sender and HMI proxy, verifies both with the new
+token, and restores the prior credential on failure.
 
 ## Linux publish
 

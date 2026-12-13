@@ -41,6 +41,12 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? StartPrintRequested;
 
+    public event EventHandler? RefreshSenderDiagnosticsRequested;
+
+    public event EventHandler? InspectSenderStorageRequested;
+
+    public event EventHandler? DownloadSupportBundleRequested;
+
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
 
@@ -124,6 +130,12 @@ public sealed partial class MainViewModel : ObservableObject
     private string _senderJobStatus = "No sender job selected.";
 
     [ObservableProperty]
+    private string _senderDiagnosticsStatus = "No sender diagnostics loaded.";
+
+    [ObservableProperty]
+    private string _senderJobStoreStatus = "No job-store integrity inspection loaded.";
+
+    [ObservableProperty]
     private bool _isSenderBusy;
 
     [ObservableProperty]
@@ -167,6 +179,9 @@ public sealed partial class MainViewModel : ObservableObject
         CanUpload &&
         HasHardwareAuthority &&
         !IsSenderBusy;
+
+    public bool CanUseSenderDiagnostics =>
+        HasAuthenticatedSender && !IsSenderBusy;
 
     public void SetStage(WorkflowStage stage)
     {
@@ -326,6 +341,16 @@ public sealed partial class MainViewModel : ObservableObject
         SenderJobStatus = message;
     }
 
+    public void SetSenderDiagnosticsStatus(string message)
+    {
+        SenderDiagnosticsStatus = message;
+    }
+
+    public void SetSenderJobStoreStatus(string message)
+    {
+        SenderJobStoreStatus = message;
+    }
+
     partial void OnSelectedStageChanged(WorkflowStage value)
     {
         IsPrepareStage = value == WorkflowStage.Prepare;
@@ -461,6 +486,24 @@ public sealed partial class MainViewModel : ObservableObject
         StartPrintRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
+    private void RefreshSenderDiagnostics()
+    {
+        RefreshSenderDiagnosticsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
+    private void InspectSenderStorage()
+    {
+        InspectSenderStorageRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
+    private void DownloadSupportBundle()
+    {
+        DownloadSupportBundleRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     private void UpdateGate()
     {
         var gate = WorkflowGateEvaluator.Evaluate(
@@ -501,9 +544,13 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUploadGcode));
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
+        OnPropertyChanged(nameof(CanUseSenderDiagnostics));
         CheckSenderCommand.NotifyCanExecuteChanged();
         UploadGcodeCommand.NotifyCanExecuteChanged();
         UploadAndStartCommand.NotifyCanExecuteChanged();
         StartPrintCommand.NotifyCanExecuteChanged();
+        RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
+        InspectSenderStorageCommand.NotifyCanExecuteChanged();
+        DownloadSupportBundleCommand.NotifyCanExecuteChanged();
     }
 }

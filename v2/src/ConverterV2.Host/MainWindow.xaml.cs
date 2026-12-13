@@ -73,6 +73,12 @@ public partial class MainWindow : Window
         _viewModel.UploadGcodeRequested += ViewModel_UploadGcodeRequested;
         _viewModel.UploadAndStartRequested += ViewModel_UploadAndStartRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
+        _viewModel.RefreshSenderDiagnosticsRequested +=
+            ViewModel_RefreshSenderDiagnosticsRequested;
+        _viewModel.InspectSenderStorageRequested +=
+            ViewModel_InspectSenderStorageRequested;
+        _viewModel.DownloadSupportBundleRequested +=
+            ViewModel_DownloadSupportBundleRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -329,8 +335,11 @@ public partial class MainWindow : Window
             var client = GetOrCreateSenderClient();
             var status = await client.GetStatusAsync(_senderLifetime.Token);
             _viewModel.SetSenderConnection(status);
-            var jobs = await client.ListJobsAsync(_senderLifetime.Token);
-            var matchingJob = jobs.FirstOrDefault(job =>
+            var diagnostics = await client.GetDiagnosticsAsync(
+                _senderLifetime.Token);
+            _viewModel.SetSenderDiagnosticsStatus(
+                FormatDiagnosticsStatus(diagnostics));
+            var matchingJob = diagnostics.Jobs.FirstOrDefault(job =>
                 string.Equals(
                     job.ProfileId,
                     _viewModel.SenderProfileId,
@@ -343,6 +352,97 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             _viewModel.SetSenderConnectionFailure(FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_RefreshSenderDiagnosticsRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _viewModel.SetSenderBusy(true, "Refreshing sender diagnostics...");
+        try
+        {
+            var diagnostics = await GetOrCreateSenderClient()
+                .GetDiagnosticsAsync(_senderLifetime.Token);
+            _viewModel.SetSenderDiagnosticsStatus(
+                FormatDiagnosticsStatus(diagnostics));
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderDiagnosticsStatus(
+                "Diagnostics failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_InspectSenderStorageRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _viewModel.SetSenderBusy(true, "Inspecting stored sender jobs...");
+        try
+        {
+            var inspection = await GetOrCreateSenderClient()
+                .InspectStorageAsync(_senderLifetime.Token);
+            var invalid = inspection.Entries.Count(entry =>
+                entry.Status != SenderJobIntegrityStatus.Valid);
+            _viewModel.SetSenderJobStoreStatus(
+                $"{inspection.Entries.Count} jobs inspected | " +
+                $"{invalid} invalid | " +
+                (inspection.AllValid ? "all identities valid." : "review required."));
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderJobStoreStatus(
+                "Job-store inspection failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_DownloadSupportBundleRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save Converter V2 sender support bundle",
+            Filter = "ZIP archives (*.zip)|*.zip|All files (*.*)|*.*",
+            FileName = $"converter-v2-support-{DateTime.Now:yyyyMMdd-HHmmss}.zip",
+            DefaultExt = ".zip",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(true, "Downloading redacted sender support bundle...");
+        try
+        {
+            var bytes = await GetOrCreateSenderClient()
+                .DownloadSupportBundleAsync(_senderLifetime.Token);
+            await File.WriteAllBytesAsync(
+                dialog.FileName,
+                bytes,
+                _senderLifetime.Token);
+            _viewModel.SetSenderDiagnosticsStatus(
+                $"Support bundle saved: {dialog.FileName} " +
+                $"({bytes.Length:N0} bytes)");
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderDiagnosticsStatus(
+                "Support bundle failed: " + FormatSenderError(exception));
         }
         finally
         {
@@ -531,6 +631,21 @@ public partial class MainWindow : Window
                 blocked.Message,
             _ => exception.Message
         };
+    }
+
+    private static string FormatDiagnosticsStatus(
+        SenderDiagnosticsSnapshot diagnostics)
+    {
+        var available = diagnostics.Storage.FilesystemAvailableBytes is null
+            ? "unknown"
+            : $"{diagnostics.Storage.FilesystemAvailableBytes:N0} bytes";
+        return
+            $"Build {diagnostics.Runtime.BuildId} | " +
+            $"{diagnostics.Storage.JobCount} jobs | " +
+            $"{diagnostics.Storage.StoredBytes:N0} stored bytes | " +
+            $"{diagnostics.Storage.QuarantineEntryCount} quarantined | " +
+            $"{available} free | " +
+            $"probe {diagnostics.ControllerProbe.ConnectionState}";
     }
 
     private void ResetView()

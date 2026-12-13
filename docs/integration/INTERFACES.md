@@ -152,6 +152,14 @@ Validated. The deployed sender is still mock/fail-closed, so Start remains
 unavailable; Windows also still needs a Tailscale Serve or SSH-forward route to
 reach the Pi loopback port.
 
+Authenticated diagnostics add read-only status/storage/integrity/support-bundle
+routes. Integrity inspection never modifies or quarantines a job, and support
+ZIPs exclude raw G-code plus bearer/lease secrets. Token rotation is deliberately
+outside the HTTP interface: a root Pi helper checks Idle/no-active-job state,
+atomically preserves non-token environment settings, restarts sender and HMI
+proxy, verifies new-token health, and rolls back on failure. The Windows wrapper
+updates the current user environment without printing the token.
+
 The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
 implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32

@@ -158,6 +158,25 @@ Required result: active, enabled, `serviceMode":"mock"`,
 `hasHardwareAuthority":false`, listener `127.0.0.1:8767`, HMI still active,
 `PrivateDevices=yes`, and no `dialout` membership.
 
+## Rotate the sender bearer token
+
+Run from Windows:
+
+```powershell
+.\v2\tools\rotate-rpi4-sender-token.ps1 `
+  -RemoteHost 192.168.7.188 `
+  -User rpi `
+  -IdentityFile "$env:USERPROFILE\.ssh\xytheta_hmi_deploy_ed25519"
+```
+
+The helper refuses non-Idle or active-job sender state, backs up the prior
+root-only environment file, atomically preserves all non-token settings,
+restarts sender and HMI proxy, and verifies new-token API/SSE plus SSH,
+NetworkManager, Tailscale, and kiosk health. Failed verification restores the
+old token and services. The new token is not printed; the Windows wrapper
+updates the current user's `CONVERTER_V2_SENDER_TOKEN`, and Converter V2 must be
+restarted.
+
 ## Acceptance before hardware transport
 
 - API token rejection, malformed upload, and oversized upload tests.

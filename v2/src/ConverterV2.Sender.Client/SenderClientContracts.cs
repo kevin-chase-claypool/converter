@@ -124,6 +124,18 @@ public interface ISenderApiClient : IDisposable
 
     Task<IReadOnlyList<SenderJobSummary>> ListJobsAsync(CancellationToken cancellationToken);
 
+    Task<SenderDiagnosticsSnapshot> GetDiagnosticsAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderStorageDiagnostics> GetStorageAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderStorageInspection> InspectStorageAsync(
+        CancellationToken cancellationToken);
+
+    Task<byte[]> DownloadSupportBundleAsync(
+        CancellationToken cancellationToken);
+
     Task<OwnerLeaseSnapshot> EnsureOwnershipAsync(CancellationToken cancellationToken);
 
     Task ReleaseOwnershipAsync(CancellationToken cancellationToken);

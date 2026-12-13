@@ -60,6 +60,58 @@ public sealed class HttpSenderApiClient : ISenderApiClient
                Array.Empty<SenderJobSummary>();
     }
 
+    public async Task<SenderDiagnosticsSnapshot> GetDiagnosticsAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/diagnostics");
+        return await SendJsonAsync<SenderDiagnosticsSnapshot>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderStorageDiagnostics> GetStorageAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/storage");
+        return await SendJsonAsync<SenderStorageDiagnostics>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderStorageInspection> InspectStorageAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Get,
+            "api/v1/storage/integrity");
+        return await SendJsonAsync<SenderStorageInspection>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<byte[]> DownloadSupportBundleAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Get,
+            "api/v1/support-bundle");
+        using var response = await SendCoreAsync(request, cancellationToken);
+        if (response.Content.Headers.ContentLength is > 5 * 1024 * 1024)
+        {
+            throw new InvalidDataException(
+                "Sender support bundle exceeded the 5 MiB client limit.");
+        }
+
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        if (bytes.Length > 5 * 1024 * 1024)
+        {
+            throw new InvalidDataException(
+                "Sender support bundle exceeded the 5 MiB client limit.");
+        }
+
+        return bytes;
+    }
+
     public async Task<OwnerLeaseSnapshot> EnsureOwnershipAsync(
         CancellationToken cancellationToken)
     {

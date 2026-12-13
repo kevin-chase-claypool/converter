@@ -32,8 +32,8 @@ authority.
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
 | `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
-| `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, and gated lifecycle sequencing |
-| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host on `127.0.0.1:8767`, including authenticated SSE monitor and G-code preview |
+| `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
+| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host with job lifecycle, SSE/preview, storage integrity, diagnostics, and redacted support bundle |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
@@ -81,6 +81,10 @@ The service also exposes authenticated `/api/v1/events`, `/api/v1/monitor`, and
 `/api/v1/jobs/{id}/preview.svg`. Event IDs combine a process stream ID with a
 monotonic sequence. Each new connection receives the current full monitor
 snapshot, so the HMI restores the latest active/latest job state after reconnect.
+
+Authenticated diagnostics add `/api/v1/diagnostics`, `/api/v1/storage`,
+`/api/v1/storage/integrity`, and `/api/v1/support-bundle`. Integrity inspection
+is read-only; support ZIPs exclude bearer/lease tokens and raw G-code.
 
 The atomic OTA installer under
 [`deploy/rpi4`](deploy/rpi4/README.md) publishes a self-contained ARM64 bundle,
@@ -130,6 +134,17 @@ Disk-only Upload becomes available with an authenticated sender and matching
 planned profile. Start remains disabled until `hasHardwareAuthority=true` and a
 fresh Ready preflight exists. The combined Upload + fresh preflight + Start
 action cannot reuse older safety evidence.
+
+The Device sidebar can refresh diagnostics, inspect job identity, and save a
+redacted support bundle. Sender token rotation is a root maintenance command
+with Idle/no-active-job checks, sender/HMI health verification, and rollback:
+
+```powershell
+.\tools\rotate-rpi4-sender-token.ps1 `
+  -RemoteHost 192.168.7.188 `
+  -User rpi `
+  -IdentityFile <ssh-key>
+```
 
 ## Build and test
 
@@ -237,7 +252,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 69 passed, zero failed or skipped.
+- xUnit v3/MTP: 72 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -257,6 +272,9 @@ with the explicit Python 3.13 executable:
   Preflight contract.
 - Workflow gate tests verify disk-only upload is available with a matching
   authenticated sender while Start remains locked without hardware/safe state.
+- Sender diagnostics tests cover storage/quota/quarantine counts, read-only
+  manifest/hash inspection, redacted support ZIPs, and absence of G-code/token
+  sentinels.
 - Pi sender staging service: loopback API authentication, idempotent upload,
   mock start/hold/resume/stop, and return to Idle verified.
 - Persistent sender jobs: immutable G-code and versioned manifests survive

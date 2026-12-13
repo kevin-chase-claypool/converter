@@ -72,6 +72,11 @@ The default sender URL requires an SSH local forward or another authenticated
 route because the Pi service remains loopback-only. Upload and a freshly
 preflighted Start are separate capabilities under ADR-028.
 
+The V2 Device stage also exposes authenticated read-only sender diagnostics,
+storage-integrity inspection, and a redacted support-bundle download. Support
+bundles exclude raw G-code and bearer/lease tokens. Sender tokens rotate through
+the explicit Pi maintenance script, not an HTTP endpoint.
+
 The stable ioSender `2.0.48` source is staged under
 [`../v2/forks/ioSender`](../v2/forks/ioSender/FORK.md) for a selected .NET 10
 sender migration. It is not part of `ConverterV2.slnx`; upstream targets .NET
@@ -130,7 +135,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 69 xUnit v3/MTP tests, locked restore and
+production test set passes 72 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

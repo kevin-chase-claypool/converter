@@ -17,7 +17,8 @@ Tailscale Serve URL may be configured once that route exists.
 ## Boundary
 
 - `HttpSenderApiClient` owns authentication, the owner lease, typed responses,
-  exact UTF-8 upload identity, Preflight, and lifecycle calls.
+  exact UTF-8 upload identity, Preflight, lifecycle, diagnostics, storage
+  integrity, and support-bundle calls.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
 - Disk-only Upload requires a planned job, authenticated sender, and matching
   profile.
@@ -26,3 +27,7 @@ Tailscale Serve URL may be configured once that route exists.
   Preflight before calling Start.
 
 The client never opens the RP23CNC connection and cannot create motion authority.
+
+Diagnostics and support bundles are authenticated read-only calls. Support
+bundles exclude raw G-code and bearer/lease secrets. Token rotation remains a
+separate root maintenance command.

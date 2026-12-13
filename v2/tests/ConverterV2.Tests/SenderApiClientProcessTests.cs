@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
@@ -86,6 +87,34 @@ public sealed class SenderApiClientProcessTests
                     TestContext.Current.CancellationToken));
             Assert.Equal(HttpStatusCode.Conflict, preflight.StatusCode);
             Assert.NotEmpty(preflight.Reasons);
+
+            var diagnostics = await client.GetDiagnosticsAsync(
+                TestContext.Current.CancellationToken);
+            Assert.Equal("mock", diagnostics.ServiceMode);
+            Assert.False(diagnostics.HasHardwareAuthority);
+            Assert.Equal(1, diagnostics.Storage.JobCount);
+            Assert.Single(diagnostics.Jobs);
+
+            var storage = await client.GetStorageAsync(
+                TestContext.Current.CancellationToken);
+            Assert.Equal(1, storage.JobCount);
+            var inspection = await client.InspectStorageAsync(
+                TestContext.Current.CancellationToken);
+            Assert.True(inspection.AllValid);
+            Assert.Single(inspection.Entries);
+
+            var bundle = await client.DownloadSupportBundleAsync(
+                TestContext.Current.CancellationToken);
+            Assert.True(bundle.Length > 0);
+            using var zip = new ZipArchive(
+                new MemoryStream(bundle),
+                ZipArchiveMode.Read);
+            Assert.Contains(
+                zip.Entries,
+                entry => entry.FullName == "diagnostics.json");
+            Assert.Contains(
+                zip.Entries,
+                entry => entry.FullName == "SHA256SUMS");
         }
         finally
         {

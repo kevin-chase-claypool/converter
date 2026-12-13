@@ -28,4 +28,10 @@ public interface IJobStore
         string jobId,
         string expectedSha256,
         CancellationToken cancellationToken);
+
+    Task<SenderStorageDiagnostics> GetDiagnosticsAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderStorageInspection> InspectAsync(
+        CancellationToken cancellationToken);
 }

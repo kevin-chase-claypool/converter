@@ -950,6 +950,11 @@ task rather than treated as the active production path.
   automatically rolled back and recovered all services. Evidence:
   `RPSW-20261212-006` and `ADR-030`.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
+  Implemented authenticated diagnostics, read-only storage/job integrity
+  inspection, redacted support ZIPs, Windows Device controls, and rollback-safe
+  root token rotation. Live sender deployment and actual Windows token rotation
+  remain before completion. Evidence so far: `RPSW-20261212-007` and
+  `ADR-031`.
 
 ### Sender storage maintenance
 
