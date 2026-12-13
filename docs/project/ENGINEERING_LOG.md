@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261212-atomic-persistent-sender-jobs"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Persist sender jobs atomically across restart
+
+- Replaced in-memory-only sender jobs with a filesystem store under the existing
+  `converter:converter` state directory.
+- Each job stores immutable `program.gcode` plus a versioned `job.json`
+  manifest containing identity, profile, SHA-256, byte/line counts, state,
+  timestamps, and a hashed idempotency key. Raw idempotency keys are not saved.
+- New jobs are staged and activated by same-filesystem directory rename.
+  Manifest updates use flushed temporary files and atomic replacement.
+- Startup loads valid jobs, restores idempotency, removes abandoned staging
+  directories, quarantines malformed/hash-mismatched jobs, and converts
+  `Starting`, `Running`, or `Held` jobs to `Interrupted` with no active job and
+  no automatic resume.
+- Start now persists `Starting` before invoking the mock transport and `Running`
+  only after acknowledgement. Persistence failures after transport state changes
+  transition the in-memory job to Faulted and prevent further controls.
+- Added 64-job and 256 MiB default persistence limits with HTTP `507` mapping
+  when either quota would be exceeded.
+- Added six persistence tests. The suite now passes `43/43`; a process-level
+  HTTP test uploaded a job, fully stopped the service, restarted against the same
+  directory, reloaded the same job/state, and returned the same ID for the
+  persisted idempotency key.
+- OTA deployed release `e4584eae-dirty-20261213011506` to the Pi;
+  `/var/lib/converter-v2/sender` now contains `jobs/` and `quarantine/` under
+  mode `0750 converter:converter`. The mock
+  service remains active with `hardwareAuthority=false`, no jobs initially
+  loaded, no controller connection, and the HMI/Tailscale services unchanged.
+- Evidence: `WSW-20261212-007`, `ADR-025`, and
+  `docs/integration/SENDER_SUPERVISOR_API.md`.
+- Category: windows-software, converter-v2, sender, persistence, filesystem,
+  atomic-write, crash-recovery, idempotency, quarantine, interrupted-job,
+  storage-quota, pi4, ota.
+
 <a id="elog-20261212-pi-tailscale-install"></a>
 ### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Add RPI4-HMI to the existing Tailscale tailnet
 

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-007` | windows-software | verified | [Persist sender jobs atomically across restart](windows-software/2026/2026-12-12-atomic-persistent-sender-jobs.md) |
 | 2026-12-12 | `WSW-20261212-006` | windows-software, hardware | verified | [Establish the stationary ESP32-P4 camera foundation](windows-software/2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) |
 | 2026-12-12 | `WSW-20261212-005` | windows-software | verified | [Add a reusable fake grblHAL controller](windows-software/2026/2026-12-12-reusable-fake-grblhal-controller.md) |
 | 2026-12-12 | `WSW-20261212-004` | windows-software, rp23cnc-software | verified | [Add the Pi read-only grblHAL probe](windows-software/2026/2026-12-12-read-only-grblhal-probe.md) |

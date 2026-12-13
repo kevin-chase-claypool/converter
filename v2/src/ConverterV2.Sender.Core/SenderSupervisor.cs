@@ -6,22 +6,89 @@ namespace ConverterV2.Sender.Core;
 public sealed class SenderSupervisor
 {
     private readonly object _gate = new();
-    private readonly Dictionary<string, SenderJob> _jobs = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _idempotencyKeys = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _operationGate = new(1, 1);
+    private readonly Dictionary<string, PersistedSenderJob> _jobs =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _idempotencyKeyHashes =
+        new(StringComparer.Ordinal);
     private readonly IControllerTransport _transport;
+    private readonly IJobStore _store;
     private readonly int _maximumJobBytes;
     private string? _activeJobId;
     private DateTimeOffset _updatedAt = DateTimeOffset.UtcNow;
+    private bool _initialized;
 
-    public SenderSupervisor(IControllerTransport transport, int maximumJobBytes = 8 * 1024 * 1024)
+    public SenderSupervisor(
+        IControllerTransport transport,
+        IJobStore store,
+        int maximumJobBytes = 8 * 1024 * 1024)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
+        _store = store ?? throw new ArgumentNullException(nameof(store));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumJobBytes, 0);
         _maximumJobBytes = maximumJobBytes;
     }
 
+    public async Task<SenderInitializationResult> InitializeAsync(
+        CancellationToken cancellationToken)
+    {
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _store.InitializeAsync(cancellationToken);
+            var loaded = await _store.LoadAsync(cancellationToken);
+            lock (_gate)
+            {
+                _jobs.Clear();
+                _idempotencyKeyHashes.Clear();
+                _activeJobId = null;
+                foreach (var job in loaded.Jobs)
+                {
+                    _jobs[job.Summary.Id] = job;
+                    if (!string.IsNullOrWhiteSpace(job.IdempotencyKeyHash))
+                    {
+                        _idempotencyKeyHashes.TryAdd(
+                            job.IdempotencyKeyHash,
+                            job.Summary.Id);
+                    }
+                }
+
+                _updatedAt = loaded.Jobs.Count == 0
+                    ? DateTimeOffset.UtcNow
+                    : loaded.Jobs.Max(job => job.Summary.UpdatedAt);
+                _initialized = true;
+            }
+
+            var interrupted = 0;
+            foreach (var loadedJob in loaded.Jobs.Where(job =>
+                         job.Summary.State is
+                             SenderJobState.Starting or
+                             SenderJobState.Running or
+                             SenderJobState.Held))
+            {
+                await UpdateJobStateAsync(
+                    loadedJob.Summary.Id,
+                    SenderJobState.Interrupted,
+                    setActive: false,
+                    clearActive: false,
+                    cancellationToken);
+                interrupted++;
+            }
+
+            return new SenderInitializationResult(
+                loaded.Jobs.Count,
+                interrupted,
+                loaded.QuarantinedJobIds);
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
+    }
+
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
+        EnsureInitialized();
         await _transport.ConnectAsync(cancellationToken).ConfigureAwait(false);
         Touch();
     }
@@ -59,12 +126,15 @@ public sealed class SenderSupervisor
         }
     }
 
-    public SenderJobSummary Upload(JobUploadRequest request)
+    public async Task<SenderJobSummary> UploadAsync(
+        JobUploadRequest request,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.GCode);
+        EnsureInitialized();
 
         var bytes = Encoding.UTF8.GetBytes(request.GCode);
         if (bytes.Length > _maximumJobBytes)
@@ -74,29 +144,32 @@ public sealed class SenderSupervisor
                 nameof(request));
         }
 
-        var idempotencyKey = string.IsNullOrWhiteSpace(request.IdempotencyKey)
-            ? null
-            : request.IdempotencyKey.Trim();
-        lock (_gate)
-        {
-            if (idempotencyKey is not null &&
-                _idempotencyKeys.TryGetValue(idempotencyKey, out var existingId) &&
-                _jobs.TryGetValue(existingId, out var existing))
-            {
-                return existing.Summary;
-            }
+        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        var profileHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim()))).ToLowerInvariant();
+        var id = $"{hash[..12]}-{profileHash[..8]}";
+        var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
 
-            var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-            var profileHash = Convert.ToHexString(
-                SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim()))).ToLowerInvariant();
-            var id = $"{hash[..12]}-{profileHash[..8]}";
-            if (_jobs.TryGetValue(id, out existing))
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            lock (_gate)
             {
-                return existing.Summary;
+                if (idempotencyKeyHash is not null &&
+                    _idempotencyKeyHashes.TryGetValue(idempotencyKeyHash, out var existingId) &&
+                    _jobs.TryGetValue(existingId, out var existing))
+                {
+                    return existing.Summary;
+                }
+
+                if (_jobs.TryGetValue(id, out existing))
+                {
+                    return existing.Summary;
+                }
             }
 
             var now = DateTimeOffset.UtcNow;
-            var job = new SenderJobSummary(
+            var summary = new SenderJobSummary(
                 id,
                 request.Name.Trim(),
                 request.ProfileId.Trim(),
@@ -106,14 +179,30 @@ public sealed class SenderSupervisor
                 SenderJobState.Uploaded,
                 now,
                 now);
-            _jobs.Add(id, new SenderJob(request.GCode, job));
-            if (idempotencyKey is not null)
+            var persisted = await _store.CreateAsync(
+                summary,
+                bytes,
+                idempotencyKeyHash,
+                cancellationToken);
+
+            lock (_gate)
             {
-                _idempotencyKeys.Add(idempotencyKey, id);
+                _jobs.Add(persisted.Summary.Id, persisted);
+                if (idempotencyKeyHash is not null)
+                {
+                    _idempotencyKeyHashes.Add(
+                        idempotencyKeyHash,
+                        persisted.Summary.Id);
+                }
+
+                _updatedAt = now;
             }
 
-            _updatedAt = now;
-            return job;
+            return persisted.Summary;
+        }
+        finally
+        {
+            _operationGate.Release();
         }
     }
 
@@ -121,80 +210,226 @@ public sealed class SenderSupervisor
         string jobId,
         CancellationToken cancellationToken)
     {
-        SenderJob job;
-        lock (_gate)
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
         {
-            job = GetRequiredJob(jobId);
-            if (job.Summary.State is not (SenderJobState.Uploaded or SenderJobState.Stopped))
+            lock (_gate)
             {
-                throw new SenderConflictException(
-                    $"Job {job.Summary.Id} cannot start from state {job.Summary.State}.");
+                var current = GetRequiredJob(jobId).Summary;
+                if (current.State is not (SenderJobState.Uploaded or SenderJobState.Stopped))
+                {
+                    throw new SenderConflictException(
+                        $"Job {current.Id} cannot start from state {current.State}.");
+                }
+            }
+
+            await UpdateJobStateAsync(
+                jobId,
+                SenderJobState.Starting,
+                setActive: false,
+                clearActive: false,
+                cancellationToken);
+
+            string gcode;
+            try
+            {
+                var summary = GetJob(jobId);
+                gcode = await _store.ReadProgramAsync(
+                    jobId,
+                    summary.Sha256,
+                    cancellationToken);
+            }
+            catch
+            {
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
+            }
+
+            try
+            {
+                await _transport.StartAsync(
+                    new SenderJob(gcode, GetJob(jobId)),
+                    cancellationToken);
+            }
+            catch
+            {
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
+            }
+
+            try
+            {
+                return await UpdateJobStateAsync(
+                    jobId,
+                    SenderJobState.Running,
+                    setActive: true,
+                    clearActive: false,
+                    cancellationToken);
+            }
+            catch
+            {
+                try
+                {
+                    await _transport.StopAsync(cancellationToken);
+                }
+                catch
+                {
+                }
+
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
             }
         }
-
-        await _transport.StartAsync(job, cancellationToken).ConfigureAwait(false);
-        return UpdateJob(jobId, SenderJobState.Running, setActive: true);
+        finally
+        {
+            _operationGate.Release();
+        }
     }
 
     public async Task<SenderJobSummary> PauseAsync(
         string jobId,
         CancellationToken cancellationToken)
     {
-        lock (_gate)
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
         {
-            RequireActive(jobId, SenderJobState.Running);
-        }
+            lock (_gate)
+            {
+                RequireActive(jobId, SenderJobState.Running);
+            }
 
-        await _transport.PauseAsync(cancellationToken).ConfigureAwait(false);
-        return UpdateJob(jobId, SenderJobState.Held);
+            await _transport.PauseAsync(cancellationToken);
+            try
+            {
+                return await UpdateJobStateAsync(
+                    jobId,
+                    SenderJobState.Held,
+                    setActive: false,
+                    clearActive: false,
+                    cancellationToken);
+            }
+            catch
+            {
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
+            }
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
     }
 
     public async Task<SenderJobSummary> ResumeAsync(
         string jobId,
         CancellationToken cancellationToken)
     {
-        lock (_gate)
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
         {
-            RequireActive(jobId, SenderJobState.Held);
-        }
+            lock (_gate)
+            {
+                RequireActive(jobId, SenderJobState.Held);
+            }
 
-        await _transport.ResumeAsync(cancellationToken).ConfigureAwait(false);
-        return UpdateJob(jobId, SenderJobState.Running);
+            await _transport.ResumeAsync(cancellationToken);
+            try
+            {
+                return await UpdateJobStateAsync(
+                    jobId,
+                    SenderJobState.Running,
+                    setActive: false,
+                    clearActive: false,
+                    cancellationToken);
+            }
+            catch
+            {
+                try
+                {
+                    await _transport.PauseAsync(cancellationToken);
+                }
+                catch
+                {
+                }
+
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
+            }
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
     }
 
     public async Task<SenderJobSummary> StopAsync(
         string jobId,
         CancellationToken cancellationToken)
     {
-        lock (_gate)
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
         {
-            var job = GetRequiredJob(jobId).Summary;
-            if (job.State is not (SenderJobState.Running or SenderJobState.Held))
+            lock (_gate)
             {
-                throw new SenderConflictException(
-                    $"Job {job.Id} cannot stop from state {job.State}.");
+                var job = GetRequiredJob(jobId).Summary;
+                if (job.State is not (SenderJobState.Running or SenderJobState.Held))
+                {
+                    throw new SenderConflictException(
+                        $"Job {job.Id} cannot stop from state {job.State}.");
+                }
+            }
+
+            await _transport.StopAsync(cancellationToken);
+            try
+            {
+                return await UpdateJobStateAsync(
+                    jobId,
+                    SenderJobState.Stopped,
+                    setActive: false,
+                    clearActive: true,
+                    cancellationToken);
+            }
+            catch
+            {
+                await FaultJobAsync(jobId, cancellationToken);
+                throw;
             }
         }
-
-        await _transport.StopAsync(cancellationToken).ConfigureAwait(false);
-        return UpdateJob(jobId, SenderJobState.Stopped, clearActive: true);
+        finally
+        {
+            _operationGate.Release();
+        }
     }
 
-    private SenderJobSummary UpdateJob(
+    private async Task<SenderJobSummary> UpdateJobStateAsync(
         string jobId,
         SenderJobState state,
-        bool setActive = false,
-        bool clearActive = false)
+        bool setActive,
+        bool clearActive,
+        CancellationToken cancellationToken)
     {
+        PersistedSenderJob updated;
         lock (_gate)
         {
             var current = GetRequiredJob(jobId);
-            var updated = current.Summary with
+            updated = current with
             {
-                State = state,
-                UpdatedAt = DateTimeOffset.UtcNow
+                Summary = current.Summary with
+                {
+                    State = state,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                }
             };
-            _jobs[jobId] = current with { Summary = updated };
+        }
+
+        await _store.UpdateAsync(updated, cancellationToken);
+        lock (_gate)
+        {
+            _jobs[jobId] = updated;
             if (setActive)
             {
                 _activeJobId = jobId;
@@ -205,8 +440,47 @@ public sealed class SenderSupervisor
                 _activeJobId = null;
             }
 
-            _updatedAt = updated.UpdatedAt;
-            return updated;
+            _updatedAt = updated.Summary.UpdatedAt;
+            return updated.Summary;
+        }
+    }
+
+    private async Task FaultJobAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await UpdateJobStateAsync(
+                jobId,
+                SenderJobState.Faulted,
+                setActive: false,
+                clearActive: true,
+                cancellationToken);
+        }
+        catch
+        {
+            lock (_gate)
+            {
+                if (_jobs.TryGetValue(jobId, out var current))
+                {
+                    var now = DateTimeOffset.UtcNow;
+                    _jobs[jobId] = current with
+                    {
+                        Summary = current.Summary with
+                        {
+                            State = SenderJobState.Faulted,
+                            UpdatedAt = now
+                        }
+                    };
+                    if (_activeJobId == jobId)
+                    {
+                        _activeJobId = null;
+                    }
+
+                    _updatedAt = now;
+                }
+            }
         }
     }
 
@@ -220,11 +494,23 @@ public sealed class SenderSupervisor
         }
     }
 
-    private SenderJob GetRequiredJob(string jobId)
+    private PersistedSenderJob GetRequiredJob(string jobId)
     {
         return _jobs.TryGetValue(jobId, out var job)
             ? job
             : throw new SenderNotFoundException($"Job {jobId} was not found.");
+    }
+
+    private void EnsureInitialized()
+    {
+        lock (_gate)
+        {
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    "SenderSupervisor.InitializeAsync must complete before use.");
+            }
+        }
     }
 
     private void Touch()
@@ -233,6 +519,17 @@ public sealed class SenderSupervisor
         {
             _updatedAt = DateTimeOffset.UtcNow;
         }
+    }
+
+    private static string? HashIdempotencyKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        return Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(value.Trim()))).ToLowerInvariant();
     }
 
     private static int CountLines(string value)

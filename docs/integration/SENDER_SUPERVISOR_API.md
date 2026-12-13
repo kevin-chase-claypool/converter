@@ -32,12 +32,13 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Token source | `CONVERTER_V2_SENDER_TOKEN` |
 | Minimum token length | 32 characters |
 | Job limit | 8 MiB by default |
-| Job storage | In memory |
+| Job storage | Atomic filesystem manifests + immutable G-code |
 | Controller | Mock transport only |
 | Hardware authority | `false` |
 | Read-only probe | disabled by default; optional Telnet `10.10.10.2:23` |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
+| Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
 
 The Pi settings API remains on `127.0.0.1:8765`; the HMI remains on
 `127.0.0.1:8766`. The sender service is a separate process.
@@ -109,16 +110,20 @@ Content-Type: text/plain
 
 The service computes the lowercase SHA-256 digest, line count, and byte size.
 The same idempotency key returns the existing job rather than creating a second
-job. Payloads over the configured limit return `413`.
+job, including after restart because the service stores a hash of the key.
+Payloads over the configured limit return `413`.
 
 ### POST `/api/v1/jobs/{id}/start`
 
 Mock transition:
 
 ```text
-Uploaded or Stopped -> Running
+Uploaded or Stopped -> Starting -> Running
 Controller Idle     -> Run
 ```
+
+`Starting` is persisted before the mock transport call so a process failure
+during start cannot be mistaken for an unstarted upload.
 
 ### POST `/api/v1/jobs/{id}/pause`
 
@@ -143,6 +148,29 @@ Run or Hold     -> Idle
 
 The active job pointer clears when stopped.
 
+`Starting`, `Running`, or `Held` jobs reload as `Interrupted`. The current API
+does not permit an Interrupted job to restart automatically or through Start;
+Task 4 must define explicit review/recovery semantics.
+
+## Persistent storage
+
+Each job is stored under `Sender:StateDirectory`:
+
+```text
+jobs/<job-id>/program.gcode
+jobs/<job-id>/job.json
+quarantine/<invalid-job>
+```
+
+Program bytes are immutable. Manifests use schema version 1 and record profile,
+hash, size, line count, lifecycle state, timestamps, and hashed idempotency key.
+New job directories and manifest updates activate through same-filesystem
+rename. Startup removes abandoned staging directories; malformed, mismatched, or
+hash-invalid job directories are moved to quarantine.
+
+Defaults are 64 jobs and 256 MiB persisted storage. The service returns `507`
+when either limit would be exceeded.
+
 ## Failure model
 
 | HTTP | Meaning |
@@ -152,6 +180,7 @@ The active job pointer clears when stopped.
 | `404` | Job not found |
 | `409` | Action invalid for current job/controller state |
 | `413` | Upload body exceeds configured limit |
+| `507` | Persistent job count or storage quota exceeded |
 
 ## Production requirements
 
@@ -159,7 +188,7 @@ Before replacing the mock transport:
 
 1. Port only the selected job/transport/status classes from staged ioSender.
 2. Pin or replace all external ioSender binary references.
-3. Add persistent atomic job storage and restart recovery.
+3. Extend persistent storage with the later ownership lease and review workflow.
 4. Add controller status/event freshness and authoritative Idle/Alarm state.
 5. Add authenticated upload/start/pause/resume/stop with idempotency keys.
 6. Distinguish sender-drained completion from confirmed controller completion.

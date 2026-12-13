@@ -1,0 +1,355 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace ConverterV2.Sender.Core;
+
+public sealed class FileSystemJobStore : IJobStore
+{
+    private const int SchemaVersion = 1;
+    private const string ManifestFileName = "job.json";
+    private const string ProgramFileName = "program.gcode";
+    private readonly string _root;
+    private readonly string _jobsRoot;
+    private readonly string _quarantineRoot;
+    private readonly int _maximumJobs;
+    private readonly long _maximumStorageBytes;
+    private readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public FileSystemJobStore(
+        string root,
+        int maximumJobs = 64,
+        long maximumStorageBytes = 256L * 1024 * 1024)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumJobs, 1);
+        ArgumentOutOfRangeException.ThrowIfLessThan(maximumStorageBytes, 1024);
+        _root = Path.GetFullPath(root);
+        _jobsRoot = Path.Combine(_root, "jobs");
+        _quarantineRoot = Path.Combine(_root, "quarantine");
+        _maximumJobs = maximumJobs;
+        _maximumStorageBytes = maximumStorageBytes;
+    }
+
+    public Task InitializeAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        Directory.CreateDirectory(_jobsRoot);
+        Directory.CreateDirectory(_quarantineRoot);
+        foreach (var staging in Directory.EnumerateDirectories(
+                     _jobsRoot,
+                     ".staging-*",
+                     SearchOption.TopDirectoryOnly))
+        {
+            Directory.Delete(staging, recursive: true);
+        }
+
+        foreach (var jobDirectory in Directory.EnumerateDirectories(
+                     _jobsRoot,
+                     "*",
+                     SearchOption.TopDirectoryOnly))
+        {
+            foreach (var temporary in Directory.EnumerateFiles(
+                         jobDirectory,
+                         "*.tmp-*",
+                         SearchOption.TopDirectoryOnly))
+            {
+                File.Delete(temporary);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public async Task<JobStoreLoadResult> LoadAsync(
+        CancellationToken cancellationToken)
+    {
+        var jobs = new List<PersistedSenderJob>();
+        var quarantined = new List<string>();
+        foreach (var directory in Directory.EnumerateDirectories(
+                     _jobsRoot,
+                     "*",
+                     SearchOption.TopDirectoryOnly))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directoryName = Path.GetFileName(directory);
+            if (directoryName.StartsWith(".staging-", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            try
+            {
+                var job = await LoadJobAsync(
+                    directory,
+                    directoryName,
+                    cancellationToken);
+                jobs.Add(job);
+            }
+            catch (Exception exception) when (
+                exception is IOException or
+                UnauthorizedAccessException or
+                JsonException or
+                SenderStorageException)
+            {
+                Quarantine(directory, directoryName);
+                quarantined.Add(directoryName);
+            }
+        }
+
+        return new JobStoreLoadResult(
+            jobs.OrderByDescending(job => job.Summary.CreatedAt).ToArray(),
+            quarantined);
+    }
+
+    public async Task<PersistedSenderJob> CreateAsync(
+        SenderJobSummary summary,
+        byte[] program,
+        string? idempotencyKeyHash,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSafeJobId(summary.Id))
+        {
+            throw new SenderStorageException("Job id is not safe for a storage directory.");
+        }
+
+        var jobDirectories = Directory.GetDirectories(_jobsRoot);
+        if (jobDirectories.Length >= _maximumJobs)
+        {
+            throw new SenderStorageException(
+                $"Persistent job limit {_maximumJobs} has been reached.");
+        }
+
+        var storedBytes = jobDirectories.Sum(GetDirectorySize);
+        if (storedBytes + program.LongLength > _maximumStorageBytes)
+        {
+            throw new SenderStorageException(
+                $"Persistent job storage limit {_maximumStorageBytes} bytes has been reached.");
+        }
+
+        var target = Path.Combine(_jobsRoot, summary.Id);
+        if (Directory.Exists(target))
+        {
+            throw new SenderStorageException($"Job {summary.Id} already exists.");
+        }
+
+        var staging = Path.Combine(
+            _jobsRoot,
+            $".staging-{summary.Id}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(staging);
+        try
+        {
+            var persisted = new PersistedSenderJob(summary, idempotencyKeyHash);
+            await WriteDurableAsync(
+                Path.Combine(staging, ProgramFileName),
+                program,
+                cancellationToken);
+            await WriteManifestAsync(
+                Path.Combine(staging, ManifestFileName),
+                persisted,
+                cancellationToken);
+            Directory.Move(staging, target);
+            return persisted;
+        }
+        catch
+        {
+            if (Directory.Exists(staging))
+            {
+                Directory.Delete(staging, recursive: true);
+            }
+
+            throw;
+        }
+    }
+
+    public async Task UpdateAsync(
+        PersistedSenderJob job,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSafeJobId(job.Summary.Id))
+        {
+            throw new SenderStorageException("Job id is not safe for a storage directory.");
+        }
+
+        var directory = Path.Combine(_jobsRoot, job.Summary.Id);
+        if (!Directory.Exists(directory))
+        {
+            throw new SenderStorageException(
+                $"Job directory {job.Summary.Id} was not found.");
+        }
+
+        await WriteManifestAsync(
+            Path.Combine(directory, ManifestFileName),
+            job,
+            cancellationToken);
+    }
+
+    public async Task<string> ReadProgramAsync(
+        string jobId,
+        string expectedSha256,
+        CancellationToken cancellationToken)
+    {
+        if (!IsSafeJobId(jobId))
+        {
+            throw new SenderStorageException("Job id is not safe for a storage directory.");
+        }
+
+        var path = Path.Combine(_jobsRoot, jobId, ProgramFileName);
+        var program = await File.ReadAllBytesAsync(path, cancellationToken);
+        var actualHash = Convert.ToHexString(
+            SHA256.HashData(program)).ToLowerInvariant();
+        if (!string.Equals(actualHash, expectedSha256, StringComparison.Ordinal))
+        {
+            throw new SenderStorageException(
+                $"Program hash mismatch for job {jobId}.");
+        }
+
+        return Encoding.UTF8.GetString(program);
+    }
+
+    private async Task<PersistedSenderJob> LoadJobAsync(
+        string directory,
+        string directoryName,
+        CancellationToken cancellationToken)
+    {
+        var manifestPath = Path.Combine(directory, ManifestFileName);
+        var programPath = Path.Combine(directory, ProgramFileName);
+        var manifest = JsonSerializer.Deserialize<JobManifest>(
+                           await File.ReadAllTextAsync(manifestPath, cancellationToken),
+                           _jsonOptions) ??
+                       throw new SenderStorageException("Job manifest is empty.");
+        if (manifest.SchemaVersion != SchemaVersion)
+        {
+            throw new SenderStorageException(
+                $"Unsupported job schema version {manifest.SchemaVersion}.");
+        }
+
+        if (!string.Equals(manifest.Id, directoryName, StringComparison.Ordinal) ||
+            !IsSafeJobId(manifest.Id))
+        {
+            throw new SenderStorageException("Job manifest id does not match its directory.");
+        }
+
+        var program = await File.ReadAllBytesAsync(programPath, cancellationToken);
+        var actualHash = Convert.ToHexString(
+            SHA256.HashData(program)).ToLowerInvariant();
+        if (program.LongLength != manifest.SizeBytes ||
+            !string.Equals(actualHash, manifest.Sha256, StringComparison.Ordinal))
+        {
+            throw new SenderStorageException("Stored program does not match its manifest.");
+        }
+
+        var summary = new SenderJobSummary(
+            manifest.Id,
+            manifest.Name,
+            manifest.ProfileId,
+            manifest.Sha256,
+            manifest.LineCount,
+            manifest.SizeBytes,
+            manifest.State,
+            manifest.CreatedAt,
+            manifest.UpdatedAt);
+        return new PersistedSenderJob(summary, manifest.IdempotencyKeyHash);
+    }
+
+    private async Task WriteManifestAsync(
+        string path,
+        PersistedSenderJob job,
+        CancellationToken cancellationToken)
+    {
+        var manifest = new JobManifest(
+            SchemaVersion,
+            job.Summary.Id,
+            job.Summary.Name,
+            job.Summary.ProfileId,
+            job.Summary.Sha256,
+            job.Summary.LineCount,
+            job.Summary.SizeBytes,
+            job.Summary.State,
+            job.Summary.CreatedAt,
+            job.Summary.UpdatedAt,
+            job.IdempotencyKeyHash);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(manifest, _jsonOptions);
+        await WriteDurableAtomicAsync(path, bytes, cancellationToken);
+    }
+
+    private static async Task WriteDurableAtomicAsync(
+        string path,
+        byte[] bytes,
+        CancellationToken cancellationToken)
+    {
+        var temporary = $"{path}.tmp-{Guid.NewGuid():N}";
+        try
+        {
+            await WriteDurableAsync(temporary, bytes, cancellationToken);
+            File.Move(temporary, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporary))
+            {
+                File.Delete(temporary);
+            }
+        }
+    }
+
+    private static async Task WriteDurableAsync(
+        string path,
+        byte[] bytes,
+        CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(
+            path,
+            FileMode.CreateNew,
+            FileAccess.Write,
+            FileShare.None,
+            bufferSize: 64 * 1024,
+            FileOptions.Asynchronous | FileOptions.WriteThrough);
+        await stream.WriteAsync(bytes, cancellationToken);
+        await stream.FlushAsync(cancellationToken);
+        stream.Flush(flushToDisk: true);
+    }
+
+    private void Quarantine(string directory, string jobId)
+    {
+        var target = Path.Combine(
+            _quarantineRoot,
+            $"{jobId}-{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}");
+        Directory.Move(directory, target);
+    }
+
+    private static long GetDirectorySize(string directory)
+    {
+        return Directory.EnumerateFiles(
+                directory,
+                "*",
+                SearchOption.TopDirectoryOnly)
+            .Sum(path => new FileInfo(path).Length);
+    }
+
+    private static bool IsSafeJobId(string value)
+    {
+        return value.Length is >= 1 and <= 128 &&
+               value.All(character =>
+                   char.IsAsciiLetterOrDigit(character) ||
+                   character is '-' or '_' or '.');
+    }
+
+    private sealed record JobManifest(
+        int SchemaVersion,
+        string Id,
+        string Name,
+        string ProfileId,
+        string Sha256,
+        int LineCount,
+        long SizeBytes,
+        SenderJobState State,
+        DateTimeOffset CreatedAt,
+        DateTimeOffset UpdatedAt,
+        string? IdempotencyKeyHash);
+}

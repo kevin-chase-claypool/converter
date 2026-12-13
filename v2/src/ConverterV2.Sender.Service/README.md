@@ -12,6 +12,10 @@ command channel.
 Do not treat a connected probe as permission to print. Job start/stop and HMI
 transport controls remain mock-only until the separate sender/safety gates pass.
 
+Jobs are now persisted atomically on disk. A restart reloads uploaded jobs and
+idempotency keys. Any job persisted in `Starting`, `Running`, or `Held` becomes
+`Interrupted`; it is never made active or resumed automatically.
+
 ## Local run
 
 The API token must be at least 32 characters. The service binds loopback on
@@ -20,6 +24,7 @@ port `8767` by default and refuses to start with a non-loopback URL.
 ```powershell
 $env:CONVERTER_V2_SENDER_TOKEN = "replace-with-a-long-random-dev-token"
 $env:Sender__Urls = "http://127.0.0.1:8767"
+$env:Sender__StateDirectory = "$env:LOCALAPPDATA\ConverterV2\sender"
 & "$env:LOCALAPPDATA\Microsoft\dotnet\dotnet.exe" run `
   --project .\src\ConverterV2.Sender.Service\ConverterV2.Sender.Service.csproj `
   --configuration Debug
@@ -54,6 +59,33 @@ authenticated `GET /api/v1/controller`.
 Leave it disabled until the plotter Ethernet path and switch are present. The
 service survives failed/absent controller connections and keeps retrying when
 the probe is enabled.
+
+## Persistent jobs
+
+The default Linux storage root is `/var/lib/converter-v2/sender`. Each job uses
+a versioned directory:
+
+```text
+jobs/<job-id>/program.gcode
+jobs/<job-id>/job.json
+quarantine/<invalid-job>
+```
+
+The G-code is immutable, the manifest contains the hash/profile/state, and the
+idempotency key is stored only as a SHA-256 hash. New jobs are staged and renamed
+atomically. Manifest updates are flushed and atomically replaced.
+
+Defaults:
+
+```text
+Sender__MaxJobBytes=8388608
+Sender__MaxPersistedJobs=64
+Sender__MaxPersistedStorageBytes=268435456
+```
+
+Startup quarantines invalid directories, removes abandoned staging directories,
+loads valid jobs, and marks any `Starting`, `Running`, or `Held` job
+`Interrupted`. There is no auto-resume.
 
 ## Pi4 OTA deployment
 
@@ -101,8 +133,8 @@ Content-Type: text/plain
 ```
 
 The service computes a lowercase SHA-256 of the uploaded G-code, rejects
-payloads above 8 MiB by default, and stores jobs in memory in this stage.
-Idempotent uploads return the existing job.
+payloads above 8 MiB by default, and stores immutable jobs on disk.
+Idempotent uploads return the existing job across service restarts.
 
 ## Linux publish
 

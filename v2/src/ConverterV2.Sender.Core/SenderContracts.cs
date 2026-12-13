@@ -12,8 +12,10 @@ public enum SenderControllerState
 public enum SenderJobState
 {
     Uploaded,
+    Starting,
     Running,
     Held,
+    Interrupted,
     Completed,
     Stopped,
     Faulted
@@ -47,6 +49,13 @@ public sealed record JobUploadRequest(
     string GCode,
     string? IdempotencyKey = null);
 
+public sealed record SenderInitializationResult(
+    int LoadedJobs,
+    int InterruptedJobs,
+    IReadOnlyList<string> QuarantinedJobIds);
+
 public sealed class SenderConflictException(string message) : Exception(message);
 
 public sealed class SenderNotFoundException(string message) : Exception(message);
+
+public sealed class SenderStorageException(string message) : Exception(message);

@@ -25,7 +25,7 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `d42c5d9d-dirty-20261213003548` |
+| Release | `e4584eae-dirty-20261213011506` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | mock job service, no hardware authority, read-only controller probe disabled |

@@ -162,6 +162,7 @@ authority.
 - [ADR-022](../decisions/ADR-022-pi-sender-service-staging.md)
 - [ADR-023](../decisions/ADR-023-read-only-grblhal-probe.md)
 - [ADR-024](../decisions/ADR-024-stationary-west-camera.md)
+- [ADR-025](../decisions/ADR-025-atomic-persistent-sender-jobs.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

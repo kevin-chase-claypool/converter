@@ -907,7 +907,7 @@ task rather than treated as the active production path.
   `rpi4-hmi`, and directly reachable from the Windows workstation. ShieldsUp is
   enabled and no Serve route exists; the proxy and explicit ACL-reviewed Serve
   route remain open.
-- [ ] 3. Add atomic persistent job storage and crash recovery.
+- [x] 3. Add atomic persistent job storage and crash recovery.
 - [ ] 4. Complete the job state machine, ownership lease, and safety gate.
 - [ ] 5. Connect the HMI to the sender in read-only monitoring mode.
 - [ ] 6. Add the Converter V2 sender API client behind the motion gate.

@@ -26,6 +26,14 @@ if (string.IsNullOrWhiteSpace(apiToken) || apiToken.Length < 32)
 
 var maximumJobBytes = builder.Configuration.GetValue<int?>("Sender:MaxJobBytes") ??
                       8 * 1024 * 1024;
+var stateDirectory =
+    builder.Configuration["Sender:StateDirectory"] ??
+    DefaultStateDirectory();
+var maximumPersistedJobs =
+    builder.Configuration.GetValue<int?>("Sender:MaxPersistedJobs") ?? 64;
+var maximumPersistedStorageBytes =
+    builder.Configuration.GetValue<long?>("Sender:MaxPersistedStorageBytes") ??
+    256L * 1024 * 1024;
 var controllerProbeOptions =
     builder.Configuration
         .GetSection(GrblHalProbeOptions.SectionName)
@@ -43,9 +51,15 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddSingleton<IControllerTransport>(
     services => services.GetRequiredService<MockControllerTransport>());
+builder.Services.AddSingleton<IJobStore>(
+    new FileSystemJobStore(
+        stateDirectory,
+        maximumPersistedJobs,
+        maximumPersistedStorageBytes));
 builder.Services.AddSingleton(
     services => new SenderSupervisor(
         services.GetRequiredService<IControllerTransport>(),
+        services.GetRequiredService<IJobStore>(),
         maximumJobBytes));
 
 var app = builder.Build();
@@ -140,8 +154,9 @@ app.MapPost(
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         }
 
-        var job = supervisor.Upload(
-            new JobUploadRequest(name, profileId, gcode, idempotencyKey));
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(name, profileId, gcode, idempotencyKey),
+            cancellationToken);
         return Results.Created($"/api/v1/jobs/{job.Id}", job);
     });
 
@@ -166,7 +181,14 @@ app.MapPost(
         ExecuteAction(() => supervisor.StopAsync(jobId, cancellationToken)));
 
 var supervisor = app.Services.GetRequiredService<SenderSupervisor>();
+var initialization = await supervisor.InitializeAsync(
+    app.Lifetime.ApplicationStopping);
 await supervisor.ConnectAsync(app.Lifetime.ApplicationStopping);
+app.Logger.LogInformation(
+    "Loaded {LoadedJobs} persistent sender job(s); {InterruptedJobs} in-progress job(s) were marked Interrupted; {QuarantinedJobs} invalid job(s) were quarantined.",
+    initialization.LoadedJobs,
+    initialization.InterruptedJobs,
+    initialization.QuarantinedJobIds.Count);
 app.Logger.LogWarning(
     "Converter V2 sender service is running in MOCK mode with hardwareAuthority=false. " +
     "The grblHAL probe is {ProbeState}.",
@@ -207,6 +229,9 @@ static IResult MapException(Exception exception)
     {
         SenderNotFoundException => Results.NotFound(new { error = exception.Message }),
         SenderConflictException => Results.Conflict(new { error = exception.Message }),
+        SenderStorageException => Results.Json(
+            new { error = exception.Message },
+            statusCode: StatusCodes.Status507InsufficientStorage),
         ArgumentException => Results.BadRequest(new { error = exception.Message }),
         _ => throw exception
     };
@@ -243,6 +268,17 @@ static bool IsLoopbackHost(Uri uri)
     return uri.Scheme == Uri.UriSchemeHttp &&
            (uri.IsLoopback ||
             string.Equals(uri.Host, "localhost", StringComparison.OrdinalIgnoreCase));
+}
+
+static string DefaultStateDirectory()
+{
+    return OperatingSystem.IsLinux()
+        ? "/var/lib/converter-v2/sender"
+        : Path.Combine(
+            Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData),
+            "ConverterV2",
+            "sender");
 }
 
 public partial class Program;

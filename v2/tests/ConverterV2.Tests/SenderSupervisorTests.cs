@@ -26,8 +26,12 @@ public sealed class SenderSupervisorTests
             "G21\nG90\nM5\n",
             "same-upload");
 
-        var first = supervisor.Upload(request);
-        var second = supervisor.Upload(request);
+        var first = await supervisor.UploadAsync(
+            request,
+            TestContext.Current.CancellationToken);
+        var second = await supervisor.UploadAsync(
+            request,
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(first.Id, second.Id);
         Assert.Equal(64, first.Sha256.Length);
@@ -39,10 +43,12 @@ public sealed class SenderSupervisorTests
     public async Task Mock_job_follows_start_pause_resume_stop_lifecycle()
     {
         var supervisor = await CreateSupervisorAsync();
-        var job = supervisor.Upload(new JobUploadRequest(
-            "lifecycle.gcode",
-            "profile",
-            "G21\nG90\nG1 X0 Y0\nM2\n"));
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "lifecycle.gcode",
+                "profile",
+                "G21\nG90\nG1 X0 Y0\nM2\n"),
+            TestContext.Current.CancellationToken);
 
         var running = await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
         Assert.Equal(SenderJobState.Running, running.State);
@@ -66,21 +72,25 @@ public sealed class SenderSupervisorTests
     {
         var supervisor = await CreateSupervisorAsync(maximumJobBytes: 8);
 
-        Assert.Throws<ArgumentException>(() =>
-            supervisor.Upload(new JobUploadRequest(
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            supervisor.UploadAsync(
+                new JobUploadRequest(
                 "large.gcode",
                 "profile",
-                "G21 G90 G94 G17 G54")));
+                "G21 G90 G94 G17 G54"),
+                TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Start_rejects_an_already_running_job()
     {
         var supervisor = await CreateSupervisorAsync();
-        var job = supervisor.Upload(new JobUploadRequest(
-            "conflict.gcode",
-            "profile",
-            "G21\nM2\n"));
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "conflict.gcode",
+                "profile",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
         await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<SenderConflictException>(() =>
@@ -91,13 +101,19 @@ public sealed class SenderSupervisorTests
     public async Task Transport_receives_the_immutable_uploaded_gcode()
     {
         var transport = new RecordingTransport();
-        var supervisor = new SenderSupervisor(transport);
+        var supervisor = new SenderSupervisor(
+            transport,
+            new InMemoryJobStore());
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
         await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
         const string gcode = "G21\nG90\nG1 X1 Y2\nM2\n";
-        var job = supervisor.Upload(new JobUploadRequest(
-            "payload.gcode",
-            "profile",
-            gcode));
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "payload.gcode",
+                "profile",
+                gcode),
+            TestContext.Current.CancellationToken);
 
         await supervisor.StartAsync(job.Id, TestContext.Current.CancellationToken);
 
@@ -110,7 +126,10 @@ public sealed class SenderSupervisorTests
     {
         var supervisor = new SenderSupervisor(
             new MockControllerTransport(),
+            new InMemoryJobStore(),
             maximumJobBytes);
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
         await supervisor.ConnectAsync(TestContext.Current.CancellationToken);
         return supervisor;
     }

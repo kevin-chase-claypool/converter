@@ -77,6 +77,10 @@ its checksum on the Pi, switches a versioned release atomically, and rolls back
 failed health checks. The mock service is installed and active under systemd on
 the Pi4 at `127.0.0.1:8767`; it has no serial-device access, real job transport,
 or HMI connection. The read-only controller probe remains disabled.
+Uploaded jobs now use atomic filesystem manifests and immutable G-code. Restart
+reloads valid jobs and idempotency keys, marks `Starting`/`Running`/`Held` jobs
+`Interrupted`, and never auto-resumes. Invalid jobs are quarantined, with
+64-job and 256 MiB default persistent limits.
 
 ```powershell
 .\v2\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi
@@ -108,7 +112,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 37 xUnit v3/MTP tests, locked restore and
+production test set passes 43 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
