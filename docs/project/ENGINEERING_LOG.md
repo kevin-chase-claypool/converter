@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-fill-hatch"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 fill and hatch
+
+- Added native closed-region shape fill for `linear` and `crosshatch` patterns.
+- The fill generator rotates polygons into the hatch frame, gathers half-open
+  scanline crossings, pairs them by even-odd containment, rotates intervals back,
+  and appends ordinary open motion contours.
+- Nested holes are preserved without contour-orientation metadata.
+- Native density bounds are `0.02 mm` minimum spacing, `100,000` scanlines, and
+  `250,000` hatch segments. Limit/pattern/source violations fall back to Python.
+- Fill integrates after geometry join/route and before final ordering, so hatch
+  participates in reach validation, native G-code, and planned-motion playback.
+- Native plan summaries report pattern, closed-region, scanline, segment, and
+  hatch-length statistics.
+- Verification: Release build zero warnings/errors; `108/108` .NET tests; linear,
+  crosshatch, nested-hole, density/pattern rejection, closed-region, and native
+  plan fill tests pass. Python parity baseline is current with eight scenarios.
+  WPF/OpenGL render self-test remains successful with complete framebuffer and
+  `NoError`.
+- Evidence: `WSW-20261213-013`, `ADR-040`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, crosshatch, even-odd scanline.
+
 <a id="elog-20261213-converter-v2-native-geometry-postprocessing"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 geometry post-processing
 

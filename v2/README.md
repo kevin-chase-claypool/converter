@@ -121,15 +121,19 @@ The initial `ConverterV2.NativePlanning` slice supports manual source-page
 placement, fixed-bed XY output, flattened outline paths, M3/M5 with P115,
 duplicate removal, tolerance-bounded simplification, optional endpoint joining,
 optional intersection routing with graph retracing, nearest/reversed contour
-ordering, reach validation, progress, cancellation, and the standard end park.
+ordering, closed-region linear/crosshatch fill, reach validation, progress,
+cancellation, and the standard end park.
 
 It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
 readback reconstructs the same contract for planned-motion playback. P111/P100
 registration execution is not inserted into artwork G-code; the native artifact
 reports the registration plan derived from bed motion.
 
-The native adapter explicitly rejects fill, stroke-width geometry, compensation,
-Z motion, and rotating-bed planning. Those profiles use Python.
+Native fill uses even-odd scanline clipping so holes remain unfilled, supports
+`linear` and `crosshatch`, and enforces minimum-spacing, scanline, and segment
+limits. Image-tone fill, other pattern families, multi-level shading, keep-down
+bridges, stroke-width geometry, compensation, Z motion, and rotating-bed
+planning use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 
@@ -357,10 +361,9 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 102 passed, zero failed or skipped after geometry post-processing
-  tests.
+- xUnit v3/MTP: 108 passed, zero failed or skipped after native fill tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  seven planner scenarios, one shared-A layer set, two images, 20 generator
+  eight planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
@@ -373,6 +376,8 @@ with the explicit Python 3.13 executable:
 - Geometry tests cover tolerance-bounded simplification, touching joins,
   intersection splitting/routing/retracing, contour reversal/order, native
   capability acceptance, and native-plan statistics.
+- Fill tests cover linear clipping, crosshatch passes, nested holes, density and
+  pattern rejection, closed-region requirements, and native-plan generation.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

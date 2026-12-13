@@ -847,6 +847,12 @@ task rather than treated as the active production path.
   statistics, and join/route profiles are now supported instead of falling back
   to Python. Stroke-width expansion, fill/hatch, compensation, and rotating-bed
   planning remain open.
+  Progress 2026-12-13 phase 3C: native fill now handles closed SVG regions with
+  even-odd scanline containment, nested holes, linear and crosshatch patterns,
+  configurable angle/spacing, `0.02 mm` minimum spacing, 100k scanline and 250k
+  segment caps, and hatch statistics. Advanced patterns, image-tone fill,
+  multi-level shading, keep-down bridges, stroke-width expansion, compensation,
+  and rotating-bed planning remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

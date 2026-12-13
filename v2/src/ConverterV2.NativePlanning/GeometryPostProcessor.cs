@@ -14,7 +14,8 @@ public sealed record GeometryPostProcessStats(
     int IntersectionComponents,
     int ReversedContours,
     double SourceLengthMm,
-    double RouteLengthMm)
+    double RouteLengthMm,
+    NativeFillStats Fill)
 {
     public double RetracedLengthMm =>
         Math.Max(0.0, RouteLengthMm - SourceLengthMm);
@@ -79,6 +80,11 @@ public static class GeometryPostProcessor
             routeLength = routed.RouteLengthMm;
         }
 
+        var fill = HatchFillGenerator.Generate(
+            contours,
+            settings,
+            cancellationToken);
+        contours.AddRange(fill.HatchContours);
         var ordered = OrderContours(contours);
         var diagnostics = new List<PlanMotionDiagnostic>
         {
@@ -87,6 +93,10 @@ public static class GeometryPostProcessor
                 $"Simplified {simplifiedPoints} points; joined {joined}; " +
                 $"routed {routedContours}; reversed {ordered.ReversedCount}.")
         };
+        if (fill.Diagnostic is not null)
+        {
+            diagnostics.Add(fill.Diagnostic);
+        }
         var stats = new GeometryPostProcessStats(
             input.Length,
             ordered.Contours.Count,
@@ -98,7 +108,8 @@ public static class GeometryPostProcessor
             components,
             ordered.ReversedCount,
             sourceLength,
-            routeLength);
+            routeLength,
+            fill.Stats);
         return new GeometryPostProcessResult(
             ordered.Contours,
             stats,

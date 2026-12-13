@@ -2,9 +2,10 @@
 
 ## Status
 
-Native simplification, open-contour joining, intersection routing, and travel
-ordering are implemented for the fixed-bed outline Convert slice. Fill/hatch and
-stroke-width geometry remain outside this module.
+Native simplification, open-contour joining, intersection routing, linear/
+crosshatch fill, and travel ordering are implemented for the fixed-bed outline
+Convert slice. Advanced fill families and stroke-width geometry remain outside
+this module.
 
 ## Data path
 
@@ -15,6 +16,7 @@ typed SVG paths
   -> simplify within Artwork.ToleranceMm
   -> optional join touching open endpoints
   -> optional route open-contour intersections
+  -> optional native linear/crosshatch fill
   -> nearest/reversed contour ordering
   -> reach validation
   -> motion planning / G-code
@@ -23,6 +25,11 @@ typed SVG paths
 `GeometryPostProcessor.Process` is the single seam. It accepts contours, typed
 settings, and cancellation, then returns processed contours, statistics, and
 motion diagnostics.
+
+Fill generation is delegated to
+[`HatchFillGenerator`](../../v2/src/ConverterV2.NativePlanning/HatchFillGenerator.cs)
+inside this seam. See
+[`CONVERTER_V2_FILL_HATCH.md`](CONVERTER_V2_FILL_HATCH.md).
 
 ## Operations
 
@@ -74,6 +81,7 @@ travel solver.
 - joined and routed contour counts;
 - intersection components;
 - reversed contours;
+- fill pattern, closed-region count, scanline/segment count, and hatch length;
 - source route length;
 - final route length and derived retraced length.
 
@@ -88,8 +96,8 @@ The native planning result includes these values and a
 - Closed contours are not merged or rerouted by this outline slice.
 - Cancellation is checked during graph detection, edge construction, and route
   traversal.
-- Fill, stroke expansion, pen-width compensation, Z, and rotating-bed motion
-  remain explicit Python fallbacks.
+- Advanced fill families, stroke expansion, pen-width compensation, Z, and
+  rotating-bed motion remain explicit Python fallbacks.
 
 ## Verification
 

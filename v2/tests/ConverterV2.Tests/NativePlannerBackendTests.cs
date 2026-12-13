@@ -286,6 +286,35 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_generates_crosshatch_fill_for_closed_shapes()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-fill-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("fill-hatch.svg"),
+                    outputPath,
+                    SettingsProfile: CreateNativeSliceProfile(
+                        fillSpacing: 2.0,
+                        fillPattern: PlannerFillPattern.Crosshatch,
+                        fillSource: PlannerFillSource.Shapes)),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.True(artifact.PostProcessing.Fill.HatchSegments > 0);
+            Assert.True(artifact.PostProcessing.Fill.HatchLengthMm > 0.0);
+            Assert.True(artifact.Program.DrawLengthMm > 0.0);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
     public async Task Cancellation_prevents_native_output()
     {
         var outputPath = Path.Combine(
@@ -338,7 +367,10 @@ public sealed partial class NativePlannerBackendTests
     private static PlannerSettingsProfile CreateNativeSliceProfile(
         bool join = false,
         bool route = false,
-        double joinTolerance = 0.02)
+        double joinTolerance = 0.02,
+        double fillSpacing = 0.0,
+        PlannerFillPattern fillPattern = PlannerFillPattern.Crosshatch,
+        PlannerFillSource fillSource = PlannerFillSource.Shapes)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -363,7 +395,9 @@ public sealed partial class NativePlannerBackendTests
                 },
                 Fill = profile.Settings.Fill with
                 {
-                    SpacingMm = 0.0
+                    SpacingMm = fillSpacing,
+                    Pattern = fillPattern,
+                    Source = fillSource
                 },
                 Theta = profile.Settings.Theta with
                 {

@@ -47,8 +47,32 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
         if (settings.Fill.SpacingMm > 1e-9)
         {
-            return Unsupported(
-                "Native outline slice does not yet generate fill or hatch geometry.");
+            if (settings.Fill.SpacingMm < HatchFillGenerator.MinimumSpacingMm)
+            {
+                return Unsupported(
+                    $"Native fill spacing must be at least {HatchFillGenerator.MinimumSpacingMm:F2} mm.");
+            }
+            if (settings.Fill.Pattern is not (
+                    PlannerFillPattern.Linear or PlannerFillPattern.Crosshatch))
+            {
+                return Unsupported(
+                    $"Native fill does not yet support pattern {settings.Fill.Pattern}.");
+            }
+            if (settings.Fill.Source == PlannerFillSource.Tone)
+            {
+                return Unsupported(
+                    "Native fill does not yet support image-tone fill.");
+            }
+            if (settings.Fill.ShadeLevels != 1)
+            {
+                return Unsupported(
+                    "Native fill does not yet support multi-level shade fill.");
+            }
+            if (settings.Geometry.KeepDownBridges)
+            {
+                return Unsupported(
+                    "Native fill does not yet support keep-down hatch bridges.");
+            }
         }
         if (settings.Geometry.CompensatePenWidth ||
             settings.Geometry.ExpandStrokes ||
@@ -184,7 +208,9 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 $"{postProcessed.Stats.SimplifiedPointsRemoved} simplified points, " +
                 $"{postProcessed.Stats.JoinedContours} joined, " +
                 $"{postProcessed.Stats.RoutedContours} routed, " +
-                $"{postProcessed.Stats.ReversedContours} reversed.",
+                $"{postProcessed.Stats.ReversedContours} reversed; " +
+                $"{postProcessed.Stats.Fill.HatchSegments} hatch segments, " +
+                $"{postProcessed.Stats.Fill.HatchLengthMm:F1} mm hatch.",
             StandardError: string.Empty,
             SettingsProfileId: resolved.ProfileId,
             SettingsFingerprint: resolved.Fingerprint);

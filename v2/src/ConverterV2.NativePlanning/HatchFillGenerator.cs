@@ -1,0 +1,209 @@
+using ConverterV2.Domain.Primitives;
+using ConverterV2.Planning;
+
+namespace ConverterV2.NativePlanning;
+
+public sealed record NativeFillStats(
+    string Pattern,
+    int ClosedRegions,
+    int ScanlinePasses,
+    int HatchSegments,
+    double HatchLengthMm);
+
+public sealed record HatchFillResult(
+    IReadOnlyList<Point2[]> HatchContours,
+    NativeFillStats Stats,
+    PlanMotionDiagnostic? Diagnostic);
+
+public static class HatchFillGenerator
+{
+    public const double MinimumSpacingMm = 0.02;
+    public const int MaximumScanlines = 100_000;
+    public const int MaximumHatchSegments = 250_000;
+
+    public static HatchFillResult Generate(
+        IReadOnlyList<Point2[]> contours,
+        PlannerSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(contours);
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.Fill.SpacingMm <= 1e-9)
+        {
+            return Empty("none", 0);
+        }
+        if (settings.Fill.SpacingMm < MinimumSpacingMm)
+        {
+            throw new NativePlanningNotSupportedException(
+                $"Fill spacing {settings.Fill.SpacingMm:F3} mm is below the native " +
+                $"{MinimumSpacingMm:F2} mm density limit.");
+        }
+        if (settings.Fill.Pattern is not (
+                PlannerFillPattern.Linear or PlannerFillPattern.Crosshatch))
+        {
+            throw new NativePlanningNotSupportedException(
+                $"Native fill currently supports linear and crosshatch patterns, not {settings.Fill.Pattern}.");
+        }
+        if (settings.Fill.Source == PlannerFillSource.Tone)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fill currently supports SVG shape containment, not image-tone fill.");
+        }
+        if (settings.Fill.ShadeLevels != 1)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fill currently supports one shade level.");
+        }
+        if (settings.Geometry.KeepDownBridges)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fill does not yet connect adjacent hatch rows with keep-down bridges.");
+        }
+
+        var polygons = contours
+            .Where(IsClosed)
+            .ToArray();
+        if (polygons.Length == 0)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fill requires at least one closed artwork region.");
+        }
+
+        var segments = new List<Point2[]>();
+        var scanlines = 0;
+        var length = 0.0;
+        GenerateAnglePass(
+            polygons,
+            settings.Fill.AngleDegrees,
+            settings.Fill.SpacingMm,
+            segments,
+            ref scanlines,
+            ref length,
+            cancellationToken);
+        if (settings.Fill.Pattern == PlannerFillPattern.Crosshatch)
+        {
+            GenerateAnglePass(
+                polygons,
+                settings.Fill.AngleDegrees + 90.0,
+                settings.Fill.SpacingMm,
+                segments,
+                ref scanlines,
+                ref length,
+                cancellationToken);
+        }
+
+        var stats = new NativeFillStats(
+            settings.Fill.Pattern.ToString().ToLowerInvariant(),
+            polygons.Length,
+            scanlines,
+            segments.Count,
+            length);
+        return new HatchFillResult(
+            segments,
+            stats,
+            new PlanMotionDiagnostic(
+                "SHAPE_FILL",
+                $"Generated {segments.Count} {stats.Pattern} segments across " +
+                $"{polygons.Length} closed regions."));
+    }
+
+    private static void GenerateAnglePass(
+        IReadOnlyList<Point2[]> polygons,
+        double angleDegrees,
+        double spacing,
+        ICollection<Point2[]> segments,
+        ref int scanlines,
+        ref double length,
+        CancellationToken cancellationToken)
+    {
+        var radians = angleDegrees * Math.PI / 180.0;
+        var rotated = polygons
+            .Select(
+                polygon => polygon
+                    .Select(point => Rotate(point, -radians))
+                    .ToArray())
+            .ToArray();
+        var minimumY = rotated.Min(polygon => polygon.Min(point => point.Y));
+        var maximumY = rotated.Max(polygon => polygon.Max(point => point.Y));
+        var firstLine = Math.Ceiling((minimumY - 1e-9) / spacing);
+        var lastLine = Math.Floor((maximumY + 1e-9) / spacing);
+        var lineCount = lastLine - firstLine + 1.0;
+        if (lineCount > MaximumScanlines - scanlines)
+        {
+            throw new NativePlanningNotSupportedException(
+                $"Native fill would require {lineCount:F0} scanlines, above the " +
+                $"remaining {MaximumScanlines - scanlines} line limit.");
+        }
+
+        for (var line = firstLine; line <= lastLine; line++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            scanlines++;
+            var y = line * spacing;
+            var intersections = new List<double>();
+            foreach (var polygon in rotated)
+            {
+                for (var index = 1; index < polygon.Length; index++)
+                {
+                    var first = polygon[index - 1];
+                    var second = polygon[index];
+                    if (!CrossesScanline(first.Y, second.Y, y))
+                    {
+                        continue;
+                    }
+                    var fraction = (y - first.Y) / (second.Y - first.Y);
+                    intersections.Add(first.X + ((second.X - first.X) * fraction));
+                }
+            }
+            intersections.Sort();
+            for (var index = 1; index < intersections.Count; index += 2)
+            {
+                var start = new Point2(intersections[index - 1], y);
+                var end = new Point2(intersections[index], y);
+                var segmentLength = start.DistanceTo(end);
+                if (segmentLength <= 1e-9)
+                {
+                    continue;
+                }
+                if (segments.Count >= MaximumHatchSegments)
+                {
+                    throw new NativePlanningNotSupportedException(
+                        $"Native fill exceeded the {MaximumHatchSegments} segment limit.");
+                }
+                var worldStart = Rotate(start, radians);
+                var worldEnd = Rotate(end, radians);
+                segments.Add([worldStart, worldEnd]);
+                length += segmentLength;
+            }
+        }
+    }
+
+    private static bool CrossesScanline(double first, double second, double y)
+    {
+        return (first <= y && second > y) ||
+               (second <= y && first > y);
+    }
+
+    private static Point2 Rotate(Point2 point, double radians)
+    {
+        var cos = Math.Cos(radians);
+        var sin = Math.Sin(radians);
+        return new Point2(
+            (point.X * cos) - (point.Y * sin),
+            (point.X * sin) + (point.Y * cos));
+    }
+
+    private static bool IsClosed(IReadOnlyList<Point2> contour)
+    {
+        return contour.Count > 2 &&
+               contour[0].DistanceTo(contour[^1]) <= 1e-7;
+    }
+
+    private static HatchFillResult Empty(string pattern, int regions)
+    {
+        return new HatchFillResult(
+            [],
+            new NativeFillStats(pattern, regions, 0, 0, 0.0),
+            null);
+    }
+}

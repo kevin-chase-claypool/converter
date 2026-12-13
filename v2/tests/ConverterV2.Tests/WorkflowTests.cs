@@ -91,6 +91,9 @@ public sealed class WorkflowTests
             feature => feature.Feature.Contains("Native geometry post-processing", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
+            feature => feature.Feature.Contains("Native linear and crosshatch fill", StringComparison.Ordinal));
+        Assert.Contains(
+            FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("Generated G-code review and playback", StringComparison.Ordinal) &&
                        feature.Status == "Available");
         Assert.Contains(

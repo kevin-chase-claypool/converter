@@ -90,6 +90,12 @@ nearest/reversed contour ordering. Native artifacts report all transform counts
 and route/retrace lengths. See
 [`../docs/architecture/CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](../docs/architecture/CONVERTER_V2_GEOMETRY_POSTPROCESSING.md).
 
+Native shape fill now supports linear and crosshatch patterns with even-odd
+scanline containment, preserving nested holes and enforcing minimum spacing,
+scanline, and hatch-segment limits. Image-tone fill, other pattern families,
+multi-level shading, keep-down bridges, Wave, and CMYK remain Python fallback.
+See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
+
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
 token, matching profile, and planned job, it can upload immutable G-code,
@@ -175,7 +181,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 102 xUnit v3/MTP tests, locked restore and
+production test set passes 108 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
@@ -214,6 +220,8 @@ Saved-G-code readback and planned-motion playback are defined by
 [`../docs/decisions/ADR-038-gcode-readback-planned-motion-playback.md`](../docs/decisions/ADR-038-gcode-readback-planned-motion-playback.md).
 Native geometry preparation is defined by
 [`../docs/decisions/ADR-039-native-geometry-postprocessing.md`](../docs/decisions/ADR-039-native-geometry-postprocessing.md).
+Native basic fill is defined by
+[`../docs/decisions/ADR-040-native-linear-crosshatch-fill.md`](../docs/decisions/ADR-040-native-linear-crosshatch-fill.md).
 
 ## Run
 

@@ -29,6 +29,16 @@ A traversal through a connected set of open-contour edges, including
 intersection nodes and any required retracing.
 _Avoid_: TSP path, optimized contour
 
+**Fill region**:
+A closed contour set whose even-odd crossings with a scanline produce one or
+more ink intervals while preserving nested holes.
+_Avoid_: Bounding box, image mask
+
+**Hatch scanline**:
+One straight sampling line in a rotated fill frame that is clipped to fill-region
+intervals and converted back into a two-point drawing move.
+_Avoid_: Fill row, raster line
+
 **Machine position**:
 The emitted X/Y millimetres and A motor-shaft degrees sent to grblHAL.
 _Avoid_: Bed angle for the raw A value

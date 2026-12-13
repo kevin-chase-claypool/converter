@@ -13,7 +13,7 @@ native capability.
 | Artwork placement | Manual, source-page frame |
 | SVG geometry | Supported typed outlines flattened at the configured tolerance |
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
-| Fill/hatch | Not native; Python fallback |
+| Fill/hatch | Native closed-region linear/crosshatch; advanced patterns and tone fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Not native; Python fallback |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |

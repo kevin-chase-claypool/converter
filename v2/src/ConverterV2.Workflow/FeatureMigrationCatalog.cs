@@ -47,6 +47,11 @@ public static class FeatureMigrationCatalog
             "Duplicate removal, tolerance simplification, endpoint joining, intersection routing/retrace, contour reversal, ordering, and transform statistics."),
         new(
             "Planner",
+            "Native linear and crosshatch fill",
+            "Available",
+            "Closed-region even-odd scanline clipping, shape/auto source, density caps, and hatch statistics; advanced patterns and image tone fall back to Python."),
+        new(
+            "Planner",
             "Native geometry, fill, and kinematics",
             "Planned",
             "Port only behind parity tests; the Python result remains the reference."),
