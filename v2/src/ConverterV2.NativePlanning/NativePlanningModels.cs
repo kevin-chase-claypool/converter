@@ -4,7 +4,8 @@ namespace ConverterV2.NativePlanning;
 
 public sealed record NativePlanningArtifact(
     MotionProgram Program,
-    PlanningResult Result);
+    PlanningResult Result,
+    GeometryPostProcessStats? PostProcessing = null);
 
 public sealed record NativePlanningCapability(
     bool IsSupported,

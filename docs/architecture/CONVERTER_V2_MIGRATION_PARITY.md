@@ -54,8 +54,9 @@ rewrites.
 
 The current baseline records:
 
-- six core planner scenarios: three default SVG fixtures, crosshatch fill, a
-  fixed 22.5-degree bed profile, and the manual fixed-bed native outline slice;
+- seven core planner scenarios: three default SVG fixtures, crosshatch fill, a
+  fixed 22.5-degree bed profile, the manual fixed-bed native outline slice, and
+  joined/routed geometry post-processing;
 - canonical G-code SHA-256, line/byte counts, command counts, motion labels,
   preamble, and analysed safety metrics;
 - one four-channel shared-A layer set with its set identity and per-channel
@@ -115,7 +116,7 @@ Phase 2 remains complete in
 [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md).
 Phase 3's first slice is documented in
 [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
-Native fill, geometry post-processing, compensation, and rotating-bed motion
-remain open. Planned-motion playback is implemented through saved-G-code
-readback; see
+Native fill, compensation, and rotating-bed motion remain open. Native geometry
+simplification/joining/routing and planned-motion playback are implemented; see
+[`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md) and
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).

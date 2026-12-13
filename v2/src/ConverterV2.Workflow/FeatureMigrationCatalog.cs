@@ -42,6 +42,11 @@ public static class FeatureMigrationCatalog
             "Manual source-page placement, flattened SVG contours, greedy travel order, M3/M5/P115 contract, reach guard, motion events, cancellation, and G-code; unsupported features fall back to Python."),
         new(
             "Planner",
+            "Native geometry post-processing",
+            "Available",
+            "Duplicate removal, tolerance simplification, endpoint joining, intersection routing/retrace, contour reversal, ordering, and transform statistics."),
+        new(
+            "Planner",
             "Native geometry, fill, and kinematics",
             "Planned",
             "Port only behind parity tests; the Python result remains the reference."),

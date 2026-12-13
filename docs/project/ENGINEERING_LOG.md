@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-geometry-postprocessing"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 geometry post-processing
+
+- Added a dedicated geometry-preparation seam after SVG flattening and before
+  native motion planning.
+- Native processing now removes duplicate points, simplifies within the existing
+  artwork tolerance, optionally joins touching open endpoints, optionally routes
+  open intersections through an existing-edge graph, and orders contours by
+  nearest/reversed endpoint.
+- Routing may retrace existing graph edges when required, never invents a
+  blank-paper connector, and reports source/route/retraced lengths.
+- Native capability now accepts join/route settings; stroke-width expansion,
+  wide-stroke fill, compensation, Z, and rotating-bed planning still fall back.
+- Native plans report simplified-point, joined, routed, intersection-component,
+  retraced-length, and reversal statistics.
+- Added crossing/touching SVG fixtures, focused processor tests, native
+  integration tests, and a seventh Python parity scenario.
+- Verification: Release build zero warnings/errors; `102/102` .NET tests;
+  simplification, joining, routing, ordering, capability, and native statistics
+  all pass. WPF/OpenGL render self-test remains successful with complete
+  framebuffer and `NoError`.
+- Evidence: `WSW-20261213-012`, `ADR-039`,
+  `docs/architecture/CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, geometry, simplification, path joining, intersection routing.
+
 <a id="elog-20261213-converter-v2-planned-motion-playback"></a>
 ### 🟩 2026-12-13 - WINDOWS SOFTWARE/VERIFIED - Add Converter V2 planned-motion playback
 

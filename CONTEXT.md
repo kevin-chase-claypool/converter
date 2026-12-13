@@ -14,6 +14,21 @@ _Avoid_: Model, object, geometry file
 A point in the registered rotating-bed coordinate frame, in millimetres.
 _Avoid_: Canvas point, paper pixel
 
+**Geometry post-processing**:
+The bounded preparation between flattened artwork contours and motion planning:
+simplification, open-endpoint joining, intersection routing, and travel ordering.
+_Avoid_: Fill, planner cleanup
+
+**Joined contour**:
+An open contour formed by connecting compatible endpoints within the configured
+join tolerance.
+_Avoid_: Merged shape
+
+**Routed contour**:
+A traversal through a connected set of open-contour edges, including
+intersection nodes and any required retracing.
+_Avoid_: TSP path, optimized contour
+
 **Machine position**:
 The emitted X/Y millimetres and A motor-shaft degrees sent to grblHAL.
 _Avoid_: Bed angle for the raw A value

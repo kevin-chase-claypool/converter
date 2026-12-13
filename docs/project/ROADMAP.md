@@ -839,6 +839,14 @@ task rather than treated as the active production path.
   travel and draw geometry, and a position marker for both native and Python
   jobs. OpenGL scene-buffer replacement retains compiled shader state. Richer
   generator/fill layer annotations and later motion refinements remain open.
+  Progress 2026-12-13 phase 3B: native geometry post-processing now performs
+  duplicate removal, Ramer-Douglas-Peucker simplification at the existing
+  tolerance, optional touching-endpoint joining, optional intersection
+  split/routing with retracing only over graph edges, and nearest/reversed
+  contour ordering. Native artifacts report point/join/route/retrace/reversal
+  statistics, and join/route profiles are now supported instead of falling back
+  to Python. Stroke-width expansion, fill/hatch, compensation, and rotating-bed
+  planning remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

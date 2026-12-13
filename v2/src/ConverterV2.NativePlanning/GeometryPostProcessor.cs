@@ -1,0 +1,626 @@
+using ConverterV2.Domain.Primitives;
+using ConverterV2.Planning;
+
+namespace ConverterV2.NativePlanning;
+
+public sealed record GeometryPostProcessStats(
+    int InputContours,
+    int OutputContours,
+    int InputPoints,
+    int OutputPoints,
+    int SimplifiedPointsRemoved,
+    int JoinedContours,
+    int RoutedContours,
+    int IntersectionComponents,
+    int ReversedContours,
+    double SourceLengthMm,
+    double RouteLengthMm)
+{
+    public double RetracedLengthMm =>
+        Math.Max(0.0, RouteLengthMm - SourceLengthMm);
+}
+
+public sealed record GeometryPostProcessResult(
+    IReadOnlyList<Point2[]> Contours,
+    GeometryPostProcessStats Stats,
+    IReadOnlyList<PlanMotionDiagnostic> Diagnostics);
+
+public static class GeometryPostProcessor
+{
+    private const double DuplicateTolerance = 1e-7;
+
+    public static GeometryPostProcessResult Process(
+        IEnumerable<IReadOnlyList<Point2>> sourceContours,
+        PlannerSettings settings,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sourceContours);
+        ArgumentNullException.ThrowIfNull(settings);
+        var input = sourceContours
+            .Select(contour => contour.ToArray())
+            .Where(contour => contour.Length >= 2)
+            .ToArray();
+        var inputPoints = input.Sum(contour => contour.Length);
+        var contours = input
+            .Select(
+                contour => Simplify(
+                    Deduplicate(contour),
+                    settings.Artwork.ToleranceMm))
+            .Where(contour => contour.Length >= 2)
+            .ToList();
+        var simplifiedPoints = inputPoints - contours.Sum(contour => contour.Length);
+
+        var joined = 0;
+        if (settings.Geometry.JoinTouchingContours)
+        {
+            var before = contours.Count;
+            contours = JoinTouching(
+                contours,
+                settings.Geometry.PathJoinToleranceMm,
+                cancellationToken);
+            joined = Math.Max(0, before - contours.Count);
+        }
+
+        var routedContours = 0;
+        var components = 0;
+        var sourceLength = 0.0;
+        var routeLength = 0.0;
+        if (settings.Geometry.RouteIntersectingContours)
+        {
+            var routed = RouteIntersections(
+                contours,
+                settings.Geometry.PathJoinToleranceMm,
+                cancellationToken);
+            var before = contours.Count;
+            contours = routed.Contours;
+            routedContours = Math.Max(0, before - contours.Count);
+            components = routed.Components;
+            sourceLength = routed.SourceLengthMm;
+            routeLength = routed.RouteLengthMm;
+        }
+
+        var ordered = OrderContours(contours);
+        var diagnostics = new List<PlanMotionDiagnostic>
+        {
+            new(
+                "GEOMETRY_POSTPROCESS",
+                $"Simplified {simplifiedPoints} points; joined {joined}; " +
+                $"routed {routedContours}; reversed {ordered.ReversedCount}.")
+        };
+        var stats = new GeometryPostProcessStats(
+            input.Length,
+            ordered.Contours.Count,
+            inputPoints,
+            ordered.Contours.Sum(contour => contour.Length),
+            simplifiedPoints,
+            joined,
+            routedContours,
+            components,
+            ordered.ReversedCount,
+            sourceLength,
+            routeLength);
+        return new GeometryPostProcessResult(
+            ordered.Contours,
+            stats,
+            diagnostics);
+    }
+
+    private static Point2[] Deduplicate(Point2[] contour)
+    {
+        var result = new List<Point2>(contour.Length) { contour[0] };
+        foreach (var point in contour.Skip(1))
+        {
+            if (result[^1].DistanceTo(point) > DuplicateTolerance)
+            {
+                result.Add(point);
+            }
+        }
+        return result.ToArray();
+    }
+
+    private static Point2[] Simplify(Point2[] contour, double tolerance)
+    {
+        if (contour.Length <= 2 || tolerance <= 0.0)
+        {
+            return contour;
+        }
+        var keep = new bool[contour.Length];
+        keep[0] = true;
+        keep[^1] = true;
+        SimplifyRange(contour, 0, contour.Length - 1, tolerance, keep);
+        var result = contour
+            .Where((_, index) => keep[index])
+            .ToArray();
+        return result.Length >= 2 ? result : contour;
+    }
+
+    private static void SimplifyRange(
+        IReadOnlyList<Point2> points,
+        int first,
+        int last,
+        double tolerance,
+        bool[] keep)
+    {
+        if (last <= first + 1)
+        {
+            return;
+        }
+        var maximumDistance = -1.0;
+        var maximumIndex = first;
+        for (var index = first + 1; index < last; index++)
+        {
+            var distance = DistanceToSegment(
+                points[index],
+                points[first],
+                points[last]);
+            if (distance > maximumDistance)
+            {
+                maximumDistance = distance;
+                maximumIndex = index;
+            }
+        }
+        if (maximumDistance <= tolerance)
+        {
+            return;
+        }
+        keep[maximumIndex] = true;
+        SimplifyRange(points, first, maximumIndex, tolerance, keep);
+        SimplifyRange(points, maximumIndex, last, tolerance, keep);
+    }
+
+    private static List<Point2[]> JoinTouching(
+        List<Point2[]> contours,
+        double tolerance,
+        CancellationToken cancellationToken)
+    {
+        if (contours.Count < 2 || tolerance <= 0.0)
+        {
+            return contours;
+        }
+        var closed = contours.Where(IsClosed).ToList();
+        var open = contours.Where(contour => !IsClosed(contour)).ToList();
+        var used = new bool[open.Count];
+        var joined = new List<Point2[]>(contours.Count);
+
+        for (var start = 0; start < open.Count; start++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (used[start])
+            {
+                continue;
+            }
+            used[start] = true;
+            var chain = new List<Point2>(open[start]);
+            var grew = true;
+            while (grew)
+            {
+                grew = false;
+                var tail = chain[^1];
+                var tailIncoming = ChainDirection(chain, fromTail: true);
+                var tailCandidate = default((int Index, bool Reverse, double Distance, double Turn));
+                var tailFound = false;
+                var head = chain[0];
+                var headOutgoing = ChainDirection(chain, fromTail: false);
+                var headCandidate = default((int Index, bool Reverse, double Distance, double Turn));
+                var headFound = false;
+
+                for (var index = 0; index < open.Count; index++)
+                {
+                    if (used[index])
+                    {
+                        continue;
+                    }
+                    var candidate = open[index];
+                    EvaluateConnection(
+                        tail,
+                        tailIncoming,
+                        candidate,
+                        out var tailReverse,
+                        out var tailDistance,
+                        out var tailTurn);
+                    if (tailDistance <= tolerance &&
+                        (!tailFound ||
+                         tailDistance < tailCandidate.Distance - 1e-9 ||
+                         (Math.Abs(tailDistance - tailCandidate.Distance) <= 1e-9 &&
+                          tailTurn < tailCandidate.Turn)))
+                    {
+                        tailCandidate = (index, tailReverse, tailDistance, tailTurn);
+                        tailFound = true;
+                    }
+
+                    EvaluateConnection(
+                        head,
+                        headOutgoing,
+                        candidate,
+                        out var headReverse,
+                        out var headDistance,
+                        out var headTurn);
+                    if (headDistance <= tolerance &&
+                        (!headFound ||
+                         headDistance < headCandidate.Distance - 1e-9 ||
+                         (Math.Abs(headDistance - headCandidate.Distance) <= 1e-9 &&
+                          headTurn < headCandidate.Turn)))
+                    {
+                        headCandidate = (index, !headReverse, headDistance, headTurn);
+                        headFound = true;
+                    }
+                }
+
+                if (tailFound && (!headFound || tailCandidate.Distance <= headCandidate.Distance))
+                {
+                    used[tailCandidate.Index] = true;
+                    var candidate = tailCandidate.Reverse
+                        ? open[tailCandidate.Index].Reverse().ToArray()
+                        : open[tailCandidate.Index];
+                    chain.AddRange(candidate.Skip(1));
+                    grew = true;
+                }
+                else if (headFound)
+                {
+                    used[headCandidate.Index] = true;
+                    var candidate = headCandidate.Reverse
+                        ? open[headCandidate.Index]
+                        : open[headCandidate.Index].Reverse().ToArray();
+                    chain.InsertRange(0, candidate.Take(candidate.Length - 1));
+                    grew = true;
+                }
+            }
+            joined.Add(chain.ToArray());
+        }
+        joined.AddRange(closed);
+        return joined;
+    }
+
+    private static Point2 ChainDirection(
+        IReadOnlyList<Point2> chain,
+        bool fromTail)
+    {
+        if (chain.Count < 2)
+        {
+            return Point2.Origin;
+        }
+        return fromTail
+            ? chain[^1] - chain[^2]
+            : chain[1] - chain[0];
+    }
+
+    private static void EvaluateConnection(
+        Point2 endpoint,
+        Point2 incoming,
+        IReadOnlyList<Point2> candidate,
+        out bool reverse,
+        out double distance,
+        out double turn)
+    {
+        var startDistance = endpoint.DistanceTo(candidate[0]);
+        var endDistance = endpoint.DistanceTo(candidate[^1]);
+        if (startDistance <= endDistance)
+        {
+            reverse = false;
+            distance = startDistance;
+            turn = TurnPenalty(incoming, candidate[1] - candidate[0]);
+        }
+        else
+        {
+            reverse = true;
+            distance = endDistance;
+            turn = TurnPenalty(
+                incoming,
+                candidate[^2] - candidate[^1]);
+        }
+    }
+
+    private static double TurnPenalty(Point2 incoming, Point2 outgoing)
+    {
+        var incomingLength = incoming.DistanceTo(Point2.Origin);
+        var outgoingLength = outgoing.DistanceTo(Point2.Origin);
+        if (incomingLength <= 1e-12 || outgoingLength <= 1e-12)
+        {
+            return 1.0;
+        }
+        var cosine =
+            ((incoming.X * outgoing.X) + (incoming.Y * outgoing.Y)) /
+            (incomingLength * outgoingLength);
+        return 1.0 - Math.Clamp(cosine, -1.0, 1.0);
+    }
+
+    private static RoutedResult RouteIntersections(
+        IReadOnlyList<Point2[]> contours,
+        double tolerance,
+        CancellationToken cancellationToken)
+    {
+        var closed = contours.Where(IsClosed).ToArray();
+        var open = contours.Where(contour => !IsClosed(contour)).ToArray();
+        if (open.Length == 0)
+        {
+            return new RoutedResult(contours.ToList(), 0, 0.0, 0.0);
+        }
+        var segments = new List<Segment>();
+        for (var contourIndex = 0; contourIndex < open.Length; contourIndex++)
+        {
+            for (var pointIndex = 1; pointIndex < open[contourIndex].Length; pointIndex++)
+            {
+                segments.Add(new Segment(
+                    open[contourIndex][pointIndex - 1],
+                    open[contourIndex][pointIndex],
+                    contourIndex));
+            }
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+
+        for (var first = 0; first < segments.Count; first++)
+        {
+            for (var second = first + 1; second < segments.Count; second++)
+            {
+                if (segments[first].ContourIndex == segments[second].ContourIndex &&
+                    Math.Abs(segments[first].End.DistanceTo(segments[second].Start)) <=
+                    DuplicateTolerance)
+                {
+                    continue;
+                }
+                if (TryIntersection(
+                        segments[first],
+                        segments[second],
+                        out var firstT,
+                        out var secondT))
+                {
+                    segments[first].Splits.Add(firstT);
+                    segments[second].Splits.Add(secondT);
+                }
+            }
+        }
+
+        var nodeIds = new Dictionary<(long X, long Y), int>();
+        var points = new Dictionary<int, Point2>();
+        var edges = new List<GraphEdge>();
+        var sourceLength = 0.0;
+        var nodeTolerance = Math.Max(tolerance, 1e-6);
+
+        int NodeId(Point2 point)
+        {
+            var key = (
+                (long)Math.Round(point.X / nodeTolerance),
+                (long)Math.Round(point.Y / nodeTolerance));
+            if (!nodeIds.TryGetValue(key, out var id))
+            {
+                id = nodeIds.Count;
+                nodeIds[key] = id;
+                points[id] = point;
+            }
+            return id;
+        }
+
+        foreach (var segment in segments)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var values = segment.Splits
+                .Append(0.0)
+                .Append(1.0)
+                .Where(value => value >= -1e-9 && value <= 1.0 + 1e-9)
+                .Select(value => Math.Clamp(value, 0.0, 1.0))
+                .OrderBy(value => value)
+                .ToList();
+            var unique = new List<double>(values.Count);
+            foreach (var value in values)
+            {
+                if (unique.Count == 0 || Math.Abs(unique[^1] - value) > 1e-9)
+                {
+                    unique.Add(value);
+                }
+            }
+            for (var index = 1; index < unique.Count; index++)
+            {
+                var start = Interpolate(segment.Start, segment.End, unique[index - 1]);
+                var end = Interpolate(segment.Start, segment.End, unique[index]);
+                var length = start.DistanceTo(end);
+                if (length <= DuplicateTolerance)
+                {
+                    continue;
+                }
+                sourceLength += length;
+                edges.Add(new GraphEdge(NodeId(start), NodeId(end), length));
+            }
+        }
+
+        var adjacency = new Dictionary<int, List<(int To, int Edge)>>();
+        for (var edgeIndex = 0; edgeIndex < edges.Count; edgeIndex++)
+        {
+            var edge = edges[edgeIndex];
+            AddAdjacency(adjacency, edge.Start, edge.End, edgeIndex);
+            AddAdjacency(adjacency, edge.End, edge.Start, edgeIndex);
+        }
+        var visitedEdges = new bool[edges.Count];
+        var routed = new List<Point2[]>();
+        var components = 0;
+        var routeLength = 0.0;
+        while (visitedEdges.Any(visited => !visited))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var firstEdgeIndex = Array.IndexOf(visitedEdges, false);
+            var firstEdge = edges[firstEdgeIndex];
+            var startNode = firstEdge.Start;
+            var stack = new Stack<int>();
+            var circuit = new List<int>();
+            stack.Push(startNode);
+            while (stack.Count > 0)
+            {
+                var node = stack.Peek();
+                var nextEdge = adjacency.TryGetValue(node, out var candidates)
+                    ? candidates.FirstOrDefault(item => !visitedEdges[item.Edge])
+                    : default;
+                if (candidates is not null &&
+                    candidates.Any(item => !visitedEdges[item.Edge]))
+                {
+                    visitedEdges[nextEdge.Edge] = true;
+                    stack.Push(nextEdge.To);
+                }
+                else
+                {
+                    circuit.Add(stack.Pop());
+                }
+            }
+            circuit.Reverse();
+            var route = new List<Point2>(circuit.Count);
+            foreach (var node in circuit)
+            {
+                if (route.Count == 0 ||
+                    route[^1].DistanceTo(points[node]) > DuplicateTolerance)
+                {
+                    route.Add(points[node]);
+                }
+            }
+            if (route.Count >= 2)
+            {
+                for (var index = 1; index < route.Count; index++)
+                {
+                    routeLength += route[index - 1].DistanceTo(route[index]);
+                }
+                routed.Add(route.ToArray());
+                components++;
+            }
+        }
+        routed.AddRange(closed);
+        return new RoutedResult(routed, components, sourceLength, routeLength);
+    }
+
+    private static void AddAdjacency(
+        IDictionary<int, List<(int To, int Edge)>> adjacency,
+        int from,
+        int to,
+        int edge)
+    {
+        if (!adjacency.TryGetValue(from, out var list))
+        {
+            list = [];
+            adjacency[from] = list;
+        }
+        list.Add((to, edge));
+    }
+
+    private static bool TryIntersection(
+        Segment first,
+        Segment second,
+        out double firstT,
+        out double secondT)
+    {
+        firstT = 0.0;
+        secondT = 0.0;
+        var r = first.End - first.Start;
+        var s = second.End - second.Start;
+        var denominator = Cross(r, s);
+        if (Math.Abs(denominator) <= 1e-12)
+        {
+            return false;
+        }
+        var difference = second.Start - first.Start;
+        firstT = Cross(difference, s) / denominator;
+        secondT = Cross(difference, r) / denominator;
+        return firstT is >= -1e-9 and <= 1.0 + 1e-9 &&
+               secondT is >= -1e-9 and <= 1.0 + 1e-9;
+    }
+
+    private static double Cross(Point2 first, Point2 second)
+    {
+        return (first.X * second.Y) - (first.Y * second.X);
+    }
+
+    private static Point2 Interpolate(Point2 start, Point2 end, double fraction)
+    {
+        return new Point2(
+            start.X + ((end.X - start.X) * fraction),
+            start.Y + ((end.Y - start.Y) * fraction));
+    }
+
+    private static (List<Point2[]> Contours, int ReversedCount) OrderContours(
+        List<Point2[]> contours)
+    {
+        var remaining = new List<Point2[]>(contours);
+        var ordered = new List<Point2[]>(contours.Count);
+        var current = Point2.Origin;
+        var reversedCount = 0;
+        while (remaining.Count > 0)
+        {
+            var bestIndex = 0;
+            var reverse = false;
+            var bestDistance = double.PositiveInfinity;
+            for (var index = 0; index < remaining.Count; index++)
+            {
+                var startDistance = current.DistanceTo(remaining[index][0]);
+                if (startDistance < bestDistance)
+                {
+                    bestDistance = startDistance;
+                    bestIndex = index;
+                    reverse = false;
+                }
+                var endDistance = current.DistanceTo(remaining[index][^1]);
+                if (endDistance < bestDistance)
+                {
+                    bestDistance = endDistance;
+                    bestIndex = index;
+                    reverse = true;
+                }
+            }
+            var selected = remaining[bestIndex];
+            remaining.RemoveAt(bestIndex);
+            if (reverse)
+            {
+                selected = selected.Reverse().ToArray();
+                reversedCount++;
+            }
+            ordered.Add(selected);
+            current = selected[^1];
+        }
+        return (ordered, reversedCount);
+    }
+
+    private static bool IsClosed(IReadOnlyList<Point2> contour)
+    {
+        return contour.Count > 2 &&
+               contour[0].DistanceTo(contour[^1]) <= DuplicateTolerance;
+    }
+
+    private static double DistanceToSegment(
+        Point2 point,
+        Point2 start,
+        Point2 end)
+    {
+        var delta = end - start;
+        var lengthSquared = (delta.X * delta.X) + (delta.Y * delta.Y);
+        if (lengthSquared <= 1e-24)
+        {
+            return point.DistanceTo(start);
+        }
+        var projection =
+            (((point.X - start.X) * delta.X) + ((point.Y - start.Y) * delta.Y)) /
+            lengthSquared;
+        projection = Math.Clamp(projection, 0.0, 1.0);
+        return point.DistanceTo(Interpolate(start, end, projection));
+    }
+
+    private sealed class Segment
+    {
+        public Segment(Point2 start, Point2 end, int contourIndex)
+        {
+            Start = start;
+            End = end;
+            ContourIndex = contourIndex;
+            Splits = [0.0, 1.0];
+        }
+
+        public Point2 Start { get; }
+
+        public Point2 End { get; }
+
+        public int ContourIndex { get; }
+
+        public List<double> Splits { get; }
+    }
+
+    private sealed record GraphEdge(int Start, int End, double Length);
+
+    private sealed record RoutedResult(
+        List<Point2[]> Contours,
+        int Components,
+        double SourceLengthMm,
+        double RouteLengthMm);
+}

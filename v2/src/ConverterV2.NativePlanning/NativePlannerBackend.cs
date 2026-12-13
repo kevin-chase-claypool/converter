@@ -52,13 +52,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
         if (settings.Geometry.CompensatePenWidth ||
             settings.Geometry.ExpandStrokes ||
-            settings.Geometry.FillWideStrokes ||
-            settings.Geometry.KeepDownBridges ||
-            settings.Geometry.JoinTouchingContours ||
-            settings.Geometry.RouteIntersectingContours)
+            settings.Geometry.FillWideStrokes)
         {
             return Unsupported(
-                "Native outline slice does not yet port geometry post-processing.");
+                "Native outline slice does not yet port stroke width/fill geometry.");
         }
         if (settings.Pen.IncludeZ ||
             !string.Equals(settings.Pen.UpCommand, "M5", StringComparison.Ordinal) ||
@@ -142,16 +139,20 @@ public sealed class NativePlannerBackend : IPlannerBackend
         {
             throw new InvalidDataException("Artwork produced no drawable contours.");
         }
-        ValidateReach(contours, settings);
-
-        progress?.Report(new PlanningProgress("Ordering travel", 2, 5));
-        var ordered = OrderContours(contours);
+        progress?.Report(new PlanningProgress("Post-processing geometry", 2, 5));
+        var postProcessed = GeometryPostProcessor.Process(
+            contours,
+            settings,
+            cancellationToken);
+        var ordered = postProcessed.Contours;
+        ValidateReach(ordered, settings);
 
         progress?.Report(new PlanningProgress("Planning fixed-bed motion", 3, 5));
         var program = BuildMotionProgram(
             inputPath,
             ordered,
             settings,
+            postProcessed.Diagnostics,
             cancellationToken);
 
         progress?.Report(new PlanningProgress("Writing G-code", 4, 5));
@@ -179,12 +180,19 @@ public sealed class NativePlannerBackend : IPlannerBackend
             StandardOutput:
                 $"Native fixed-bed outline: {program.ContourCount} contours, " +
                 $"{program.PointCount} points, {program.DrawLengthMm:F1} mm draw, " +
-                $"{program.TravelLengthMm:F1} mm travel.",
+                $"{program.TravelLengthMm:F1} mm travel; " +
+                $"{postProcessed.Stats.SimplifiedPointsRemoved} simplified points, " +
+                $"{postProcessed.Stats.JoinedContours} joined, " +
+                $"{postProcessed.Stats.RoutedContours} routed, " +
+                $"{postProcessed.Stats.ReversedContours} reversed.",
             StandardError: string.Empty,
             SettingsProfileId: resolved.ProfileId,
             SettingsFingerprint: resolved.Fingerprint);
         progress?.Report(new PlanningProgress("Native plan ready", 5, 5));
-        return new NativePlanningArtifact(program, result);
+        return new NativePlanningArtifact(
+            program,
+            result,
+            postProcessed.Stats);
     }
 
     private static List<IReadOnlyList<Point2>> BuildContours(
@@ -242,7 +250,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
     }
 
     private static void ValidateReach(
-        IReadOnlyList<IReadOnlyList<Point2>> contours,
+        IReadOnlyList<Point2[]> contours,
         PlannerSettings settings)
     {
         var machineRadius = Math.Min(
@@ -268,58 +276,18 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
     }
 
-    private static List<IReadOnlyList<Point2>> OrderContours(
-        List<IReadOnlyList<Point2>> contours)
-    {
-        var remaining = new List<IReadOnlyList<Point2>>(contours);
-        var ordered = new List<IReadOnlyList<Point2>>(contours.Count);
-        var current = Point2.Origin;
-        while (remaining.Count > 0)
-        {
-            var bestIndex = 0;
-            var reverse = false;
-            var bestDistance = double.PositiveInfinity;
-            for (var index = 0; index < remaining.Count; index++)
-            {
-                var distanceToStart = current.DistanceTo(remaining[index][0]);
-                if (distanceToStart < bestDistance)
-                {
-                    bestDistance = distanceToStart;
-                    bestIndex = index;
-                    reverse = false;
-                }
-                var distanceToEnd = current.DistanceTo(remaining[index][^1]);
-                if (distanceToEnd < bestDistance)
-                {
-                    bestDistance = distanceToEnd;
-                    bestIndex = index;
-                    reverse = true;
-                }
-            }
-
-            var selected = remaining[bestIndex];
-            remaining.RemoveAt(bestIndex);
-            if (reverse)
-            {
-                selected = selected.Reverse().ToArray();
-            }
-            ordered.Add(selected);
-            current = selected[^1];
-        }
-        return ordered;
-    }
-
     private static MotionProgram BuildMotionProgram(
         string sourcePath,
-        IReadOnlyList<IReadOnlyList<Point2>> contours,
+        IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
+        IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
         CancellationToken cancellationToken)
     {
         var bedAngle = settings.Theta.OffsetDegrees;
         var aDegrees = bedAngle * settings.Theta.DriveRatio;
         var current = new MachinePosition(0.0, 0.0, aDegrees);
         var events = new List<MotionEvent>();
-        var diagnostics = new List<PlanMotionDiagnostic>();
+        var diagnostics = new List<PlanMotionDiagnostic>(postProcessDiagnostics);
         var drawLength = 0.0;
         var travelLength = 0.0;
         var penCycleSeconds =
@@ -363,7 +331,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 1000.0;
             firstPenDown = false;
 
-            for (var pointIndex = 1; pointIndex < contour.Count; pointIndex++)
+            for (var pointIndex = 1; pointIndex < contour.Length; pointIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var next = ToMachine(contour[pointIndex], bedAngle, settings);
@@ -407,7 +375,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
             events,
             diagnostics,
             contours.Count,
-            contours.Sum(contour => contour.Count),
+            contours.Sum(contour => contour.Length),
             drawLength,
             travelLength,
             TimeSpan.FromSeconds(

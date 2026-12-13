@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-012` | verified | [Add native Converter V2 geometry post-processing](2026/2026-12-13-converter-v2-native-geometry-postprocessing.md) | `converter-v2`, `python-to-csharp`, `geometry`, `simplification`, `contour-join`, `intersection-routing`, `contour-order` |
 | 2026-12-13 | `WSW-20261213-011` | verified | [Add Converter V2 planned-motion playback](2026/2026-12-13-converter-v2-planned-motion-playback.md) | `converter-v2`, `python-to-csharp`, `planned-motion`, `gcode-readback`, `playback`, `motion-events`, `opengl` |
 | 2026-12-13 | `WSW-20261213-010` | verified | [Add the native Converter V2 outline Convert slice](2026/2026-12-13-converter-v2-native-outline-slice.md) | `converter-v2`, `python-to-csharp`, `native-planner`, `fixed-bed`, `outline`, `motion-events`, `reach-guard`, `cancellation`, `capability-routing` |
 | 2026-12-13 | `WSW-20261213-009` | verified | [Add typed Converter V2 planner settings and profiles](2026/2026-12-13-converter-v2-typed-settings-profiles.md) | `converter-v2`, `python-to-csharp`, `typed-settings`, `profile-persistence`, `settings-fingerprint`, `registration`, `generator-recipes` |

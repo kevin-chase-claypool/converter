@@ -119,16 +119,17 @@ typed profile -> native capability -> native motion program + G-code
 
 The initial `ConverterV2.NativePlanning` slice supports manual source-page
 placement, fixed-bed XY output, flattened outline paths, M3/M5 with P115,
-nearest-endpoint travel ordering, reach validation, progress, cancellation,
-and the standard end park.
+duplicate removal, tolerance-bounded simplification, optional endpoint joining,
+optional intersection routing with graph retracing, nearest/reversed contour
+ordering, reach validation, progress, cancellation, and the standard end park.
 
 It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
 readback reconstructs the same contract for planned-motion playback. P111/P100
 registration execution is not inserted into artwork G-code; the native artifact
 reports the registration plan derived from bed motion.
 
-The native adapter explicitly rejects fill, geometry post-processing,
-compensation, Z motion, and rotating-bed planning. Those profiles use Python.
+The native adapter explicitly rejects fill, stroke-width geometry, compensation,
+Z motion, and rotating-bed planning. Those profiles use Python.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 
@@ -356,9 +357,10 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 96 passed, zero failed or skipped after playback/readback tests.
+- xUnit v3/MTP: 102 passed, zero failed or skipped after geometry post-processing
+  tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  six planner scenarios, one shared-A layer set, two images, 20 generator
+  seven planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
@@ -368,6 +370,9 @@ with the explicit Python 3.13 executable:
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
+- Geometry tests cover tolerance-bounded simplification, touching joins,
+  intersection splitting/routing/retracing, contour reversal/order, native
+  capability acceptance, and native-plan statistics.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

@@ -69,7 +69,7 @@ public sealed class PythonParityBaselineTests
             });
 
         Assert.Equal(
-            6,
+            7,
             root.GetProperty("plannerScenarios").GetArrayLength());
         Assert.NotEmpty(root.GetProperty("layerSets").EnumerateArray());
         Assert.Equal(2, root.GetProperty("imageFixtures").GetArrayLength());

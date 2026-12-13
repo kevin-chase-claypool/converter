@@ -26,6 +26,18 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "geometry-postprocess": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "join_touching_contours": true,
+      "route_intersecting_contours": true,
+      "path_join_tolerance_mm": 0.02,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -61,6 +73,11 @@
       "id": "native-outline-sample-fixed",
       "fixture": "sample.svg",
       "profile": "native-outline-manual-fixed"
+    },
+    {
+      "id": "geometry-postprocess",
+      "fixture": "geometry-postprocess.svg",
+      "profile": "geometry-postprocess"
     }
   ],
   "layerSets": [

@@ -14,11 +14,11 @@ native capability.
 | SVG geometry | Supported typed outlines flattened at the configured tolerance |
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
 | Fill/hatch | Not native; Python fallback |
-| Geometry post-processing | Not native; Python fallback |
+| Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Not native; Python fallback |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY only |
-| Contour order | Greedy nearest-endpoint travel order |
+| Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
 | Registration execution | Not emitted; center-only plan is reported for fixed bed |
 | Reach guard | Native preflight before output |
 | Cancellation | Checked during read, contour build, ordering, and motion planning |
@@ -27,6 +27,9 @@ native capability.
 `NativePlannerBackend.GetCapability()` is the explicit interface for this
 decision. A feature is added by removing a rejection only after its tests and
 parity scenario exist.
+
+Geometry preparation details are in
+[`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md).
 
 ## Motion program
 

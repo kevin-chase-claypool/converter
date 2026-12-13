@@ -79,7 +79,7 @@ validation and output.
 
 - Python settings bridge tests: `4/4` passed.
 - Complete Python converter suite: `842` passed, `1` skipped.
-- Python parity baseline remains current with `6` planner scenarios, `1` layer
+- Python parity baseline remains current with `7` planner scenarios, `1` layer
   set, `20` generators, and the new default settings profile.
 - Release build: zero warnings and errors.
 - xUnit v3/MTP: `84/84` passed.

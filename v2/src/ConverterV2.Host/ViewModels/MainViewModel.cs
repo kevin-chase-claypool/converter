@@ -337,10 +337,13 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlanning = false;
         HasPlannedJob = result.Succeeded;
         PlanStatus = result.Succeeded ? "Plan ready" : "Planning failed";
+        var outputDetail = string.IsNullOrWhiteSpace(result.StandardOutput)
+            ? string.Empty
+            : $" | {result.StandardOutput}";
         PlanSummary = result.Succeeded
             ? $"{result.Backend} | {result.LineCount:N0} G-code lines | " +
               $"{result.FileSizeBytes / 1024.0:F1} KB | " +
-              $"{result.Elapsed.TotalSeconds:F1} s"
+              $"{result.Elapsed.TotalSeconds:F1} s{outputDetail}"
             : string.IsNullOrWhiteSpace(result.StandardError)
                 ? $"Planner exited with code {result.ExitCode}."
                 : result.StandardError;

@@ -216,6 +216,76 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_applies_joined_and_routed_geometry_statistics()
+    {
+        var cases = new[]
+        {
+            new
+            {
+                Name = "join",
+                Svg = """
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+                      <line x1="5" y1="10" x2="15" y2="10" stroke="black"/>
+                      <line x1="15.01" y1="10" x2="25" y2="10" stroke="black"/>
+                    </svg>
+                    """,
+                Profile = CreateNativeSliceProfile(
+                    join: true,
+                    route: false,
+                    joinTolerance: 0.02),
+                Verify = (Action<GeometryPostProcessStats>)(stats =>
+                    Assert.Equal(1, stats.JoinedContours))
+            },
+            new
+            {
+                Name = "route",
+                Svg = """
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+                      <line x1="5" y1="20" x2="35" y2="20" stroke="black"/>
+                      <line x1="20" y1="5" x2="20" y2="35" stroke="black"/>
+                    </svg>
+                    """,
+                Profile = CreateNativeSliceProfile(
+                    join: false,
+                    route: true,
+                    joinTolerance: 0.001),
+                Verify = (Action<GeometryPostProcessStats>)(stats =>
+                    Assert.Equal(1, stats.RoutedContours))
+            }
+        };
+
+        foreach (var item in cases)
+        {
+            var directory = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-geometry-{item.Name}-{Guid.NewGuid():N}");
+            Directory.CreateDirectory(directory);
+            var inputPath = Path.Combine(directory, "input.svg");
+            var outputPath = Path.Combine(directory, "output.gcode");
+            try
+            {
+                await File.WriteAllTextAsync(
+                    inputPath,
+                    item.Svg,
+                    TestContext.Current.CancellationToken);
+                var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                    new PlanningRequest(
+                        inputPath,
+                        outputPath,
+                        SettingsProfile: item.Profile),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.NotNull(artifact.PostProcessing);
+                item.Verify(artifact.PostProcessing);
+            }
+            finally
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Cancellation_prevents_native_output()
     {
         var outputPath = Path.Combine(
@@ -265,7 +335,10 @@ public sealed partial class NativePlannerBackendTests
         Assert.False(File.Exists(outputPath));
     }
 
-    private static PlannerSettingsProfile CreateNativeSliceProfile()
+    private static PlannerSettingsProfile CreateNativeSliceProfile(
+        bool join = false,
+        bool route = false,
+        double joinTolerance = 0.02)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -283,7 +356,10 @@ public sealed partial class NativePlannerBackendTests
                 },
                 Geometry = profile.Settings.Geometry with
                 {
-                    CompensatePenWidth = false
+                    CompensatePenWidth = false,
+                    JoinTouchingContours = join,
+                    RouteIntersectingContours = route,
+                    PathJoinToleranceMm = joinTolerance
                 },
                 Fill = profile.Settings.Fill with
                 {
