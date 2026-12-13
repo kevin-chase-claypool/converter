@@ -122,15 +122,30 @@ placement, fixed-bed XY output, flattened outline paths, M3/M5 with P115,
 nearest-endpoint travel ordering, reach validation, progress, cancellation,
 and the standard end park.
 
-It emits one ordered `MotionProgram` consumed by the G-code writer and intended
-for the future planned-motion preview. P111/P100 registration execution is not
-inserted into artwork G-code; the native artifact reports the registration plan
-derived from bed motion.
+It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
+readback reconstructs the same contract for planned-motion playback. P111/P100
+registration execution is not inserted into artwork G-code; the native artifact
+reports the registration plan derived from bed motion.
 
 The native adapter explicitly rejects fill, geometry post-processing,
 compensation, Z motion, and rotating-bed planning. Those profiles use Python.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
+
+## Planned-motion playback
+
+Every successful job is re-read from its saved G-code into the shared motion
+model. The Preview stage can play, pause, restart, and display current X/Y/A,
+progress, active strategy, completed draw/travel paths, pending geometry, and a
+position marker.
+
+Playback speed comes from the typed profile and does not alter G-code. The
+preview has no sender, controller, WebView, file-upload, or motion authority.
+`GCodeMotionReader` excludes `G53` park and controller macro execution from bed
+motion.
+
+The OpenGL renderer now swaps scene buffers for playback while retaining its
+compiled shaders and GPU context.
 
 ## ioSender fork staging
 
@@ -341,8 +356,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 91 passed, zero failed or skipped after native Convert slice
-  tests.
+- xUnit v3/MTP: 96 passed, zero failed or skipped after playback/readback tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -351,6 +365,9 @@ with the explicit Python 3.13 executable:
 - Native outline tests cover machine-contract G-code, motion events,
   registration derivation, reach rejection, cancellation, Python geometry
   comparison, capability routing, and explicit fallback.
+- G-code readback tests cover native/Python-compatible motion reconstruction,
+  contour and pen events, park exclusion, path-length agreement, playback
+  progress, scene generation, and ViewModel command gating.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.

@@ -1,0 +1,41 @@
+using ConverterV2.Domain.Primitives;
+
+namespace ConverterV2.Planning;
+
+public readonly record struct MachinePosition(
+    double X,
+    double Y,
+    double ADegrees);
+
+public enum MotionEventKind
+{
+    Travel,
+    PenDown,
+    Draw,
+    PenUp
+}
+
+public sealed record MotionEvent(
+    MotionEventKind Kind,
+    MachinePosition Start,
+    MachinePosition End,
+    Point2 BedPoint,
+    double BedAngleDegrees,
+    int ContourIndex,
+    double DurationMilliseconds,
+    string Comment);
+
+public sealed record PlanMotionDiagnostic(
+    string Code,
+    string Message);
+
+public sealed record MotionProgram(
+    string SourcePath,
+    IReadOnlyList<MotionEvent> Events,
+    IReadOnlyList<PlanMotionDiagnostic> Diagnostics,
+    int ContourCount,
+    int PointCount,
+    double DrawLengthMm,
+    double TravelLengthMm,
+    TimeSpan EstimatedDuration,
+    PlannerRegistrationPlan RegistrationPlan);

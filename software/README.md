@@ -76,6 +76,12 @@ standard setup/toolhead/park contract. All unsupported profiles explicitly route
 to the authoritative Python fallback. See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 
+Successful native and Python plans are read back from saved G-code into the
+shared motion model. The Preview stage provides read-only play/pause/restart,
+progress, current X/Y/A, and completed/pending travel and drawing paths. Playback
+does not alter the saved file or grant machine authority. See
+[`../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
+
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
 token, matching profile, and planned job, it can upload immutable G-code,
@@ -161,7 +167,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 91 xUnit v3/MTP tests, locked restore and
+production test set passes 96 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
@@ -196,6 +202,8 @@ The typed settings/profile seam is defined by
 [`../docs/decisions/ADR-036-typed-planner-settings-profiles.md`](../docs/decisions/ADR-036-typed-planner-settings-profiles.md).
 The native capability routing and motion-event seam are defined by
 [`../docs/decisions/ADR-037-native-capability-routed-convert-slice.md`](../docs/decisions/ADR-037-native-capability-routed-convert-slice.md).
+Saved-G-code readback and planned-motion playback are defined by
+[`../docs/decisions/ADR-038-gcode-readback-planned-motion-playback.md`](../docs/decisions/ADR-038-gcode-readback-planned-motion-playback.md).
 
 ## Run
 

@@ -1,0 +1,223 @@
+using System.IO;
+using ConverterV2.Host.ViewModels;
+using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
+using ConverterV2.Preview;
+
+namespace ConverterV2.Tests;
+
+public sealed class GCodeMotionReaderTests
+{
+    [Fact]
+    public void Readback_reconstructs_pen_travel_and_draw_events()
+    {
+        const string gcode = """
+            G21
+            G90
+            G54
+            G0 F3000
+            M5
+            (contour 1)
+            G1 X5 Y5 A0 F3000 (travel)
+            M3
+            G1 F700
+            G1 X15 Y5 A0 F700 (fixed)
+            M5
+            (contour 2)
+            G1 X20 Y10 A0 F3000 (travel)
+            M3
+            G1 X20 Y20 A0 F700 (fixed)
+            M5
+            G53 G1 X-10 Y-436 F3000 (park home)
+            M2
+            """;
+        var profile = CreateNativeSliceProfile();
+
+        var program = GCodeMotionReader.ReadText(
+            gcode,
+            "sample.gcode",
+            profile);
+
+        Assert.Equal(2, program.ContourCount);
+        Assert.Equal(4, program.Events.Count(
+            motion =>
+                motion.Kind is MotionEventKind.Travel or MotionEventKind.Draw));
+        Assert.Contains(
+            program.Events,
+            motion =>
+                motion.Kind == MotionEventKind.Draw &&
+                motion.Comment == "fixed");
+        Assert.Equal(2, program.Events.Count(
+            motion => motion.Kind == MotionEventKind.PenDown));
+        Assert.Equal(2, program.Events.Count(
+            motion => motion.Kind == MotionEventKind.PenUp));
+        Assert.DoesNotContain(
+            program.Events,
+            motion => Math.Abs(motion.End.X + 10.0) < 1e-9);
+        Assert.True(program.DrawLengthMm > 0.0);
+        Assert.Equal(
+            PlannerRegistrationPlanKind.CenterOnly,
+            program.RegistrationPlan.Kind);
+    }
+
+    [Fact]
+    public async Task Readback_matches_the_native_motion_program()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-readback-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var profile = CreateNativeSliceProfile();
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken);
+            var readback = GCodeMotionReader.ReadFile(outputPath, profile);
+
+            Assert.Equal(
+                artifact.Program.ContourCount,
+                readback.ContourCount);
+            Assert.Equal(
+                artifact.Program.Events.Count(
+                    motion =>
+                        motion.Kind is MotionEventKind.Travel or MotionEventKind.Draw),
+                readback.Events.Count(
+                    motion =>
+                        motion.Kind is MotionEventKind.Travel or MotionEventKind.Draw));
+            Assert.Equal(
+                artifact.Program.DrawLengthMm,
+                readback.DrawLengthMm,
+                0.001);
+            Assert.Equal(
+                artifact.Program.TravelLengthMm,
+                readback.TravelLengthMm,
+                0.001);
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public void Playback_advances_and_builds_completed_and_pending_geometry()
+    {
+        var profile = CreateNativeSliceProfile();
+        var program = GCodeMotionReader.ReadText(
+            """
+            G21
+            G54
+            M5
+            (contour 1)
+            G1 X5 Y0 A0 F3000 (travel)
+            M3
+            G1 X15 Y0 A0 F700 (fixed)
+            M5
+            M2
+            """,
+            "playback.gcode",
+            profile);
+        var playback = new MotionPlayback(program, speedMillimetersPerSecond: 10.0);
+
+        Assert.Equal(0.0, playback.Progress);
+        Assert.True(playback.BuildScene().Paths.Count >= 2);
+        Assert.True(playback.Advance(TimeSpan.FromSeconds(0.5)));
+        Assert.InRange(playback.Progress, 0.30, 0.36);
+        Assert.Contains(
+            playback.BuildScene().Paths,
+            path => path.Name.StartsWith("playback-head", StringComparison.Ordinal));
+
+        playback.Seek(1.0);
+        Assert.True(playback.IsComplete);
+        Assert.Equal(1.0, playback.Progress);
+        Assert.Equal(15.0, playback.CurrentPosition.X, 6);
+    }
+
+    [Fact]
+    public void Readback_rejects_gcode_without_drawing_motion()
+    {
+        Assert.Throws<InvalidDataException>(
+            () => GCodeMotionReader.ReadText(
+                "G21\nG54\nM5\nG1 X10 Y10 A0 F3000\nM5\nM2\n",
+                "no-draw.gcode",
+                CreateNativeSliceProfile()));
+    }
+
+    [Fact]
+    public void Playback_view_model_commands_are_gated_by_readback_availability()
+    {
+        var program = GCodeMotionReader.ReadText(
+            """
+            G21
+            G54
+            M5
+            (contour 1)
+            G1 X5 Y0 A0 F3000 (travel)
+            M3
+            G1 X15 Y0 A0 F700 (fixed)
+            M5
+            M2
+            """,
+            "playback.gcode",
+            CreateNativeSliceProfile());
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var toggleRaised = false;
+        viewModel.TogglePlaybackRequested +=
+            (_, _) => toggleRaised = true;
+
+        Assert.False(viewModel.TogglePlaybackCommand.CanExecute(null));
+        viewModel.SetPlaybackProgram(program, 100.0);
+        Assert.True(viewModel.HasPlayback);
+        Assert.Equal("Play preview", viewModel.PlaybackButtonLabel);
+        Assert.True(viewModel.TogglePlaybackCommand.CanExecute(null));
+
+        viewModel.TogglePlaybackCommand.Execute(null);
+        Assert.True(toggleRaised);
+        viewModel.UpdatePlayback(
+            isPlaying: true,
+            isComplete: false,
+            progress: 0.5,
+            position: new MachinePosition(10.0, 0.0, 0.0),
+            command: "fixed");
+
+        Assert.Equal("Pause preview", viewModel.PlaybackButtonLabel);
+        Assert.Equal(0.5, viewModel.PlaybackProgress);
+        Assert.Contains("X 10.00", viewModel.PlaybackPosition, StringComparison.Ordinal);
+    }
+
+    private static PlannerSettingsProfile CreateNativeSliceProfile()
+    {
+        var profile = PlannerSettingsProfiles.CreateDefault();
+        return profile with
+        {
+            Settings = profile.Settings with
+            {
+                Artwork = profile.Settings.Artwork with
+                {
+                    FitMode = PlannerFitMode.Manual,
+                    Scale = 1.0
+                },
+                Geometry = profile.Settings.Geometry with
+                {
+                    CompensatePenWidth = false
+                },
+                Fill = profile.Settings.Fill with
+                {
+                    SpacingMm = 0.0
+                },
+                Theta = profile.Settings.Theta with
+                {
+                    Mode = PlannerBedMotionMode.Fixed,
+                    OffsetDegrees = 0.0
+                }
+            }
+        };
+    }
+}

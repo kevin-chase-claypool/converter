@@ -319,7 +319,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
         var aDegrees = bedAngle * settings.Theta.DriveRatio;
         var current = new MachinePosition(0.0, 0.0, aDegrees);
         var events = new List<MotionEvent>();
-        var diagnostics = new List<NativePlanDiagnostic>();
+        var diagnostics = new List<PlanMotionDiagnostic>();
         var drawLength = 0.0;
         var travelLength = 0.0;
         var penCycleSeconds =
@@ -399,7 +399,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
             penCycleSeconds += settings.Pen.UpMs / 1000.0;
         }
 
-        diagnostics.Add(new NativePlanDiagnostic(
+        diagnostics.Add(new PlanMotionDiagnostic(
             "OUTLINE_ONLY",
             "Native slice emits source contours without fill or geometry post-processing."));
         return new MotionProgram(

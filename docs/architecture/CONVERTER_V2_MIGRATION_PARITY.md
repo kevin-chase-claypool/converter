@@ -115,5 +115,7 @@ Phase 2 remains complete in
 [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md).
 Phase 3's first slice is documented in
 [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
-Native fill, geometry post-processing, compensation, rotating-bed motion, and
-planned-motion preview remain open.
+Native fill, geometry post-processing, compensation, and rotating-bed motion
+remain open. Planned-motion playback is implemented through saved-G-code
+readback; see
+[`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).

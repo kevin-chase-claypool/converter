@@ -1,0 +1,87 @@
+# Converter V2 Planned-Motion Playback
+
+## Status
+
+Planned-motion playback and saved-G-code readback are implemented for native and
+Python-produced jobs. Playback is read-only and does not represent live machine
+position.
+
+## Data path
+
+```text
+native planner --+
+                 +-> saved .gcode -> GCodeMotionReader -> MotionProgram
+Python planner --+                                      |
+                                                        v
+                                                MotionPlayback
+                                                        |
+                                                        v
+                                             GPU completed/pending paths
+```
+
+The uploaded and previewed identity is the saved G-code. Native in-memory motion
+is still tested, but playback is always reconstructed from the file.
+
+## MotionProgram
+
+The shared contract now lives in `ConverterV2.Planning` and contains:
+
+- Travel, PenDown, Draw, and PenUp events;
+- start/end X/Y/A machine positions;
+- inverse-projected bed point and bed angle;
+- contour index, duration, and strategy comment;
+- diagnostics and registration plan;
+- contour/point counts and draw/travel lengths.
+
+## G-code readback
+
+`GCodeMotionReader` supports:
+
+- modal G0/G1 move coordinates;
+- X/Y/A interpolation;
+- F feed changes and duration;
+- M3/M5 pen state;
+- `(contour N)` boundaries;
+- trailing motion-strategy comments;
+- inverse bed-frame projection from A and theta ratio;
+- `M2`/`M30` program end;
+- exclusion of `G53` machine-park motion from bed preview.
+
+It rejects G-code with no drawing motion rather than presenting an empty or
+fabricated preview.
+
+## Playback interface
+
+`MotionPlayback` exposes:
+
+```text
+Advance / Reset / Seek
+Progress / IsComplete
+CurrentPosition / CurrentCommand
+BuildScene
+```
+
+The UI provides Play/Pause and Restart, a progress bar, current X/Y/A, and the
+active strategy. Completed draw and travel segments use distinct colors;
+remaining geometry is dimmed; a red cross marks the current position.
+
+Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond`. Its
+estimated machine duration remains a separate displayed value.
+
+## Safety and ownership
+
+- Playback requires a successfully saved and readable G-code file.
+- It has no controller, sender, upload, Start/Stop, jog, or macro interface.
+- Park and macro commands are not treated as bed artwork motion.
+- Physical execution still requires the sender and controller safety gates.
+
+## Verification
+
+- G-code readback reconstructs contour, pen, travel, and drawing events.
+- Native plan and readback agree on contour count and draw/travel length within
+  `0.001 mm`.
+- Playback advances, completes, reports position, and builds completed/pending
+  scene geometry.
+- ViewModel commands remain disabled without a parsed program.
+- Existing WPF/OpenGL self-test remains valid; the renderer now replaces scene
+  buffers without recompiling shader programs.

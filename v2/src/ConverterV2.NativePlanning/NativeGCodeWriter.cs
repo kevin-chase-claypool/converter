@@ -36,8 +36,14 @@ internal static class NativeGCodeWriter
         AddHandshake(lines, settings, "G65 P115 Q0 A1 W2");
 
         var lastPenWasDown = false;
+        var activeContour = -1;
         foreach (var motion in program.Events)
         {
+            if (motion.ContourIndex != activeContour)
+            {
+                activeContour = motion.ContourIndex;
+                lines.Add($"(contour {activeContour})");
+            }
             switch (motion.Kind)
             {
                 case MotionEventKind.Travel:

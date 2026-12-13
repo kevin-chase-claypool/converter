@@ -88,6 +88,10 @@ public sealed class WorkflowTests
             feature => feature.Feature.Contains("Native fixed-bed outline slice", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
+            feature => feature.Feature.Contains("Generated G-code review and playback", StringComparison.Ordinal) &&
+                       feature.Status == "Available");
+        Assert.Contains(
+            FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("start print", StringComparison.OrdinalIgnoreCase));
     }
 }

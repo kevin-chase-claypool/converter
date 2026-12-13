@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ConverterV2.Domain\ConverterV2.Domain.csproj" />
+    <ProjectReference Include="..\ConverterV2.Planning\ConverterV2.Planning.csproj" />
   </ItemGroup>
 </Project>

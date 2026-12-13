@@ -22,7 +22,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
 {
     private const int VertexStride = 5 * sizeof(float);
 
-    private readonly GpuScene _scene;
+    private GpuScene _scene;
     private readonly List<(int First, int Count)> _drawRanges = [];
     private readonly int _program;
     private readonly int _vertexArray;
@@ -65,6 +65,15 @@ public sealed class OpenGlSceneRenderer : IDisposable
     public int VertexCount => _scene.VertexCount;
 
     public int PathCount => _drawRanges.Count;
+
+    public void ReplaceScene(GpuScene scene)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        _scene = scene;
+        _drawRanges.Clear();
+        UploadPaths();
+    }
 
     public void Render(
         Viewport2D viewport,

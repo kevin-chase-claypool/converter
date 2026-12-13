@@ -46,10 +46,12 @@ Current implementation:
 - Shows plan status, line count, output size, elapsed time, and output path.
 - Reuses the same source-geometry viewport without re-uploading it.
 - Shows the motion-authority gate and remaining migration boundary.
+- Reads saved G-code back into the shared motion model and provides read-only
+  Play/Pause/Restart playback with current X/Y/A, progress, and completed versus
+  pending travel/draw geometry.
 
 Future implementation:
 
-- Planned X/Y/A path playback and travel/pen-state layers.
 - Planner warnings for reach, bed-step, A-rate, path tolerance, toolhead
   handshake, compensation, and registration identities.
 - Layer/fill/generator inspection and saved G-code readback.

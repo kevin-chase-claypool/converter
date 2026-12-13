@@ -110,8 +110,8 @@ through one native interface without approximating unsupported features.
   and broad SVG support remain Python fallback.
 - Native G-code is not yet digest-identical to Python; this slice is accepted on
   contract and geometry-envelope evidence while remaining opt-in by capability.
-- Planned-motion preview must consume `MotionProgram` rather than reconstruct
-  motion from G-code.
+- Planned-motion preview now consumes the shared `MotionProgram`; saved-G-code
+  readback is the approved adapter for both native and Python jobs.
 - The contour-order algorithm is a greedy first slice, not full Python travel
   optimization.
 

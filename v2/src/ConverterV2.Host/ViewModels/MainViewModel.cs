@@ -47,6 +47,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? DownloadSupportBundleRequested;
 
+    public event EventHandler? TogglePlaybackRequested;
+
+    public event EventHandler? RestartPlaybackRequested;
+
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
 
@@ -103,6 +107,24 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _registrationPlanSummary =
         "Registration requirements are unavailable.";
+
+    [ObservableProperty]
+    private bool _hasPlayback;
+
+    [ObservableProperty]
+    private bool _isPlaybackPlaying;
+
+    [ObservableProperty]
+    private double _playbackProgress;
+
+    [ObservableProperty]
+    private string _playbackSummary = "No planned motion loaded.";
+
+    [ObservableProperty]
+    private string _playbackStatus = "Plan G-code to enable playback.";
+
+    [ObservableProperty]
+    private string _playbackPosition = "X — | Y — | A —";
 
     [ObservableProperty]
     private string _gcodePath = string.Empty;
@@ -194,6 +216,9 @@ public sealed partial class MainViewModel : ObservableObject
     public bool CanUseSenderDiagnostics =>
         HasAuthenticatedSender && !IsSenderBusy;
 
+    public string PlaybackButtonLabel =>
+        IsPlaybackPlaying ? "Pause preview" : "Play preview";
+
     public void SetStage(WorkflowStage stage)
     {
         SelectedStage = stage;
@@ -256,6 +281,55 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsFingerprint = resolved.Fingerprint;
         RegistrationPlanSummary =
             $"{registration.Kind}: {registration.MacroSequence}. {registration.Summary}";
+    }
+
+    public void SetPlaybackProgram(MotionProgram program, double speedMmPerSecond)
+    {
+        ArgumentNullException.ThrowIfNull(program);
+        HasPlayback = true;
+        IsPlaybackPlaying = false;
+        PlaybackProgress = 0.0;
+        PlaybackSummary =
+            $"{program.ContourCount} contours | " +
+            $"{program.DrawLengthMm:F1} mm draw | " +
+            $"{program.TravelLengthMm:F1} mm travel | " +
+            $"{program.EstimatedDuration.TotalMinutes:F1} min machine estimate | " +
+            $"{speedMmPerSecond:F0} mm/s preview";
+        PlaybackStatus = "Ready to preview from saved G-code.";
+        PlaybackPosition = "X 0 | Y 0 | A 0";
+        NotifyPlaybackCommandStates();
+    }
+
+    public void UpdatePlayback(
+        bool isPlaying,
+        bool isComplete,
+        double progress,
+        MachinePosition position,
+        string command)
+    {
+        IsPlaybackPlaying = isPlaying;
+        PlaybackProgress = Math.Clamp(progress, 0.0, 1.0);
+        PlaybackPosition =
+            $"X {position.X:F2} | Y {position.Y:F2} | A {position.ADegrees:F2}";
+        PlaybackStatus = isComplete ? "Preview complete." : command;
+        NotifyPlaybackCommandStates();
+    }
+
+    public void ClearPlayback()
+    {
+        HasPlayback = false;
+        IsPlaybackPlaying = false;
+        PlaybackProgress = 0.0;
+        PlaybackSummary = "No planned motion loaded.";
+        PlaybackStatus = "Plan G-code to enable playback.";
+        PlaybackPosition = "X — | Y — | A —";
+        NotifyPlaybackCommandStates();
+    }
+
+    public void SetPlaybackFailure(string message)
+    {
+        ClearPlayback();
+        PlaybackStatus = message;
     }
 
     public void SetPlanResult(PlanningResult result)
@@ -402,6 +476,17 @@ public sealed partial class MainViewModel : ObservableObject
         NotifySenderCommandStates();
     }
 
+    partial void OnHasPlaybackChanged(bool value)
+    {
+        NotifyPlaybackCommandStates();
+    }
+
+    partial void OnIsPlaybackPlayingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(PlaybackButtonLabel));
+        NotifyPlaybackCommandStates();
+    }
+
     partial void OnCanUploadChanged(bool value)
     {
         NotifySenderCommandStates();
@@ -519,6 +604,18 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSenderDiagnosticsRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(HasPlayback))]
+    private void TogglePlayback()
+    {
+        TogglePlaybackRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasPlayback))]
+    private void RestartPlayback()
+    {
+        RestartPlaybackRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
     private void InspectSenderStorage()
     {
@@ -579,5 +676,12 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();
         DownloadSupportBundleCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifyPlaybackCommandStates()
+    {
+        TogglePlaybackCommand.NotifyCanExecuteChanged();
+        RestartPlaybackCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(PlaybackButtonLabel));
     }
 }

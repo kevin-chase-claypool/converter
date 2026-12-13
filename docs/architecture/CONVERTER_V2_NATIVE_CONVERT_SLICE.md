@@ -38,8 +38,9 @@ The native planner emits a `MotionProgram` containing:
 - contour index, duration, and strategy comment;
 - diagnostics, draw/travel length, estimated duration, and registration plan.
 
-`NativeGCodeWriter` consumes the event sequence. The future planned-motion
-preview will consume the same sequence.
+`NativeGCodeWriter` consumes the event sequence. Saved G-code readback now
+reconstructs the same shared contract for planned-motion playback; see
+[`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 
 ## G-code contract
 

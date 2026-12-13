@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-011` | windows-software, rp23cnc-software | verified | [Add Converter V2 planned-motion playback](windows-software/2026/2026-12-13-converter-v2-planned-motion-playback.md) |
 | 2026-12-13 | `WSW-20261213-010` | windows-software, rp23cnc-software | verified | [Add the native Converter V2 outline Convert slice](windows-software/2026/2026-12-13-converter-v2-native-outline-slice.md) |
 | 2026-12-13 | `WSW-20261213-009` | windows-software, rp23cnc-software | verified | [Add typed Converter V2 planner settings and profiles](windows-software/2026/2026-12-13-converter-v2-typed-settings-profiles.md) |
 | 2026-12-13 | `WSW-20261213-008` | windows-software, rp23cnc-software | verified | [Establish Converter V2 migration scope and parity baseline](windows-software/2026/2026-12-13-converter-v2-migration-parity-foundation.md) |

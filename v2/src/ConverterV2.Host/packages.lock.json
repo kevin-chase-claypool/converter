@@ -210,12 +210,16 @@
         }
       },
       "converterv2.planning": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )"
+        }
       },
       "converterv2.preview": {
         "type": "Project",
         "dependencies": {
           "ConverterV2.Domain": "[1.0.0, )",
+          "ConverterV2.Planning": "[1.0.0, )",
           "OpenTK": "[4.9.4, )",
           "OpenTK.GLWpfControl": "[4.3.6, )"
         }

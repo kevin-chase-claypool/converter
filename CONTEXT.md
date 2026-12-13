@@ -32,6 +32,16 @@ _Avoid_: Preview data, G-code
 The saved G-code file and its immutable planning/profile identity.
 _Avoid_: Motion program, controller job
 
+**G-code readback**:
+Reconstruction of a motion program from saved G-code, used to verify that preview
+and output are based on the same executable commands.
+_Avoid_: Replanning
+
+**Planned-motion playback**:
+A non-authoritative visual projection of a motion program that can animate,
+pause, restart, and report position without controlling the machine.
+_Avoid_: Live machine view, controller playback
+
 **Registration plan**:
 The controller-owned P1XX sequence required by the selected bed-motion mode.
 The converter describes it but does not execute it.

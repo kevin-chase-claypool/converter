@@ -16,7 +16,10 @@
         "type": "Project"
       },
       "converterv2.planning": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )"
+        }
       },
       "converterv2.svg": {
         "type": "Project",

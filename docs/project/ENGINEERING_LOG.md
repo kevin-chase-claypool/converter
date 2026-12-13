@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-planned-motion-playback"></a>
+### 🟩 2026-12-13 - WINDOWS SOFTWARE/VERIFIED - Add Converter V2 planned-motion playback
+
+- Moved the motion-event/program contract into shared Planning code and added
+  saved-G-code readback for both native and Python jobs.
+- `GCodeMotionReader` reconstructs G0/G1 X/Y/A/feed motion, M3/M5 state,
+  contours, durations, bed points, and registration context while excluding G53
+  park and controller macro execution from bed playback.
+- `MotionPlayback` supports reset, seek, advance, progress, completion, current
+  position/strategy, and completed/pending GPU path scenes.
+- Preview now has read-only Play/Pause/Restart, progress, current X/Y/A, and
+  motion summaries. Playback has no sender or motion authority.
+- OpenGL now replaces scene buffers while retaining compiled shader/context
+  state, avoiding renderer recreation every animation frame.
+- Native G-code gained explicit contour headers after readback testing exposed
+  that all contours were otherwise collapsed into one preview contour.
+- Verification: Release build zero warnings/errors; `96/96` .NET tests;
+  native/readback draw and travel lengths agree within `0.001 mm`; playback
+  progress, completion, command gating, and malformed-G-code rejection pass.
+  WPF/OpenGL render self-test remains successful with complete framebuffer and
+  `NoError`.
+- Evidence: `WSW-20261213-011`, `ADR-038`,
+  `docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, preview,
+  G-code-readback, motion-playback, OpenGL.
+
 <a id="elog-20261213-converter-v2-native-outline-slice"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add the native Converter V2 outline slice
 

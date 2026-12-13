@@ -832,8 +832,13 @@ task rather than treated as the active production path.
   end park, progress, cancellation, and G-code. The host capability-routes
   supported profiles to native and explicitly falls back to Python for fill,
   compensation, geometry post-processing, Z, or rotating-bed planning. Native
-  fill, rTheta/tangent planning, compensation, and planned-motion preview remain
-  open.
+  fill, rTheta/tangent planning, and compensation remain open.
+  Progress 2026-12-13 phase 3A: every successful plan is read back from saved
+  G-code into the shared `MotionProgram`. Preview now supports non-authoritative
+  Play/Pause/Restart, progress, current X/Y/A, active strategy, completed/pending
+  travel and draw geometry, and a position marker for both native and Python
+  jobs. OpenGL scene-buffer replacement retains compiled shader state. Richer
+  generator/fill layer annotations and later motion refinements remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

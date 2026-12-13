@@ -9,6 +9,7 @@ using ConverterV2.Domain.Scene;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
+using ConverterV2.Preview;
 using ConverterV2.Preview.Camera;
 using ConverterV2.Preview.Rendering;
 using ConverterV2.Sender.Client;
@@ -36,6 +37,11 @@ public partial class MainWindow : Window
     private OpenGlSceneRenderer? _renderer;
     private GpuScene? _pendingScene;
     private GpuScene? _activeScene;
+    private GpuScene? _sourceGpuScene;
+    private MotionPlayback? _playback;
+    private DispatcherTimer? _playbackTimer;
+    private DateTimeOffset _lastPlaybackTick;
+    private bool _resetPendingSceneView;
     private DispatcherTimer? _renderProbeTimer;
     private Point _lastMousePosition;
     private bool _isDragging;
@@ -83,6 +89,8 @@ public partial class MainWindow : Window
             ViewModel_InspectSenderStorageRequested;
         _viewModel.DownloadSupportBundleRequested +=
             ViewModel_DownloadSupportBundleRequested;
+        _viewModel.TogglePlaybackRequested += ViewModel_TogglePlaybackRequested;
+        _viewModel.RestartPlaybackRequested += ViewModel_RestartPlaybackRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -126,11 +134,21 @@ public partial class MainWindow : Window
         {
             if (_pendingScene is not null)
             {
-                _renderer?.Dispose();
-                _renderer = new OpenGlSceneRenderer(_pendingScene);
+                if (_renderer is null)
+                {
+                    _renderer = new OpenGlSceneRenderer(_pendingScene);
+                }
+                else
+                {
+                    _renderer.ReplaceScene(_pendingScene);
+                }
                 _activeScene = _pendingScene;
                 _pendingScene = null;
-                _viewportInitialized = false;
+                if (_resetPendingSceneView)
+                {
+                    _viewportInitialized = false;
+                    _resetPendingSceneView = false;
+                }
                 _viewModel.SetGpuSummary(
                     $"{_renderer.GpuInfo.Renderer}\nOpenGL {_renderer.GpuInfo.Version}\nGLSL {_renderer.GpuInfo.ShadingLanguageVersion}");
             }
@@ -174,7 +192,11 @@ public partial class MainWindow : Window
         var scene = SvgSceneReader.ReadFile(path);
         var gpuScene = GpuSceneBuilder.Build(scene, curveTolerance: 0.10);
 
-        _pendingScene = gpuScene;
+        _sourceGpuScene = gpuScene;
+        SetPendingScene(gpuScene, resetView: true);
+        StopPlayback();
+        _playback = null;
+        _viewModel.ClearPlayback();
         _viewModel.SetScene(scene, path, gpuScene.Paths.Count, gpuScene.VertexCount);
         ResetView();
         GlControl.InvalidateVisual();
@@ -292,7 +314,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        _viewModel.SetPlanning("Running the authoritative Python converter...");
+        StopPlayback();
+        _playback = null;
+        _viewModel.ClearPlayback();
+        if (_sourceGpuScene is not null)
+        {
+            SetPendingScene(_sourceGpuScene, resetView: true);
+            GlControl.InvalidateVisual();
+        }
+        _viewModel.SetPlanning("Preparing the capability-routed converter...");
         try
         {
             var result = await _plannerBridge.PlanAsync(
@@ -318,6 +348,10 @@ public partial class MainWindow : Window
                     "Planning failed",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
+            }
+            else
+            {
+                TryLoadPlayback(result);
             }
         }
         catch (Exception exception)
@@ -658,6 +692,144 @@ public partial class MainWindow : Window
             $"probe {diagnostics.ControllerProbe.ConnectionState}";
     }
 
+    private void TryLoadPlayback(PlanningResult result)
+    {
+        if (_plannerSettingsProfile is null)
+        {
+            _viewModel.SetPlaybackFailure(
+                "No typed settings profile is available for G-code readback.");
+            return;
+        }
+        try
+        {
+            var program = GCodeMotionReader.ReadFile(
+                result.OutputPath,
+                _plannerSettingsProfile);
+            _playback = new MotionPlayback(
+                program,
+                _plannerSettingsProfile.Settings.Preview.PlaybackSpeedMmPerSecond);
+            _viewModel.SetPlaybackProgram(
+                program,
+                _playback.SpeedMillimetersPerSecond);
+            UpdatePlaybackViewModel(isPlaying: false);
+            UpdatePlaybackVisual(resetView: true);
+        }
+        catch (Exception exception)
+        {
+            _playback = null;
+            StopPlayback();
+            _viewModel.SetPlaybackFailure(
+                $"G-code readback failed: {exception.Message}");
+            if (_sourceGpuScene is not null)
+            {
+                SetPendingScene(_sourceGpuScene, resetView: true);
+                GlControl.InvalidateVisual();
+            }
+        }
+    }
+
+    private void ViewModel_TogglePlaybackRequested(object? sender, EventArgs e)
+    {
+        if (_playback is null)
+        {
+            return;
+        }
+        if (_viewModel.IsPlaybackPlaying)
+        {
+            StopPlayback();
+            UpdatePlaybackViewModel(isPlaying: false);
+            return;
+        }
+        if (_playback.IsComplete)
+        {
+            _playback.Reset();
+            UpdatePlaybackVisual(resetView: false);
+        }
+        EnsurePlaybackTimer();
+        _lastPlaybackTick = DateTimeOffset.UtcNow;
+        _playbackTimer!.Start();
+        UpdatePlaybackViewModel(isPlaying: true);
+    }
+
+    private void ViewModel_RestartPlaybackRequested(object? sender, EventArgs e)
+    {
+        if (_playback is null)
+        {
+            return;
+        }
+        _playbackTimer?.Stop();
+        _playback.Reset();
+        UpdatePlaybackViewModel(isPlaying: false);
+        UpdatePlaybackVisual(resetView: true);
+    }
+
+    private void EnsurePlaybackTimer()
+    {
+        if (_playbackTimer is not null)
+        {
+            return;
+        }
+        _playbackTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(33)
+        };
+        _playbackTimer.Tick += PlaybackTimer_Tick;
+    }
+
+    private void PlaybackTimer_Tick(object? sender, EventArgs e)
+    {
+        if (_playback is null)
+        {
+            StopPlayback();
+            return;
+        }
+        var now = DateTimeOffset.UtcNow;
+        var elapsed = now - _lastPlaybackTick;
+        _lastPlaybackTick = now;
+        var continuing = _playback.Advance(elapsed);
+        UpdatePlaybackVisual(resetView: false);
+        UpdatePlaybackViewModel(isPlaying: continuing);
+        if (!continuing)
+        {
+            StopPlayback();
+        }
+    }
+
+    private void StopPlayback()
+    {
+        _playbackTimer?.Stop();
+    }
+
+    private void UpdatePlaybackVisual(bool resetView)
+    {
+        if (_playback is null)
+        {
+            return;
+        }
+        SetPendingScene(_playback.BuildScene(), resetView);
+        GlControl.InvalidateVisual();
+    }
+
+    private void UpdatePlaybackViewModel(bool isPlaying)
+    {
+        if (_playback is null)
+        {
+            return;
+        }
+        _viewModel.UpdatePlayback(
+            isPlaying,
+            _playback.IsComplete,
+            _playback.Progress,
+            _playback.CurrentPosition,
+            _playback.CurrentCommand);
+    }
+
+    private void SetPendingScene(GpuScene scene, bool resetView)
+    {
+        _pendingScene = scene;
+        _resetPendingSceneView = resetView;
+    }
+
     private void ResetView()
     {
         var scene = _pendingScene ?? _activeScene;
@@ -846,6 +1018,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
+        _playbackTimer?.Stop();
         _renderProbeTimer?.Stop();
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();

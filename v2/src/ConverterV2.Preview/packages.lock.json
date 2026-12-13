@@ -102,6 +102,12 @@
       },
       "converterv2.domain": {
         "type": "Project"
+      },
+      "converterv2.planning": {
+        "type": "Project",
+        "dependencies": {
+          "ConverterV2.Domain": "[1.0.0, )"
+        }
       }
     }
   }

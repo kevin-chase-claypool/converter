@@ -53,8 +53,8 @@ public static class FeatureMigrationCatalog
         new(
             "Preview",
             "Generated G-code review and playback",
-            "Planned",
-            "Add planned-motion display and validation before upload actions."),
+            "Available",
+            "Saved G-code is read back into the shared motion model and projected as read-only completed/pending path playback with X/Y/A position and progress."),
         new(
             "Device",
             "Embedded web HMI",
