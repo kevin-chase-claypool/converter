@@ -1169,6 +1169,24 @@
         repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 7px),
         #000000;
     }
+    [data-variant="T"] .touch-frame,
+    [data-variant="T"] .s-shell {
+      border:12px solid transparent;
+      border-image:url("./assets/stone-frame.svg") 32 stretch;
+      border-radius:2px;
+      background-clip:padding-box;
+      box-shadow:
+        0 0 0 2px #070605,
+        0 0 0 4px #1b1711,
+        0 24px 64px #000000e8,
+        inset 0 0 42px #1a0d06aa;
+    }
+    [data-variant="T"] .touch-frame {
+      overflow:hidden;
+    }
+    [data-variant="T"] .s-shell {
+      margin:4px;
+    }
     [data-variant="T"] .s-shell {
       border-color:#4d3d24;
       background-image:
@@ -1289,8 +1307,15 @@
     [data-variant="T"] .s-chip.warn {color:#d49a48;border-color:#73562f}
     [data-variant="T"] .s-chip.bad {color:#ffd7c6;border-color:#a62b1d;background:#3b0804}
     [data-variant="T"] .s-card {
-      border:1px double #493c26;
+      border:6px solid transparent;
+      border-image:url("./assets/stone-frame.svg") 32 stretch;
       border-radius:2px;
+      background-clip:padding-box;
+      box-shadow:
+        0 0 0 1px #0b0907,
+        0 0 0 3px #211b13,
+        inset 0 0 0 1px #75613f,
+        inset 0 0 30px #140c06aa;
     }
     [data-variant="T"] .s-card h2,
     [data-variant="T"] .s-card h3,
@@ -1347,7 +1372,14 @@
       color:#c9a870;
     }
     [data-variant="T"] .s-home-tile {
-      border-style:double;
+      border:6px solid transparent;
+      border-image:url("./assets/stone-frame.svg") 32 stretch;
+      background-clip:padding-box;
+      box-shadow:
+        0 0 0 1px #0b0907,
+        0 0 0 3px #211b13,
+        inset 0 0 0 1px #75613f,
+        inset 0 0 28px #140c06aa;
     }
     [data-variant="T"] .s-home-tile .icon {
       color:#b52a1b;

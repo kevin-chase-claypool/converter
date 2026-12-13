@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#554b3d"/>
+      <stop offset=".24" stop-color="#342f27"/>
+      <stop offset=".52" stop-color="#201d18"/>
+      <stop offset=".76" stop-color="#413a30"/>
+      <stop offset="1" stop-color="#171410"/>
+    </linearGradient>
+    <linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b18b4e"/>
+      <stop offset=".45" stop-color="#6f552f"/>
+      <stop offset="1" stop-color="#2b1c0d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Transparent centre: this asset is consumed as a CSS border image. -->
+  <path
+    d="M0 0H160V160H0Z M32 32H128V128H32Z"
+    fill="url(#stone)"
+    fill-rule="evenodd"/>
+
+  <!-- Chipped outer silhouette and carved block joints. -->
+  <path
+    d="M0 0H160V160H0Z M32 32H128V128H32Z"
+    fill="none"
+    stroke="#080706"
+    stroke-width="4"
+    fill-rule="evenodd"/>
+  <path d="M3 3H157V157H3Z" fill="none" stroke="#0c0a08" stroke-width="3"/>
+
+  <g fill="none" stroke="#0b0907" stroke-width="3">
+    <path d="M29 1V31 M70 1V31 M111 1V31 M139 1V31"/>
+    <path d="M29 129V159 M67 129V159 M105 129V159 M138 129V159"/>
+    <path d="M1 29H31 M1 72H31 M1 112H31"/>
+    <path d="M129 28H159 M129 69H159 M129 108H159"/>
+  </g>
+
+  <g fill="none" stroke="#766957" stroke-width="1" opacity=".5">
+    <path d="M31 5H67 M72 8H108 M113 4H137"/>
+    <path d="M31 132H65 M70 136H103 M108 133H136"/>
+    <path d="M6 32V69 M10 74V109 M5 114V127"/>
+    <path d="M133 32V66 M137 71V105 M132 110V127"/>
+  </g>
+
+  <g fill="#14110d" opacity=".9">
+    <path d="M38 8h9l-3 4h-8z M82 4h6l-4 5h-6z M117 10h7l-5 3h-5z"/>
+    <path d="M37 145h8l-5 4h-7z M78 139h8l-3 5h-7z M115 146h7l-3 4h-7z"/>
+    <path d="M6 40l4 8v7l-4 5z M140 76l5 6v9l-4 5z"/>
+  </g>
+
+  <!-- Bronze inner seam and eight small corner studs. -->
+  <rect x="30" y="30" width="100" height="100" fill="none" stroke="#20180d" stroke-width="5"/>
+  <rect x="32" y="32" width="96" height="96" fill="none" stroke="url(#bronze)" stroke-width="2"/>
+
+  <g fill="url(#bronze)" stroke="#100c08" stroke-width="1">
+    <path d="M20 10l6 6-6 6-6-6z"/>
+    <path d="M140 10l6 6-6 6-6-6z"/>
+    <path d="M20 138l6 6-6 6-6-6z"/>
+    <path d="M140 138l6 6-6 6-6-6z"/>
+    <path d="M10 20l6 6-6 6-6-6z"/>
+    <path d="M150 20l6 6-6 6-6-6z"/>
+    <path d="M10 128l6 6-6 6-6-6z"/>
+    <path d="M150 128l6 6-6 6-6-6z"/>
+  </g>
+</svg>

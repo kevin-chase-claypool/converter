@@ -39,7 +39,8 @@ Variants:
   StarStack, RatOS, Mainsail/Fluidd, and the complete active HMI feature set.
 - `T` Ashen Covenant — a separate Diablo II-inspired fork of `S`, using an
   original black medieval visual language and the SIL OFL `Cinzel` display font.
-  It does not bundle Diablo artwork, logos, or the proprietary Exocet font.
+  It uses an original procedural stone-frame SVG and does not bundle Diablo
+  artwork, logos, or the proprietary Exocet font.
 
 `S` and `T` are interactive synthesis candidates. They keep a 720×1280
 touch-specific hierarchy and a wide RatOS/Mainsail-style browser hierarchy,
@@ -64,6 +65,12 @@ At browser widths of 720 CSS pixels or wider, the touch frame is shown at its
 native 1:1 size and the page scrolls instead of shrinking the HMI. Narrower
 windows scale the frame down to avoid horizontal cropping. This keeps laptop
 review honest about physical text size.
+
+Variant `T` applies `assets/stone-frame.svg` as a CSS border image. The 12 px
+outer frame and 6 px card/tile borders use chipped ashlar blocks, dark mortar,
+an inset bronze seam, and small corner studs. The vector's centre is
+transparent, so it adds a carved frame without replacing the pure-black panels
+or reducing legibility inside the content area.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.

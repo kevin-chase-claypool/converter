@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-012` | verified | [Add an original stone frame to Ashen Covenant](2026/2026-12-12-ashen-stone-frame.md) | `ui-prototype`, `touchscreen`, `desktop`, `ashen-covenant`, `diablo-inspired`, `stone-border`, `svg`, `border-image`, `original-artwork` |
 | 2026-12-12 | `WSW-20261212-011` | verified | [Enlarge Ashen Covenant touchscreen typography](2026/2026-12-12-ashen-touch-typography.md) | `ui-prototype`, `touchscreen`, `720x1280`, `typography`, `readability`, `native-scale`, `navigation`, `ashen-covenant` |
 | 2026-12-12 | `WSW-20261212-010` | verified | [Add the Converter V2 sender client behind the safe workflow gate](2026/2026-12-12-converter-v2-sender-client.md) | `sender-client`, `bearer-auth`, `owner-lease`, `upload`, `preflight`, `start-print`, `motion-gate`, `idempotency`, `safety-reasons`, `windows`, `pi4` |
 | 2026-12-12 | `WSW-20261212-009` | verified | [Connect the HMI to a read-only sender monitor](2026/2026-12-12-hmi-sender-monitor.md) | `sender-monitor`, `hmi`, `sse`, `event-stream`, `read-only`, `bearer-token-isolation`, `systemd-credential`, `reconnect`, `run-view`, `gcode-preview`, `motion-mode`, `bed-registration`, `p100`, `p113` |

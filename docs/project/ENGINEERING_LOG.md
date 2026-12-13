@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261212-ashen-stone-frame"></a>
+### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Add an original stone frame to Ashen Covenant
+
+- Added an original transparent-centre SVG with chipped ashlar blocks, dark
+  mortar, bronze corner studs, and an inset bronze seam.
+- Applied a 12 px border image around the Ashen Covenant touch and desktop outer
+  consoles and a 6 px version to cards and workflow tiles. The pure-black panel
+  centre, text hierarchy, safety colors, and control behavior remain unchanged.
+- Kept the asset original to avoid bundling a Diablo texture, screenshot, logo,
+  or other Blizzard artwork. Small stat and phase cells keep their lighter metal
+  borders so dense operational screens do not become visually noisy.
+- Verification covered all seven touch pages at native 720×1280 and all seven
+  desktop pages. Chromium loaded the SVG for both 12 px and 6 px borders; no
+  button clipping, horizontal overflow, or text below 12 px was found.
+- Physical border depth and contrast still require review on the 7-inch display.
+  No production HMI or Pi deployment was changed.
+- Evidence: `WSW-20261212-012`, `hmi/prototype/README.md`.
+- Category: windows-software, hmi-prototype, ashen-covenant, diablo-inspired,
+  touchscreen, desktop, stone-border, svg, border-image, original-artwork.
+
 <a id="elog-20261212-ashen-touch-typography"></a>
 ### 🟨 2026-12-12 - WINDOWS SOFTWARE/IMPLEMENTED - Enlarge Ashen Covenant touch typography
 

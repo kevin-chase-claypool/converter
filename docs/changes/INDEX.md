@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-012` | windows-software, rp23cnc-software | verified | [Add an original stone frame to Ashen Covenant](windows-software/2026/2026-12-12-ashen-stone-frame.md) |
 | 2026-12-12 | `WSW-20261212-011` | windows-software, rp23cnc-software | verified | [Enlarge Ashen Covenant touchscreen typography](windows-software/2026/2026-12-12-ashen-touch-typography.md) |
 | 2026-12-12 | `WSW-20261212-010` | windows-software, rp23cnc-software | verified | [Add the Converter V2 sender client behind the safe workflow gate](windows-software/2026/2026-12-12-converter-v2-sender-client.md) |
 | 2026-12-12 | `WSW-20261212-009` | windows-software, rp23cnc-software | verified | [Connect the HMI to a read-only sender monitor](windows-software/2026/2026-12-12-hmi-sender-monitor.md) |
