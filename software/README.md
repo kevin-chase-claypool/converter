@@ -75,9 +75,10 @@ tangent rotating-bed motion, shared motion events, per-segment feed planning,
 polar subdivision to the configured tolerance, center hold, maximum bed-step
 hold, reverse-direction parking, reach validation, progress/cancellation, and
 the standard setup/toolhead/park contract. Raw spatial bed compensation is also
-native in both fixed-bed and rotating motion. Row-locked Wave projection,
-DP/greedy resolvers, full theta-aware contour scheduling, advanced fill, Wave,
-and CMYK profiles explicitly route to the authoritative Python fallback. See
+native in both fixed-bed and rotating motion, including row-locked Wave
+projection. Shared cross-ink projection-set preparation, DP/greedy resolvers,
+full theta-aware contour scheduling, advanced fill, Wave, and CMYK profiles
+explicitly route to the authoritative Python fallback. See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
 are detailed in

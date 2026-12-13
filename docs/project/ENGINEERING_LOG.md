@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-row-locked-compensation"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 row-locked Wave compensation
+
+- Added `IBedCompensationMap` so raw and projected fields share feed,
+  subdivision, mapping, identity, and reach behavior.
+- Added `RowLockedBedCompensation` with 129 along-row samples, 33 across-row
+  averages, bed-frame angular interpolation, and a deterministic 65 x 65
+  clipped-disk translation domain.
+- Per-angle projection means are subtracted and common cross-ink translation is
+  retained as zero, leaving P100 as the registration owner.
+- The deterministic fixture matches Python fingerprint `db56be777720`, projected
+  maximum, raw translation means, and correction numerically.
+- Native fixed row-lock output matches the Python reference radius within
+  `0.25 mm`.
+- Compensation identity now records full and projected fingerprints, screen
+  angle, projected/full maxima, and shared-translation metadata.
+- Native capability accepts configured row-lock and rejects row-lock without a
+  profile.
+- Verification: Debug build zero warnings/errors; `124/124` .NET tests pass;
+  Python parity is current with thirteen planner scenarios.
+- WPF/OpenGL evidence remains blocked by the automation session's WGL context;
+  renderer code did not change.
+- Evidence: `WSW-20261213-016`, `ADR-043`,
+  `docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, row-locked, Wave, bed-compensation, common-translation.
+
 <a id="elog-20261213-converter-v2-native-bed-compensation"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 bed compensation
 

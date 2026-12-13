@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-016` | verified | [Add native Converter V2 row-locked Wave compensation](2026/2026-12-13-converter-v2-native-row-locked-compensation.md) | `converter-v2`, `python-to-csharp`, `row-locked`, `wave`, `compensation`, `common-translation` |
 | 2026-12-13 | `WSW-20261213-015` | verified | [Add native Converter V2 bed compensation](2026/2026-12-13-converter-v2-native-bed-compensation.md) | `converter-v2`, `python-to-csharp`, `bed-compensation`, `angular-interpolation`, `local-affine`, `reach-guard`, `polar-subdivision` |
 | 2026-12-13 | `WSW-20261213-014` | verified | [Add native Converter V2 rTheta and tangent motion](2026/2026-12-13-converter-v2-native-rtheta-tangent.md) | `converter-v2`, `python-to-csharp`, `rtheta`, `tangent`, `polar-subdivision`, `center-hold`, `reversal-parking`, `tangential-feed` |
 | 2026-12-13 | `WSW-20261213-013` | verified | [Add native Converter V2 fill and hatch](2026/2026-12-13-converter-v2-native-fill-hatch.md) | `converter-v2`, `python-to-csharp`, `fill`, `crosshatch`, `scanline`, `even-odd`, `density-limit` |

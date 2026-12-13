@@ -27,10 +27,11 @@ public sealed class NativePlannerBackend : IPlannerBackend
         PlannerSettingsProfiles.Validate(profile);
 
         var settings = profile.Settings;
-        if (settings.Compensation.RowLocked)
+        if (settings.Compensation.RowLocked &&
+            string.IsNullOrWhiteSpace(settings.Compensation.ProfilePath))
         {
             return Unsupported(
-                "Native compensation currently supports the raw spatial field, not row-locked Wave projection.");
+                "Row-locked compensation requires a bed-compensation profile.");
         }
         if (settings.Artwork.FitMode != PlannerFitMode.Manual)
         {
@@ -135,8 +136,20 @@ public sealed class NativePlannerBackend : IPlannerBackend
 
         var profile = request.SettingsProfile!;
         var settings = profile.Settings;
-        var compensation = BedCompensationProfile.LoadOptional(
+        var baseCompensation = BedCompensationProfile.LoadOptional(
             settings.Compensation.ProfilePath);
+        IBedCompensationMap? compensation = baseCompensation;
+        if (baseCompensation is not null &&
+            settings.Compensation.RowLocked)
+        {
+            compensation = RowLockedBedCompensation.FromProfile(
+                baseCompensation,
+                settings.Compensation.RowLockScreenAngleDegrees,
+                bedAngleDegrees:
+                    settings.Theta.Mode == PlannerBedMotionMode.Fixed
+                        ? settings.Theta.OffsetDegrees
+                        : null);
+        }
         var inputPath = RequireFile(request.InputPath);
         var outputPath = Path.GetFullPath(request.OutputPath);
         var outputDirectory = Path.GetDirectoryName(outputPath);
@@ -181,7 +194,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
         ValidateReach(
             ordered,
             settings,
-            compensation?.MaxCorrectionMm ?? 0.0);
+            compensation?.ReachReserveMm ?? 0.0);
 
         var motionLabel = settings.Theta.Mode switch
         {
@@ -375,7 +388,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
         IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
         IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
-        BedCompensationProfile? compensation,
+        IBedCompensationMap? compensation,
         CancellationToken cancellationToken)
     {
         if (settings.Theta.Mode != PlannerBedMotionMode.Fixed)
@@ -532,7 +545,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
         IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
         IReadOnlyList<PlanMotionDiagnostic> postProcessDiagnostics,
-        BedCompensationProfile? compensation,
+        IBedCompensationMap? compensation,
         CancellationToken cancellationToken)
     {
         var solver = new RThetaMotionSolver(settings, compensation);
@@ -633,7 +646,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
         Point2 bedPoint,
         double bedAngleDegrees,
         PlannerSettings settings,
-        BedCompensationProfile? compensation)
+        IBedCompensationMap? compensation)
     {
         if (compensation is not null)
         {
@@ -671,15 +684,19 @@ public sealed class NativePlannerBackend : IPlannerBackend
 
     private static void AddCompensationDiagnostic(
         ICollection<PlanMotionDiagnostic> diagnostics,
-        BedCompensationProfile? compensation)
+        IBedCompensationMap? compensation)
     {
         if (compensation is null)
         {
             return;
         }
+        var projection = compensation is RowLockedBedCompensation
+            ? "row-locked "
+            : string.Empty;
         diagnostics.Add(new PlanMotionDiagnostic(
             "BED_COMPENSATION",
-            $"Applied bed compensation {compensation.Fingerprint}, " +
+            $"Applied {projection}bed compensation " +
+            $"{compensation.Fingerprint}, " +
             $"coverage {compensation.CoverageRadiusMm:F3} mm, " +
             $"maximum {compensation.MaxCorrectionMm:F3} mm."));
     }

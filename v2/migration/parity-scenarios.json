@@ -97,6 +97,17 @@
       "theta_wrap": false,
       "theta_offset": 0.0
     },
+    "native-row-locked-fixed": {
+      "bed_compensation_path": "v2/tests/ConverterV2.Tests/Fixtures/compensation-fixture.json",
+      "row_locked_compensation": true,
+      "row_lock_screen_angle_deg": 45.0,
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 0.0,
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "shared-layer-frame": {
       "bed_compensation_path": "",
       "fit_mode": "manual"
@@ -162,6 +173,11 @@
       "id": "native-compensated-rtheta-sample",
       "fixture": "sample.svg",
       "profile": "native-compensated-rtheta"
+    },
+    {
+      "id": "native-row-locked-fixed-sample",
+      "fixture": "sample.svg",
+      "profile": "native-row-locked-fixed"
     }
   ],
   "layerSets": [

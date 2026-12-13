@@ -4,8 +4,9 @@
 
 Converter V2 can natively plan optimized rTheta and tangent motion for manual
 source-page artwork that is otherwise supported by the bounded native Convert
-slice. Fixed-bed output remains available. DP/greedy resolvers, row-locked Wave
-compensation projection, and advanced fill screens still use Python fallback.
+slice. Fixed-bed output remains available. Row-locked Wave compensation is
+native; DP/greedy resolvers, shared cross-ink projection sets, and advanced fill
+screens still use Python fallback.
 
 This is host-side planner behavior. grblHAL remains the owner of G-code parsing,
 look-ahead, acceleration, step generation, limits, and physical motion.
@@ -113,7 +114,7 @@ playback and diagnostics consume the same motion contract as native planning.
 | Optimized + greedy | Python fallback |
 | `parked_a_rotates_xy = false` | Python fallback |
 | Raw spatial compensation profile | Native, applied after theta selection |
-| Row-locked Wave compensation | Python fallback |
+| Row-locked Wave compensation | Native projection |
 | Advanced fill / Wave / CMYK | Python fallback |
 
 Registration is never executed inside artwork G-code. Rotating native profiles
@@ -139,8 +140,7 @@ report the center-and-outer-index plan; fixed profiles report center only.
 - DP and greedy resolvers are not native.
 - Full theta-aware contour ordering, monotonic entry scheduling, and all
   ordering-cost heuristics remain Python behavior.
-- Native compensation supports the raw two-dimensional field. Row-locked Wave
-  projection and cross-ink shared-translation preparation remain Python
-  behavior.
+- Native compensation supports the raw field and row-locked Wave projection.
+  Shared cross-ink projection-set preparation remains Python behavior.
 - Physical M-06 timing, tracking, drag, and repeatability still require machine
   evidence; this document records software behavior only.

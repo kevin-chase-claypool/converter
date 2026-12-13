@@ -125,10 +125,11 @@ Future implementation:
 ### Phase C - port geometry and planning incrementally
 
 - The native planner now covers outline/fill geometry, fixed and
-  rTheta/tangent motion, raw bed compensation, motion events, compensated reach
-  validation, M3/M5/P115, end park, progress, and cancellation. Unsupported
-  advanced fill, row-locked Wave projection, DP/greedy resolvers, and full
-  theta-aware contour scheduling route to Python. See
+  rTheta/tangent motion, raw and row-locked compensation, motion events,
+  compensated reach validation, M3/M5/P115, end park, progress, and
+  cancellation. Unsupported advanced fill, coordinated cross-ink projection
+  sets, DP/greedy resolvers, and full theta-aware contour scheduling route to
+  Python. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with

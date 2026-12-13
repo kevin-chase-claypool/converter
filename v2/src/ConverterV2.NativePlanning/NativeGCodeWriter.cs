@@ -12,7 +12,7 @@ internal static class NativeGCodeWriter
     {
         var settings = profile.Settings;
         var compensationReserve =
-            program.BedCompensation?.MaxCorrectionMm ?? 0.0;
+            program.BedCompensation?.ReachReserveMm ?? 0.0;
         var penRadiusReserve = settings.Pen.DiameterMm / 2.0;
         var machineRadius = Math.Min(
             (settings.Machine.BedDiameterMm / 2.0) -
@@ -49,10 +49,14 @@ internal static class NativeGCodeWriter
         };
         if (program.BedCompensation is not null)
         {
+            var compensation = program.BedCompensation;
             lines.Insert(
                 6,
-                FormattableString.Invariant(
-                    $"(bed compensation {program.BedCompensation.Fingerprint}, coverage {program.BedCompensation.CoverageRadiusMm:0.000} mm, max {program.BedCompensation.MaxCorrectionMm:0.000} mm, angular interpolation bed-frame)"));
+                compensation.RowLocked
+                    ? FormattableString.Invariant(
+                        $"(bed compensation {compensation.FullProfileFingerprint}, coverage {compensation.CoverageRadiusMm:0.000} mm, row-locked projection max {compensation.MaxCorrectionMm:0.000} mm from full max {compensation.FullMaxCorrectionMm.GetValueOrDefault():0.000} mm at row angle {compensation.ScreenAngleDegrees.GetValueOrDefault():0.000} deg, shared translation {compensation.CommonTranslationXmm:0.000},{compensation.CommonTranslationYmm:0.000} mm on a {compensation.TranslationDomainRadiusMm:0.000} mm common disk, angular interpolation bed-frame)")
+                    : FormattableString.Invariant(
+                        $"(bed compensation {compensation.Fingerprint}, coverage {compensation.CoverageRadiusMm:0.000} mm, max {compensation.MaxCorrectionMm:0.000} mm, angular interpolation bed-frame)"));
         }
         lines.Insert(
             6,

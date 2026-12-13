@@ -874,6 +874,14 @@ task rather than treated as the active production path.
   motion guard. Row-locked Wave projection, shared cross-ink translation,
   DP/greedy resolvers, advanced fill screens, and full theta-aware contour
   scheduling remain open.
+  Progress 2026-12-13 phase 3F: native Converter V2 now projects raw profiles
+  into the Wave row frame with 129 along-row samples, 33 across-row averages,
+  bed-frame angular interpolation, and a deterministic 65 x 65 clipped-disk
+  translation domain. The projection fingerprint, maximum, raw translation
+  means, and correction match Python, and native fixed output matches the
+  Python reference radius within `0.25 mm`. Shared cross-ink projection-set
+  preparation, DP/greedy resolvers, advanced fill screens, native Wave row
+  generation, and full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

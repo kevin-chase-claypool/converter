@@ -386,6 +386,14 @@ public sealed partial class NativePlannerBackendTests
             }
         };
         Assert.False(backend.GetCapability(rowLockedProfile).IsSupported);
+        var supportedRowLockedProfile = CreateNativeSliceProfile(
+            compensationPath: Path.Combine(
+                FixturePaths.Directory,
+                "compensation-fixture.json"),
+            rowLocked: true,
+            rowLockScreenAngleDegrees: 45.0);
+        Assert.True(
+            backend.GetCapability(supportedRowLockedProfile).IsSupported);
     }
 
     [Fact]
@@ -492,6 +500,93 @@ public sealed partial class NativePlannerBackendTests
             {
                 File.Delete(outputPath);
             }
+        }
+    }
+
+    [Fact]
+    public async Task Native_planner_applies_row_locked_wave_compensation()
+    {
+        using var baseline = JsonDocument.Parse(
+            await File.ReadAllTextAsync(
+                Path.Combine(
+                    FixturePaths.Directory,
+                    "python-parity-baseline.json"),
+                TestContext.Current.CancellationToken));
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-row-lock-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var profile = CreateNativeSliceProfile(
+                thetaMode: PlannerBedMotionMode.Fixed,
+                compensationPath: Path.Combine(
+                    FixturePaths.Directory,
+                    "compensation-fixture.json"),
+                rowLocked: true,
+                rowLockScreenAngleDegrees: 45.0);
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.Program.BedCompensation);
+            Assert.True(artifact.Program.BedCompensation.RowLocked);
+            Assert.Equal(
+                "db56be777720",
+                artifact.Program.BedCompensation.Fingerprint);
+            Assert.Equal(
+                "4356859929ab",
+                artifact.Program.BedCompensation.FullProfileFingerprint);
+            var gcode = await File.ReadAllTextAsync(
+                outputPath,
+                TestContext.Current.CancellationToken);
+            Assert.Contains(
+                "row-locked projection max",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "at row angle 45.000 deg",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "shared translation 0.000,0.000 mm",
+                gcode,
+                StringComparison.Ordinal);
+
+            var expectedMaxRadius = baseline.RootElement
+                .GetProperty("plannerScenarios")
+                .EnumerateArray()
+                .Single(
+                    scenario =>
+                        scenario.GetProperty("id").GetString() ==
+                        "native-row-locked-fixed-sample")
+                .GetProperty("gcode")
+                .GetProperty("metrics")
+                .GetProperty("max_xy_radius_mm")
+                .GetDouble();
+            var maxRadius = File.ReadLines(outputPath)
+                .Where(
+                    line => !line.Contains(
+                        "(park home)",
+                        StringComparison.Ordinal))
+                .Select(line => XyMove().Match(line))
+                .Where(match => match.Success)
+                .Select(
+                    match => Math.Sqrt(
+                        Math.Pow(
+                            ParseNumber(match.Groups["x"].Value),
+                            2.0) +
+                        Math.Pow(
+                            ParseNumber(match.Groups["y"].Value),
+                            2.0)))
+                .Max();
+            Assert.Equal(expectedMaxRadius, maxRadius, 0.25);
+        }
+        finally
+        {
+            File.Delete(outputPath);
         }
     }
 
@@ -625,7 +720,9 @@ public sealed partial class NativePlannerBackendTests
         double centerHoldDiameterMm = 60.0,
         double maximumStepDegrees = 15.0,
         bool thetaWrap = true,
-        string compensationPath = "")
+        string compensationPath = "",
+        bool rowLocked = false,
+        double rowLockScreenAngleDegrees = 0.0)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -657,7 +754,9 @@ public sealed partial class NativePlannerBackendTests
                 Compensation = profile.Settings.Compensation with
                 {
                     ProfilePath = compensationPath,
-                    RowLocked = false
+                    RowLocked = rowLocked,
+                    RowLockScreenAngleDegrees =
+                        rowLockScreenAngleDegrees
                 },
                 Theta = profile.Settings.Theta with
                 {

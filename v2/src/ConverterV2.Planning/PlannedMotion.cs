@@ -46,4 +46,13 @@ public sealed record BedCompensationInfo(
     string Fingerprint,
     double CoverageRadiusMm,
     double MaxCorrectionMm,
-    string SourcePath);
+    double ReachReserveMm,
+    string SourcePath,
+    bool RowLocked = false,
+    string? FullProfileFingerprint = null,
+    double? ScreenAngleDegrees = null,
+    double? FullMaxCorrectionMm = null,
+    double CommonTranslationXmm = 0.0,
+    double CommonTranslationYmm = 0.0,
+    double TranslationDomainRadiusMm = 0.0,
+    int TranslationSamplesPerAxis = 0);

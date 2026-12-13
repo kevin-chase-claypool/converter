@@ -1,6 +1,6 @@
 # ADR-042: Apply raw bed compensation after native theta selection
 
-- Status: accepted
+- Status: accepted; row-lock capability boundary superseded by ADR-043
 - Date: 2026-12-13
 - Related: ADR-009, ADR-036, ADR-037, ADR-041
 
@@ -31,9 +31,9 @@ The native implementation:
   `600`-step cap;
 - records the profile identity in native motion and G-code.
 
-Theta selection continues to use uncompensated geometry. Row-locked Wave
-projection remains Python fallback because its row-lattice contract is a
-different transformation.
+Theta selection continues to use uncompensated geometry. This first milestone
+kept row-locked Wave projection on Python fallback; ADR-043 adds that projection
+as a separate native compensation map.
 
 ## Consequences
 

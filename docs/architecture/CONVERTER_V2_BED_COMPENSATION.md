@@ -4,8 +4,9 @@
 
 Converter V2 natively loads and applies the raw measured
 `theta-bed-compensation-v2` field for supported fixed-bed and rTheta/tangent
-jobs. The Python path remains authoritative for row-locked Wave projection,
-advanced fill, and profiles outside the bounded native capability.
+jobs. It also prepares the row-locked Wave projection. The Python path remains
+authoritative for a coordinated multi-ink projection set, advanced fill, and
+profiles outside the bounded native capability.
 
 P100 still owns physical registration. Compensation is a host-side residual
 correction applied after the selected G54 registration; it does not move the
@@ -68,6 +69,27 @@ shear. A normalized inverse-distance result is the fallback when the local
 An exact sample match returns the measured correction directly. Planning stops
 if artwork leaves the profile's declared coverage radius.
 
+## Row-locked Wave projection
+
+When `row_locked_compensation` is enabled, the selected raw profile is converted
+to a one-dimensional projection in the Wave screen frame:
+
+- 129 samples run along the row direction across the profile diameter;
+- 33 samples are averaged across the perpendicular row direction at each
+  position;
+- the resulting bed-frame vector is rotated back into the screen frame;
+- row-normal variation is discarded because it would change parallel-row pitch;
+- each angle's arithmetic mean over a deterministic 65 x 65 disk domain is
+  subtracted;
+- the common cross-ink translation remains `(0,0)` because P100 still owns
+  registration translation.
+
+The deterministic fixture's projected fingerprint is `db56be777720` from source
+profile `4356859929ab`, matching Python numerically.
+
+For a fixed bed, only the selected bed angle is projected. Rotating motion keeps
+the source profile's angular grid.
+
 ## Planning order
 
 ```text
@@ -110,7 +132,7 @@ The native planning radius is:
 
 ```text
 min(bed_radius - bed_margin, machine_reach)
-  - profile.max_correction_mm
+  - max(profile.max_correction_mm, projected.max_correction_mm)
   - pen_radius
 ```
 
@@ -120,9 +142,10 @@ the complete native plan.
 
 G-code records:
 
-- profile fingerprint;
+- raw profile or row-lock projection fingerprint;
 - declared coverage;
-- maximum correction;
+- projected and full maximum correction for row-lock;
+- screen angle and shared translation domain for row-lock;
 - `angular interpolation bed-frame`;
 - compensation reserve and final planning radius.
 
@@ -137,7 +160,8 @@ original bed point by inverting the spatial field.
 | Empty profile path | No compensation |
 | Raw spatial profile | Native |
 | Identity profile | Native, no correction |
-| Row-locked Wave projection | Python fallback |
+| Row-locked Wave projection | Native single-profile projection |
+| Coordinated four-ink projection set | Python fallback |
 | Profile outside coverage | Native plan rejected |
 | Correction above 5 mm | Profile rejected |
 | Final compensated point outside ink envelope | Native plan rejected |
@@ -150,14 +174,17 @@ original bed point by inverting the spatial field.
   spatial interpolation.
 - Fixed and optimized rTheta native plans apply non-zero machine correction and
   emit the profile identity header.
+- Row-lock projection fingerprint, projected maximum, raw translation means,
+  correction lookup, and native fixed output match Python within the parity
+  tolerance.
 - The production compensation profile passes
   `tools/check_gcode_motion.py --strict`.
 - Python parity includes fixed and rotating compensated planner scenarios.
 
 ## Remaining limits
 
-- Row-locked Wave projection and shared cross-ink translation preparation remain
-  Python behavior.
+- Coordinated four-ink projection-set preparation and cross-ink identity
+  publication remain Python behavior.
 - Peak-memory/performance benchmarking for large native jobs remains open.
 - This software path does not replace physical verification of a profile or
   establish bed flatness.

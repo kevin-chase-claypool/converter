@@ -15,7 +15,7 @@ native capability.
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
 | Fill/hatch | Native closed-region linear/crosshatch; advanced patterns and tone fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
-| Bed compensation | Native raw spatial profile; row-locked Wave projection falls back |
+| Bed compensation | Native raw spatial profile and row-locked Wave projection |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -111,7 +111,7 @@ job. The UI planning summary displays that identity.
 - Planning envelope is `min(bed radius - margin, reach) - pen radius`.
 - Any native point outside the envelope rejects the complete plan.
 - Unsupported SVG constructs reject the plan.
-- Unsupported fill, row-locked compensation, Z, DP/greedy resolver, or
+- Unsupported fill, Z, DP/greedy resolver, or
   `parked_a_rotates_xy = false` settings reject the native capability before an
   output file is created.
 - Rotating moves are subdivided in the bed frame, hold the bed for oversized
@@ -130,4 +130,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `122/122`.
+- Complete .NET suite: `124/124`.

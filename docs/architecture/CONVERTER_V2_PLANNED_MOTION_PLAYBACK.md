@@ -33,7 +33,9 @@ The shared contract now lives in `ConverterV2.Planning` and contains:
 - diagnostics and registration plan;
 - contour/point counts and draw/travel lengths;
 - optional native bed-compensation fingerprint, coverage, and maximum
-  correction.
+  correction;
+- row-lock screen angle, full-profile fingerprint, projected/full maxima, and
+  shared-translation identity when the Wave projection is active.
 
 ## G-code readback
 

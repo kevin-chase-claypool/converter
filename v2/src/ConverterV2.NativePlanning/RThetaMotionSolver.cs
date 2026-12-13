@@ -17,7 +17,7 @@ public sealed class RThetaMotionSolver
     private const double Epsilon = 1e-9;
 
     private readonly PlannerSettings _settings;
-    private readonly BedCompensationProfile? _compensation;
+    private readonly IBedCompensationMap? _compensation;
     private MachinePosition _currentMachine;
     private MachinePosition _currentNominalMachine;
     private Point2 _currentBedPoint = Point2.Origin;
@@ -25,7 +25,7 @@ public sealed class RThetaMotionSolver
 
     public RThetaMotionSolver(
         PlannerSettings settings,
-        BedCompensationProfile? compensation = null)
+        IBedCompensationMap? compensation = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _compensation = compensation;

@@ -60,4 +60,34 @@ public sealed class BedCompensationProfileTests
         Assert.Equal(-0.02731723496664425, correction.X, 9);
         Assert.Equal(0.06267257402597162, correction.Y, 9);
     }
+
+    [Fact]
+    public void Row_locked_projection_matches_python_projection()
+    {
+        var profile = BedCompensationProfile.LoadOptional(
+            Path.Combine(
+                FixturePaths.Directory,
+                "compensation-fixture.json"));
+        Assert.NotNull(profile);
+
+        var projected = RowLockedBedCompensation.FromProfile(
+            profile,
+            45.0,
+            bedAngleDegrees: 0.0);
+
+        Assert.Equal(0.5, projected.MaxCorrectionMm, 9);
+        Assert.Equal(3209, projected.TranslationSampleCount);
+        Assert.Equal(
+            0.07071067811865502,
+            projected.RawTranslationMeansMm[0].X,
+            9);
+        Assert.Equal(
+            0.21213203435596442,
+            projected.RawTranslationMeansMm[0].Y,
+            9);
+        var correction = projected.Correction(0.0, 10.0, 20.0);
+        Assert.Equal(-0.0353553390593276, correction.X, 9);
+        Assert.Equal(-1.4160710377563194e-16, correction.Y, 9);
+        Assert.Equal("db56be777720", projected.Fingerprint);
+    }
 }
