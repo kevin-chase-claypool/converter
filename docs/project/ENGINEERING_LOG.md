@@ -1,5 +1,48 @@
 # Engineering Log
 
+<a id="elog-20261212-sender-diagnostics-token-rotation"></a>
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add and live-verify sender diagnostics and token rotation
+
+- Added authenticated read-only diagnostics, storage capacity, per-job
+  manifest/program integrity, and redacted support-bundle routes. Inspection
+  never modifies, quarantines, or deletes a job. Support ZIPs contain only
+  `README.txt`, `diagnostics.json`, and `SHA256SUMS`; bearer/lease tokens and raw
+  G-code are excluded.
+- Added Device-stage controls for diagnostics refresh, job-store inspection,
+  and support-bundle download. Added a root-only rotation helper and Windows
+  wrapper. Rotation refuses non-Idle/active-job state, preserves non-token
+  settings, updates the current user token without printing it, and rolls back
+  on failure.
+- The first live diagnostics call stalled while collecting
+  `Process.StartTime` under the protected service. Commit `4209fb12` replaced
+  that lookup with service construction time plus `Environment.ProcessId`;
+  live diagnostics then completed in about `0.218` seconds.
+- OTA from `4209fb12` activated `4209fb12-20261213023344` and retained
+  `5e167de9-20261213023155` for rollback. The archive SHA-256 was
+  `0aff0e9ad8ed8a674ef54eb74dbe92de54334290a4140fc85d54d89235fc6105`;
+  exactly two release directories remained.
+- Live authenticated diagnostics, storage, integrity, and support bundle
+  returned HTTP `200`; unauthenticated diagnostics returned `401`. The job
+  store had zero jobs, `allValid=true`, and no quarantine entries. The 1,605
+  byte bundle contained only its three expected entries and no token material.
+- Live token rotation rejected the old token with `401`, accepted the new token
+  with `200`, and updated Windows persistent user state without exposing either
+  credential. Sender, HMI, kiosk, SSH, NetworkManager, Tailscale, and SSE health
+  checks passed. The prior root-only environment backup is at
+  `/var/backups/converter-v2/sender/token-rotations/20261213023454/sender.env`.
+- The first rotation cleanup lacked `sudo` for a root-only temporary export.
+  The export was removed manually and the Windows wrapper now uses root cleanup
+  for both temporary paths.
+- Verification: zero-warning release build, `72/72` tests, and WPF render
+  self-test with five paths, 169 vertices, a complete framebuffer, and OpenGL
+  `NoError`.
+- Sender remains mock-only with `hasHardwareAuthority=false`; no controller
+  transport, serial access, motion authority, or machine control was enabled.
+- Evidence: `RPSW-20261212-007` and `ADR-031`.
+- Category: rp23cnc-software, windows-software, pi4, sender, diagnostics,
+  storage-integrity, support-bundle, redaction, token-rotation, credentials,
+  rollback, ota, windows-environment, systemd, verification.
+
 <a id="elog-20261212-hmi-ota-deployment"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add atomic HMI and settings OTA
 

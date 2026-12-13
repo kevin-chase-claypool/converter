@@ -25,7 +25,7 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `d073b393-20261213014935` |
+| Release | `4209fb12-20261213023344` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | mock job service, no hardware authority, read-only controller probe disabled |
@@ -119,6 +119,15 @@ installed `d073b393-20261213014935`, kept
 `c77ae134-dirty-20261213012332`. Exactly two release directories remain, the
 sender and HMI services are active, health remains mock/no-authority, and root
 free space is `1,420,095,488` bytes (`1.32 GiB`, 80% used).
+
+A later production OTA from commit `4209fb12` activated
+`4209fb12-20261213023344` and retained
+`5e167de9-20261213023155` as rollback. The archive SHA-256 matched
+`0aff0e9ad8ed8a674ef54eb74dbe92de54334290a4140fc85d54d89235fc6105`;
+exactly two release directories remained. Live diagnostics, storage,
+integrity, and support-bundle requests passed, and the HMI remained healthy
+after credential rotation. Root free space at the prior verification was
+`1,419,669,504` bytes.
 
 ## Safety boundary
 

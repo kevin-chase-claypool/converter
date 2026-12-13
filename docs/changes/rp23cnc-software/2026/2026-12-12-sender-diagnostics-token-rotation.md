@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - windows-software
-status: implemented
+status: verified
 components:
   - sender-core
   - sender-service
@@ -79,6 +79,7 @@ health gate.
 ## Verification
 
 - Debug build passed with zero warnings/errors.
+- Release build passed with zero warnings/errors.
 - xUnit v3/MTP passed `72/72`.
 - Tests cover:
   - storage counts/quota/quarantine;
@@ -89,7 +90,27 @@ health gate.
   - real sender-process diagnostics/storage/integrity/bundle routes;
   - client diagnostics and bundle download.
 - Token-rotation shell and PowerShell syntax checks pass.
-- Live OTA deployment and token rotation evidence are recorded after deployment.
+- Release WPF self-test started the application, compiled its shaders, rendered
+  five paths and 169 vertices to a complete framebuffer, and reported OpenGL
+  `NoError`.
+- Sender OTA from commit `4209fb12` deployed
+  `4209fb12-20261213023344` as active and retained
+  `5e167de9-20261213023155` as rollback. The archive SHA-256 matched
+  `0aff0e9ad8ed8a674ef54eb74dbe92de54334290a4140fc85d54d89235fc6105`,
+  exactly two release directories remained, and the service stayed
+  mock/no-authority.
+- Live authenticated diagnostics returned HTTP `200` for diagnostics, storage,
+  integrity, and support bundle. Unauthenticated diagnostics returned `401`.
+  Integrity reported zero jobs, `allValid=true`, and no quarantine entries.
+- The 1,605-byte support bundle contained only `README.txt`,
+  `diagnostics.json`, and `SHA256SUMS` and contained no token material.
+- Live root token rotation completed. The prior token returned `401`, the new
+  token returned `200`, the Windows user environment was updated without
+  printing the token, and sender, HMI, kiosk, SSH, NetworkManager, Tailscale,
+  and HMI SSE health checks passed.
+- Rotation backup:
+  `/var/backups/converter-v2/sender/token-rotations/20261213023454/sender.env`,
+  mode `0600 root:root`.
 
 ## Struggles and rejected approaches
 
@@ -106,10 +127,15 @@ health gate.
   first live call stalled on the Pi. Storage, integrity, and bundle routes were
   individually healthy; replacing the process-start lookup made subsequent
   diagnostics calls fast and deterministic.
+- The first live rotation exposed root-only temporary-file cleanup without
+  `sudo`. The file was removed manually, and the Windows wrapper now uses root
+  cleanup for both the uploaded helper and any token export.
 
 ## Risks and follow-up
 
 - Other Windows users/processes need their saved token updated after rotation.
+- Converter V2 must be restarted after the Windows helper changes the user
+  environment because already-running processes retain the prior environment.
 - Support bundle does not include system journal logs; a separate Pi log bundle
   remains future work.
 - Integrity inspection reads all programs and can take time near the 256 MiB
@@ -127,6 +153,11 @@ health gate.
 - `v2/src/ConverterV2.Host/**`: diagnostics controls and save-bundle workflow.
 - `v2/deploy/rpi4/rotate-sender-token.sh`,
   `v2/tools/rotate-rpi4-sender-token.ps1`: root rotation and Windows helper.
-- `docs/integration/SENDER_DIAGNOSTICS.md`: current contract and runbook.
+- `v2/deploy/rpi4/README.md`, `hmi/README.md`: current deployed release and
+  verified operational state.
+- `docs/integration/SENDER_DIAGNOSTICS.md`: current contract, runbook, and live
+  route/rotation evidence.
+- `docs/project/ROADMAP.md` and `docs/project/ENGINEERING_LOG.md`: Task 9 status
+  and milestone evidence.
 - `docs/decisions/ADR-031-sender-diagnostics-and-token-rotation.md`: lasting
   boundary decision.

@@ -46,6 +46,18 @@ Excluded by design:
 The Windows Device stage exposes **Refresh diagnostics**, **Inspect job store**,
 and **Download support bundle** controls.
 
+### Live verification
+
+The routes were verified against sender release
+`4209fb12-20261213023344` on 2026-12-12. Authenticated diagnostics, storage,
+integrity, and support-bundle requests returned HTTP `200`; an unauthenticated
+diagnostics request returned `401`. The live job store contained zero jobs,
+integrity reported `allValid=true`, and quarantine was empty.
+
+The support bundle was 1,605 bytes with the expected three entries and no token
+material. Diagnostics latency was about 0.218 seconds; storage, integrity, and
+bundle requests completed in about 0.011, 0.062, and 0.155 seconds respectively.
+
 ## Token rotation
 
 Run from Windows:
@@ -84,3 +96,11 @@ The newest five rotation backups are retained. The Windows helper removes the
 temporary root-only token export after updating the user environment. If local
 environment update fails, it leaves the known export path in place and prints a
 warning without printing the token.
+
+Live rotation completed on 2026-12-12. The old token was rejected with `401`,
+the new token was accepted with `200`, and Windows persistent user state was
+updated without printing the credential. Sender, HMI proxy, kiosk, SSH,
+NetworkManager, Tailscale, and SSE health checks passed. The prior environment
+is retained at
+`/var/backups/converter-v2/sender/token-rotations/20261213023454/sender.env`
+with mode `0600 root:root`.

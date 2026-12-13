@@ -63,10 +63,10 @@ try {
 }
 finally {
     $cleanup = if ($SkipWindowsEnvironmentUpdate -or $tokenAppliedToWindows) {
-        "rm -f '$remoteHelper' '$remoteExport'"
+        "sudo rm -f '$remoteHelper' '$remoteExport'"
     }
     else {
-        "rm -f '$remoteHelper'"
+        "sudo rm -f '$remoteHelper'"
     }
     & ssh @sshOptions $remoteAddress $cleanup 2>$null
     if ($LASTEXITCODE -ne 0) {
