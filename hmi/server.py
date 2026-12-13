@@ -18,15 +18,39 @@ from urllib.request import Request, urlopen
 
 SENDER_TOKEN_ENV = "CONVERTER_V2_SENDER_TOKEN"
 SENDER_TOKEN_CREDENTIAL = "sender-token"
+SETTINGS_GET_PATHS = {
+    "/api/settings/status": "/status",
+    "/api/settings/timeout": "/timeout",
+}
+SETTINGS_POST_PATHS = {
+    "/api/settings/brightness": "/brightness",
+    "/api/settings/timeout": "/timeout",
+    "/api/settings/reboot": "/reboot",
+    "/api/settings/poweroff": "/poweroff",
+}
 PREVIEW_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/preview\.svg$"
 )
-STATIC_FILES = {"", "/", "/index.html", "/app.js", "/sender-client.js", "/styles.css"}
+STATIC_FILES = {
+    "",
+    "/",
+    "/index.html",
+    "/app.js",
+    "/sender-client.js",
+    "/styles.css",
+    "/desktop",
+    "/desktop/",
+    "/desktop/index.html",
+    "/desktop/desktop.css",
+    "/desktop/desktop.js",
+}
 STATIC_ASSET = re.compile(
     r"^/assets/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp|svg)$",
     re.IGNORECASE,
 )
 MAX_PREVIEW_BYTES = 5 * 1024 * 1024
+MAX_SETTINGS_REQUEST_BYTES = 4096
+MAX_SETTINGS_RESPONSE_BYTES = 128 * 1024
 
 
 def load_sender_token(
@@ -83,7 +107,7 @@ def require_valid_token(token: str) -> str:
     return token
 
 
-def require_loopback_sender_url(value: str) -> str:
+def require_loopback_service_url(value: str, service: str) -> str:
     parsed = urlsplit(value)
     if (
         parsed.scheme != "http"
@@ -91,8 +115,18 @@ def require_loopback_sender_url(value: str) -> str:
         or parsed.query
         or parsed.fragment
     ):
-        raise ValueError("The sender URL must be an unadorned loopback HTTP URL.")
+        raise ValueError(
+            f"The {service} URL must be an unadorned loopback HTTP URL."
+        )
     return value.rstrip("/")
+
+
+def require_loopback_sender_url(value: str) -> str:
+    return require_loopback_service_url(value, "sender")
+
+
+def require_loopback_settings_url(value: str) -> str:
+    return require_loopback_service_url(value, "settings")
 
 
 class HmiHttpServer(ThreadingHTTPServer):
@@ -107,10 +141,12 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         *args,
         directory: str,
         sender_url: str,
+        settings_url: str,
         sender_token: str,
         **kwargs,
     ) -> None:
         self.sender_url = sender_url
+        self.settings_url = settings_url
         self.sender_token = sender_token
         super().__init__(*args, directory=directory, **kwargs)
 
@@ -128,6 +164,11 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.proxy_sender_events()
             return
 
+        settings_path = SETTINGS_GET_PATHS.get(path)
+        if settings_path:
+            self.proxy_settings("GET", settings_path)
+            return
+
         match = PREVIEW_PATH.fullmatch(path)
         if match:
             self.proxy_preview(match.group(1))
@@ -137,6 +178,17 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.send_error(404)
             return
         super().do_GET()
+
+    def do_POST(self) -> None:
+        path = unquote(urlsplit(self.path).path)
+        settings_path = SETTINGS_POST_PATHS.get(path)
+        if settings_path is None:
+            self.send_error(404)
+            return
+        if not self.has_same_origin():
+            self.send_error(403, "Cross-origin settings mutation rejected")
+            return
+        self.proxy_settings("POST", settings_path)
 
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -148,7 +200,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             "script-src 'self'; "
             "style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data:; "
-            "connect-src 'self' http://127.0.0.1:8765; "
+            "connect-src 'self'; "
             "base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
         )
         super().end_headers()
@@ -224,6 +276,76 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Sender preview unavailable")
 
+    def has_same_origin(self) -> bool:
+        origin = self.headers.get("Origin", "").strip()
+        if not origin:
+            return True
+        parsed = urlsplit(origin)
+        request_host = self.headers.get("Host", "").strip()
+        return (
+            parsed.scheme in {"http", "https"}
+            and bool(request_host)
+            and parsed.netloc.casefold() == request_host.casefold()
+        )
+
+    def proxy_settings(self, method: str, upstream_path: str) -> None:
+        payload: bytes | None = None
+        if method == "POST":
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.casefold().startswith("application/json"):
+                self.send_error(415, "Settings requests must use JSON")
+                return
+            try:
+                content_length = int(self.headers.get("Content-Length", ""))
+            except ValueError:
+                self.send_error(411, "Content-Length is required")
+                return
+            if content_length < 1 or content_length > MAX_SETTINGS_REQUEST_BYTES:
+                self.send_error(413, "Settings request body is too large")
+                return
+            payload = self.rfile.read(content_length)
+
+        headers = {"Accept": "application/json"}
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        request = Request(
+            f"{self.settings_url}{upstream_path}",
+            data=payload,
+            headers=headers,
+            method=method,
+        )
+        try:
+            with urlopen(request, timeout=10) as upstream:
+                self.relay_settings_response(
+                    upstream.status,
+                    upstream.headers.get("Content-Type", "application/json"),
+                    upstream.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
+                )
+        except HTTPError as error:
+            self.relay_settings_response(
+                error.code,
+                error.headers.get("Content-Type", "application/json"),
+                error.read(MAX_SETTINGS_RESPONSE_BYTES + 1),
+            )
+        except (URLError, OSError, TimeoutError):
+            self.send_error(503, "Pi settings service unavailable")
+
+    def relay_settings_response(
+        self,
+        status: int,
+        content_type: str,
+        content: bytes,
+    ) -> None:
+        if len(content) > MAX_SETTINGS_RESPONSE_BYTES:
+            self.send_error(502, "Pi settings response exceeded its size limit")
+            return
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
     @staticmethod
     def is_static_path(path: str) -> bool:
         if path in STATIC_FILES:
@@ -238,14 +360,17 @@ def create_server(
     bind: str = "127.0.0.1",
     port: int = 8766,
     sender_url: str = "http://127.0.0.1:8767",
+    settings_url: str = "http://127.0.0.1:8765",
 ) -> HmiHttpServer:
     if not root.is_dir():
         raise ValueError(f"HMI root does not exist: {root}")
     normalized_sender_url = require_loopback_sender_url(sender_url)
+    normalized_settings_url = require_loopback_settings_url(settings_url)
     handler = functools.partial(
         HmiRequestHandler,
         directory=str(root),
         sender_url=normalized_sender_url,
+        settings_url=normalized_settings_url,
         sender_token=require_valid_token(sender_token),
     )
     return HmiHttpServer((bind, port), handler)
@@ -261,6 +386,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=Path(__file__).resolve().parent,
     )
     parser.add_argument("--sender-url", default="http://127.0.0.1:8767")
+    parser.add_argument("--settings-url", default="http://127.0.0.1:8765")
     parser.add_argument("--token-file")
     return parser.parse_args(argv)
 
@@ -275,6 +401,7 @@ def main(argv: list[str] | None = None) -> int:
             bind=args.bind,
             port=args.port,
             sender_url=args.sender_url,
+            settings_url=args.settings_url,
         )
     except (RuntimeError, ValueError, OSError) as error:
         print(f"HMI monitor proxy startup failed: {error}", file=sys.stderr)
@@ -282,7 +409,8 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         f"XY-Theta HMI listening on http://{args.bind}:{server.server_port}/ "
-        f"with read-only sender proxy {args.sender_url}",
+        f"with read-only sender proxy {args.sender_url} "
+        f"and same-origin settings proxy {args.settings_url}",
         flush=True,
     )
     try:

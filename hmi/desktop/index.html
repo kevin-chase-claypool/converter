@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142334">
+  <title>XY-Theta Browser Console</title>
+  <link rel="stylesheet" href="./desktop.css">
+  <script src="../sender-client.js" defer></script>
+  <script src="./desktop.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <div class="desktop-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">XYθ</span>
+        <span><b>Plotter Control</b><small>Browser console</small></span>
+      </div>
+      <nav id="desktop-nav" aria-label="Browser console sections"></nav>
+      <div class="sidebar-footer">
+        <span class="read-only-badge">Read-only</span>
+        <a href="../">Open touch console</a>
+      </div>
+    </aside>
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <small>RPI4-HMI</small>
+          <h1 id="page-title">Overview</h1>
+        </div>
+        <div class="topbar-actions">
+          <span id="connection-pill" class="status-pill waiting">Connecting</span>
+          <button id="refresh-button" class="button" type="button">Refresh data</button>
+        </div>
+      </header>
+      <main id="content" tabindex="-1"></main>
+      <footer id="footer">
+        <span>Sender monitor and Pi-host settings are read-only from this browser.</span>
+        <span id="last-updated">Waiting for data</span>
+      </footer>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

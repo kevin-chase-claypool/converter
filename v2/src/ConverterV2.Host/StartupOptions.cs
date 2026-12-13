@@ -16,16 +16,19 @@ public sealed record StartupOptions(
 
     public static StartupOptions Parse(
         IReadOnlyList<string> arguments,
-        string applicationDirectory)
+        string applicationDirectory,
+        IReadOnlyDictionary<string, string?>? environment = null)
     {
         var fixturePath = Path.Combine(applicationDirectory, "Assets", "sample.svg");
         string? renderEvidencePath = null;
-        var deviceUrl = DefaultDeviceUrl;
+        var deviceUrl =
+            ReadEnvironment("CONVERTER_V2_DEVICE_URL", environment) ??
+            DefaultDeviceUrl;
         var senderUrl =
-            Environment.GetEnvironmentVariable("CONVERTER_V2_SENDER_URL") ??
+            ReadEnvironment("CONVERTER_V2_SENDER_URL", environment) ??
             "http://127.0.0.1:8767";
         var senderProfileId =
-            Environment.GetEnvironmentVariable("CONVERTER_V2_SENDER_PROFILE_ID") ??
+            ReadEnvironment("CONVERTER_V2_SENDER_PROFILE_ID", environment) ??
             DefaultSenderProfileId;
 
         for (var index = 0; index < arguments.Count; index++)
@@ -74,6 +77,18 @@ public sealed record StartupOptions(
             deviceUrl,
             senderUrl,
             senderProfileId.Trim());
+    }
+
+    private static string? ReadEnvironment(
+        string name,
+        IReadOnlyDictionary<string, string?>? environment)
+    {
+        if (environment is not null)
+        {
+            return environment.TryGetValue(name, out var value) ? value : null;
+        }
+
+        return Environment.GetEnvironmentVariable(name);
     }
 
     private static string ReadValue(

@@ -158,7 +158,7 @@ the Windows Device stage. Runtime configuration is:
 
 ```text
 CONVERTER_V2_SENDER_TOKEN=<bearer token>       # required, user environment
-CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767  # default; proxy/tunnel URL allowed
+CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767  # default; tailnet Serve URL supported
 CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
 ```
 
@@ -379,20 +379,25 @@ Before replacing the mock transport:
 The API must never expose raw shell commands, arbitrary macros, direct G-code
 socket access, or a path that bypasses this single authority.
 
-The Windows client is implemented, but Windows cannot directly reach the Pi's
-loopback listener until an authenticated Tailscale Serve mapping or SSH local
-forward is configured. A configured URL being syntactically valid is not proof
-of reachability, authority, or safety.
+The authenticated tailnet sender endpoint is:
+
+```text
+https://rpi4-hmi.tail9c7564.ts.net:8443
+```
+
+Windows can also use an SSH local forward. A configured URL being syntactically
+valid is not proof of reachability, authority, or safety. See
+[`TAILSCALE_ACCESS.md`](TAILSCALE_ACCESS.md).
 
 Token rotation is intentionally not an API route. Use
 `v2/tools/rotate-rpi4-sender-token.ps1`; the root helper refuses active/non-Idle
 state, preserves non-token environment settings, restarts sender and HMI proxy,
 verifies new-token health, and rolls back on failure.
 
-Tailscale is now installed on the Pi as `rpi4-hmi`, but no Serve route exists
-and ShieldsUp is enabled. The sender remains loopback-only. The local HMI proxy
-was deployed on 2026-12-12 and returned `event: sender-state` from loopback port
-`8766`; its web unit loads the sender credential through systemd.
+Tailscale Serve publishes only HMI port `8766` and sender port `8767` as
+tailnet-only HTTPS targets. Funnel and Tailscale SSH remain disabled. The local
+HMI proxy returned `event: sender-state` from loopback port `8766`; its web unit
+loads the sender credential through systemd.
 
 ## Integration test fixture
 

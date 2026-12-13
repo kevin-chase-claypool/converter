@@ -79,7 +79,9 @@ ESP32-P4 port 81 MJPEG
     -> laptop browser/HMI
 ```
 
-Tailscale is installed and authenticated on RPI4-HMI. No Serve route exists yet.
+Tailscale is installed and authenticated on RPI4-HMI. Tailnet-only Serve now
+publishes the dual HMI and sender surfaces; the camera-specific proxy route
+remains pending.
 
 The Amazon listing includes a PoE module, but its exact PoE class and the chosen
 switch port behavior must be verified before energizing. Do not connect a

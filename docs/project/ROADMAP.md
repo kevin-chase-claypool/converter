@@ -956,6 +956,13 @@ task rather than treated as the active production path.
   `5e167de9-20261213023155` retained for rollback. Live rotation rejected the
   old token, accepted the new token, updated Windows user state, and passed all
   service health checks. Evidence: `RPSW-20261212-007` and `ADR-031`.
+- [ ] 10. Add separate touch/browser UIs and tailnet-only HMI/sender access.
+  Keep the fixed 720×1280 touch console at `/`; add a wide browser console at
+  `/desktop/`, a bounded same-origin settings proxy, HMI `443` and sender
+  `8443` Serve routes, no Funnel/Tailscale SSH/subnet routing, and Windows
+  environment defaults. Implementation and local tests are complete; clean OTA
+  and live laptop verification remain. Evidence: `RPSW-20261212-008` and
+  `ADR-032`.
 
 ### Sender storage maintenance
 

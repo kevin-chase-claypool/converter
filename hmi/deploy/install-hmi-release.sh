@@ -80,6 +80,9 @@ for required in \
     styles.css \
     sender-client.js \
     server.py \
+    desktop/index.html \
+    desktop/desktop.css \
+    desktop/desktop.js \
     xytheta-settings-service.py \
     assets/cmy-ring-v12.png \
     deploy/xytheta-hmi-web.service \
@@ -246,10 +249,12 @@ for _ in $(seq 1 30); do
     if curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/ >/tmp/xytheta-hmi-health-index.html &&
        curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/api/settings/status >/tmp/xytheta-hmi-health-settings-proxy.json &&
+       curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8767/healthz >/tmp/xytheta-hmi-health-sender.json &&
-       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json"))' &&
+       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json"))' &&
        systemctl is-active --quiet "$web_service" "$settings_service" &&
        run_user_systemctl is-active --quiet "$kiosk_service"; then
         health_ok=1
@@ -314,6 +319,7 @@ cat >"$backup_dir/install-result.json" <<EOF
 EOF
 
 rm -f /tmp/xytheta-hmi-health-index.html \
+    /tmp/xytheta-hmi-health-settings-proxy.json \
     /tmp/xytheta-hmi-health-status.json \
     /tmp/xytheta-hmi-health-sender.json \
     /tmp/xytheta-hmi-health-events.txt

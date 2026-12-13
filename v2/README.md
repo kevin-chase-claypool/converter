@@ -112,13 +112,14 @@ for Device actions. Configure the Windows user environment:
 
 ```powershell
 $env:CONVERTER_V2_SENDER_TOKEN = "<the Pi sender bearer token>"
-$env:CONVERTER_V2_SENDER_URL = "http://127.0.0.1:8767"
+$env:CONVERTER_V2_DEVICE_URL = "https://rpi4-hmi.tail9c7564.ts.net/desktop/"
+$env:CONVERTER_V2_SENDER_URL = "https://rpi4-hmi.tail9c7564.ts.net:8443"
 $env:CONVERTER_V2_SENDER_PROFILE_ID = "converter-v2-python-bridge"
 ```
 
-Do not save the token in the repository. The default URL requires an SSH local
-forward or other authenticated route because the Pi sender binds only to Pi
-loopback. A Tailscale Serve route can replace it later.
+Do not save the token in the repository. The configured URLs use the
+tailnet-only Tailscale Serve routes; an SSH local forward remains a fallback.
+See [`../docs/integration/TAILSCALE_ACCESS.md`](../docs/integration/TAILSCALE_ACCESS.md).
 
 The client:
 
@@ -202,11 +203,13 @@ HMI URL. The default is:
 http://127.0.0.1:8766/
 ```
 
-The URL can be changed at runtime or launch:
+The browser-console URL defaults from `CONVERTER_V2_DEVICE_URL`. The local
+fallback remains `http://127.0.0.1:8766/`. The URL can be changed at runtime or
+launch:
 
 ```powershell
 $host = ".\src\ConverterV2.Host\bin\Debug\net10.0-windows\ConverterV2.Host.exe"
-& $host --device-url "http://127.0.0.1:8766/"
+& $host --device-url "https://rpi4-hmi.tail9c7564.ts.net/desktop/"
 ```
 
 The webview is review-only. Host objects, web messages, DevTools, default
@@ -336,8 +339,8 @@ Evidence:
 - No native G-code or motion-planning implementation; the legacy Python bridge
   writes G-code in this migration phase.
 - No full ioSender migration or real controller transport.
-- No direct Windows-to-Pi route yet; a tunnel/Serve mapping is configuration
-  work, not implicit connectivity.
+- Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
+  SSH, and subnet routing remain outside this boundary.
 - No controller connection, streaming, homing, calibration, or physical motion.
 - No changes to firmware, settings, Python production behavior, or machine
   interfaces.

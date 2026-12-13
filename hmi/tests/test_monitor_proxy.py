@@ -7,7 +7,7 @@ import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 
 HMI_ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +24,11 @@ EVENT_BODY = (
     b'data: {"streamId":"stream-a","sequence":4}\n\n'
 )
 PREVIEW_BODY = b'<svg xmlns="http://www.w3.org/2000/svg"><title>preview</title></svg>'
+SETTINGS_STATUS_BODY = (
+    b'{"wifi":{"interface":"wlan0","state":"connected","ipv4":["192.168.7.188/22"]},'
+    b'"ethernet":{"interface":"eth0","state":"unavailable","ipv4":[]},'
+    b'"brightness":20}'
+)
 
 
 class FakeSenderHandler(BaseHTTPRequestHandler):
@@ -57,6 +62,53 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
         return
 
 
+class FakeSettingsHandler(BaseHTTPRequestHandler):
+    requests: list[tuple[str, str, str, bytes]] = []
+
+    def do_GET(self) -> None:
+        type(self).requests.append(
+            (
+                "GET",
+                self.path,
+                self.headers.get("Content-Type", ""),
+                b"",
+            )
+        )
+        if self.path == "/status":
+            self.send_json(200, SETTINGS_STATUS_BODY)
+            return
+        if self.path == "/timeout":
+            self.send_json(200, b'{"minutes":5}')
+            return
+        self.send_error(404)
+
+    def do_POST(self) -> None:
+        content_length = int(self.headers.get("Content-Length", "0"))
+        content = self.rfile.read(content_length)
+        type(self).requests.append(
+            (
+                "POST",
+                self.path,
+                self.headers.get("Content-Type", ""),
+                content,
+            )
+        )
+        if self.path in {"/brightness", "/timeout", "/reboot", "/poweroff"}:
+            self.send_json(200, b'{"ok":true}')
+            return
+        self.send_error(404)
+
+    def send_json(self, status: int, content: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
+
+    def log_message(self, *_args) -> None:
+        return
+
+
 class LocalServer:
     def __init__(self, handler):
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -83,11 +135,14 @@ class LocalServer:
 class MonitorProxyTests(unittest.TestCase):
     def setUp(self) -> None:
         FakeSenderHandler.requests = []
+        FakeSettingsHandler.requests = []
         self.sender = LocalServer(FakeSenderHandler).__enter__()
+        self.settings = LocalServer(FakeSettingsHandler).__enter__()
         self.hmi = hmi_server.create_server(
             HMI_ROOT,
             port=0,
             sender_url=f"http://127.0.0.1:{self.sender.port}",
+            settings_url=f"http://127.0.0.1:{self.settings.port}",
             sender_token=TEST_TOKEN,
         )
         self.hmi_thread = threading.Thread(
@@ -101,6 +156,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.hmi.shutdown()
         self.hmi.server_close()
         self.hmi_thread.join(timeout=5)
+        self.settings.__exit__(None, None, None)
         self.sender.__exit__(None, None, None)
 
     def proxy_url(self, path: str) -> str:
@@ -144,12 +200,81 @@ class MonitorProxyTests(unittest.TestCase):
                     urlopen(self.proxy_url(path), timeout=5)
                 self.assertEqual(404, raised.exception.code)
 
+    def test_desktop_browser_shell_is_served(self):
+        with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
+            body = response.read().decode("utf-8")
+
+        self.assertIn("XY-Theta Browser Console", body)
+        self.assertIn("desktop.js", body)
+
+    def test_pi_settings_reads_are_proxied_same_origin(self):
+        with urlopen(
+            self.proxy_url("/api/settings/status"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(SETTINGS_STATUS_BODY, body)
+        self.assertEqual("application/json", content_type)
+        self.assertEqual(
+            ("GET", "/status", "", b""),
+            FakeSettingsHandler.requests[-1],
+        )
+
+    def test_pi_settings_post_rejects_cross_origin_browser_request(self):
+        request = Request(
+            self.proxy_url("/api/settings/brightness"),
+            data=b'{"value":20}',
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "https://untrusted.example",
+            },
+            method="POST",
+        )
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=5)
+
+        self.assertEqual(403, raised.exception.code)
+        self.assertEqual([], FakeSettingsHandler.requests)
+
+    def test_pi_settings_post_forwards_json_from_hmi_origin(self):
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url("/api/settings/timeout"),
+            data=b'{"minutes":10}',
+            headers={
+                "Content-Type": "application/json",
+                "Origin": origin,
+            },
+            method="POST",
+        )
+
+        with urlopen(request, timeout=5) as response:
+            body = response.read()
+
+        self.assertEqual(b'{"ok":true}', body)
+        self.assertEqual(
+            ("POST", "/timeout", "application/json", b'{"minutes":10}'),
+            FakeSettingsHandler.requests[-1],
+        )
+
     def test_sender_url_must_remain_loopback(self):
         with self.assertRaises(ValueError):
             hmi_server.create_server(
                 HMI_ROOT,
                 port=0,
                 sender_url="http://192.168.7.188:8767",
+                sender_token=TEST_TOKEN,
+            )
+
+    def test_settings_url_must_remain_loopback(self):
+        with self.assertRaises(ValueError):
+            hmi_server.create_server(
+                HMI_ROOT,
+                port=0,
+                settings_url="http://192.168.7.188:8765",
                 sender_token=TEST_TOKEN,
             )
 

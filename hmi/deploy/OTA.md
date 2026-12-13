@@ -4,7 +4,8 @@
 
 One HMI release transaction includes:
 
-- `index.html`, `styles.css`, `app.js`, `sender-client.js`;
+- touch files `index.html`, `styles.css`, `app.js`, `sender-client.js`;
+- browser console files under `desktop/`;
 - the loopback HMI/proxy server;
 - the root settings/power service;
 - `xytheta-hmi-web.service`;
@@ -63,7 +64,8 @@ The installer requires:
 
 - `xytheta-settings.service`, `xytheta-hmi-web.service`, and the user kiosk
   service active;
-- HTTP `200` from HMI port `8766`;
+- HTTP `200` from HMI touch and desktop routes on port `8766`;
+- valid same-origin JSON from `/api/settings/status`;
 - valid JSON from settings port `8765`;
 - sender mock/no-authority health on port `8767`;
 - `event: sender-state` from the HMI sender proxy;

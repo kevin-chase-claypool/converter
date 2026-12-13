@@ -85,8 +85,8 @@ while keeping only the sinusoid direction rotated.
 
 The Raspberry Pi settings API is a separate allowlisted interface from the
 machine-control path. It listens only on `127.0.0.1:8765`; it must not be bound
-to the LAN or exposed through Tailscale Funnel. The browser HMI at
-`http://127.0.0.1:8766` may mutate it only from an allowed local origin.
+to the LAN or exposed through Tailscale Funnel. The HMI server owns a bounded
+same-origin `/api/settings/*` adapter for the touch and browser surfaces.
 
 Converter V2 may display that HMI inside a desktop WebView2 Device stage using
 a configurable HTTP/HTTPS URL. This is a presentation boundary only. The
@@ -97,26 +97,37 @@ profile; Start Print additionally requires hardware authority and fresh
 safe-state evidence. Loading a responsive page is not proof of Idle, pen
 clearance, registration, or job acceptance.
 
-Tailscale `1.106.5` is installed on the Pi as `rpi4-hmi` with ShieldsUp enabled.
-No Serve route or remote HMI/API proxy exists yet. HMI `8766`, settings `8765`,
-and sender `8767` remain loopback-only; future remote browser access must use an
-explicit authenticated Tailscale Serve mapping to those loopback ports.
+Tailscale `1.106.5` publishes the HMI at
+`https://rpi4-hmi.tail9c7564.ts.net/`, the browser console at `/desktop/`, and
+the sender API at port `8443`. Serve remains tailnet-only with Funnel disabled.
+`ShieldsUp=false` is required because this Tailscale version rejects Serve TCP
+traffic while Shields Up is enabled. Tailscale SSH, subnet routes, and app
+connectors remain disabled. HMI `8766`, settings `8765`, and sender `8767`
+remain loopback-only. See [`TAILSCALE_ACCESS.md`](TAILSCALE_ACCESS.md).
 
-The HMI web service is no longer a bare static server. It serves only the HMI
-assets and these read-only same-origin sender paths:
+The HMI web service is no longer a bare static server. It serves the fixed touch
+console, the wide `/desktop/` browser console, and these same-origin paths:
 
 | HMI route | Upstream sender contract |
 |---|---|
 | `GET /api/sender/events` | authenticated `GET /api/v1/events` SSE |
 | `GET /api/sender/jobs/{id}/preview.svg` | authenticated bounded G-code X/Y preview |
+| `GET /api/settings/status` | loopback settings `GET /status` |
+| `GET /api/settings/timeout` | loopback settings `GET /timeout` |
+| `POST /api/settings/brightness` | loopback settings `POST /brightness` |
+| `POST /api/settings/timeout` | loopback settings `POST /timeout` |
+| `POST /api/settings/reboot` | loopback settings `POST /reboot` |
+| `POST /api/settings/poweroff` | loopback settings `POST /poweroff` |
 
 The Python proxy reads the sender token from
 `$CREDENTIALS_DIRECTORY/sender-token`, supplied from
 `/etc/converter-v2/sender.env` by systemd `LoadCredential`. Browser JavaScript
 never sees the token. The proxy rejects arbitrary upstream paths and refuses a
-non-loopback sender URL. The HMI may show live read-only job state and may open
-the Run screen on `Starting`, `Running`, or `Held`; it still has no upload,
-Start, Stop, jog, macro, or registration command.
+non-loopback sender URL. Settings mutations require same-origin browser
+requests, JSON content, and bounded body/response sizes. The HMI may show live
+read-only job state and may open the Run screen on `Starting`, `Running`, or
+`Held`; it still has no upload, Start, Stop, jog, macro, or registration
+command.
 
 The proxy and live kiosk URL were deployed to `RPI4-HMI` on 2026-12-12. The HMI
 web unit stayed loopback-only, returned `event: sender-state` through its fixed
@@ -149,8 +160,8 @@ The workflow gate distinguishes non-motion upload from motion authority:
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains
 Validated. The deployed sender is still mock/fail-closed, so Start remains
-unavailable; Windows also still needs a Tailscale Serve or SSH-forward route to
-reach the Pi loopback port.
+unavailable. Windows reaches the Pi loopback sender through the authenticated
+tailnet HTTPS proxy or an SSH local forward.
 
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support
@@ -214,18 +225,20 @@ Running. See [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md) and
 | `POST /reboot` | Request a host reboot only with body `{"confirm":"RESTART"}` |
 | `POST /poweroff` | Request host power-off only with body `{"confirm":"POWER OFF"}` |
 
-Mutating requests with a browser `Origin` header must originate from
-`http://127.0.0.1:8766` or `http://localhost:8766`. The UI asks for operator
-confirmation before restart or power-off, and the backend independently repeats
-the explicit confirmation check. A second system action while one is pending is
-rejected.
+Direct browser mutations to the settings service must originate from
+`http://127.0.0.1:8766` or `http://localhost:8766`. Tailnet browsers use the
+HMI `/api/settings/*` adapter, which requires the request origin to match the
+current HMI host and forwards only the fixed server-side route. The UI asks for
+operator confirmation before restart or power-off, and the backend independently
+repeats the explicit confirmation check. A second system action while one is
+pending is rejected.
 
 These settings affect only the Raspberry Pi host. A reboot or power-off request
 does not prove grblHAL Idle, pen clearance, park completion, or safe loss of
 motion power. During real machine integration, the controls must additionally
 consult the single sender/motion supervisor before becoming enabled. Do not
-proxy this root settings API as a convenience alongside the HMI; remote settings
-require a separately authenticated same-origin adapter.
+expose port `8765` directly; remote settings use only the reviewed same-origin
+HMI adapter.
 
 ## Pi to ESP32-P4 camera
 

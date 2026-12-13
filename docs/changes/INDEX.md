@@ -15,7 +15,8 @@ Newest changes appear first.
 | 2026-12-12 | `WSW-20261212-003` | windows-software | verified | [Deploy the mock Pi sender by atomic OTA](windows-software/2026/2026-12-12-deploy-pi-sender-ota.md) |
 | 2026-12-12 | `WSW-20261212-002` | windows-software | implemented | [Stage the headless Pi sender service](windows-software/2026/2026-12-12-stage-pi-sender-service.md) |
 | 2026-12-12 | `WSW-20261212-001` | windows-software | implemented | [Stage stable ioSender source as a Converter V2 fork](windows-software/2026/2026-12-12-stage-iosender-fork.md) |
-| 2026-12-12 | `RPSW-20261212-007` | rp23cnc-software, windows-software | implemented | [Add sender diagnostics, job integrity inspection, support bundles, and token rotation](rp23cnc-software/2026/2026-12-12-sender-diagnostics-token-rotation.md) |
+| 2026-12-12 | `RPSW-20261212-008` | rp23cnc-software, windows-software | implemented | [Add separate touch and browser consoles over tailnet-only Serve](rp23cnc-software/2026/2026-12-12-dual-ui-tailnet-access.md) |
+| 2026-12-12 | `RPSW-20261212-007` | rp23cnc-software, windows-software | verified | [Add sender diagnostics, job integrity inspection, support bundles, and token rotation](rp23cnc-software/2026/2026-12-12-sender-diagnostics-token-rotation.md) |
 | 2026-12-12 | `RPSW-20261212-006` | rp23cnc-software, windows-software | verified | [Add checksummed, health-gated HMI OTA deployment](rp23cnc-software/2026/2026-12-12-hmi-ota-deployment.md) |
 | 2026-12-12 | `RPSW-20261212-005` | rp23cnc-software, hardware | verified | [Stage the isolated machine Ethernet profile](rp23cnc-software/2026/2026-12-12-stage-machine-ethernet-profile.md) |
 | 2026-12-12 | `RPSW-20261212-004` | rp23cnc-software, windows-software | verified | [Bound sender OTA releases and reclaim Pi storage](rp23cnc-software/2026/2026-12-12-prune-sender-releases.md) |

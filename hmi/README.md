@@ -1,12 +1,12 @@
 # XY-Theta Touch Display 2 HMI — navigable frontend
 
-**Status: browser UI deployed to RPI4-HMI with a read-only sender monitor.**
-The frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. The
-Pi-local HMI server proxies the sender's authenticated SSE feed with a systemd
-credential, so the browser can show active job state without receiving the
-sender bearer token. There is still **no real motion authority, ESP32-P4 image
-service, calibration store, or Windows synchronization API** connected to these
-screens.
+**Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
+monitor.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry Pi
+Touch Display 2. A separate wide browser console is available at `/desktop/`.
+The Pi-local HMI server proxies the sender's authenticated SSE feed with a
+systemd credential, so neither browser receives the sender bearer token. There
+is still **no real motion authority, ESP32-P4 image service, calibration store,
+or Windows synchronization API** connected to these surfaces.
 
 The frontend deliberately never sends motor commands, G-code, machine macros,
 or synthetic calibration approvals. Its connected controls remain limited to
@@ -24,10 +24,9 @@ predate that decision; they remain disabled and must be replaced during the
 camera-integration milestone.
 
 The planned camera page will use a Pi-local MJPEG proxy for a Mainsail-like live
-view. The same proxy can be exposed to the laptop through authenticated
-Tailscale Serve; the ESP32 camera ports remain on the isolated machine network.
-Tailscale is installed, authenticated, and connected as `rpi4-hmi`, but no live
-camera endpoint or Serve route exists yet.
+view. The same browser console can later consume that proxy through Tailscale
+Serve; the ESP32 camera ports remain on the isolated machine network. The HMI
+and desktop console already have tailnet-only Serve access.
 
 ## Launch on the Pi (or a desktop for review)
 
@@ -38,7 +37,13 @@ Run from the repository root:
       python3 server.py --root . --port 8080 \
       --sender-url http://127.0.0.1:8767
 
-Open **http://127.0.0.1:8080/** in Chromium. For a dedicated Pi kiosk, open the URL with Chromium's --kiosk flag once screen orientation, touch mapping, startup, screen blanking, and display scaling have been verified. The interface targets the official **720×1280 portrait Touch Display 2**, is responsive to smaller browser windows, and uses no external JavaScript/CSS libraries.
+Open **http://127.0.0.1:8080/** for the touch console or
+**http://127.0.0.1:8080/desktop/** for the browser console. For a dedicated Pi
+kiosk, open the touch URL with Chromium's --kiosk flag once screen orientation,
+touch mapping, startup, screen blanking, and display scaling have been verified.
+The touch interface targets the official **720×1280 portrait Touch Display 2**.
+The desktop interface uses a wide sidebar layout and remains usable on narrower
+browser windows.
 
 The production `server.py` requires a valid sender token because it owns the
 fixed sender proxy as well as the static files.
@@ -74,6 +79,11 @@ the allowlisted HMI files plus:
 ```text
 /api/sender/events
 /api/sender/jobs/{id}/preview.svg
+/api/settings/status
+/api/settings/timeout
+/api/settings/brightness
+/api/settings/reboot
+/api/settings/poweroff
 ```
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
@@ -154,22 +164,23 @@ with `server.py`. Verification after restart showed:
 
 Tailscale `1.106.5` is installed and authenticated as `rpi4-hmi`: the device has
 tailnet IPv4 `100.124.145.14` and MagicDNS name
-`rpi4-hmi.tail9c7564.ts.net`. It runs with `--accept-dns=false`,
-`--shields-up=true`, no subnet routes, and Tailscale SSH disabled. The operator
-is `rpi`.
+`rpi4-hmi.tail9c7564.ts.net`. Tailscale Serve publishes only:
 
-No Serve routes are configured. The HMI remains loopback-only on
-`127.0.0.1:8766`, and the settings/sender APIs remain on loopback ports
-`8765`/`8767`. When remote browser access is added, keep Python/ASP.NET bound to
-loopback and proxy explicit routes through Tailscale Serve rather than binding
-any service to `0.0.0.0` or exposing Funnel. Browser sender calls are relative
-same-origin paths, so they continue to work through such a proxy without
-pointing a remote browser at its own `127.0.0.1`.
+```text
+https://rpi4-hmi.tail9c7564.ts.net/          -> 127.0.0.1:8766 touch console
+https://rpi4-hmi.tail9c7564.ts.net/desktop/  -> 127.0.0.1:8766 browser console
+https://rpi4-hmi.tail9c7564.ts.net:8443      -> 127.0.0.1:8767 sender API
+```
 
-Converter V2 may also render this frontend in a desktop WebView2 Device stage
-through a configured proxy URL. That remains review-only: the webview receives
-no host-object or upload bridge, and Upload/Start Print stay disabled until the
-single authenticated sender/motion supervisor and its acknowledgements exist.
+`ShieldsUp=false` is required for Serve TCP traffic with Tailscale `1.106.5`.
+Funnel, Tailscale SSH, subnet routes, exit-node advertising, and app connectors
+remain disabled. The HMI and settings processes still bind only to loopback.
+See [`../docs/integration/TAILSCALE_ACCESS.md`](../docs/integration/TAILSCALE_ACCESS.md).
+
+Converter V2 renders the browser console in its WebView2 Device stage through
+`CONVERTER_V2_DEVICE_URL`. That remains review-only: the webview receives no
+host-object or upload bridge, and Start Print stays disabled until the single
+authenticated sender/motion supervisor and its acknowledgements exist.
 
 The measured browser footprint while the UI-only deployment was active was
 about **384 MiB proportional set size**, with **420 MiB** total system use and
@@ -205,12 +216,12 @@ full HMI locally merely to provide remote access.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
   confirmation value and accepts the POST only from the local HMI origin.
 
-The settings API is source-controlled at
+The settings service is source-controlled at
 [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) and remains
-bound to `127.0.0.1:8765`. Do not bind this root service to `0.0.0.0` or proxy
-it through Tailscale Funnel. Tailscale remote access should expose only the HMI,
-and should proxy the settings API separately with authentication if remote
-settings are eventually required.
+bound to `127.0.0.1:8765`. The HMI server exposes only fixed same-origin
+`/api/settings/*` proxy paths, enforces JSON size/origin checks, and does not
+allow arbitrary settings-service access. Do not bind this root service to
+`0.0.0.0`, expose port `8765` through Serve, or enable Funnel.
 
 Power actions stop the HMI and its local services; they do not itself prove that
 the plotter is idle or the pen is parked. The operator confirmation says so,

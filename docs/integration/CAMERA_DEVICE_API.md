@@ -122,10 +122,10 @@ Initial requirements:
 - full-resolution stills bypass the preview downscale path.
 
 Tailscale `1.106.5` is installed and authenticated on RPI4-HMI as `rpi4-hmi`.
-ShieldsUp is currently enabled and no Serve route exists. Remote preview
-therefore remains unavailable until the Pi camera proxy is implemented and an
-explicit loopback Serve route is configured. The ESP32 port 80/81 endpoints
-must never be forwarded directly to the internet.
+Tailnet-only Serve already publishes the touch/browser HMI and sender. Remote
+camera preview remains unavailable until the Pi camera proxy is implemented and
+an explicit camera route is added behind that same boundary. The ESP32 port
+80/81 endpoints must never be forwarded directly to the internet.
 
 ## Failure model
 

@@ -64,12 +64,13 @@ Sender configuration is environment-only:
 
 ```text
 CONVERTER_V2_SENDER_TOKEN=<token>
-CONVERTER_V2_SENDER_URL=http://127.0.0.1:8767
+CONVERTER_V2_DEVICE_URL=https://rpi4-hmi.tail9c7564.ts.net/desktop/
+CONVERTER_V2_SENDER_URL=https://rpi4-hmi.tail9c7564.ts.net:8443
 CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
 ```
 
-The default sender URL requires an SSH local forward or another authenticated
-route because the Pi service remains loopback-only. Upload and a freshly
+The tailnet URLs are supplied by Tailscale Serve; an SSH local forward remains a
+fallback because the Pi services remain loopback-only. Upload and a freshly
 preflighted Start are separate capabilities under ADR-028.
 
 The V2 Device stage also exposes authenticated read-only sender diagnostics,

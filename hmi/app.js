@@ -228,7 +228,7 @@
   function progress(value) {
     return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+value+'"><div style="width:'+value+'%"></div></div>';
   }
-  var SETTINGS_API = "http://127.0.0.1:8765";
+  var SETTINGS_API = "/api/settings";
   function settingsRequest(path, payload) {
     if (typeof fetch !== "function") {
       return Promise.reject(new Error("Local settings service unavailable"));

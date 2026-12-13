@@ -19,6 +19,9 @@ foreach ($path in @(
     (Join-Path $hmiRoot "app.js"),
     (Join-Path $hmiRoot "sender-client.js"),
     (Join-Path $hmiRoot "server.py"),
+    (Join-Path $hmiRoot "desktop\index.html"),
+    (Join-Path $hmiRoot "desktop\desktop.css"),
+    (Join-Path $hmiRoot "desktop\desktop.js"),
     (Join-Path $hmiRoot "pi\xytheta-settings-service.py"),
     (Join-Path $hmiRoot "deploy\xytheta-hmi-web.service"),
     (Join-Path $hmiRoot "deploy\xytheta-settings.service"),
@@ -59,12 +62,15 @@ if (Test-Path -LiteralPath $artifactRoot) {
 }
 New-Item -ItemType Directory -Path (Join-Path $bundleRoot "assets") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $bundleRoot "deploy") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $bundleRoot "desktop") -Force | Out-Null
 
 Copy-Item -LiteralPath (Join-Path $hmiRoot "index.html") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "styles.css") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "app.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "sender-client.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "server.py") -Destination $bundleRoot
+Copy-Item -Path (Join-Path $hmiRoot "desktop\*") `
+    -Destination (Join-Path $bundleRoot "desktop") -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $hmiRoot "pi\xytheta-settings-service.py") `
     -Destination (Join-Path $bundleRoot "xytheta-settings-service.py")
 Copy-Item -Path (Join-Path $hmiRoot "assets\*") `
