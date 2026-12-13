@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261212-ashen-splash-animation"></a>
-### 🟨 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/IMPLEMENTED - Add the XYθ soul-forge splash animation
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Add the XYθ soul-forge splash animation
 
 - Replaced the splash's simple rotating-ring presentation with an original
   animated soul-forge centered on a large golden `XYθ` medallion.
@@ -14,12 +14,16 @@
   `291 px` medallion and a `560 px` stage. Animation names, twelve embers, rune
   color, and document width all matched the contract.
 - Reduced-motion mode disables the animation and removes embers.
+- Final release `b62c8c8b-20261213044839` is active with
+  `4003d74d-20261213044540` retained for rollback. Live tailnet touch rendering
+  showed the animated XYθ sigil with no browser console errors; HMI, settings,
+  kiosk, and sender services remained active.
 - Evidence: `WSW-20261212-014`, `ADR-033`, `hmi/README.md`.
 - Category: rp23cnc-software, windows-software, hmi, splash, timeout, animation,
   svg, css, ashen-covenant, reduced-motion.
 
 <a id="elog-20261212-ashen-covenant-production-hmi"></a>
-### 🟨 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/IMPLEMENTED - Promote Ashen Covenant into the production HMI
+### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Promote Ashen Covenant into the production HMI
 
 - Applied Ashen Covenant to both deployed browser surfaces as a presentation
   layer over the existing production layouts. No route, panel, safety gate,
@@ -44,6 +48,10 @@
 - Live tailnet review then caught the legacy Ethernet block's higher-specificity
   light background. An explicit black override restores the same stone-framed
   treatment for both network interfaces.
+- Final release `b62c8c8b-20261213044839` is active with
+  `4003d74d-20261213044540` retained for rollback. Live touch and desktop
+  renders loaded with no console errors; Wi-Fi remained `192.168.7.188/22`,
+  Ethernet remained unavailable/no-cable, and sender authority remained false.
 - Physical display contrast and deployment remain separate follow-up gates.
 - Evidence: `WSW-20261212-013`, `ADR-033`, `hmi/README.md`.
 - Category: rp23cnc-software, windows-software, hmi, touchscreen,

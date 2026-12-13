@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - splash
@@ -73,6 +73,10 @@ startup dismissal and inactivity behavior.
   overflow.
 - Static HMI tests were extended to require the rune-ring/core markup, the three
   principal keyframes, and the reduced-motion rule.
+- The final release `b62c8c8b-20261213044839` deployed successfully with
+  `4003d74d-20261213044540` retained for rollback. The live touch HMI rendered
+  the XYθ medallion and animated rune field at native 720×1280 with no browser
+  console errors.
 
 ## Struggles and rejected approaches
 
@@ -87,8 +91,8 @@ startup dismissal and inactivity behavior.
 
 ## Risks and follow-up
 
-- GPU/CPU cost and thermal behavior of the deployed Pi Chromium animation still
-  require on-device observation.
+- The remote deployed Chromium render passed, but physical GPU/CPU load,
+  thermal behavior, and perceived motion still require on-device observation.
 - The timeout variant shares the same animation loop and changes only its
   accent colors; reduced-motion behavior is the accessibility fallback.
 - Physical-display brightness and perceived motion remain owner review items.

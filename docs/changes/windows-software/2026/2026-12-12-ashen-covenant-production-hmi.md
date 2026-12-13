@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - desktop-console
@@ -102,6 +102,13 @@ transport, or confirmation features.
   checked as required but not copied into the bundle. After adding the explicit
   copy, a repeated dry-run produced a checksummed archive containing both theme
   CSS files, the font/OFL pair, and the stone SVG.
+- The final clean release `b62c8c8b-20261213044839` activated with
+  `4003d74d-20261213044540` retained for rollback. Archive SHA-256:
+  `5faa6949860041da4ef0d8f6ad5e0f2056f1032b25b6c5882e589f100a521232`.
+- Live tailnet checks returned active HMI/settings/kiosk services, the Ashen
+  theme CSS at HTTP `200`, Wi-Fi `192.168.7.188/22`, Ethernet unavailable/no
+  cable, and sender mode `mock` with `hasHardwareAuthority=false` and controller
+  `Idle`. Touch and desktop Chromium rendered without console errors.
 
 ## Struggles and rejected approaches
 
@@ -123,8 +130,9 @@ transport, or confirmation features.
 - The theme increases vertical content height on the Tools, Run, and Settings
   screens; scrolling remains available inside the fixed view while transport
   controls stay visible.
-- Font rendering and `border-image` behavior must be verified in the deployed
-  Pi Chromium release.
+- Font rendering and `border-image` behavior passed in the deployed Pi
+  Chromium release; final physical-display contrast remains an operator-review
+  item.
 
 ## Files
 
