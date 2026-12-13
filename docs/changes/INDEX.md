@@ -5,7 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-13 | `WSW-20261213-005` | windows-software, rp23cnc-software | implemented | [Replace the splash glow with discrete flame tongues](windows-software/2026/2026-12-13-flame-tongue-border.md) |
+| 2026-12-13 | `WSW-20261213-005` | windows-software, rp23cnc-software | verified | [Replace the splash glow with discrete flame tongues](windows-software/2026/2026-12-13-flame-tongue-border.md) |
 | 2026-12-13 | `WSW-20261213-004` | windows-software, rp23cnc-software | verified | [Replace splash breathing with a slow flame border](windows-software/2026/2026-12-13-flame-border-splash.md) |
 | 2026-12-13 | `WSW-20261213-003` | windows-software, rp23cnc-software | verified | [Apply crossed O/o glyphs across the HMI font](windows-software/2026/2026-12-13-crossed-o-font.md) |
 | 2026-12-13 | `WSW-20261213-002` | windows-software, rp23cnc-software | verified | [Add the TURNSTΘNE crossed-O wordmark](windows-software/2026/2026-12-13-crossed-o-wordmark.md) |

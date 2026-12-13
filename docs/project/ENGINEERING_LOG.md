@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261213-flame-tongue-border"></a>
-### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Replace the splash glow with discrete flame tongues
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Replace the splash glow with discrete flame tongues
 
 - Replaced the moving conic-gradient border with 24 fixed-position clipped flame
   tongues: seven top, seven bottom, and five per side.
@@ -13,8 +13,10 @@
   rejecting the removed core-pulse and ward-breathe keyframes.
 - Both smoke suites and `20/20` HMI Python tests pass. Native Chromium shows 24
   moving flame tongues seated on all four frame sides, no medallion/rune
-  animation, no page-width overflow, and no console errors. OTA and live
-  deployment remain.
+  animation, no page-width overflow, and no console errors.
+- Clean release `57d21117-20261213134926` activated with
+  `2f2cf6e5-20261213134037` retained for rollback. Live tailnet rendering
+  confirmed attached flame motion and active HMI/settings/kiosk/sender services.
 - Evidence: `WSW-20261213-005`, `ADR-033`, `hmi/README.md`.
 - Category: windows-software, rp23cnc-software, hmi, splash, timeout, flame,
   flame-tongues, border, animation, reduced-motion.

@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - splash
@@ -65,6 +65,12 @@ than a flame border. The requested effect needs recognizable fire tongues.
 - Native Chromium reports 24 flaming elements, the medallion and rune field with
   no animation, a 720 px document width, no console errors, and visible
   flame-tongue bases seated on all four sides of the stone frame.
+- Clean release `57d21117-20261213134926` activated with
+  `2f2cf6e5-20261213134037` retained for rollback. Archive SHA-256:
+  `bf79ccc5120c3b81b33ce8f53cd66f0075fbb286962a3ed8673052c6f20ad0e3`.
+- Live tailnet rendering confirmed 24 moving flame tongues attached to all four
+  frame sides, no animated medallion/runes, active HMI/settings/kiosk/sender
+  services, and no browser console errors.
 
 ## Struggles and rejected approaches
 
@@ -77,8 +83,8 @@ than a flame border. The requested effect needs recognizable fire tongues.
 
 ## Risks and follow-up
 
-- Flame density, color balance, and perceived speed require deployed Chromium
-  and physical-display review.
+- Flame density, color balance, and perceived speed passed remote deployed
+  Chromium review but still require physical-display review.
 - The same flame geometry and timing apply to the amber timeout variant.
 
 ## Files

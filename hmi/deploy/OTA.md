@@ -50,9 +50,9 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    2f2cf6e5-20261213134037
-rollback  1cfa74db-20261213133355
-archive   cbd34f4ed27d5234ed98f394d18cb4ea945db3073b0a33b90afe29b120a5d2ce
+active    57d21117-20261213134926
+rollback  2f2cf6e5-20261213134037
+archive   bf79ccc5120c3b81b33ce8f53cd66f0075fbb286962a3ed8673052c6f20ad0e3
 ```
 
 Both release directories are `0755 root:root`. The first legacy copy was
