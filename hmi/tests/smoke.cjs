@@ -135,6 +135,9 @@ function senderSnapshot(options) {
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-down"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-input="override"[^>]+disabled/);
+  for (const axis of ["X","Y","A","Z","B"]) {
+    assert.match(s.nodes.dro.innerHTML,new RegExp("<small>"+axis+"(?: °| mm)</small>"),"Missing "+axis+" axis in the persistent DRO");
+  }
 }
 {
   const s=boot("","#/home");
@@ -186,13 +189,19 @@ function senderSnapshot(options) {
 {
   const s=boot("?demo=1");
   const cases={
-    run:"Current job",jog:"Manual positioning",
+    home:"Machine overview",run:"Current job",jog:"Manual positioning",
     tools:"Machine tools",register:"Registration sequence",
     fiducials:"Permanent ring",camera:"Image source",pen:"Protected operations",
     frames:"Coordinate references",settings:"Display brightness",inspect:"Post-print workflow",
     scan:"Capture workflow",sync:"Inspection package",results:"Artwork comparison",
     profiles:"Approved profiles",system:"Connection health"
   };
+  const expectedFeaturePages=[
+    "home","run","jog","tools","register","fiducials","camera","pen",
+    "frames","settings","inspect","scan","sync","results","profiles","system"
+  ];
+  assert.deepEqual(Object.keys(cases).sort(),expectedFeaturePages.slice().sort(),"Feature inventory page set changed");
+  assert.equal(Object.keys(cases).length,16,"Expected 16 production HMI views");
   for(const [page,text] of Object.entries(cases)){
     s.page(page);
     assert.ok(s.nodes.view.innerHTML.includes(text),"Failed page "+page);
@@ -203,16 +212,25 @@ function senderSnapshot(options) {
     assert.match(s.nodes.transport.innerHTML,/data-action="feed-up"/,"Missing global feed increase on "+page);
     assert.match(s.nodes.transport.innerHTML,/data-input="override"/,"Missing global feed slider on "+page);
   }
+  s.page("home");
+  assert.equal((s.nodes.view.innerHTML.match(/class="tile"/g)||[]).length,4,"Home workflow tile count changed");
+  assert.match(s.nodes.view.innerHTML,/System status/);
+  assert.match(s.nodes.view.innerHTML,/calibration_test\.gcode/);
   s.page("tools");
   assert.equal((s.nodes.view.innerHTML.match(/class="tool-section"/g)||[]).length,3);
+  assert.equal((s.nodes.view.innerHTML.match(/class="nav-item"/g)||[]).length,7);
   assert.match(s.nodes.view.innerHTML,/Inspection & alignment/);
   assert.match(s.nodes.view.innerHTML,/Machine setup/);
   assert.match(s.nodes.view.innerHTML,/Host & diagnostics/);
   s.page("settings");
   assert.match(s.nodes.view.innerHTML,/Network information/);
+  assert.equal((s.nodes.view.innerHTML.match(/class="network-block /g)||[]).length,2);
   assert.match(s.nodes.view.innerHTML,/Wi-Fi address/);
   assert.match(s.nodes.view.innerHTML,/Ethernet address/);
   assert.match(s.nodes.view.innerHTML,/SSH target/);
+  assert.match(s.nodes.view.innerHTML,/Display brightness/);
+  assert.match(s.nodes.view.innerHTML,/Display inactivity/);
+  assert.match(s.nodes.view.innerHTML,/System power/);
   s.action("feed-up","transport");
   assert.match(s.nodes.transport.innerHTML,/110%/);
   s.action("feed-reset","transport");

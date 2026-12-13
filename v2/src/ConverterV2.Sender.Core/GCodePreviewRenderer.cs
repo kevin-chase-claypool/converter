@@ -73,12 +73,12 @@ public static partial class GCodePreviewRenderer
         return $"""
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}">
               <title>{safeTitle}</title>
-              <rect width="100%" height="100%" rx="12" fill="#f4f7fb"/>
-              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="{bedRadius:F2}" fill="none" stroke="#cbd7e7" stroke-width="1"/>
-              <path d="{rapidPath}" fill="none" stroke="#9aabc1" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
-              <path d="{drawPath}" fill="none" stroke="#1764cf" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="2.2" fill="#d34b4b"/>
-              <text x="10" y="18" fill="#425a78" font-family="Arial,sans-serif" font-size="10">X/Y path · red = bed center</text>
+              <rect width="100%" height="100%" rx="2" fill="#050403"/>
+              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="{bedRadius:F2}" fill="none" stroke="#493c26" stroke-width="1"/>
+              <path d="{rapidPath}" fill="none" stroke="#756b58" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+              <path d="{drawPath}" fill="none" stroke="#d7b769" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="2.2" fill="#d84b2f"/>
+              <text x="10" y="18" fill="#b9a57c" font-family="Georgia,serif" font-size="10">X/Y path · red = bed center</text>
             </svg>
             """;
     }
@@ -201,9 +201,9 @@ public static partial class GCodePreviewRenderer
         return $"""
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}">
               <title>{safeTitle}</title>
-              <rect width="100%" height="100%" rx="12" fill="#f4f7fb"/>
-              <text x="50%" y="48%" text-anchor="middle" fill="#526b8b" font-family="Arial,sans-serif" font-size="13">No X/Y path in this program</text>
-              <text x="50%" y="55%" text-anchor="middle" fill="#7a8ca3" font-family="Arial,sans-serif" font-size="9">Preview generated locally from uploaded G-code</text>
+              <rect width="100%" height="100%" rx="2" fill="#050403"/>
+              <text x="50%" y="48%" text-anchor="middle" fill="#b9a57c" font-family="Georgia,serif" font-size="13">No X/Y path in this program</text>
+              <text x="50%" y="55%" text-anchor="middle" fill="#8b7c61" font-family="Georgia,serif" font-size="9">Preview generated locally from uploaded G-code</text>
             </svg>
             """;
     }

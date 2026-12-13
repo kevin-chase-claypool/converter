@@ -1,4 +1,4 @@
-# XY-Theta Touch Display 2 HMI — navigable frontend
+# Ashen Covenant Touch Display 2 HMI — navigable frontend
 
 **Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
 monitor.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry Pi
@@ -7,6 +7,13 @@ The Pi-local HMI server proxies the sender's authenticated SSE feed with a
 systemd credential, so neither browser receives the sender bearer token. There
 is still **no real motion authority, ESP32-P4 image service, calibration store,
 or Windows synchronization API** connected to these surfaces.
+
+The selected **Ashen Covenant** visual theme uses pure black surfaces with
+red/gold status accents, original carved-stone vector borders, the SIL OFL
+Cinzel display font, and operator-sized touch typography. The theme is a
+separate CSS layer over the existing production layouts, so all routes, safety
+gates, controls, confirmations, and data panels remain intact. It does not
+bundle Diablo artwork, textures, logos, or the proprietary Exocet font.
 
 The frontend deliberately never sends motor commands, G-code, machine macros,
 or synthetic calibration approvals. Its connected controls remain limited to
@@ -294,12 +301,13 @@ Navigation hierarchy:
           ├─ Inspection results
           └─ Approved calibration profiles
 
-Light high-contrast UI, solid high-visibility feed and Start/Pause/Stop
-controls, ~55px minimum command button heights, and readable disabled states.
+Ashen Covenant high-contrast UI, solid high-visibility feed and
+Start/Pause/Stop controls, ~55px minimum command button heights, and readable
+disabled states.
 Transport actions retain their green, amber, and red identity colors even while
 disabled rather than collapsing into one generic grey. The complete persistent
-feed/transport deck uses the dark operator-console background with contrasting
-dark feed controls and light labels. There is no misleading fake live feed or
+feed/transport deck uses a black stone-and-bronze operator-console treatment
+with contrasting controls and labels. There is no misleading fake live feed or
 pen-force DRO. Global compact DRO labels are **X/Y** (pen), **A**
 (rotary controller), **Z/B** (raw camera/CoreZB controller axes). In the
 current project, **A is motor-shaft degrees**, not an optically verified bed
@@ -376,7 +384,10 @@ The 2026-12-12 network-information deployment was rendered natively at
 ## Current automated checks
 
 - All JavaScript files pass `node --check`.
-- All 16 rendered views and the existing demo journey load in the smoke DOM.
+- The feature inventory requires exactly 16 rendered touch views and five
+  desktop sections; the smoke suites fail if a page, home tile, tool group,
+  settings panel, persistent transport control, or desktop monitoring panel is
+  removed.
 - Live snapshot tests verify latest-state reconnect, no navigation on Upload,
   one-time Run navigation on start, no repeated navigation for the same active
   job, and disabled transport throughout monitoring.
@@ -400,7 +411,9 @@ tested machine integration.
 ## Files
 
 - [index.html](index.html) — accessible shell, app bar, five-axis DRO, content viewport.
-- [styles.css](styles.css) — high-contrast portrait layout, nested menu cards, controls and confirmations.
+- [styles.css](styles.css) — portrait layout, nested menu cards, controls and confirmations.
+- [ashen-theme.css](ashen-theme.css) — pure-black/red/gold production theme,
+  Cinzel typography, stone borders, and readable touch-scale overrides.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
 - [server.py](server.py) — allowlisted static server and token-isolated sender SSE/preview proxy.
@@ -421,6 +434,13 @@ tested machine integration.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.
+- [desktop/ashen-desktop.css](desktop/ashen-desktop.css) — wide browser-console
+  theme over the existing five-section desktop layout.
+- [`assets/stone-frame.svg`](assets/stone-frame.svg) — original transparent-centre
+  carved-stone border used by both UI surfaces.
+- [`assets/Cinzel-VariableFont_wght.ttf`](assets/Cinzel-VariableFont_wght.ttf)
+  and [`assets/OFL-Cinzel.txt`](assets/OFL-Cinzel.txt) — local display font and
+  SIL Open Font License.
 - [`assets/cmy-ring-v12.png`](assets/cmy-ring-v12.png) — preserved CMY-ring
-  artwork used by the startup and inactivity splash.
+  artwork used by the themed startup and inactivity splash.
 - [Project HMI specification](../camera-inspection/touchscreen.md) — architecture, navigation and integration requirements.

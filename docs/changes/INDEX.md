@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-013` | windows-software, rp23cnc-software | implemented | [Promote Ashen Covenant into the production HMI](windows-software/2026/2026-12-12-ashen-covenant-production-hmi.md) |
 | 2026-12-12 | `WSW-20261212-010` | windows-software, rp23cnc-software | verified | [Add the Converter V2 sender client behind the safe workflow gate](windows-software/2026/2026-12-12-converter-v2-sender-client.md) |
 | 2026-12-12 | `WSW-20261212-009` | windows-software, rp23cnc-software | verified | [Connect the HMI to a read-only sender monitor](windows-software/2026/2026-12-12-hmi-sender-monitor.md) |
 | 2026-12-12 | `WSW-20261212-008` | windows-software | verified | [Gate sender mutation behind one lease and safe evidence](windows-software/2026/2026-12-12-sender-owner-lease-safety-gate.md) |

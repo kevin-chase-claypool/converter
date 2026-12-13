@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-013` | implemented | [Promote Ashen Covenant into the production HMI](../windows-software/2026/2026-12-12-ashen-covenant-production-hmi.md) | `ui`, `touchscreen`, `browser-console`, `ashen-covenant`, `stone-border`, `cinzel`, `feature-parity`, `font-mime`, `gcode-preview`, `ota` |
 | 2026-12-12 | `WSW-20261212-010` | verified | [Add the Converter V2 sender client behind the safe workflow gate](../windows-software/2026/2026-12-12-converter-v2-sender-client.md) | `sender-client`, `bearer-auth`, `owner-lease`, `upload`, `preflight`, `start-print`, `motion-gate`, `idempotency`, `safety-reasons`, `windows`, `pi4` |
 | 2026-12-12 | `WSW-20261212-009` | verified | [Connect the HMI to a read-only sender monitor](../windows-software/2026/2026-12-12-hmi-sender-monitor.md) | `sender-monitor`, `hmi`, `sse`, `event-stream`, `read-only`, `bearer-token-isolation`, `systemd-credential`, `reconnect`, `run-view`, `gcode-preview`, `motion-mode`, `bed-registration`, `p100`, `p113` |
 | 2026-12-12 | `WSW-20261212-004` | verified | [Add the Pi read-only grblHAL probe](../windows-software/2026/2026-12-12-read-only-grblhal-probe.md) | `converter-v2`, `pi4`, `sender`, `grblhal`, `telnet`, `read-only-probe`, `status-parser`, `alarm`, `stale-state`, `reconnect`, `fake-controller`, `ota` |

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261212-ashen-covenant-production-hmi"></a>
+### 🟨 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/IMPLEMENTED - Promote Ashen Covenant into the production HMI
+
+- Applied Ashen Covenant to both deployed browser surfaces as a presentation
+  layer over the existing production layouts. No route, panel, safety gate,
+  transport/feed control, confirmation, settings action, or sender-monitor
+  data path was removed.
+- Added pure-black/red/gold styling, local Cinzel typography, original stone
+  borders, themed splash/dialog surfaces, and dark G-code path previews.
+- Added explicit feature inventories to the smoke suites: 16 touch views, four
+  Home tiles, three tool groups, seven tool destinations, and five desktop
+  sections are required for a pass.
+- Extended the static server for theme CSS and font formats with `font/ttf`
+  MIME typing under `nosniff`, and added all theme assets to OTA packaging and
+  installer checks.
+- Verification passed: zero-warning Release build, `74/74` .NET tests,
+  `18/18` HMI Python tests, both Node smoke suites, JavaScript syntax checks,
+  and Chromium renders of all 16 touch and five desktop sections with no
+  horizontal overflow or clipped visible controls. Touch operational text
+  measured at least 12 px at native 720×1280.
+- The first OTA dry-run caught a missing root-theme copy. The corrected bundle
+  contains `ashen-theme.css`, `desktop/ashen-desktop.css`, the Cinzel font/OFL,
+  and `stone-frame.svg`.
+- Physical display contrast and deployment remain separate follow-up gates.
+- Evidence: `WSW-20261212-013`, `ADR-033`, `hmi/README.md`.
+- Category: rp23cnc-software, windows-software, hmi, touchscreen,
+  browser-console, ashen-covenant, stone-border, cinzel, feature-parity,
+  gcode-preview, ota.
+
 <a id="elog-20261212-desktop-live-monitor-depth"></a>
 ### 🟩 2026-12-12 - RP23CNC/WINDOWS SOFTWARE/VERIFIED - Complete desktop live-monitoring depth
 

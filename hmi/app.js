@@ -583,7 +583,7 @@
   function renderProfiles(){
     var names=app.demo?["CAL-003 — approved (demo)","CAL-002 — previous (demo)","CAL-001 — oldest retained (demo)"]:[];
     return '<div class="stack">'+card('<h2>Approved profiles</h2>'+
-      (names.length?names.map(function(n,i){return '<div class="split" style="padding:10px 0;border-bottom:1px solid #e1e7f0"><span class="strong">'+n+'</span>'+badge(i===0?"ACTIVE":"ARCHIVED",i===0?"good":"")+'</div>';}).join(""):'<p class="muted">No calibration store connected.</p>')+
+      (names.length?names.map(function(n,i){return '<div class="split profile-row"><span class="strong">'+n+'</span>'+badge(i===0?"ACTIVE":"ARCHIVED",i===0?"good":"")+'</div>';}).join(""):'<p class="muted">No calibration store connected.</p>')+
       strip("Keep exactly three approved generations: current, N−1, N−2. Failed or canceled candidates do not consume a generation.")+
       '<p class="small muted">Windows fits and validates candidates. The Pi stores only committed approvals and enforces profile/hash checks before accepting new G-code.</p>',false)+'</div>';
   }
@@ -679,7 +679,7 @@
     var monitorMode=app.demo?"SIMULATION":senderConnected()?"READ-ONLY MONITOR":
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     document.getElementById("app-bar").innerHTML=bar+
-      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">XY-Theta Plotter · '+monitorMode+'</div></div>'+
+      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Ashen Covenant · '+monitorMode+'</div></div>'+
       badge(app.demo?"DEMO":senderConnected()?"READ ONLY":"OFFLINE",app.demo||senderConnected()?"blue":"warn");
     var ax=app.positions;
     document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){

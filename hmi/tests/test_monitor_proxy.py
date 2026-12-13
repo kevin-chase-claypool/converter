@@ -231,8 +231,31 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
             body = response.read().decode("utf-8")
 
-        self.assertIn("XY-Theta Browser Console", body)
+        self.assertIn("Ashen Covenant Browser Console", body)
         self.assertIn("desktop.js", body)
+        self.assertIn("ashen-desktop.css", body)
+
+    def test_theme_styles_font_and_stone_asset_are_served(self):
+        cases = (
+            ("/ashen-theme.css", "text/css", "@font-face"),
+            ("/desktop/ashen-desktop.css", "text/css", ".desktop-shell"),
+            (
+                "/assets/Cinzel-VariableFont_wght.ttf",
+                "font/ttf",
+                b"",
+            ),
+            ("/assets/stone-frame.svg", "image/svg+xml", b"<svg"),
+        )
+        for path, content_type, marker in cases:
+            with self.subTest(path=path):
+                with urlopen(self.proxy_url(path), timeout=5) as response:
+                    body = response.read()
+                    actual_type = response.headers["Content-Type"]
+                self.assertEqual(content_type, actual_type)
+                if isinstance(marker, str):
+                    self.assertIn(marker, body.decode("utf-8"))
+                else:
+                    self.assertIn(marker, body)
 
     def test_pi_settings_reads_are_proxied_same_origin(self):
         with urlopen(

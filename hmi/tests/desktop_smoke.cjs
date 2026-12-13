@@ -112,6 +112,7 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Monitoring boundary/);
   assert.match(nodes.content.innerHTML, /<button type="button" disabled>Start<\/button>/);
   assert.doesNotMatch(nodes.content.innerHTML, /data-action="start"/);
+  assert.equal((nodes["desktop-nav"].innerHTML.match(/class="nav-button/g)||[]).length,5);
 
   monitorCallbacks.onConnection("connected", "");
   monitorCallbacks.onSnapshot({
@@ -154,7 +155,27 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /192\.168\.7\.188\/22/);
   assert.match(nodes.content.innerHTML, /Awaiting installation/);
 
-  console.log("Desktop browser smoke checks passed: live metrics, job detail, network data, integrity state, and read-only controls.");
+  const sectionCases = {
+    overview:[/Current job/, /Controller and probe/, /Sender runtime/, /Storage/, /Monitoring boundary/],
+    jobs:[/Persisted job history/, /Browser policy/],
+    network:[/Pi network interfaces/, /Pi display settings/, /Remote access/, /Machine Ethernet/],
+    diagnostics:[/Monitor stream/, /Configuration/, /Read-only integrity inspection/, /Support workflow/],
+    camera:[/Stationary west-side camera/, /Planned live-view path/]
+  };
+  for (const [section, patterns] of Object.entries(sectionCases)) {
+    navEvent({
+      target:{
+        closest(){
+          return {dataset:{section}};
+        }
+      }
+    });
+    for (const pattern of patterns) {
+      assert.match(nodes.content.innerHTML, pattern, "Missing "+section+" feature");
+    }
+  }
+
+  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, job detail, network data, diagnostics, camera placeholder, integrity state, and read-only controls.");
 }
 
 verify().catch(function (error) {

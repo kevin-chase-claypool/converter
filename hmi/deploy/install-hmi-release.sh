@@ -78,13 +78,18 @@ for required in \
     app.js \
     index.html \
     styles.css \
+    ashen-theme.css \
     sender-client.js \
     server.py \
     desktop/index.html \
     desktop/desktop.css \
     desktop/desktop.js \
+    desktop/ashen-desktop.css \
     xytheta-settings-service.py \
     assets/cmy-ring-v12.png \
+    assets/Cinzel-VariableFont_wght.ttf \
+    assets/OFL-Cinzel.txt \
+    assets/stone-frame.svg \
     deploy/xytheta-hmi-web.service \
     deploy/xytheta-settings.service \
     deploy/xytheta-hmi-kiosk.service \

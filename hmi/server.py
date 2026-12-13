@@ -46,14 +46,16 @@ STATIC_FILES = {
     "/app.js",
     "/sender-client.js",
     "/styles.css",
+    "/ashen-theme.css",
     "/desktop",
     "/desktop/",
     "/desktop/index.html",
     "/desktop/desktop.css",
     "/desktop/desktop.js",
+    "/desktop/ashen-desktop.css",
 }
 STATIC_ASSET = re.compile(
-    r"^/assets/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp|svg)$",
+    r"^/assets/[A-Za-z0-9._-]+\.(?:png|jpe?g|webp|svg|ttf|otf|woff2?)$",
     re.IGNORECASE,
 )
 MAX_PREVIEW_BYTES = 5 * 1024 * 1024
@@ -144,6 +146,13 @@ class HmiHttpServer(ThreadingHTTPServer):
 
 class HmiRequestHandler(SimpleHTTPRequestHandler):
     server_version = "XYThetaHMI/1.0"
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".ttf": "font/ttf",
+        ".otf": "font/otf",
+        ".woff": "font/woff",
+        ".woff2": "font/woff2",
+    }
 
     def __init__(
         self,

@@ -16,12 +16,17 @@ $artifactRootBase = Join-Path $repoRoot "v2\artifacts\ota"
 foreach ($path in @(
     (Join-Path $hmiRoot "index.html"),
     (Join-Path $hmiRoot "styles.css"),
+    (Join-Path $hmiRoot "ashen-theme.css"),
     (Join-Path $hmiRoot "app.js"),
     (Join-Path $hmiRoot "sender-client.js"),
     (Join-Path $hmiRoot "server.py"),
     (Join-Path $hmiRoot "desktop\index.html"),
     (Join-Path $hmiRoot "desktop\desktop.css"),
+    (Join-Path $hmiRoot "desktop\ashen-desktop.css"),
     (Join-Path $hmiRoot "desktop\desktop.js"),
+    (Join-Path $hmiRoot "assets\Cinzel-VariableFont_wght.ttf"),
+    (Join-Path $hmiRoot "assets\OFL-Cinzel.txt"),
+    (Join-Path $hmiRoot "assets\stone-frame.svg"),
     (Join-Path $hmiRoot "pi\xytheta-settings-service.py"),
     (Join-Path $hmiRoot "deploy\xytheta-hmi-web.service"),
     (Join-Path $hmiRoot "deploy\xytheta-settings.service"),
@@ -66,6 +71,7 @@ New-Item -ItemType Directory -Path (Join-Path $bundleRoot "desktop") -Force | Ou
 
 Copy-Item -LiteralPath (Join-Path $hmiRoot "index.html") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "styles.css") -Destination $bundleRoot
+Copy-Item -LiteralPath (Join-Path $hmiRoot "ashen-theme.css") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "app.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "sender-client.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "server.py") -Destination $bundleRoot
