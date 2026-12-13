@@ -350,6 +350,9 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "converterv2.camera.abstractions": {
+        "type": "Project"
+      },
       "converterv2.domain": {
         "type": "Project"
       },

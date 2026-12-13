@@ -33,7 +33,7 @@ related:
 ## Summary
 
 Added `ConverterV2.TestSupport`, a dependency-free test-only project containing
-a reusable loopback fake grblHAL controller.
+a reusable loopback TCP base and fake grblHAL controller.
 
 The fake supports configurable banners, real-time status queries, line-based
 commands, status sequences, custom responses, delays, forced disconnects,
@@ -52,8 +52,10 @@ network code.
 ## Implementation
 
 - Added `tests/ConverterV2.TestSupport` to `ConverterV2.slnx`.
-- Added `FakeGrblHalController`, binding only to an ephemeral
-  `127.0.0.1` port and accepting `\r`, `\n`, and `\r\n` command endings.
+- Added `LoopbackTcpServer` for shared ephemeral listener lifecycle,
+  connection counters, wait helpers, cancellation, and deterministic shutdown.
+- Added `FakeGrblHalController` on that base, accepting `\r`, `\n`, and `\r\n`
+  command endings.
 - Added `FakeGrblHalControllerOptions` for banner, cyclic status responses,
   default command response, and custom request handling.
 - Added request records distinguishing `StatusQuery` from `CommandLine`, with
@@ -107,6 +109,8 @@ network code.
 
 - `v2/tests/ConverterV2.TestSupport/FakeGrblHalController.cs`: reusable
   loopback server and protocol handling.
+- `v2/tests/ConverterV2.TestSupport/LoopbackTcpServer.cs`: shared socket
+  lifecycle and connection-test base.
 - `v2/tests/ConverterV2.TestSupport/FakeGrblHalContracts.cs`,
   `v2/tests/ConverterV2.TestSupport/FakeGrblHalControllerOptions.cs`: public
   request/response contracts and scenario configuration.

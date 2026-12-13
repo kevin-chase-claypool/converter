@@ -7,6 +7,12 @@ marked interactive simulation. It is **not attached to a live sender, motor
 controller, camera or calibration service.** Hardware actions remain disabled
 outside mock mode.
 
+> **Current camera decision:** the baseline camera is stationary on the west
+> side, so Camera ZB/CoreZB jog controls and pose fields in this document are
+> obsolete placeholders. They remain visibly disabled until the HMI is migrated
+> to stationary-camera preview, stream health, capture, and bed-angle scan
+> controls. No camera backend exists yet.
+
 ## Device and design system
 
 - Official Touch Display 2 connected directly to Raspberry Pi 4 (2 GB);

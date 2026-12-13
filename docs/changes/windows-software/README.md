@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-006` | verified | [Establish the stationary ESP32-P4 camera foundation](2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) | `camera`, `esp32-p4`, `esp32-p4-eth`, `stationary-camera`, `west-side`, `mipi-csi`, `ethernet`, `poe`, `http`, `mjpeg`, `camera-abstractions`, `loopback-test-support` |
 | 2026-12-12 | `WSW-20261212-005` | verified | [Add a reusable fake grblHAL controller](2026/2026-12-12-reusable-fake-grblhal-controller.md) | `converter-v2`, `test-support`, `fake-controller`, `grblhal`, `sender`, `loopback`, `integration-tests`, `status-query`, `command-response`, `reconnect`, `protocol-errors` |
 | 2026-12-12 | `WSW-20261212-004` | verified | [Add the Pi read-only grblHAL probe](2026/2026-12-12-read-only-grblhal-probe.md) | `converter-v2`, `pi4`, `sender`, `grblhal`, `telnet`, `read-only-probe`, `status-parser`, `alarm`, `stale-state`, `reconnect`, `fake-controller`, `ota` |
 | 2026-12-12 | `WSW-20261212-003` | verified | [Deploy the mock Pi sender by atomic OTA](2026/2026-12-12-deploy-pi-sender-ota.md) | `converter-v2`, `pi4`, `sender`, `ota`, `deployment`, `linux-arm64`, `self-contained`, `systemd`, `atomic-release`, `rollback`, `checksum`, `least-privilege`, `loopback` |

@@ -2,6 +2,12 @@
 
 Status: **proposed / not yet implemented**. This plan complements [calibration.md](calibration.md), not a claim of working closed-loop inspection.
 
+> **2026-12-12 baseline change:** use the stationary west-side ESP32-P4 camera
+> and rotating-bed scan in
+> [`STATIONARY_CAMERA_ARCHITECTURE.md`](STATIONARY_CAMERA_ARCHITECTURE.md).
+> CoreZB gantry-motion sections below are historical or optional, not the active
+> implementation sequence.
+
 ## Objective and scope
 
 Build a camera-inspection subsystem for the XY–theta pen plotter, using a separately driven CoreXY camera gantry (sometimes called CoreZB), with a Raspberry Pi 4 supervisory/HMI host and a camera endpoint whose final interface is still to be verified. The camera is approximately 300 mm above the paper; exact camera, lens, transport, and achievable accuracy remain subject to bench validation.

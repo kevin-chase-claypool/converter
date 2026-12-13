@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Net;
 using System.Net.Sockets;
 using System.Text;
 
@@ -8,17 +7,11 @@ namespace ConverterV2.TestSupport;
 public sealed class FakeGrblHalController : IAsyncDisposable
 {
     private const int MaximumCommandLineBytes = 8_192;
-    private readonly object _gate = new();
     private readonly FakeGrblHalControllerOptions _options;
-    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
-    private readonly CancellationTokenSource _shutdown = new();
     private readonly ConcurrentQueue<FakeGrblHalRequest> _requests = new();
-    private readonly Task _serverTask;
+    private readonly LoopbackTcpServer _server;
     private long _requestCount;
     private long _statusQueryCount;
-    private int _connectionCount;
-    private int _activeConnectionCount;
-    private bool _disposed;
 
     public FakeGrblHalController(
         FakeGrblHalControllerOptions? options = null)
@@ -32,17 +25,16 @@ public sealed class FakeGrblHalController : IAsyncDisposable
                 nameof(options));
         }
 
-        _listener.Start();
-        _serverTask = RunAsync();
+        _server = new LoopbackTcpServer(HandleConnectionAsync);
     }
 
-    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+    public int Port => _server.Port;
 
-    public string Endpoint => $"{IPAddress.Loopback}:{Port}";
+    public string Endpoint => _server.Endpoint;
 
-    public int ConnectionCount => Volatile.Read(ref _connectionCount);
+    public int ConnectionCount => _server.ConnectionCount;
 
-    public int ActiveConnectionCount => Volatile.Read(ref _activeConnectionCount);
+    public int ActiveConnectionCount => _server.ActiveConnectionCount;
 
     public long StatusQueryCount => Interlocked.Read(ref _statusQueryCount);
 
@@ -53,9 +45,8 @@ public sealed class FakeGrblHalController : IAsyncDisposable
         TimeSpan? timeout = null,
         CancellationToken cancellationToken = default)
     {
-        ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        await WaitForAsync(
-            () => ConnectionCount >= count,
+        await _server.WaitForConnectionCountAsync(
+            count,
             timeout,
             cancellationToken);
     }
@@ -74,76 +65,12 @@ public sealed class FakeGrblHalController : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        lock (_gate)
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-        }
-
-        _shutdown.Cancel();
-        _listener.Stop();
-        try
-        {
-            await _serverTask.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (ObjectDisposedException)
-        {
-        }
-        finally
-        {
-            _shutdown.Dispose();
-        }
-    }
-
-    private async Task RunAsync()
-    {
-        while (!_shutdown.IsCancellationRequested)
-        {
-            TcpClient client;
-            try
-            {
-                client = await _listener.AcceptTcpClientAsync(
-                    _shutdown.Token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (ObjectDisposedException)
-            {
-                return;
-            }
-
-            using (client)
-            {
-                var connectionNumber = Interlocked.Increment(
-                    ref _connectionCount);
-                Interlocked.Increment(ref _activeConnectionCount);
-                try
-                {
-                    await HandleConnectionAsync(
-                        client.GetStream(),
-                        connectionNumber,
-                        _shutdown.Token);
-                }
-                finally
-                {
-                    Interlocked.Decrement(ref _activeConnectionCount);
-                }
-            }
-        }
+        await _server.DisposeAsync();
     }
 
     private async Task HandleConnectionAsync(
-        NetworkStream stream,
         int connectionNumber,
+        NetworkStream stream,
         CancellationToken cancellationToken)
     {
         await using var writer = new StreamWriter(

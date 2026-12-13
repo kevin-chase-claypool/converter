@@ -26,6 +26,7 @@ machine motion.
 | Project | Responsibility |
 |---|---|
 | `ConverterV2.Domain` | Typed line, cubic, quadratic, and arc segments; affine transforms; bounds; colors; SVG scene records |
+| `ConverterV2.Camera.Abstractions` | Separate ESP32-P4 camera endpoint, status, source, capture, and preview contracts; no motion authority |
 | `ConverterV2.Svg` | `Svg 3.4.8` adapter for files and shapes; transform/reference traversal; explicit unsupported-construct diagnostics |
 | `ConverterV2.Workflow` | Prepare/Preview/Device stages, migration map, and Upload/Start Print gate |
 | `ConverterV2.Planning` | `IPlannerBackend`, plan records, and the authoritative Python process bridge |
@@ -198,7 +199,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 34 passed, zero failed or skipped.
+- xUnit v3/MTP: 37 passed, zero failed or skipped.
 - Planner bridge: the real Python planner creates valid modal G-code from
   `sample.svg`; `M3`/`M5` and `G21/G90/G94/G17/G54` are present.
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
@@ -216,6 +217,9 @@ with the explicit Python 3.13 executable:
 - Reusable fake controller: loopback tests cover command-line `ok` responses,
   status sequences, custom error responses, request history, connection counts,
   and deterministic shutdown.
+- Camera foundation: disabled-by-default ESP32-P4 endpoint uses official
+  Waveshare control/stream ports and routes; contract tests verify endpoint
+  composition, invalid-path rejection, and still-stream ownership.
 - Probe-disabled service integration: `/healthz`, `/api/v1/status`, and
   authenticated `/api/v1/controller` all report the safety default while
   continuing to report `hasHardwareAuthority=false`.

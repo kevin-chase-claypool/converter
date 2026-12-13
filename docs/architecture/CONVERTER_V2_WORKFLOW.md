@@ -88,6 +88,7 @@ Future implementation:
 | Planning | Planner contract and Python process bridge |
 | Preview | GPU scene, camera, render, and readback |
 | Host | WPF composition, file dialogs, stage views, WebView2, planner command |
+| Camera.Abstractions | Separate ESP32-P4 status, full-resolution still, and live-preview contract; no motion authority |
 | IoSender.Abstractions | Future status/session/job contracts, no implementation |
 | Telemetry | Pi SignalR client boundary, no motion authority |
 | Tests | Geometry, planner bridge, workflow gate, package, and render checks |
@@ -160,6 +161,7 @@ authority.
 - [ADR-021](../decisions/ADR-021-iosender-fork-staging.md)
 - [ADR-022](../decisions/ADR-022-pi-sender-service-staging.md)
 - [ADR-023](../decisions/ADR-023-read-only-grblhal-probe.md)
+- [ADR-024](../decisions/ADR-024-stationary-west-camera.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

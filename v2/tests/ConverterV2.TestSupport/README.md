@@ -3,6 +3,15 @@
 Dependency-free fixtures shared by Converter V2 integration tests. This project
 is test-only and is not published or deployed to the Pi.
 
+## Loopback TCP server
+
+`LoopbackTcpServer` owns the shared ephemeral listener, connection lifecycle,
+active/seen counters, wait helpers, cancellation, and deterministic shutdown.
+Protocol-specific fakes provide only their connection handler.
+
+`FakeGrblHalController` uses this base, and a future ESP32-P4 HTTP camera fake
+can reuse it without duplicating socket management.
+
 ## Fake grblHAL controller
 
 `FakeGrblHalController` starts a loopback TCP listener that models the current

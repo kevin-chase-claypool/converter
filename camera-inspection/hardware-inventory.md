@@ -37,7 +37,7 @@
 
 | Hardware | Model / details discussed | Status | Verification needed |
 |---|---|---|---|
-| Vision MCU board | Waveshare ESP32-P4 PoE Ethernet development board / ESP32-P4-ETH family | **Selected; purchase unconfirmed** | Exact SKU, PoE implementation, CSI pinout |
+| Vision MCU board | Waveshare ESP32-P4-ETH family with PoE module and pre-soldered headers; Amazon `B0FN7JQ2V8` | **User reports planned installation; receipt unconfirmed** | Confirm delivered board label, PoE class, CSI connector/pinout |
 | CSI camera | OV5647 5 MP adjustable-focus module | **Selected; purchase unconfirmed** | Sensor driver, lens, connector compatibility |
 | CSI cable | 200 mm 22-to-15-pin ribbon | **Selected; purchase unconfirmed** | Pinout, orientation, length suitability |
 | Network switch | Steloproad 3-port Gigabit PoE switch, 12–48 V advertised | **Selected; purchase unconfirmed** | Actual port count, 12 V input and PoE output capability |
@@ -46,7 +46,7 @@
 | Motors and drivers | Two 17HS15-1504S-X1 steppers and TB6600 drivers proposed for CoreZB | **Planned; installation unverified** | Axis/controller mapping, torque and supply budget |
 | Belts, pulleys, idlers | GT2/CoreXY-style | **Planned** | Belt width, geometry, tensioning |
 | Linear guides | Rails and carriages | **Not finalized** | Exact size/length |
-| Camera mount | Rigid, adjustable mount | **Planned** | Tilt and optical offset calibration |
+| Camera mount | Fixed inverted-L west-side arm over left radial half | **Selected; fabrication pending** | Working height, tilt, vibration, FOV and optical calibration |
 | Display | Official Raspberry Pi Touch Display 2 | **User-reported in use/possession** | Direct Pi connection, orientation and enclosure |
 | Display host | Raspberry Pi 4 (2 GB) | **Owned / configured** | Shared G-code sender and inspection workload; no separate display SBC |
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |

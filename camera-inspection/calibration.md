@@ -1,5 +1,12 @@
 # Optical calibration, rotary characterization and compensation
 
+> **Current baseline supersession (2026-12-12):** use the fixed west-side camera
+> and rotating-bed scan in
+> [`STATIONARY_CAMERA_ARCHITECTURE.md`](STATIONARY_CAMERA_ARCHITECTURE.md).
+> References below to moving CoreZB, an east optical station, or camera-gantry
+> pose are historical. The operational optical datum is established at the
+> fixed west camera, not assumed at the controller's east magnetic index.
+
 ## Permanent coded fiducial ring — selected concept
 - Bed: 18-inch diameter (457.2 mm); central printable area: 14-inch diameter (355.6 mm); available outer annulus: 2 inches (50.8 mm) radially. Keep all permanent bed markers outside the printable area and sufficiently close to the bed rim to leave room for painter's tape securing the paper.
 - Provisional layout: **20 unique AprilTag-family IDs** distributed approximately evenly around the rim (nominally 18° apart), approximately **12 mm square** with centers near **218 mm radius**. Exact dimensions, border/quiet zone, edge clearance, travel and detectability must be verified using the real camera, optics, lighting and mounting method before manufacture. IDs are unique; no custom hand-designed codes.

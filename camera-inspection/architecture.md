@@ -1,8 +1,16 @@
 # System architecture
 
+> **Current baseline supersession (2026-12-12):** the camera is stationary on a
+> west-side inverted-L arm over the left radial half of the bed. Moving CoreZB
+> carriage, camera jog, and live camera-pose sections below are historical.
+> Current ownership, network, and scanning are defined in
+> [`STATIONARY_CAMERA_ARCHITECTURE.md`](STATIONARY_CAMERA_ARCHITECTURE.md) and
+> [`ADR-024`](../docs/decisions/ADR-024-stationary-west-camera.md).
+
 ## Hardware
 - **Existing plotter:** XY Cartesian pen gantry plus θ rotating circular bed (~18-inch print area); RP23CNC/grblHAL; Raspberry Pi 4 is the planned local sender/HMI host, replacing the laptop as the machine-side runtime.
-- **Camera gantry:** Separate overhead CoreZB/CoreXY-style motion system, mechanically attached to the plotter frame, independently homed and controlled.
+- **Camera baseline:** Stationary west-side ESP32-P4 camera on an inverted-L
+  arm; no camera motion carriage in the selected design.
 - **Vision node:** Waveshare ESP32-P4-ETH with MIPI-CSI camera (OV5647 proposed; camera-module pinout/driver support must be verified against the exact board and ESP-IDF version).
 - **Host:** Raspberry Pi 4 (2 GB RAM) running the G-code sender/HMI and supervisory post-print inspection. Exact sender software and integration method remain to be validated; the Windows laptop remains a development workstation.
 - **Display:** Official Raspberry Pi Touch Display 2, directly attached to the Pi 4 over its supported display/touch interfaces. This is not a separate Ethernet browser terminal. Native panel orientation and resolution must be verified in the deployed setup.

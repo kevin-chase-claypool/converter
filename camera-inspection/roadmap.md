@@ -1,5 +1,11 @@
 # Implementation roadmap and unresolved engineering questions
 
+> **Current baseline (2026-12-12):** stationary west-side ESP32-P4 camera over
+> the left radial half of the bed. Replace CoreZB motion milestones below with
+> fixed-camera Ethernet bring-up, FOV/occlusion calibration, and multi-angle
+> rotating-bed scanning. See
+> [`STATIONARY_CAMERA_ARCHITECTURE.md`](STATIONARY_CAMERA_ARCHITECTURE.md).
+
 ## Phase 0 — Inventory and verification
 - [ ] Inspect current converter repository and ioSender fork structure before coding.
 - [ ] Confirm RP23CNC/grblHAL axes, free axis allocation, controller limits and CoreZB motion-controller architecture.

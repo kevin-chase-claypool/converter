@@ -899,6 +899,10 @@ task rather than treated as the active production path.
 
 - [x] 1. Add the read-only grblHAL Telnet probe and fake-controller tests.
 - [x] 2. Add a reusable fake grblHAL controller for broader integration tests.
+- [x] 2a. Establish the stationary ESP32-P4 camera device/API boundary and
+  shared loopback TCP test base before persistent job storage.
+- [ ] 2b. Implement the Pi loopback MJPEG camera proxy and authenticated
+  Tailscale Serve live-view path after ESP32 camera bring-up.
 - [ ] 3. Add atomic persistent job storage and crash recovery.
 - [ ] 4. Complete the job state machine, ownership lease, and safety gate.
 - [ ] 5. Connect the HMI to the sender in read-only monitoring mode.

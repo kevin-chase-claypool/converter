@@ -142,6 +142,26 @@ consult the single sender/motion supervisor before becoming enabled. Do not
 proxy this root settings API as a convenience alongside the HMI; remote settings
 require a separately authenticated same-origin adapter.
 
+## Pi to ESP32-P4 camera
+
+The selected inspection camera is a separate stationary ESP32-P4-ETH device on
+the isolated machine Ethernet subnet. Its planned address is
+`10.10.10.20/24`; official-compatible HTTP control/UI uses port `80` and MJPEG
+preview uses port `81`.
+
+The planned Pi adapter uses
+`/api/get_camera_info`, `/api/capture_image`, and `/stream` and is defined by
+`ConverterV2.Camera.Abstractions`. Preview and stills are proxied through the Pi
+camera service rather than exposing the camera directly to the HMI or machine
+controller.
+
+The camera cannot send G-code, jog, home, select a motion profile, or unlock
+job controls. Camera status and capture interfaces are independent of
+`IControllerTransport` and the read-only grblHAL probe. The exact API,
+measurement metadata, PoE, and coverage requirements are in
+[`CAMERA_DEVICE_API.md`](CAMERA_DEVICE_API.md) and
+[`../../camera-inspection/STATIONARY_CAMERA_ARCHITECTURE.md`](../../camera-inspection/STATIONARY_CAMERA_ARCHITECTURE.md).
+
 The desktop converter preselects the owner-promoted expanded centered dense-v3
 host-side bed-compensation profile `f85ec410dbac` and may transform the planned
 work coordinates before emission. It retains the measured `165.100 mm` field

@@ -1,11 +1,50 @@
 # Engineering Log
 
+<a id="elog-20261212-stationary-camera-foundation"></a>
+### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Establish the stationary ESP32-P4 camera boundary
+
+- Recorded the selected camera as a fixed Waveshare ESP32-P4-ETH on an
+  inverted-L west-side arm over the left radial half of the rotating bed.
+  Moving CoreZB camera-carriage assumptions are superseded.
+- Identified the Amazon `B0FN7JQ2V8` listing as the PoE-equipped pre-soldered
+  ESP32-P4-ETH family. The exact delivered SKU and PoE class still require
+  receipt/board verification.
+- Added `ConverterV2.Camera.Abstractions` with disabled-by-default endpoint
+  options, source/resolution/format status records, JPEG still metadata,
+  status/still/preview interfaces, and strict URL/path validation.
+- Recorded the required Mainsail-like live-view path: ESP32 MJPEG port 81 to a
+  bounded Pi loopback camera proxy, then local HMI or authenticated Tailscale
+  Serve. The camera ports are not exposed directly.
+- Used the official Waveshare/ESP-IDF video-server contract as the default:
+  control/API port 80, MJPEG port 81, `/api/get_camera_info`,
+  `/api/capture_image`, and `/stream`.
+- Kept the camera separate from `IControllerTransport`, grblHAL probe, and
+  motion authority. Camera availability cannot unlock job controls.
+- Extracted `LoopbackTcpServer` from the grblHAL fake so future ESP32 HTTP
+  camera tests can reuse socket lifecycle, counters, cancellation, and
+  deterministic shutdown.
+- Added camera contract tests for default endpoint composition, invalid
+  host/path rejection, and still-stream ownership. The suite now passes
+  `37/37`; build has zero warnings/errors.
+- No ESP32 firmware, camera connection, MJPEG proxy, Pi camera service, image
+  capture, or HMI preview is implemented. No Pi service was redeployed.
+- The current Pi was checked and has no Tailscale installation or serve
+  configuration. Remote camera viewing requires a later authenticated
+  Tailscale milestone.
+- Evidence: `WSW-20261212-006`, `ADR-024`,
+  `docs/integration/CAMERA_DEVICE_API.md`, and
+  `docs/research/2026-12-12-esp32-p4-eth-camera-foundation.md`.
+- Category: windows-software, converter-v2, esp32-p4-eth, camera,
+  camera-abstractions, stationary-camera, west-side, mipi-csi, ethernet,
+  poe, http, mjpeg, loopback-test-support.
+
 <a id="elog-20261212-reusable-fake-grblhal-controller"></a>
 ### 🟩 2026-12-12 - WINDOWS SOFTWARE/VERIFIED - Add a reusable fake grblHAL controller
 
 - Added `ConverterV2.TestSupport`, a dependency-free test-only project, and
   registered it under `tests` in `ConverterV2.slnx`.
-- Added a loopback `FakeGrblHalController` with configurable banner, cyclic
+- Added a shared `LoopbackTcpServer` lifecycle base and a loopback
+  `FakeGrblHalController` with configurable banner, cyclic
   status responses, `ok` responses to CR/LF command lines, delays, custom
   error/alarm/malformed/disconnect handlers, request history, connection and
   status-query counters, wait helpers, and deterministic asynchronous shutdown.

@@ -13,6 +13,16 @@ A mock-only .NET 10 sender service contract is now staged in the repository at
 `hasHardwareAuthority=false` and cannot move hardware. The transport deck and
 motion-related controls above remain disabled or simulation-only.
 
+The camera baseline is now a stationary west-side ESP32-P4-ETH over the left
+radial half of the bed. The current Camera ZB/CoreZB jog and axis placeholders
+predate that decision; they remain disabled and must be replaced during the
+camera-integration milestone.
+
+The planned camera page will use a Pi-local MJPEG proxy for a Mainsail-like live
+view. The same proxy can be exposed to the laptop through authenticated
+Tailscale Serve; the ESP32 camera ports remain on the isolated machine network.
+Tailscale is not installed on RPI4-HMI yet, and no live camera endpoint exists.
+
 ## Launch on the Pi (or a desktop for review)
 
 Run from the repository root:

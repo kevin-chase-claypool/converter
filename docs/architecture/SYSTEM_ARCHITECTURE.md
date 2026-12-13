@@ -62,8 +62,9 @@ concrete implementations that make up the level-1 systems above.
 | Subsystem | Responsibility | Implementation |
 |---|---|---|
 | Host converter | SVG parsing, geometry, XY+A kinematic planning, G-code generation, preview | Python/PySide6 in `software/` |
-| G-code sender / operator console | Streams the converter's saved G-code, exposes jog/status/console, and configures grblHAL | ioSender on the host PC, connected by USB or Ethernet |
+| G-code sender / operator console | Streams the converter's saved G-code, exposes job/status controls, and becomes the sole machine connection | ioSender now; Pi-local `ConverterV2.Sender.Service` under staged migration |
 | Motion controller | G-code parsing, modal state, lookahead, coordinated acceleration, step/direction generation, homing, limits | grblHAL on RP23CNC |
+| Fixed inspection camera | Full-resolution JPEG capture and MJPEG preview over isolated Ethernet | Stationary west-side Waveshare ESP32-P4-ETH with MIPI-CSI |
 | Stepper power stage | Convert RP23CNC step/direction signals into motor phase current | Three external TB6600-class drivers |
 | Toolhead controller | Dual-core lift/pressure safety plus fixed-height magnetic sensing and readiness/threshold output | SparkFun Pro Micro RP2350 reading CS1238 and TMAG5273 over Qwiic/I2C |
 | Toolhead sensors | Pen force and magnetic reference feedback | 300 g load cell + CS1238; TMAG5273 3D Hall sensor |
