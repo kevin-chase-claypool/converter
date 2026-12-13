@@ -882,6 +882,14 @@ task rather than treated as the active production path.
   Python reference radius within `0.25 mm`. Shared cross-ink projection-set
   preparation, DP/greedy resolvers, advanced fill screens, native Wave row
   generation, and full theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3G: native `RowLockedBedCompensationSet` now
+  prepares one deterministic projection for every unique CMYK screen angle.
+  Angles are normalized modulo 180 degrees, deduplicated and sorted; the set
+  records projection identities, zero shared translation, calibration-domain
+  metadata, and a Python-compatible combined fingerprint. The deterministic
+  four-angle fixture matches Python fingerprint `6fcb5a1e5737`. CMYK layer/set
+  orchestration, DP/greedy resolvers, advanced fill screens, native Wave row
+  generation, and full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

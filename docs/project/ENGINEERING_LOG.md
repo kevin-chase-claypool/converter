@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-cross-ink-compensation-set"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 cross-ink compensation set
+
+- Added `RowLockedBedCompensationSet` for coordinated CMYK screen angles.
+- Normalizes angles modulo 180 degrees, deduplicates, sorts, and resolves one
+  immutable row-lock projection per angle.
+- Records zero shared translation, common coverage/translation domain, sample
+  count, ordered angles, and projection fingerprints.
+- The deterministic fixture matches Python fingerprint `6fcb5a1e5737`, angle
+  ordering, all four projection fingerprints, domain radius, sample count, and
+  screen-angle wraparound.
+- Verification: Debug build zero warnings/errors; `125/125` .NET tests pass;
+  Python parity remains current with thirteen planner scenarios.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- CMYK layer orchestration, transactional file publication, and registration
+  audits remain Python behavior.
+- Evidence: `WSW-20261213-017`, `ADR-044`,
+  `docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, cmyk, row-locked, cross-ink projection set, shared-translation.
+
 <a id="elog-20261213-converter-v2-native-row-locked-compensation"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 row-locked Wave compensation
 

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-017` | windows-software, rp23cnc-software | verified | [Add native Converter V2 cross-ink compensation projection set](windows-software/2026/2026-12-13-converter-v2-cross-ink-compensation-set.md) |
 | 2026-12-13 | `WSW-20261213-016` | windows-software, rp23cnc-software | verified | [Add native Converter V2 row-locked Wave compensation](windows-software/2026/2026-12-13-converter-v2-native-row-locked-compensation.md) |
 | 2026-12-13 | `WSW-20261213-015` | windows-software, rp23cnc-software | verified | [Add native Converter V2 bed compensation](windows-software/2026/2026-12-13-converter-v2-native-bed-compensation.md) |
 | 2026-12-13 | `WSW-20261213-014` | windows-software, rp23cnc-software | verified | [Add native Converter V2 rTheta and tangent motion](windows-software/2026/2026-12-13-converter-v2-native-rtheta-tangent.md) |

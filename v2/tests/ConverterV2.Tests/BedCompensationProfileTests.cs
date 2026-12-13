@@ -90,4 +90,42 @@ public sealed class BedCompensationProfileTests
         Assert.Equal(-1.4160710377563194e-16, correction.Y, 9);
         Assert.Equal("db56be777720", projected.Fingerprint);
     }
+
+    [Fact]
+    public void Row_locked_projection_set_matches_python_shared_identity()
+    {
+        var profile = BedCompensationProfile.LoadOptional(
+            Path.Combine(
+                FixturePaths.Directory,
+                "compensation-fixture.json"));
+        Assert.NotNull(profile);
+
+        var set = RowLockedBedCompensationSet.Create(
+            profile,
+            [67.5, 202.5, 45.0, 0.0, 45.0],
+            bedAngleDegrees: 0.0);
+
+        Assert.NotNull(set);
+        Assert.Equal("6fcb5a1e5737", set.Fingerprint);
+        Assert.Equal(
+            [0.0, 22.5, 45.0, 67.5],
+            set.ScreenAnglesDegrees);
+        Assert.Equal(Point2.Origin, set.CommonTranslationMm);
+        Assert.Equal(100.0, set.TranslationDomainRadiusMm, 9);
+        Assert.Equal(65, set.TranslationSamplesPerAxis);
+        Assert.Equal(3209, set.TranslationSampleCount);
+        Assert.Equal(
+            [
+                "c28df024ae34",
+                "e41427129204",
+                "db56be777720",
+                "ed278ccb3e4c"
+            ],
+            set.Projections.Select(projection => projection.Fingerprint));
+        Assert.Equal(
+            "e41427129204",
+            set.ForScreenAngle(202.5).Fingerprint);
+        Assert.Throws<InvalidDataException>(
+            () => set.ForScreenAngle(30.0));
+    }
 }

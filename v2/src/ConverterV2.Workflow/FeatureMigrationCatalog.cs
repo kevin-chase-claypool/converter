@@ -54,12 +54,12 @@ public static class FeatureMigrationCatalog
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Shared cross-ink projection sets, DP/greedy resolvers, advanced fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets are native; CMYK layer orchestration, DP/greedy resolvers, advanced fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",
             "Partially available",
-            "Raw profiles and row-locked Wave projection are native for fixed/rotating plans with angular bed-frame interpolation, compensation-aware subdivision, and reach reserves; P100 remains the registration owner."),
+            "Raw profiles, row-locked Wave projection, and coordinated four-angle projection sets are native with angular bed-frame interpolation, compensation-aware subdivision, and reach reserves; P100 remains the registration owner."),
         new(
             "Preview",
             "Generated G-code review and playback",

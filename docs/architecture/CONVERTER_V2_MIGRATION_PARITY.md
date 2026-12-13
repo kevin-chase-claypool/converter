@@ -128,5 +128,5 @@ see
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
-Shared cross-ink projection sets, DP/greedy resolvers, advanced fill screens,
-and full theta-aware contour scheduling remain open.
+CMYK layer/set orchestration, DP/greedy resolvers, advanced fill screens, and
+full theta-aware contour scheduling remain open.

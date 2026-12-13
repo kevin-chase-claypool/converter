@@ -90,6 +90,30 @@ profile `4356859929ab`, matching Python numerically.
 For a fixed bed, only the selected bed angle is projected. Rotating motion keeps
 the source profile's angular grid.
 
+## Coordinated cross-ink set
+
+`RowLockedBedCompensationSet` prepares one projection for every unique cyan,
+magenta, yellow, and black screen angle. Angles are normalized modulo 180
+degrees, deduplicated, and sorted before projection.
+
+The set records:
+
+- source profile fingerprint;
+- ordered screen angles;
+- one projection per angle;
+- common translation `(0,0)`;
+- common translation-domain radius;
+- samples per axis and actual clipped-disk sample count;
+- a combined set fingerprint.
+
+The combined fingerprint is calculated from the profile fingerprint, nine-digit
+angle list, and ordered projection fingerprints. For the deterministic fixture
+with angles `0, 22.5, 45, 67.5`, it is `6fcb5a1e5737`.
+
+The set can resolve a projection by requested screen angle and rejects angles
+that were not prepared. CMYK file orchestration and set publishing remain
+outside this component.
+
 ## Planning order
 
 ```text
@@ -161,7 +185,8 @@ original bed point by inverting the spatial field.
 | Raw spatial profile | Native |
 | Identity profile | Native, no correction |
 | Row-locked Wave projection | Native single-profile projection |
-| Coordinated four-ink projection set | Python fallback |
+| Coordinated four-angle projection set | Native preparation |
+| CMYK layer/set orchestration | Python fallback |
 | Profile outside coverage | Native plan rejected |
 | Correction above 5 mm | Profile rejected |
 | Final compensated point outside ink envelope | Native plan rejected |
@@ -177,14 +202,15 @@ original bed point by inverting the spatial field.
 - Row-lock projection fingerprint, projected maximum, raw translation means,
   correction lookup, and native fixed output match Python within the parity
   tolerance.
+- Four-angle set fingerprint, angle ordering, projection identities, zero-shared
+  translation, domain metadata, and screen-angle lookup match Python.
 - The production compensation profile passes
   `tools/check_gcode_motion.py --strict`.
 - Python parity includes fixed and rotating compensated planner scenarios.
 
 ## Remaining limits
 
-- Coordinated four-ink projection-set preparation and cross-ink identity
-  publication remain Python behavior.
+- CMYK layer/set orchestration and cross-ink file publication remain open.
 - Peak-memory/performance benchmarking for large native jobs remains open.
 - This software path does not replace physical verification of a profile or
   establish bed flatness.

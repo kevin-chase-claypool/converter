@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-017` | verified | [Add native Converter V2 cross-ink compensation projection set](../windows-software/2026/2026-12-13-converter-v2-cross-ink-compensation-set.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `row-locked`, `compensation`, `shared-translation` |
 | 2026-12-13 | `WSW-20261213-016` | verified | [Add native Converter V2 row-locked Wave compensation](../windows-software/2026/2026-12-13-converter-v2-native-row-locked-compensation.md) | `converter-v2`, `python-to-csharp`, `row-locked`, `wave`, `compensation`, `common-translation` |
 | 2026-12-13 | `WSW-20261213-015` | verified | [Add native Converter V2 bed compensation](../windows-software/2026/2026-12-13-converter-v2-native-bed-compensation.md) | `converter-v2`, `python-to-csharp`, `bed-compensation`, `angular-interpolation`, `local-affine`, `reach-guard`, `polar-subdivision` |
 | 2026-12-13 | `WSW-20261213-014` | verified | [Add native Converter V2 rTheta and tangent motion](../windows-software/2026/2026-12-13-converter-v2-native-rtheta-tangent.md) | `converter-v2`, `python-to-csharp`, `rtheta`, `tangent`, `polar-subdivision`, `center-hold`, `reversal-parking`, `tangential-feed` |

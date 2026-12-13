@@ -4,9 +4,9 @@
 
 Converter V2 can natively plan optimized rTheta and tangent motion for manual
 source-page artwork that is otherwise supported by the bounded native Convert
-slice. Fixed-bed output remains available. Row-locked Wave compensation is
-native; DP/greedy resolvers, shared cross-ink projection sets, and advanced fill
-screens still use Python fallback.
+slice. Fixed-bed output remains available. Row-locked Wave compensation and
+coordinated cross-ink projection sets are native; DP/greedy resolvers and
+advanced fill screens still use Python fallback.
 
 This is host-side planner behavior. grblHAL remains the owner of G-code parsing,
 look-ahead, acceleration, step generation, limits, and physical motion.

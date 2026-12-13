@@ -133,8 +133,8 @@ reports the registration plan derived from bed motion.
 Native fill uses even-odd scanline clipping so holes remain unfilled, supports
 `linear` and `crosshatch`, and enforces minimum-spacing, scanline, and segment
 limits. Image-tone fill, other pattern families, multi-level shading, keep-down
-bridges, stroke-width geometry, shared cross-ink projection sets, Z motion,
-DP/greedy resolvers, and full theta-aware contour ordering use Python fallback.
+bridges, stroke-width geometry, CMYK layer orchestration, Z motion, DP/greedy
+resolvers, and full theta-aware contour ordering use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -367,7 +367,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 124 passed, zero failed or skipped after native row-lock
+- xUnit v3/MTP: 125 passed, zero failed or skipped after cross-ink projection
   tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   thirteen planner scenarios, one shared-A layer set, two images, 20 generator
@@ -378,7 +378,8 @@ with the explicit Python 3.13 executable:
   registration derivation, reach rejection, cancellation, Python geometry
   comparison, capability routing, explicit fallback, and saved-G-code motion
   guard checks for optimized rTheta, tangent, raw compensation, and row-locked
-  Wave compensation.
+  Wave compensation. Cross-ink projection-set identity and screen-angle lookup
+  are covered separately.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -469,8 +470,9 @@ Evidence:
 
 - The native planner remains a bounded slice, not full Python parity. Bed
   compensation supports the raw measured field and row-locked Wave projection;
-  shared cross-ink projection sets, DP/greedy theta resolution, advanced fill
-  screens, and theta-aware contour scheduling still use Python.
+  coordinated four-angle projection sets are prepared natively, while CMYK
+  orchestration, DP/greedy theta resolution, advanced fill screens, and
+  theta-aware contour scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.
