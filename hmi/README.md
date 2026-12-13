@@ -283,9 +283,11 @@ star, a steady red ward, slow flame flow around the stone frame, and rising
 embers surround the centerpiece. The inactivity variant shifts both the rune
 machinery and flame border to amber. Core, rune, title, and hint opacity remain
 fixed; motion comes from ring rotation, drifting fog, embers, and the flowing
-fire frame rather than scale/opacity breathing. The animation uses only inline
-SVG/CSS and keeps the preserved CMY ring as a subdued backdrop. All motion stops
-and embers disappear when reduced motion is requested.
+fire frame rather than scale/opacity breathing. The fire frame consists of 24
+discrete clipped flame tongues around the stone border, each with its own slow
+horizontal sway and skew. The animation uses only inline SVG/CSS and keeps the
+preserved CMY ring as a subdued backdrop. All motion stops and embers disappear
+when reduced motion is requested.
 
 The interface uses an original crossed-O typeface: every displayed uppercase
 **O** and lowercase **o** in Turnstone Cinzel has a crossbar, including the
