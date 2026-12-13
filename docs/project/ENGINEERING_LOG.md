@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261213-crossed-o-font"></a>
-### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Apply crossed O/o glyphs across the HMI font
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Apply crossed O/o glyphs across the HMI font
 
 - Added a reproducible builder for a static 700-weight OFL derivative of Cinzel
   with crossbar contours in both uppercase O and lowercase o glyphs.
@@ -19,7 +19,12 @@
   1280×900 browser renders show crossed O glyphs across all normal text with no
   Greek theta in page content, no clipped controls, and no console errors.
 - The dirty OTA bundle includes the original font, OFL, modification notice, and
-  generated Turnstone Cinzel TTF. Clean commit and live deployment remain.
+  generated Turnstone Cinzel TTF.
+- Clean release `1cfa74db-20261213133355` activated with
+  `6eda07c9-20261213132636` retained for rollback. The live font SHA-256 matched
+  the deterministic build, touch/desktop rendering showed crossed O/o glyphs
+  without theta substitution, and HMI/settings/kiosk/sender remained active
+  with sender authority false.
 - Evidence: `WSW-20261213-003`, `ADR-033`, `hmi/README.md`.
 - Category: windows-software, rp23cnc-software, hmi, desktop, crossed-o, font,
   turnstone-cinzel, open-font-license, accessibility, original-lettering.

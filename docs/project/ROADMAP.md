@@ -967,9 +967,10 @@ task rather than treated as the active production path.
   `RPSW-20261212-008`, `RPSW-20261212-009`, `ADR-032`, `74/74` .NET tests,
   `17/17` HMI Python tests, and both browser smoke suites.
   Theta Turnstone production theme and XYθ splash/timeout animation followed in
-  release `6eda07c9-20261213132636`, with all 16 touch and five desktop feature
+  release `1cfa74db-20261213133355`, with all 16 touch and five desktop feature
   sections retained. Evidence: `WSW-20261212-013`,
-  `WSW-20261212-014`, `WSW-20261213-001`, `WSW-20261213-002`, and `ADR-033`.
+  `WSW-20261212-014`, `WSW-20261213-001`, `WSW-20261213-002`,
+  `WSW-20261213-003`, and `ADR-033`.
 
 ### Sender storage maintenance
 

@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - desktop-console
@@ -76,6 +76,13 @@ the visual result without changing content.
 - Both Node smoke suites and `20/20` HMI Python tests passed.
 - The OTA dry-run contained the original Cinzel source, OFL license,
   modification notice, and generated Turnstone Cinzel TTF.
+- Clean release `1cfa74db-20261213133355` activated with
+  `6eda07c9-20261213132636` retained for rollback. Archive SHA-256:
+  `6b9df8ad063dd6c1ed702ba60fa7bfae63e26a8ac5ccdc486d7a375aea0d05a6`.
+- The live Pi served Turnstone Cinzel as `font/ttf`; its installed SHA-256
+  matched the deterministic local build. Live touch and desktop rendering
+  showed crossed O/o glyphs, ordinary page text with no theta substitution, no
+  overflow or clipped controls, and no browser console errors.
 
 ## Struggles and rejected approaches
 
@@ -93,7 +100,8 @@ the visual result without changing content.
 
 - Technical values now use a proportional display face; long identifiers and
   tabular alignment require visual review.
-- Crossbar weight and legibility still require physical-display review.
+- Crossbar weight and legibility passed remote Chromium review but still require
+  physical-display review.
 - Rebuilding requires `fontTools`; runtime deployment remains dependency-free
   because the TTF is checked in.
 
