@@ -29,6 +29,12 @@ Variants:
   rotary view.
 - `F` Grid Zero — sharp edge-to-edge grid, giant angle typography, and minimal
   lime/cyan linework.
+- `G` Mission Timeline — time-first layout with registration, path, and park
+  lanes across the print timeline.
+- `H` Blueprint Frame — technical drawing surface with annotated rotary-bed
+  geometry and a precise data frame.
+- `I` Cyber Cabinet — physical rack/console language with segmented displays,
+  beveled hardware modules, and safety-orange controls.
 
 Use the floating arrows or keyboard left/right to switch variants. The surface
 button switches between the 16:9 desktop console and the 720×1280 touch console.

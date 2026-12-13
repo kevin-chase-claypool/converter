@@ -801,8 +801,185 @@
     .f-touch-nav button:last-child { border-right:0; }
     .f-touch-nav button.active { color:var(--f-lime); }
 
+    /* G: Mission Timeline */
+    [data-variant="G"] {
+      --g-bg:#091014;
+      --g-panel:#0e181d;
+      --g-copper:#ffa76a;
+      --g-aqua:#62e7ff;
+      --g-line:#35505a;
+      background:#060a0d;
+    }
+    [data-variant="G"] .desktop-stage,
+    [data-variant="G"] .touch-frame {
+      color:#e7f7fb;
+      background:linear-gradient(135deg,#071015,#0a1419 60%,#0d1113);
+    }
+    .g-shell{min-height:100%;padding:18px;display:grid;grid-template-rows:58px minmax(0,1fr);gap:12px}
+    .g-top{display:flex;align-items:center;gap:18px;padding:0 18px;border-bottom:1px solid var(--g-line)}
+    .g-brand{color:var(--g-copper);font:900 18px Consolas,monospace;letter-spacing:.06em}
+    .g-top h1{margin:0;font-size:16px;letter-spacing:.12em;text-transform:uppercase}
+    .g-top .g-live{margin-left:auto;color:var(--g-aqua);font:10px Consolas,monospace}
+    .g-main{min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr);gap:14px}
+    .g-rail{border-right:1px solid var(--g-line);padding-right:14px}
+    .g-label{color:#68818b;font-size:9px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:10px}
+    .g-nav{display:grid;gap:2px;margin-bottom:22px}
+    .g-nav button{min-height:39px;border:0;border-left:2px solid transparent;background:transparent;color:#6e858d;text-align:left;padding:0 10px}
+    .g-nav button.active{border-color:var(--g-copper);background:#101d22;color:#f2e0d2}
+    .g-stat{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #1d2b31;font-size:10px;color:#748b94}
+    .g-stat b{color:#d8f5fb}
+    .g-content{min-width:0;display:grid;grid-template-rows:auto minmax(300px,1fr) auto;gap:12px}
+    .g-current{display:grid;grid-template-columns:1.1fr .9fr;gap:12px}
+    .g-job{padding:17px;background:var(--g-panel);border-left:3px solid var(--g-copper)}
+    .g-job h2{margin:0 0 5px;font-size:21px}
+    .g-job p{margin:0;color:#71868e;font:10px Consolas,monospace}
+    .g-job-time{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}
+    .g-kpi{padding:10px;background:#091216}
+    .g-kpi small{display:block;color:#6d838c;font-size:8px;text-transform:uppercase}
+    .g-kpi b{display:block;margin-top:4px;font:14px Consolas,monospace}
+    .g-angle{position:relative;display:grid;place-items:center;background:#0b1519;border:1px solid #22353c;overflow:hidden}
+    .g-angle:before{content:"";position:absolute;inset:12%;border:1px solid #62e7ff55;border-radius:50%}
+    .g-angle:after{content:"";position:absolute;width:62%;height:1px;background:linear-gradient(90deg,transparent,var(--g-aqua),transparent);transform:rotate(-22deg)}
+    .g-angle b{font-size:43px;color:#fff}
+    .g-angle small{position:absolute;bottom:16px;color:#67818a;font:9px Consolas,monospace}
+    .g-timeline{position:relative;min-height:300px;padding:18px;background:#0b1519;border:1px solid #22353c}
+    .g-timegrid{position:absolute;inset:52px 18px 18px;background:linear-gradient(90deg,#35505a55 1px,transparent 1px);background-size:10% 100%}
+    .g-lane{position:relative;display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;min-height:52px;border-bottom:1px solid #1d2d33;font-size:10px;color:#738a93}
+    .g-lane span{z-index:1}
+    .g-bar{position:relative;height:18px;margin-left:calc(var(--start) * 1%);width:calc(var(--length) * 1%);background:linear-gradient(90deg,#43636e,#62e7ff);box-shadow:0 0 14px #62e7ff33}
+    .g-bar.hot{background:linear-gradient(90deg,#7b3828,var(--g-copper));box-shadow:0 0 14px #ffa76a44}
+    .g-now{position:absolute;top:35px;bottom:12px;left:calc(18px + (100% - 36px) * .62);width:2px;background:var(--g-copper)}
+    .g-now:before{content:"NOW";position:absolute;top:-20px;left:-12px;color:var(--g-copper);font:9px Consolas,monospace}
+    .g-bottom{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .g-bottom div{padding:10px 12px;background:#0b1519;border-top:1px solid #2b4149}
+    .g-bottom small{display:block;color:#66808a;font-size:8px;text-transform:uppercase}
+    .g-bottom b{display:block;margin-top:4px;font:12px Consolas,monospace}
+    .g-touch{height:100%;padding:12px;display:grid;grid-template-rows:54px auto minmax(0,1fr) 62px;gap:9px}
+    .g-touch .g-top{padding-inline:10px}
+    .g-touch-head{padding:14px;background:#0e181d;border-left:3px solid var(--g-copper)}
+    .g-touch-head h3{margin:0;font-size:17px}
+    .g-touch-head .g-job-time{margin-top:10px}
+    .g-touch-track{min-height:0;position:relative;border:1px solid #253941;background:linear-gradient(#62e7ff0b 1px,transparent 1px);background-size:100% 30px;display:grid;grid-template-columns:76px 1fr;padding:16px 13px}
+    .g-touch-times{display:grid;grid-template-rows:repeat(5,1fr);color:#69818a;font:9px Consolas,monospace}
+    .g-touch-events{display:grid;grid-template-rows:repeat(5,1fr);gap:4px}
+    .g-touch-events div{align-self:center;height:22px;padding:4px 8px;background:#16303a;border-left:2px solid var(--g-aqua);color:#b7e4ed;font:9px Consolas,monospace}
+    .g-touch-events div.active{background:#4a2b1d;border-color:var(--g-copper);color:#ffd6b8}
+    .g-touch-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+    .g-touch-nav button{border:1px solid #274149;background:#0a151a;color:#657f88;font-size:17px}
+    .g-touch-nav button.active{color:var(--g-copper);border-color:var(--g-copper)}
+
+    /* H: Blueprint Frame */
+    [data-variant="H"] {
+      --h-blue:#0a1b35;
+      --h-cyan:#72e6ff;
+      --h-white:#dff8ff;
+      --h-line:#2c6e95;
+      background:#061127;
+    }
+    [data-variant="H"] .desktop-stage,
+    [data-variant="H"] .touch-frame {
+      color:var(--h-white);
+      background:
+        linear-gradient(#72e6ff0b 1px,transparent 1px),
+        linear-gradient(90deg,#72e6ff0b 1px,transparent 1px),
+        #07152c;
+      background-size:24px 24px;
+    }
+    .h-shell{min-height:100%;padding:14px;display:grid;grid-template-rows:52px minmax(0,1fr) 34px;border:1px solid #3b88ad}
+    .h-top{display:flex;align-items:center;gap:15px;border-bottom:1px solid #3b88ad;padding:0 12px}
+    .h-top strong{color:var(--h-cyan);letter-spacing:.1em}
+    .h-top span{color:#6b9bb3;font:10px Consolas,monospace}
+    .h-top span:last-child{margin-left:auto}
+    .h-main{min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr) 250px;border-left:1px solid #245978;border-right:1px solid #245978}
+    .h-col{padding:14px}
+    .h-col+.h-col{border-left:1px solid #245978}
+    .h-title{margin:0 0 12px;color:#6eacc2;font:9px Consolas,monospace;letter-spacing:.15em;text-transform:uppercase}
+    .h-list{display:grid;gap:8px;font-size:10px}
+    .h-list div{display:flex;justify-content:space-between;gap:8px;padding-bottom:7px;border-bottom:1px solid #163c54}
+    .h-list span{color:#6f9eb2}
+    .h-list b{color:#d9f7ff}
+    .h-blueprint{position:relative;min-height:480px;display:grid;place-items:center;border:1px solid #2c6e95}
+    .h-blueprint:before,.h-blueprint:after{content:"";position:absolute;background:#72e6ff66}
+    .h-blueprint:before{width:1px;top:6%;bottom:6%}
+    .h-blueprint:after{height:1px;left:6%;right:6%}
+    .h-bed{border:2px solid var(--h-cyan);border-radius:50%;width:min(66%,370px);aspect-ratio:1;position:relative;display:grid;place-items:center;box-shadow:0 0 30px #72e6ff22}
+    .h-bed:before{content:"";position:absolute;inset:17%;border:1px dashed #72e6ff88;border-radius:50%}
+    .h-bed b{font-size:38px}
+    .h-callout{position:absolute;padding:5px 8px;border:1px solid #72e6ff88;background:#07152ce8;color:#b8eaf5;font:9px Consolas,monospace}
+    .h-callout.c1{left:8%;top:15%}.h-callout.c2{right:8%;top:36%}.h-callout.c3{left:12%;bottom:16%}
+    .h-progress{margin-top:12px;height:16px;border:1px solid #3d89ad}
+    .h-progress i{display:block;width:62%;height:100%;background:var(--h-cyan);opacity:.7}
+    .h-bottom{display:flex;align-items:center;gap:22px;border-top:1px solid #3b88ad;padding:0 10px;color:#6998ad;font:9px Consolas,monospace}
+    .h-bottom span:last-child{margin-left:auto}
+    .h-touch{height:100%;padding:9px;display:grid;grid-template-rows:50px minmax(0,1fr) auto 60px;border:1px solid #3b88ad;gap:7px}
+    .h-touch .h-top{padding-inline:8px}
+    .h-touch>section{min-height:0}
+    .h-touch .h-blueprint{height:100%;min-height:100%}
+    .h-touch .h-bed{width:min(74%,300px)}
+    .h-touch .h-bed b{font-size:30px}
+    .h-touch-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+    .h-touch-strip div{padding:8px;border:1px solid #245978;background:#07152c}
+    .h-touch-strip small{display:block;color:#6c9bb0;font-size:7px;text-transform:uppercase}
+    .h-touch-strip b{display:block;margin-top:3px;font-size:11px}
+    .h-touch-nav{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid #245978}
+    .h-touch-nav button{border:0;border-right:1px solid #245978;background:#07152c;color:#6b99ab;font-size:17px}
+    .h-touch-nav button:last-child{border-right:0}.h-touch-nav button.active{color:var(--h-cyan)}
+
+    /* I: Cyber Cabinet */
+    [data-variant="I"] {
+      --i-metal:#22262a;
+      --i-dark:#111417;
+      --i-red:#ff6a42;
+      --i-amber:#ffc04d;
+      --i-green:#84ff8d;
+      background:#0a0c0e;
+    }
+    [data-variant="I"] .desktop-stage,
+    [data-variant="I"] .touch-frame{color:#e6e9e8;background:linear-gradient(145deg,#161a1e,#0c0f11 65%,#171a1d)}
+    .i-shell{min-height:100%;padding:22px;display:grid;grid-template-rows:70px minmax(0,1fr) 65px;gap:14px;background-image:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 4px)}
+    .i-top,.i-module,.i-footer{border:2px solid #3e454a;background:linear-gradient(#2b3035,#171b1e);box-shadow:inset 0 1px #ffffff12,0 8px 18px #0007}
+    .i-top{display:flex;align-items:center;gap:14px;padding:0 18px}
+    .i-badge{width:42px;height:42px;display:grid;place-items:center;border-radius:6px;background:#3a1b13;border:1px solid #96472f;color:var(--i-red);font-weight:900;box-shadow:0 0 16px #ff6a4222}
+    .i-top h1{margin:0;font-size:17px;letter-spacing:.12em;text-transform:uppercase}
+    .i-top .i-mode{margin-left:auto;padding:7px 12px;border:1px solid #834b33;background:#23150f;color:var(--i-amber);font:10px Consolas,monospace}
+    .i-main{min-height:0;display:grid;grid-template-columns:1fr 1.4fr .9fr;gap:14px}
+    .i-module{padding:14px;min-width:0}
+    .i-module h3{margin:0 0 12px;color:#8b969c;font-size:9px;letter-spacing:.16em;text-transform:uppercase}
+    .i-display{padding:13px;border:1px solid #3b4246;background:#080b0d;box-shadow:inset 0 0 18px #000}
+    .i-seven{font:900 45px Consolas,monospace;color:var(--i-red);text-shadow:0 0 14px #ff6a4266;letter-spacing:.06em}
+    .i-unit{color:#8a5a48;font:10px Consolas,monospace}
+    .i-readout{display:grid;gap:7px;margin-top:12px}
+    .i-readout div{display:flex;justify-content:space-between;gap:10px;padding:7px 9px;background:#111518;border-left:2px solid #444d52;color:#7f8b91;font:10px Consolas,monospace}
+    .i-readout b{color:#e7ece9}
+    .i-scope{height:100%;min-height:420px;display:grid;grid-template-rows:auto 1fr auto;gap:10px}
+    .i-screen{position:relative;border:6px solid #353b3f;background:#03120b;box-shadow:inset 0 0 35px #000;overflow:hidden}
+    .i-screen:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#84ff8d12 0 1px,transparent 1px 4px)}
+    .i-screen svg{width:100%;height:100%;min-height:300px}
+    .i-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+    .i-key{padding:12px;border:1px solid #3c4448;background:#14181b;box-shadow:inset 0 1px #ffffff0c;color:#737f85;font:10px Consolas,monospace}
+    .i-key b{display:block;margin-top:4px;color:#e3e8e5;font-size:14px}
+    .i-job h2{margin:0 0 4px;font-size:18px}.i-job p{margin:0;color:#7c878c;font:9px Consolas,monospace}
+    .i-bar{margin:14px 0;height:24px;border:1px solid #4b3b2d;background:#0b0d0e}
+    .i-bar i{display:block;width:62%;height:100%;background:repeating-linear-gradient(90deg,var(--i-red) 0 8px,#a03f27 8px 11px)}
+    .i-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+    .i-actions button{min-height:55px;border:2px solid #4b5053;background:linear-gradient(#2d3337,#171b1e);color:#68747a;font-weight:800;box-shadow:inset 0 1px #ffffff10}
+    .i-lock{margin-top:10px;padding:10px;border:1px solid #7e3928;background:#30150f;color:#ff8c68;text-align:center;font:9px Consolas,monospace}
+    .i-footer{display:grid;grid-template-columns:repeat(6,1fr)}
+    .i-footer div{display:grid;place-content:center;border-right:1px solid #3d4448;text-align:center}
+    .i-footer small{color:#6f7a80;font-size:8px;text-transform:uppercase}.i-footer b{color:var(--i-green);font:12px Consolas,monospace}
+    .i-touch{height:100%;padding:12px;display:grid;grid-template-rows:58px 160px minmax(0,1fr) 68px;gap:9px;background:linear-gradient(145deg,#20252a,#0d1012)}
+    .i-touch .i-top{padding-inline:10px}.i-touch .i-top h1{font-size:14px}
+    .i-touch-toprow{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+    .i-touch .i-module{padding:10px}.i-touch .i-seven{font-size:34px}
+    .i-touch-main{display:grid;grid-template-rows:1fr auto;gap:9px;min-height:0}
+    .i-touch .i-screen{min-height:0}
+    .i-touch-job{padding:11px}.i-touch-job h3{margin:0 0 8px;font-size:15px}
+    .i-touch-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+    .i-touch-nav button{border:2px solid #41484c;background:linear-gradient(#292f33,#15191c);color:#69757b;font-size:17px;box-shadow:inset 0 1px #ffffff10}
+    .i-touch-nav button.active{border-color:#8b4b34;color:var(--i-red)}
+
     @media (max-width: 1000px) {
-      .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body { grid-template-columns: 1fr; }
+      .a-grid, .b-body, .c-grid, .d-main, .e-main, .e-command-grid, .f-body, .g-main, .h-main, .i-main { grid-template-columns: 1fr; }
       .a-shell, .c-shell, .d-shell, .e-shell { grid-template-rows:auto auto; }
       .a-left, .a-right { display:grid; }
       .b-side, .b-detail { display:block; }
@@ -813,6 +990,9 @@
       .e-visual { min-height:340px; }
       .f-center { min-height:420px; }
       .f-col + .f-col { border-left:0; border-top:1px solid var(--f-line); }
+      .g-rail{border-right:0;border-bottom:1px solid var(--g-line);padding:0 0 14px}
+      .h-col+.h-col{border-left:0;border-top:1px solid #245978}
+      .i-module{min-height:220px}
     }
   </style>
 </head>
@@ -836,7 +1016,10 @@
         C: {name:"Holographic Studio", className:"holographic-studio"},
         D: {name:"Neon Forge", className:"neon-forge"},
         E: {name:"Orbital Command", className:"orbital-command"},
-        F: {name:"Grid Zero", className:"grid-zero"}
+        F: {name:"Grid Zero", className:"grid-zero"},
+        G: {name:"Mission Timeline", className:"mission-timeline"},
+        H: {name:"Blueprint Frame", className:"blueprint-frame"},
+        I: {name:"Cyber Cabinet", className:"cyber-cabinet"}
       };
       const keys = Object.keys(variants);
       const params = new URLSearchParams(location.search);
@@ -1128,13 +1311,89 @@
         </div></div></div>`;
       }
 
+      function topG() {
+        return `<header class="g-top"><div class="g-brand">XYθ//TIME</div><h1>Mission Timeline</h1><span class="g-live">● sender live · seq 104</span></header>`;
+      }
+
+      function timelineG() {
+        return `<div class="g-timeline"><div class="g-label">Program timeline · 42 minute estimate</div><div class="g-timegrid"></div><div class="g-now"></div>
+          <div class="g-lane" style="--start:0;--length:18"><span>REGISTER</span><i class="g-bar" style="--start:0;--length:18"></i></div>
+          <div class="g-lane"><span>PATH / 01</span><i class="g-bar" style="--start:18;--length:24"></i></div>
+          <div class="g-lane"><span>PATH / 02</span><i class="g-bar hot" style="--start:42;--length:20"></i></div>
+          <div class="g-lane"><span>PATH / 03</span><i class="g-bar" style="--start:62;--length:24"></i></div>
+          <div class="g-lane"><span>PARK</span><i class="g-bar" style="--start:86;--length:14"></i></div>
+        </div>`;
+      }
+
+      function desktopG() {
+        return `<div class="desktop-stage"><div class="g-shell">${topG()}<main class="g-main">
+          <aside class="g-rail"><div class="g-label">Navigation</div><nav class="g-nav"><button class="active">01 / TIMELINE</button><button>02 / JOB</button><button>03 / NETWORK</button><button>04 / DIAGNOSTICS</button><button>05 / CAMERA</button></nav><div class="g-label">Machine</div><div class="g-stat"><span>Controller</span><b>RUN</b></div><div class="g-stat"><span>Authority</span><b style="color:#ffa76a">LOCKED</b></div><div class="g-stat"><span>Bed mode</span><b>Xθ/Yθ</b></div><div class="g-stat"><span>Wi-Fi</span><b>192.168.7.188</b></div></aside>
+          <section class="g-content"><div class="g-current"><div class="g-job"><h2>aurora-lines.gcode</h2><p>plotter-ultra · revision 17 · 18,442 lines</p><div class="g-job-time"><div class="g-kpi"><small>Elapsed</small><b>26m 14s</b></div><div class="g-kpi"><small>Estimate</small><b>42m 00s</b></div><div class="g-kpi"><small>Progress</small><b>62%</b></div></div></div><div class="g-angle"><b>12.4°</b><small>ROTARY BED / ACTIVE</small></div></div>${timelineG()}<div class="g-bottom"><div><small>Stream</small><b>SEQ 104</b></div><div><small>Pressure</small><b>118 g</b></div><div><small>Storage</small><b>1.33 GiB</b></div><div><small>Integrity</small><b style="color:#62e7ff">ALL VALID</b></div></div></section>
+        </main></div></div>`;
+      }
+
+      function touchG() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="g-touch">${topG()}
+          <div class="g-touch-head"><h3>aurora-lines.gcode</h3><div class="g-job-time"><div class="g-kpi"><small>Elapsed</small><b>26:14</b></div><div class="g-kpi"><small>Estimate</small><b>42:00</b></div><div class="g-kpi"><small>Now</small><b>62%</b></div></div></div>
+          <main class="g-touch-track"><div class="g-touch-times"><span>00:00</span><span>08:24</span><span>16:48</span><span>25:12</span><span>42:00</span></div><div class="g-touch-events"><div>REGISTRATION · COMPLETE</div><div>PATH 01 · COMPLETE</div><div class="active">PATH 02 · IN PROGRESS</div><div>PATH 03 · QUEUED</div><div>PEN CLEAR + PARK</div></div></main>
+          <nav class="g-touch-nav"><button class="active">◫</button><button>▶</button><button>⌁</button><button>▦</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      function topH() {
+        return `<header class="h-top"><strong>XYθ // BLUEPRINT FRAME</strong><span>RPI4-HMI · MACHINE DWG 03</span><span>● SENDER LINKED · READ-ONLY</span></header>`;
+      }
+
+      function blueprintH() {
+        return `<div class="h-blueprint"><div class="h-bed"><b>12.4°</b></div><span class="h-callout c1">BED Ø 184.15 MM</span><span class="h-callout c2">A AXIS / 12.0332:1</span><span class="h-callout c3">PEN CLEARANCE / VERIFIED</span></div>`;
+      }
+
+      function desktopH() {
+        return `<div class="desktop-stage"><div class="h-shell">${topH()}<main class="h-main">
+          <aside class="h-col"><h3 class="h-title">Machine data</h3><div class="h-list"><div><span>Controller</span><b>RUN</b></div><div><span>Authority</span><b>LOCKED</b></div><div><span>Mode</span><b>Xθ/Yθ</b></div><div><span>Feed</span><b>100%</b></div><div><span>Force</span><b>118 g</b></div></div><h3 class="h-title" style="margin-top:22px">Interfaces</h3><div class="h-list"><div><span>Wi-Fi</span><b>192.168.7.188</b></div><div><span>Ethernet</span><b>NO LINK</b></div><div><span>Camera</span><b>OFFLINE</b></div></div></aside>
+          <section class="h-col"><h3 class="h-title">Rotary registration frame</h3>${blueprintH()}<div class="h-progress"><i></i></div></section>
+          <aside class="h-col"><h3 class="h-title">Active program</h3><h2 style="margin:0;font-size:18px">aurora-lines.gcode</h2><div style="color:#6f9eb2;font:9px Consolas,monospace;margin-top:4px">plotter-ultra · revision 17</div><div class="h-list" style="margin-top:15px"><div><span>Elapsed</span><b>26:14</b></div><div><span>Estimate</span><b>42:00</b></div><div><span>Lines</span><b>18,442</b></div><div><span>Storage</span><b>1.33 GiB</b></div><div><span>Integrity</span><b>VALID</b></div></div><div class="e-lock">TRANSPORT LOCKED · MOTION AUTHORITY FALSE</div></aside>
+        </main><footer class="h-bottom"><span>DRAWING GRID 10 MM</span><span>A AXIS MOTOR DEG</span><span>P100 FRAME</span><span>SEQ 104 · 18 MS</span></footer></div></div>`;
+      }
+
+      function touchH() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="h-touch">${topH()}
+          <section>${blueprintH()}</section>
+          <div class="h-touch-strip"><div><small>Controller</small><b>RUN</b></div><div><small>Job</small><b>62%</b></div><div><small>Elapsed</small><b>26:14</b></div></div>
+          <nav class="h-touch-nav"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
+      function topI() {
+        return `<header class="i-top"><div class="i-badge">θ</div><div><h1>Cyber Cabinet</h1><div style="color:#78848a;font:9px Consolas,monospace">PHYSICAL CONTROL SURFACE / 01</div></div><span class="i-mode">● SENDER ONLINE · MONITOR MODE</span></header>`;
+      }
+
+      function desktopI() {
+        return `<div class="desktop-stage"><div class="i-shell">${topI()}<main class="i-main">
+          <section class="i-module"><h3>Rotary position</h3><div class="i-display"><div class="i-seven">012.4</div><div class="i-unit">MOTOR DEGREES</div></div><div class="i-readout"><div><span>CONTROLLER</span><b style="color:#84ff8d">RUN</b></div><div><span>AUTHORITY</span><b style="color:#ff8c68">LOCKED</b></div><div><span>FEED</span><b>100%</b></div><div><span>PEN FORCE</span><b>118 g</b></div></div></section>
+          <section class="i-module i-scope"><h3>Motion scope</h3><div class="i-screen">${svgPath}</div><div class="i-grid"><div class="i-key">ELAPSED<b>26:14</b></div><div class="i-key">ESTIMATE<b>42:00</b></div><div class="i-key">WIFI<b>CONNECTED</b></div><div class="i-key">ETHERNET<b>NO LINK</b></div></div></section>
+          <aside class="i-module i-job"><h3>Active cartridge</h3><h2>aurora-lines.gcode</h2><p>plotter-ultra · revision 17</p><div class="i-bar"><i></i></div><div class="i-readout"><div><span>PROGRESS</span><b>62%</b></div><div><span>LINES</span><b>18,442</b></div><div><span>STORAGE</span><b>1.33 GiB</b></div><div><span>INTEGRITY</span><b style="color:#84ff8d">VALID</b></div></div><div class="i-actions"><button disabled>START</button><button disabled>HOLD</button><button disabled>CLEAR</button><button disabled>STOP</button></div><div class="i-lock">MOTION AUTHORITY FALSE</div></aside>
+        </main><footer class="i-footer"><div><small>Stream</small><b>104</b></div><div><small>Latency</small><b>18 MS</b></div><div><small>Pressure</small><b>118 G</b></div><div><small>Temp</small><b>41.2°C</b></div><div><small>Uptime</small><b>04:22</b></div><div><small>Mode</small><b>MON</b></div></footer></div></div>`;
+      }
+
+      function touchI() {
+        return `<div class="touch-launcher"><div class="touch-frame"><div class="i-touch">${topI()}
+          <div class="i-touch-toprow"><div class="i-module"><h3>Rotary position</h3><div class="i-seven">012.4</div><div class="i-unit">MOTOR DEGREES</div></div><div class="i-module"><h3>Machine</h3><div class="i-readout"><div><span>CTRL</span><b style="color:#84ff8d">RUN</b></div><div><span>AUTH</span><b style="color:#ff8c68">LOCKED</b></div><div><span>FORCE</span><b>118 g</b></div></div></div></div>
+          <main class="i-touch-main"><div class="i-screen">${svgPath}</div><div class="i-module i-touch-job"><h3>aurora-lines.gcode</h3><div class="i-bar"><i></i></div><div class="i-readout"><div><span>ELAPSED</span><b>26:14</b></div><div><span>ESTIMATE</span><b>42:00</b></div><div><span>PROGRESS</span><b>62%</b></div></div></div></main>
+          <nav class="i-touch-nav"><button class="active">▦</button><button>▶</button><button>⌁</button><button>◫</button><button>◎</button></nav>
+        </div></div></div>`;
+      }
+
       const renderers = {
         A: {desktop:desktopA, touch:touchA},
         B: {desktop:desktopB, touch:touchB},
         C: {desktop:desktopC, touch:touchC},
         D: {desktop:desktopD, touch:touchD},
         E: {desktop:desktopE, touch:touchE},
-        F: {desktop:desktopF, touch:touchF}
+        F: {desktop:desktopF, touch:touchF},
+        G: {desktop:desktopG, touch:touchG},
+        H: {desktop:desktopH, touch:touchH},
+        I: {desktop:desktopI, touch:touchI}
       };
 
       function updateUrl() {
