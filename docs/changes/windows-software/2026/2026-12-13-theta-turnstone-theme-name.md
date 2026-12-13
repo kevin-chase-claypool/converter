@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - desktop-console
@@ -76,6 +76,13 @@ interface.
   desktop stylesheet, equal content/scroll widths, and no browser console errors.
 - An OTA dry-run produced a checksummed bundle containing both renamed CSS
   files, the Cinzel font/OFL pair, and `assets/turnstone-frame.svg`.
+- Clean release `28346bf3-20261213131908` activated with
+  `b62c8c8b-20261213044839` retained for rollback. Archive SHA-256:
+  `cf9dc746f80acaee80b51184cfb702a5cf89ab94fbee1d28e252781e2fcbcc62`.
+- Live tailnet rendering showed the Theta Turnstone splash/title, renamed theme
+  sheet, renamed border asset, and working touch/desktop pages with no browser
+  console errors. HMI, settings, kiosk, and sender services remained active;
+  sender authority remained false and controller state remained Idle.
 
 ## Struggles and rejected approaches
 
@@ -89,8 +96,8 @@ interface.
 
 - External bookmarks or notes that directly reference the old CSS filenames
   will no longer resolve, but production HTML and OTA paths are fully migrated.
-- Physical display readability and the deployed OTA still require verification
-  after the renamed release is installed.
+- Physical display readability remains an owner-review item; the deployed OTA
+  and remote Chromium rendering passed.
 
 ## Files
 

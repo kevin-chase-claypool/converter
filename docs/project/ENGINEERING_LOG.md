@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261213-theta-turnstone-theme-name"></a>
-### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Rename the UI theme to Theta Turnstone
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Rename the UI theme to Theta Turnstone
 
 - Renamed the production visual theme from Ashen Covenant to Theta Turnstone
   after owner review selected the equipment-style title.
@@ -16,8 +16,11 @@
   and five desktop sections with the renamed theme, a one-line splash wordmark,
   minimum 12 px operational text, equal content widths, and no console errors.
 - The dirty OTA dry-run produced a bundle containing both renamed CSS files,
-  the font/OFL pair, and `assets/turnstone-frame.svg`; clean commit and live
-  deployment remain next.
+  the font/OFL pair, and `assets/turnstone-frame.svg`.
+- Clean release `28346bf3-20261213131908` activated with
+  `b62c8c8b-20261213044839` retained for rollback. Live touch/desktop rendering
+  showed the Theta Turnstone identity and renamed assets with no browser
+  console errors; HMI, settings, kiosk, and sender services remained active.
 - Evidence: `WSW-20261213-001`, `ADR-033`.
 - Category: windows-software, rp23cnc-software, hmi, desktop, theme, naming,
   theta-turnstone, splash, ota.

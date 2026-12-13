@@ -116,20 +116,20 @@ the allowlisted HMI files plus:
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The dual-UI HMI OTA completed on 2026-12-12. Active release:
+The dual-UI HMI OTA was updated on 2026-12-13. Active release:
 
 ```text
-b62c8c8b-20261213044839
+28346bf3-20261213131908
 ```
 
 Previous rollback release:
 
 ```text
-4003d74d-20261213044540
+b62c8c8b-20261213044839
 ```
 
 The archive SHA-256 was
-`5faa6949860041da4ef0d8f6ad5e0f2056f1032b25b6c5882e589f100a521232`.
+`cf9dc746f80acaee80b51184cfb702a5cf89ab94fbee1d28e252781e2fcbcc62`.
 Exactly two HMI releases remain.
 
 ### HMI OTA
