@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi
   - splash
@@ -61,6 +61,15 @@ The requested direction is a simpler borderless splash/timeout composition.
   medallion/rune animation, a 720 px document width, and no console errors.
 - Existing startup/timeout timing, touch dismissal, reduced motion, and content
   semantics remain unchanged.
+- Deployed release `c5019252-dirty-20261213135801` retained
+  `57d21117-20261213134926` for rollback. Archive SHA-256:
+  `abc25d8110315ee60798ec8db47efd6dd1190245de732db25ce76646a42bfc27`.
+- The release ID carries `dirty` only because unrelated untracked workspace
+  items `G-code`, `host`, and `ioSender` were deliberately left untouched.
+  Those paths are outside the HMI bundle and were not packaged.
+- Live tailnet rendering confirms zero border, no border image, transparent
+  splash content, zero flame elements, 12 embers, fixed medallion/runes, active
+  services, and no browser console errors.
 
 ## Struggles and rejected approaches
 
@@ -72,8 +81,8 @@ The requested direction is a simpler borderless splash/timeout composition.
 
 ## Risks and follow-up
 
-- Borderless contrast and spacing require deployed Chromium and physical-display
-  review.
+- Borderless contrast and spacing passed remote deployed Chromium review but
+  still require physical-display review.
 - The timeout variant now differs by amber rune color rather than border color.
 
 ## Files

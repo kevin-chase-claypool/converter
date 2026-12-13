@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261213-borderless-splash"></a>
-### 🟨 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/IMPLEMENTED - Make the splash and timeout screen borderless
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Make the splash and timeout screen borderless
 
 - Removed all 24 border-flame elements and the stone border/card from splash
   content after owner review rejected both glow and flame-border attempts.
@@ -13,8 +13,12 @@
   flame-border CSS or markup.
 - Both smoke suites and `20/20` HMI Python tests pass. Native Chromium confirms
   zero border, no border image/background, zero flame elements, 12 embers, fixed
-  medallion/runes, a 720 px document width, and no console errors. OTA and live
-  deployment remain.
+  medallion/runes, a 720 px document width, and no console errors.
+- Deployed release `c5019252-dirty-20261213135801` retained
+  `57d21117-20261213134926` for rollback. The `dirty` suffix comes only from
+  unrelated untracked `G-code`, `host`, and `ioSender` paths, which were left
+  untouched and were not included in the HMI bundle. Live borderless rendering
+  and service health passed with no console errors.
 - Evidence: `WSW-20261213-006`, `ADR-033`, `hmi/README.md`.
 - Category: windows-software, rp23cnc-software, hmi, splash, timeout,
   borderless, animation, reduced-motion.
