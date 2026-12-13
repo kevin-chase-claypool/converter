@@ -78,6 +78,26 @@ the allowlisted HMI files plus:
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
+### HMI OTA
+
+The HMI bundle has a repeatable root OTA sequence. From the repository root:
+
+```powershell
+.\hmi\tools\deploy-rpi4-hmi.ps1 `
+  -RemoteHost 192.168.7.188 `
+  -User rpi `
+  -IdentityFile "$env:USERPROFILE\.ssh\xytheta_hmi_deploy_ed25519"
+```
+
+The OTA packages the static UI, HMI proxy, root settings/power service, system
+units, kiosk unit, Labwc autostart, and assets. It verifies the archive and
+per-file SHA-256 sums, atomically switches a versioned release, health-checks
+the HMI/settings/sender proxy, and restores the prior release and units on
+failure. It does not modify Wi-Fi, Ethernet, SSH, Tailscale, sender binaries, or
+controller settings.
+
+See [`deploy/OTA.md`](deploy/OTA.md).
+
 The reproducible unit and autostart files are in
 [`deploy/`](deploy/). Their installed locations are:
 
@@ -341,6 +361,11 @@ tested machine integration.
 - [`tests/test_machine_ethernet_profile.py`](tests/test_machine_ethernet_profile.py)
   — static/no-default machine-network contract.
 - [`deploy/`](deploy/) — installed systemd and labwc startup definitions.
+- [`deploy/install-hmi-release.sh`](deploy/install-hmi-release.sh) — Pi-side
+  checksum, health gate, atomic activation, and rollback.
+- [`deploy/OTA.md`](deploy/OTA.md) — HMI OTA operator and recovery procedure.
+- [`tools/deploy-rpi4-hmi.ps1`](tools/deploy-rpi4-hmi.ps1) — Windows bundle and
+  SSH deployment command.
 - [`deploy/networkmanager/converter-machine-eth0.nmconnection`](deploy/networkmanager/converter-machine-eth0.nmconnection)
   — staged isolated machine Ethernet profile.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —

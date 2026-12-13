@@ -15,6 +15,7 @@ Newest changes appear first.
 | 2026-12-12 | `WSW-20261212-003` | windows-software | verified | [Deploy the mock Pi sender by atomic OTA](windows-software/2026/2026-12-12-deploy-pi-sender-ota.md) |
 | 2026-12-12 | `WSW-20261212-002` | windows-software | implemented | [Stage the headless Pi sender service](windows-software/2026/2026-12-12-stage-pi-sender-service.md) |
 | 2026-12-12 | `WSW-20261212-001` | windows-software | implemented | [Stage stable ioSender source as a Converter V2 fork](windows-software/2026/2026-12-12-stage-iosender-fork.md) |
+| 2026-12-12 | `RPSW-20261212-006` | rp23cnc-software, windows-software | implemented | [Add checksummed, health-gated HMI OTA deployment](rp23cnc-software/2026/2026-12-12-hmi-ota-deployment.md) |
 | 2026-12-12 | `RPSW-20261212-005` | rp23cnc-software, hardware | verified | [Stage the isolated machine Ethernet profile](rp23cnc-software/2026/2026-12-12-stage-machine-ethernet-profile.md) |
 | 2026-12-12 | `RPSW-20261212-004` | rp23cnc-software, windows-software | verified | [Bound sender OTA releases and reclaim Pi storage](rp23cnc-software/2026/2026-12-12-prune-sender-releases.md) |
 | 2026-12-12 | `RPSW-20261212-003` | rp23cnc-software | verified | [Add RPI4-HMI to the existing Tailscale tailnet](rp23cnc-software/2026/2026-12-12-install-pi-tailscale.md) |

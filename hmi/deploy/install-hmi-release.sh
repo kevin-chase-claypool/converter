@@ -1,0 +1,323 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+archive=${1:?archive path is required}
+release_id=${2:?release id is required}
+expected_sha256=${3:?archive sha256 is required}
+
+current_link=/home/rpi/xytheta-hmi
+release_root=/home/rpi/xytheta-hmi-releases
+release_dir=$release_root/$release_id
+staging_dir=$release_root/.staging-$release_id
+backup_root=/var/backups/converter-v2/hmi
+backup_dir=$backup_root/$release_id
+web_unit=/etc/systemd/system/xytheta-hmi-web.service
+settings_unit=/etc/systemd/system/xytheta-settings.service
+kiosk_unit=/home/rpi/.config/systemd/user/xytheta-hmi-kiosk.service
+autostart_file=/home/rpi/.config/labwc/autostart
+web_service=xytheta-hmi-web.service
+settings_service=xytheta-settings.service
+kiosk_service=xytheta-hmi-kiosk.service
+run_user=rpi
+run_uid=1000
+
+if [[ $EUID -ne 0 ]]; then
+    echo "This installer must run as root." >&2
+    exit 1
+fi
+
+case "$release_id" in
+    *[!A-Za-z0-9._-]*|"")
+        echo "Invalid release id." >&2
+        exit 1
+        ;;
+esac
+
+actual_sha256=$(sha256sum "$archive" | awk '{print $1}')
+if [[ "$actual_sha256" != "$expected_sha256" ]]; then
+    echo "HMI archive checksum mismatch." >&2
+    exit 1
+fi
+
+for command_name in curl nmcli python3 sha256sum tar systemctl runuser; do
+    if ! command -v "$command_name" >/dev/null 2>&1; then
+        echo "$command_name is required for HMI OTA verification." >&2
+        exit 1
+    fi
+done
+
+if ! id "$run_user" >/dev/null 2>&1; then
+    echo "Required HMI user $run_user does not exist." >&2
+    exit 1
+fi
+if [[ ! -e "$current_link" ]]; then
+    echo "Current HMI path does not exist: $current_link" >&2
+    exit 1
+fi
+if [[ -e "$release_dir" ]]; then
+    echo "HMI release already exists: $release_dir" >&2
+    exit 1
+fi
+
+install -d -m 0755 "$release_root" "$backup_root"
+install -d -m 0700 "$backup_dir"
+rm -rf -- "$staging_dir"
+install -d -m 0755 "$staging_dir"
+trap 'rm -rf -- "$staging_dir"' EXIT
+tar -xzf "$archive" -C "$staging_dir"
+if [[ ! -f "$staging_dir/SHA256SUMS" ]]; then
+    echo "HMI bundle is missing SHA256SUMS." >&2
+    exit 1
+fi
+(
+    cd "$staging_dir"
+    sha256sum --check SHA256SUMS
+)
+
+for required in \
+    app.js \
+    index.html \
+    styles.css \
+    sender-client.js \
+    server.py \
+    xytheta-settings-service.py \
+    assets/cmy-ring-v12.png \
+    deploy/xytheta-hmi-web.service \
+    deploy/xytheta-settings.service \
+    deploy/xytheta-hmi-kiosk.service \
+    deploy/labwc-autostart \
+    BUILD_ID; do
+    if [[ ! -f "$staging_dir/$required" ]]; then
+        echo "HMI bundle is missing $required." >&2
+        exit 1
+    fi
+done
+
+chown -R root:root "$staging_dir"
+find "$staging_dir" -type d -exec chmod 0755 {} +
+find "$staging_dir" -type f -exec chmod 0644 {} +
+chmod 0755 "$staging_dir/xytheta-settings-service.py" \
+    "$staging_dir/deploy/labwc-autostart"
+mv "$staging_dir" "$release_dir"
+trap - EXIT
+
+copy_if_present() {
+    local source=$1
+    local destination=$2
+    if [[ -f "$source" ]]; then
+        cp --preserve=mode,ownership "$source" "$destination"
+    fi
+}
+
+install -d -m 0700 "$backup_dir/units"
+copy_if_present "$web_unit" "$backup_dir/units/xytheta-hmi-web.service"
+copy_if_present "$settings_unit" "$backup_dir/units/xytheta-settings.service"
+copy_if_present "$kiosk_unit" "$backup_dir/units/xytheta-hmi-kiosk.service"
+copy_if_present "$autostart_file" "$backup_dir/units/labwc-autostart"
+
+previous_release=""
+previous_was_directory=0
+old_directory_moved=0
+if [[ -L "$current_link" ]]; then
+    previous_release=$(readlink -f "$current_link")
+elif [[ -d "$current_link" ]]; then
+    previous_release="$release_root/legacy-$release_id"
+    previous_was_directory=1
+    if [[ -e "$previous_release" ]]; then
+        echo "Legacy rollback path already exists: $previous_release" >&2
+        exit 1
+    fi
+else
+    echo "Current HMI path is not a directory or symlink: $current_link" >&2
+    exit 1
+fi
+if [[ -z "$previous_release" ]]; then
+    echo "Previous HMI target could not be resolved." >&2
+    exit 1
+fi
+if [[ "$previous_was_directory" -eq 0 && ! -d "$previous_release" ]]; then
+    echo "Previous HMI release is unavailable for rollback." >&2
+    exit 1
+fi
+
+activate_release() {
+    local target=$1
+    local next_link=/home/rpi/.xytheta-hmi-next
+    ln -sfn "$target" "$next_link"
+    chown -h root:root "$next_link"
+    mv -Tf "$next_link" "$current_link"
+}
+
+run_user_systemctl() {
+    runuser -u "$run_user" -- env \
+        XDG_RUNTIME_DIR="/run/user/$run_uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$run_uid/bus" \
+        systemctl --user "$@"
+}
+
+stop_services() {
+    run_user_systemctl stop "$kiosk_service" >/dev/null 2>&1 || true
+    systemctl stop "$web_service" >/dev/null 2>&1 || true
+    systemctl stop "$settings_service" >/dev/null 2>&1 || true
+}
+
+start_services() {
+    systemctl start "$settings_service"
+    systemctl start "$web_service"
+    run_user_systemctl daemon-reload
+    run_user_systemctl restart "$kiosk_service"
+}
+
+restore_units() {
+    if [[ -f "$backup_dir/units/xytheta-hmi-web.service" ]]; then
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-hmi-web.service" "$web_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-settings.service" ]]; then
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-settings.service" "$settings_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-hmi-kiosk.service" ]]; then
+        install -o "$run_user" -g "$run_user" -m 0644 \
+            "$backup_dir/units/xytheta-hmi-kiosk.service" "$kiosk_unit"
+    fi
+    if [[ -f "$backup_dir/units/labwc-autostart" ]]; then
+        install -o "$run_user" -g "$run_user" -m 0755 \
+            "$backup_dir/units/labwc-autostart" "$autostart_file"
+    fi
+}
+
+rollback() {
+    set +e
+    echo "HMI OTA failed; restoring previous release and units." >&2
+    stop_services
+    if [[ "$previous_was_directory" -eq 1 && "$old_directory_moved" -eq 1 ]]; then
+        rm -f -- "$current_link"
+        mv "$previous_release" "$current_link"
+    elif [[ "$previous_was_directory" -eq 0 ]]; then
+        activate_release "$previous_release"
+    fi
+    restore_units
+    systemctl daemon-reload
+    start_services
+    journalctl -u "$web_service" -u "$settings_service" -n 60 --no-pager >&2 || true
+    run_user_systemctl status "$kiosk_service" --no-pager -n 30 >&2 || true
+    set -e
+}
+
+rolling_back=0
+on_error() {
+    local code=$?
+    if [[ "$rolling_back" -eq 0 ]]; then
+        rolling_back=1
+        rollback
+    fi
+    exit "$code"
+}
+trap on_error ERR
+
+stop_services
+if [[ "$previous_was_directory" -eq 1 ]]; then
+    mv "$current_link" "$previous_release"
+    old_directory_moved=1
+fi
+activate_release "$release_dir"
+
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-hmi-web.service" "$web_unit"
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-settings.service" "$settings_unit"
+install -d -o "$run_user" -g "$run_user" -m 0755 \
+    /home/rpi/.config/systemd/user /home/rpi/.config/labwc
+install -o "$run_user" -g "$run_user" -m 0644 \
+    "$release_dir/deploy/xytheta-hmi-kiosk.service" "$kiosk_unit"
+install -o "$run_user" -g "$run_user" -m 0755 \
+    "$release_dir/deploy/labwc-autostart" "$autostart_file"
+
+systemctl daemon-reload
+systemctl enable "$web_service" "$settings_service" >/dev/null
+run_user_systemctl daemon-reload
+run_user_systemctl enable "$kiosk_service" >/dev/null
+start_services
+
+health_ok=0
+for _ in $(seq 1 30); do
+    if curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/ >/tmp/xytheta-hmi-health-index.html &&
+       curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
+       curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8767/healthz >/tmp/xytheta-hmi-health-sender.json &&
+       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json"))' &&
+       systemctl is-active --quiet "$web_service" "$settings_service" &&
+       run_user_systemctl is-active --quiet "$kiosk_service"; then
+        health_ok=1
+        break
+    fi
+    sleep 1
+done
+
+if [[ "$health_ok" -ne 1 ]]; then
+    false
+fi
+
+source_status=$(curl --silent --output /dev/null --write-out "%{http_code}" \
+    http://127.0.0.1:8766/server.py || true)
+if [[ "$source_status" != "404" ]]; then
+    echo "HMI source-file guard returned $source_status instead of 404." >&2
+    false
+fi
+
+curl --silent --show-error --no-buffer --max-time 3 \
+    http://127.0.0.1:8766/api/sender/events >/tmp/xytheta-hmi-health-events.txt || true
+if ! grep -q "event: sender-state" /tmp/xytheta-hmi-health-events.txt; then
+    echo "HMI sender SSE health check did not receive sender-state." >&2
+    false
+fi
+
+if ! nmcli -t -f DEVICE,STATE device | grep -q '^wlan0:connected$'; then
+    echo "Wi-Fi did not remain connected during HMI OTA." >&2
+    false
+fi
+systemctl is-active --quiet ssh NetworkManager tailscaled converter-v2-sender.service
+
+trap - ERR
+committed=1
+
+pruned_count=0
+active_target=$(readlink -f "$current_link")
+previous_target=$(readlink -f "$previous_release")
+for candidate in "$release_root"/*; do
+    [[ -e "$candidate" ]] || continue
+    [[ -L "$candidate" || ! -d "$candidate" ]] && continue
+    name=$(basename "$candidate")
+    case "$name" in .*|*[!A-Za-z0-9._-]*) continue;; esac
+    resolved=$(readlink -f "$candidate")
+    [[ "$resolved" == "$release_root/"* ]] || continue
+    [[ "$resolved" == "$active_target" ]] && continue
+    [[ "$resolved" == "$previous_target" ]] && continue
+    rm -rf -- "$resolved"
+    pruned_count=$((pruned_count + 1))
+done
+
+install -m 0600 /dev/null "$backup_dir/install-result.json"
+cat >"$backup_dir/install-result.json" <<EOF
+{
+  "releaseId": "$release_id",
+  "archiveSha256": "$actual_sha256",
+  "activeTarget": "$active_target",
+  "previousTarget": "$previous_target",
+  "installedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+  "buildId": "$(cat "$release_dir/BUILD_ID")"
+}
+EOF
+
+rm -f /tmp/xytheta-hmi-health-index.html \
+    /tmp/xytheta-hmi-health-status.json \
+    /tmp/xytheta-hmi-health-sender.json \
+    /tmp/xytheta-hmi-health-events.txt
+
+echo "Installed HMI release $release_id."
+echo "Active target: $active_target"
+echo "Previous target: $previous_target"
+echo "Pruned older HMI releases: $pruned_count"

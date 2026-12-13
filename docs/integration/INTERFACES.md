@@ -123,6 +123,12 @@ web unit stayed loopback-only, returned `event: sender-state` through its fixed
 event route, rejected source-file access with `404`, and kept the sender at
 `hardwareAuthority=false`.
 
+HMI deployment is moving to `/home/rpi/xytheta-hmi-releases/<release-id>` with
+`/home/rpi/xytheta-hmi` as the atomic active symlink. The OTA transaction owns
+only HMI/static files, the loopback proxy, root settings service, units, and
+autostart. NetworkManager, SSH, Tailscale, sender releases, controller, and
+firmware remain outside the transaction.
+
 The Windows Converter V2 Device stage now uses
 `ConverterV2.Sender.Client` for the mutation boundary. It authenticates with a
 user-environment bearer token, acquires the single owner lease, uploads exact

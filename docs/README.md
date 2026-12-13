@@ -26,6 +26,7 @@ For the intended P100 command/sensor/reply ownership by stage, open
 | Pi sender supervisor API, Windows client, and HMI monitor | [`integration/SENDER_SUPERVISOR_API.md`](integration/SENDER_SUPERVISOR_API.md) | `ADR-022`, `ADR-023`, `ADR-025`, `ADR-026`, `ADR-027`, `ADR-028`, persistent jobs, owner lease, Windows upload client, fail-closed Start gate, read-only probe, token-isolated SSE HMI monitor |
 | Stationary ESP32-P4 camera boundary | [`integration/CAMERA_DEVICE_API.md`](integration/CAMERA_DEVICE_API.md) | `ADR-024`, `ConverterV2.Camera.Abstractions`, Waveshare ESP32-P4-ETH official routes, fixed west-side camera architecture |
 | Isolated plotter Ethernet | [`integration/MACHINE_NETWORK.md`](integration/MACHINE_NETWORK.md) | `ADR-029`, staged NetworkManager profile, address plan, manual activation and rollback |
+| HMI and settings OTA | [`../hmi/deploy/OTA.md`](../hmi/deploy/OTA.md) | `ADR-030`, checksummed versioned release, health gate, rollback, kiosk/unit update |
 | CMYK calibration print/scan analysis (AI handoff) | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
 | Converter algorithms or historical tradeoffs | [`HANDOFF.md`](HANDOFF.md) relevant section only | Code under `software/converter_core/`; deep rationale in `HANDOFF.md` |
 | Kaleidoscope designs (image to mirrored artwork) | [`../software/README.md`](../software/README.md) | `software/qt_kaleidoscope.pyw` and `software/converter_core/kaleidoscope.py` |

@@ -942,6 +942,9 @@ task rather than treated as the active production path.
   Evidence: `RPSW-20261212-005`, `ADR-029`, and
   `docs/integration/MACHINE_NETWORK.md`.
 - [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
+  Implementation added under `hmi/tools/deploy-rpi4-hmi.ps1` and
+  `hmi/deploy/install-hmi-release.sh`; live first migration and rollback
+  evidence remain required before checking this task complete.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
 
 ### Sender storage maintenance

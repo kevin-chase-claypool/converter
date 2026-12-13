@@ -45,6 +45,10 @@ fixed SSE and G-code preview routes. Its loopback SSE verification returned
 restarted on the live monitor URL. Both HMI units and the sender remained
 active/enabled after deployment.
 
+HMI and settings-service releases use the separate atomic OTA documented in
+[`../../../hmi/deploy/OTA.md`](../../../hmi/deploy/OTA.md). The sender installer
+does not edit HMI files or units.
+
 The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 `/etc/converter-v2/sender.env`. It defaults to disabled and can send only the
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
