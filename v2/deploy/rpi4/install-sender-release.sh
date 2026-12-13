@@ -153,6 +153,20 @@ if [[ "$no_restart" != "1" ]]; then
     if [[ "$health_ok" -ne 1 ]]; then
         rollback_and_fail "Sender health check failed."
     fi
+
+    pruner="$release_dir/deploy/prune-sender-releases.sh"
+    if [[ ! -f "$pruner" ]]; then
+        echo "Release pruner is missing from $release_dir." >&2
+        exit 1
+    fi
+    active_target=$(readlink -f "$current_link")
+    rollback_target=""
+    if [[ -n "$previous_release" && -d "$previous_release" ]]; then
+        rollback_target=$(readlink -f "$previous_release")
+    fi
+    bash "$pruner" "$release_root" "$active_target" "$rollback_target"
+else
+    echo "No-restart mode: sender release pruning skipped until a health-verified activation."
 fi
 
 echo "Installed Converter V2 sender release $release_id."

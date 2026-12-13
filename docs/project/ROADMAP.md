@@ -923,6 +923,15 @@ task rather than treated as the active production path.
 - [ ] 8. Add checksummed, health-gated, rollback-capable HMI OTA deployment.
 - [ ] 9. Add diagnostics, token rotation, job-store inspection, and support bundles.
 
+### Sender storage maintenance
+
+- [x] Bound sender OTA release retention and reclaim obsolete Pi storage.
+  Keep the active release and immediate rollback release; prune older direct
+  children only after restart and mock/no-authority health checks pass. Live
+  cleanup removed ten obsolete releases and a stale `/tmp` archive, increasing
+  root free space from about `214 MiB` to `1.32 GiB`. Evidence:
+  `RPSW-20261212-004`.
+
 ## Known technical debt
 
 - [ ] Add an atomic OTA release path for the browser HMI and settings service.

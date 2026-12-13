@@ -13,6 +13,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $solutionRoot = Join-Path $repoRoot "v2"
 $projectPath = Join-Path $solutionRoot "src\ConverterV2.Sender.Service\ConverterV2.Sender.Service.csproj"
 $installerPath = Join-Path $solutionRoot "deploy\rpi4\install-sender-release.sh"
+$prunerPath = Join-Path $solutionRoot "deploy\rpi4\prune-sender-releases.sh"
 $unitPath = Join-Path $solutionRoot "deploy\rpi4\converter-v2-sender.service"
 $envExamplePath = Join-Path $solutionRoot "deploy\rpi4\sender.env.example"
 $dotnet = Join-Path $env:LOCALAPPDATA "Microsoft\dotnet\dotnet.exe"
@@ -83,6 +84,7 @@ Get-ChildItem -LiteralPath $publishRoot -Force |
     Copy-Item -Destination $bundleRoot -Recurse -Force
 New-Item -ItemType Directory -Path (Join-Path $bundleRoot "deploy") -Force | Out-Null
 Copy-Item -LiteralPath $unitPath -Destination (Join-Path $bundleRoot "deploy\converter-v2-sender.service")
+Copy-Item -LiteralPath $prunerPath -Destination (Join-Path $bundleRoot "deploy\prune-sender-releases.sh")
 Copy-Item -LiteralPath $envExamplePath -Destination (Join-Path $bundleRoot "deploy\sender.env.example")
 Set-Content -LiteralPath (Join-Path $bundleRoot "BUILD_ID") -Value $releaseId -Encoding utf8NoBOM
 

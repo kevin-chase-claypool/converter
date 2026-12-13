@@ -91,8 +91,22 @@ The normal deployment performs these steps:
 10. Roll back to the prior release if restart or health verification fails.
 11. Remove the temporary archive and installer from `/tmp`.
 
-Old release directories are retained for recovery and are not automatically
-pruned.
+After a successful restart and health check, the installer retains exactly:
+
+- the active release;
+- the immediately previous release for rollback.
+
+Older direct child release directories are pruned with
+`prune-sender-releases.sh`. The pruner rejects paths outside the release root
+and skips staging entries, symlinks, files, active, and rollback targets.
+`-NoRestart` deployments skip pruning because health has not been verified.
+Git and GitHub remain the long-term archive for older source versions.
+
+The 2026-12-12 cleanup removed ten obsolete releases and a stale `/tmp` OTA
+archive, raising root free space from about `214 MiB` to `1.32 GiB`. The active
+and previous releases remained intact. `/var/swap` was deliberately retained:
+`/sys/block/zram0/backing_dev=/dev/loop0`, and loop0 is backed by that file for
+the Pi's hybrid zram/file swap.
 
 ## Safety boundary
 
@@ -105,6 +119,8 @@ The installer is intentionally limited to:
 - the dedicated `converter` system account/group and removal of any `dialout`
   membership while the service is mock-only;
 - the sender unit's enable/restart state and loopback port `8767`.
+- removal of obsolete sender release directories except active/rollback after a
+  successful health gate.
 
 It does not edit SSH configuration, network or Wi-Fi configuration, firewall
 rules, the HMI application, `xytheta-hmi-web.service`, or RP23CNC settings. A

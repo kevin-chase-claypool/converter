@@ -9,7 +9,9 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-009` | verified | [Connect the HMI to a read-only sender monitor](../windows-software/2026/2026-12-12-hmi-sender-monitor.md) | `sender-monitor`, `hmi`, `sse`, `event-stream`, `read-only`, `bearer-token-isolation`, `systemd-credential`, `reconnect`, `run-view`, `gcode-preview`, `motion-mode`, `bed-registration`, `p100`, `p113` |
 | 2026-12-12 | `WSW-20261212-004` | verified | [Add the Pi read-only grblHAL probe](../windows-software/2026/2026-12-12-read-only-grblhal-probe.md) | `converter-v2`, `pi4`, `sender`, `grblhal`, `telnet`, `read-only-probe`, `status-parser`, `alarm`, `stale-state`, `reconnect`, `fake-controller`, `ota` |
+| 2026-12-12 | `RPSW-20261212-004` | verified | [Bound sender OTA releases and reclaim Pi storage](2026/2026-12-12-prune-sender-releases.md) | `pi4`, `microsd`, `storage-retention`, `sender-ota`, `release-pruning`, `rollback`, `zram`, `swap`, `disk-space` |
 | 2026-12-12 | `RPSW-20261212-003` | verified | [Add RPI4-HMI to the existing Tailscale tailnet](2026/2026-12-12-install-pi-tailscale.md) | `pi4`, `tailscale`, `tailnet`, `magic-dns`, `remote-access`, `shields-up`, `tailscale-ssh`, `network-security`, `systemd` |
 | 2026-12-12 | `RPSW-20261212-002` | verified | [Remove the obsolete wired SSH profile](2026/2026-12-12-remove-wired-ssh-profile.md) | `pi4`, `networkmanager`, `ethernet`, `ssh`, `wi-fi`, `least-privilege`, `rollback` |
 | 2026-12-12 | `RPSW-20261212-001` | verified | [Show Wi-Fi and Ethernet information on the Pi HMI](2026/2026-12-12-hmi-network-information.md) | `hmi`, `pi4`, `touchscreen`, `network-information`, `wi-fi`, `ethernet`, `ipv4`, `networkmanager`, `loopback`, `systemd`, `deployment` |

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-12 | `WSW-20261212-009` | windows-software, rp23cnc-software | verified | [Connect the HMI to a read-only sender monitor](windows-software/2026/2026-12-12-hmi-sender-monitor.md) |
 | 2026-12-12 | `WSW-20261212-008` | windows-software | verified | [Gate sender mutation behind one lease and safe evidence](windows-software/2026/2026-12-12-sender-owner-lease-safety-gate.md) |
 | 2026-12-12 | `WSW-20261212-007` | windows-software | verified | [Persist sender jobs atomically across restart](windows-software/2026/2026-12-12-atomic-persistent-sender-jobs.md) |
 | 2026-12-12 | `WSW-20261212-006` | windows-software, hardware | verified | [Establish the stationary ESP32-P4 camera foundation](windows-software/2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) |
@@ -13,6 +14,7 @@ Newest changes appear first.
 | 2026-12-12 | `WSW-20261212-003` | windows-software | verified | [Deploy the mock Pi sender by atomic OTA](windows-software/2026/2026-12-12-deploy-pi-sender-ota.md) |
 | 2026-12-12 | `WSW-20261212-002` | windows-software | implemented | [Stage the headless Pi sender service](windows-software/2026/2026-12-12-stage-pi-sender-service.md) |
 | 2026-12-12 | `WSW-20261212-001` | windows-software | implemented | [Stage stable ioSender source as a Converter V2 fork](windows-software/2026/2026-12-12-stage-iosender-fork.md) |
+| 2026-12-12 | `RPSW-20261212-004` | rp23cnc-software, windows-software | verified | [Bound sender OTA releases and reclaim Pi storage](rp23cnc-software/2026/2026-12-12-prune-sender-releases.md) |
 | 2026-12-12 | `RPSW-20261212-003` | rp23cnc-software | verified | [Add RPI4-HMI to the existing Tailscale tailnet](rp23cnc-software/2026/2026-12-12-install-pi-tailscale.md) |
 | 2026-12-12 | `RPSW-20261212-002` | rp23cnc-software | verified | [Remove the obsolete wired SSH profile](rp23cnc-software/2026/2026-12-12-remove-wired-ssh-profile.md) |
 | 2026-12-12 | `RPSW-20261212-001` | rp23cnc-software | verified | [Show Wi-Fi and Ethernet information on the Pi HMI](rp23cnc-software/2026/2026-12-12-hmi-network-information.md) |

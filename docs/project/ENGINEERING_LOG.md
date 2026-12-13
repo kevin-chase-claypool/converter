@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261212-prune-sender-releases"></a>
+### 🟩 2026-12-12 - RP23CNC SOFTWARE/VERIFIED - Bound sender OTA releases and reclaim Pi storage
+
+- Found 12 self-contained sender releases at about `115 MiB` each on the 8 GB
+  Pi microSD, consuming about `1.4 GiB`; the root filesystem was 97% used.
+- Added a fail-closed release pruner and a regression test. OTA now runs the
+  pruner only after restart and mock/no-authority health checks pass, retaining
+  exactly the active release and immediate rollback release. `-NoRestart`
+  deployments skip pruning.
+- A deeper preflight prevented an incorrect cleanup: `/var/swap` appeared in
+  `/proc/swaps` only as zram, but `/sys/block/zram0/backing_dev=/dev/loop0` and
+  loop0 is backed by `/var/swap`. The file is valid hybrid swap backing and was
+  retained.
+- The first root-pruner invocation lacked `sudo` and failed before deleting a
+  release. The checksummed pruner then removed ten obsolete releases plus a
+  stale `44 MiB` `/tmp` OTA archive.
+- Sender, HMI web proxy, and kiosk remained active. Sender health stayed
+  `mock`/`hardwareAuthority=false`, and the HMI SSE still returned
+  `event: sender-state`.
+- Root free space increased from approximately `214 MiB` before cleanup to
+  `1,420,132,352` bytes (`1.32 GiB`, 80% used).
+- Evidence: `RPSW-20261212-004`.
+- Category: rp23cnc-software, windows-software, pi4, microsd, storage-retention,
+  sender-ota, release-pruning, rollback, zram, swap, disk-space.
+
 <a id="elog-20261212-hmi-sender-monitor"></a>
 ### 🟩 2026-12-12 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Connect the HMI to a read-only sender monitor
 
