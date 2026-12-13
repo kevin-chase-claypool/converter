@@ -30,6 +30,16 @@
   passed; HMI Python `8/8`; real loopback sender returned `200`
   `text/event-stream` and `200 image/svg+xml`, parsed `XYOnly`, and kept
   `hardwareAuthority=false`.
+- Pi deployment: sender OTA `ca508a95-20261213014019` active/enabled; HMI web
+  and kiosk services active on the live loopback URL; SSE returned
+  `event: sender-state`; source-file access returned `404`; existing HMI files
+  and units are backed up at
+  `/var/backups/xytheta-hmi/task5-20261213014112`. The first HMI cutover
+  automatically rolled back after an invalid deployment-test curl option; the
+  corrected retry passed.
+- The new self-contained release leaves `228,528,128` bytes (`218 MiB`, 97%)
+  free on the Pi root filesystem. The old rollback release is intentionally
+  retained; pruning remains focused task 9.
 - Evidence: `WSW-20261212-009` and `ADR-027`.
 - Category: windows-software, rp23cnc-software, converter-v2, sender-monitor,
   hmi, sse, event-stream, read-only, bearer-token-isolation, systemd-credential,

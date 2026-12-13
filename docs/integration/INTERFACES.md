@@ -118,6 +118,11 @@ non-loopback sender URL. The HMI may show live read-only job state and may open
 the Run screen on `Starting`, `Running`, or `Held`; it still has no upload,
 Start, Stop, jog, macro, or registration command.
 
+The proxy and live kiosk URL were deployed to `RPI4-HMI` on 2026-12-12. The HMI
+web unit stayed loopback-only, returned `event: sender-state` through its fixed
+event route, rejected source-file access with `404`, and kept the sender at
+`hardwareAuthority=false`.
+
 The staged Pi sender supervisor contract is documented in
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md). Its current
 implementation binds `127.0.0.1:8767`, requires a bearer token of at least 32

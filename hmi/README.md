@@ -99,6 +99,18 @@ cancellation from Tools. A cold reboot and physical finger contact were not
 performed in this deployment session, so boot persistence and panel-level touch
 mapping remain acceptance checks.
 
+The 2026-12-12 read-only monitor deployment replaced the static web command
+with `server.py`. Verification after restart showed:
+
+- `xytheta-hmi-web.service` and `xytheta-hmi-kiosk.service` active;
+- sender release `ca508a95-20261213014019` active/enabled with
+  `hardwareAuthority=false`;
+- `LoadCredential`, `PrivateDevices=yes`, and `NoNewPrivileges=yes` on the HMI
+  web unit;
+- loopback `/api/sender/events` returned `event: sender-state`;
+- `/server.py` returned `404`;
+- the kiosk `ExecStart` used the live `http://127.0.0.1:8766/` URL.
+
 ### Remote access
 
 Tailscale `1.106.5` is installed and authenticated as `rpi4-hmi`: the device has
@@ -301,7 +313,7 @@ The 2026-12-12 network-information deployment was rendered natively at
 - A real loopback sender process returned `200` SSE and SVG preview responses
   with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
 
-**Not yet tested:** deployed credential restart, cold-boot persistence, physical
+**Not yet tested:** cold-boot persistence of the new HMI proxy, physical
 finger/multitouch mapping, focus trapping, touchscreen multi-hour stability,
 photo transfer performance, Pi CPU/RAM during AprilTag detection, controller
 alarms, real transport progress, live motion state, any real jog/macro/feed

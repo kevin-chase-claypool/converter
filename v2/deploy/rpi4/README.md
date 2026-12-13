@@ -25,7 +25,7 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `c77ae134-dirty-20261213012332` |
+| Release | `ca508a95-20261213014019` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | mock job service, no hardware authority, read-only controller probe disabled |
@@ -36,6 +36,14 @@ The staging service was deployed and verified on 2026-12-12:
 
 The exact release target can be reset by a later deployment; the service,
 ownership, and authority facts are the stable acceptance criteria.
+
+The Task 5 deployment on 2026-12-12 also replaced the HMI static server with
+`hmi/server.py`. `xytheta-hmi-web.service` now loads
+`/etc/converter-v2/sender.env` as a systemd credential and proxies only the
+fixed SSE and G-code preview routes. Its loopback SSE verification returned
+`event: sender-state`; source-file requests return `404`; the Chromium kiosk
+restarted on the live monitor URL. Both HMI units and the sender remained
+active/enabled after deployment.
 
 The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 `/etc/converter-v2/sender.env`. It defaults to disabled and can send only the

@@ -111,6 +111,18 @@ unneeded A index or omitting it on a rotating-bed job.
   - preview returned `200 image/svg+xml` with a draw path;
   - SSE returned `200 text/event-stream` with `sender-state` and snapshot data;
   - the token was absent from the preview response.
+- Pi deployment passed:
+  - sender OTA `ca508a95-20261213014019` active/enabled with
+    `hardwareAuthority=false`;
+  - HMI files and units were preceded by a root-only backup at
+    `/var/backups/xytheta-hmi/task5-20261213014112`;
+  - the first cutover automatically rolled back after a deployment-script-only
+    invalid curl flag; a corrected retry passed;
+  - `xytheta-hmi-web.service` active/enabled with `LoadCredential`,
+    `PrivateDevices=yes`, and `NoNewPrivileges=yes`;
+  - `xytheta-hmi-kiosk.service` active on `http://127.0.0.1:8766/`;
+  - loopback SSE returned `event: sender-state`;
+  - `/server.py` returned `404`.
 
 ## Struggles and rejected approaches
 
@@ -130,8 +142,6 @@ unneeded A index or omitting it on a rotating-bed job.
 
 ## Risks and follow-up
 
-- The installed HMI service must be replaced and restarted before the Pi uses
-  the proxy; until then the deployed browser remains on the old static server.
 - `P100 Q3` is still locked. The XY-only registration page can select the plan
   but cannot execute it.
 - The sender still has fail-closed production safety, so real Start/Running
@@ -142,6 +152,9 @@ unneeded A index or omitting it on a rotating-bed job.
 - Tailscale Serve for the HMI remains a separate deployment task.
 - The HMI web server now needs the sender credential file; a missing or rotated
   token fails its next restart closed.
+- Pi root free space is only `228,528,128` bytes (`218 MiB`, 97% used) after
+  the new self-contained sender release. The old release is intentionally
+  retained for rollback; storage pruning belongs to focused task 9.
 
 ## Files
 
@@ -166,3 +179,4 @@ unneeded A index or omitting it on a rotating-bed job.
 - `hmi/tests/smoke.cjs`, `hmi/tests/test_monitor_proxy.py`: HMI transport and
   navigation coverage.
 - `docs/decisions/ADR-027-sender-monitor-sse-proxy.md`: architectural decision.
+- `v2/deploy/rpi4/README.md`, `hmi/README.md`: deployed unit/release evidence.
