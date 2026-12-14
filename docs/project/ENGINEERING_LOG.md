@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-field-contours"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK gyroid and contour screens
+
+- Added a shared calibrated field-contour engine for `gyroid` and tonal
+  `contours`.
+- Gyroid evaluates a tone-modulated sinusoidal field without blur; contours use
+  tone elevation with quarter-spacing separable box blur.
+- Both calibrate levels from the mean gradient above the shading `0.04` floor,
+  cap the ladder to 6-256 levels, trace canonical marching squares with saddle
+  handling, thin stacked levels at half-spacing separation, and stitch exact
+  shared endpoints into continuous marks.
+- Added grid-cell bounds, cancellation, native fixed-angle G-code routing, and
+  feature-catalog status for both styles.
+- Serialized the three GDI-backed raster test classes through one xUnit
+  collection to remove an intermittent parallel `Bitmap.Save` encoder race.
+- Verification: Debug and Release builds have zero warnings/errors; `219/219`
+  .NET tests pass; native gyroid and contour marks match Python `screen_channel`
+  point-for-point at seven-decimal precision.
+- The focused Python gyroid and contour reference tests pass `2/2`.
+- Remaining Wave/stipple/TSP screens, shared rotating-A CMYK, and physical
+  four-pen overlay remain open.
+- Evidence: `WSW-20261214-003`, `ADR-059`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  gyroid, contours, marching squares, field contours, test reliability.
+
 <a id="elog-20261214-converter-v2-native-cmyk-halftone"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK halftone screen
 

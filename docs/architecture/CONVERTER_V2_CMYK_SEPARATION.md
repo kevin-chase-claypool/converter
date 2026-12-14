@@ -11,7 +11,8 @@ the scene-depth and paper masks used before channel screening.
 The native `rectilinear` channel screen is implemented, and it can generate an
 audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
 share the same row-run engine, and native `halftone` supports circles, solid
-spirals, and overdraw. ICC color-management, sharpening, k-only-shadow cleanup,
+spirals, and overdraw. Native `gyroid` and `contours` share the calibrated
+field-contour engine. ICC color-management, sharpening, k-only-shadow cleanup,
 and the other screen styles remain future work.
 
 ## Inputs
@@ -126,6 +127,25 @@ rectilinear, lines, or crosshatch.
 The fixed-angle program generator routes halftone channels through the same
 registration, audit, publisher, and motion-guard contract.
 
+## Field contours
+
+`CmykFieldContourScreen` implements `gyroid` and `contours` over one prepared
+channel:
+
+- sampling pitch follows the source pixel pitch and spacing cap;
+- contours use tone directly as elevation;
+- gyroid uses `0.5 + 0.25 * tone * (sin(kx)cos(ky) + sin(ky)cos(kx))` and no
+  blur;
+- contours apply a quarter-spacing separable box blur;
+- mean tone gradient over cells above the shading `0.04` floor calibrates the
+  level interval;
+- level count is `round(span / interval)` clamped to 6..256;
+- canonical marching-squares edges produce bit-identical shared crossings;
+- levels are visited longest-first and thinned at half-spacing separation;
+- segments stitch into continuous pen-down contours.
+
+Grids are capped by `MaximumCells` (default 60,000, minimum 4).
+
 ## Algorithm
 
 For every pixel:
@@ -188,8 +208,11 @@ plates reproduce source RGB.
 - Halftone blank tone, dot step counts, max-mark pitch inflation, and
   cancellation are covered.
 - The focused Python halftone reference test passes `1/1`.
+- Native gyroid and tonal-contour marks match Python
+  `screen_channel` point-for-point at seven-decimal coordinate precision.
+- Flat/white field inputs produce no contours, and cancellation stops sampling.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `211/211`.
+The complete .NET suite passes `219/219`.

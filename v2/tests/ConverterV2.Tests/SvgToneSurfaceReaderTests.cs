@@ -6,6 +6,7 @@ using ConverterV2.Svg;
 
 namespace ConverterV2.Tests;
 
+[Collection("SystemDrawingRaster")]
 public sealed class SvgToneSurfaceReaderTests
 {
     [Fact]

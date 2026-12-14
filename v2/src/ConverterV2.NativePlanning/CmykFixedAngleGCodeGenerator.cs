@@ -9,7 +9,9 @@ public enum CmykFixedAngleScreenStyle
     Rectilinear,
     Lines,
     Crosshatch,
-    Halftone
+    Halftone,
+    Gyroid,
+    Contours
 }
 
 public sealed record CmykFixedAngleGCodeOptions
@@ -34,6 +36,8 @@ public sealed record CmykFixedAngleGCodeOptions
     public int Overdraw { get; init; } = 1;
 
     public int MaximumMarks { get; init; } = 5000;
+
+    public int FieldMaximumCells { get; init; } = 60_000;
 
     public double[]? FrameCenterMm { get; init; }
 
@@ -273,6 +277,37 @@ public static class CmykFixedAngleGCodeGenerator
                     halftone.Stats.Marks,
                     halftone.Stats.Points,
                     halftone.Stats.DrawLengthMm));
+        }
+        if (options.ScreenStyle is
+            CmykFixedAngleScreenStyle.Gyroid or
+            CmykFixedAngleScreenStyle.Contours)
+        {
+            var field = CmykFieldContourScreen.Generate(
+                prepared,
+                channel,
+                new CmykFieldContourOptions
+                {
+                    Style =
+                        options.ScreenStyle ==
+                        CmykFixedAngleScreenStyle.Gyroid
+                            ? CmykFieldContourStyle.Gyroid
+                            : CmykFieldContourStyle.Contours,
+                    SpacingMm = options.ScreenSpacingMm,
+                    MaximumCells =
+                        options.FieldMaximumCells
+                },
+                cancellationToken);
+            return (
+                field.Marks,
+                new CmykFixedAngleScreenStats(
+                    field.Stats.Style,
+                    1,
+                    field.Stats.GridRows,
+                    field.Stats.Samples,
+                    field.Stats.Segments,
+                    field.Stats.Marks,
+                    field.Stats.Points,
+                    field.Stats.DrawLengthMm));
         }
 
         var style =
@@ -605,6 +640,13 @@ public static class CmykFixedAngleGCodeGenerator
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "Maximum CMYK marks must be positive.");
+        }
+        if (options.FieldMaximumCells <
+            CmykFieldContourScreen.MinimumCells)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"Maximum field-contour cells must be at least {CmykFieldContourScreen.MinimumCells}.");
         }
         if (options.FrameCenterMm is not null &&
             (options.FrameCenterMm.Length != 2 ||

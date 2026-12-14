@@ -13,6 +13,7 @@ using ConverterV2.Planning;
 
 namespace ConverterV2.Tests;
 
+[Collection("SystemDrawingRaster")]
 public sealed partial class NativePlannerBackendTests
 {
     [Fact]

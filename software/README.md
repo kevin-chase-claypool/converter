@@ -80,9 +80,11 @@ native in both fixed-bed and rotating motion, including row-locked Wave
 projection and coordinated four-angle cross-ink projection sets. Rendered-tone
 `sine_gradient` is native for SVG and supported raster inputs. CMYK set
 identity, registration recovery, manifest generation, and rollback-safe
-four-file publication are native. CMYK image-file preparation/screening, full
-theta-aware contour scheduling, remaining image-tone patterns, and CMYK Wave
-profiles explicitly route to the authoritative Python fallback.
+four-file publication are native. CMYK image preparation/separation and the
+rectilinear, lines, crosshatch, halftone, gyroid, and contour screens are
+native. Remaining Wave/stipple/TSP screening, full theta-aware contour
+scheduling, and remaining image-tone patterns explicitly route to the
+authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -115,7 +117,7 @@ This preserves nested holes and enforces minimum spacing, sample, row, and
 segment limits. Rendered-tone sine gradients use bounded SVG/raster sampling,
 local-amplitude phase integration, the `0.04` ink floor, and optional
 blank-safe row joining. Other image-tone patterns, multi-level shading,
-keep-down bridges, and CMYK screening remain Python fallback.
+keep-down bridges, and Wave/stipple/TSP CMYK screening remain Python fallback.
 See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
 
 The native CMYK release gate requires one C/M/Y/K program with shared G54,
@@ -133,15 +135,17 @@ fit, bounded resampling, auto levels, saturation/contrast/brightness,
 depth/paper masks, multiply-ink inversion, GCR, weights, gamma, ink limiting,
 and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
-management, sharpening, k-only cleanup, and remaining screen styles remain
-Python behavior. Native `rectilinear`, `lines`, and `crosshatch` share
+management, sharpening, k-only cleanup, and Wave/stipple/TSP screen styles
+remain Python behavior. Native `rectilinear`, `lines`, and `crosshatch` share
 one row-run/connector engine in page millimetres, while native `halftone`
-supports hollow/solid dots and deterministic overdraw; their marks match Python
+supports hollow/solid dots and deterministic overdraw. Native `gyroid` and
+`contours` share a calibrated field-contour engine with marching squares,
+density thinning, and exact segment stitching. Their marks match Python
 point-for-point in the current oracle. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 `CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
-crosshatch, or halftone channels into
+crosshatch, halftone, gyroid, or contour channels into
 one audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults, absolute pen
 offsets, shared corner registration crosses, one constant A per ink, optional
 raw compensation, M3/M5, end park, and direct publisher handoff. The generated
@@ -233,7 +237,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 211 xUnit v3/MTP tests, locked restore and
+production test set passes 219 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

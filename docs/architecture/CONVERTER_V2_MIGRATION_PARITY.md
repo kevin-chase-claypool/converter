@@ -10,8 +10,8 @@ rTheta, and tangent motion events and G-code while Python remains fallback for
 unsupported features. CMYK set identity auditing, registration recovery, and
 transactional four-file publication are also native, and the underlying CMYK
 image preparation and composite separation are available as native color
-processing, and the first native CMYK line screens (`rectilinear`, `lines`,
-`crosshatch`) plus `halftone` are implemented.
+processing, and the native CMYK screens (`rectilinear`, `lines`, `crosshatch`,
+`halftone`, `gyroid`, and tonal `contours`) are implemented.
 The native path can now generate and audit a four-program fixed-angle set.
 
 The source of truth is:
@@ -137,8 +137,7 @@ Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
 CMYK image preparation and separation are documented in
 [`CONVERTER_V2_CMYK_SEPARATION.md`](CONVERTER_V2_CMYK_SEPARATION.md). CMYK
-Wave/stipple/TSP/gyroid/contour screens, sharpening/k-only cleanup,
-remaining image-tone fill screens, and full theta-aware contour scheduling
-remain open.
+Wave/stipple/TSP screens, sharpening/k-only cleanup, remaining image-tone fill
+screens, and full theta-aware contour scheduling remain open.
 Fixed-angle CMYK G-code is documented in
 [`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).

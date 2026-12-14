@@ -7,6 +7,7 @@ using ConverterV2.NativePlanning;
 
 namespace ConverterV2.Tests;
 
+[Collection("SystemDrawingRaster")]
 public sealed class CmykImagePreparationTests
 {
     [Fact]

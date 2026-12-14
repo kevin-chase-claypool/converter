@@ -82,14 +82,19 @@ public static class FeatureMigrationCatalog
             "Fixed-pitch area-proportional circles or solid-reading spirals, maximum-mark pitch inflation, dot scaling, and deterministic one-to-three-pass overdraw."),
         new(
             "Planner",
+            "Native CMYK field-contour screens",
+            "Available",
+            "Tone-elevation contours and tone-modulated gyroid fields with calibrated level ladders, box blur where required, marching squares, density thinning, and exact segment stitching."),
+        new(
+            "Planner",
             "Native fixed-angle CMYK program set",
             "Available",
-            "Four rectilinear, lines, crosshatch, or halftone channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
+            "Four rectilinear, lines, crosshatch, halftone, gyroid, or contour channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone fixed-angle generation, and CMYK set audit/publication are native; Waves, stipple/TSP/gyroid/contour screens, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour fixed-angle generation, and CMYK set audit/publication are native; Waves, stipple/TSP screens, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

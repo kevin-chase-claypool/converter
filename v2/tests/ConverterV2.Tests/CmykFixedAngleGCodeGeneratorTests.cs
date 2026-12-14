@@ -271,6 +271,8 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         CmykFixedAngleScreenStyle.Crosshatch,
         "crosshatch")]
     [InlineData(CmykFixedAngleScreenStyle.Halftone, "halftone")]
+    [InlineData(CmykFixedAngleScreenStyle.Gyroid, "gyroid")]
+    [InlineData(CmykFixedAngleScreenStyle.Contours, "contours")]
     public void Generator_routes_additional_line_styles(
         CmykFixedAngleScreenStyle style,
         string pattern)

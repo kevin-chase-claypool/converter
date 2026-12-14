@@ -3,16 +3,16 @@
 ## Status
 
 Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
-`crosshatch`, or `halftone` channel programs using one fixed bed angle per ink.
-The generated set contains shared registration crosses, audit-compatible
-identity headers, raw compensation when configured, and can be passed directly
-to the native CMYK publisher.
+`crosshatch`, `halftone`, `gyroid`, or `contours` channel programs using one
+fixed bed angle per ink. The generated set contains shared registration
+crosses, audit-compatible identity headers, raw compensation when configured,
+and can be passed directly to the native CMYK publisher.
 
 ## Pipeline
 
 ```text
 prepared CMYK image
-  -> four rectilinear/lines/crosshatch/halftone channel screens
+  -> four rectilinear/lines/crosshatch/halftone/gyroid/contour screens
   -> absolute per-pen XY offsets
   -> shared page-frame recentering
   -> per-ink fixed-bed pre-rotation
@@ -107,7 +107,8 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Pre-cancelled generation creates no programs.
 - All four saved programs pass `tools/check_gcode_motion.py --strict`.
 - Focused Python fixed-angle/registration-cross tests pass `2/2`.
-- Fixed-angle routing covers rectilinear, lines, crosshatch, and halftone,
-  including crosshatch levels and halftone dot controls.
+- Fixed-angle routing covers rectilinear, lines, crosshatch, halftone, gyroid,
+  and contours, including crosshatch levels, halftone dot controls, and
+  field-contour cell caps.
 
-The complete .NET suite passes `211/211`.
+The complete .NET suite passes `219/219`.

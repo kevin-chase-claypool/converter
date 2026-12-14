@@ -1012,6 +1012,19 @@ task rather than treated as the active production path.
   routes halftone with shared registration/audit/publication. Remaining
   stipple, TSP, Wave, gyroid, and contour screens, shared rotating-A CMYK, and
   physical overlay remain open.
+  Progress 2026-12-14 phase 3V: native CMYK `gyroid` and `contours` now share
+  one calibrated field-contour engine. Gyroid evaluates a tone-modulated
+  sinusoidal field; contours use tone elevation with quarter-spacing blur.
+  Both derive a mean-gradient level ladder, trace canonical marching-squares
+  segments with saddle handling, thin stacked levels at half-spacing
+  separation, and stitch exact shared endpoints into continuous marks. Grid
+  cells require at least four samples and default-cap at 60,000; sampling is
+  cancellable. Native gyroid and contour marks match Python `screen_channel`
+  point-for-point at seven-decimal precision, and fixed-angle G-code routes
+  both through the shared registration/audit/publication path. GDI-backed
+  raster test classes are now serialized to remove a parallel encoder race.
+  Remaining Wave/stipple/TSP screens, shared rotating-A CMYK, and physical
+  overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
