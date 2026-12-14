@@ -2,10 +2,10 @@
 
 ## Status
 
-Native linear, crosshatch, diagonal-family, cubic, and uniform Wave fill is
-implemented for closed-region outline artwork. Tone-driven sine gradients,
-lattice families, concentric/gyroid fills, CMYK, stipple, and other advanced
-patterns remain Python fallback.
+Native linear, crosshatch, diagonal-family, cubic, uniform Wave, dots, circles,
+diamonds, hexagonal, and triangular fill is implemented for closed-region
+outline artwork. Tone-driven sine gradients, concentric/gyroid, CMYK, stipple,
+and other advanced patterns remain Python fallback.
 
 ## Pipeline position
 
@@ -27,7 +27,7 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves` |
+| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular` |
 | Wave pitch | `wave_size_mm` override or fill spacing |
 | Fill source | `auto`, `shapes` |
 | Shade levels | `1` |
@@ -83,6 +83,27 @@ of its scanlines to the existing pass/segment/length limits.
 `wave_size_mm > 0` enables Waves even when the fallback fill spacing is zero.
 The same `0.02 mm` minimum pitch applies.
 
+## Lattice families
+
+`LatticeFillGenerator` implements five clipped lattice families:
+
+| Pattern | Native geometry |
+|---|---|
+| `dots` | Hex-packed tiny horizontal marks on centers inside the region |
+| `circles` | Hex-packed circle outlines |
+| `diamonds` | Shared-edge rhombic lattice |
+| `hexagonal` | Shared-edge 60-degree hex lattice |
+| `triangular` | Shared-edge triangular lattice |
+
+Dedicated size fields override the fallback fill spacing. For circles,
+diamonds, hexagons, and triangles, zero override falls back to `6 * Fill
+spacing`; dots use the dot spacing or fill spacing directly.
+
+Every generated segment/polyline is clipped against the complete even-odd
+region. Shared-edge lattice segments are deduplicated before clipping. Hex,
+diamond, and triangle edges are chained into longer pen-down paths; circle
+arcs and dot marks retain their bounded mark-level contours.
+
 ## Density and cancellation
 
 Native limits:
@@ -93,6 +114,8 @@ maximum scanlines    100,000
 maximum segments     250,000
 maximum Wave rows    100,000
 maximum Wave samples 2,000,000
+maximum lattice marks 250,000
+maximum lattice contours 250,000
 ```
 
 Cancellation is checked per scanline. Limit violations throw
@@ -136,3 +159,7 @@ Generated hatch moves are read back from normal G-code for playback.
 - Native plans generate Wave fill with row-locked compensation and report
   `WAVE_FILL` statistics.
 - Python parity includes a uniform Wave fill scenario.
+- All five lattice families remain inside a rotated square region and support
+  dedicated size overrides.
+- Native planner and Python parity scenarios cover dots, circles, diamonds,
+  hexagonal, and triangular fill.

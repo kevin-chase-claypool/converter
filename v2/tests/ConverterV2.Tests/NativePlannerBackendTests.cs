@@ -350,6 +350,52 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_routes_lattice_fill_families()
+    {
+        var backend = new NativePlannerBackend();
+        foreach (var pattern in new[]
+                 {
+                     PlannerFillPattern.Dots,
+                     PlannerFillPattern.Circles,
+                     PlannerFillPattern.Diamonds,
+                     PlannerFillPattern.Hexagonal,
+                     PlannerFillPattern.Triangular
+                 })
+        {
+            var outputPath = Path.Combine(
+                Path.GetTempPath(),
+                $"converter-v2-{pattern}-{Guid.NewGuid():N}.gcode");
+            try
+            {
+                var profile = CreateNativeSliceProfile(
+                    fillSpacing: 2.0,
+                    fillPattern: pattern,
+                    fillSource: PlannerFillSource.Shapes);
+                var capability = backend.GetCapability(profile);
+                Assert.True(capability.IsSupported, capability.Reason);
+
+                var artifact = await backend.PlanNativeAsync(
+                    new PlanningRequest(
+                        FixturePaths.Svg("fill-hatch.svg"),
+                        outputPath,
+                        SettingsProfile: profile),
+                    cancellationToken: TestContext.Current.CancellationToken);
+
+                Assert.NotNull(artifact.PostProcessing);
+                Assert.True(
+                    artifact.PostProcessing.Fill.HatchSegments > 0);
+                Assert.Equal(
+                    pattern.ToString().ToLowerInvariant(),
+                    artifact.PostProcessing.Fill.Pattern);
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
+    }
+
+    [Fact]
     public async Task Native_planner_generates_uniform_wave_fill_with_row_lock()
     {
         var outputPath = Path.Combine(

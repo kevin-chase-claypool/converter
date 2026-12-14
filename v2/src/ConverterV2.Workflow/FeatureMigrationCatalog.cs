@@ -52,14 +52,14 @@ public static class FeatureMigrationCatalog
             "Duplicate removal, tolerance simplification, endpoint joining, intersection routing/retrace, contour reversal, ordering, and transform statistics."),
         new(
             "Planner",
-            "Native line-family and Wave fill",
+            "Native line, Wave, and lattice fill",
             "Available",
-            "Closed-region even-odd clipping for linear, crosshatch, diagonal families, cubic, and continuous uniform Wave rows, shape/auto source, density caps, and fill statistics; lattice/tone-driven patterns fall back to Python."),
+            "Closed-region even-odd clipping for line families, uniform Wave rows, and dots/circle/diamond/hex/triangle lattices, shape/auto source, density caps, and fill statistics; tone/concentric/gyroid patterns fall back to Python."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, multi-angle line fills, and uniform Wave rows are native; CMYK orchestration, lattice/tone-driven fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, line/Wave fills, and lattice fills are native; CMYK orchestration, tone/concentric/gyroid fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

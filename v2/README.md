@@ -123,9 +123,8 @@ output with rTheta, DP, or greedy resolvers, flattened outline paths, M3/M5 with
 P115, duplicate removal, tolerance-bounded simplification, optional endpoint
 joining, optional
 intersection routing with graph retracing, nearest/reversed contour ordering,
-closed-region linear/crosshatch/diagonal/cubic/uniform-Wave fill, reach
-validation, progress, cancellation, raw spatial bed compensation, and the
-standard end park.
+closed-region line families, uniform Wave, and lattice fill, reach validation,
+progress, cancellation, raw spatial bed compensation, and the standard end park.
 
 It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
 readback reconstructs the same contract for planned-motion playback. P111/P100
@@ -134,10 +133,11 @@ reports the registration plan derived from bed motion.
 
 Native fill uses even-odd clipping so holes remain unfilled, supports `linear`,
 `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, and uniform `waves`,
-and enforces spacing, scanline, Wave sample, row, and segment limits.
-Tone-driven sine gradients, lattice/concentric/gyroid patterns, multi-level
-shading, keep-down bridges, stroke-width geometry, CMYK layer orchestration, Z
-motion, and full theta-aware contour ordering use Python fallback.
+plus `dots`, `circles`, `diamonds`, `hexagonal`, and `triangular` lattices, and
+enforces spacing, scanline, Wave sample, mark, row, and segment limits.
+Tone-driven sine gradients, concentric/gyroid patterns, multi-level shading,
+keep-down bridges, stroke-width geometry, CMYK layer orchestration, Z motion,
+and full theta-aware contour ordering use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -370,10 +370,10 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 136 passed, zero failed or skipped after multi-angle fill
+- xUnit v3/MTP: 144 passed, zero failed or skipped after lattice fill
   tests.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
-  eighteen planner scenarios, one shared-A layer set, two images, 20 generator
+  twenty-three planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
 - The C# default profile matches Python's 81-field editable settings mapping,
   and the real bridge reproduces the `sample.svg` G-code digest.
@@ -383,7 +383,7 @@ with the explicit Python 3.13 executable:
   guard checks for optimized rTheta, tangent, raw compensation, and row-locked
   Wave compensation, plus DP and greedy resolver guard checks. Cross-ink
   projection-set identity, screen-angle lookup, uniform Wave clipping, and
-  multi-angle line-family passes are covered separately.
+  multi-angle line-family passes and lattice clipping are covered separately.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.

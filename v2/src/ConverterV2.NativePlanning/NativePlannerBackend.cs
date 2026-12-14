@@ -49,10 +49,17 @@ public sealed class NativePlannerBackend : IPlannerBackend
         var waveFillEnabled =
             settings.Fill.Pattern == PlannerFillPattern.Waves &&
             settings.Fill.WaveSizeMm > 1e-9;
-        if (settings.Fill.SpacingMm > 1e-9 || waveFillEnabled)
+        var latticeFillEnabled =
+            HatchFillGenerator.IsLatticePattern(settings.Fill.Pattern) &&
+            PatternSize(settings.Fill) > 1e-9;
+        if (settings.Fill.SpacingMm > 1e-9 ||
+            waveFillEnabled ||
+            latticeFillEnabled)
         {
             var effectivePitch = waveFillEnabled
                 ? settings.Fill.WaveSizeMm
+                : latticeFillEnabled
+                    ? PatternSize(settings.Fill)
                 : settings.Fill.SpacingMm;
             if (effectivePitch < HatchFillGenerator.MinimumSpacingMm)
             {
@@ -65,6 +72,11 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     PlannerFillPattern.Diagonal or
                     PlannerFillPattern.DiagonalCrosshatch or
                     PlannerFillPattern.Cubic or
+                    PlannerFillPattern.Dots or
+                    PlannerFillPattern.Circles or
+                    PlannerFillPattern.Diamonds or
+                    PlannerFillPattern.Hexagonal or
+                    PlannerFillPattern.Triangular or
                     PlannerFillPattern.Waves))
             {
                 return Unsupported(
@@ -113,6 +125,23 @@ public sealed class NativePlannerBackend : IPlannerBackend
         }
 
         return new NativePlanningCapability(true, "Supported native outline slice.");
+    }
+
+    private static double PatternSize(PlannerFillSettings fill)
+    {
+        var configured = fill.Pattern switch
+        {
+            PlannerFillPattern.Dots => fill.DotSpacingMm,
+            PlannerFillPattern.Circles => fill.CircleSizeMm,
+            PlannerFillPattern.Diamonds => fill.DiamondSizeMm,
+            PlannerFillPattern.Hexagonal => fill.HexSizeMm,
+            PlannerFillPattern.Triangular => fill.TriangleSizeMm,
+            _ => 0.0
+        };
+        return configured > 1e-9
+            ? configured
+            : fill.SpacingMm *
+              (fill.Pattern == PlannerFillPattern.Dots ? 1.0 : 6.0);
     }
 
     public async Task<PlanningResult> PlanAsync(

@@ -31,8 +31,11 @@ public static class HatchFillGenerator
         var wavePitchEnabled =
             settings.Fill.Pattern == PlannerFillPattern.Waves &&
             settings.Fill.WaveSizeMm > 1e-9;
+        var latticeSizeEnabled = HasConfiguredLatticeSize(
+            settings.Fill);
         if (settings.Fill.SpacingMm <= 1e-9 &&
-            !wavePitchEnabled)
+            !wavePitchEnabled &&
+            !latticeSizeEnabled)
         {
             return Empty("none", 0);
         }
@@ -49,6 +52,11 @@ public static class HatchFillGenerator
                 PlannerFillPattern.Diagonal or
                 PlannerFillPattern.DiagonalCrosshatch or
                 PlannerFillPattern.Cubic or
+                PlannerFillPattern.Dots or
+                PlannerFillPattern.Circles or
+                PlannerFillPattern.Diamonds or
+                PlannerFillPattern.Hexagonal or
+                PlannerFillPattern.Triangular or
                 PlannerFillPattern.Waves))
         {
             throw new NativePlanningNotSupportedException(
@@ -81,6 +89,13 @@ public static class HatchFillGenerator
         if (settings.Fill.Pattern == PlannerFillPattern.Waves)
         {
             return WaveFillGenerator.Generate(
+                polygons,
+                settings,
+                cancellationToken);
+        }
+        if (IsLatticePattern(settings.Fill.Pattern))
+        {
+            return LatticeFillGenerator.Generate(
                 polygons,
                 settings,
                 cancellationToken);
@@ -139,6 +154,30 @@ public static class HatchFillGenerator
                 ],
             _ => throw new NativePlanningNotSupportedException(
                 $"Native line-family fill does not support pattern {pattern}.")
+        };
+    }
+
+    internal static bool IsLatticePattern(PlannerFillPattern pattern)
+    {
+        return pattern is
+            PlannerFillPattern.Dots or
+            PlannerFillPattern.Circles or
+            PlannerFillPattern.Diamonds or
+            PlannerFillPattern.Hexagonal or
+            PlannerFillPattern.Triangular;
+    }
+
+    private static bool HasConfiguredLatticeSize(
+        PlannerFillSettings fill)
+    {
+        return fill.Pattern switch
+        {
+            PlannerFillPattern.Dots => fill.DotSpacingMm > 1e-9,
+            PlannerFillPattern.Circles => fill.CircleSizeMm > 1e-9,
+            PlannerFillPattern.Diamonds => fill.DiamondSizeMm > 1e-9,
+            PlannerFillPattern.Hexagonal => fill.HexSizeMm > 1e-9,
+            PlannerFillPattern.Triangular => fill.TriangleSizeMm > 1e-9,
+            _ => false
         };
     }
 

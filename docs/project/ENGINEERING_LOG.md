@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-lattice-fill"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 lattice fill
+
+- Added shared `RegionClipper` for exact even-odd segment/polyline clipping and
+  graph segment chaining.
+- Added `LatticeFillGenerator` for dots, circles, diamonds, hexagonal, and
+  triangular patterns.
+- Dots and circles use hex-packed mark grids; diamonds, hexagons, and triangles
+  use shared-edge lattices with duplicate-edge suppression and chained paths.
+- Dedicated size fields override spacing; zero-size cell patterns retain the
+  `6 x` fallback.
+- Limits are 250,000 marks and 250,000 contours.
+- Verification: Debug build zero warnings/errors; `144/144` .NET tests pass;
+  Python parity is current with twenty-three planner scenarios.
+- Concentric, gyroid, terrain, tone-driven fill, and CMYK orchestration remain
+  open.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-021`, `ADR-048`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, lattice, dots, circles, diamonds, hexagonal, triangular.
+
 <a id="elog-20261213-converter-v2-multi-angle-line-fill"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 multi-angle line fill
 

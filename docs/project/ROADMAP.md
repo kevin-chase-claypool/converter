@@ -914,6 +914,15 @@ task rather than treated as the active production path.
   playback guards. Python parity covers diagonal crosshatch and cubic.
   Lattice, concentric, gyroid, terrain, tone-driven fill, CMYK orchestration,
   and full theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3K: native lattice fill now covers `dots`,
+  `circles`, `diamonds`, `hexagonal`, and `triangular`. A shared
+  `RegionClipper` supplies exact even-odd segment/polyline clipping and graph
+  chaining; shared-edge families deduplicate overlapping lattice edges first.
+  Dedicated size fields override spacing, with the existing `6 x` fallback for
+  zero-size cell patterns. Limits are 250,000 marks and 250,000 contours.
+  Python parity covers all five families. Concentric, gyroid, terrain,
+  tone-driven fill, CMYK orchestration, and full theta-aware contour scheduling
+  remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

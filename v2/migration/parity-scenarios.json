@@ -87,6 +87,71 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "native-dots": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "dots",
+      "hatch_angle_deg": 15.0,
+      "dot_spacing_mm": 2.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-circles": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "circles",
+      "hatch_angle_deg": 15.0,
+      "circle_size_mm": 4.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-diamonds": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "diamonds",
+      "hatch_angle_deg": 15.0,
+      "diamond_size_mm": 4.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-hexagonal": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "hexagonal",
+      "hatch_angle_deg": 15.0,
+      "hex_size_mm": 4.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-triangular": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "triangular",
+      "hatch_angle_deg": 15.0,
+      "triangle_size_mm": 4.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "native-rtheta-manual": {
       "bed_compensation_path": "",
       "fit_mode": "manual",
@@ -231,6 +296,31 @@
       "id": "native-cubic-fill",
       "fixture": "fill-hatch.svg",
       "profile": "native-cubic"
+    },
+    {
+      "id": "native-dots-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-dots"
+    },
+    {
+      "id": "native-circles-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-circles"
+    },
+    {
+      "id": "native-diamonds-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-diamonds"
+    },
+    {
+      "id": "native-hexagonal-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-hexagonal"
+    },
+    {
+      "id": "native-triangular-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-triangular"
     },
     {
       "id": "native-rtheta-sample",
