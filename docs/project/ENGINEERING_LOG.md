@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-cmyk-image-preparation"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK image preparation
+
+- Added native raster decode, EXIF orientation, direct bitmap cloning,
+  straight-alpha composition over paper white, page-margin aspect fit, and
+  bounded high-quality resampling.
+- Added percentile auto levels, saturation, soft contrast, shadow-weighted
+  brightness, source-white paper masks, scene-depth samples, and native CMYK
+  separation integration.
+- Native preparation caps requested resolution at 4096 and allocation at
+  16,777,216 pixels, and never upscales beyond source dimensions.
+- The first exact-size implementation redrew through `Graphics` and shifted
+  transparent/opaque colors. Direct cloning plus explicit alpha composition
+  fixed the mismatch.
+- The first parity fixture was smaller than Python's 8-pixel output minimum,
+  so it compared resampled native output with raw Python source pixels. An 8 x 8
+  fixture now isolates decode/tone parity.
+- Verification: Debug build zero warnings/errors; `183/183` .NET tests pass;
+  exact-size RGB, depth, geometry, and channel arrays match Python
+  `prepare_image_tones`.
+- Focused Python preparation/depth/transparency tests pass `4/4`.
+- ICC management, sharpening, k-only neutral cleanup, screen marks, per-channel
+  G-code, and physical four-pen validation remain open.
+- Evidence: `WSW-20261213-027`, `ADR-054`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  raster, exif, page fit, auto levels, depth mask, paper mask.
+
 <a id="elog-20261213-converter-v2-native-cmyk-composite-separation"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK composite separation
 

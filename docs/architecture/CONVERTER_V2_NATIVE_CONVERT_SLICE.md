@@ -17,7 +17,7 @@ native capability.
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | CMYK set release | Native identity audit, registration-mark recovery, manifest, and rollback-safe publication; screening remains Python |
-| CMYK color separation | Native composite-aware in-memory separation; image loading and screening remain Python |
+| CMYK image preparation | Native raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resample, tone controls, depth/paper masks, and composite-aware separation; screening remains Python |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -133,6 +133,9 @@ job. The UI planning summary displays that identity.
 - Native CMYK separation validates finite RGB input, clamps nominal or custom
   ink transmittances, bounds total ink, applies GCR/weights/gamma, and checks
   cancellation every 4096 pixels.
+- Native image preparation caps requested resolution at 4096 and prepared
+  allocation at 16,777,216 pixels, never upscales a source beyond its original
+  dimensions, and explicitly composites alpha over paper white.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -144,4 +147,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `177/177`.
+- Complete .NET suite: `183/183`.

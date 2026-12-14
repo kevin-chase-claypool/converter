@@ -62,14 +62,14 @@ public static class FeatureMigrationCatalog
             "Four-channel G-code identity, frame/reach/profile checks, registration-mark recovery through raw or row-locked compensation inversion, pen-offset application, registration residuals, and rollback-safe four-file plus manifest publication."),
         new(
             "Planner",
-            "Native CMYK composite separation",
+            "Native CMYK image preparation and separation",
             "Available",
-            "Composite-aware RGB-to-CMYK coordinate descent with nominal or overridden ink transmittances, GCR, per-channel weights, gamma, and total-ink limiting; image resampling and screen marks remain open."),
+            "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, saturation/contrast/brightness, depth/paper masks, and composite-aware RGB-to-CMYK separation; screen marks remain open."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK composite separation, and CMYK set audit/publication are native; CMYK image resampling/screens, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, and CMYK set audit/publication are native; CMYK screen marks, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

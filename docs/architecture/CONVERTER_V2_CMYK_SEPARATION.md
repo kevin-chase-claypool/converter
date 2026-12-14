@@ -2,13 +2,14 @@
 
 ## Status
 
-Converter V2 now has a native in-memory CMYK separator. It ports the Python
-composite-aware multiply-ink inversion used by CMYK Photo before channel
-screening.
+Converter V2 now has native raster preparation and an in-memory CMYK separator.
+The preparation path decodes common image files, applies EXIF orientation,
+composites alpha over paper white, fits the image into a millimetre page,
+resamples within a native bound, applies levels and tone controls, and produces
+the scene-depth and paper masks used before channel screening.
 
-Image file decoding, EXIF/ICC preparation, auto levels, sharpening,
-k-only-shadow cleanup, depth/paper masks, and screen-mark generation remain
-future work.
+ICC color-management, sharpening, k-only-shadow cleanup, and screen-mark
+generation remain future work.
 
 ## Inputs
 
@@ -36,6 +37,36 @@ K  #231F20
 
 The default channel weights are `1,1,1,0.8`; total ink is limited to `3.2`.
 
+## Image preparation
+
+`CmykImagePreparer.PrepareFile` returns:
+
+- normalized prepared RGB;
+- C/M/Y/K coverage arrays;
+- common scene-depth values;
+- a source-white paper mask;
+- page offsets and rendered millimetre size;
+- prepared pixel dimensions and millimetres per prepared pixel.
+
+Pipeline:
+
+1. decode into a 32-bit bitmap;
+2. apply the EXIF orientation transform;
+3. apply `max(16, ResolutionPixels)` and the 8-pixel Python minimum without
+   upscaling the source above its original dimensions;
+4. aspect-fit inside page margins;
+5. resample to the prepared longest side;
+6. composite transparent pixels over paper white;
+7. record the source-luminance paper mask;
+8. optionally stretch luminance between the configured low/high percentiles;
+9. record scene depth from the level-adjusted luminance;
+10. apply saturation, soft contrast, and shadow-weighted brightness;
+11. run composite-aware CMYK separation.
+
+The native bounds are 4096 requested resolution pixels and 16,777,216 prepared
+pixels. ICC profiles are currently ignored; EXIF dimensions/orientation are
+honored.
+
 ## Algorithm
 
 For every pixel:
@@ -60,6 +91,8 @@ plates reproduce source RGB.
 - Non-finite RGB samples, weights, transmittances, and tone outputs reject.
 - Transmittances are clamped to `1e-4..1.0`.
 - Cancellation is checked every 4096 pixels.
+- Image resolution is capped at 4096 pixels and prepared allocation at
+  16,777,216 pixels.
 - The operation is CPU-only and has no file, controller, sender, or motion
   authority.
 
@@ -73,6 +106,13 @@ plates reproduce source RGB.
 - Channel weights scale plate coverage.
 - Total ink respects the configured limit.
 - Pre-cancelled conversion creates no tone result.
+- Transparent pixels composite over white and produce no ink.
+- Page fit, offset, prepared dimensions, and millimetres per pixel are checked.
+- Auto levels expand a low-key gradient, while scene depth remains independent
+  of saturation, contrast, brightness, GCR, and gamma.
+- An exact-size prepared image matches the Python `prepare_image_tones` RGB,
+  depth, geometry, and C/M/Y/K arrays.
+- Focused Python preparation/depth/transparency tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `177/177`.
+The complete .NET suite passes `183/183`.

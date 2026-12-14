@@ -152,6 +152,12 @@ Native profile loading and correction behavior are in
 
 ## Native CMYK separation
 
+`CmykImagePreparer` decodes common raster files, honors EXIF orientation,
+composites transparency over paper white, aspect-fits into page millimetres,
+resamples within a 4096-pixel/16.7-million-pixel native bound, and applies auto
+levels, saturation, soft contrast, and brightness. It emits prepared RGB,
+scene-depth samples, a source-white paper mask, and page geometry.
+
 `CmykColorSeparator` ports the composite-aware multiply-ink solve used by CMYK
 Photo. It accepts normalized RGB samples and returns float C/M/Y/K coverage
 arrays. Nominal or custom process-ink transmittances, GCR, per-channel weights,
@@ -161,8 +167,9 @@ fidelity checks.
 
 Native arrays match Python `separate_cmyk_composite` within `2e-5` on the
 current oracle combinations, and in-gamut patch recomposition stays within
-`0.03` mean RGB error. Image-file resampling, auto levels, sharpening, k-only
-cleanup, depth/paper masks, and screen marks remain Python behavior. See
+`0.03` mean RGB error. An exact-size prepared image matches Python
+`prepare_image_tones` RGB, depth, geometry, and channel arrays. ICC management,
+sharpening, k-only cleanup, and screen marks remain Python behavior. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 ## Native CMYK set release
@@ -407,8 +414,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 177 passed, zero failed or skipped after CMYK separation
-  audit/publication coverage.
+- xUnit v3/MTP: 183 passed, zero failed or skipped after CMYK image
+  preparation/separation coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.

@@ -965,6 +965,16 @@ task rather than treated as the active production path.
   within `0.03` mean RGB error. Image-file resampling, auto levels, sharpening,
   k-only cleanup, depth/paper masks, screen marks, per-channel G-code, and the
   physical four-pen overlay remain open.
+  Progress 2026-12-13 phase 3Q: native CMYK image preparation now decodes common
+  raster files, applies EXIF orientation, clones/composites alpha explicitly
+  over paper white, aspect-fits into page millimetres, never upscales beyond the
+  source dimensions, and resamples within 4096 pixels / 16.7m prepared pixels.
+  Percentile auto levels, saturation, soft contrast, shadow-weighted brightness,
+  source-white paper masks, scene-depth samples, and native separation are
+  integrated. Exact-size RGB, depth, geometry, and channel arrays match Python
+  `prepare_image_tones`; ICC management, sharpening, k-only neutral cleanup,
+  screen marks, per-channel G-code, and physical four-pen validation remain
+  open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
