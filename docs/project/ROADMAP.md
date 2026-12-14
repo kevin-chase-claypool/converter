@@ -1177,12 +1177,23 @@ task rather than treated as the active production path.
  load and restored baseline geometry after reset. Debug and Release suites
  pass `314/314`. Sharpening, k-only cleanup, ICC management, and physical
  overlay remain open.
+ Progress 2026-12-14 phase 3AK: native CMYK image preparation now ports
+ luminance unsharp masking before tone-depth/separation and k-only neutral
+ shadow cleanup after separation. The blur mirrors Pillow's three-pass
+ fixed-point box Gaussian; k-only cleanup uses the active nominal or measured
+ transmittances and half the configured pen radius. The workspace exposes
+ optional sharpen amount/radius and shadow-start/color-tolerance controls,
+ off by default, with dependency gating, typed bounds, preview mapping, and
+ preset round-trip. Native tone arrays match Python within `5e-5` and depth
+ within `2e-6`. Interactive WPF inspection confirmed disabled defaults and
+ live preview changes when each filter is enabled. Debug and Release suites
+ pass `317/317`. ICC management and physical overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
   measured-alignment import, versioned presets, per-stage export
-  progress/cancellation, tool-specific pen defaults, and a bounded subtractive
-  four-ink preview, but sharpening/k-only cleanup, ICC management, and
+  progress/cancellation, sharpening, k-only neutral cleanup, tool-specific pen
+  defaults, and a bounded subtractive four-ink preview, but ICC management and
   physical overlay validation remain outside the completed desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
@@ -1190,6 +1201,7 @@ task rather than treated as the active production path.
   preview must stay non-authoritative and bounded.
   Acceptance: each exposed control maps to the typed profile and native
   generator, measured ink profiles reach separation/preview/presets/manifests,
+  sharpening and k-only cleanup match Python and round-trip through presets,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

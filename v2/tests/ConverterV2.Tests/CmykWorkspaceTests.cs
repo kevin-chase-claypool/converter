@@ -431,6 +431,105 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Sharpening_and_k_only_controls_map_to_native_options()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        Assert.False(cmyk.Sharpen);
+        Assert.False(cmyk.KOnlyShadows);
+        Assert.Equal("70", cmyk.SharpenAmountPercentText);
+        Assert.Equal("1.5", cmyk.SharpenRadiusText);
+        Assert.Equal("70", cmyk.KOnlyShadowThresholdPercentText);
+        Assert.Equal("12", cmyk.KOnlyColorTolerancePercentText);
+        cmyk.SetImage(@"C:\art\portrait.png");
+        cmyk.Sharpen = true;
+        cmyk.SharpenAmountPercentText = "85";
+        cmyk.SharpenRadiusText = "1.2";
+        cmyk.KOnlyShadows = true;
+        cmyk.KOnlyShadowThresholdPercentText = "68";
+        cmyk.KOnlyColorTolerancePercentText = "15";
+
+        Assert.True(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out var request,
+                out var error),
+            error);
+        Assert.NotNull(request);
+        var image = request.Settings.Image;
+        Assert.True(image.Sharpen);
+        Assert.Equal(85.0, image.SharpenAmountPercent);
+        Assert.Equal(1.2, image.SharpenRadiusMm);
+        Assert.True(image.KOnlyShadows);
+        Assert.Equal(
+            68.0,
+            image.KOnlyShadowThresholdPercent);
+        Assert.Equal(
+            15.0,
+            image.KOnlyColorTolerancePercent);
+
+        var options =
+            CmykWorkspaceExportService.CreateImageOptions(
+                request.Settings,
+                64);
+        Assert.Equal(85.0, options.SharpenAmountPercent);
+        Assert.Equal(1.2, options.SharpenRadiusMm);
+        Assert.True(options.KOnlyShadows);
+        Assert.Equal(
+            68.0,
+            options.KOnlyShadowThresholdPercent);
+        Assert.Equal(
+            15.0,
+            options.KOnlyColorTolerancePercent);
+        Assert.Equal(
+            request.Settings.PenDiameterMm / 2.0,
+            options.KOnlyRadiusMm);
+
+        cmyk.SharpenAmountPercentText = "5";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "Sharpen amount",
+            error,
+            StringComparison.Ordinal);
+        cmyk.SharpenAmountPercentText = "85";
+        cmyk.SharpenRadiusText = "0.1";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "Sharpen radius",
+            error,
+            StringComparison.Ordinal);
+        cmyk.SharpenRadiusText = "1.2";
+        cmyk.KOnlyShadowThresholdPercentText = "96";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "K-only shadow start",
+            error,
+            StringComparison.Ordinal);
+        cmyk.KOnlyShadowThresholdPercentText = "68";
+        cmyk.KOnlyColorTolerancePercentText = "1";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "K-only color tolerance",
+            error,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Export_progress_and_cancel_state_are_command_gated()
     {
         var cmyk = new CmykWorkspaceViewModel();

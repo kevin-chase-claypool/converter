@@ -16,7 +16,7 @@ field-contour engine. Native `stipple` and `tsp` share a seeded Poisson-disc
 sampler and deterministic routing. Native `CmykWaveScreen` implements the
 complete Wave family: `waves_even`, `waves_fixed`, `waves_fidelity`, and the
 explicitly enabled legacy `waves` and `waves_zero` diagnostics. ICC
-color-management, sharpening, and k-only-shadow cleanup remain future work.
+color-management remains future work.
 
 ## Inputs
 
@@ -66,9 +66,12 @@ Pipeline:
 6. composite transparent pixels over paper white;
 7. record the source-luminance paper mask;
 8. optionally stretch luminance between the configured low/high percentiles;
-9. record scene depth from the level-adjusted luminance;
-10. apply saturation, soft contrast, and shadow-weighted brightness;
-11. run composite-aware CMYK separation.
+9. optionally sharpen luminance with Pillow-compatible 8-bit unsharp masking;
+10. record scene depth from the level-adjusted/sharpened luminance;
+11. apply saturation, soft contrast, and shadow-weighted brightness;
+12. run composite-aware CMYK separation;
+13. optionally move dark locally neutral C/M/Y coverage into K while
+    preserving composite luminance.
 
 The native bounds are 4096 requested resolution pixels and 16,777,216 prepared
 pixels. ICC profiles are currently ignored; EXIF dimensions/orientation are
@@ -78,8 +81,10 @@ The desktop workspace maps `CmykWorkspaceImageSettings` and
 `CmykWorkspaceSeparationSettings` through
 `CmykWorkspaceExportService.CreateImageOptions` into these same native option
 records. It exposes auto levels, level clip, saturation, contrast, brightness,
-GCR, gamma, C/M/Y/K weights, total ink limit, and solver iterations for both
-the bounded live preview and exact export. `CmykInkProfileService` also loads
+GCR, gamma, C/M/Y/K weights, total ink limit, solver iterations, optional
+sharpening, and optional k-only neutral-shadow cleanup for both the bounded
+live preview and exact export. K-only smoothing uses half the editable CMYK pen
+width. `CmykInkProfileService` also loads
 Converter V1 `cmyk-ink-profile` JSON measurements: present C/M/Y/K entries
 override nominal transmittances for separation and subtractive preview while
 missing channels remain nominal. The selected profile is embedded in presets
@@ -252,6 +257,9 @@ plates reproduce source RGB.
 - Cancellation is checked every 4096 pixels.
 - Image resolution is capped at 4096 pixels and prepared allocation at
   16,777,216 pixels.
+- Sharpening is bounded to `10..200 %` when enabled and a `0.2..5.0 mm`
+  radius. K-only cleanup is bounded to `40..95 %` shadow start and `2..30 %`
+  color tolerance, with radius derived from half the configured pen width.
 - Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
   (plus registration arms), with a `0.75 mm` minimum screen spacing. The cap
   affects preview only; export uses the exact configured values.
@@ -277,6 +285,12 @@ plates reproduce source RGB.
   of saturation, contrast, brightness, GCR, and gamma.
 - An exact-size prepared image matches the Python `prepare_image_tones` RGB,
   depth, geometry, and C/M/Y/K arrays.
+- Native luminance sharpening matches Python `prepare_image_tones` tone arrays
+  within `5e-5` and depth within `2e-6`, and changes tones relative to the
+  disabled path.
+- Native k-only neutral-shadow cleanup matches Python tone arrays within
+  `5e-5` and depth within `2e-6`, transferring neutral shadow coverage from
+  C/M/Y toward K while leaving the disabled path unchanged.
 - Rectilinear screen marks match Python `screen_channel(style="rectilinear")`
   point-for-point at 8-decimal coordinate precision.
 - A dark field becomes one continuous serpentine, an interior blank band splits
@@ -332,4 +346,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `314/314`.
+The complete .NET suite passes `317/317`.

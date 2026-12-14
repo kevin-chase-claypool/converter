@@ -377,6 +377,14 @@ For a measured pen set, load the `cmyk-ink-profile` JSON produced by
 preview update. **Use nominal inks** must restore the baseline view. A saved
 and reloaded preset must retain the profile, and a generated set manifest must
 record its name and normalized transmittances.
+Confirm **Sharpen luminance** and **Use black-only neutral shadows** start
+unchecked with their parameter fields disabled. Enabling sharpening at the
+default `70 % / 1.5 mm` should preserve hue while restoring edge detail before
+screening. Enabling k-only cleanup at `70 %` shadow start and `12 %` color
+tolerance should shift dark neutral overlap toward the black plate while
+saturated dark regions keep their color plates; the blur radius follows half
+the configured pen width. Save and reload a preset to confirm both settings
+round-trip.
 Enter any known per-ink X/Y corrections in the registration expander and use
 the live preview to confirm the corrected artwork and corner crosses before
 export.

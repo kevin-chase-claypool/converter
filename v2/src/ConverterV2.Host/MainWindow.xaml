@@ -1033,6 +1033,39 @@
                                                          Text="{Binding Cmyk.LevelClipPercentText, UpdateSourceTrigger=PropertyChanged}" />
                                             </StackPanel>
                                         </Grid>
+                                        <TextBlock Margin="0,12,0,0"
+                                                   FontSize="10"
+                                                   Foreground="#7DD5E2"
+                                                   Text="SHARPENING" />
+                                        <CheckBox Margin="0,8,0,0"
+                                                  Foreground="#C4D3DF"
+                                                  IsChecked="{Binding Cmyk.Sharpen}"
+                                                  ToolTip="Apply an unsharp mask to luminance before separation without shifting hue."
+                                                  Content="Sharpen luminance (unsharp mask)" />
+                                        <Grid Margin="0,8,0,0"
+                                              IsEnabled="{Binding Cmyk.Sharpen}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Amount (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.SharpenAmountPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Radius (mm)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.SharpenRadiusText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
 
                                         <TextBlock Margin="0,12,0,0"
                                                    FontSize="10"
@@ -1130,6 +1163,44 @@
                                                          Text="{Binding Cmyk.IterationsText, UpdateSourceTrigger=PropertyChanged}" />
                                             </StackPanel>
                                         </Grid>
+                                        <TextBlock Margin="0,12,0,0"
+                                                   FontSize="10"
+                                                   Foreground="#7DD5E2"
+                                                   Text="NEUTRAL SHADOW CLEANUP" />
+                                        <CheckBox Margin="0,8,0,0"
+                                                  Foreground="#C4D3DF"
+                                                  IsChecked="{Binding Cmyk.KOnlyShadows}"
+                                                  ToolTip="Replace dark locally neutral C/M/Y overlap with K while preserving composite luminance; saturated darks stay on their colour plates."
+                                                  Content="Use black-only neutral shadows" />
+                                        <Grid Margin="0,8,0,0"
+                                              IsEnabled="{Binding Cmyk.KOnlyShadows}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Shadow start (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.KOnlyShadowThresholdPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Color tolerance (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.KOnlyColorTolerancePercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock Margin="0,4,0,0"
+                                                   FontSize="9"
+                                                   Foreground="#6F879A"
+                                                   TextWrapping="Wrap"
+                                                   Text="Shadow cleanup smooths over half the configured pen width." />
                                         <TextBlock Margin="0,12,0,0"
                                                    FontSize="10"
                                                    Foreground="#7DD5E2"

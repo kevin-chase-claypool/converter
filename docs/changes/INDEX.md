@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-018` | windows-software, rp23cnc-software | verified | [Port native CMYK sharpening and k-only neutral cleanup](windows-software/2026/2026-12-14-converter-v2-sharpening-k-only-cleanup.md) |
 | 2026-12-14 | `WSW-20261214-017` | windows-software, rp23cnc-software | verified | [Import measured CMYK ink transmittance profiles](windows-software/2026/2026-12-14-converter-v2-measured-ink-transmittance-profiles.md) |
 | 2026-12-14 | `WSW-20261214-016` | windows-software, rp23cnc-software | verified | [Set tool pen defaults and add subtractive CMYK preview](windows-software/2026/2026-12-14-converter-v2-pen-defaults-subtractive-preview.md) |
 | 2026-12-14 | `WSW-20261214-015` | windows-software, rp23cnc-software | verified | [Add per-stage CMYK export progress and cancellation](windows-software/2026/2026-12-14-converter-v2-cmyk-export-progress-cancellation.md) |

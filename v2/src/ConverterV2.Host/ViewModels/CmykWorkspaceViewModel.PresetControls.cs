@@ -104,6 +104,18 @@ public sealed partial class CmykWorkspaceViewModel
                 Number(image.Contrast * 100.0);
             BrightnessPercentText =
                 Number(image.BrightnessPercent);
+            Sharpen = image.Sharpen;
+            SharpenAmountPercentText =
+                Number(image.SharpenAmountPercent);
+            SharpenRadiusText =
+                Number(image.SharpenRadiusMm);
+            KOnlyShadows = image.KOnlyShadows;
+            KOnlyShadowThresholdPercentText =
+                Number(
+                    image.KOnlyShadowThresholdPercent);
+            KOnlyColorTolerancePercentText =
+                Number(
+                    image.KOnlyColorTolerancePercent);
             GcrPercentText =
                 Number(separation.Gcr * 100.0);
             GammaText = Number(separation.Gamma);

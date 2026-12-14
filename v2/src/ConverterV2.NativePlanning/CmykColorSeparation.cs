@@ -394,7 +394,7 @@ public static class CmykColorSeparator
             pixels);
     }
 
-    private static double[][] TransmittanceMatrix(
+    internal static double[][] TransmittanceMatrix(
         IReadOnlyDictionary<CmykChannel, double[]>? overrides)
     {
         return CmykSetContract.Channels

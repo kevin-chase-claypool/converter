@@ -168,7 +168,8 @@ Native arrays match Python `separate_cmyk_composite` within `2e-5` on the
 current oracle combinations, and in-gamut patch recomposition stays within
 `0.03` mean RGB error. An exact-size prepared image matches Python
 `prepare_image_tones` RGB, depth, geometry, and channel arrays. ICC management,
-sharpening, and k-only cleanup remain Python behavior. See
+remains Python behavior; native luminance sharpening and k-only neutral-shadow
+cleanup match Python within `5e-5`. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 `CmykRectilinearScreen` now produces one channel's page-space marks with
@@ -428,8 +429,12 @@ marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
 Wave path tolerance.
 The image-preparation expander also exposes auto levels, percentile clip,
 saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
-limit, and separation solver iterations. The three production Wave styles
-automatically force fixed parked angles.
+limit, and separation solver iterations. Optional **Sharpen luminance (unsharp
+mask)** controls amount and radius before separation, and **Use black-only
+neutral shadows** moves dark locally neutral CMY overlap into K after
+separation using shadow-start and color-tolerance gates over half the
+configured pen width. Both filters default off. The three production Wave
+styles automatically force fixed parked angles.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
 written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances
@@ -476,9 +481,8 @@ card shows the current named stage and a monotonic progress bar, with a
 commit and leaves existing output files unchanged. **Open output folder**
 selects the manifest in Explorer. The stage has no upload or machine authority.
 
-Sharpening, k-only neutral cleanup, and ICC management remain future native
-preparation work. The live preview is page-space screen guidance, not
-saved-G-code playback or machine authority.
+ICC management remains future native preparation work. The live preview is
+page-space screen guidance, not saved-G-code playback or machine authority.
 
 ### Preview
 
@@ -548,11 +552,11 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 314 passed, zero failed or skipped after native CMYK desktop
-  tuning, tool pen/motion defaults, measured ink profiles, subtractive four-ink
-  preview, registration/import, presets, export progress/cancellation, shared
-  rotating-A, fixed-angle, Prepare-tool navigation, and preview-boundary
-  coverage.
+- xUnit v3/MTP: 317 passed, zero failed or skipped after native CMYK desktop
+  tuning, tool pen/motion defaults, measured ink profiles, sharpening and
+  k-only cleanup, subtractive four-ink preview, registration/import, presets,
+  export progress/cancellation, shared rotating-A, fixed-angle, Prepare-tool
+  navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -573,6 +577,8 @@ with the explicit Python 3.13 executable:
   pre-write blocking, and forced mid-commit rollback.
 - CMYK separation tests compare full C/M/Y/K arrays with Python across default,
   shaped, gamma, weight, and ink-limit settings, then verify RGB recomposition.
+  Sharpening and k-only neutral-shadow tone arrays match Python within `5e-5`
+  and scene depth within `2e-6`.
 - CMYK line-screen tests compare rectilinear, lines, and crosshatch marks
   point-for-point with Python and cover crosshatch levels, blank tone, and
   cancellation.
@@ -598,9 +604,10 @@ with the explicit Python 3.13 executable:
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
   measured ink-profile import/reset/persistence, physical-width subtractive
-  multiply ribbons, optional red motion ordering, per-ink offset translation,
-  measured-alignment import/sign inversion, strict preset round-trip/apply,
-  preview cancellation and caps, preview/native
+  multiply ribbons, sharpening and k-only range/mapping, optional red motion
+  ordering, per-ink offset translation, measured-alignment import/sign
+  inversion, strict preset round-trip/apply, preview cancellation and caps,
+  preview/native
   geometry parity, ordered export progress, Cancel command gating,
   fixed/shared export option propagation, mid-publication cancellation with
   existing-file preservation, and shared-A and fixed-angle publication.

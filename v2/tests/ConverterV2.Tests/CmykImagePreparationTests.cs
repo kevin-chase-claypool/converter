@@ -397,6 +397,149 @@ public sealed class CmykImagePreparationTests
     }
 
     [Fact]
+    public async Task Sharpening_matches_python_luminance_unsharp_mask()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "edges.png");
+            SaveImage(
+                path,
+                32,
+                24,
+                (x, y) =>
+                {
+                    var stripe =
+                        ((x + (2 * y)) % 7) < 3;
+                    var baseValue =
+                        stripe
+                            ? 35 + (y * 5)
+                            : 220 - (x * 2);
+                    return Color.FromArgb(
+                        Math.Clamp(baseValue, 0, 255),
+                        Math.Clamp(baseValue + 18, 0, 255),
+                        Math.Clamp(baseValue - 12, 0, 255));
+                });
+            var options = new CmykImagePreparationOptions
+            {
+                PageWidthMm = 40.0,
+                PageHeightMm = 30.0,
+                MarginMm = 0.0,
+                ResolutionPixels = 32,
+                AutoLevels = false,
+                SharpenAmountPercent = 70.0,
+                SharpenRadiusMm = 1.5,
+                Separation = EqualSeparation()
+            };
+
+            var native = CmykImagePreparer.PrepareFile(
+                path,
+                options,
+                TestContext.Current.CancellationToken);
+            await AssertPreparedTonesMatchPythonAsync(
+                path,
+                options,
+                toneTolerance: 5e-5,
+                TestContext.Current.CancellationToken);
+
+            var unsharpened =
+                CmykImagePreparer.PrepareFile(
+                    path,
+                    options with
+                    {
+                        SharpenAmountPercent = 0.0
+                    },
+                    TestContext.Current.CancellationToken);
+            Assert.False(
+                unsharpened.Tones[CmykChannel.Black]
+                    .SequenceEqual(
+                        native.Tones[CmykChannel.Black]));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task K_only_cleanup_matches_python_neutral_shadow_model()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "shadows.png");
+            SaveImage(
+                path,
+                32,
+                24,
+                (x, _) =>
+                {
+                    if (x < 10)
+                    {
+                        return Color.FromArgb(85, 85, 88);
+                    }
+                    if (x < 20)
+                    {
+                        return Color.FromArgb(42, 42, 45);
+                    }
+                    if (x < 26)
+                    {
+                        return Color.FromArgb(35, 85, 45);
+                    }
+                    return Color.FromArgb(215, 215, 215);
+                });
+            var options = new CmykImagePreparationOptions
+            {
+                PageWidthMm = 40.0,
+                PageHeightMm = 30.0,
+                MarginMm = 0.0,
+                ResolutionPixels = 32,
+                AutoLevels = false,
+                KOnlyShadows = true,
+                KOnlyShadowThresholdPercent = 70.0,
+                KOnlyColorTolerancePercent = 12.0,
+                KOnlyRadiusMm = 0.475,
+                Separation = EqualSeparation()
+            };
+
+            var native = CmykImagePreparer.PrepareFile(
+                path,
+                options,
+                TestContext.Current.CancellationToken);
+            await AssertPreparedTonesMatchPythonAsync(
+                path,
+                options,
+                toneTolerance: 5e-5,
+                TestContext.Current.CancellationToken);
+
+            var withoutCleanup =
+                CmykImagePreparer.PrepareFile(
+                    path,
+                    options with
+                    {
+                        KOnlyShadows = false
+                    },
+                    TestContext.Current.CancellationToken);
+            Assert.False(
+                withoutCleanup.Tones[CmykChannel.Black]
+                    .SequenceEqual(
+                        native.Tones[CmykChannel.Black]));
+            Assert.False(
+                withoutCleanup.Tones[CmykChannel.Magenta]
+                    .SequenceEqual(
+                        native.Tones[CmykChannel.Magenta]));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Cancellation_stops_preparation()
     {
         using var cancellation =
@@ -463,6 +606,113 @@ public sealed class CmykImagePreparationTests
             $"converter-v2-cmyk-image-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
         return path;
+    }
+
+    private static async Task AssertPreparedTonesMatchPythonAsync(
+        string path,
+        CmykImagePreparationOptions options,
+        double toneTolerance,
+        CancellationToken cancellationToken)
+    {
+        var native = CmykImagePreparer.PrepareFile(
+            path,
+            options,
+            cancellationToken);
+        const string script = """
+            import json
+            import sys
+            from converter_core.cmyk import prepare_image_tones
+
+            payload = json.load(sys.stdin)
+            tones, _geometry = prepare_image_tones(
+                payload["path"],
+                payload["pageWidth"],
+                payload["pageHeight"],
+                margin_mm=payload["margin"],
+                resolution_px=payload["resolution"],
+                auto_levels=False,
+                gcr=0.6,
+                weights=(1.0, 1.0, 1.0, 1.0),
+                gamma=1.0,
+                sharpen_pct=payload["sharpenAmount"],
+                sharpen_radius_mm=payload["sharpenRadius"],
+                k_only_shadows=payload["kOnly"],
+                k_only_shadow_threshold_pct=payload["kOnlyThreshold"],
+                k_only_color_tolerance_pct=payload["kOnlyTolerance"],
+                k_only_radius_mm=payload["kOnlyRadius"],
+            )
+            print(json.dumps({
+                "tones": {
+                    channel: tones[channel].ravel().tolist()
+                    for channel in ("c", "m", "y", "k")
+                },
+                "depth": tones["depth"].ravel().tolist(),
+            }))
+            """;
+        var python = await RunPythonAsync(
+            script,
+            JsonSerializer.Serialize(
+                new
+                {
+                    path,
+                    pageWidth = options.PageWidthMm,
+                    pageHeight = options.PageHeightMm,
+                    margin = options.MarginMm,
+                    resolution = options.ResolutionPixels,
+                    sharpenAmount =
+                        options.SharpenAmountPercent,
+                    sharpenRadius =
+                        options.SharpenRadiusMm,
+                    kOnly = options.KOnlyShadows,
+                    kOnlyThreshold =
+                        options.KOnlyShadowThresholdPercent,
+                    kOnlyTolerance =
+                        options.KOnlyColorTolerancePercent,
+                    kOnlyRadius = options.KOnlyRadiusMm
+                }),
+            cancellationToken);
+        using var oracle = JsonDocument.Parse(python);
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var expected = oracle.RootElement
+                .GetProperty("tones")
+                .GetProperty(
+                    CmykSetContract.ShortName(channel))
+                .EnumerateArray()
+                .Select(value => value.GetSingle())
+                .ToArray();
+            var actual = native.Tones[channel].ToArray();
+            Assert.Equal(expected.Length, actual.Length);
+            for (var index = 0;
+                 index < expected.Length;
+                 index++)
+            {
+                var difference = Math.Abs(
+                    expected[index] - actual[index]);
+                Assert.True(
+                    difference <= toneTolerance,
+                    $"{channel}[{index}] expected {expected[index]:F6}, " +
+                    $"actual {actual[index]:F6}, difference {difference:F6}");
+            }
+        }
+        var expectedDepth = oracle.RootElement
+            .GetProperty("depth")
+            .EnumerateArray()
+            .Select(value => value.GetSingle())
+            .ToArray();
+        var nativeDepth = native.Depth.Span;
+        Assert.Equal(expectedDepth.Length, nativeDepth.Length);
+        for (var index = 0;
+             index < expectedDepth.Length;
+             index++)
+        {
+            Assert.InRange(
+                Math.Abs(
+                    expectedDepth[index] -
+                    nativeDepth[index]),
+                0.0,
+                2e-6);
+        }
     }
 
     private static async Task<string> RunPythonAsync(

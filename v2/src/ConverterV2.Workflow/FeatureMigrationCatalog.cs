@@ -34,7 +34,7 @@ public static class FeatureMigrationCatalog
             "Workflow",
             "Native CMYK desktop export workspace",
             "Available",
-            "Prepare-stage CMYK tool with a 0.95 mm editable Tombow pen default, subtractive multiply ink preview by default, optional red pen-motion overlay off by default, ink visibility controls, measured ink-transmittance profile import, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, per-stage export progress with safe cancellation, four-program publication, and output-folder handoff."),
+            "Prepare-stage CMYK tool with a 0.95 mm editable Tombow pen default, subtractive multiply ink preview by default, optional red pen-motion overlay off by default, ink visibility controls, luminance sharpening, black-only neutral-shadow cleanup, measured ink-transmittance profile import, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, per-stage export progress with safe cancellation, four-program publication, and output-folder handoff."),
         new(
             "Planner",
             "Typed settings and profile round-trip",
@@ -69,7 +69,7 @@ public static class FeatureMigrationCatalog
             "Planner",
             "Native CMYK image preparation and separation",
             "Available",
-            "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, saturation/contrast/brightness, depth/paper masks, composite-aware RGB-to-CMYK separation with nominal or measured ink transmittances, and all current channel-screen families are native."),
+            "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, luminance unsharp masking, saturation/contrast/brightness, depth/paper masks, composite-aware RGB-to-CMYK separation with nominal or measured ink transmittances, post-separation k-only neutral-shadow cleanup, and all current channel-screen families are native."),
         new(
             "Planner",
             "Native CMYK rectilinear screen",

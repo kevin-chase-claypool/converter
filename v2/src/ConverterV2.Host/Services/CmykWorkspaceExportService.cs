@@ -282,6 +282,18 @@ public sealed class CmykWorkspaceExportService
             Saturation = image.Saturation,
             Contrast = image.Contrast,
             BrightnessPercent = image.BrightnessPercent,
+            SharpenAmountPercent =
+                image.Sharpen
+                    ? image.SharpenAmountPercent
+                    : 0.0,
+            SharpenRadiusMm = image.SharpenRadiusMm,
+            KOnlyShadows = image.KOnlyShadows,
+            KOnlyShadowThresholdPercent =
+                image.KOnlyShadowThresholdPercent,
+            KOnlyColorTolerancePercent =
+                image.KOnlyColorTolerancePercent,
+            KOnlyRadiusMm =
+                settings.PenDiameterMm / 2.0,
             Separation = new CmykSeparationOptions
             {
                 Gcr = separation.Gcr,
@@ -617,6 +629,38 @@ public sealed class CmykWorkspaceExportService
             throw new ArgumentOutOfRangeException(
                 nameof(image.BrightnessPercent),
                 "Brightness must be between 20 and 200 percent.");
+        }
+        if (!double.IsFinite(image.SharpenAmountPercent) ||
+            image.SharpenAmountPercent is < 0.0 or > 200.0 ||
+            (image.Sharpen &&
+             image.SharpenAmountPercent < 10.0))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.SharpenAmountPercent),
+                "Sharpen amount must be between 10 and 200 percent when enabled.");
+        }
+        if (!double.IsFinite(image.SharpenRadiusMm) ||
+            image.SharpenRadiusMm is < 0.2 or > 5.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.SharpenRadiusMm),
+                "Sharpen radius must be between 0.2 and 5.0 mm.");
+        }
+        if (!double.IsFinite(
+                image.KOnlyShadowThresholdPercent) ||
+            image.KOnlyShadowThresholdPercent is < 40.0 or > 95.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.KOnlyShadowThresholdPercent),
+                "K-only shadow threshold must be between 40 and 95 percent.");
+        }
+        if (!double.IsFinite(
+                image.KOnlyColorTolerancePercent) ||
+            image.KOnlyColorTolerancePercent is < 2.0 or > 30.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.KOnlyColorTolerancePercent),
+                "K-only color tolerance must be between 2 and 30 percent.");
         }
         var separation = image.Separation;
         ArgumentNullException.ThrowIfNull(separation);

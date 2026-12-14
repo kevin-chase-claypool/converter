@@ -23,6 +23,24 @@ public sealed partial class CmykWorkspaceViewModel
     private string _brightnessPercentText = "100";
 
     [ObservableProperty]
+    private bool _sharpen;
+
+    [ObservableProperty]
+    private string _sharpenAmountPercentText = "70";
+
+    [ObservableProperty]
+    private string _sharpenRadiusText = "1.5";
+
+    [ObservableProperty]
+    private bool _kOnlyShadows;
+
+    [ObservableProperty]
+    private string _kOnlyShadowThresholdPercentText = "70";
+
+    [ObservableProperty]
+    private string _kOnlyColorTolerancePercentText = "12";
+
+    [ObservableProperty]
     private string _gcrPercentText = "100";
 
     [ObservableProperty]
@@ -66,6 +84,62 @@ public sealed partial class CmykWorkspaceViewModel
         else
         {
             levelClipPercent = parsedLevelClip;
+        }
+        var sharpenAmountPercent = 70.0;
+        if (!TryNumber(
+                SharpenAmountPercentText,
+                out sharpenAmountPercent) ||
+            sharpenAmountPercent is < 0.0 or > 200.0)
+        {
+            if (Sharpen)
+            {
+                error =
+                    "Sharpen amount must be between 10 and 200 percent.";
+                return false;
+            }
+            sharpenAmountPercent = 70.0;
+        }
+        var sharpenRadiusMm = 1.5;
+        if (!TryNumber(
+                SharpenRadiusText,
+                out sharpenRadiusMm) ||
+            sharpenRadiusMm is < 0.2 or > 5.0)
+        {
+            if (Sharpen)
+            {
+                error =
+                    "Sharpen radius must be between 0.2 and 5.0 mm.";
+                return false;
+            }
+            sharpenRadiusMm = 1.5;
+        }
+        var kOnlyShadowThresholdPercent = 70.0;
+        if (!TryNumber(
+                KOnlyShadowThresholdPercentText,
+                out kOnlyShadowThresholdPercent) ||
+            kOnlyShadowThresholdPercent is < 40.0 or > 95.0)
+        {
+            if (KOnlyShadows)
+            {
+                error =
+                    "K-only shadow start must be between 40 and 95 percent.";
+                return false;
+            }
+            kOnlyShadowThresholdPercent = 70.0;
+        }
+        var kOnlyColorTolerancePercent = 12.0;
+        if (!TryNumber(
+                KOnlyColorTolerancePercentText,
+                out kOnlyColorTolerancePercent) ||
+            kOnlyColorTolerancePercent is < 2.0 or > 30.0)
+        {
+            if (KOnlyShadows)
+            {
+                error =
+                    "K-only color tolerance must be between 2 and 30 percent.";
+                return false;
+            }
+            kOnlyColorTolerancePercent = 12.0;
         }
         if (!TryNumber(
                 SaturationPercentText,
@@ -130,6 +204,13 @@ public sealed partial class CmykWorkspaceViewModel
                 "Brightness must be between 20 and 200 percent.";
             return false;
         }
+        if (Sharpen &&
+            sharpenAmountPercent is < 10.0 or > 200.0)
+        {
+            error =
+                "Sharpen amount must be between 10 and 200 percent.";
+            return false;
+        }
         if (gcrPercent is < 0.0 or > 100.0)
         {
             error = "GCR must be between 0 and 100 percent.";
@@ -179,6 +260,14 @@ public sealed partial class CmykWorkspaceViewModel
             Saturation = saturationPercent / 100.0,
             Contrast = contrastPercent / 100.0,
             BrightnessPercent = brightnessPercent,
+            Sharpen = Sharpen,
+            SharpenAmountPercent = sharpenAmountPercent,
+            SharpenRadiusMm = sharpenRadiusMm,
+            KOnlyShadows = KOnlyShadows,
+            KOnlyShadowThresholdPercent =
+                kOnlyShadowThresholdPercent,
+            KOnlyColorTolerancePercent =
+                kOnlyColorTolerancePercent,
             Separation = new CmykWorkspaceSeparationSettings
             {
                 Gcr = gcrPercent / 100.0,
@@ -211,6 +300,27 @@ public sealed partial class CmykWorkspaceViewModel
         RequestPreview(regenerateGeometry: true);
 
     partial void OnBrightnessPercentTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnSharpenChanged(bool value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnSharpenAmountPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnSharpenRadiusTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnKOnlyShadowsChanged(bool value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnKOnlyShadowThresholdPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnKOnlyColorTolerancePercentTextChanged(
+        string value) =>
         RequestPreview(regenerateGeometry: true);
 
     partial void OnGcrPercentTextChanged(string value) =>

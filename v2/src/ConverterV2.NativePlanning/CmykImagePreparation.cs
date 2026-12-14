@@ -25,6 +25,18 @@ public sealed record CmykImagePreparationOptions
 
     public double BrightnessPercent { get; init; } = 100.0;
 
+    public double SharpenAmountPercent { get; init; }
+
+    public double SharpenRadiusMm { get; init; } = 1.5;
+
+    public bool KOnlyShadows { get; init; }
+
+    public double KOnlyShadowThresholdPercent { get; init; } = 70.0;
+
+    public double KOnlyColorTolerancePercent { get; init; } = 12.0;
+
+    public double KOnlyRadiusMm { get; init; } = 0.475;
+
     public CmykSeparationOptions Separation { get; init; } = new();
 }
 
@@ -186,6 +198,18 @@ public static class CmykImagePreparer
                 options.LevelClipPercent,
                 cancellationToken);
         }
+        var mmPerPixel =
+            ((renderedWidth / pixelWidth) +
+             (renderedHeight / pixelHeight)) /
+            2.0;
+        CmykImageFilters.SharpenLuminance(
+            adjusted,
+            pixelWidth,
+            pixelHeight,
+            options.SharpenAmountPercent,
+            options.SharpenRadiusMm,
+            mmPerPixel,
+            cancellationToken);
         var depthLuminance =
             Luminance(adjusted);
         var depth = depthLuminance
@@ -211,10 +235,21 @@ public static class CmykImagePreparer
             adjustedImage,
             options.Separation,
             cancellationToken);
-        var mmPerPixel =
-            ((renderedWidth / pixelWidth) +
-             (renderedHeight / pixelHeight)) /
-            2.0;
+        if (options.KOnlyShadows)
+        {
+            tones =
+                CmykImageFilters.ApplyKOnlyNeutralShadows(
+                    adjustedImage,
+                    tones,
+                    options.Separation,
+                    options.KOnlyShadowThresholdPercent /
+                        100.0,
+                    options.KOnlyColorTolerancePercent /
+                        100.0,
+                    options.KOnlyRadiusMm,
+                    mmPerPixel,
+                    cancellationToken);
+        }
         return new CmykPreparedImage(
             new CmykImageGeometry(
                 offsetX,
@@ -268,6 +303,41 @@ public static class CmykImagePreparer
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "Image tone controls must be finite and brightness must be positive.");
+        }
+        if (!double.IsFinite(options.SharpenAmountPercent) ||
+            options.SharpenAmountPercent is < 0.0 or > 200.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "Sharpen amount must be between 0 and 200 percent.");
+        }
+        if (!double.IsFinite(options.SharpenRadiusMm) ||
+            options.SharpenRadiusMm is < 0.2 or > 5.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "Sharpen radius must be between 0.2 and 5.0 mm.");
+        }
+        if (!double.IsFinite(options.KOnlyShadowThresholdPercent) ||
+            options.KOnlyShadowThresholdPercent is < 40.0 or > 95.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "K-only shadow threshold must be between 40 and 95 percent.");
+        }
+        if (!double.IsFinite(options.KOnlyColorTolerancePercent) ||
+            options.KOnlyColorTolerancePercent is < 2.0 or > 30.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "K-only color tolerance must be between 2 and 30 percent.");
+        }
+        if (!double.IsFinite(options.KOnlyRadiusMm) ||
+            options.KOnlyRadiusMm is < 0.0 or > 10.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "K-only cleanup radius must be between 0 and 10 mm.");
         }
     }
 

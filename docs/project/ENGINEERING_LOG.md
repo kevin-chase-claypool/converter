@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261214-native-cmyk-sharpening-k-only-cleanup"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Port native CMYK sharpening and k-only neutral cleanup
+
+- Added `CmykImageFilters.SharpenLuminance` after auto-levels and before scene
+  depth/separation, porting Pillow's 8-bit quantization and three-pass
+  fixed-point box Gaussian approximation for a hue-preserving unsharp mask.
+- Added post-separation k-only neutral-shadow cleanup using the active nominal
+  or measured transmittances, rendered-luminance equivalent black, smoothed
+  darkness/chroma/common-CMY gates, and half-pen-width radius.
+- Exposed sharpen enable/amount/radius and k-only enable/shadow-start/color-
+  tolerance controls, off by default, with disabled dependent fields, typed
+  bounds, preview mapping, and preset persistence.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `317/317`. Sharpening and k-only C/M/Y/K arrays match
+  Python `prepare_image_tones` within `5e-5` and depth within `2e-6`, and both
+  change tones relative to their disabled paths. Interactive WPF inspection
+  confirmed disabled defaults; sharpening changed the leaf preview from
+  83 rows / 46 marks to 87 rows / 46 marks, and k-only cleanup changed it to
+  84 rows / 44 mostly black marks. Runtime render probe passed on AMD Radeon
+  880M / OpenGL 4.6 with complete framebuffer and `NoError`.
+- ICC management and physical overlay validation remain open.
+- Evidence: `WSW-20261214-018`, `ADR-075`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf,
+  native-planning, cmyk, sharpening, unsharp-mask, k-only,
+  neutral-shadows, presets, tests.
+
 <a id="elog-20261214-measured-cmyk-ink-transmittance-profiles"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Import measured CMYK ink transmittance profiles
 

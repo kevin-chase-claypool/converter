@@ -139,9 +139,9 @@ Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
 CMYK image preparation and separation are documented in
 [`CONVERTER_V2_CMYK_SEPARATION.md`](CONVERTER_V2_CMYK_SEPARATION.md). CMYK
-Wave and shared rotating-A generation are now native. Sharpening/k-only
-cleanup, remaining image-tone fill screens, and full theta-aware contour
-scheduling remain open.
+Wave and shared rotating-A generation, sharpening/k-only cleanup, and native
+ink-profile support are now implemented. Remaining image-tone fill screens and
+full theta-aware contour scheduling remain open.
 Fixed-angle CMYK G-code is documented in
 [`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 Shared rotating-A CMYK sets are documented in

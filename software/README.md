@@ -74,9 +74,11 @@ publication stages with an explicit **Cancel export** control; cancellation
 stops before commit and preserves existing output files. Measured
 `cmyk-ink-profile` JSON from `tools/cmyk_calibrate.py` can be loaded so RGB
 transmittances drive separation, subtractive preview, presets, and manifest
-evidence; **Use nominal inks** restores baseline process values. Sharpening,
-k-only neutral cleanup, and ICC management remain future native preparation
-work.
+evidence; **Use nominal inks** restores baseline process values. Native
+luminance unsharp masking and black-only neutral-shadow cleanup are also
+available, off by default, and persisted in presets; k-only smoothing follows
+half the configured pen width. ICC management remains future native
+preparation work.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an
@@ -117,9 +119,8 @@ identity, registration recovery, manifest generation, and rollback-safe
 four-file publication are native. CMYK image preparation/separation and the
 rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, and
 all Wave screens are native. Fixed-angle and ordinary shared rotating-A CMYK
-set generation are native; full theta-aware contour scheduling, sharpening,
-k-only cleanup, and remaining image-tone patterns explicitly route to the
-authoritative Python fallback.
+set generation are native; full theta-aware contour scheduling and remaining
+image-tone patterns explicitly route to the authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -170,7 +171,7 @@ fit, bounded resampling, auto levels, saturation/contrast/brightness,
 depth/paper masks, multiply-ink inversion, GCR, weights, gamma, ink limiting,
 and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
-management, sharpening, and k-only cleanup remain Python behavior. Native
+management remains Python behavior. Native
 `rectilinear`, `lines`, and `crosshatch` share
 one row-run/connector engine in page millimetres, while native `halftone`
 supports hollow/solid dots and deterministic overdraw. Native `gyroid` and

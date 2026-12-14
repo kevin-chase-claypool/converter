@@ -14,6 +14,18 @@ public sealed record CmykWorkspaceImageSettings
 
     public double BrightnessPercent { get; init; } = 100.0;
 
+    public bool Sharpen { get; init; }
+
+    public double SharpenAmountPercent { get; init; } = 70.0;
+
+    public double SharpenRadiusMm { get; init; } = 1.5;
+
+    public bool KOnlyShadows { get; init; }
+
+    public double KOnlyShadowThresholdPercent { get; init; } = 70.0;
+
+    public double KOnlyColorTolerancePercent { get; init; } = 12.0;
+
     public CmykWorkspaceSeparationSettings Separation { get; init; } =
         new();
 }

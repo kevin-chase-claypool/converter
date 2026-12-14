@@ -70,6 +70,10 @@ Current implementation:
   saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
   total ink limit, and solver iterations. Preview and export share one typed
   mapping into the native preparation and separation pipeline.
+- Exposes optional luminance unsharp masking before separation and optional
+  k-only neutral-shadow cleanup after separation. Both are off by default,
+  persist in presets, and use the same native implementation for preview and
+  export; k-only smoothing follows half the configured pen width.
 - Imports versioned Converter V1 `cmyk-ink-profile` JSON measurements into
   typed separation settings. Measured RGB transmittances override nominal inks
   for separation, subtractive preview, saved presets, and publication manifest
@@ -111,8 +115,7 @@ Current implementation:
   output folder.
 - Has no sender, upload, registration, homing, or motion authority.
 
-Sharpening, k-only neutral cleanup, and ICC color management remain outside
-the native preparation surface.
+ICC color management remains outside the native preparation surface.
 
 The live preview is page-space screen guidance, not saved-G-code playback or
 machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
@@ -220,8 +223,8 @@ Future implementation:
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave CMYK
-  screens and ordinary shared rotating-A CMYK sets; sharpening/k-only cleanup,
-  other image-tone fill, and full theta-aware contour scheduling route to
+  screens, sharpening/k-only cleanup, and ordinary shared rotating-A CMYK
+  sets; other image-tone fill and full theta-aware contour scheduling route to
   Python.
   Those screens can generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
@@ -286,9 +289,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   controls, image/separation option propagation, four-ink scene and visibility
   behavior, per-ink offset mapping/translation, strict preset round-trip and
   apply, measured-offset import and sign inversion, preview/native geometry
-  parity, subtractive multiply simulation, measured ink profiles, physical
-  ribbon width, optional red motion overlay, preview cancellation and spacing
-  bounds, fixed/shared option
+  parity, subtractive multiply simulation, measured ink profiles, luminance
+  sharpening, k-only neutral cleanup, physical ribbon width, optional red
+  motion overlay, preview cancellation and spacing bounds, fixed/shared option
   propagation, ordered export progress, Cancel command gating, publication,
   mid-publication cancellation with existing-file preservation, and output
   files. Production-default and editable pen-width tests cover typed profile
@@ -312,6 +315,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-072](../decisions/ADR-072-tool-pen-defaults-and-production-motion-rates.md)
 - [ADR-073](../decisions/ADR-073-subtractive-cmyk-preview-and-optional-motion.md)
 - [ADR-074](../decisions/ADR-074-import-measured-cmyk-ink-transmittance-profiles.md)
+- [ADR-075](../decisions/ADR-075-native-cmyk-sharpening-and-k-only-cleanup.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

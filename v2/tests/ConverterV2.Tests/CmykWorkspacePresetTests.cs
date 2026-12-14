@@ -158,6 +158,12 @@ public sealed class CmykWorkspacePresetTests
         source.AutoLevels = false;
         source.LevelClipPercentText = "2.25";
         source.SaturationPercentText = "120";
+        source.Sharpen = true;
+        source.SharpenAmountPercentText = "85";
+        source.SharpenRadiusText = "1.2";
+        source.KOnlyShadows = true;
+        source.KOnlyShadowThresholdPercentText = "68";
+        source.KOnlyColorTolerancePercentText = "15";
         source.GcrPercentText = "70";
         source.GammaText = "1.3";
         source.BlackWeightPercentText = "70";
@@ -213,6 +219,16 @@ public sealed class CmykWorkspacePresetTests
         Assert.False(target.AutoLevels);
         Assert.Equal("2.25", target.LevelClipPercentText);
         Assert.Equal("120", target.SaturationPercentText);
+        Assert.True(target.Sharpen);
+        Assert.Equal("85", target.SharpenAmountPercentText);
+        Assert.Equal("1.2", target.SharpenRadiusText);
+        Assert.True(target.KOnlyShadows);
+        Assert.Equal(
+            "68",
+            target.KOnlyShadowThresholdPercentText);
+        Assert.Equal(
+            "15",
+            target.KOnlyColorTolerancePercentText);
         Assert.Equal("70", target.GcrPercentText);
         Assert.Equal("1.3", target.GammaText);
         Assert.Equal("70", target.BlackWeightPercentText);
@@ -347,6 +363,12 @@ public sealed class CmykWorkspacePresetTests
                 Saturation = 1.2,
                 Contrast = 1.35,
                 BrightnessPercent = 112.0,
+                Sharpen = true,
+                SharpenAmountPercent = 85.0,
+                SharpenRadiusMm = 1.2,
+                KOnlyShadows = true,
+                KOnlyShadowThresholdPercent = 68.0,
+                KOnlyColorTolerancePercent = 15.0,
                 Separation =
                     new CmykWorkspaceSeparationSettings
                     {
