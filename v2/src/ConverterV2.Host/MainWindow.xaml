@@ -217,6 +217,21 @@
                                             Style="{StaticResource PrimaryButtonStyle}"
                                             Command="{Binding Cmyk.ChooseImageCommand}"
                                             Content="Choose image..." />
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding Cmyk.LoadPresetCommand}"
+                                                Content="Load preset..." />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding Cmyk.SavePresetCommand}"
+                                                Content="Save preset..." />
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

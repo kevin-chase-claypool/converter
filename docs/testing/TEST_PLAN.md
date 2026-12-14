@@ -364,6 +364,8 @@ physical ink response are not yet modeled in this workspace.
 Enter any known per-ink X/Y corrections in the registration expander and use
 the live preview to confirm the corrected artwork and corner crosses before
 export.
+Save a `*.cmyk-preset.json` recipe after review, and reload it before repeated
+runs so page, screen, separation, and registration values are reproducible.
 Registration crosses are included automatically. Generate the four-program
 set. Confirm before motion:
 

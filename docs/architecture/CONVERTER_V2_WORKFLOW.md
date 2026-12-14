@@ -57,6 +57,10 @@ Current implementation:
 - Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
   offsets flow into fixed/shared-A G-code and translate preview marks and
   registration crosses.
+- Saves and loads complete CMYK settings as strict versioned
+  `*.cmyk-preset.json` documents. Presets can be captured without an image,
+  validate every nested group before applying, and preserve the current image
+  while replacing the recipe with one preview refresh.
 - Exposes context-specific native tuning for crosshatch levels, dot/Wave
   scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
   carrier/period/variation/depth/fidelity density, and Wave path tolerance.
@@ -75,8 +79,7 @@ Current implementation:
 
 Future implementation:
 
-- Persist workspace presets and optionally derive corrections from measured
-  registration displacements.
+- Import measured registration displacements as offset corrections.
 - Surface per-stage progress and cancellation during long exports.
 
 Custom measured ink transmittance profiles, sharpening, k-only neutral cleanup,
@@ -245,9 +248,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
   enforcement, settings validation, command gating, context-specific advanced
   controls, image/separation option propagation, four-ink scene and visibility
-  behavior, per-ink offset mapping/translation, preview/native geometry
-  parity, preview cancellation and spacing bounds, fixed/shared option
-  propagation, publication, cancellation, and output files.
+  behavior, per-ink offset mapping/translation, strict preset round-trip and
+  apply, preview/native geometry parity, preview cancellation and spacing
+  bounds, fixed/shared option propagation, publication, cancellation, and
+  output files.
 
 ## Related authorities
 

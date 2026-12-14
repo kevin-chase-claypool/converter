@@ -1107,18 +1107,30 @@ task rather than treated as the active production path.
  round-trip, measured-offset import, long-export progress/cancellation,
  custom ink profiles, sharpening, k-only cleanup, ICC management, and
  physical overlay remain open.
+ Progress 2026-12-14 phase 3AD: the CMYK workspace can save and load complete
+ recipes as strict versioned `*.cmyk-preset.json` files. The schema captures
+ every typed media, motion, image/separation, screen, and registration field,
+ rejects unknown members and invalid/legacy values, and replaces the
+ destination through a sibling temporary file. Presets can be captured without
+ an image; loading validates before mutation, preserves the current image,
+ clears stale publication results, and regenerates the preview once.
+ Interactive WPF inspection saved and restored a no-image preset after
+ deliberately changing page width and spacing. Debug and Release suites pass
+ `292/292`.
+ Measured-offset import, long-export progress/cancellation, custom ink
+ profiles, sharpening, k-only cleanup, ICC management, and physical overlay
+ remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
-  controls, per-ink registration offsets, and a bounded live four-ink preview,
-  but persisted preset round-trip, measured-offset import, per-stage export
+  controls, per-ink registration offsets, versioned presets, and a bounded live
+  four-ink preview, but measured-offset import, per-stage export
   progress/cancellation, custom ink profiles, sharpening/k-only cleanup, ICC
   management, and physical overlay validation remain outside the completed
   desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
-  Risk: adding controls without typed profile/round-trip ownership would
-  recreate a split configuration; a four-ink preview must stay
-  non-authoritative and bounded.
+  Risk: future preset schema changes need explicit migration and a four-ink
+  preview must stay non-authoritative and bounded.
   Acceptance: each exposed control maps to the typed profile and native
   generator, a live four-ink preview supports ink visibility and updates from
   the same screen geometry, long exports expose progress/cancellation, and

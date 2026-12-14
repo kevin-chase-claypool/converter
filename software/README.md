@@ -33,10 +33,11 @@ Prepare and Preview share one native GPU viewport. Device lazily embeds the
 configured operator HMI through WebView2. The optional CMYK stage provides a
 native raster-to-four-program export with a live four-ink screen preview,
 source comparison and ink visibility, image tone and separation controls,
-per-ink registration offsets, context-specific Wave/dot/overdraw/crosshatch/
-field controls, core screen/motion/page controls, background generation,
-registration audit, transactional publication, and output-folder handoff. The
-underlying vertical slice remains:
+per-ink registration offsets, versioned workspace presets,
+context-specific Wave/dot/overdraw/crosshatch/field controls, core
+screen/motion/page controls, background generation, registration audit,
+transactional publication, and output-folder handoff. The underlying vertical
+slice remains:
 
 ```text
 SVG -> typed domain geometry -> one-time GPU scene upload
@@ -59,10 +60,10 @@ the native preparation, screening, fixed-angle/shared-A G-code generators, and
 publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
-bounded and non-authoritative. Persisted tuning presets, measured-offset
-import, and long-export progress/cancellation remain future workspace work.
-Custom ink transmittance profiles, sharpening, k-only neutral cleanup, and ICC
-management remain future native preparation work.
+bounded and non-authoritative. Measured-offset import and long-export
+progress/cancellation remain future workspace work. Custom ink transmittance
+profiles, sharpening, k-only neutral cleanup, and ICC management remain future
+native preparation work.
 
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are

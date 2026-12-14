@@ -364,9 +364,21 @@ public sealed partial class CmykWorkspaceViewModel :
         out CmykWorkspaceSettings? settings,
         out string error)
     {
+        return TryCreateSettingsCore(
+            requireImage: true,
+            out settings,
+            out error);
+    }
+
+    private bool TryCreateSettingsCore(
+        bool requireImage,
+        out CmykWorkspaceSettings? settings,
+        out string error)
+    {
         settings = null;
-        if (!HasImage ||
-            string.IsNullOrWhiteSpace(ImagePath))
+        if (requireImage &&
+            (!HasImage ||
+             string.IsNullOrWhiteSpace(ImagePath)))
         {
             error = "Choose a source image first.";
             return false;
@@ -784,7 +796,7 @@ public sealed partial class CmykWorkspaceViewModel :
 
     private void RequestPreview(bool regenerateGeometry)
     {
-        if (HasImage)
+        if (HasImage && !_suppressPreview)
         {
             PreviewRequested?.Invoke(
                 this,
@@ -823,9 +835,13 @@ public sealed partial class CmykWorkspaceViewModel :
         OnPropertyChanged(nameof(CanChooseImage));
         OnPropertyChanged(nameof(CanGenerate));
         OnPropertyChanged(nameof(CanOpenOutputFolder));
+        OnPropertyChanged(nameof(CanSavePreset));
+        OnPropertyChanged(nameof(CanLoadPreset));
         ChooseImageCommand.NotifyCanExecuteChanged();
         GenerateCommand.NotifyCanExecuteChanged();
         OpenOutputFolderCommand.NotifyCanExecuteChanged();
+        SavePresetCommand.NotifyCanExecuteChanged();
+        LoadPresetCommand.NotifyCanExecuteChanged();
     }
 
     private static bool TryNumber(

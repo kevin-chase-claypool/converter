@@ -105,6 +105,10 @@ public partial class MainWindow : Window
             ViewModel_CmykGenerateRequested;
         _viewModel.Cmyk.OpenOutputFolderRequested +=
             ViewModel_CmykOpenOutputFolderRequested;
+        _viewModel.Cmyk.SavePresetRequested +=
+            ViewModel_CmykSavePresetRequested;
+        _viewModel.Cmyk.LoadPresetRequested +=
+            ViewModel_CmykLoadPresetRequested;
         _viewModel.Cmyk.PreviewRequested +=
             ViewModel_CmykPreviewRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -328,6 +332,112 @@ public partial class MainWindow : Window
                 this,
                 exception.Message,
                 "Image load failure",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_CmykSavePresetRequested(
+        object? sender,
+        EventArgs e)
+    {
+        if (!_viewModel.Cmyk.TryCreatePresetSettings(
+                out var settings,
+                out var validationError) ||
+            settings is null)
+        {
+            _viewModel.Cmyk.SetPresetFailed(validationError);
+            MessageBox.Show(
+                this,
+                validationError,
+                "Check CMYK preset settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+        var stem = _viewModel.Cmyk.HasImage
+            ? Path.GetFileNameWithoutExtension(
+                _viewModel.Cmyk.ImagePath)
+            : "cmyk";
+        var dialog = new SaveFileDialog
+        {
+            Title = "Save CMYK workspace preset",
+            Filter =
+                $"CMYK workspace presets (*{CmykWorkspacePresetService.FileExtension})|*{CmykWorkspacePresetService.FileExtension}|JSON files (*.json)|*.json|All files (*.*)|*.*",
+            FileName =
+                $"{stem}{CmykWorkspacePresetService.FileExtension}",
+            DefaultExt = ".json",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        try
+        {
+            var name =
+                CmykWorkspacePresetService.NameFromPath(
+                    dialog.FileName);
+            CmykWorkspacePresetService.Save(
+                new CmykWorkspacePreset(name, settings),
+                dialog.FileName);
+            _viewModel.Cmyk.SetPresetSaved(dialog.FileName);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetPresetFailed(
+                "Preset save failed: " + exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "CMYK preset save failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_CmykLoadPresetRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Load CMYK workspace preset",
+            Filter =
+                $"CMYK workspace presets (*{CmykWorkspacePresetService.FileExtension})|*{CmykWorkspacePresetService.FileExtension}|JSON files (*.json)|*.json|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        try
+        {
+            var preset =
+                CmykWorkspacePresetService.Load(
+                    dialog.FileName);
+            if (!_viewModel.Cmyk.TryApplyPreset(
+                    preset,
+                    out var validationError))
+            {
+                _viewModel.Cmyk.SetPresetFailed(validationError);
+                MessageBox.Show(
+                    this,
+                    validationError,
+                    "Check CMYK preset",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetPresetFailed(
+                "Preset load failed: " + exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "CMYK preset load failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261214-add-versioned-cmyk-workspace-presets"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add versioned CMYK workspace presets
+
+- Added `CmykWorkspacePreset` schema version 1 and a strict JSON service with
+  camel-case properties, snake-case enums, unknown-member rejection, a 1 MiB
+  load cap, complete nested validation, and atomic sibling-file replacement.
+- Added no-image preset capture plus one-pass validated apply in a focused view
+  model partial; applying preserves the current source image, suppresses
+  intermediate preview requests, clears stale publication results, and emits
+  one geometry refresh.
+- Added Load preset and Save preset controls to the CMYK source card and gated
+  both commands while export is busy. Presets exclude image paths, preview
+  visibility, and all controller/sender authority.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `292/292`; full typed round-trip, JSON naming, schema and
+  style rejection, malformed JSON, no-image capture, one-refresh apply, and
+  command gating are covered. Interactive WPF inspection saved a no-image
+  preset with 180 mm page width and 2.4 mm spacing, changed both controls, and
+  restored them through Load preset. The temporary inspection file was
+  removed. Runtime render probe passed on AMD Radeon 880M / OpenGL 4.6 with
+  complete framebuffer and `NoError`.
+- Measured-offset import, long-export progress/cancellation, custom ink
+  profiles, sharpening, k-only cleanup, ICC management, and physical four-pen
+  overlay remain open.
+- Evidence: `WSW-20261214-011`, `ADR-067`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  presets, settings-round-trip, tests, physical-validation-pending.
+
 <a id="elog-20261214-add-native-cmyk-per-ink-pen-offsets"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK per-ink pen offsets
 
