@@ -49,6 +49,10 @@ public sealed record CmykWorkspacePreviewRequest(
     CmykWorkspaceSettings Settings,
     int ResolutionPixels = 256);
 
+public sealed record CmykWorkspaceExportProgress(
+    string Stage,
+    double Fraction);
+
 public sealed record CmykWorkspaceExportResult(
     string ManifestPath,
     IReadOnlyList<string> ProgramPaths,
@@ -64,12 +68,18 @@ public sealed class CmykWorkspaceExportService
     public CmykWorkspaceExportResult Export(
         CmykWorkspaceExportRequest request,
         PlannerSettingsProfile baseProfile,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<CmykWorkspaceExportProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(baseProfile);
         ArgumentException.ThrowIfNullOrWhiteSpace(
             request.BaseOutputPath);
+        cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(
+            new CmykWorkspaceExportProgress(
+                "Validating CMYK export settings",
+                0.0));
         ValidateSettings(request.Settings);
         ArgumentException.ThrowIfNullOrWhiteSpace(
             request.ImagePath);
@@ -83,15 +93,34 @@ public sealed class CmykWorkspaceExportService
             baseProfile,
             settings,
             fixedAngle);
+        progress?.Report(
+            new CmykWorkspaceExportProgress(
+                "Preparing tones and CMYK separation",
+                0.03));
         var prepared = Prepare(
             request.ImagePath,
             settings,
             settings.ResolutionPixels,
             cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         var frameCenter = FrameCenter(settings);
         var compensation =
             BedCompensationProfile.LoadOptional(
                 profile.Settings.Compensation.ProfilePath);
+        const double generationStart = 0.25;
+        const double generationEnd = 0.80;
+        const double publicationStart = 0.82;
+        const double publicationEnd = 1.0;
+        var generationProgress =
+            CreateProgressBridge(
+                progress,
+                generationStart,
+                generationEnd);
+        var publicationProgress =
+            CreateProgressBridge(
+                progress,
+                publicationStart,
+                publicationEnd);
 
         if (fixedAngle)
         {
@@ -99,7 +128,9 @@ public sealed class CmykWorkspaceExportService
                 prepared,
                 profile,
                 CreateFixedOptions(settings, frameCenter),
-                cancellationToken);
+                cancellationToken,
+                generationProgress);
+            cancellationToken.ThrowIfCancellationRequested();
             var published = new CmykSetPublisher()
                 .PublishAsync(
                     new CmykSetPublicationRequest(
@@ -119,7 +150,8 @@ public sealed class CmykWorkspaceExportService
                                 set.PenOffsetsMm
                         },
                         SourcePath: request.ImagePath),
-                    cancellationToken)
+                    cancellationToken,
+                    publicationProgress)
                 .GetAwaiter()
                 .GetResult();
             return new CmykWorkspaceExportResult(
@@ -139,7 +171,9 @@ public sealed class CmykWorkspaceExportService
             prepared,
             profile,
             CreateSharedOptions(settings, frameCenter),
-            cancellationToken);
+            cancellationToken,
+            generationProgress);
+        cancellationToken.ThrowIfCancellationRequested();
         var rowLocked =
             profile.Settings.Compensation.RowLocked &&
             compensation is not null &&
@@ -167,7 +201,8 @@ public sealed class CmykWorkspaceExportService
                     },
                     SourcePath: request.ImagePath,
                     SharedThetaTrajectory: shared.Schedule),
-                cancellationToken)
+                cancellationToken,
+                publicationProgress)
             .GetAwaiter()
             .GetResult();
         return new CmykWorkspaceExportResult(
@@ -181,6 +216,33 @@ public sealed class CmykWorkspaceExportService
             shared.ScreenStats.Values.Sum(stats => stats.Marks),
             shared.ScreenStats.Values.Sum(stats => stats.Points),
             sharedPublished.Programs.Count);
+    }
+
+    private static IProgress<PlanningProgress>?
+        CreateProgressBridge(
+            IProgress<CmykWorkspaceExportProgress>? progress,
+            double start,
+            double end)
+    {
+        if (progress is null)
+        {
+            return null;
+        }
+        return new InlineProgress<PlanningProgress>(
+            update =>
+            {
+                var ratio = update.Total > 0
+                    ? Math.Clamp(
+                        (double)update.Completed /
+                            update.Total,
+                        0.0,
+                        1.0)
+                    : 0.0;
+                progress.Report(
+                    new CmykWorkspaceExportProgress(
+                        update.Stage,
+                        start + ((end - start) * ratio)));
+            });
     }
 
     internal static CmykPreparedImage Prepare(
@@ -656,6 +718,21 @@ public sealed class CmykWorkspaceExportService
             throw new ArgumentOutOfRangeException(
                 name,
                 $"{name} must be finite and non-negative.");
+        }
+    }
+
+    private sealed class InlineProgress<T> : IProgress<T>
+    {
+        private readonly Action<T> _report;
+
+        public InlineProgress(Action<T> report)
+        {
+            _report = report;
+        }
+
+        public void Report(T value)
+        {
+            _report(value);
         }
     }
 }

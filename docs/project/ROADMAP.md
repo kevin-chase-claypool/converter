@@ -1143,15 +1143,25 @@ task rather than treated as the active production path.
  measured displacement converts to the opposite correction vector; import
  preserves other settings, clears stale results, and refreshes preview once.
  Interactive WPF import verified the fixture corrections. Debug and Release
- suites pass `301/301`. Long-export progress/cancellation, custom ink profiles,
- sharpening, k-only cleanup, ICC management, and physical overlay remain open.
+ suites pass `301/301`.
+ Progress 2026-12-14 phase 3AH: native fixed-angle/shared-A generators and the
+ transactional publisher report optional named progress checkpoints. The CMYK
+ workspace maps validation, image preparation/separation, per-ink
+ screening/planning, shared trajectory scheduling, audits, staged writes, and
+ commit to a monotonic progress bar and exposes a command-gated **Cancel
+ export** action. Cancellation before commit preserves existing output files
+ and removes staging artifacts; a commit already underway completes
+ atomically. Interactive WPF inspection observed named stages and clicked
+ Cancel during TSP export, leaving no new output set. Debug and Release suites
+ pass `303/303`. Custom ink profiles, sharpening, k-only cleanup, ICC
+ management, and physical overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, per-ink registration offsets, measured-alignment import, versioned
-  presets, and a bounded live four-ink preview, but per-stage export
-  progress/cancellation, custom ink profiles, sharpening/k-only cleanup, ICC
-  management, and physical overlay validation remain outside the completed
-  desktop workflow.
+  presets, per-stage export progress/cancellation, and a bounded live four-ink
+  preview, but custom ink profiles, sharpening/k-only cleanup, ICC management,
+  and physical overlay validation remain outside the completed desktop
+  workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink

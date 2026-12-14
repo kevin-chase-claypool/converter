@@ -452,13 +452,15 @@ authoritative.
 **Generate CMYK set...** prepares tones, screens all four inks, plans motion,
 runs the registration audit, and transactionally publishes four programs plus
 `<stem>-set.json`. Generation runs off the UI thread and reports the common
-A-schedule identity plus all output paths. **Open output folder** selects the
-manifest in Explorer. The stage has no upload or machine authority.
+A-schedule identity plus all output paths. While work is active the publication
+card shows the current named stage and a monotonic progress bar, with a
+**Cancel export** action. Cancellation stops before the atomic publication
+commit and leaves existing output files unchanged. **Open output folder**
+selects the manifest in Explorer. The stage has no upload or machine authority.
 
-Export-stage progress/cancellation remains future workspace work. Custom ink
-profiles, sharpening, k-only neutral cleanup, and ICC management remain future
-native preparation work. The live preview is page-space screen guidance, not
-saved-G-code playback or machine authority.
+Custom ink profiles, sharpening, k-only neutral cleanup, and ICC management
+remain future native preparation work. The live preview is page-space screen
+guidance, not saved-G-code playback or machine authority.
 
 ### Preview
 
@@ -528,9 +530,10 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 301 passed, zero failed or skipped after native CMYK desktop
-  tuning, registration/import, presets, four-ink preview, shared rotating-A,
-  fixed-angle, Prepare-tool navigation, and preview-boundary coverage.
+- xUnit v3/MTP: 303 passed, zero failed or skipped after native CMYK desktop
+  tuning, registration/import, presets, four-ink preview, export
+  progress/cancellation, shared rotating-A, fixed-angle, Prepare-tool
+  navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -575,8 +578,9 @@ with the explicit Python 3.13 executable:
   controls, image/separation mapping, preview scene/visibility behavior,
   per-ink offset translation, measured-alignment import/sign inversion, strict
   preset round-trip/apply, preview cancellation and caps, preview/native
-  geometry parity, fixed/shared export option propagation, and shared-A and
-  fixed-angle publication.
+  geometry parity, ordered export progress, Cancel command gating,
+  fixed/shared export option propagation, mid-publication cancellation with
+  existing-file preservation, and shared-A and fixed-angle publication.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,

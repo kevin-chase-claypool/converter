@@ -151,9 +151,12 @@ maximum step, angle, and identity.
 - Oversized production Wave use of this generator is rejected in favor of the
   fixed-angle generator.
 - Cancellation stops generation.
+- Optional progress reporting names four ink screenings, shared trajectory
+  scheduling, four ink plans, internal audit, and completion without changing
+  generated programs.
 - Workspace export propagation verifies the mapped per-ink offset in shared-A
   registration evidence.
-- The complete .NET suite passes `301/301`.
+- The complete .NET suite passes `303/303`.
 
 ## Remaining validation
 

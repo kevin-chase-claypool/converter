@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private readonly CmykWorkspaceExportService _cmykExporter = new();
     private readonly CmykWorkspacePreviewService _cmykPreviewService = new();
     private CancellationTokenSource? _cmykPreviewCancellation;
+    private CancellationTokenSource? _cmykExportCancellation;
     private CmykWorkspacePreviewSnapshot? _cmykPreviewSnapshot;
 
     private readonly IPlannerBackend? _plannerBridge;
@@ -103,6 +104,8 @@ public partial class MainWindow : Window
             ViewModel_CmykChooseImageRequested;
         _viewModel.Cmyk.GenerateRequested +=
             ViewModel_CmykGenerateRequested;
+        _viewModel.Cmyk.CancelExportRequested +=
+            ViewModel_CmykCancelExportRequested;
         _viewModel.Cmyk.OpenOutputFolderRequested +=
             ViewModel_CmykOpenOutputFolderRequested;
         _viewModel.Cmyk.SavePresetRequested +=
@@ -544,22 +547,32 @@ public partial class MainWindow : Window
             return;
         }
 
+        var cancellation =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                _cmykLifetime.Token);
+        _cmykExportCancellation = cancellation;
         _viewModel.Cmyk.SetGenerating(
-            "Preparing tones, screening four inks, planning motion, and publishing the audited set...");
+            "Preparing tones, screening four inks, planning motion, auditing the set, and publishing four programs plus the manifest.");
+        var progress =
+            new Progress<CmykWorkspaceExportProgress>(
+                update =>
+                    _viewModel.Cmyk.SetExportProgress(
+                        update));
         try
         {
             var result = await Task.Run(
                 () => _cmykExporter.Export(
                     request,
                     _plannerSettingsProfile,
-                    _cmykLifetime.Token),
-                _cmykLifetime.Token);
+                    cancellation.Token,
+                    progress),
+                cancellation.Token);
             _viewModel.Cmyk.SetResult(result);
         }
         catch (OperationCanceledException)
         {
-            _viewModel.Cmyk.SetFailure(
-                "CMYK generation was cancelled.");
+            _viewModel.Cmyk.SetCancelled(
+                "No CMYK programs were published. Existing output files were left unchanged.");
         }
         catch (Exception exception)
         {
@@ -574,6 +587,23 @@ public partial class MainWindow : Window
                     MessageBoxImage.Error);
             }
         }
+        finally
+        {
+            if (ReferenceEquals(
+                    _cmykExportCancellation,
+                    cancellation))
+            {
+                _cmykExportCancellation = null;
+            }
+            cancellation.Dispose();
+        }
+    }
+
+    private void ViewModel_CmykCancelExportRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _cmykExportCancellation?.Cancel();
     }
 
     private void ViewModel_CmykOpenOutputFolderRequested(
@@ -1491,6 +1521,7 @@ public partial class MainWindow : Window
         _renderProbeTimer?.Stop();
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();
+        _cmykExportCancellation?.Cancel();
         _cmykLifetime.Cancel();
         _cmykPreviewCancellation?.Cancel();
         _cmykPreviewCancellation?.Dispose();

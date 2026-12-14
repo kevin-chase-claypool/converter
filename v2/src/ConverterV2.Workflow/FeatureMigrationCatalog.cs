@@ -34,7 +34,7 @@ public static class FeatureMigrationCatalog
             "Workflow",
             "Native CMYK desktop export workspace",
             "Available",
-            "Prepare-stage CMYK tool with a live four-ink screen preview, ink visibility controls, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, four-program publication, and output-folder handoff; export progress controls remain migration work."),
+            "Prepare-stage CMYK tool with a live four-ink screen preview, ink visibility controls, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, per-stage export progress with safe cancellation, four-program publication, and output-folder handoff."),
         new(
             "Planner",
             "Typed settings and profile round-trip",

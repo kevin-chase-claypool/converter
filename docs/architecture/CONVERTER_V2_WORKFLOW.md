@@ -89,13 +89,16 @@ Current implementation:
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
   thread.
+- Reports named export stages with a monotonic progress bar: validation and
+  image separation, per-ink screening and planning, shared-A scheduling,
+  internal and publication audits, staged writes, commit, and completion.
+- Exposes **Cancel export** while work is active. Cancellation is honored by
+  image preparation, native generation, audits, and staged publication before
+  the atomic commit; existing output files remain unchanged and transaction
+  staging is removed.
 - Displays the published manifest and four program paths and can open the
   output folder.
 - Has no sender, upload, registration, homing, or motion authority.
-
-Future implementation:
-
-- Surface per-stage progress and cancellation during long exports.
 
 Custom measured ink transmittance profiles, sharpening, k-only neutral cleanup,
 and ICC color management remain outside the native preparation surface.
@@ -261,7 +264,8 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   for gated actions.
 - Runtime render evidence continues to require an actual WPF/OpenGL context and
   offscreen readback.
-- Interactive WPF verification covers the Prepare, CMYK, and Device stages.
+- Interactive WPF verification covers the Prepare, CMYK progress/cancellation,
+  and Device stages.
 - Preview tests verify exact 18.1-inch bed and 14.5-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork
@@ -272,7 +276,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   behavior, per-ink offset mapping/translation, strict preset round-trip and
   apply, measured-offset import and sign inversion, preview/native geometry
   parity, preview cancellation and spacing bounds, fixed/shared option
-  propagation, publication, cancellation, and output files.
+  propagation, ordered export progress, Cancel command gating, publication,
+  mid-publication cancellation with existing-file preservation, and output
+  files.
 
 ## Related authorities
 
@@ -288,6 +294,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-038](../decisions/ADR-038-gcode-readback-planned-motion-playback.md)
 - [ADR-063](../decisions/ADR-063-native-cmyk-desktop-export-stage.md)
 - [ADR-068](../decisions/ADR-068-workflow-stages-and-preparation-tools.md)
+- [ADR-071](../decisions/ADR-071-cmyk-export-progress-and-cancellation.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

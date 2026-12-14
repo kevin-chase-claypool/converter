@@ -78,7 +78,8 @@ public static class CmykSharedAGCodeGenerator
         CmykPreparedImage prepared,
         PlannerSettingsProfile profile,
         CmykSharedAGCodeOptions options,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<PlanningProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(prepared);
         ArgumentNullException.ThrowIfNull(profile);
@@ -165,9 +166,18 @@ public static class CmykSharedAGCodeGenerator
             new Dictionary<CmykChannel, IReadOnlyList<ChannelMark>>();
         var screenStats =
             new Dictionary<CmykChannel, CmykFixedAngleScreenStats>();
+        var progressTotal =
+            (CmykSetContract.Channels.Count * 2) + 2;
+        var progressCompleted = 0;
         foreach (var channel in CmykSetContract.Channels)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var label = CmykSetContract.Label(channel);
+            progress?.Report(
+                new PlanningProgress(
+                    $"Screening {label} ink",
+                    progressCompleted,
+                    progressTotal));
             var (screenMarks, stats) =
                 CmykFixedAngleGCodeGenerator.ScreenChannel(
                     prepared,
@@ -177,6 +187,7 @@ public static class CmykSharedAGCodeGenerator
                     settings.Pen.DiameterMm,
                     cancellationToken);
             screenStats[channel] = stats;
+            progressCompleted++;
             var marks = screenMarks
                 .Select(points => new ChannelMark(points, null))
                 .ToList();
@@ -210,11 +221,19 @@ public static class CmykSharedAGCodeGenerator
                                     .ToArray())
                         .ToArray())
             .ToArray();
+        cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(
+            new PlanningProgress(
+                "Scheduling shared A trajectory",
+                progressCompleted,
+                progressTotal));
         var schedule = CmykSharedThetaScheduleBuilder.Build(
             scheduleLayers,
             profile,
             frameCenter,
             cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        progressCompleted++;
         var planningProfile = profile with
         {
             Settings = settings with
@@ -235,6 +254,12 @@ public static class CmykSharedAGCodeGenerator
         foreach (var channel in CmykSetContract.Channels)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var label = CmykSetContract.Label(channel);
+            progress?.Report(
+                new PlanningProgress(
+                    $"Planning {label} program",
+                    progressCompleted,
+                    progressTotal));
             var compensation = compensationByChannel[channel];
             var program = PlanChannel(
                 planningProfile.Settings,
@@ -264,8 +289,14 @@ public static class CmykSharedAGCodeGenerator
                         offsets[channel],
                         frameCenter),
                     compensationReserve));
+            progressCompleted++;
         }
         cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(
+            new PlanningProgress(
+                "Auditing generated CMYK set",
+                progressCompleted,
+                progressTotal));
         var audit = CmykSetAuditor.Audit(
             programs,
             planningProfile,
@@ -290,6 +321,12 @@ public static class CmykSharedAGCodeGenerator
                 "Native shared-A CMYK set failed its internal audit: " +
                 string.Join("; ", audit.Errors));
         }
+        progressCompleted++;
+        progress?.Report(
+            new PlanningProgress(
+                "CMYK programs generated",
+                progressCompleted,
+                progressTotal));
         return new CmykSharedAProgramSet(
             programs,
             screenStats,

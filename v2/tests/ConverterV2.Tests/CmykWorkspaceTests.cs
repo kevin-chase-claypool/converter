@@ -270,6 +270,70 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Export_progress_and_cancel_state_are_command_gated()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        cmyk.SetImage(@"C:\art\portrait.png");
+        var cancelRaised = 0;
+        cmyk.CancelExportRequested +=
+            (_, _) => cancelRaised++;
+
+        Assert.False(
+            cmyk.CancelExportCommand.CanExecute(null));
+        Assert.Equal("Cancel export", cmyk.CancelExportLabel);
+
+        cmyk.SetGenerating("Working");
+        Assert.True(cmyk.IsBusy);
+        Assert.True(
+            cmyk.CancelExportCommand.CanExecute(null));
+        Assert.Equal("Starting CMYK export...", cmyk.StatusText);
+
+        cmyk.SetExportProgress(
+            new CmykWorkspaceExportProgress(
+                "Screening Cyan ink",
+                0.3));
+        Assert.Equal(0.3, cmyk.ExportProgress);
+        Assert.Equal(
+            "Screening Cyan ink",
+            cmyk.StatusText);
+
+        cmyk.CancelExportCommand.Execute(null);
+        Assert.Equal(1, cancelRaised);
+        Assert.True(cmyk.IsCancellingExport);
+        Assert.False(
+            cmyk.CancelExportCommand.CanExecute(null));
+        Assert.Equal("Cancelling...", cmyk.CancelExportLabel);
+        Assert.Equal(
+            "Cancelling CMYK export...",
+            cmyk.StatusText);
+
+        cmyk.SetExportProgress(
+            new CmykWorkspaceExportProgress(
+                "Screening Magenta ink",
+                0.4));
+        Assert.Equal(0.4, cmyk.ExportProgress);
+        Assert.Equal(
+            "Cancelling CMYK export...",
+            cmyk.StatusText);
+
+        cmyk.SetCancelled(
+            "No CMYK programs were published.");
+        Assert.False(cmyk.IsBusy);
+        Assert.False(cmyk.IsCancellingExport);
+        Assert.False(cmyk.HasResult);
+        Assert.Equal(0.0, cmyk.ExportProgress);
+        Assert.Equal(
+            "CMYK generation cancelled.",
+            cmyk.StatusText);
+        Assert.Equal(
+            "No CMYK programs were published.",
+            cmyk.ResultSummary);
+        Assert.True(cmyk.GenerateCommand.CanExecute(null));
+        Assert.False(
+            cmyk.CancelExportCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Advanced_controls_map_to_native_settings_and_preview_modes()
     {
         var cmyk = new CmykWorkspaceViewModel();
@@ -419,13 +483,17 @@ public sealed class CmykWorkspaceExportServiceTests
         var directory = CreateOutputDirectory();
         try
         {
+            var progress =
+                new RecordingProgress<
+                    CmykWorkspaceExportProgress>();
             var result = new CmykWorkspaceExportService().Export(
                 CreateRequest(
                     directory,
                     CmykWorkspaceMotionMode.SharedRotatingA,
                     CmykFixedAngleScreenStyle.Rectilinear),
                 PlannerSettingsProfiles.CreateDefault(""),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken,
+                progress);
 
             Assert.Equal(4, result.ProgramCount);
             Assert.Equal(4, result.ProgramPaths.Count);
@@ -459,6 +527,9 @@ public sealed class CmykWorkspaceExportServiceTests
                 "\"sharedAExactTrajectory\"",
                 manifest,
                 StringComparison.Ordinal);
+            AssertExportProgress(
+                progress.Updates,
+                sharedRotatingA: true);
         }
         finally
         {
@@ -472,13 +543,17 @@ public sealed class CmykWorkspaceExportServiceTests
         var directory = CreateOutputDirectory();
         try
         {
+            var progress =
+                new RecordingProgress<
+                    CmykWorkspaceExportProgress>();
             var result = new CmykWorkspaceExportService().Export(
                 CreateRequest(
                     directory,
                     CmykWorkspaceMotionMode.FixedAngle,
                     CmykFixedAngleScreenStyle.WavesFixed),
                 PlannerSettingsProfiles.CreateDefault(""),
-                TestContext.Current.CancellationToken);
+                TestContext.Current.CancellationToken,
+                progress);
 
             Assert.Equal(4, result.ProgramCount);
             Assert.Equal(
@@ -492,6 +567,13 @@ public sealed class CmykWorkspaceExportServiceTests
             Assert.Equal(
                 CmykFixedAngleScreenStyle.WavesFixed,
                 result.ScreenStyle);
+            AssertExportProgress(
+                progress.Updates,
+                sharedRotatingA: false);
+            Assert.DoesNotContain(
+                progress.Updates,
+                update => update.Stage ==
+                    "Scheduling shared A trajectory");
         }
         finally
         {
@@ -518,6 +600,89 @@ public sealed class CmykWorkspaceExportServiceTests
                     cancellation.Token));
             Assert.Empty(
                 Directory.EnumerateFiles(directory));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Cancellation_during_publication_staging_preserves_existing_files()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var existingFiles =
+                new Dictionary<string, string>
+                {
+                    [Path.Combine(
+                        directory,
+                        "leaf-cmyk-cyan.gcode")] =
+                        "(existing cyan program)",
+                    [Path.Combine(
+                        directory,
+                        "leaf-cmyk-magenta.gcode")] =
+                        "(existing magenta program)",
+                    [Path.Combine(
+                        directory,
+                        "leaf-cmyk-yellow.gcode")] =
+                        "(existing yellow program)",
+                    [Path.Combine(
+                        directory,
+                        "leaf-cmyk-black.gcode")] =
+                        "(existing black program)",
+                    [Path.Combine(
+                        directory,
+                        "leaf-cmyk-set.json")] =
+                        "{\"existing\":true}"
+                };
+            foreach (var pair in existingFiles)
+            {
+                File.WriteAllText(pair.Key, pair.Value);
+            }
+
+            using var cancellation =
+                new CancellationTokenSource();
+            var progress =
+                new RecordingProgress<
+                    CmykWorkspaceExportProgress>(
+                    update =>
+                    {
+                        if (update.Stage ==
+                            "Publishing Magenta program")
+                        {
+                            cancellation.Cancel();
+                        }
+                    });
+
+            Assert.ThrowsAny<OperationCanceledException>(
+                () => new CmykWorkspaceExportService().Export(
+                    CreateRequest(
+                        directory,
+                        CmykWorkspaceMotionMode.SharedRotatingA,
+                        CmykFixedAngleScreenStyle.Rectilinear),
+                    PlannerSettingsProfiles.CreateDefault(""),
+                    cancellation.Token,
+                    progress));
+
+            Assert.Contains(
+                progress.Updates,
+                update => update.Stage ==
+                    "Publishing Magenta program");
+            Assert.Equal(
+                existingFiles.Keys.OrderBy(
+                    path => path,
+                    StringComparer.OrdinalIgnoreCase),
+                Directory.EnumerateFileSystemEntries(directory)
+                    .OrderBy(
+                        path => path,
+                        StringComparer.OrdinalIgnoreCase));
+            Assert.All(
+                existingFiles,
+                pair => Assert.Equal(
+                    pair.Value,
+                    File.ReadAllText(pair.Key)));
         }
         finally
         {
@@ -944,6 +1109,130 @@ public sealed class CmykWorkspaceExportServiceTests
                 marks.Length,
                 8,
                 9));
+    }
+
+    private static void AssertExportProgress(
+        IReadOnlyList<CmykWorkspaceExportProgress> updates,
+        bool sharedRotatingA)
+    {
+        Assert.NotEmpty(updates);
+        Assert.Equal(
+            "Validating CMYK export settings",
+            updates[0].Stage);
+        Assert.All(
+            updates,
+            update => Assert.InRange(
+                update.Fraction,
+                0.0,
+                1.0));
+        for (var index = 1;
+             index < updates.Count;
+             index++)
+        {
+            Assert.True(
+                updates[index].Fraction >=
+                    updates[index - 1].Fraction,
+                $"Progress moved backward from '{updates[index - 1].Stage}' ({updates[index - 1].Fraction}) to '{updates[index].Stage}' ({updates[index].Fraction}).");
+        }
+        Assert.Equal(1.0, updates[^1].Fraction);
+        Assert.Equal(
+            "CMYK set published",
+            updates[^1].Stage);
+
+        var expectedStages =
+            new List<string>
+            {
+                "Validating CMYK export settings",
+                "Preparing tones and CMYK separation"
+            };
+        if (sharedRotatingA)
+        {
+            expectedStages.AddRange(
+            [
+                "Screening Cyan ink",
+                "Screening Magenta ink",
+                "Screening Yellow ink",
+                "Screening Black ink"
+            ]);
+            expectedStages.Add(
+                "Scheduling shared A trajectory");
+            expectedStages.AddRange(
+            [
+                "Planning Cyan program",
+                "Planning Magenta program",
+                "Planning Yellow program",
+                "Planning Black program"
+            ]);
+        }
+        else
+        {
+            foreach (var ink in new[]
+                     {
+                         "Cyan",
+                         "Magenta",
+                         "Yellow",
+                         "Black"
+                     })
+            {
+                expectedStages.Add(
+                    $"Screening {ink} ink");
+                expectedStages.Add(
+                    $"Planning {ink} program");
+            }
+        }
+        expectedStages.AddRange(
+        [
+            "Auditing generated CMYK set",
+            "CMYK programs generated",
+            "Auditing CMYK set for publication",
+            "Publishing Cyan program",
+            "Publishing Magenta program",
+            "Publishing Yellow program",
+            "Publishing Black program",
+            "Publishing CMYK set manifest",
+            "Committing CMYK set",
+            "CMYK set published"
+        ]);
+
+        var searchFrom = 0;
+        foreach (var expected in expectedStages)
+        {
+            var index = -1;
+            for (var candidate = searchFrom;
+                 candidate < updates.Count;
+                 candidate++)
+            {
+                if (updates[candidate].Stage == expected)
+                {
+                    index = candidate;
+                    break;
+                }
+            }
+            Assert.True(
+                index >= searchFrom,
+                $"Expected progress stage '{expected}' in order after index {searchFrom - 1}.");
+            searchFrom = index + 1;
+        }
+    }
+
+    private sealed class RecordingProgress<T> : IProgress<T>
+    {
+        private readonly Action<T>? _onReport;
+        private readonly List<T> _updates = [];
+
+        public RecordingProgress(
+            Action<T>? onReport = null)
+        {
+            _onReport = onReport;
+        }
+
+        public IReadOnlyList<T> Updates => _updates;
+
+        public void Report(T value)
+        {
+            _updates.Add(value);
+            _onReport?.Invoke(value);
+        }
     }
 
     private static CmykWorkspaceExportRequest CreateRequest(

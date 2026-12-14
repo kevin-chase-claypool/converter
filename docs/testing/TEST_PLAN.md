@@ -373,7 +373,11 @@ corrections have the opposite sign before saving.
 Save a `*.cmyk-preset.json` recipe after review, and reload it before repeated
 runs so page, screen, separation, and registration values are reproducible.
 Registration crosses are included automatically. Generate the four-program
-set. Confirm before motion:
+set. Observe the publication card advance through tone preparation, per-ink
+screening and planning, audit, staged publication, and commit. Use **Cancel
+export** during a long export to confirm the control becomes **Cancelling...**,
+the final state reports cancellation, no partial program appears, and any
+pre-existing program set remains unchanged. Confirm before motion:
 
 - all four headers contain the same `A schedule shared-a-<fingerprint>`;
 - every file says `shared A trajectory` and contains dynamic A words;

@@ -138,5 +138,8 @@ can be supplied unchanged to `CmykSetPublisher`.
   and the production Wave angle map.
 - Workspace export propagation includes per-ink offsets in the emitted
   registration evidence.
+- Optional progress reporting names each ink's screening and planning stage,
+  followed by internal audit and completion, without changing generated
+  programs.
 
-The complete .NET suite passes `301/301`.
+The complete .NET suite passes `303/303`.

@@ -90,6 +90,8 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public event EventHandler? GenerateRequested;
 
+    public event EventHandler? CancelExportRequested;
+
     public event EventHandler? OpenOutputFolderRequested;
 
     public event EventHandler<CmykPreviewRequestedEventArgs>?
@@ -116,6 +118,12 @@ public sealed partial class CmykWorkspaceViewModel :
 
     [ObservableProperty]
     private bool _isBusy;
+
+    [ObservableProperty]
+    private bool _isCancellingExport;
+
+    [ObservableProperty]
+    private double _exportProgress;
 
     [ObservableProperty]
     private string _statusText =
@@ -286,6 +294,14 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public bool CanGenerate => HasImage && !IsBusy;
 
+    public bool CanCancelExport =>
+        IsBusy && !IsCancellingExport;
+
+    public string CancelExportLabel =>
+        IsCancellingExport
+            ? "Cancelling..."
+            : "Cancel export";
+
     public bool CanOpenOutputFolder => HasResult && !IsBusy;
 
     public void SetImage(string path)
@@ -321,12 +337,34 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public void SetGenerating(string message)
     {
+        IsCancellingExport = false;
         IsBusy = true;
+        ExportProgress = 0.0;
         HasResult = false;
         ResultSummary = message;
-        StatusText = message;
+        StatusText = "Starting CMYK export...";
         GeneratedFiles = [];
         ManifestPath = string.Empty;
+    }
+
+    public void SetExportProgress(
+        CmykWorkspaceExportProgress progress)
+    {
+        ArgumentNullException.ThrowIfNull(progress);
+        ArgumentException.ThrowIfNullOrWhiteSpace(
+            progress.Stage);
+        if (!IsBusy)
+        {
+            return;
+        }
+        ExportProgress = Math.Clamp(
+            progress.Fraction,
+            0.0,
+            1.0);
+        if (!IsCancellingExport)
+        {
+            StatusText = progress.Stage;
+        }
     }
 
     public void SetResult(
@@ -334,6 +372,8 @@ public sealed partial class CmykWorkspaceViewModel :
     {
         ArgumentNullException.ThrowIfNull(result);
         IsBusy = false;
+        IsCancellingExport = false;
+        ExportProgress = 1.0;
         HasResult = true;
         StatusText =
             $"{result.ProgramCount} programs published and audited.";
@@ -353,8 +393,22 @@ public sealed partial class CmykWorkspaceViewModel :
     public void SetFailure(string message)
     {
         IsBusy = false;
+        IsCancellingExport = false;
+        ExportProgress = 0.0;
         HasResult = false;
         StatusText = "CMYK generation failed.";
+        ResultSummary = message;
+        GeneratedFiles = [];
+        ManifestPath = string.Empty;
+    }
+
+    public void SetCancelled(string message)
+    {
+        IsBusy = false;
+        IsCancellingExport = false;
+        ExportProgress = 0.0;
+        HasResult = false;
+        StatusText = "CMYK generation cancelled.";
         ResultSummary = message;
         GeneratedFiles = [];
         ManifestPath = string.Empty;
@@ -657,6 +711,13 @@ public sealed partial class CmykWorkspaceViewModel :
         NotifyCommandStates();
     }
 
+    partial void OnIsCancellingExportChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanCancelExport));
+        OnPropertyChanged(nameof(CancelExportLabel));
+        CancelExportCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnHasImageChanged(bool value)
     {
         NotifyCommandStates();
@@ -779,6 +840,20 @@ public sealed partial class CmykWorkspaceViewModel :
         GenerateRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanCancelExport))]
+    private void CancelExport()
+    {
+        if (!CanCancelExport)
+        {
+            return;
+        }
+        IsCancellingExport = true;
+        StatusText = "Cancelling CMYK export...";
+        ResultSummary =
+            "Stopping at the next safe cancellation checkpoint. Existing output files remain unchanged.";
+        CancelExportRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanOpenOutputFolder))]
     private void OpenOutputFolder()
     {
@@ -834,12 +909,14 @@ public sealed partial class CmykWorkspaceViewModel :
     {
         OnPropertyChanged(nameof(CanChooseImage));
         OnPropertyChanged(nameof(CanGenerate));
+        OnPropertyChanged(nameof(CanCancelExport));
         OnPropertyChanged(nameof(CanOpenOutputFolder));
         OnPropertyChanged(nameof(CanSavePreset));
         OnPropertyChanged(nameof(CanLoadPreset));
         OnPropertyChanged(nameof(CanImportMeasuredOffsets));
         ChooseImageCommand.NotifyCanExecuteChanged();
         GenerateCommand.NotifyCanExecuteChanged();
+        CancelExportCommand.NotifyCanExecuteChanged();
         OpenOutputFolderCommand.NotifyCanExecuteChanged();
         SavePresetCommand.NotifyCanExecuteChanged();
         LoadPresetCommand.NotifyCanExecuteChanged();

@@ -1397,6 +1397,21 @@
                                                Foreground="#AFC0CE"
                                                TextWrapping="Wrap"
                                                Text="{Binding Cmyk.ResultSummary}" />
+                                    <ProgressBar Margin="0,9,0,0"
+                                                 Height="8"
+                                                 Minimum="0"
+                                                 Maximum="1"
+                                                 Value="{Binding Cmyk.ExportProgress}"
+                                                 Foreground="#42D8EA"
+                                                 Background="#10202C"
+                                                 BorderThickness="0"
+                                                 Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Cmyk.CancelExportCommand}"
+                                            Content="{Binding Cmyk.CancelExportLabel}"
+                                            ToolTip="Stop at the next safe checkpoint without replacing existing output files."
+                                            Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
                                     <TextBlock Margin="0,7,0,0"
                                                FontFamily="Cascadia Mono"
                                                FontSize="9"

@@ -68,10 +68,12 @@ publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
 bounded and non-authoritative. Versioned `.cmyk-alignment.json` measurements
-can be imported and converted to opposite-sign corrections. Long-export
-progress/cancellation remains future workspace work. Custom ink transmittance
-profiles, sharpening, k-only neutral cleanup, and ICC management remain future
-native preparation work.
+can be imported and converted to opposite-sign corrections. Export reports
+named preparation, per-ink screening/planning, scheduling, audit, and
+publication stages with an explicit **Cancel export** control; cancellation
+stops before commit and preserves existing output files. Custom ink
+transmittance profiles, sharpening, k-only neutral cleanup, and ICC management
+remain future native preparation work.
 
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are

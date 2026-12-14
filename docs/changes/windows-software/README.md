@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-015` | verified | [Add per-stage CMYK export progress and cancellation](2026/2026-12-14-converter-v2-cmyk-export-progress-cancellation.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `export`, `progress`, `cancellation`, `transactional-publication`, `tests` |
 | 2026-12-14 | `WSW-20261214-014` | verified | [Import measured CMYK pen-alignment offsets](2026/2026-12-14-converter-v2-cmyk-measured-offset-import.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `pen-alignment`, `measured-offsets`, `registration`, `tests` |
 | 2026-12-14 | `WSW-20261214-013` | verified | [Show bed and draw-area boundaries in Preview](2026/2026-12-14-converter-v2-preview-machine-boundaries.md) | `converter-v2`, `gui`, `wpf`, `preview`, `opengl`, `bed-boundary`, `draw-area`, `tests` |
 | 2026-12-14 | `WSW-20261214-012` | verified | [Move CMYK into Prepare feature selection](2026/2026-12-14-converter-v2-preparation-feature-navigation.md) | `converter-v2`, `gui`, `wpf`, `workflow`, `cmyk`, `preparation-tools`, `preview`, `tests` |

@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261214-add-cmyk-export-progress-and-cancellation"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add CMYK export progress and cancellation
+
+- Added optional named `PlanningProgress` reporting to fixed-angle generation,
+  shared-A screening/scheduling/planning, and transactional publication.
+- Mapped validation, image preparation/separation, per-ink screening/planning,
+  audits, staged writes, commit, and completion into monotonic
+  `CmykWorkspaceExportProgress` updates.
+- Added a WPF progress bar, explicit **Cancel export** action, cancelling state,
+  per-export cancellation source, and distinct cancelled outcome.
+- Cancellation is honored before commit and removes staging/backup artifacts;
+  mid-publication tests preserve an existing four-program plus manifest set,
+  while a commit already underway completes atomically.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `303/303`; ordered progress, ViewModel command gating, and
+  mid-publication preservation are covered. Interactive WPF inspection showed
+  `Preparing tones and CMYK separation` and `Screening Magenta ink` with the
+  progress bar and Cancel button, then confirmed cancellation left no output
+  set. Runtime render probe passed on AMD Radeon 880M / OpenGL 4.6 with a
+  complete framebuffer and `NoError`.
+- Custom ink profiles, sharpening, k-only cleanup, ICC management, and physical
+  overlay remain open.
+- Evidence: `WSW-20261214-015`, `ADR-071`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  export, progress, cancellation, transactional-publication, tests.
+
 <a id="elog-20261214-import-measured-cmyk-pen-offsets"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Import measured CMYK pen offsets
 

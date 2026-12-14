@@ -110,7 +110,8 @@ public static class CmykFixedAngleGCodeGenerator
         CmykPreparedImage prepared,
         PlannerSettingsProfile profile,
         CmykFixedAngleGCodeOptions options,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<PlanningProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(prepared);
         ArgumentNullException.ThrowIfNull(profile);
@@ -168,9 +169,18 @@ public static class CmykFixedAngleGCodeGenerator
             new Dictionary<CmykChannel, string>();
         var screenStats =
             new Dictionary<CmykChannel, CmykFixedAngleScreenStats>();
+        var progressTotal =
+            (CmykSetContract.Channels.Count * 2) + 1;
+        var progressCompleted = 0;
         foreach (var channel in CmykSetContract.Channels)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var label = CmykSetContract.Label(channel);
+            progress?.Report(
+                new PlanningProgress(
+                    $"Screening {label} ink",
+                    progressCompleted,
+                    progressTotal));
             var (screenMarks, stats) = ScreenChannel(
                 prepared,
                 channel,
@@ -179,6 +189,13 @@ public static class CmykFixedAngleGCodeGenerator
                 settings.Pen.DiameterMm,
                 cancellationToken);
             screenStats[channel] = stats;
+            cancellationToken.ThrowIfCancellationRequested();
+            progressCompleted++;
+            progress?.Report(
+                new PlanningProgress(
+                    $"Planning {label} program",
+                    progressCompleted,
+                    progressTotal));
             var marks =
                 new List<OutputMark>();
             foreach (var mark in screenMarks)
@@ -204,8 +221,14 @@ public static class CmykFixedAngleGCodeGenerator
                 planningRadius,
                 compensation,
                 cancellationToken);
+            progressCompleted++;
         }
         cancellationToken.ThrowIfCancellationRequested();
+        progress?.Report(
+            new PlanningProgress(
+                "Auditing generated CMYK set",
+                progressCompleted,
+                progressTotal));
         var audit = CmykSetAuditor.Audit(
             programs,
             profile,
@@ -226,6 +249,12 @@ public static class CmykFixedAngleGCodeGenerator
                 "Native fixed-angle CMYK set failed its internal audit: " +
                 string.Join("; ", audit.Errors));
         }
+        progressCompleted++;
+        progress?.Report(
+            new PlanningProgress(
+                "CMYK programs generated",
+                progressCompleted,
+                progressTotal));
         return new CmykFixedAngleProgramSet(
             programs,
             screenStats,

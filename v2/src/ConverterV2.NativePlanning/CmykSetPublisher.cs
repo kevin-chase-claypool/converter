@@ -50,13 +50,22 @@ public sealed class CmykSetPublisher
 
     public async Task<CmykPublicationResult> PublishAsync(
         CmykSetPublicationRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        IProgress<PlanningProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentException.ThrowIfNullOrWhiteSpace(
             request.BaseOutputPath);
         ArgumentNullException.ThrowIfNull(request.Programs);
         ArgumentNullException.ThrowIfNull(request.Profile);
+        cancellationToken.ThrowIfCancellationRequested();
+        const int progressTotal = 7;
+        var progressCompleted = 0;
+        progress?.Report(
+            new PlanningProgress(
+                "Auditing CMYK set for publication",
+                progressCompleted,
+                progressTotal));
 
         var channelErrors = new List<string>();
         CmykSetIdentityValidator.ValidateChannels(
@@ -87,6 +96,8 @@ public sealed class CmykSetPublisher
             throw new InvalidDataException(
                 "Shared A trajectory evidence does not match the audited G-code schedule identity.");
         }
+        cancellationToken.ThrowIfCancellationRequested();
+        progressCompleted++;
 
         var basePath = Path.GetFullPath(
             request.BaseOutputPath);
@@ -154,6 +165,7 @@ public sealed class CmykSetPublisher
                 $"CMYK manifest target is a directory: {manifestPath}");
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         _fileSystem.CreateDirectory(outputDirectory);
         var transactionId =
             Convert.ToHexStringLower(
@@ -176,6 +188,11 @@ public sealed class CmykSetPublisher
             foreach (var channel in CmykSetContract.Channels)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report(
+                    new PlanningProgress(
+                        $"Publishing {CmykSetContract.Label(channel)} program",
+                        progressCompleted,
+                        progressTotal));
                 var gcode = request.Programs[channel];
                 var stagedPath = Path.Combine(
                     stagingDirectory,
@@ -193,6 +210,7 @@ public sealed class CmykSetPublisher
                         Convert.ToHexStringLower(
                             SHA256.HashData(bytes)),
                         bytes.LongLength));
+                progressCompleted++;
             }
 
             var manifest = CreateManifest(
@@ -205,6 +223,11 @@ public sealed class CmykSetPublisher
             var stagedManifest = Path.Combine(
                 stagingDirectory,
                 Path.GetFileName(manifestPath));
+            progress?.Report(
+                new PlanningProgress(
+                    "Publishing CMYK set manifest",
+                    progressCompleted,
+                    progressTotal));
             await WriteDurablyAsync(
                 stagedManifest,
                 JsonSerializer.Serialize(
@@ -212,6 +235,12 @@ public sealed class CmykSetPublisher
                     JsonOptions) + "\n",
                 cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
+            progressCompleted++;
+            progress?.Report(
+                new PlanningProgress(
+                    "Committing CMYK set",
+                    progressCompleted,
+                    progressTotal));
 
             Commit(
                 stagedPrograms,
@@ -234,6 +263,12 @@ public sealed class CmykSetPublisher
 
         TryDeleteDirectory(stagingDirectory);
         TryDeleteDirectory(backupDirectory);
+        progressCompleted++;
+        progress?.Report(
+            new PlanningProgress(
+                "CMYK set published",
+                progressCompleted,
+                progressTotal));
         return new CmykPublicationResult(
             manifestPath,
             published,
