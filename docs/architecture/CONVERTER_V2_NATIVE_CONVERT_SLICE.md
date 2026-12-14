@@ -20,6 +20,7 @@ native capability.
 | CMYK image preparation | Native raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resample, tone controls, depth/paper masks, and composite-aware separation |
 | CMYK screen families | Native rectilinear, adaptive lines, crosshatch, variable-radius halftone, gyroid, tonal contours, stipple, TSP, and all Wave styles |
 | CMYK fixed-angle set | Native four-channel G-code, shared registration crosses, raw compensation, internal audit, and publisher handoff |
+| CMYK shared rotating-A set | Native paper-X theta schedule, prescribed-theta rTheta/DP/greedy/tangent motion, raw or row-locked compensation, shared registration, audit, and publisher trajectory evidence |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -155,6 +156,10 @@ job. The UI planning summary displays that identity.
   `parked_a_rotates_xy=true`, rejects row-locked compensation, applies one
   constant A per channel, and validates all ink/cross points against the native
   compensation- and pen-aware envelope.
+- Shared rotating-A CMYK selects one least-demanding guide trajectory across
+  all four channels, samples it by paper X, applies per-angle raw or row-locked
+  compensation, subdivides by polar/compensation/schedule-step limits, and
+  validates every emitted endpoint against the common planning envelope.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -166,4 +171,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `255/255`.
+- Complete .NET suite: `272/272`.

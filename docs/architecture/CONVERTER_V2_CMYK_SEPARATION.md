@@ -203,6 +203,11 @@ period variation, and depth intensity. Candidate rows and samples are bounded
 to `100,000` and `2,000,000`, with cancellation checked during sampling,
 solving, and row emission.
 
+All current screen families are consumed by both native CMYK G-code
+generators. Ordinary screens can use the shared rotating-A set described in
+[`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md);
+the three production Wave styles retain their fixed parked-angle contract.
+
 ## Algorithm
 
 For every pixel:
@@ -290,4 +295,4 @@ plates reproduce source RGB.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `255/255`.
+The complete .NET suite passes `272/272`.

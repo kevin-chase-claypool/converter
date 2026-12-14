@@ -350,6 +350,41 @@ paper-space images share the same frame. Run
 after one HOME + REGISTER remains required to judge ink spread and
 registration.
 
+### Converter V2 shared rotating-A physical overlay acceptance
+
+Generate the four ordinary-screen programs together with
+`CmykSharedAGCodeGenerator`, using one prepared image, shared page frame,
+manual placement, `parked_a_rotates_xy=true`, the intended raw or row-locked
+compensation profile, and registration crosses enabled. Confirm before motion:
+
+- all four headers contain the same `A schedule shared-a-<fingerprint>`;
+- every file says `shared A trajectory` and contains dynamic A words;
+- identity, compensation reserve, planning radius, pen offsets, and applicable
+  per-channel row angles match the audit;
+- the publication manifest, when supplied the schedule, contains
+  `aTrajectoryMode: shared_paper_x_schedule` and matching
+  `sharedAExactTrajectory` evidence;
+- all four files pass `tools/check_gcode_motion.py --strict`.
+
+Physical procedure:
+
+1. Tape one flat sheet, place a known paper-span or ruler reference in the same
+   overhead frame, and run one `G65 P113` HOME + REGISTER.
+2. Confirm the intended G54 frame and pen set, record the active compensation
+   profile, feed override, `$113`, `$123`, and `$701`, and take a pre-run
+   overhead photo.
+3. Run the four programs back-to-back in C/M/Y/K order at 100 % override.
+   Do not sheet-shift, re-tape, re-register, or change G54 between inks.
+4. Photograph the complete sheet and each corner cross from directly overhead.
+5. Record ink order, elapsed times, drag, visible overprint, and whether a
+   color shift behaves as a common translation, rotation, scale, or local
+   radial/angular bed error.
+
+Acceptance is a physical four-pen sheet with all four programs run under the one
+registered frame and all four corner crosses measured. Passing the native
+audit or motion guard is a prerequisite, not paper evidence. This validation
+has not yet been performed.
+
 **M-13 row-return discriminator 2026-11-01:** generate the same Wave layer
 three times with **Row order = Planner optimized**, **Rows ascending**, and
 **Rows descending**. Keep the image, page, scale, pitch, pen, feed, bed motion,

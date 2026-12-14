@@ -259,7 +259,7 @@ public static class CmykFixedAngleGCodeGenerator
             audit);
     }
 
-    private static (
+    internal static (
         IReadOnlyList<Point2[]> Marks,
         CmykFixedAngleScreenStats Stats) ScreenChannel(
         CmykPreparedImage prepared,
@@ -620,53 +620,19 @@ public static class CmykFixedAngleGCodeGenerator
     private static IReadOnlyList<OutputMark> RegistrationCrosses(
         CmykFixedAngleGCodeOptions options)
     {
-        var inset = Math.Max(
-            2.0,
-            Math.Min(options.MarginMm, 8.0) / 2.0);
-        var half = Math.Max(
-            0.5,
-            Math.Min(2.5, inset - 0.4));
-        var marks = new List<OutputMark>();
-        foreach (var (corner, cx, cy) in new[]
-                 {
-                     ("NW", inset, inset),
-                     (
-                         "NE",
-                         options.PageWidthMm - inset,
-                         inset),
-                     (
-                         "SW",
-                         inset,
-                         options.PageHeightMm - inset),
-                     (
-                         "SE",
-                         options.PageWidthMm - inset,
-                         options.PageHeightMm - inset)
-                 })
-        {
-            var markId = $"CORNER-{corner}";
-            marks.Add(
-                new OutputMark(
-                    [
-                        new Point2(cx - half, cy),
-                        new Point2(cx + half, cy)
-                    ],
+        return CmykRegistrationGeometry
+            .Crosses(
+                options.PageWidthMm,
+                options.PageHeightMm,
+                options.MarginMm)
+            .Select(
+                cross => new OutputMark(
+                    cross.Points,
                     new RegistrationMarkOutput(
-                        markId,
-                        "horizontal",
-                        [cx, cy])));
-            marks.Add(
-                new OutputMark(
-                    [
-                        new Point2(cx, cy - half),
-                        new Point2(cx, cy + half)
-                    ],
-                    new RegistrationMarkOutput(
-                        markId,
-                        "vertical",
-                        [cx, cy])));
-        }
-        return marks;
+                        cross.MarkId,
+                        cross.Arm,
+                        cross.CenterMm)))
+            .ToArray();
     }
 
     private static MachinePosition MapPoint(
@@ -727,7 +693,7 @@ public static class CmykFixedAngleGCodeGenerator
         }
     }
 
-    private static void ValidateOptions(
+    internal static void ValidateOptions(
         CmykFixedAngleGCodeOptions options)
     {
         if (!double.IsFinite(options.PageWidthMm) ||
@@ -827,7 +793,7 @@ public static class CmykFixedAngleGCodeGenerator
         }
     }
 
-    private static void ValidatePreparedPage(
+    internal static void ValidatePreparedPage(
         CmykPreparedImage prepared,
         CmykFixedAngleGCodeOptions options)
     {

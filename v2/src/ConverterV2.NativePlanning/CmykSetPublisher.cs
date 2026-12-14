@@ -78,6 +78,15 @@ public sealed class CmykSetPublisher
         {
             throw new CmykPublicationBlockedException(audit);
         }
+        if (request.SharedThetaTrajectory is not null &&
+            !string.Equals(
+                audit.Identity.AScheduleIdentity,
+                request.SharedThetaTrajectory.Identity,
+                StringComparison.Ordinal))
+        {
+            throw new InvalidDataException(
+                "Shared A trajectory evidence does not match the audited G-code schedule identity.");
+        }
 
         var basePath = Path.GetFullPath(
             request.BaseOutputPath);
@@ -342,6 +351,19 @@ public sealed class CmykSetPublisher
     {
         var profile = PlannerSettingsProfiles.ResolveForPython(
             request.Profile);
+        var sharedTrajectory =
+            request.SharedThetaTrajectory is { } schedule
+                ? new
+                {
+                    kind = "shared-a-trajectory",
+                    fingerprint = schedule.Fingerprint,
+                    peakBedDeg = schedule.PeakDegrees,
+                    travelBedDeg = schedule.TravelDegrees,
+                    maxStepDeg = schedule.MaximumStepDegrees,
+                    angleDeg = schedule.AngleDegrees,
+                    identity = schedule.Identity
+                }
+                : null;
         return new
         {
             kind = "cmyk-print-set",
@@ -356,6 +378,11 @@ public sealed class CmykSetPublisher
             settingsFingerprint = profile.Fingerprint,
             physicalOverlay = audit.PhysicalOverlay,
             passed = audit.Passed,
+            aTrajectoryMode =
+                sharedTrajectory is null
+                    ? null
+                    : "shared_paper_x_schedule",
+            sharedAExactTrajectory = sharedTrajectory,
             identity = new
             {
                 referenceChannel = audit.Identity.ReferenceChannel is null

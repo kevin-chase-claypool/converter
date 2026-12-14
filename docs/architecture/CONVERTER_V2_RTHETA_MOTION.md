@@ -6,7 +6,8 @@ Converter V2 can natively plan optimized rTheta and tangent motion for manual
 source-page artwork that is otherwise supported by the bounded native Convert
 slice. Fixed-bed output remains available. Row-locked Wave compensation,
 coordinated cross-ink projection sets, and optimized rTheta/DP/greedy resolvers
-are native; advanced fill screens still use Python fallback.
+are native. The solver also consumes prescribed shared-A schedules for
+ordinary CMYK sets; advanced fill screens still use Python fallback.
 
 This is host-side planner behavior. grblHAL remains the owner of G-code parsing,
 look-ahead, acceleration, step generation, limits, and physical motion.
@@ -115,7 +116,7 @@ playback and diagnostics consume the same motion contract as native planning.
 | `parked_a_rotates_xy = false` | Python fallback |
 | Raw spatial compensation profile | Native, applied after theta selection |
 | Row-locked Wave compensation | Native projection |
-| Tone-driven / advanced fill / shared rotating-A CMYK | Python fallback |
+| Tone-driven / advanced fill | Python fallback |
 
 Registration is never executed inside artwork G-code. Rotating native profiles
 report the center-and-outer-index plan; fixed profiles report center only.
@@ -132,6 +133,9 @@ report the center-and-outer-index plan; fixed profiles report center only.
 - DP and greedy sequences retain their incoming travel orientation, apply
   smoothing, and enforce the configured bed-step cap on every reconstructed
   move.
+- Shared-A guide planning matches Python fingerprints for rTheta, DP, greedy,
+  tangent, and fixed modes, and prescribed-theta draw planning subdivides by
+  polar bow, compensation variation, and schedule maximum step.
 - Native G-code for optimized rTheta and tangent passes
   `tools/check_gcode_motion.py --strict`.
 - Compensated optimized rTheta output passes the same saved-G-code motion guard.
@@ -145,7 +149,7 @@ report the center-and-outer-index plan; fixed profiles report center only.
   pre-draw relocation.
 - Full theta-aware contour ordering, monotonic entry scheduling, and all
   ordering-cost heuristics remain Python behavior.
-- Native compensation supports the raw field and row-locked Wave projection.
-  Shared cross-ink projection-set preparation remains Python behavior.
+- Native compensation supports the raw field, row-locked Wave projection, and
+  the coordinated four-angle projection set.
 - Physical M-06 timing, tracking, drag, and repeatability still require machine
   evidence; this document records software behavior only.

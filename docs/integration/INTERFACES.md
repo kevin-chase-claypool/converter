@@ -81,6 +81,19 @@ degrees), then X/Y-only travel and drawing moves. The paper-frame image is
 pre-rotated into the parked bed frame, so the bed restores the image position
 while keeping only the sinusoid direction rotated.
 
+The native Converter V2 cascade exposes the same two program-set modes.
+`CmykFixedAngleGCodeGenerator` emits the fixed-bed schedule for every screen
+family. `CmykSharedAGCodeGenerator` emits ordinary-screen sets with one
+`A schedule shared-a-<fingerprint>` identity and a `shared A trajectory` frame
+header. Its four programs sample the same paper-X bed-angle schedule before
+applying per-channel screen angles, pen offsets, and raw or row-locked
+compensation. Production Wave styles are rejected by the shared-A generator and
+remain fixed-angle sets. Native publication may include
+`aTrajectoryMode: shared_paper_x_schedule` and `sharedAExactTrajectory` with the
+audited fingerprint, peak, travel, maximum step, angle, and identity; this is
+native manifest version 1 evidence, separate from the Python version-7
+manifest fields described above.
+
 ## HMI to Pi-local settings
 
 The Raspberry Pi settings API is a separate allowlisted interface from the

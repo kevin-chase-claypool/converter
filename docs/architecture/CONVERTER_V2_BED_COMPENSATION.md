@@ -111,8 +111,10 @@ angle list, and ordered projection fingerprints. For the deterministic fixture
 with angles `0, 22.5, 45, 67.5`, it is `6fcb5a1e5737`.
 
 The set can resolve a projection by requested screen angle and rejects angles
-that were not prepared. CMYK file orchestration and set publishing remain
-outside this component.
+that were not prepared. `CmykSharedAGCodeGenerator` consumes the set for native
+four-file CMYK orchestration; the shared planner uses one common maximum
+reserve and planning radius while each channel keeps its own projection for
+motion and registration inversion.
 
 ## Planning order
 
@@ -186,7 +188,7 @@ original bed point by inverting the spatial field.
 | Identity profile | Native, no correction |
 | Row-locked Wave projection | Native single-profile projection |
 | Coordinated four-angle projection set | Native preparation |
-| CMYK layer/set orchestration | Python fallback |
+| Native CMYK set orchestration | Fixed-angle and ordinary shared rotating-A sets |
 | Profile outside coverage | Native plan rejected |
 | Correction above 5 mm | Profile rejected |
 | Final compensated point outside ink envelope | Native plan rejected |
@@ -204,13 +206,16 @@ original bed point by inverting the spatial field.
   tolerance.
 - Four-angle set fingerprint, angle ordering, projection identities, zero-shared
   translation, domain metadata, and screen-angle lookup match Python.
+- Native shared rotating-A CMYK sets use the common projection reserve in all
+  four headers while inverting the matching per-angle projection during
+  registration audit; raw and row-locked sets both pass strict motion guards.
 - The production compensation profile passes
   `tools/check_gcode_motion.py --strict`.
 - Python parity includes fixed and rotating compensated planner scenarios.
 
 ## Remaining limits
 
-- CMYK layer/set orchestration and cross-ink file publication remain open.
+- Large-set throughput and the physical four-pen overlay remain open.
 - Peak-memory/performance benchmarking for large native jobs remains open.
 - This software path does not replace physical verification of a profile or
   establish bed flatness.

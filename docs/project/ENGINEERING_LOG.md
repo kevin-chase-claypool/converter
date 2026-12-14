@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-shared-a-gcode"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 shared rotating-A CMYK G-code
+
+- Added `SharedThetaSchedule` and `CmykSharedThetaScheduleBuilder` to select
+  one least-demanding paper-X A trajectory across four screened channels.
+- Guide planning matches Python fingerprints for rTheta, DP, greedy, tangent,
+  and fixed modes, including the no-prior-contour start state.
+- Added prescribed-theta travel/draw planning with polar, compensation
+  variation, and schedule-step subdivision.
+- Added `CmykSharedAGCodeGenerator` with shared registration crosses/pen
+  offsets, raw or per-angle row-locked compensation, common reserve/planning
+  radius, native G-code headers, internal audit, and publisher trajectory
+  evidence.
+- Rejected production Wave styles from the rotating set generator to preserve
+  ADR-016's fixed parked-angle contract.
+- Verification: Debug build zero warnings/errors; complete .NET suite
+  `272/272`; shared-A schedule fingerprints and coordinates match Python for
+  all five guide policies; default, raw, and row-locked rotating sets pass
+  registration audit, publication, and four strict saved-G-code motion checks.
+- Focused Python shared-layer trajectory tests pass `5/5`.
+- Physical four-pen overlay after one `G65 P113` was not run and remains open.
+- Evidence: `WSW-20261214-006`, `ADR-062`,
+  `docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`,
+  `docs/testing/TEST_PLAN.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  shared-a, rotating-bed, row-locked-compensation, registration, physical
+  validation pending.
+
 <a id="elog-20261214-converter-v2-native-cmyk-wave-screens"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK Wave screens
 

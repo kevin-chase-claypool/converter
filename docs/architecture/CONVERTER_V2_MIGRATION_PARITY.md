@@ -12,8 +12,9 @@ transactional four-file publication are also native, and the underlying CMYK
 image preparation and composite separation are available as native color
 processing, and every current native CMYK screen (`rectilinear`, `lines`,
 `crosshatch`, `halftone`, `gyroid`, tonal `contours`, `stipple`, `tsp`, and all
-Wave styles) is implemented. The native path can now generate and audit a
-four-program fixed-angle set for every screen family.
+Wave styles) is implemented. The native path can generate and audit a
+four-program fixed-angle set for every screen family and a shared rotating-A
+set for every ordinary screen.
 
 The source of truth is:
 
@@ -138,8 +139,10 @@ Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
 CMYK image preparation and separation are documented in
 [`CONVERTER_V2_CMYK_SEPARATION.md`](CONVERTER_V2_CMYK_SEPARATION.md). CMYK
-Wave screens are now native. Shared rotating-A CMYK generation,
-sharpening/k-only cleanup, remaining image-tone fill screens, and full
-theta-aware contour scheduling remain open.
+Wave and shared rotating-A generation are now native. Sharpening/k-only
+cleanup, remaining image-tone fill screens, and full theta-aware contour
+scheduling remain open.
 Fixed-angle CMYK G-code is documented in
 [`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
+Shared rotating-A CMYK sets are documented in
+[`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md).

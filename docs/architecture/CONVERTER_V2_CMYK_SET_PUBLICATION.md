@@ -10,8 +10,8 @@ manifest with rollback on commit failure.
 Native image preparation and composite-aware CMYK separation are available as
 the color-processing input, and the
 rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave
-fixed-angle four-program generator is native. Shared-rotating-A CMYK
-generation and the final physical four-pen overlay test remain future work.
+fixed-angle generator and the ordinary-screen shared rotating-A generator are
+native. The final physical four-pen overlay test remains open.
 
 ## Boundary
 
@@ -103,6 +103,8 @@ treat the set as finalized until `PublishAsync` returns successfully.
 - shared frame/reach/compensation/A-schedule identity;
 - per-ink identity;
 - registration audit metrics and mark geometry;
+- optional `sharedAExactTrajectory` fingerprint, peak, travel, maximum step,
+  angle, and identity when supplied by the shared-A generator;
 - exact output paths, SHA-256 hashes, and byte counts;
 - `pending physical four-pen test`.
 

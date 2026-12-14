@@ -161,7 +161,8 @@ public sealed record CmykSetPublicationRequest(
     IReadOnlyDictionary<CmykChannel, string> Programs,
     PlannerSettingsProfile Profile,
     CmykSetAuditOptions? AuditOptions = null,
-    string? SourcePath = null);
+    string? SourcePath = null,
+    SharedThetaSchedule? SharedThetaTrajectory = null);
 
 public sealed record CmykPublishedProgram(
     CmykChannel Channel,

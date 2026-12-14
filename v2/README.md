@@ -141,8 +141,7 @@ native. Rendered-tone sine gradients sample a bounded SVG/PNG/JPEG-style
 darkness surface, apply the `0.04` ink floor, integrate local wave phase, and
 optionally join rows without crossing blank paper. Other image-tone patterns,
 multi-level shading, keep-down bridges, stroke-width geometry, shared
-rotating-A CMYK planning, Z motion, and full theta-aware contour ordering use
-Python fallback.
+Z motion, and full theta-aware contour ordering use Python fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -216,6 +215,18 @@ raw compensation, M3/M5, and end park. Every channel uses one constant A; the
 resulting programs pass native identity/registration audit, publish through
 `CmykSetPublisher`, and pass the strict saved-G-code motion guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
+
+`CmykSharedAGCodeGenerator` adds native ordinary-screen shared rotating-A sets.
+`CmykSharedThetaScheduleBuilder` selects one longest-scanline-guided trajectory
+across all four screened channels and matches Python fingerprints for rTheta,
+DP, greedy, tangent, and fixed guide modes. Every mark samples the schedule by
+paper X before its channel rotation and raw or row-locked compensation map.
+`RThetaMotionSolver` applies prescribed theta values with polar,
+compensation-variation, and schedule-step subdivision. All four programs share
+one `shared-a-*` identity, registration audit, and publisher path; publication
+can record exact trajectory evidence. Production Wave styles remain fixed-angle.
+See
+[`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 
 ## Native CMYK set release
 
@@ -459,8 +470,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 255 passed, zero failed or skipped after CMYK Wave and
-  fixed-angle coverage.
+- xUnit v3/MTP: 272 passed, zero failed or skipped after shared rotating-A CMYK
+  and fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -496,6 +507,10 @@ with the explicit Python 3.13 executable:
   against Python, then cover legacy promotion, masked white paper, baseline
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
+- Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
+  DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
+  rotating output, raw and row-locked compensation, production Wave rejection,
+  publication trajectory evidence, cancellation, and four strict motion guards.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
@@ -591,8 +606,9 @@ Evidence:
   coordinated four-angle projection sets, CMYK composite separation, CMYK image
   preparation/separation, and set audit/publication are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave
-  screens, while shared rotating-A CMYK, image-tone patterns other than
-  `sine_gradient`, and theta-aware contour scheduling still use Python.
+  screens and ordinary shared rotating-A CMYK sets, while image-tone patterns
+  other than `sine_gradient` and theta-aware contour scheduling still use
+  Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

@@ -31,28 +31,71 @@ internal static class DpGreedyThetaResolver
                 settings,
                 previousTheta,
                 previousNominalMachine,
-                cancellationToken),
+                cancellationToken,
+                sharedGuide: false),
             PlannerThetaResolver.Greedy => PlanGreedy(
                 path,
                 settings,
                 previousTheta,
                 previousNominalMachine,
-                cancellationToken),
+                cancellationToken,
+                sharedGuide: false),
             _ => null
         };
+    }
+
+    public static ThetaResolution? TryResolveSharedGuide(
+        IReadOnlyList<Point2> path,
+        PlannerSettings settings,
+        CancellationToken cancellationToken)
+    {
+        if (path.Count < 2)
+        {
+            return new ThetaResolution(
+                path.Select(_ => settings.Theta.OffsetDegrees).ToArray(),
+                []);
+        }
+        if (settings.Theta.Mode == PlannerBedMotionMode.Optimized)
+        {
+            return settings.Theta.Resolver switch
+            {
+                PlannerThetaResolver.Dp => PlanDp(
+                    path,
+                    settings,
+                    previousTheta: null,
+                    previousNominalMachine: null,
+                    cancellationToken,
+                    sharedGuide: true),
+                PlannerThetaResolver.Greedy => PlanGreedy(
+                    path,
+                    settings,
+                    previousTheta: null,
+                    previousNominalMachine: null,
+                    cancellationToken,
+                    sharedGuide: true),
+                _ => null
+            };
+        }
+        return PlanSimpleSharedGuide(
+            path,
+            settings,
+            cancellationToken);
     }
 
     private static ThetaResolution PlanGreedy(
         IReadOnlyList<Point2> path,
         PlannerSettings settings,
-        double previousTheta,
-        MachinePosition previousNominalMachine,
-        CancellationToken cancellationToken)
+        double? previousTheta,
+        MachinePosition? previousNominalMachine,
+        CancellationToken cancellationToken,
+        bool sharedGuide)
     {
         var thetas = new double[path.Count];
         var strategies = new string[path.Count - 1];
-        thetas[0] = previousTheta;
-        var theta = previousTheta;
+        thetas[0] = previousTheta ??
+            (SegmentTangent(path[0], path[1]) +
+             settings.Theta.OffsetDegrees);
+        var theta = thetas[0];
         var machine = NominalMachine(
             path[0],
             theta,
@@ -86,17 +129,80 @@ internal static class DpGreedyThetaResolver
                 thetas,
                 settings.Theta.SmoothWindow);
         }
-        thetas[0] = previousTheta;
-        EnforceMaximumStep(
-            path,
-            thetas,
-            strategies,
-            settings);
+        if (previousTheta is { } initialTheta)
+        {
+            thetas[0] = initialTheta;
+        }
+        if (!sharedGuide)
+        {
+            EnforceMaximumStep(
+                path,
+                thetas,
+                strategies,
+                settings);
+        }
         ApplyCenterHold(
             path,
             thetas,
             strategies,
-            previousTheta,
+            previousTheta ?? thetas[0],
+            settings);
+        return new ThetaResolution(thetas, strategies);
+    }
+
+    private static ThetaResolution PlanSimpleSharedGuide(
+        IReadOnlyList<Point2> path,
+        PlannerSettings settings,
+        CancellationToken cancellationToken)
+    {
+        var thetas = new double[path.Count];
+        var tangentMode =
+            settings.Theta.Mode == PlannerBedMotionMode.Tangent;
+        thetas[0] = tangentMode
+            ? SegmentTangent(path[0], path[1]) +
+              settings.Theta.OffsetDegrees
+            : settings.Theta.OffsetDegrees;
+        for (var index = 0;
+             index < path.Count - 1;
+             index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (path[index].DistanceTo(path[index + 1]) <= Epsilon)
+            {
+                thetas[index + 1] = thetas[index];
+                continue;
+            }
+            thetas[index + 1] = tangentMode
+                ? UnwrapAngle(
+                    SegmentTangent(
+                        path[index],
+                        path[index + 1]) +
+                    settings.Theta.OffsetDegrees,
+                    thetas[index])
+                : thetas[index];
+        }
+        if (settings.Theta.SmoothWindow > 0)
+        {
+            thetas = SmoothSequence(
+                thetas,
+                settings.Theta.SmoothWindow);
+        }
+        var strategies = new string[path.Count - 1];
+        for (var index = 0;
+             index < strategies.Length;
+             index++)
+        {
+            strategies[index] =
+                Math.Abs(thetas[index + 1] - thetas[index]) <=
+                Epsilon
+                    ? "hold"
+                    : "tangent";
+        }
+        ApplyCenterHold(
+            path,
+            thetas,
+            strategies,
+            thetas[0],
             settings);
         return new ThetaResolution(thetas, strategies);
     }
@@ -181,9 +287,10 @@ internal static class DpGreedyThetaResolver
     private static ThetaResolution PlanDp(
         IReadOnlyList<Point2> path,
         PlannerSettings settings,
-        double previousTheta,
-        MachinePosition previousNominalMachine,
-        CancellationToken cancellationToken)
+        double? previousTheta,
+        MachinePosition? previousNominalMachine,
+        CancellationToken cancellationToken,
+        bool sharedGuide)
     {
         var count = path.Count;
         var ratio = Math.Max(settings.Theta.DriveRatio, Epsilon);
@@ -249,17 +356,19 @@ internal static class DpGreedyThetaResolver
                 .ToArray();
         }
 
-        var costs = candidates[0]
-            .Select(
-                candidate =>
-                    thetaWeight *
-                    Math.Abs(Wrap180(
-                        candidate.Angle - previousTheta)) *
-                    ratio +
-                    (candidate.Label == "hold"
-                        ? holdPenalty
-                        : 0.0))
-            .ToArray();
+        var costs = previousTheta is { } initialTheta
+            ? candidates[0]
+                .Select(
+                    candidate =>
+                        thetaWeight *
+                        Math.Abs(Wrap180(
+                            candidate.Angle - initialTheta)) *
+                        ratio +
+                        (candidate.Label == "hold"
+                            ? holdPenalty
+                            : 0.0))
+                .ToArray()
+            : new double[candidates[0].Count];
         var back = new int[count][];
         back[0] = Enumerable.Repeat(-1, candidates[0].Count).ToArray();
         for (var pointIndex = 0; pointIndex < count - 1; pointIndex++)
@@ -330,7 +439,9 @@ internal static class DpGreedyThetaResolver
                 (candidateIndex, pointIndex) =>
                     candidates[pointIndex][candidateIndex].Angle)
             .ToArray();
-        thetas[0] = previousTheta;
+        thetas[0] = previousTheta is { } startTheta
+            ? UnwrapAngle(principals[0], startTheta)
+            : principals[0];
         for (var index = 1; index < count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -346,7 +457,10 @@ internal static class DpGreedyThetaResolver
         {
             thetas = SmoothSequence(thetas, smoothWindow);
         }
-        thetas[0] = previousTheta;
+        if (previousTheta is { } resetTheta)
+        {
+            thetas[0] = resetTheta;
+        }
         var strategies = new string[count - 1];
         for (var segmentIndex = 0;
              segmentIndex < count - 1;
@@ -367,16 +481,19 @@ internal static class DpGreedyThetaResolver
                     ? "x_theta"
                     : "y_theta";
         }
-        EnforceMaximumStep(
-            path,
-            thetas,
-            strategies,
-            settings);
+        if (!sharedGuide)
+        {
+            EnforceMaximumStep(
+                path,
+                thetas,
+                strategies,
+                settings);
+        }
         ApplyCenterHold(
             path,
             thetas,
             strategies,
-            previousTheta,
+            previousTheta ?? thetas[0],
             settings);
         return new ThetaResolution(thetas, strategies);
     }
@@ -410,7 +527,7 @@ internal static class DpGreedyThetaResolver
     private static IReadOnlyList<DpCandidate> PointCandidates(
         Point2 point,
         IReadOnlyList<double> tangentLines,
-        MachinePosition previousNominalMachine)
+        MachinePosition? previousNominalMachine)
     {
         var raw = new List<DpCandidate>();
         foreach (var tangent in tangentLines)
@@ -422,23 +539,26 @@ internal static class DpGreedyThetaResolver
                 Normalize360(tangent + 180.0),
                 "tangent"));
         }
-        foreach (var root in AxisLockedRoots(
-                     point,
-                     axisX: false,
-                     previousNominalMachine.Y))
+        if (previousNominalMachine is { } previousMachine)
         {
-            raw.Add(new DpCandidate(
-                Normalize360(root),
-                "x_theta"));
-        }
-        foreach (var root in AxisLockedRoots(
-                     point,
-                     axisX: true,
-                     previousNominalMachine.X))
-        {
-            raw.Add(new DpCandidate(
-                Normalize360(root),
-                "y_theta"));
+            foreach (var root in AxisLockedRoots(
+                         point,
+                         axisX: false,
+                         previousMachine.Y))
+            {
+                raw.Add(new DpCandidate(
+                    Normalize360(root),
+                    "x_theta"));
+            }
+            foreach (var root in AxisLockedRoots(
+                         point,
+                         axisX: true,
+                         previousMachine.X))
+            {
+                raw.Add(new DpCandidate(
+                    Normalize360(root),
+                    "y_theta"));
+            }
         }
         for (var angle = 0;
              angle < 360;

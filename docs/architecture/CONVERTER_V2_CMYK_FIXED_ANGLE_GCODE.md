@@ -9,6 +9,10 @@ shared registration crosses, audit-compatible identity headers, raw
 compensation when configured, and can be passed directly to the native CMYK
 publisher.
 
+Ordinary screens that should rotate A through one set-wide schedule use the
+companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
+The three production Wave styles stay on this fixed-angle generator.
+
 ## Pipeline
 
 ```text
@@ -125,4 +129,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
   and the production Wave angle map.
 
-The complete .NET suite passes `255/255`.
+The complete .NET suite passes `272/272`.

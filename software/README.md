@@ -82,8 +82,9 @@ projection and coordinated four-angle cross-ink projection sets. Rendered-tone
 identity, registration recovery, manifest generation, and rollback-safe
 four-file publication are native. CMYK image preparation/separation and the
 rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, and
-all Wave screens are native. Shared rotating-A CMYK, full theta-aware contour
-scheduling, and remaining image-tone patterns explicitly route to the
+all Wave screens are native. Fixed-angle and ordinary shared rotating-A CMYK
+set generation are native; full theta-aware contour scheduling, sharpening,
+k-only cleanup, and remaining image-tone patterns explicitly route to the
 authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
@@ -157,6 +158,17 @@ offsets, shared corner registration crosses, one constant A per ink, optional
 raw compensation, M3/M5, end park, and direct publisher handoff. The generated
 programs pass the existing strict motion guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
+
+`CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four
+audited rotating-A programs. It adds shared registration crosses and pen
+offsets, selects one least-demanding `theta(paper X)` trajectory across all
+four channels, samples it for every mark, applies raw or per-angle row-locked
+compensation, and subdivides by polar, compensation, and schedule-step limits.
+All four headers share one `shared-a-*` identity. Publication can record and
+cross-check the exact trajectory fingerprint, peak, travel, step, and angle.
+Production Wave screens stay on the fixed parked-angle generator. The physical
+four-pen overlay remains pending. See
+[`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer

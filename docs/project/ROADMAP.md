@@ -1048,7 +1048,17 @@ task rather than treated as the active production path.
  `screen_channel`, and fixed-angle G-code routes production Wave styles with
  the C45/M67.5/Y22.5/K0 map and one shared seed. Complete .NET suite:
  `255/255`; focused Python Wave oracle: `37/37`. Shared rotating-A CMYK and
- physical overlay remain open.
+ physical overlay remained open at that milestone.
+ Progress 2026-12-14 phase 3Y: native ordinary-screen shared rotating-A CMYK
+ now shares one coordinate-addressable `theta(paper X)` trajectory across all
+ four screened channels. The guide builder matches Python fingerprints for
+ rTheta, DP, greedy, tangent, and fixed policies; prescribed-theta motion adds
+ polar, compensation-variation, and schedule-step subdivision. Raw and
+ per-angle row-locked compensation, shared corner crosses, set identity,
+ registration audit, and publisher trajectory evidence are integrated.
+ Production Wave screens remain fixed-angle by ADR-016. Complete .NET suite:
+ `272/272`. Physical four-pen overlay after one `G65 P113` remains the only
+ open acceptance gate for this slice.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

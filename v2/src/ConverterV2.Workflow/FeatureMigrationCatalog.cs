@@ -102,9 +102,14 @@ public static class FeatureMigrationCatalog
             "Four rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
         new(
             "Planner",
+            "Native shared rotating-A CMYK program set",
+            "Available",
+            "One coordinate-addressable shared theta(paper X) trajectory across all four screened channels, Python-parity rTheta/DP/greedy/tangent/fixed guide selection, prescribed-theta rotating motion with polar/compensation subdivision, raw or per-ink row-locked compensation, shared corner registration, audit-compatible G-code, and publisher trajectory evidence."),
+        new(
+            "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave fixed-angle generation, and CMYK set audit/publication are native; shared rotating-A CMYK, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, every screen family in fixed-angle sets, ordinary-screen shared rotating-A sets, and CMYK set audit/publication are native; sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

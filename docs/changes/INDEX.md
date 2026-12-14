@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-006` | windows-software, rp23cnc-software | verified | [Add native Converter V2 shared rotating-A CMYK G-code](windows-software/2026/2026-12-14-converter-v2-native-cmyk-shared-a-gcode.md) |
 | 2026-12-14 | `WSW-20261214-005` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK Wave screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-wave-screens.md) |
 | 2026-12-14 | `WSW-20261214-004` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK stipple and TSP screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-stipple-tsp.md) |
 | 2026-12-14 | `WSW-20261214-003` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK gyroid and contour screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-field-contours.md) |

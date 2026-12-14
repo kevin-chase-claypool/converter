@@ -134,8 +134,9 @@ Future implementation:
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave CMYK
-  screens; shared rotating-A CMYK, sharpening/k-only cleanup, other image-tone
-  fill, and full theta-aware contour scheduling route to Python.
+  screens and ordinary shared rotating-A CMYK sets; sharpening/k-only cleanup,
+  other image-tone fill, and full theta-aware contour scheduling route to
+  Python.
   Those screens can generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
