@@ -404,9 +404,11 @@ Python remains the fallback and behavioral oracle while native coverage grows.
 
 ### CMYK
 
-The **CMYK** stage provides a native four-plate desktop export. Choose one
-raster image, review the live four-ink screen preview or switch back to the
-source raster, toggle individual inks, and select one of eleven production
+Select **CMYK** from the **Converter feature** selector in **Prepare** to use
+the native four-plate desktop export. The top workflow bar remains **Prepare**,
+**Preview**, and **Device**; Convert and CMYK are tools inside Prepare. Choose
+one raster image, review the live four-ink screen preview or switch back to
+the source raster, toggle individual inks, and select one of eleven production
 screen styles, shared rotating-A or fixed parked-angle motion, raw or
 row-locked compensation, and the page, margin, spacing, pen, resolution, and
 seed controls. Context-specific advanced controls expose crosshatch levels,
@@ -512,9 +514,9 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 292 passed, zero failed or skipped after native CMYK desktop
-  tuning, registration, presets, four-ink preview, shared rotating-A, and
-  fixed-angle coverage.
+- xUnit v3/MTP: 294 passed, zero failed or skipped after native CMYK desktop
+  tuning, registration, presets, four-ink preview, shared rotating-A,
+  fixed-angle, and Prepare-tool navigation coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.

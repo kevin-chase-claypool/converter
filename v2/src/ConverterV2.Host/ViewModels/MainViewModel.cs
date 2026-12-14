@@ -10,6 +10,9 @@ namespace ConverterV2.Host.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject
 {
+    private PreparationToolChoice _selectedPreparationTool =
+        PreparationToolCatalog.SingleArtwork;
+
     public MainViewModel(
         string deviceUrl,
         string senderUrl,
@@ -54,16 +57,37 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
 
+    public IReadOnlyList<PreparationToolChoice> PreparationTools =>
+        PreparationToolCatalog.Tools;
+
     public CmykWorkspaceViewModel Cmyk { get; } = new();
+
+    public PreparationToolChoice SelectedPreparationTool
+    {
+        get => _selectedPreparationTool;
+        set
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            if (!value.IsAvailable ||
+                !SetProperty(
+                    ref _selectedPreparationTool,
+                    value))
+            {
+                return;
+            }
+            NotifyPreparationNavigation();
+            if (SelectedStage != WorkflowStage.Prepare)
+            {
+                SelectedStage = WorkflowStage.Prepare;
+            }
+        }
+    }
 
     [ObservableProperty]
     private WorkflowStage _selectedStage = WorkflowStage.Prepare;
 
     [ObservableProperty]
     private bool _isPrepareStage = true;
-
-    [ObservableProperty]
-    private bool _isCmykStage;
 
     [ObservableProperty]
     private bool _isPreviewStage;
@@ -200,6 +224,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool CanPlan => HasSource && !IsPlanning;
 
+    public bool IsSingleArtworkStage =>
+        IsPrepareStage &&
+        SelectedPreparationTool.Kind ==
+            PreparationToolKind.SingleArtwork;
+
+    public bool IsCmykStage =>
+        IsPrepareStage &&
+        SelectedPreparationTool.Kind ==
+            PreparationToolKind.Cmyk;
+
+    public string WorkflowBreadcrumb =>
+        IsCmykStage
+            ? "WORKFLOW / Prepare / CMYK"
+            : $"WORKFLOW / {SelectedStage}";
+
     public string MotionAuthorityLabel => HasHardwareAuthority
         ? "HARDWARE CONTROL / REPORTED"
         : "DEVICE MOTION / LOCKED";
@@ -252,6 +291,8 @@ public sealed partial class MainViewModel : ObservableObject
                     (string.IsNullOrWhiteSpace(diagnostic.ElementId) ? string.Empty : $" #{diagnostic.ElementId}") +
                     $": {diagnostic.Reason}"));
         UpdateGate();
+        SelectedPreparationTool =
+            PreparationToolCatalog.SingleArtwork;
         SetStage(WorkflowStage.Prepare);
     }
 
@@ -463,9 +504,9 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedStageChanged(WorkflowStage value)
     {
         IsPrepareStage = value == WorkflowStage.Prepare;
-        IsCmykStage = value == WorkflowStage.Cmyk;
         IsPreviewStage = value == WorkflowStage.Preview;
         IsDeviceStage = value == WorkflowStage.Device;
+        NotifyPreparationNavigation();
     }
 
     partial void OnHasSourceChanged(bool value)
@@ -550,7 +591,9 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void OpenCmyk()
     {
-        SetStage(WorkflowStage.Cmyk);
+        SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
+        SetStage(WorkflowStage.Prepare);
     }
 
     [RelayCommand]
@@ -641,6 +684,13 @@ public sealed partial class MainViewModel : ObservableObject
     private void DownloadSupportBundle()
     {
         DownloadSupportBundleRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void NotifyPreparationNavigation()
+    {
+        OnPropertyChanged(nameof(IsSingleArtworkStage));
+        OnPropertyChanged(nameof(IsCmykStage));
+        OnPropertyChanged(nameof(WorkflowBreadcrumb));
     }
 
     private void UpdateGate()

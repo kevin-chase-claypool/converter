@@ -1,6 +1,7 @@
 # ADR-063: Add a native CMYK desktop export stage
 
-- Status: accepted
+- Status: accepted; top-level stage placement superseded by ADR-068
+- Superseded by: ADR-068 (navigation placement only)
 - Date: 2026-12-14
 - Related: ADR-016, ADR-020, ADR-037, ADR-056, ADR-061, ADR-062
 

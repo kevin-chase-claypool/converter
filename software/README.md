@@ -26,11 +26,13 @@ The current production host remains this Python/PySide6 application. The
 [`../v2/ConverterV2.slnx`](../v2/ConverterV2.slnx). Its top-level workflow is:
 
 ```text
-Prepare -> CMYK (optional) -> Preview -> Device
+Prepare (Convert or CMYK) -> Preview -> Device
 ```
 
 Prepare and Preview share one native GPU viewport. Device lazily embeds the
-configured operator HMI through WebView2. The optional CMYK stage provides a
+configured operator HMI through WebView2. Prepare's **Converter feature**
+selector places CMYK alongside Convert and disabled entries for Picture2Plotter
+and the remaining planned generator families. The CMYK tool provides a
 native raster-to-four-program export with a live four-ink screen preview,
 source comparison and ink visibility, image tone and separation controls,
 per-ink registration offsets, versioned workspace presets,
@@ -55,7 +57,7 @@ gesture.
 
 `Plan G-code...` runs through `HybridPlannerBackend`: supported profiles use
 the native C# planner and unsupported profiles invoke the unchanged Python
-planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK stage calls
+planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK tool calls
 the native preparation, screening, fixed-angle/shared-A G-code generators, and
 publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract

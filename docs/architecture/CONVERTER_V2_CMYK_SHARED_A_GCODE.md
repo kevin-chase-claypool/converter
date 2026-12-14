@@ -153,13 +153,13 @@ maximum step, angle, and identity.
 - Cancellation stops generation.
 - Workspace export propagation verifies the mapped per-ink offset in shared-A
   registration evidence.
-- The complete .NET suite passes `292/292`.
+- The complete .NET suite passes `294/294`.
 
 ## Remaining validation
 
 Software parity and registration audit cannot establish physical overlay.
-One four-pen sheet must be generated through the desktop **CMYK** stage, run
-after one `G65 P113`, and kept under the same G54, sheet position, and
+One four-pen sheet must be generated through the Prepare-stage **CMYK** tool,
+run after one `G65 P113`, and kept under the same G54, sheet position, and
 registration for all four programs. Record the physical corner-cross residuals
 and whether they behave as translation, rotation, scale, or local bed error.
 The procedure is in [`../testing/TEST_PLAN.md`](../testing/TEST_PLAN.md).

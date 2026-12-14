@@ -352,8 +352,9 @@ registration.
 
 ### Converter V2 shared rotating-A physical overlay acceptance
 
-Open the Converter V2 **CMYK** stage, choose one source image, an ordinary
-screen, and **Shared rotating A**. Review page, margin, spacing, pen, and
+Open Converter V2 **Prepare**, select the **CMYK** tool from **Converter
+feature**, choose one source image, an ordinary screen, and
+**Shared rotating A**. Review page, margin, spacing, pen, and
 resolution, and choose the intended raw or row-locked compensation profile.
 Use the live four-ink preview (toggling inks and comparing with the source
 raster) to check screen orientation and the shared corner crosses; this is

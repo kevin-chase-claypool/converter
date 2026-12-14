@@ -139,4 +139,4 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Workspace export propagation includes per-ink offsets in the emitted
   registration evidence.
 
-The complete .NET suite passes `292/292`.
+The complete .NET suite passes `294/294`.

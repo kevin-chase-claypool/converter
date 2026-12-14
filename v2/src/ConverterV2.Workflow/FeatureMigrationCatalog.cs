@@ -19,7 +19,7 @@ public static class FeatureMigrationCatalog
             "Generators",
             "20 Python generator tools",
             "Partial",
-            "CMYK has a native desktop export stage; photo tracing, line draw, patterns, text, 3D, path cleanup, and the remaining generator tabs are still migration work."),
+            "CMYK is available as a native Prepare tool alongside Convert; photo tracing, Picture2Plotter, line draw, patterns, text, 3D, path cleanup, and the remaining generator tabs are still migration work."),
         new(
             "Planner",
             "Legacy planner bridge",
@@ -34,7 +34,7 @@ public static class FeatureMigrationCatalog
             "Workflow",
             "Native CMYK desktop export workspace",
             "Available",
-            "Dedicated WPF CMYK stage with a live four-ink screen preview, ink visibility controls, per-ink registration offsets, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, four-program publication, and output-folder handoff; measured-offset import and export progress controls remain migration work."),
+            "Prepare-stage CMYK tool with a live four-ink screen preview, ink visibility controls, per-ink registration offsets, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, four-program publication, and output-folder handoff; measured-offset import and progress controls remain migration work."),
         new(
             "Planner",
             "Typed settings and profile round-trip",

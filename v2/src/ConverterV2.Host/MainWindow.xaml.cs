@@ -614,8 +614,7 @@ public partial class MainWindow : Window
             _cmykPreviewSnapshot = snapshot;
             _viewModel.Cmyk.SetPreviewReady(
                 snapshot.Summary);
-            if (_viewModel.SelectedStage ==
-                WorkflowStage.Cmyk)
+            if (_viewModel.IsCmykStage)
             {
                 ApplyCmykPreviewScene(resetView: true);
             }
@@ -1016,7 +1015,10 @@ public partial class MainWindow : Window
 
     private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(MainViewModel.SelectedStage))
+        if (e.PropertyName !=
+                nameof(MainViewModel.SelectedStage) &&
+            e.PropertyName !=
+                nameof(MainViewModel.IsCmykStage))
         {
             return;
         }
@@ -1025,7 +1027,7 @@ public partial class MainWindow : Window
             await NavigateDeviceAsync();
             return;
         }
-        if (_viewModel.SelectedStage == WorkflowStage.Cmyk)
+        if (_viewModel.IsCmykStage)
         {
             ApplyCmykPreviewScene(resetView: false);
             return;

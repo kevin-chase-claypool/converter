@@ -1,3 +1,4 @@
+using ConverterV2.Host.ViewModels;
 using ConverterV2.Workflow;
 
 namespace ConverterV2.Tests;
@@ -109,5 +110,85 @@ public sealed class WorkflowTests
         Assert.Contains(
             FeatureMigrationCatalog.Features,
             feature => feature.Feature.Contains("start print", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void Cmyk_is_a_prepare_feature_not_a_top_level_workflow_stage()
+    {
+        Assert.Equal(
+            ["Prepare", "Preview", "Device"],
+            Enum.GetNames<WorkflowStage>());
+        var viewModel = CreateViewModel();
+
+        viewModel.OpenCmykCommand.Execute(null);
+
+        Assert.Equal(WorkflowStage.Prepare, viewModel.SelectedStage);
+        Assert.True(viewModel.IsPrepareStage);
+        Assert.True(viewModel.IsCmykStage);
+        Assert.False(viewModel.IsSingleArtworkStage);
+        Assert.Equal(
+            PreparationToolKind.Cmyk,
+            viewModel.SelectedPreparationTool.Kind);
+
+        viewModel.PreviewCommand.Execute(null);
+        Assert.Equal(WorkflowStage.Preview, viewModel.SelectedStage);
+        Assert.False(viewModel.IsCmykStage);
+        viewModel.PrepareCommand.Execute(null);
+        Assert.Equal(WorkflowStage.Prepare, viewModel.SelectedStage);
+        Assert.True(viewModel.IsCmykStage);
+
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.SingleArtwork;
+        Assert.False(viewModel.IsCmykStage);
+        Assert.True(viewModel.IsSingleArtworkStage);
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Tools.Single(
+                tool =>
+                    tool.Id == "picture2plotter");
+        Assert.Equal(
+            PreparationToolCatalog.SingleArtwork,
+            viewModel.SelectedPreparationTool);
+    }
+
+    [Fact]
+    public void Preparation_catalog_places_cmyk_with_picture2plotter_and_future_tools()
+    {
+        var tools = PreparationToolCatalog.Tools;
+
+        Assert.Contains(
+            tools,
+            tool =>
+                tool.Title == "Convert" &&
+                tool.IsAvailable);
+        Assert.Contains(
+            tools,
+            tool =>
+                tool.Title == "CMYK" &&
+                tool.IsAvailable);
+        Assert.Contains(
+            tools,
+            tool =>
+                tool.Title == "Picture2Plotter" &&
+                !tool.IsAvailable &&
+                tool.Status == "External workflow");
+        Assert.Contains(
+            tools,
+            tool =>
+                tool.Title == "Plotterfun" &&
+                !tool.IsAvailable);
+        Assert.Equal(
+            ["Convert", "CMYK"],
+            tools
+                .Where(tool => tool.IsAvailable)
+                .Select(tool => tool.Title));
+    }
+
+    private static MainViewModel CreateViewModel()
+    {
+        return new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
     }
 }

@@ -7,8 +7,12 @@ performs, while keeping planning, device review, and motion authority separate.
 The workflow is intentionally similar to OrcaSlicer at the stage level:
 
 ```text
-Prepare -> CMYK (optional) -> Preview -> Device
+Prepare (Convert or CMYK) -> Preview -> Device
 ```
+
+Prepare owns feature selection. CMYK is one available tool alongside Convert,
+not a separate top-level workflow stage; Picture2Plotter and the remaining
+generator families appear in the same selector as disabled migration entries.
 
 The visual similarity does not redefine machine ownership. The existing Python
 converter, grblHAL, P100, toolhead, ioSender, and future single motion supervisor
@@ -24,6 +28,11 @@ which process settings apply, and what plan will be produced?
 Current implementation:
 
 - Loads SVG into the typed domain model.
+- Exposes the **Converter feature** selector with available Convert and CMYK
+  tools plus planned feature names from the Python/migration surface.
+- Keeps CMYK inside Prepare as a switchable tool with its own source, live
+  four-ink preview, settings, presets, and publication status while the top
+  stage bar remains Prepare, Preview, Device.
 - Shows the shared OpenGL geometry viewport.
 - Lists the bounded migration map from the original converter.
 - Displays read-only representative planner defaults.
@@ -39,10 +48,10 @@ Future implementation:
 - Side-by-side Python/native parity results during the planner port.
 - Artwork placement handles, page/fit controls, and material/pen profiles.
 
-### CMYK
+#### CMYK tool
 
-CMYK answers: which raster image becomes four independently screened,
-auditable machine programs?
+The Prepare-stage CMYK tool answers: which raster image becomes four
+independently screened, auditable machine programs?
 
 Current implementation:
 
@@ -264,6 +273,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-025](../decisions/ADR-025-atomic-persistent-sender-jobs.md)
 - [ADR-026](../decisions/ADR-026-single-owner-safety-gate.md)
 - [ADR-028](../decisions/ADR-028-non-motion-upload-before-start-gate.md)
+- [ADR-038](../decisions/ADR-038-gcode-readback-planned-motion-playback.md)
+- [ADR-063](../decisions/ADR-063-native-cmyk-desktop-export-stage.md)
+- [ADR-068](../decisions/ADR-068-workflow-stages-and-preparation-tools.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

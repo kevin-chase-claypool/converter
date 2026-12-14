@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261214-move-cmyk-into-prepare-feature-selection"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Move CMYK into Prepare feature selection
+
+- Removed CMYK from the top-level `WorkflowStage` enum so the horizontal bar
+  is Prepare, Preview, and Device again.
+- Added `PreparationToolCatalog`, available Convert and CMYK choices, and
+  disabled migration entries for Picture2Plotter, Plotterfun, and the remaining
+  generator families.
+- Added separate preparation-tool state and a **Converter feature** selector
+  inside Prepare. CMYK remains in Prepare, returns the shared viewport to the
+  correct scene, and is preserved across Preview round-trips.
+- Added an explicit completed planned-motion playback item in the roadmap's
+  Preview section; full preview/renderer fidelity remains the open Preview
+  task.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `294/294`; navigation and catalog tests cover the
+  three-stage enum, CMYK inside Prepare, tool persistence, planned-entry
+  rejection, and Picture2Plotter placement. Interactive WPF inspection
+  confirmed the layout and transitions; runtime render probe passed on AMD
+  Radeon 880M / OpenGL 4.6 with complete framebuffer and `NoError`.
+- Evidence: `WSW-20261214-012`, `ADR-068`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf,
+  workflow, preparation-tools, cmyk, preview, tests.
+
 <a id="elog-20261214-add-versioned-cmyk-workspace-presets"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add versioned CMYK workspace presets
 

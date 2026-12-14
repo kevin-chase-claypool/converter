@@ -1120,6 +1120,15 @@ task rather than treated as the active production path.
  Measured-offset import, long-export progress/cancellation, custom ink
  profiles, sharpening, k-only cleanup, ICC management, and physical overlay
  remain open.
+ Progress 2026-12-14 phase 3AE: the WPF top bar is back to three lifecycle
+ stages: Prepare, Preview, Device. CMYK is now a Prepare-stage tool beside
+ Convert in a **Converter feature** selector, with disabled migration entries
+ for Picture2Plotter, Plotterfun, and the remaining generator families.
+ `WorkflowStage` no longer contains CMYK; `SelectedPreparationTool` owns the
+ feature choice, Prepare remains selected for both Convert and CMYK, and
+ returning from Preview preserves the chosen tool. Switching tools updates the
+ shared viewport through `IsCmykStage`. Interactive WPF inspection verified
+ the selector and Preview round-trip; Debug and Release suites pass `294/294`.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, per-ink registration offsets, versioned presets, and a bounded live
@@ -1139,6 +1148,13 @@ task rather than treated as the active production path.
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
   to sender/motion authority until the safety supervisor owns that state.
+- [x] **Add planned-motion playback to the Converter V2 Preview stage.**
+  Read every successful plan back from saved G-code into the shared
+  `MotionProgram` and provide non-authoritative Play/Pause/Restart, progress,
+  current X/Y/A, active strategy, and completed/pending motion rendering.
+  Evidence: `WSW-20261213-011`, `ADR-038`,
+  [`../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md),
+  and workflow/readback tests.
 - [ ] **Port the preview/renderer with golden geometry evidence.**
   Compare the C# path flattening, camera transforms, fit/clip behavior, and
   selected SVG cases against retained Python output. GPU context creation and

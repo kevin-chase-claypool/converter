@@ -54,19 +54,14 @@
                                  Content="1  Prepare" />
                     <RadioButton GroupName="WorkflowStage"
                                  Style="{StaticResource StageTabStyle}"
-                                 Command="{Binding OpenCmykCommand}"
-                                 IsChecked="{Binding IsCmykStage, Mode=OneWay}"
-                                 Content="2  CMYK" />
-                    <RadioButton GroupName="WorkflowStage"
-                                 Style="{StaticResource StageTabStyle}"
                                  Command="{Binding PreviewCommand}"
                                  IsChecked="{Binding IsPreviewStage, Mode=OneWay}"
-                                 Content="3  Preview" />
+                                 Content="2  Preview" />
                     <RadioButton GroupName="WorkflowStage"
                                  Style="{StaticResource StageTabStyle}"
                                  Command="{Binding DeviceCommand}"
                                  IsChecked="{Binding IsDeviceStage, Mode=OneWay}"
-                                 Content="4  Device" />
+                                 Content="3  Device" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="2"
@@ -103,7 +98,7 @@
                     CornerRadius="10">
                 <Grid>
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsPrepareStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsSingleArtworkStage, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
@@ -503,7 +498,7 @@
                         <TextBlock FontFamily="Cascadia Mono"
                                    FontSize="11"
                                    Foreground="#B9D8E5"
-                                   Text="{Binding SelectedStage, StringFormat=WORKFLOW / {0}}" />
+                                   Text="{Binding WorkflowBreadcrumb}" />
                     </Border>
 
                     <Border Margin="16"
@@ -568,8 +563,63 @@
                     BorderThickness="1"
                     CornerRadius="10">
                 <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0"
+                                Margin="0,0,0,10"
+                                Visibility="{Binding IsPrepareStage, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock FontSize="10"
+                                   FontWeight="SemiBold"
+                                   Foreground="#7DD5E2"
+                                   Text="CONVERTER FEATURE" />
+                        <ComboBox Margin="0,6,0,0"
+                                  Style="{StaticResource FieldComboBoxStyle}"
+                                  ItemsSource="{Binding PreparationTools}"
+                                  SelectedItem="{Binding SelectedPreparationTool, Mode=TwoWay}">
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem">
+                                    <Setter Property="IsEnabled"
+                                            Value="{Binding IsAvailable}" />
+                                    <Setter Property="ToolTip"
+                                            Value="{Binding Description}" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsEnabled"
+                                                 Value="False">
+                                            <Setter Property="Opacity"
+                                                    Value="0.55" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel LastChildFill="True">
+                                        <TextBlock DockPanel.Dock="Right"
+                                                   Margin="12,0,0,0"
+                                                   FontSize="10"
+                                                   Foreground="#496575"
+                                                   Text="{Binding Status}" />
+                                        <TextBlock Text="{Binding Title}" />
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Margin="0,6,0,0"
+                                   FontSize="10"
+                                   Foreground="#AFC0CE"
+                                   TextWrapping="Wrap"
+                                   Text="{Binding SelectedPreparationTool.Description}" />
+                        <TextBlock Margin="0,4,0,0"
+                                   FontSize="9"
+                                   Foreground="#6F879A"
+                                   TextWrapping="Wrap"
+                                   Text="Planned entries show migration scope; only Available tools can be selected." />
+                    </StackPanel>
+                    <Grid Grid.Row="1">
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsPrepareStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsSingleArtworkStage, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
@@ -1395,7 +1445,7 @@
                             <TextBlock FontSize="11"
                                        Foreground="{StaticResource MutedTextBrush}"
                                        TextWrapping="Wrap"
-                                       Text="The OpenGL viewport shows source geometry and saved-G-code playback. Additional generator, compensation, and multi-ink previews remain migration work." />
+                                       Text="The OpenGL viewport shows source geometry and saved-G-code playback. Additional generator, compensation, and full-fidelity multi-ink machine previews remain migration work." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -1507,6 +1557,7 @@
                                        Text="Upload is disk-only and becomes available after the Pi sender is authenticated and the plan profile matches. Start Print stays locked until hardware authority and fresh safe-state evidence are confirmed." />
                         </StackPanel>
                     </ScrollViewer>
+                    </Grid>
                 </Grid>
             </Border>
         </Grid>

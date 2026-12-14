@@ -10,19 +10,26 @@ namespace ConverterV2.Tests;
 public sealed class CmykWorkspaceViewModelTests
 {
     [Fact]
-    public void Cmyk_stage_opens_from_the_workflow_view_model()
+    public void Cmyk_feature_opens_inside_the_prepare_stage()
     {
         var viewModel = CreateMainViewModel();
 
         viewModel.OpenCmykCommand.Execute(null);
 
         Assert.Equal(
-            WorkflowStage.Cmyk,
+            WorkflowStage.Prepare,
             viewModel.SelectedStage);
         Assert.True(viewModel.IsCmykStage);
-        Assert.False(viewModel.IsPrepareStage);
+        Assert.True(viewModel.IsPrepareStage);
+        Assert.False(viewModel.IsSingleArtworkStage);
         Assert.False(viewModel.IsPreviewStage);
         Assert.False(viewModel.IsDeviceStage);
+        Assert.Equal(
+            PreparationToolKind.Cmyk,
+            viewModel.SelectedPreparationTool.Kind);
+        Assert.Equal(
+            "WORKFLOW / Prepare / CMYK",
+            viewModel.WorkflowBreadcrumb);
     }
 
     [Fact]
