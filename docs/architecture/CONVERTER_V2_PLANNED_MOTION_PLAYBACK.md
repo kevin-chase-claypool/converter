@@ -69,6 +69,10 @@ The UI provides Play/Pause and Restart, a progress bar, current X/Y/A, and the
 active strategy. Completed draw and travel segments use distinct colors;
 remaining geometry is dimmed; a red cross marks the current position.
 
+The playback scene centers the shared 18.1-inch bed and 14.5-inch draw-area
+guides on machine origin. This keeps the saved X/Y motion in the same physical
+frame as the reference circles while remaining inside the same OpenGL scene.
+
 Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond`. Its
 estimated machine duration remains a separate displayed value.
 
@@ -90,6 +94,8 @@ estimated machine duration remains a separate displayed value.
   `0.001 mm`.
 - Playback advances, completes, reports position, and builds completed/pending
   scene geometry.
+- Playback scenes center both machine-reference circles on `(0, 0)` and use
+  view bounds covering the full bed.
 - ViewModel commands remain disabled without a parsed program.
 - Existing WPF/OpenGL self-test remains valid; the renderer now replaces scene
   buffers without recompiling shader programs.

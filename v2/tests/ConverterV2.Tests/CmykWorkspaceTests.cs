@@ -3,6 +3,7 @@ using ConverterV2.Host.Services;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
+using ConverterV2.Preview.Rendering;
 using ConverterV2.Workflow;
 
 namespace ConverterV2.Tests;
@@ -558,6 +559,18 @@ public sealed class CmykWorkspaceExportServiceTests
         Assert.Equal("PAGE", all.Paths[0].Name);
         Assert.Equal(80.0, all.Bounds.MaxX);
         Assert.Equal(80.0, all.Bounds.MaxY);
+        Assert.Equal(40.0f, all.GuideCenter.X);
+        Assert.Equal(40.0f, all.GuideCenter.Y);
+        Assert.Equal(
+            40.0 -
+                PreviewMachineGeometry.BedBoundaryRadiusMm,
+            all.ViewBounds.MinX,
+            3);
+        Assert.Equal(
+            40.0 +
+                PreviewMachineGeometry.BedBoundaryRadiusMm,
+            all.ViewBounds.MaxX,
+            3);
 
         var cyanOnly = service.CreateScene(
             snapshot,

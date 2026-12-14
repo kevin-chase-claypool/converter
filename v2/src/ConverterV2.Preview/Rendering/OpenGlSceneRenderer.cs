@@ -64,7 +64,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
     public int VertexCount => _scene.VertexCount;
 
-    public int PathCount => _drawRanges.Count;
+    public int PathCount => _scene.Paths.Count;
 
     public void ReplaceScene(GpuScene scene)
     {
@@ -230,6 +230,22 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
             _drawRanges.Add((firstVertex, path.Vertices.Length));
             firstVertex += path.Vertices.Length;
+        }
+        foreach (var guide in
+                 PreviewMachineGeometry.CreateGuides(
+                     _scene.GuideCenter))
+        {
+            foreach (var vertex in guide.Vertices)
+            {
+                vertices.Add(vertex.X);
+                vertices.Add(vertex.Y);
+                vertices.Add(guide.Color.X);
+                vertices.Add(guide.Color.Y);
+                vertices.Add(guide.Color.Z);
+            }
+            _drawRanges.Add(
+                (firstVertex, guide.Vertices.Length));
+            firstVertex += guide.Vertices.Length;
         }
 
         GL.BindVertexArray(_vertexArray);

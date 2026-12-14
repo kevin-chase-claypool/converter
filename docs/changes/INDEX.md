@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-013` | windows-software, rp23cnc-software | verified | [Show bed and draw-area boundaries in Preview](windows-software/2026/2026-12-14-converter-v2-preview-machine-boundaries.md) |
 | 2026-12-14 | `WSW-20261214-012` | windows-software, rp23cnc-software | verified | [Move CMYK into Prepare feature selection](windows-software/2026/2026-12-14-converter-v2-preparation-feature-navigation.md) |
 | 2026-12-14 | `WSW-20261214-011` | windows-software, rp23cnc-software | verified | [Add versioned CMYK workspace presets](windows-software/2026/2026-12-14-converter-v2-cmyk-workspace-presets.md) |
 | 2026-12-14 | `WSW-20261214-010` | windows-software, rp23cnc-software | verified | [Add native CMYK per-ink pen offsets](windows-software/2026/2026-12-14-converter-v2-cmyk-pen-offsets.md) |

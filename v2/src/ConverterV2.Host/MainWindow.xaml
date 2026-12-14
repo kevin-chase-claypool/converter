@@ -475,6 +475,52 @@
                     <Border Margin="16"
                             Padding="10,7"
                             HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom"
+                            Background="#D008131E"
+                            BorderBrush="#355169"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="18"
+                                        Height="2"
+                                        VerticalAlignment="Center"
+                                        Background="#94A3B8" />
+                                <TextBlock Margin="7,0,0,0"
+                                           FontFamily="Cascadia Mono"
+                                           FontSize="10"
+                                           Foreground="#B9D8E5"
+                                           Text="Bed boundary  18.1 in / 459.7 mm" />
+                            </StackPanel>
+                            <StackPanel Margin="0,4,0,0"
+                                        Orientation="Horizontal">
+                                <Border Width="18"
+                                        Height="2"
+                                        VerticalAlignment="Center"
+                                        Background="#4FAF72" />
+                                <TextBlock Margin="7,0,0,0"
+                                           FontFamily="Cascadia Mono"
+                                           FontSize="10"
+                                           Foreground="#B9D8E5"
+                                           Text="Draw area     14.5 in / 368.3 mm" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="16"
+                            Padding="10,7"
+                            HorizontalAlignment="Left"
                             VerticalAlignment="Top"
                             Background="#D008131E"
                             BorderBrush="#355169"

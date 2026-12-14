@@ -1129,6 +1129,13 @@ task rather than treated as the active production path.
  returning from Preview preserves the chosen tool. Switching tools updates the
  shared viewport through `IsCmykStage`. Interactive WPF inspection verified
  the selector and Preview round-trip; Debug and Release suites pass `294/294`.
+ Progress 2026-12-14 phase 3AF: the shared OpenGL viewport now overlays the
+ operator-specified 18.1-inch (`459.74 mm`) physical bed boundary in gray and
+ the 14.5-inch (`368.3 mm`) draw-area boundary in green, with a lower-left
+ legend. Guides are renderer overlay geometry and do not inflate artwork path
+ or vertex statistics. Source/CMYK scenes center guides on their content frame,
+ playback centers on machine origin, and `ViewBounds` includes the full bed
+ for initial fit. Debug and Release suites pass `297/297`.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, per-ink registration offsets, versioned presets, and a bounded live
@@ -1155,6 +1162,13 @@ task rather than treated as the active production path.
   Evidence: `WSW-20261213-011`, `ADR-038`,
   [`../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md),
   and workflow/readback tests.
+- [x] **Show physical bed and draw-area boundaries in the shared preview.**
+  Draw a gray 18.1-inch (`459.74 mm`) bed boundary and green 14.5-inch
+  (`368.3 mm`) draw-area boundary around source, CMYK, and playback geometry;
+  center them on the scene frame; include the full bed in initial fit; and
+  report the diameters in a viewport legend without changing planner reach or
+  artwork path statistics. Evidence: `WSW-20261214-013`, `ADR-069`,
+  `PreviewMachineGeometryTests`, and interactive WPF/OpenGL inspection.
 - [ ] **Port the preview/renderer with golden geometry evidence.**
   Compare the C# path flattening, camera transforms, fit/clip behavior, and
   selected SVG cases against retained Python output. GPU context creation and

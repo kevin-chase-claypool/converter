@@ -356,6 +356,8 @@ Open Converter V2 **Prepare**, select the **CMYK** tool from **Converter
 feature**, choose one source image, an ordinary screen, and
 **Shared rotating A**. Review page, margin, spacing, pen, and
 resolution, and choose the intended raw or row-locked compensation profile.
+Use the gray 18.1-inch bed and green 14.5-inch draw-area reference circles to
+verify that the page and corner crosses fit the intended physical envelope.
 Use the live four-ink preview (toggling inks and comparing with the source
 raster) to check screen orientation and the shared corner crosses; this is
 bounded page-space guidance, not robot-motion or saved-G-code evidence.

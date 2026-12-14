@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-013` | verified | [Show bed and draw-area boundaries in Preview](2026/2026-12-14-converter-v2-preview-machine-boundaries.md) | `converter-v2`, `gui`, `wpf`, `preview`, `opengl`, `bed-boundary`, `draw-area`, `tests` |
 | 2026-12-14 | `WSW-20261214-012` | verified | [Move CMYK into Prepare feature selection](2026/2026-12-14-converter-v2-preparation-feature-navigation.md) | `converter-v2`, `gui`, `wpf`, `workflow`, `cmyk`, `preparation-tools`, `preview`, `tests` |
 | 2026-12-14 | `WSW-20261214-011` | verified | [Add versioned CMYK workspace presets](2026/2026-12-14-converter-v2-cmyk-workspace-presets.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `presets`, `settings-round-trip`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-010` | verified | [Add native CMYK per-ink pen offsets](2026/2026-12-14-converter-v2-cmyk-pen-offsets.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `pen-offsets`, `registration`, `opengl-preview`, `physical-validation-pending` |

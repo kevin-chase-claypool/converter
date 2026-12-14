@@ -16,5 +16,16 @@ public sealed class GpuSceneBuilderTests
         Assert.All(gpuScene.Paths, path => Assert.True(path.Vertices.Length >= 2));
         Assert.Equal(5.0, gpuScene.Bounds.MinX, 2);
         Assert.Equal(75.0, gpuScene.Bounds.MaxX, 2);
+        Assert.Equal(
+            gpuScene.Bounds.Center.X,
+            gpuScene.GuideCenter.X,
+            3);
+        Assert.Equal(
+            gpuScene.Bounds.Center.Y,
+            gpuScene.GuideCenter.Y,
+            3);
+        Assert.True(
+            gpuScene.ViewBounds.Width >
+                gpuScene.Bounds.Width);
     }
 }

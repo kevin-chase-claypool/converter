@@ -15,19 +15,33 @@ public sealed class GpuScene
     public GpuScene(
         string sourceName,
         GeometryBounds bounds,
-        IEnumerable<GpuPath> paths)
+        IEnumerable<GpuPath> paths,
+        Vector2? guideCenter = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(paths);
 
         SourceName = sourceName;
         Bounds = bounds;
+        GuideCenter =
+            guideCenter ??
+            new Vector2(
+                (float)bounds.Center.X,
+                (float)bounds.Center.Y);
+        ViewBounds =
+            PreviewMachineGeometry.IncludeReferenceBounds(
+                bounds,
+                GuideCenter);
         _paths = paths.ToArray();
     }
 
     public string SourceName { get; }
 
     public GeometryBounds Bounds { get; }
+
+    public GeometryBounds ViewBounds { get; }
+
+    public Vector2 GuideCenter { get; }
 
     public IReadOnlyList<GpuPath> Paths => _paths;
 

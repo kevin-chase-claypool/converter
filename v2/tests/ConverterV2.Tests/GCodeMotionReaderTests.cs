@@ -124,6 +124,8 @@ public sealed class GCodeMotionReaderTests
 
         Assert.Equal(0.0, playback.Progress);
         Assert.True(playback.BuildScene().Paths.Count >= 2);
+        Assert.Equal(0.0f, playback.BuildScene().GuideCenter.X);
+        Assert.Equal(0.0f, playback.BuildScene().GuideCenter.Y);
         Assert.True(playback.Advance(TimeSpan.FromSeconds(0.5)));
         Assert.InRange(playback.Progress, 0.30, 0.36);
         Assert.Contains(

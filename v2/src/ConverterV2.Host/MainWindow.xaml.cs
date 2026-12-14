@@ -1255,10 +1255,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        var radius = Math.Max(scene.Bounds.Width, scene.Bounds.Height) / 2.0;
+        var viewBounds = scene.ViewBounds;
+        var radius =
+            Math.Max(viewBounds.Width, viewBounds.Height) / 2.0;
         _viewport.Reset(new ViewportExtent(
-            scene.Bounds.Center.X,
-            scene.Bounds.Center.Y,
+            viewBounds.Center.X,
+            viewBounds.Center.Y,
             radius,
             GlControl.ActualWidth,
             GlControl.ActualHeight));

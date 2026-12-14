@@ -4,6 +4,7 @@
   after the 2026-11-26 rollback
 - Date: 2026-11-26
 - Supersedes: numeric bed/stock defaults in ADR-009
+- Refined by: ADR-069 (viewport guide diameters only)
 
 ## Context
 

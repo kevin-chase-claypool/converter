@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261214-show-bed-and-draw-area-boundaries-in-preview"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Show bed and draw-area boundaries in Preview
+
+- Added `PreviewMachineGeometry` with the operator-specified 18.1-inch
+  (`459.74 mm`) bed boundary and 14.5-inch (`368.3 mm`) draw-area boundary.
+- Rendered both as closed gray/green overlay paths in the shared OpenGL VBO,
+  excluded from artwork path/vertex statistics, with a persistent lower-left
+  legend.
+- Added scene guide centers and `ViewBounds`: source and CMYK scenes center on
+  their content frame, playback centers on machine origin `(0, 0)`, and reset
+  fits the full bed while pan/zoom still change only the projection uniform.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `297/297`; exact dimensions, closed circles, scene centers,
+  content statistics, and view bounds are covered. Interactive WPF/OpenGL
+  inspection confirmed both circles and the legend. Runtime render probe
+  passed on AMD Radeon 880M / OpenGL 4.6 with complete framebuffer and
+  `NoError`.
+- These guides do not change planner reach, compensation, hardware limits, or
+  physical registration ownership.
+- Evidence: `WSW-20261214-013`, `ADR-069`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf,
+  preview, opengl, bed-boundary, draw-area, tests.
+
 <a id="elog-20261214-move-cmyk-into-prepare-feature-selection"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Move CMYK into Prepare feature selection
 

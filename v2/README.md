@@ -389,6 +389,12 @@ The default fixture is `sample.svg`. **Open SVG...** loads another file. Drag
 to pan and roll the wheel over the cursor to zoom. Both gestures update the
 projection uniform; they do not rebuild or re-upload the path buffers.
 
+The viewport overlays a gray 18.1-inch (`459.74 mm`) bed boundary and a green
+14.5-inch (`368.3 mm`) draw-area boundary, with a legend at lower left. Initial
+fit includes the full bed circle. Source and CMYK scenes center the guides on
+their content frame; planned-motion playback centers them on machine origin.
+Guide paths are renderer overlays and are not counted as artwork paths.
+
 ### Prepare
 
 Prepare shows the source artwork, GPU preview, migration map, and
@@ -514,9 +520,9 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 294 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 297 passed, zero failed or skipped after native CMYK desktop
   tuning, registration, presets, four-ink preview, shared rotating-A,
-  fixed-angle, and Prepare-tool navigation coverage.
+  fixed-angle, Prepare-tool navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -577,6 +583,9 @@ with the explicit Python 3.13 executable:
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
 - Runtime GPU: AMD Radeon 880M, OpenGL 4.6, GLSL 4.60.
 - Framebuffer: complete; readback RGBA `31,199,235,255`; `NoError`.
+- Preview guides: gray 18.1-inch bed and green 14.5-inch draw-area circles
+  render in the shared OpenGL viewport with content/playback-aware centers and
+  a lower-left legend.
 - Interactive drag pan, cursor-centred wheel zoom, and reset verified.
 - Prepare, CMYK, Preview, and Device stages render and remain responsive.
 - Interactive CMYK validation verifies four colored ink paths, all four

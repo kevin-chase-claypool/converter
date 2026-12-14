@@ -33,7 +33,11 @@ Current implementation:
 - Keeps CMYK inside Prepare as a switchable tool with its own source, live
   four-ink preview, settings, presets, and publication status while the top
   stage bar remains Prepare, Preview, Device.
-- Shows the shared OpenGL geometry viewport.
+- Shows the shared OpenGL geometry viewport with persistent physical-reference
+  guides: an 18.1-inch (`459.74 mm`) gray bed boundary and a 14.5-inch
+  (`368.3 mm`) green draw-area boundary, plus a matching legend. Initial view
+  fitting includes the full bed circle while content path/vertex statistics
+  remain artwork-only.
 - Lists the bounded migration map from the original converter.
 - Displays read-only representative planner defaults.
 - Runs the capability-routed native planner with Python fallback through
@@ -113,6 +117,8 @@ Current implementation:
 - Reads saved G-code back into the shared motion model and provides read-only
   Play/Pause/Restart playback with current X/Y/A, progress, and completed versus
   pending travel/draw geometry.
+- Keeps the bed/draw reference circles centered on machine origin during
+  playback so readback motion can be judged against the same physical limits.
 
 Future implementation:
 
@@ -254,6 +260,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - Runtime render evidence continues to require an actual WPF/OpenGL context and
   offscreen readback.
 - Interactive WPF verification covers the Prepare, CMYK, and Device stages.
+- Preview tests verify exact 18.1-inch bed and 14.5-inch draw-area guide
+  diameters, closed circle geometry, source/CMYK/playback centers, and
+  `ViewBounds` that include the full outer boundary without changing artwork
+  statistics.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
   enforcement, settings validation, command gating, context-specific advanced
   controls, image/separation option propagation, four-ink scene and visibility

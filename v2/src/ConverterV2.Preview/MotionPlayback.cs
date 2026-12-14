@@ -195,7 +195,11 @@ public sealed class MotionPlayback
                 bounds.MaxX + padding,
                 bounds.MaxY + padding);
         }
-        return new GpuScene("Planned motion", bounds, paths);
+        return new GpuScene(
+            "Planned motion",
+            bounds,
+            paths,
+            guideCenter: Vector2.Zero);
     }
 
     private void UpdateState()

@@ -48,6 +48,11 @@ SVG -> typed domain geometry -> one-time GPU scene upload
                                       pan + cursor-centred zoom
 ```
 
+The shared viewport draws a gray 18.1-inch (`459.74 mm`) physical bed boundary
+and a green 14.5-inch (`368.3 mm`) draw-area boundary with a legend. The
+initial view fits the full bed; source and CMYK scenes center on their content
+frame and playback centers on machine origin.
+
 The V2 solution is split into Domain, Svg, Workflow, Planning, Preview, Host,
 Telemetry, IoSender.Abstractions, and Tests projects. Domain geometry has no
 WPF, OpenTK, or SVG-library dependency. The SVG adapter records unsupported
