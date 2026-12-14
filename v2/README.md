@@ -104,8 +104,8 @@ or derived fields, runs the existing `validate_settings()`, and emits G-code.
 The legacy two-argument converter CLI remains compatible.
 
 The Prepare screen currently displays the active profile, bed mode, feed/travel,
-settings fingerprint, and registration contract. Editable controls and profile
-selection are the remaining UI phase.
+settings fingerprint, and registration contract, and exposes editable pen
+width. Remaining SVG controls and profile selection are the next UI phase.
 
 ## Native Convert slice
 
@@ -407,6 +407,10 @@ unsupported profile -> Python 3.13 bridge -> selected .gcode output
 ```
 
 Python remains the fallback and behavioral oracle while native coverage grows.
+The V2 production profile defaults to a `0.15 mm` non-CMYK pen and
+`1000/3000 mm/min` draw/travel rates (and `1000 mm/min` theta tangential
+speed). **Pen width (mm)** is editable; valid changes rebuild the typed profile
+and fingerprint used by either backend.
 
 ### CMYK
 
@@ -417,9 +421,11 @@ one raster image, review the live four-ink screen preview or switch back to
 the source raster, toggle individual inks, and select one of eleven production
 screen styles, shared rotating-A or fixed parked-angle motion, raw or
 row-locked compensation, and the page, margin, spacing, pen, resolution, and
-seed controls. Context-specific advanced controls expose crosshatch levels,
-dot/Wave scale, solid halftone dots, overdraw, maximum marks, field cells,
-Wave carrier/period/variation/depth/fidelity density, and Wave path tolerance.
+seed controls. The editable CMYK pen width defaults to `0.95 mm` for the
+Tombow watercolor pen set. Context-specific advanced controls expose
+crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
+marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
+Wave path tolerance.
 The image-preparation expander also exposes auto levels, percentile clip,
 saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
 limit, and separation solver iterations. The three production Wave styles
@@ -446,8 +452,13 @@ the selected image.
 Preview geometry comes from the same native screen path and registration
 crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
 marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale
-work is cancelled. Export uses the exact configured settings and remains
-authoritative.
+work is cancelled. **Subtractive ink simulation** is enabled by default: it
+draws white paper followed by C/M/Y/K triangle ribbons at physical pen width,
+using nominal process transmittances and multiply blending in plot order.
+Turning it off restores opaque per-channel lines. **Red pen-motion lines** is
+an optional overlay of visible screened pen-down draw segments and is off by
+default. These preview toggles do not enter presets or change export. Export
+uses the exact configured settings and remains authoritative.
 
 **Generate CMYK set...** prepares tones, screens all four inks, plans motion,
 runs the registration audit, and transactionally publishes four programs plus
@@ -530,15 +541,18 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 303 passed, zero failed or skipped after native CMYK desktop
-  tuning, registration/import, presets, four-ink preview, export
-  progress/cancellation, shared rotating-A, fixed-angle, Prepare-tool
-  navigation, and preview-boundary coverage.
+- xUnit v3/MTP: 309 passed, zero failed or skipped after native CMYK desktop
+  tuning, tool pen/motion defaults, subtractive four-ink preview,
+  registration/import, presets, export progress/cancellation, shared
+  rotating-A, fixed-angle, Prepare-tool navigation, and preview-boundary
+  coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
-- The C# default profile matches Python's 81-field editable settings mapping,
-  and the real bridge reproduces the `sample.svg` G-code digest.
+- The C# parity default profile matches Python's 81-field editable settings
+  mapping, and the real bridge reproduces the `sample.svg` G-code digest. The
+  V2 production default layers `0.15 mm` and `1000/3000 mm/min` over that
+  parity baseline and reaches Python fallback explicitly.
 - Native outline tests cover machine-contract G-code, motion events,
   registration derivation, reach rejection, cancellation, Python geometry
   comparison, capability routing, explicit fallback, and saved-G-code motion
@@ -576,6 +590,7 @@ with the explicit Python 3.13 executable:
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
+  physical-width subtractive multiply ribbons, optional red motion ordering,
   per-ink offset translation, measured-alignment import/sign inversion, strict
   preset round-trip/apply, preview cancellation and caps, preview/native
   geometry parity, ordered export progress, Cancel command gating,

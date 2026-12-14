@@ -741,7 +741,9 @@ public partial class MainWindow : Window
                 cmyk.ShowCyan,
                 cmyk.ShowMagenta,
                 cmyk.ShowYellow,
-                cmyk.ShowBlack),
+                cmyk.ShowBlack,
+                cmyk.InkSimulationEnabled,
+                cmyk.ShowPenMotion),
             resetView);
         GlControl.InvalidateVisual();
     }
@@ -770,6 +772,20 @@ public partial class MainWindow : Window
                 "Planner unavailable",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
+            return;
+        }
+        if (!_viewModel.TryCreatePlanningProfile(
+                out var planningProfile,
+                out var profileError) ||
+            planningProfile is null)
+        {
+            _viewModel.SetPlanFailure(profileError);
+            MessageBox.Show(
+                this,
+                profileError,
+                "Check production settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
             return;
         }
 
@@ -803,7 +819,7 @@ public partial class MainWindow : Window
                     _viewModel.SourcePath,
                     dialog.FileName,
                     TimeSpan.FromMinutes(10),
-                    _plannerSettingsProfile),
+                    planningProfile),
                 CancellationToken.None,
                 new Progress<PlanningProgress>(
                     update => _viewModel.SetPlanning(

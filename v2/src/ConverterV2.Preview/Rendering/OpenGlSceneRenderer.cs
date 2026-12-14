@@ -23,7 +23,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
     private const int VertexStride = 5 * sizeof(float);
 
     private GpuScene _scene;
-    private readonly List<(int First, int Count)> _drawRanges = [];
+    private readonly List<DrawRange> _drawRanges = [];
     private readonly int _program;
     private readonly int _vertexArray;
     private readonly int _vertexBuffer;
@@ -90,15 +90,40 @@ public sealed class OpenGlSceneRenderer : IDisposable
         GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
         GL.Enable(EnableCap.Blend);
-        GL.BlendFunc(BlendingFactor.SrcAlpha, BlendingFactor.OneMinusSrcAlpha);
         GL.UseProgram(_program);
         GL.UniformMatrix4(_projectionLocation, false, ref projection);
         GL.BindVertexArray(_vertexArray);
 
+        var activeBlend = GpuBlendMode.Alpha;
+        GL.BlendFunc(
+            BlendingFactor.SrcAlpha,
+            BlendingFactor.OneMinusSrcAlpha);
         foreach (var range in _drawRanges)
         {
-            GL.DrawArrays(PrimitiveType.LineStrip, range.First, range.Count);
+            if (range.BlendMode != activeBlend)
+            {
+                activeBlend = range.BlendMode;
+                if (activeBlend == GpuBlendMode.Multiply)
+                {
+                    GL.BlendFunc(
+                        BlendingFactor.DstColor,
+                        BlendingFactor.Zero);
+                }
+                else
+                {
+                    GL.BlendFunc(
+                        BlendingFactor.SrcAlpha,
+                        BlendingFactor.OneMinusSrcAlpha);
+                }
+            }
+            GL.DrawArrays(
+                range.Primitive,
+                range.First,
+                range.Count);
         }
+        GL.BlendFunc(
+            BlendingFactor.SrcAlpha,
+            BlendingFactor.OneMinusSrcAlpha);
 
         GL.BindVertexArray(0);
         GL.UseProgram(0);
@@ -228,7 +253,12 @@ public sealed class OpenGlSceneRenderer : IDisposable
                 vertices.Add(path.Color.Z);
             }
 
-            _drawRanges.Add((firstVertex, path.Vertices.Length));
+            _drawRanges.Add(
+                new DrawRange(
+                    firstVertex,
+                    path.Vertices.Length,
+                    ToOpenGlPrimitive(path.Primitive),
+                    path.BlendMode));
             firstVertex += path.Vertices.Length;
         }
         foreach (var guide in
@@ -244,7 +274,11 @@ public sealed class OpenGlSceneRenderer : IDisposable
                 vertices.Add(guide.Color.Z);
             }
             _drawRanges.Add(
-                (firstVertex, guide.Vertices.Length));
+                new DrawRange(
+                    firstVertex,
+                    guide.Vertices.Length,
+                    PrimitiveType.LineStrip,
+                    GpuBlendMode.Alpha));
             firstVertex += guide.Vertices.Length;
         }
 
@@ -343,6 +377,28 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
         return shader;
     }
+
+    private static PrimitiveType ToOpenGlPrimitive(
+        GpuPrimitive primitive)
+    {
+        return primitive switch
+        {
+            GpuPrimitive.LineStrip =>
+                PrimitiveType.LineStrip,
+            GpuPrimitive.LineList =>
+                PrimitiveType.Lines,
+            GpuPrimitive.Triangles =>
+                PrimitiveType.Triangles,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(primitive))
+        };
+    }
+
+    private readonly record struct DrawRange(
+        int First,
+        int Count,
+        PrimitiveType Primitive,
+        GpuBlendMode BlendMode);
 
     private const string LineVertexShader = """
         #version 330 core

@@ -240,6 +240,16 @@
                                               IsChecked="{Binding Cmyk.ShowSourceImage}"
                                               IsEnabled="{Binding Cmyk.HasScreenedPreview}"
                                               Content="Show source photo instead" />
+                                    <CheckBox Margin="0,8,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.InkSimulationEnabled}"
+                                              Content="Subtractive ink simulation"
+                                              ToolTip="Preview the four ink layers at physical pen width, multiplied over white paper in plot order." />
+                                    <CheckBox Margin="0,6,0,0"
+                                              Foreground="#E8798B"
+                                              IsChecked="{Binding Cmyk.ShowPenMotion}"
+                                              Content="Red pen-motion lines"
+                                              ToolTip="Optionally overlay the screened pen-down draw path in red. Off by default." />
                                     <CheckBox Margin="0,7,0,0"
                                               Foreground="#35C9EF"
                                               IsChecked="{Binding Cmyk.ShowCyan}"
@@ -772,7 +782,18 @@
                                                FontFamily="Cascadia Mono"
                                                FontSize="10"
                                                Foreground="#AFC0CE"
-                                               Text="Tolerance     0.25 mm&#x0a;Flip Y        on&#x0a;Pen width     0.20 mm" />
+                                               Text="Tolerance     0.25 mm&#x0a;Flip Y        on" />
+                                    <TextBlock Margin="0,10,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Pen width (mm)" />
+                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                             Text="{Binding PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               FontSize="9"
+                                               Foreground="#6F879A"
+                                               TextWrapping="Wrap"
+                                               Text="Default 0.15 mm for non-CMYK tools; editable here and in CMYK separately." />
                                 </StackPanel>
                             </Border>
 
@@ -785,7 +806,7 @@
                                                FontFamily="Cascadia Mono"
                                                FontSize="10"
                                                Foreground="#AFC0CE"
-                                               Text="Draw feed     700 mm/min&#x0a;Travel rate   3000 mm/min&#x0a;Bed ratio     12.03324:1" />
+                                               Text="Draw feed     1000 mm/min&#x0a;Travel rate   3000 mm/min&#x0a;Bed ratio     12.03324:1" />
                                 </StackPanel>
                             </Border>
 
@@ -805,7 +826,7 @@
                             <TextBlock FontSize="10"
                                        Foreground="#6F879A"
                                        TextWrapping="Wrap"
-                                       Text="The single-artwork planner uses native capabilities first and falls back to Python 3.13 only for unsupported profiles. Editable SVG process controls remain migration work." />
+                                       Text="The single-artwork planner uses native capabilities first and falls back to Python 3.13 only for unsupported profiles. Pen width is editable here; the remaining SVG process controls remain migration work." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -922,6 +943,11 @@
                                             <TextBox Margin="0,4,0,0"
                                                      Style="{StaticResource FieldTextBoxStyle}"
                                                      Text="{Binding Cmyk.PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontSize="9"
+                                                       Foreground="#6F879A"
+                                                       TextWrapping="Wrap"
+                                                       Text="Default 0.95 mm for Tombow watercolor pens." />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock FontSize="10"

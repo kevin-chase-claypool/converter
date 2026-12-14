@@ -1,4 +1,5 @@
 using System.IO;
+using ConverterV2.Domain.Primitives;
 using ConverterV2.Host.Services;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
@@ -83,6 +84,82 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Cmyk_defaults_use_tombow_pen_and_subtractive_preview()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        cmyk.SetImage(@"C:\art\portrait.png");
+        var previewEvents =
+            new List<CmykPreviewRequestedEventArgs>();
+        cmyk.PreviewRequested += (_, args) =>
+            previewEvents.Add(args);
+
+        Assert.Equal("0.95", cmyk.PenWidthText);
+        Assert.True(cmyk.InkSimulationEnabled);
+        Assert.False(cmyk.ShowPenMotion);
+
+        cmyk.ShowPenMotion = true;
+        cmyk.InkSimulationEnabled = false;
+
+        Assert.Equal(2, previewEvents.Count);
+        Assert.All(
+            previewEvents,
+            update => Assert.False(update.RegenerateGeometry));
+    }
+
+    [Fact]
+    public void Non_cmyk_production_profile_defaults_and_pen_override_are_typed()
+    {
+        var viewModel = CreateMainViewModel();
+        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                RepositoryPaths.Root,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
+        viewModel.SetSettingsProfile(profile);
+
+        Assert.Equal("0.15", viewModel.PenWidthText);
+        Assert.Contains(
+            "1000/3000 mm/min",
+            viewModel.SettingsProfileSummary,
+            StringComparison.Ordinal);
+
+        var defaultFingerprint =
+            viewModel.SettingsFingerprint;
+        viewModel.PenWidthText = "0.35";
+
+        Assert.NotEqual(
+            defaultFingerprint,
+            viewModel.SettingsFingerprint);
+        Assert.True(
+            viewModel.TryCreatePlanningProfile(
+                out var updated,
+                out var error),
+            error);
+        Assert.NotNull(updated);
+        Assert.Equal(
+            0.35,
+            updated.Settings.Pen.DiameterMm);
+        Assert.Equal(
+            1000.0,
+            updated.Settings.Motion.FeedRateMmPerMinute);
+        Assert.Equal(
+            3000.0,
+            updated.Settings.Motion.TravelRateMmPerMinute);
+        Assert.Equal(
+            1000.0,
+            updated.Settings.Theta.TangentialSpeedMmPerMinute);
+
+        viewModel.PenWidthText = "0";
+        Assert.False(
+            viewModel.TryCreatePlanningProfile(
+                out _,
+                out error));
+        Assert.Contains(
+            "Pen width",
+            error,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Request_validation_uses_typed_native_controls()
     {
         var cmyk = new CmykWorkspaceViewModel();
@@ -107,6 +184,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(200.0, settings.PageWidthMm);
         Assert.Equal(220.0, settings.PageHeightMm);
         Assert.Equal(3.5, settings.ScreenSpacingMm);
+        Assert.Equal(0.8, settings.PenDiameterMm);
         Assert.Equal(900, settings.ResolutionPixels);
         Assert.Equal(42, settings.Seed);
         Assert.True(settings.RowLockedCompensation);
@@ -716,7 +794,9 @@ public sealed class CmykWorkspaceExportServiceTests
             showCyan: true,
             showMagenta: true,
             showYellow: true,
-            showBlack: true);
+            showBlack: true,
+            inkSimulation: false,
+            showPenMotion: false);
         Assert.Equal(
             1 +
             snapshot.Marks.Values.Sum(marks => marks.Length),
@@ -742,7 +822,9 @@ public sealed class CmykWorkspaceExportServiceTests
             showCyan: true,
             showMagenta: false,
             showYellow: false,
-            showBlack: false);
+            showBlack: false,
+            inkSimulation: false,
+            showPenMotion: false);
         Assert.Equal(
             1 + snapshot.Marks[CmykChannel.Cyan].Length,
             cyanOnly.Paths.Count);
@@ -752,6 +834,136 @@ public sealed class CmykWorkspaceExportServiceTests
                 "c-",
                 path.Name,
                 StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Preview_subtractive_ink_scene_uses_pen_width_and_optional_motion()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear) with
+        {
+            PenDiameterMm = 0.95
+        };
+        var service = new CmykWorkspacePreviewService();
+        var snapshot = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                settings,
+                ResolutionPixels: 64),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(0.95, snapshot.PenDiameterMm);
+        var simulated = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: true,
+            showYellow: true,
+            showBlack: true,
+            inkSimulation: true,
+            showPenMotion: false);
+
+        Assert.Equal("PAPER", simulated.Paths[0].Name);
+        Assert.Equal(
+            GpuPrimitive.Triangles,
+            simulated.Paths[0].Primitive);
+        Assert.Equal(6, simulated.Paths[0].Vertices.Length);
+        var inks = simulated.Paths.Skip(1).ToArray();
+        Assert.Equal(
+            ["INK-C", "INK-M", "INK-Y", "INK-K"],
+            inks.Select(path => path.Name));
+        Assert.All(
+            inks,
+            path =>
+            {
+                Assert.Equal(
+                    GpuPrimitive.Triangles,
+                    path.Primitive);
+                Assert.Equal(
+                    GpuBlendMode.Multiply,
+                    path.BlendMode);
+                Assert.NotEmpty(path.Vertices);
+            });
+        Assert.Equal(
+            174.0f / 255.0f,
+            inks[0].Color.Y,
+            5);
+        Assert.Equal(
+            239.0f / 255.0f,
+            inks[0].Color.Z,
+            5);
+        Assert.Equal(
+            35.0f / 255.0f,
+            inks[3].Color.X,
+            5);
+
+        var withMotion = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: true,
+            showYellow: true,
+            showBlack: true,
+            inkSimulation: true,
+            showPenMotion: true);
+        var motion = withMotion.Paths[^1];
+        Assert.Equal("PEN-MOTION", motion.Name);
+        Assert.Equal(
+            GpuPrimitive.LineList,
+            motion.Primitive);
+        Assert.Equal(
+            GpuBlendMode.Alpha,
+            motion.BlendMode);
+        Assert.Equal(
+            snapshot.Marks.Values
+                .SelectMany(marks => marks)
+                .Sum(mark => Math.Max(
+                    0,
+                    mark.Length - 1)) * 2,
+            motion.Vertices.Length);
+        Assert.True(motion.Color.X > motion.Color.Y);
+        Assert.True(motion.Color.X > motion.Color.Z);
+
+        var cyanOnly = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: false,
+            showYellow: false,
+            showBlack: false,
+            inkSimulation: true,
+            showPenMotion: true);
+        Assert.Equal(
+            ["PAPER", "INK-C", "PEN-MOTION"],
+            cyanOnly.Paths.Select(path => path.Name));
+        Assert.Equal(
+            snapshot.Marks[CmykChannel.Cyan]
+                .Sum(mark => Math.Max(
+                    0,
+                    mark.Length - 1)) * 2,
+            cyanOnly.Paths[^1].Vertices.Length);
+    }
+
+    [Fact]
+    public void Ink_ribbons_use_the_configured_physical_pen_width()
+    {
+        var vertices =
+            InkStrokeGeometry.CreateTriangleRibbons(
+                [
+                    [
+                        new Point2(0.0, 0.0),
+                        new Point2(10.0, 0.0)
+                    ]
+                ],
+                halfWidth: 0.475f);
+
+        Assert.Equal(6, vertices.Length);
+        Assert.Equal(
+            -0.475f,
+            vertices.Min(vertex => vertex.Y),
+            5);
+        Assert.Equal(
+            0.475f,
+            vertices.Max(vertex => vertex.Y),
+            5);
     }
 
     [Fact]

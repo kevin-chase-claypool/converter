@@ -75,6 +75,13 @@ stops before commit and preserves existing output files. Custom ink
 transmittance profiles, sharpening, k-only neutral cleanup, and ICC management
 remain future native preparation work.
 
+Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
+`1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an
+editable typed input. CMYK defaults to an editable `0.95 mm` Tombow watercolor
+pen and previews the screened layers with subtractive multiply ink simulation
+over white paper. Opaque channel colours remain available, and optional red
+pen-motion lines are off by default.
+
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are
 parity-required. Plotterfun and Maps retain their local vendored web

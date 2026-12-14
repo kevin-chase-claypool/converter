@@ -364,6 +364,12 @@ bounded page-space guidance, not robot-motion or saved-G-code evidence.
 Review the image tone and GCR/gamma/weight controls before generation so the
 chosen separation matches the intended pen set; custom ink profiles and
 physical ink response are not yet modeled in this workspace.
+Confirm the CMYK pen-width default is `0.95 mm` for the Tombow watercolor
+pens and that **Subtractive ink simulation** is checked while **Red
+pen-motion lines** is unchecked. The default preview should show a white page
+with overlapping inks combining subtractively; toggling simulation off should
+restore opaque channel colours, and toggling red motion on should add the
+screened draw-path overlay without changing export settings.
 Enter any known per-ink X/Y corrections in the registration expander and use
 the live preview to confirm the corrected artwork and corner crosses before
 export.

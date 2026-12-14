@@ -13,6 +13,7 @@ public sealed record CmykWorkspacePreviewSnapshot(
     IReadOnlyDictionary<CmykChannel, Point2[][]> Marks,
     IReadOnlyDictionary<CmykChannel, CmykFixedAngleScreenStats> Stats,
     IReadOnlyDictionary<CmykChannel, double> ScreenAnglesDegrees,
+    double PenDiameterMm,
     bool SharedRotatingA,
     int PreviewResolutionPixels,
     int PreviewMarkCap,
@@ -94,6 +95,7 @@ public sealed class CmykWorkspacePreviewService
             result.Marks,
             result.Stats,
             result.ScreenAnglesDegrees,
+            settings.PenDiameterMm,
             result.SharedRotatingA,
             resolution,
             previewMarkCap,
@@ -106,23 +108,14 @@ public sealed class CmykWorkspacePreviewService
         bool showCyan,
         bool showMagenta,
         bool showYellow,
-        bool showBlack)
+        bool showBlack,
+        bool inkSimulation,
+        bool showPenMotion)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var paths = new List<GpuPath>();
         var width = (float)snapshot.PageWidthMm;
         var height = (float)snapshot.PageHeightMm;
-        paths.Add(
-            new GpuPath(
-                "PAGE",
-                [
-                    new Vector2(0.0f, 0.0f),
-                    new Vector2(width, 0.0f),
-                    new Vector2(width, height),
-                    new Vector2(0.0f, height),
-                    new Vector2(0.0f, 0.0f)
-                ],
-                new Vector3(0.12f, 0.22f, 0.29f)));
         var visible = new Dictionary<CmykChannel, bool>
         {
             [CmykChannel.Cyan] = showCyan,
@@ -130,33 +123,103 @@ public sealed class CmykWorkspacePreviewService
             [CmykChannel.Yellow] = showYellow,
             [CmykChannel.Black] = showBlack
         };
-        foreach (var channel in CmykSetContract.Channels)
+        if (inkSimulation)
         {
-            if (!visible[channel])
+            paths.Add(
+                new GpuPath(
+                    "PAPER",
+                    [
+                        new Vector2(0.0f, 0.0f),
+                        new Vector2(width, 0.0f),
+                        new Vector2(width, height),
+                        new Vector2(0.0f, 0.0f),
+                        new Vector2(width, height),
+                        new Vector2(0.0f, height)
+                    ],
+                    Vector3.One,
+                    GpuPrimitive.Triangles));
+            foreach (var channel in CmykSetContract.Channels)
             {
-                continue;
-            }
-            var color = PreviewColor(channel);
-            var marks = snapshot.Marks[channel];
-            for (var index = 0;
-                 index < marks.Length;
-                 index++)
-            {
-                if (marks[index].Length < 2)
+                if (!visible[channel])
+                {
+                    continue;
+                }
+                var triangles =
+                    InkStrokeGeometry.CreateTriangleRibbons(
+                        snapshot.Marks[channel],
+                        (float)(snapshot.PenDiameterMm / 2.0));
+                if (triangles.Length == 0)
                 {
                     continue;
                 }
                 paths.Add(
                     new GpuPath(
-                        $"{CmykSetContract.ShortName(channel)}-{index}",
-                        marks[index]
-                            .Select(
-                                point =>
-                                    new Vector2(
-                                        (float)point.X,
-                                        (float)point.Y))
-                            .ToArray(),
-                        color));
+                        $"INK-{CmykSetContract.ShortName(channel).ToUpperInvariant()}",
+                        triangles,
+                        InkTransmittanceColor(channel),
+                        GpuPrimitive.Triangles,
+                        GpuBlendMode.Multiply));
+            }
+        }
+        else
+        {
+            paths.Add(
+                new GpuPath(
+                    "PAGE",
+                    [
+                        new Vector2(0.0f, 0.0f),
+                        new Vector2(width, 0.0f),
+                        new Vector2(width, height),
+                        new Vector2(0.0f, height),
+                        new Vector2(0.0f, 0.0f)
+                    ],
+                    new Vector3(0.12f, 0.22f, 0.29f)));
+        }
+        if (!inkSimulation)
+        {
+            foreach (var channel in CmykSetContract.Channels)
+            {
+                if (!visible[channel])
+                {
+                    continue;
+                }
+                var color = PreviewColor(channel);
+                var marks = snapshot.Marks[channel];
+                for (var index = 0;
+                     index < marks.Length;
+                     index++)
+                {
+                    if (marks[index].Length < 2)
+                    {
+                        continue;
+                    }
+                    paths.Add(
+                        new GpuPath(
+                            $"{CmykSetContract.ShortName(channel)}-{index}",
+                            marks[index]
+                                .Select(
+                                    point =>
+                                        new Vector2(
+                                            (float)point.X,
+                                            (float)point.Y))
+                                .ToArray(),
+                            color));
+                }
+            }
+        }
+        if (showPenMotion)
+        {
+            var motion = CreateMotionLines(
+                snapshot,
+                visible);
+            if (motion.Length > 0)
+            {
+                paths.Add(
+                    new GpuPath(
+                        "PEN-MOTION",
+                        motion,
+                        new Vector3(0.75f, 0.07f, 0.24f),
+                        GpuPrimitive.LineList));
             }
         }
         return new GpuScene(
@@ -167,6 +230,46 @@ public sealed class CmykWorkspacePreviewService
                 snapshot.PageWidthMm,
                 snapshot.PageHeightMm),
             paths);
+    }
+
+    private static Vector2[] CreateMotionLines(
+        CmykWorkspacePreviewSnapshot snapshot,
+        IReadOnlyDictionary<CmykChannel, bool> visible)
+    {
+        var lines = new List<Vector2>();
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            if (!visible[channel])
+            {
+                continue;
+            }
+            foreach (var mark in snapshot.Marks[channel])
+            {
+                for (var index = 1;
+                     index < mark.Length;
+                     index++)
+                {
+                    var start = mark[index - 1];
+                    var end = mark[index];
+                    if (!double.IsFinite(start.X) ||
+                        !double.IsFinite(start.Y) ||
+                        !double.IsFinite(end.X) ||
+                        !double.IsFinite(end.Y))
+                    {
+                        continue;
+                    }
+                    lines.Add(
+                        new Vector2(
+                            (float)start.X,
+                            (float)start.Y));
+                    lines.Add(
+                        new Vector2(
+                            (float)end.X,
+                            (float)end.Y));
+                }
+            }
+        }
+        return lines.ToArray();
     }
 
     private static Vector3 PreviewColor(
@@ -182,6 +285,33 @@ public sealed class CmykWorkspacePreviewService
                 new Vector3(1.00f, 0.86f, 0.16f),
             CmykChannel.Black =>
                 new Vector3(0.78f, 0.83f, 0.88f),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(channel))
+        };
+    }
+
+    private static Vector3 InkTransmittanceColor(
+        CmykChannel channel)
+    {
+        return channel switch
+        {
+            CmykChannel.Cyan =>
+                new Vector3(
+                    0.0f,
+                    174.0f / 255.0f,
+                    239.0f / 255.0f),
+            CmykChannel.Magenta =>
+                new Vector3(
+                    236.0f / 255.0f,
+                    0.0f,
+                    140.0f / 255.0f),
+            CmykChannel.Yellow =>
+                new Vector3(1.0f, 1.0f, 0.0f),
+            CmykChannel.Black =>
+                new Vector3(
+                    35.0f / 255.0f,
+                    31.0f / 255.0f,
+                    32.0f / 255.0f),
             _ => throw new ArgumentOutOfRangeException(
                 nameof(channel))
         };

@@ -152,6 +152,12 @@ public sealed partial class CmykWorkspaceViewModel :
     private bool _showSourceImage;
 
     [ObservableProperty]
+    private bool _inkSimulationEnabled = true;
+
+    [ObservableProperty]
+    private bool _showPenMotion;
+
+    [ObservableProperty]
     private bool _showCyan = true;
 
     [ObservableProperty]
@@ -176,7 +182,7 @@ public sealed partial class CmykWorkspaceViewModel :
     private string _screenSpacingText = "3.0";
 
     [ObservableProperty]
-    private string _penWidthText = "0.8";
+    private string _penWidthText = "0.95";
 
     [ObservableProperty]
     private string _resolutionText = "700";
@@ -736,6 +742,16 @@ public sealed partial class CmykWorkspaceViewModel :
     partial void OnShowSourceImageChanged(bool value)
     {
         NotifyPreviewMode();
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnInkSimulationEnabledChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnShowPenMotionChanged(bool value)
+    {
         RequestPreview(regenerateGeometry: false);
     }
 

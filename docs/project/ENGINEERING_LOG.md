@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261214-pen-defaults-subtractive-cmyk-preview"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Set pen defaults and subtractive CMYK preview
+
+- Separated the Python parity default (`0.20 mm`, `700/3000 mm/min`) from the
+  V2 production profile: `0.15 mm` non-CMYK pen, `1000/3000 mm/min`
+  draw/travel, and `1000 mm/min` theta tangential speed.
+- Added editable Convert pen width with typed profile/fingerprint propagation;
+  the CMYK workspace defaults to an editable `0.95 mm` Tombow watercolor pen.
+- Extended the OpenGL scene with line-list/triangle primitives and
+  destination-multiply blending.
+- Added physical-width mitered triangle ribbons and a white-paper subtractive
+  CMYK preview using nominal process transmittances, made it the default view,
+  and kept opaque channel colours as an option.
+- Added optional red pen-motion lines for visible screened draw segments,
+  defaulting to off, while preserving subtractive/opaque selection and ink
+  visibility filtering.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `309/309`; profile, Python fallback, ribbon width, multiply
+  scene, visibility, and overlay ordering are covered. Interactive WPF
+  inspection verified `0.15 mm` / `1000/3000 mm/min` in Convert, editable
+  `0.95 mm` in CMYK, subtractive preview checked, red motion unchecked, and
+  the optional red overlay. Runtime render probe passed on AMD Radeon 880M /
+  OpenGL 4.6 with complete framebuffer and `NoError`.
+- Nominal ink transmittances are used; measured custom ink profiles,
+  sharpening, k-only cleanup, ICC management, and physical overlay remain
+  open.
+- Evidence: `WSW-20261214-016`, `ADR-072`, `ADR-073`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf,
+  planning, pen-width, motion-defaults, cmyk, subtractive-preview,
+  ink-simulation, opengl, tests.
+
 <a id="elog-20261214-add-cmyk-export-progress-and-cancellation"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add CMYK export progress and cancellation
 

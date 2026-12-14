@@ -34,6 +34,86 @@ public sealed class PlannerSettingsProfileTests
     }
 
     [Fact]
+    public void Production_default_uses_v2_tool_pen_and_draw_rate()
+    {
+        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                RepositoryPaths.Root,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
+
+        Assert.Equal(
+            PlannerSettingsProfiles.ProductionPenDiameterMm,
+            profile.Settings.Pen.DiameterMm);
+        Assert.Equal(0.15, profile.Settings.Pen.DiameterMm);
+        Assert.Equal(
+            PlannerSettingsProfiles.ProductionFeedRateMmPerMinute,
+            profile.Settings.Motion.FeedRateMmPerMinute);
+        Assert.Equal(
+            1000.0,
+            profile.Settings.Theta.TangentialSpeedMmPerMinute);
+        Assert.Equal(
+            PlannerSettingsProfiles.ProductionTravelRateMmPerMinute,
+            profile.Settings.Motion.TravelRateMmPerMinute);
+    }
+
+    [Fact]
+    public async Task Production_default_reaches_python_with_updated_pen_and_feed()
+    {
+        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                RepositoryPaths.Root,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
+        var bridge = new PythonPlannerBridge(
+            RepositoryPaths.Python313Executable,
+            Path.Combine(
+                RepositoryPaths.Root,
+                "software",
+                "svg_to_gcode.pyw"),
+            Path.Combine(
+                RepositoryPaths.Root,
+                "software"));
+        var temporaryDirectory = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-production-profile-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(temporaryDirectory);
+        try
+        {
+            var outputPath = Path.Combine(
+                temporaryDirectory,
+                "sample.gcode");
+            var result = await bridge.PlanAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                TestContext.Current.CancellationToken);
+
+            Assert.True(result.Succeeded, result.StandardError);
+            var gcode = await File.ReadAllTextAsync(
+                outputPath,
+                TestContext.Current.CancellationToken);
+            Assert.Contains(
+                "feed 1000.0 mm/min",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "pen 0.15 mm",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "travel 3000.0 mm/min",
+                gcode,
+                StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(
+                temporaryDirectory,
+                recursive: true);
+        }
+    }
+
+    [Fact]
     public void Profile_save_and_load_preserve_the_resolved_fingerprint()
     {
         var profile = PlannerSettingsProfiles.CreateDefault(
@@ -203,7 +283,7 @@ public sealed class PlannerSettingsProfileTests
             .GetProperty("gcode")
             .GetProperty("sha256")
             .GetString();
-        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+        var profile = PlannerSettingsProfiles.CreateDefault(
             Path.Combine(
                 RepositoryPaths.Root,
                 PlannerSettingsProfiles.DefaultCompensationProfile));

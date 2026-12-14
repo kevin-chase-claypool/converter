@@ -18,6 +18,12 @@ public static class PlannerSettingsProfiles
     public const string DefaultCompensationProfile =
         "samples/gcode/bed-error-compensation-2026-11-01-dense-v3-360mm-reach-extrapolated.json";
 
+    public const double ProductionPenDiameterMm = 0.15;
+
+    public const double ProductionFeedRateMmPerMinute = 1000.0;
+
+    public const double ProductionTravelRateMmPerMinute = 3000.0;
+
     private static readonly JsonSerializerOptions ProfileJsonOptions = CreateProfileJsonOptions();
 
     public static PlannerSettingsProfile CreateDefault(
@@ -40,7 +46,57 @@ public static class PlannerSettingsProfiles
     public static PlannerSettingsProfile CreateProductionDefault(string bedCompensationPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(bedCompensationPath);
-        return CreateDefault(Path.GetFullPath(bedCompensationPath));
+        var profile = CreateDefault(
+            Path.GetFullPath(bedCompensationPath));
+        return profile with
+        {
+            Settings = profile.Settings with
+            {
+                Pen = profile.Settings.Pen with
+                {
+                    DiameterMm =
+                        ProductionPenDiameterMm
+                },
+                Motion = profile.Settings.Motion with
+                {
+                    FeedRateMmPerMinute =
+                        ProductionFeedRateMmPerMinute,
+                    TravelRateMmPerMinute =
+                        ProductionTravelRateMmPerMinute
+                },
+                Theta = profile.Settings.Theta with
+                {
+                    TangentialSpeedMmPerMinute =
+                        ProductionFeedRateMmPerMinute
+                }
+            }
+        };
+    }
+
+    public static PlannerSettingsProfile WithPenDiameter(
+        PlannerSettingsProfile profile,
+        double diameterMm)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (!double.IsFinite(diameterMm) ||
+            diameterMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(diameterMm),
+                "Pen width must be a finite positive value.");
+        }
+        var updated = profile with
+        {
+            Settings = profile.Settings with
+            {
+                Pen = profile.Settings.Pen with
+                {
+                    DiameterMm = diameterMm
+                }
+            }
+        };
+        Validate(updated);
+        return updated;
     }
 
     public static PlannerSettingsProfile Load(string path)

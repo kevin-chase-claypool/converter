@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ConverterV2.Domain.Scene;
@@ -10,8 +12,12 @@ namespace ConverterV2.Host.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject
 {
+    private const double MaximumPenDiameterMm = 6.0;
+
     private PreparationToolChoice _selectedPreparationTool =
         PreparationToolCatalog.SingleArtwork;
+    private PlannerSettingsProfile? _baseSettingsProfile;
+    private bool _syncingPenWidthText;
 
     public MainViewModel(
         string deviceUrl,
@@ -129,6 +135,11 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _settingsProfileSummary =
         "Planner settings profile has not been initialized.";
+
+    [ObservableProperty]
+    private string _penWidthText =
+        PlannerSettingsProfiles.ProductionPenDiameterMm
+            .ToString("0.##", CultureInfo.InvariantCulture);
 
     [ObservableProperty]
     private string _settingsFingerprint = "Unavailable";
@@ -318,6 +329,85 @@ public sealed partial class MainViewModel : ObservableObject
     public void SetSettingsProfile(PlannerSettingsProfile profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        _baseSettingsProfile = profile;
+        _syncingPenWidthText = true;
+        try
+        {
+            PenWidthText = profile.Settings.Pen.DiameterMm
+                .ToString(
+                    "0.##########",
+                    CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _syncingPenWidthText = false;
+        }
+        ApplySettingsProfile(profile);
+    }
+
+    public bool TryCreatePlanningProfile(
+        out PlannerSettingsProfile? profile,
+        out string error)
+    {
+        profile = null;
+        if (_baseSettingsProfile is null)
+        {
+            error =
+                "The production planner profile is unavailable.";
+            return false;
+        }
+        if (!TryParsePenWidth(
+                PenWidthText,
+                out var penDiameterMm))
+        {
+            error =
+                $"Pen width must be greater than zero and no more than {MaximumPenDiameterMm:0.0} mm.";
+            return false;
+        }
+        try
+        {
+            profile =
+                PlannerSettingsProfiles.WithPenDiameter(
+                    _baseSettingsProfile,
+                    penDiameterMm);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                InvalidDataException)
+        {
+            error = exception.Message;
+            return false;
+        }
+        error = string.Empty;
+        return true;
+    }
+
+    partial void OnPenWidthTextChanged(string value)
+    {
+        if (_syncingPenWidthText ||
+            _baseSettingsProfile is null ||
+            !TryParsePenWidth(value, out var penDiameterMm))
+        {
+            return;
+        }
+        try
+        {
+            ApplySettingsProfile(
+                PlannerSettingsProfiles.WithPenDiameter(
+                    _baseSettingsProfile,
+                    penDiameterMm));
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                InvalidDataException)
+        {
+            // Keep the last valid fingerprint while the field is edited.
+        }
+    }
+
+    private void ApplySettingsProfile(
+        PlannerSettingsProfile profile)
+    {
         var resolved = PlannerSettingsProfiles.ResolveForPython(profile);
         var registration = profile.Settings.ResolveRegistrationPlan();
         SettingsProfileSummary =
@@ -327,6 +417,20 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsFingerprint = resolved.Fingerprint;
         RegistrationPlanSummary =
             $"{registration.Kind}: {registration.MacroSequence}. {registration.Summary}";
+    }
+
+    private static bool TryParsePenWidth(
+        string text,
+        out double value)
+    {
+        return double.TryParse(
+                   text,
+                   NumberStyles.Float,
+                   CultureInfo.InvariantCulture,
+                   out value) &&
+            double.IsFinite(value) &&
+            value > 0.0 &&
+            value <= MaximumPenDiameterMm;
     }
 
     public void SetPlaybackProgram(MotionProgram program, double speedMmPerSecond)

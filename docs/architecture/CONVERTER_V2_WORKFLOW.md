@@ -39,7 +39,10 @@ Current implementation:
   fitting includes the full bed circle while content path/vertex statistics
   remain artwork-only.
 - Lists the bounded migration map from the original converter.
-- Displays read-only representative planner defaults.
+- Displays the V2 production defaults: `0.15 mm` non-CMYK pen width,
+  `1000/3000 mm/min` draw/travel rates, optimized rTheta motion, and remaining
+  representative settings. Pen width is editable and rebuilds the typed
+  profile and fingerprint before planning.
 - Runs the capability-routed native planner with Python fallback through
   `IPlannerBackend`.
 - Produces a saved `.gcode` file without sending it anywhere.
@@ -48,7 +51,7 @@ Future implementation:
 
 - Remaining native/bridged generator tabs from the original 20-tool Python
   surface.
-- Editable geometry, fill, layer, pen, machine, and theta settings profiles.
+- Editable geometry, fill, layer, machine, and theta settings profiles.
 - Side-by-side Python/native parity results during the planner port.
 - Artwork placement handles, page/fit controls, and material/pen profiles.
 
@@ -80,11 +83,14 @@ Current implementation:
 - Exposes context-specific native tuning for crosshatch levels, dot/Wave
   scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
   carrier/period/variation/depth/fidelity density, and Wave path tolerance.
-- Generates a live four-ink vector preview from the same native screen path
-  and registration-cross geometry as export, using a bounded 256-pixel and
-  5,000-screen-mark-per-ink interactive budget. Operators can toggle each ink
-  or switch back to the source raster; regeneration is debounced and stale
-  work is cancelled.
+- Generates a live four-ink preview from the same native screen path and
+  registration-cross geometry as export, using a bounded 256-pixel and
+  5,000-screen-mark-per-ink interactive budget. Subtractive multiply ink
+  simulation over white paper is the default view, drawing physical-width
+  triangle ribbons with nominal process transmittances; opaque channel lines
+  remain available. Operators can toggle each ink or switch back to the source
+  raster; optional red pen-down draw lines are off by default. Regeneration is
+  debounced and stale work is cancelled.
 - Forces fixed parked angles for the three production Wave styles.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
@@ -275,10 +281,12 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   controls, image/separation option propagation, four-ink scene and visibility
   behavior, per-ink offset mapping/translation, strict preset round-trip and
   apply, measured-offset import and sign inversion, preview/native geometry
-  parity, preview cancellation and spacing bounds, fixed/shared option
+  parity, subtractive multiply simulation, physical ribbon width, optional red
+  motion overlay, preview cancellation and spacing bounds, fixed/shared option
   propagation, ordered export progress, Cancel command gating, publication,
   mid-publication cancellation with existing-file preservation, and output
-  files.
+  files. Production-default and editable pen-width tests cover typed profile
+  propagation through native and Python paths.
 
 ## Related authorities
 
@@ -295,6 +303,8 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-063](../decisions/ADR-063-native-cmyk-desktop-export-stage.md)
 - [ADR-068](../decisions/ADR-068-workflow-stages-and-preparation-tools.md)
 - [ADR-071](../decisions/ADR-071-cmyk-export-progress-and-cancellation.md)
+- [ADR-072](../decisions/ADR-072-tool-pen-defaults-and-production-motion-rates.md)
+- [ADR-073](../decisions/ADR-073-subtractive-cmyk-preview-and-optional-motion.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

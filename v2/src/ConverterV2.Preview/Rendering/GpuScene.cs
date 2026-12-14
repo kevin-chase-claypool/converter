@@ -3,10 +3,25 @@ using OpenTK.Mathematics;
 
 namespace ConverterV2.Preview.Rendering;
 
+public enum GpuPrimitive
+{
+    LineStrip,
+    LineList,
+    Triangles
+}
+
+public enum GpuBlendMode
+{
+    Alpha,
+    Multiply
+}
+
 public sealed record GpuPath(
     string Name,
     Vector2[] Vertices,
-    Vector3 Color);
+    Vector3 Color,
+    GpuPrimitive Primitive = GpuPrimitive.LineStrip,
+    GpuBlendMode BlendMode = GpuBlendMode.Alpha);
 
 public sealed class GpuScene
 {

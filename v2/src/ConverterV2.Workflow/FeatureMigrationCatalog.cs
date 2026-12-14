@@ -14,7 +14,7 @@ public static class FeatureMigrationCatalog
             "Artwork",
             "SVG import and GPU preview",
             "Available",
-            "Typed geometry, embedded OpenGL preview, diagnostics, pan, and zoom."),
+            "Typed geometry, embedded OpenGL preview, diagnostics, pan, zoom, and a 0.15 mm editable production pen default with 1000/3000 mm/min draw/travel defaults."),
         new(
             "Generators",
             "20 Python generator tools",
@@ -34,7 +34,7 @@ public static class FeatureMigrationCatalog
             "Workflow",
             "Native CMYK desktop export workspace",
             "Available",
-            "Prepare-stage CMYK tool with a live four-ink screen preview, ink visibility controls, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, per-stage export progress with safe cancellation, four-program publication, and output-folder handoff."),
+            "Prepare-stage CMYK tool with a 0.95 mm editable Tombow pen default, subtractive multiply ink preview by default, optional red pen-motion overlay off by default, ink visibility controls, per-ink registration offsets, measured pen-alignment import, versioned workspace presets, native tone/separation and screen-specific tuning, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, per-stage export progress with safe cancellation, four-program publication, and output-folder handoff."),
         new(
             "Planner",
             "Typed settings and profile round-trip",

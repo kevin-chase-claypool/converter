@@ -322,5 +322,8 @@ plates reproduce source RGB.
   options; out-of-range gamma and other bounded inputs reject before work.
 - Preview per-ink offsets translate every screened mark and registration-cross
   point by the configured paper-space correction.
+- Subtractive preview uses physical pen-width triangle ribbons, a white paper
+  surface, nominal C/M/Y/K transmittances, destination-multiply blending, and
+  visibility filtering; optional red pen-down lines are off by default.
 
-The complete .NET suite passes `303/303`.
+The complete .NET suite passes `309/309`.
