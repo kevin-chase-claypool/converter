@@ -540,6 +540,142 @@ public sealed class CmykImagePreparationTests
     }
 
     [Fact]
+    public Task Embedded_icc_profile_converts_rgb_to_srgb()
+    {
+        return AssertEmbeddedProfileConversionAsync(
+            "wide-gamut.png",
+            "parametric",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public Task Embedded_icc_table_curve_converts_rgb_to_srgb()
+    {
+        return AssertEmbeddedProfileConversionAsync(
+            "wide-gamut-table.png",
+            "table",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public Task Embedded_icc_gamma_curve_converts_rgb_to_srgb()
+    {
+        return AssertEmbeddedProfileConversionAsync(
+            "wide-gamut-gamma.png",
+            "gamma",
+            TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task Invalid_embedded_icc_profile_falls_back_to_raw_rgb()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "broken-profile.png");
+            const string script = """
+                import json
+                import sys
+                from PIL import Image
+
+                payload = json.load(sys.stdin)
+                image = Image.new("RGB", (16, 16))
+                for y in range(16):
+                    for x in range(16):
+                        image.putpixel(
+                            (x, y),
+                            (40 + x * 7, 60 + y * 5, 120 + x + y),
+                        )
+                image.save(
+                    payload["path"],
+                    icc_profile=b"not-an-icc-profile",
+                )
+                print(json.dumps({
+                    "raw": [v for pixel in image.getdata() for v in pixel]
+                }))
+                """;
+            var python = await RunPythonAsync(
+                script,
+                JsonSerializer.Serialize(new { path }),
+                TestContext.Current.CancellationToken);
+            using var oracle = JsonDocument.Parse(python);
+            var raw = oracle.RootElement
+                .GetProperty("raw")
+                .EnumerateArray()
+                .Select(value => value.GetSingle() / 255.0f)
+                .ToArray();
+
+            var native = CmykImagePreparer.PrepareFile(
+                path,
+                new CmykImagePreparationOptions
+                {
+                    PageWidthMm = 16.0,
+                    PageHeightMm = 16.0,
+                    MarginMm = 0.0,
+                    ResolutionPixels = 16,
+                    AutoLevels = false,
+                    Separation = EqualSeparation()
+                },
+                TestContext.Current.CancellationToken);
+
+            Assert.False(
+                native.EmbeddedIccProfileConverted);
+            var actual = native.Rgb.Pixels;
+            Assert.Equal(raw.Length, actual.Length);
+            for (var index = 0;
+                 index < raw.Length;
+                 index++)
+            {
+                Assert.InRange(
+                    Math.Abs(raw[index] - actual[index]),
+                    0.0,
+                    1e-6);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Transparent_rgb_keeps_raw_profile_behaviour()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "wide-gamut-alpha.png");
+            var (_raw, expected) =
+                await CreateEmbeddedProfileOracleAsync(
+                    path,
+                    "RGBA",
+                    [[180, 90, 40, 128]],
+                    "parametric",
+                    TestContext.Current.CancellationToken);
+            var native = PrepareEmbeddedProfileImage(
+                path,
+                TestContext.Current.CancellationToken);
+
+            Assert.False(
+                native.EmbeddedIccProfileConverted);
+            var actual = native.Rgb.Pixels;
+            AssertProfilePixelsMatch(
+                actual,
+                expected,
+                expected,
+                requireShift: false);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Cancellation_stops_preparation()
     {
         using var cancellation =
@@ -606,6 +742,282 @@ public sealed class CmykImagePreparationTests
             $"converter-v2-cmyk-image-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
         return path;
+    }
+
+    private static async Task<(float[] Raw, float[] Converted)>
+        CreateEmbeddedProfileOracleAsync(
+            string path,
+            string mode,
+            int[][] colors,
+            string curve,
+            CancellationToken cancellationToken)
+    {
+        const string script = """
+            import io
+            import json
+            import struct
+            import sys
+            from PIL import Image, ImageCms
+
+            payload = json.load(sys.stdin)
+            base = ImageCms.ImageCmsProfile(
+                ImageCms.createProfile("sRGB")
+            ).tobytes()
+            data = bytearray(base)
+            tag_count = struct.unpack_from(">I", data, 128)[0]
+            tags = {}
+            entries = {}
+            for index in range(tag_count):
+                entry_offset = 132 + index * 12
+                signature, offset, size = struct.unpack_from(
+                    ">4sII", data, entry_offset
+                )
+                name = signature.decode("ascii")
+                tags[name] = (offset, size)
+                entries[name] = entry_offset
+
+            # D50-adapted Display P3 colorants. Their sum is the ICC sRGB
+            # profile's D50 white point, so the matrix is physically valid.
+            for signature, xyz in {
+                "rXYZ": (0.515121, 0.241196, -0.001053),
+                "gXYZ": (0.291969, 0.692244, 0.041885),
+                "bXYZ": (0.157116, 0.066559, 0.784068),
+            }.items():
+                offset, size = tags[signature]
+                assert size == 20 and data[offset:offset + 4] == b"XYZ "
+                for component, value in enumerate(xyz):
+                    struct.pack_into(
+                        ">i",
+                        data,
+                        offset + 8 + component * 4,
+                        round(value * 65536),
+                    )
+            chromaticity_offset = tags["chrm"][0]
+            for index, (x, y) in enumerate(
+                [(0.68, 0.32), (0.265, 0.69), (0.15, 0.06)]
+            ):
+                struct.pack_into(
+                    ">ii",
+                    data,
+                    chromaticity_offset + 12 + index * 8,
+                    round(x * 65536),
+                    round(y * 65536),
+                )
+
+            curve_tag = None
+            if payload["curve"] == "table":
+                def srgb_linear(value):
+                    if value <= 0.04045:
+                        return value / 12.92
+                    return ((value + 0.055) / 1.055) ** 2.4
+
+                sample_count = 1024
+                samples = [
+                    round(
+                        srgb_linear(index / (sample_count - 1)) * 65535
+                    )
+                    for index in range(sample_count)
+                ]
+                curve_tag = (
+                    b"curv"
+                    + b"\0\0\0\0"
+                    + struct.pack(">I", sample_count)
+                    + b"".join(
+                        struct.pack(">H", sample)
+                        for sample in samples
+                    )
+                )
+            elif payload["curve"] == "gamma":
+                curve_tag = (
+                    b"curv"
+                    + b"\0\0\0\0"
+                    + struct.pack(">IH", 1, round(2.2 * 256))
+                )
+            if curve_tag is not None:
+                while len(data) % 4:
+                    data.append(0)
+                curve_offset = len(data)
+                data.extend(curve_tag)
+                while len(data) % 4:
+                    data.append(0)
+                struct.pack_into(">I", data, 0, len(data))
+                for signature in ("rTRC", "gTRC", "bTRC"):
+                    struct.pack_into(
+                        ">II",
+                        data,
+                        entries[signature] + 4,
+                        curve_offset,
+                        len(curve_tag),
+                    )
+            elif payload["curve"] != "parametric":
+                raise ValueError(payload["curve"])
+
+            profile = bytes(data)
+            image = Image.new(payload["mode"], (16, 16))
+            colors = payload["colors"]
+            for y in range(16):
+                for x in range(16):
+                    image.putpixel(
+                        (x, y),
+                        tuple(
+                            colors[
+                                ((x // 8) + (2 * (y // 8))) %
+                                len(colors)
+                            ]
+                        ),
+                    )
+            image.save(payload["path"], icc_profile=profile)
+            if payload["mode"] == "RGB":
+                source = ImageCms.ImageCmsProfile(io.BytesIO(profile))
+                target = ImageCms.createProfile("sRGB")
+                converted = ImageCms.profileToProfile(
+                    image,
+                    source,
+                    target,
+                    outputMode="RGB",
+                    renderingIntent=ImageCms.Intent.PERCEPTUAL,
+                )
+            else:
+                background = Image.new(
+                    "RGBA",
+                    image.size,
+                    (255, 255, 255, 255),
+                )
+                background.alpha_composite(image)
+                converted = background.convert("RGB")
+            print(json.dumps({
+                "raw": [
+                    value / 255.0
+                    for pixel in image.convert("RGB").get_flattened_data()
+                    for value in pixel
+                ],
+                "converted": [
+                    value / 255.0
+                    for pixel in converted.get_flattened_data()
+                    for value in pixel
+                ],
+            }))
+            """;
+        var python = await RunPythonAsync(
+            script,
+            JsonSerializer.Serialize(
+                new
+                {
+                    path,
+                    mode,
+                    colors,
+                    curve
+                }),
+            cancellationToken);
+        using var oracle = JsonDocument.Parse(python);
+        return (
+            ReadNormalizedArray(oracle.RootElement, "raw"),
+            ReadNormalizedArray(
+                oracle.RootElement,
+                "converted"));
+    }
+
+    private static float[] ReadNormalizedArray(
+        JsonElement root,
+        string property)
+    {
+        return root.GetProperty(property)
+            .EnumerateArray()
+            .Select(value => value.GetSingle())
+            .ToArray();
+    }
+
+    private static CmykPreparedImage PrepareEmbeddedProfileImage(
+        string path,
+        CancellationToken cancellationToken)
+    {
+        return CmykImagePreparer.PrepareFile(
+            path,
+            new CmykImagePreparationOptions
+            {
+                PageWidthMm = 16.0,
+                PageHeightMm = 16.0,
+                MarginMm = 0.0,
+                ResolutionPixels = 16,
+                AutoLevels = false,
+                Separation = EqualSeparation()
+            },
+            cancellationToken);
+    }
+
+    private static async Task AssertEmbeddedProfileConversionAsync(
+        string fileName,
+        string curve,
+        CancellationToken cancellationToken)
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                fileName);
+            var (raw, converted) =
+                await CreateEmbeddedProfileOracleAsync(
+                    path,
+                    "RGB",
+                    [
+                        [180, 90, 40],
+                        [35, 145, 210],
+                        [225, 210, 35],
+                        [40, 170, 80]
+                    ],
+                    curve,
+                    cancellationToken);
+            var native = PrepareEmbeddedProfileImage(
+                path,
+                cancellationToken);
+
+            Assert.True(
+                native.EmbeddedIccProfileConverted);
+            AssertProfilePixelsMatch(
+                native.Rgb.Pixels,
+                raw,
+                converted,
+                requireShift: true);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void AssertProfilePixelsMatch(
+        ReadOnlySpan<float> actual,
+        float[] raw,
+        float[] expected,
+        bool requireShift)
+    {
+        Assert.Equal(expected.Length, actual.Length);
+        var maximumDifference = 0.0;
+        var maximumConversionShift = 0.0;
+        for (var index = 0;
+             index < expected.Length;
+             index++)
+        {
+            maximumDifference = Math.Max(
+                maximumDifference,
+                Math.Abs(expected[index] - actual[index]));
+            maximumConversionShift = Math.Max(
+                maximumConversionShift,
+                Math.Abs(raw[index] - expected[index]));
+        }
+        Assert.True(
+            maximumDifference <= 2.0 / 255.0,
+            $"Color-managed pixels differ from Python by {maximumDifference:F6}. " +
+            $"First pixel raw=({raw[0]:F4},{raw[1]:F4},{raw[2]:F4}) " +
+            $"python=({expected[0]:F4},{expected[1]:F4},{expected[2]:F4}) " +
+            $"native=({actual[0]:F4},{actual[1]:F4},{actual[2]:F4}).");
+        if (requireShift)
+        {
+            Assert.True(
+                maximumConversionShift > 0.03,
+                $"Synthetic profile did not change test pixels ({maximumConversionShift:F6}).");
+        }
     }
 
     private static async Task AssertPreparedTonesMatchPythonAsync(

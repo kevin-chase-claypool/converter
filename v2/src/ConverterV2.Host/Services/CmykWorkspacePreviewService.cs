@@ -89,6 +89,9 @@ public sealed class CmykWorkspacePreviewService
         var capStatus = result.MarkCapApplied
             ? " | mark cap applied"
             : string.Empty;
+        var iccStatus = prepared.EmbeddedIccProfileConverted
+            ? " | embedded ICC to sRGB"
+            : string.Empty;
         var transmittances =
             settings.Image.Separation.InkProfile?
                 .ToTransmittances();
@@ -105,7 +108,7 @@ public sealed class CmykWorkspacePreviewService
             resolution,
             previewMarkCap,
             result.MarkCapApplied,
-            $"{settings.ScreenStyle} | {resolution} px preview | {rows:N0} rows | {marks:N0} marks{capStatus}");
+            $"{settings.ScreenStyle} | {resolution} px preview | {rows:N0} rows | {marks:N0} marks{capStatus}{iccStatus}");
     }
 
     public GpuScene CreateScene(

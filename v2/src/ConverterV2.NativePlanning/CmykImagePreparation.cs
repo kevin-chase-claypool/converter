@@ -56,7 +56,8 @@ public sealed class CmykPreparedImage
         CmykRgbImage rgb,
         CmykToneSet tones,
         float[] depth,
-        byte[] paperMask)
+        byte[] paperMask,
+        bool embeddedIccProfileConverted = false)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         ArgumentNullException.ThrowIfNull(rgb);
@@ -79,6 +80,8 @@ public sealed class CmykPreparedImage
         Tones = tones;
         Depth = depth;
         PaperMask = paperMask;
+        EmbeddedIccProfileConverted =
+            embeddedIccProfileConverted;
     }
 
     public CmykImageGeometry Geometry { get; }
@@ -90,6 +93,8 @@ public sealed class CmykPreparedImage
     public ReadOnlyMemory<float> Depth { get; }
 
     public ReadOnlyMemory<byte> PaperMask { get; }
+
+    public bool EmbeddedIccProfileConverted { get; }
 }
 
 public static class CmykImagePreparer
@@ -120,6 +125,7 @@ public static class CmykImagePreparer
 
         using var source = LoadOrientedBitmap(
             fullPath,
+            out var embeddedIccProfileConverted,
             cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var drawWidth = Math.Max(
@@ -262,7 +268,8 @@ public static class CmykImagePreparer
             adjustedImage,
             tones,
             depth,
-            paperMask);
+            paperMask,
+            embeddedIccProfileConverted);
     }
 
     private static void ValidateOptions(
@@ -343,30 +350,48 @@ public static class CmykImagePreparer
 
     private static Bitmap LoadOrientedBitmap(
         string path,
+        out bool embeddedIccProfileConverted,
         CancellationToken cancellationToken)
     {
         using var source = new Bitmap(path);
-        var bitmap = source.Clone(
-            new Rectangle(
-                0,
-                0,
-                source.Width,
-                source.Height),
-            PixelFormat.Format32bppArgb);
-        cancellationToken.ThrowIfCancellationRequested();
         var orientation = ReadExifOrientation(source);
-        bitmap.RotateFlip(orientation switch
+        cancellationToken.ThrowIfCancellationRequested();
+        var bitmap =
+            CmykColorManagement.TryLoadAsSrgb(
+                path,
+                cancellationToken,
+                out var converted) &&
+            converted is not null
+                ? converted
+                : source.Clone(
+                    new Rectangle(
+                        0,
+                        0,
+                        source.Width,
+                        source.Height),
+                    PixelFormat.Format32bppArgb);
+        embeddedIccProfileConverted =
+            ReferenceEquals(bitmap, converted);
+        try
         {
-            2 => RotateFlipType.RotateNoneFlipX,
-            3 => RotateFlipType.Rotate180FlipNone,
-            4 => RotateFlipType.RotateNoneFlipY,
-            5 => RotateFlipType.Rotate90FlipX,
-            6 => RotateFlipType.Rotate90FlipNone,
-            7 => RotateFlipType.Rotate270FlipX,
-            8 => RotateFlipType.Rotate270FlipNone,
-            _ => RotateFlipType.RotateNoneFlipNone
-        });
-        return bitmap;
+            bitmap.RotateFlip(orientation switch
+            {
+                2 => RotateFlipType.RotateNoneFlipX,
+                3 => RotateFlipType.Rotate180FlipNone,
+                4 => RotateFlipType.RotateNoneFlipY,
+                5 => RotateFlipType.Rotate90FlipX,
+                6 => RotateFlipType.Rotate90FlipNone,
+                7 => RotateFlipType.Rotate270FlipX,
+                8 => RotateFlipType.Rotate270FlipNone,
+                _ => RotateFlipType.RotateNoneFlipNone
+            });
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
     }
 
     private static Bitmap ResizeForSampling(

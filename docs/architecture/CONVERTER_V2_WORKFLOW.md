@@ -74,6 +74,11 @@ Current implementation:
   k-only neutral-shadow cleanup after separation. Both are off by default,
   persist in presets, and use the same native implementation for preview and
   export; k-only smoothing follows half the configured pen width.
+- Converts opaque RGB images with embedded ICC profiles to sRGB before
+  resampling and separation, using a bounded matrix/TRC path for common RGB
+  profiles and a WIC `Rgba64` fallback for other profiles. The preview status
+  reports when a profile converted; alpha-bearing RGB images retain the legacy
+  unmanaged paper-composite branch.
 - Imports versioned Converter V1 `cmyk-ink-profile` JSON measurements into
   typed separation settings. Measured RGB transmittances override nominal inks
   for separation, subtractive preview, saved presets, and publication manifest
@@ -114,8 +119,6 @@ Current implementation:
 - Displays the published manifest and four program paths and can open the
   output folder.
 - Has no sender, upload, registration, homing, or motion authority.
-
-ICC color management remains outside the native preparation surface.
 
 The live preview is page-space screen guidance, not saved-G-code playback or
 machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
@@ -290,12 +293,13 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   behavior, per-ink offset mapping/translation, strict preset round-trip and
   apply, measured-offset import and sign inversion, preview/native geometry
   parity, subtractive multiply simulation, measured ink profiles, luminance
-  sharpening, k-only neutral cleanup, physical ribbon width, optional red
-  motion overlay, preview cancellation and spacing bounds, fixed/shared option
-  propagation, ordered export progress, Cancel command gating, publication,
-  mid-publication cancellation with existing-file preservation, and output
-  files. Production-default and editable pen-width tests cover typed profile
-  propagation through native and Python paths.
+  sharpening, k-only neutral cleanup, embedded ICC conversion/status,
+  physical ribbon width, optional red motion overlay, preview cancellation
+  and spacing bounds, fixed/shared option propagation, ordered export
+  progress, Cancel command gating, publication, mid-publication cancellation
+  with existing-file preservation, and output files. Production-default and
+  editable pen-width tests cover typed profile propagation through native and
+  Python paths.
 
 ## Related authorities
 
@@ -316,6 +320,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-073](../decisions/ADR-073-subtractive-cmyk-preview-and-optional-motion.md)
 - [ADR-074](../decisions/ADR-074-import-measured-cmyk-ink-transmittance-profiles.md)
 - [ADR-075](../decisions/ADR-075-native-cmyk-sharpening-and-k-only-cleanup.md)
+- [ADR-076](../decisions/ADR-076-native-cmyk-icc-color-management.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

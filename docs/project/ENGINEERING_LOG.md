@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261214-native-cmyk-icc-color-management"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Apply embedded ICC profiles in native CMYK preparation
+
+- Added color-managed loading for opaque RGB images in native CMYK
+  preparation. Common RGB/XYZ matrix/TRC ICC profiles use a bounded parser
+  covering `curv` gamma/table and `para` curves; other RGB profiles use a WIC
+  `Rgba64` fallback, and malformed profiles retain raw RGB.
+- Preserved the legacy alpha branch: alpha-bearing RGB images skip ICC
+  conversion and composite raw channels over paper white; palette, grayscale,
+  and other non-RGB modes remain unmanaged.
+- Added the prepared-image conversion flag and `embedded ICC to sRGB` preview
+  status without adding a preset field or changing image preparation options.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `322/322`. Parametric, gamma, and table-curve Display P3
+  fixtures match Python LittleCMS within `2/255`, invalid profile bytes fall
+  back raw, and tagged RGBA keeps the legacy composite. WPF runtime render
+  probe passes on AMD Radeon 880M / OpenGL 4.6 with complete framebuffer and
+  `NoError`.
+- Rejected a WIC-only wide-gamut path because WIC gamut mapping differed from
+  LittleCMS by up to 19 levels in `Bgra32` and 21 levels in `Rgba64` on
+  saturated Display P3/Adobe RGB samples. Non-matrix RGB profiles still use
+  WIC and may differ near gamut boundaries; physical overlay validation
+  remains open.
+- Evidence: `WSW-20261214-019`, `ADR-076`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, icc,
+  color-management, display-p3, wic, image-preparation, tests.
+
 <a id="elog-20261214-native-cmyk-sharpening-k-only-cleanup"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Port native CMYK sharpening and k-only neutral cleanup
 

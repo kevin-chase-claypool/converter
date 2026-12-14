@@ -15,8 +15,8 @@ spirals, and overdraw. Native `gyroid` and `contours` share the calibrated
 field-contour engine. Native `stipple` and `tsp` share a seeded Poisson-disc
 sampler and deterministic routing. Native `CmykWaveScreen` implements the
 complete Wave family: `waves_even`, `waves_fixed`, `waves_fidelity`, and the
-explicitly enabled legacy `waves` and `waves_zero` diagnostics. ICC
-color-management remains future work.
+explicitly enabled legacy `waves` and `waves_zero` diagnostics. Embedded RGB
+ICC profiles are color-managed to sRGB before tone preparation and separation.
 
 ## Inputs
 
@@ -57,25 +57,33 @@ The default channel weights are `1,1,1,0.8`; total ink is limited to `3.2`.
 
 Pipeline:
 
-1. decode into a 32-bit bitmap;
-2. apply the EXIF orientation transform;
-3. apply `max(16, ResolutionPixels)` and the 8-pixel Python minimum without
+1. decode raw RGB while preserving the embedded ICC profile;
+2. convert an opaque RGB image's embedded ICC profile to sRGB, matching the
+   legacy Python branch; alpha-bearing images keep their raw channels for
+   paper compositing;
+3. apply the EXIF orientation transform;
+4. apply `max(16, ResolutionPixels)` and the 8-pixel Python minimum without
    upscaling the source above its original dimensions;
-4. aspect-fit inside page margins;
-5. resample to the prepared longest side;
-6. composite transparent pixels over paper white;
-7. record the source-luminance paper mask;
-8. optionally stretch luminance between the configured low/high percentiles;
-9. optionally sharpen luminance with Pillow-compatible 8-bit unsharp masking;
-10. record scene depth from the level-adjusted/sharpened luminance;
-11. apply saturation, soft contrast, and shadow-weighted brightness;
-12. run composite-aware CMYK separation;
-13. optionally move dark locally neutral C/M/Y coverage into K while
+5. aspect-fit inside page margins;
+6. resample to the prepared longest side;
+7. composite transparent pixels over paper white;
+8. record the source-luminance paper mask;
+9. optionally stretch luminance between the configured low/high percentiles;
+10. optionally sharpen luminance with Pillow-compatible 8-bit unsharp masking;
+11. record scene depth from the level-adjusted/sharpened luminance;
+12. apply saturation, soft contrast, and shadow-weighted brightness;
+13. run composite-aware CMYK separation;
+14. optionally move dark locally neutral C/M/Y coverage into K while
     preserving composite luminance.
 
 The native bounds are 4096 requested resolution pixels and 16,777,216 prepared
-pixels. ICC profiles are currently ignored; EXIF dimensions/orientation are
-honored.
+pixels. Embedded RGB matrix/TRC profiles are parsed within a 16 MiB profile
+cap and transformed directly to D50 sRGB with bounded `rXYZ`/`gXYZ`/`bXYZ`
+matrices and `curv`/`para` tone curves; this matches Python LittleCMS within
+two 8-bit levels for Display P3-style profiles. Other RGB profiles use a
+WIC `Rgba64` conversion fallback. Invalid profiles fall back to raw RGB, and
+alpha-bearing images skip the profile transform to match Python's legacy
+compositing branch. EXIF dimensions/orientation remain honored.
 
 The desktop workspace maps `CmykWorkspaceImageSettings` and
 `CmykWorkspaceSeparationSettings` through
@@ -257,6 +265,9 @@ plates reproduce source RGB.
 - Cancellation is checked every 4096 pixels.
 - Image resolution is capped at 4096 pixels and prepared allocation at
   16,777,216 pixels.
+- Embedded ICC parsing accepts at most 16 MiB, 65,536-entry curve tables, and
+  checked tag offsets; unsupported or malformed profiles fall back to WIC or
+  raw RGB instead of interrupting image preparation.
 - Sharpening is bounded to `10..200 %` when enabled and a `0.2..5.0 mm`
   radius. K-only cleanup is bounded to `40..95 %` shadow start and `2..30 %`
   color tolerance, with radius derived from half the configured pen width.
@@ -285,6 +296,10 @@ plates reproduce source RGB.
   of saturation, contrast, brightness, GCR, and gamma.
 - An exact-size prepared image matches the Python `prepare_image_tones` RGB,
   depth, geometry, and C/M/Y/K arrays.
+- Embedded Display P3-style parametric, gamma, and table-curve ICC profiles
+  match Python LittleCMS within two 8-bit levels and record conversion status;
+  malformed profiles fall back to raw RGB, and alpha-bearing RGB images keep
+  the legacy unmanaged composite behavior.
 - Native luminance sharpening matches Python `prepare_image_tones` tone arrays
   within `5e-5` and depth within `2e-6`, and changes tones relative to the
   disabled path.
@@ -346,4 +361,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `317/317`.
+The complete .NET suite passes `322/322`.

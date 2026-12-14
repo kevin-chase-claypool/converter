@@ -1188,13 +1188,24 @@ task rather than treated as the active production path.
  within `2e-6`. Interactive WPF inspection confirmed disabled defaults and
  live preview changes when each filter is enabled. Debug and Release suites
  pass `317/317`. ICC management and physical overlay remain open.
+ Progress 2026-12-14 phase 3AL: native CMYK image preparation now converts
+ opaque RGB images with embedded ICC profiles to sRGB before tone work,
+ separation, and screening. A bounded RGB/XYZ matrix/TRC parser handles
+ `curv` and `para` profiles and matches Python LittleCMS within two 8-bit
+ levels for Display P3-style parametric, gamma, and table-curve fixtures;
+ other RGB profiles use a WIC `Rgba64` fallback. Invalid profiles fall back
+ to raw RGB, alpha-bearing images preserve the legacy unmanaged composite
+ branch, and the preview status reports when a profile converted. Debug and
+ Release suites pass `322/322`, and the WPF runtime render probe passes on the
+ AMD Radeon 880M. Physical four-pen overlay remains open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
   measured-alignment import, versioned presets, per-stage export
   progress/cancellation, sharpening, k-only neutral cleanup, tool-specific pen
-  defaults, and a bounded subtractive four-ink preview, but ICC management and
-  physical overlay validation remain outside the completed desktop workflow.
+  defaults, embedded ICC color management, and a bounded subtractive four-ink
+  preview, but physical overlay validation remains outside the completed
+  desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink
@@ -1202,6 +1213,7 @@ task rather than treated as the active production path.
   Acceptance: each exposed control maps to the typed profile and native
   generator, measured ink profiles reach separation/preview/presets/manifests,
   sharpening and k-only cleanup match Python and round-trip through presets,
+  embedded RGB ICC profiles convert consistently with the legacy converter,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

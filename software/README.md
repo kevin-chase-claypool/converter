@@ -77,8 +77,10 @@ transmittances drive separation, subtractive preview, presets, and manifest
 evidence; **Use nominal inks** restores baseline process values. Native
 luminance unsharp masking and black-only neutral-shadow cleanup are also
 available, off by default, and persisted in presets; k-only smoothing follows
-half the configured pen width. ICC management remains future native
-preparation work.
+half the configured pen width. Opaque RGB images with embedded ICC profiles
+are converted to sRGB automatically before tone preparation and separation;
+common RGB matrix/TRC profiles use a bounded native transform and other RGB
+profiles use a WIC fallback.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an
@@ -171,7 +173,9 @@ fit, bounded resampling, auto levels, saturation/contrast/brightness,
 depth/paper masks, multiply-ink inversion, GCR, weights, gamma, ink limiting,
 and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
-management remains Python behavior. Native
+conversion for opaque RGB images uses a bounded matrix/TRC path for common
+profiles and a WIC `Rgba64` fallback; parametric, gamma, and table-curve
+Display P3-style fixtures match Python within two 8-bit levels. Native
 `rectilinear`, `lines`, and `crosshatch` share
 one row-run/connector engine in page millimetres, while native `halftone`
 supports hollow/solid dots and deterministic overdraw. Native `gyroid` and
