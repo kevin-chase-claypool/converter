@@ -8,7 +8,8 @@ public enum CmykWaveStyle
     WavesEven,
     WavesFixed,
     WavesFidelity,
-    WavesZero
+    WavesZero,
+    WavesColor
 }
 
 public enum CmykWaveDepthSource
@@ -105,6 +106,11 @@ public static partial class CmykWaveScreen
         ArgumentNullException.ThrowIfNull(prepared);
         options ??= new CmykWaveOptions();
         ValidateOptions(options);
+        if (options.Style == CmykWaveStyle.WavesColor)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Color-matched sine rows use CmykWaveColorScreen.");
+        }
         cancellationToken.ThrowIfCancellationRequested();
 
         var requestedStyle = options.Style;
@@ -680,7 +686,7 @@ public static partial class CmykWaveScreen
                 promoted));
     }
 
-    private static void ValidateOptions(
+    internal static void ValidateOptions(
         CmykWaveOptions options)
     {
         if (!double.IsFinite(options.SpacingMm) ||
@@ -725,23 +731,29 @@ public static partial class CmykWaveScreen
             CmykWaveStyle.WavesFixed => "waves_fixed",
             CmykWaveStyle.WavesFidelity => "waves_fidelity",
             CmykWaveStyle.WavesZero => "waves_zero",
+            CmykWaveStyle.WavesColor => "waves_color",
             _ => throw new ArgumentOutOfRangeException(
                 nameof(style),
                 $"Unsupported Wave style {style}.")
         };
     }
 
-    private static double Clearance(CmykWaveOptions options)
+    internal static double Clearance(CmykWaveOptions options)
     {
         return options.RowClearanceMm is { } configured
             ? Math.Max(0.0, configured)
             : Math.Max(0.0, options.PenDiameterMm) +
-              (options.Style == CmykWaveStyle.WavesFidelity
-                  ? CmykWaveMath.FidelityMinEdgeGapMm
-                  : 0.25);
+              (options.Style switch
+              {
+                  CmykWaveStyle.WavesFidelity =>
+                      CmykWaveMath.FidelityMinEdgeGapMm,
+                  CmykWaveStyle.WavesColor =>
+                      CmykWaveColorScreen.TrackClearanceAllowanceMm,
+                  _ => 0.25
+              });
     }
 
-    private static (
+    internal static (
         double MinimumX,
         double MaximumX,
         double MinimumY,

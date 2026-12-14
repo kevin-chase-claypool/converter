@@ -88,7 +88,14 @@ available, off by default, and persisted in presets; k-only smoothing follows
 half the configured pen width. Opaque RGB images with embedded ICC profiles
 are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
-profiles use a WIC fallback.
+profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
+color match** screen selected. It keeps parallel sinusoidal wave tracks and
+modulates how many tracks survive in each image cell from that channel's own
+separated coverage, so the default 3 mm row band with the 0.95 mm Tombow pen
+uses three parallel 1 mm sine tracks. This replaces the old shared-scene
+row-retention behavior that underprinted magenta/yellow and collapsed dark
+areas into coarse blocks. The original Python-compatible Wave styles remain
+selectable.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an
@@ -200,7 +207,7 @@ with identical mark and point counts. See
 `CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
 crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels into one
 audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults for ordinary screens
-and C45/M67.5/Y22.5/K0 for the three production Wave styles, absolute pen
+and C45/M67.5/Y22.5/K0 for the four production Wave styles, absolute pen
 offsets, shared corner registration crosses, one constant A per ink, optional
 raw compensation, M3/M5, end park, and direct publisher handoff. The generated
 programs pass the existing strict motion guard. See

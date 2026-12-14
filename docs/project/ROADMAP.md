@@ -1220,14 +1220,28 @@ task rather than treated as the active production path.
  photo confirmed the upright subtractive preview, fit-mode hint and scale
  enablement, 80% centering, and X/Y placement with fixed registration crosses.
  Physical four-pen overlay validation remains open.
+ Progress 2026-12-14 phase 3AO: added native `waves_color` and made
+ **Wave - photo color match** the CMYK workspace default. Parallel sinusoidal
+ tracks share one displacement so they remain noncrossing, while a seeded 8x8
+ ordered dither selects tracks from each channel's own separated coverage. The
+ default 3 mm band with a 0.95 mm pen supports three 1 mm tracks; dark regions
+ build density while light regions leave paper open. Existing Python-parity
+ Wave modes remain unchanged and selectable. On the Golden Sunset photo at
+ identical 3 mm spacing and separation, four-pixel block RGB MAE improves
+ `0.2320 -> 0.0776`, eight-pixel block RGB MAE `0.1964 -> 0.0420`, and mean
+ ink coverage MAE `0.2030 -> 0.0876`. The preview has an 8,000-mark-per-ink
+ budget for this style; interactive WPF inspection confirmed the recognizable
+ color-matched upright preview, and export published four audited programs.
+ Debug suite passes `341/341`. Physical four-pen overlay remains open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
   measured-alignment import, versioned presets, per-stage export
   progress/cancellation, sharpening, k-only neutral cleanup, tool-specific pen
   defaults, embedded ICC color management, fit/crop/manual scale and paper
-  offsets, and a bounded subtractive four-ink preview, but physical overlay
-  validation remains outside the completed desktop workflow.
+  offsets, color-matched sine screening, and a bounded subtractive four-ink
+  preview, but physical overlay validation remains outside the completed
+  desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink
@@ -1238,6 +1252,9 @@ task rather than treated as the active production path.
   embedded RGB ICC profiles convert consistently with the legacy converter,
   artwork fit, manual scale, and placement match between preview and every
   native export path without moving registration crosses,
+  the default sine screen reproduces separated channel coverage closely enough
+  to improve software RGB composite error over the Python-compatible fidelity
+  Wave and exports through the fixed-angle audited set path,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

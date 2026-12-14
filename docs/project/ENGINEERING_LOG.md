@@ -1,5 +1,46 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-color-match-sine"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add coverage-matched CMYK sine waves
+
+- Added native-only `waves_color` / **Wave - photo color match** as the CMYK
+  workspace default while leaving all Python-compatible Wave styles unchanged.
+  Parallel sinusoidal tracks share one scene-depth-driven displacement so they
+  cannot cross. A seeded 8x8 ordered dither selects tracks from each channel's
+  own separated coverage rather than sharing scene-tone row retention.
+- With the default 3 mm band and 0.95 mm Tombow pen, the screen forms three
+  parallel 1 mm sine tracks per band. Dark areas retain more tracks, light areas
+  open paper, `Ink density gain` tunes coverage, `DotScale` tunes wave depth,
+  and source-white masking, minimum tone, sample/row bounds, cancellation, and
+  fixed-angle production angles are preserved. The preview gets a bounded
+  8,000-mark-per-ink budget for this style.
+- Measured on the Golden Sunset photo at identical 3 mm spacing and default
+  separation: `waves_fidelity` versus `waves_color` four-pixel block RGB MAE
+  improves `0.2320 -> 0.0776`, eight-pixel block RGB MAE
+  `0.1964 -> 0.0420`, and mean ink coverage MAE `0.2030 -> 0.0876`.
+  Mean rendered/target coverage becomes C `0.093/0.091`, M `0.324/0.304`,
+  Y `0.380/0.365`, and K `0.270/0.242`.
+- Verification: Debug build has zero warnings/errors; complete Debug suite
+  passes `341/341`. Focused tests cover channel tone response, sine depth,
+  seeded deterministic dithering, cancellation, synthetic full-color
+  gradients, fixed-angle/strict-motion generation, preset round-trip, and the
+  calibrated preview budget.
+- Interactive WPF inspection loaded `Golden Sunset Winter Family Selfie.png`
+  with the color-match sine screen selected by default and confirmed a
+  recognizable, upright subtractive preview much closer to the source. Export
+  published four audited programs: 6,957 / 26,378 / 32,881 / 20,334 draw moves
+  for C/M/Y/K, with `passed=true` in the manifest.
+- Remaining risk: the new default uses more marks and pen cycles than the
+  coarse `waves_fidelity` baseline, and physical felt-tip spread/overprint is
+  still unverified. Physical four-pen overlay after one `G65 P113`
+  registration remains open.
+- Evidence: `WSW-20261214-022`, `ADR-078`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  wave-screen, color-reproduction, coverage, ordered-dither, preview, gcode,
+  tests.
+
 <a id="elog-20261214-cmyk-artwork-placement"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK artwork fit, scale, and placement
 

@@ -38,7 +38,21 @@ public sealed class CmykWorkspaceViewModelTests
     public void Wave_screens_force_fixed_angles_and_restore_shared_a()
     {
         var cmyk = new CmykWorkspaceViewModel();
+        Assert.Equal(
+            CmykFixedAngleScreenStyle.WavesColor,
+            cmyk.SelectedScreenChoice.Style);
+        Assert.Equal(
+            CmykWorkspaceMotionMode.FixedAngle,
+            cmyk.SelectedMotionChoice.Mode);
+        cmyk.SelectedScreenChoice =
+            cmyk.ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.Rectilinear);
         var shared = cmyk.SelectedMotionChoice;
+        Assert.Equal(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            shared.Mode);
 
         cmyk.SelectedScreenChoice =
             cmyk.ScreenChoices.Single(
@@ -94,6 +108,13 @@ public sealed class CmykWorkspaceViewModelTests
             previewEvents.Add(args);
 
         Assert.Equal("0.95", cmyk.PenWidthText);
+        Assert.Equal(
+            CmykFixedAngleScreenStyle.WavesColor,
+            cmyk.SelectedScreenChoice.Style);
+        Assert.Equal(
+            CmykWorkspaceMotionMode.FixedAngle,
+            cmyk.SelectedMotionChoice.Mode);
+        Assert.False(cmyk.IsMotionModeEnabled);
         Assert.True(cmyk.InkSimulationEnabled);
         Assert.False(cmyk.ShowPenMotion);
 
@@ -245,6 +266,16 @@ public sealed class CmykWorkspaceViewModelTests
     public void Request_validation_uses_typed_native_controls()
     {
         var cmyk = new CmykWorkspaceViewModel();
+        cmyk.SelectedScreenChoice =
+            cmyk.ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.Rectilinear);
+        cmyk.SelectedMotionChoice =
+            cmyk.MotionChoices.Single(
+                choice =>
+                    choice.Mode ==
+                    CmykWorkspaceMotionMode.SharedRotatingA);
         cmyk.SetImage(@"C:\art\portrait.png");
         cmyk.PageWidthText = "200";
         cmyk.PageHeightText = "220";
@@ -1692,6 +1723,27 @@ public sealed class CmykWorkspaceExportServiceTests
             "Live vector preview",
             exception.Message,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Color_match_preview_uses_its_calibrated_mark_budget()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesColor);
+
+        var snapshot =
+            new CmykWorkspacePreviewService().Generate(
+                new CmykWorkspacePreviewRequest(
+                    LeafImagePath,
+                    settings,
+                    ResolutionPixels: 64),
+                TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            CmykWorkspacePreviewService
+                .MaximumColorMatchPreviewMarks,
+            snapshot.PreviewMarkCap);
     }
 
     [Fact]

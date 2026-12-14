@@ -77,6 +77,10 @@ public sealed partial class CmykWorkspaceViewModel :
             new(
                 CmykFixedAngleScreenStyle.WavesFidelity,
                 "Wave - fidelity density",
+                true),
+            new(
+                CmykFixedAngleScreenStyle.WavesColor,
+                "Wave - photo color match",
                 true)
         ];
         MotionChoices =
@@ -103,8 +107,17 @@ public sealed partial class CmykWorkspaceViewModel :
                 "Manual scale",
                 true)
         ];
-        _selectedScreenChoice = ScreenChoices[0];
-        _selectedMotionChoice = MotionChoices[0];
+        _selectedScreenChoice =
+            ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.WavesColor);
+        _selectedMotionChoice =
+            MotionChoices.Single(
+                choice =>
+                    choice.Mode ==
+                    CmykWorkspaceMotionMode.FixedAngle);
+        _motionForcedByWave = true;
         _selectedFitModeChoice = FitModeChoices[0];
     }
 
@@ -317,8 +330,9 @@ public sealed partial class CmykWorkspaceViewModel :
         SelectedScreenChoice.RequiresFixedAngle;
 
     public bool IsFidelityWaveSelected =>
-        SelectedScreenChoice.Style ==
-        CmykFixedAngleScreenStyle.WavesFidelity;
+        SelectedScreenChoice.Style is
+            CmykFixedAngleScreenStyle.WavesFidelity or
+            CmykFixedAngleScreenStyle.WavesColor;
 
     public bool IsFieldStyleSelected =>
         SelectedScreenChoice.Style is

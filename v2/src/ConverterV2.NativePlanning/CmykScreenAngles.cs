@@ -53,7 +53,8 @@ internal static class CmykScreenAngles
         return style is
             CmykFixedAngleScreenStyle.WavesEven or
             CmykFixedAngleScreenStyle.WavesFixed or
-            CmykFixedAngleScreenStyle.WavesFidelity;
+            CmykFixedAngleScreenStyle.WavesFidelity or
+            CmykFixedAngleScreenStyle.WavesColor;
     }
 
     private static IReadOnlyDictionary<CmykChannel, double> Resolve(

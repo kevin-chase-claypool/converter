@@ -1539,7 +1539,7 @@
                                                         Visibility="{Binding Cmyk.IsFidelityWaveSelected, Converter={StaticResource BoolToVisibility}}">
                                                 <TextBlock FontSize="10"
                                                            Foreground="#9FB1C2"
-                                                           Text="Fidelity density gain (%)" />
+                                                           Text="Ink density gain (%)" />
                                                 <TextBox Margin="0,4,0,0"
                                                          Style="{StaticResource FieldTextBoxStyle}"
                                                          Text="{Binding Cmyk.FidelityDensityGainPercentText, UpdateSourceTrigger=PropertyChanged}" />

@@ -8,10 +8,10 @@ natively, adds the shared corner registration crosses and pen offsets, selects
 one coordinate-addressable bed-angle schedule across the complete set, and
 emits four G-code programs with the same `shared-a-*` identity.
 
-Production `waves_even`, `waves_fixed`, and `waves_fidelity` screens remain on
-the stationary per-ink contract in
+Production `waves_even`, `waves_fixed`, `waves_fidelity`, and `waves_color`
+screens remain on the stationary per-ink contract in
 [`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
-The shared rotating-A generator rejects those three styles. Legacy `waves` and
+The shared rotating-A generator rejects those four styles. Legacy `waves` and
 `waves_zero` diagnostics can still use the ordinary shared schedule when
 explicitly requested.
 

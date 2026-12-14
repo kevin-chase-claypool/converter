@@ -11,7 +11,7 @@ publisher.
 
 Ordinary screens that should rotate A through one set-wide schedule use the
 companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
-The three production Wave styles stay on this fixed-angle generator.
+The four production Wave styles stay on this fixed-angle generator.
 
 ## Pipeline
 
@@ -50,11 +50,11 @@ Default native angles are:
 | Yellow | 0 deg |
 | Black | 45 deg |
 
-Production Wave styles (`waves_even`, `waves_fixed`, and `waves_fidelity`) use
-their own native angle map instead: C45, M67.5, Y22.5, K0 degrees. The screen
-and bed maps default to that same map, and all four channels share one Wave
-seed. The legacy `waves` and `waves_zero` diagnostics retain the ordinary
-fixed-angle defaults and per-channel seed offsets.
+Production Wave styles (`waves_even`, `waves_fixed`, `waves_fidelity`, and
+`waves_color`) use their own native angle map instead: C45, M67.5, Y22.5, K0
+degrees. The screen and bed maps default to that same map, and all four
+channels share one Wave seed. The legacy `waves` and `waves_zero` diagnostics
+retain the ordinary fixed-angle defaults and per-channel seed offsets.
 
 `CmykScreenAngles` owns those default and explicit angle maps for fixed-angle
 generation, shared-A generation, and the desktop four-ink preview so the

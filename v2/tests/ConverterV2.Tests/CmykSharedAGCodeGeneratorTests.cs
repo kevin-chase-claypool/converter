@@ -416,6 +416,7 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
     [InlineData(CmykFixedAngleScreenStyle.WavesEven)]
     [InlineData(CmykFixedAngleScreenStyle.WavesFixed)]
     [InlineData(CmykFixedAngleScreenStyle.WavesFidelity)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesColor)]
     public void Production_wave_screens_keep_the_fixed_angle_contract(
         CmykFixedAngleScreenStyle style)
     {

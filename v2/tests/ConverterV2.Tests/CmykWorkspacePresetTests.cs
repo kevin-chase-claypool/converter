@@ -350,6 +350,47 @@ public sealed class CmykWorkspacePresetTests
     }
 
     [Fact]
+    public void Color_match_wave_round_trips_in_a_workspace_preset()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "color-match.cmyk-preset.json");
+            var settings = CreateSettings() with
+            {
+                MotionMode =
+                    CmykWorkspaceMotionMode.FixedAngle,
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor,
+                RowLockedCompensation = false
+            };
+            CmykWorkspacePresetService.Save(
+                new CmykWorkspacePreset(
+                    "Color match",
+                    settings),
+                path);
+
+            var loaded =
+                CmykWorkspacePresetService.Load(path);
+
+            Assert.Equal(
+                CmykFixedAngleScreenStyle.WavesColor,
+                loaded.Settings.ScreenStyle);
+            Assert.Equal(settings, loaded.Settings);
+            Assert.Contains(
+                "\"waves_color\"",
+                File.ReadAllText(path),
+                StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Preset_round_trips_a_measured_ink_profile()
     {
         var directory = CreateTemporaryDirectory();

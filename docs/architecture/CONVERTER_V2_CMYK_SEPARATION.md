@@ -19,6 +19,8 @@ sampler and deterministic routing. Native `CmykWaveScreen` implements the
 complete Wave family: `waves_even`, `waves_fixed`, `waves_fidelity`, and the
 explicitly enabled legacy `waves` and `waves_zero` diagnostics. Embedded RGB
 ICC profiles are color-managed to sRGB before tone preparation and separation.
+The native-only `waves_color` screen adds coverage-matched parallel sine
+tracks and is the CMYK workspace default.
 
 ## Inputs
 
@@ -235,13 +237,46 @@ CMYK channel:
 - legacy `waves` and `waves_zero` promote to `waves_even` unless
   `AllowVariableWaveSpacing` is explicitly enabled.
 
-All styles use the prepared page frame and nearest-pixel sampling. Fixed
-baseline modes smooth coverage and depth in the local row frame, zero masked
-source-white paper, and validate emitted rows with the same exact
-shortest-segment clearance check as Python. Local conflict scaling damps only
-affected columns first; a whole-row reduction or flat-baseline fallback is
-used only when the local pass cannot prove clearance. Legacy `waves_zero`
-binary-searches one common depth scale for the same guarantee.
+### Color-matched sine screen
+
+The Python-compatible Wave modes above were tuned primarily for visible
+waveform geometry. In the default 3 mm lattice with a 0.95 mm pen, shared
+scene-tone row retention can leave magenta/yellow far below their separated
+coverage and group retained rows into coarse blocks. `CmykWaveColorScreen`
+therefore adds a separate native-only `waves_color` style in the Wave family
+instead of changing Python parity behavior.
+
+- Determine the number of parallel tracks per row band from the physical
+  spacing and pen-plus-allowance clearance. At the default 3 mm spacing and
+  0.95 mm pen, three 1 mm tracks share each band.
+- Translate every track by the same scene-depth-driven sinusoid at each
+  paper-space X sample. Parallel tracks therefore keep constant separation and
+  retain the sine shape even when neighboring tracks are both selected.
+- Average each channel's separated coverage over small local cells and use a
+  deterministic seeded 8x8 ordered threshold to retain that fraction of
+  tracks. Coverage comes from the channel itself rather than from shared scene
+  tone.
+- Calibrate row coverage for the actual round-tip sine arc and use
+  `Ink density gain` as a final user-visible coverage multiplier. `DotScale`
+  controls wave depth, period controls wavelength, and scene depth supplies
+  the common waveform amplitude.
+- Bound rows and samples to `100,000` and `2,000,000`, honor the source-white
+  mask, enforce the minimum `0.005` tone and configured minimum mark length,
+  and check cancellation during sampling and mark construction.
+
+The style keeps the production fixed-angle Wave map
+C45/M67.5/Y22.5/K0 and is rejected by shared rotating-A planning. It emits the
+same `CmykWaveRow` metadata contract but no longer relies on local row
+collision flattening because selected tracks are translated copies.
+
+The five Python-compatible styles use the prepared page frame and
+nearest-pixel sampling. Fixed-baseline modes smooth coverage and depth in the
+local row frame, zero masked source-white paper, and validate emitted rows
+with the same exact shortest-segment clearance check as Python. Local conflict
+scaling damps only affected columns first; a whole-row reduction or
+flat-baseline fallback is used only when the local pass cannot prove
+clearance. Legacy `waves_zero` binary-searches one common depth scale for the
+same guarantee.
 
 `CmykWaveScreen.Generate` returns both `Point2[]` marks and `CmykWaveRow`
 records containing the row index, baseline, policy, clearance scale, period,
@@ -252,7 +287,7 @@ solving, and row emission.
 All current screen families are consumed by both native CMYK G-code
 generators. Ordinary screens can use the shared rotating-A set described in
 [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md);
-the three production Wave styles retain their fixed parked-angle contract.
+the four production Wave styles retain their fixed parked-angle contract.
 
 `CmykScreenPreviewGenerator` also consumes the same native `ScreenChannel`
 implementation and appends the shared registration-cross geometry. The WPF
@@ -298,8 +333,10 @@ plates reproduce source RGB.
   marks are clipped to finite positive page dimensions before paper-space pen
   offsets are applied.
 - Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
-  (plus registration arms), with a `0.75 mm` minimum screen spacing. The cap
-  affects preview only; export uses the exact configured values.
+  (plus registration arms), with a `0.75 mm` minimum screen spacing. The
+  color-matched sine screen uses a bounded 8,000-mark preview budget so its
+  parallel track bundles do not lose rows; export uses the exact configured
+  values.
 - Wave screens preserve the configured pen-plus-edge clearance through exact
   segment checks, cap candidate rows at 100,000 and samples at 2,000,000, and
   honor the source-white paper mask.
@@ -371,6 +408,14 @@ plates reproduce source RGB.
   rejection, cancellation, and fixed-angle Wave routing are covered.
 - Focused Python Wave oracle tests pass `37/37`, including the complete
   `test_wave_rows_geometry` module.
+- Color-match Wave tests verify channel-specific density, deterministic seeded
+  selection, visible sine depth, cancellation, synthetic-gradient coverage,
+  fixed-angle routing, strict saved-G-code motion, preset round-trip, and the
+  calibrated preview budget. Against `waves_fidelity` on the Golden Sunset
+  photo at identical 3 mm spacing and separation, `waves_color` reduces
+  four-pixel block RGB MAE from `0.2320` to `0.0776`, eight-pixel block RGB
+  MAE from `0.1964` to `0.0420`, and mean ink coverage MAE from `0.2030` to
+  `0.0876`.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
@@ -398,4 +443,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `332/332`.
+The complete .NET suite passes `341/341`.

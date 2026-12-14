@@ -18,6 +18,7 @@ public enum CmykFixedAngleScreenStyle
     WavesEven,
     WavesFixed,
     WavesFidelity,
+    WavesColor,
     WavesZero
 }
 
@@ -303,13 +304,16 @@ public static class CmykFixedAngleGCodeGenerator
                     options.ArtworkFitMode,
                     options.ArtworkScale);
             var waveGap =
-                options.ScreenStyle ==
-                CmykFixedAngleScreenStyle.WavesFidelity
-                    ? CmykWaveMath.FidelityMinEdgeGapMm
-                    : 0.25;
-            var wave = CmykWaveScreen.Generate(
-                prepared,
-                channel,
+                options.ScreenStyle switch
+                {
+                    CmykFixedAngleScreenStyle.WavesFidelity =>
+                        CmykWaveMath.FidelityMinEdgeGapMm,
+                    CmykFixedAngleScreenStyle.WavesColor =>
+                        CmykWaveColorScreen
+                            .TrackClearanceAllowanceMm,
+                    _ => 0.25
+                };
+            var waveOptions =
                 new CmykWaveOptions
                 {
                     Style = WaveStyle(options.ScreenStyle),
@@ -351,8 +355,20 @@ public static class CmykFixedAngleGCodeGenerator
                         options.WaveDepthIntensity,
                     FidelityDensityGain =
                         options.FidelityDensityGain
-                },
-                cancellationToken);
+                };
+            var wave =
+                options.ScreenStyle ==
+                CmykFixedAngleScreenStyle.WavesColor
+                    ? CmykWaveColorScreen.Generate(
+                        prepared,
+                        channel,
+                        waveOptions,
+                        cancellationToken)
+                    : CmykWaveScreen.Generate(
+                        prepared,
+                        channel,
+                        waveOptions,
+                        cancellationToken);
             return (
                 wave.Marks,
                 new CmykFixedAngleScreenStats(
@@ -894,6 +910,7 @@ public static class CmykFixedAngleGCodeGenerator
             CmykFixedAngleScreenStyle.WavesEven or
             CmykFixedAngleScreenStyle.WavesFixed or
             CmykFixedAngleScreenStyle.WavesFidelity or
+            CmykFixedAngleScreenStyle.WavesColor or
             CmykFixedAngleScreenStyle.WavesZero;
     }
 
@@ -916,6 +933,8 @@ public static class CmykFixedAngleGCodeGenerator
                 CmykWaveStyle.WavesFixed,
             CmykFixedAngleScreenStyle.WavesFidelity =>
                 CmykWaveStyle.WavesFidelity,
+            CmykFixedAngleScreenStyle.WavesColor =>
+                CmykWaveStyle.WavesColor,
             CmykFixedAngleScreenStyle.WavesZero =>
                 CmykWaveStyle.WavesZero,
             _ => throw new ArgumentOutOfRangeException(

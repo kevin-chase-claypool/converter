@@ -63,9 +63,14 @@ independently screened, auditable machine programs?
 Current implementation:
 
 - Accepts one common raster image and shows an in-memory source preview.
-- Exposes eleven production screen styles, shared rotating-A or fixed
+- Exposes twelve production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
+- Defaults to native **Wave - photo color match** (`waves_color`), which keeps
+  parallel sinusoidal tracks and selects them from each channel's separated
+  coverage. At the default 3 mm band and 0.95 mm pen, three parallel 1 mm
+  sine tracks can occupy a band while light regions leave paper open. The
+  original Python-compatible Wave screens remain available unchanged.
 - Exposes typed artwork placement shared by preview and export: **Fit inside
   page** preserves the full image inside the page margins and is the default,
   **Fill page (center crop)** crops centrally to the margin aspect, and
@@ -112,7 +117,7 @@ Current implementation:
   channel lines remain available. Operators can toggle each ink or switch back
   to the source raster; optional red pen-down draw lines are off by default.
   Regeneration is debounced and stale work is cancelled.
-- Forces fixed parked angles for the three production Wave styles.
+- Forces fixed parked angles for the four production Wave styles.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
   thread.
@@ -310,7 +315,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   export progress, Cancel command gating, publication, mid-publication
   cancellation with existing-file preservation, and output files.
   Production-default and editable pen-width tests cover typed profile
-  propagation through native and Python paths.
+  propagation through native and Python paths. Color-match tests compare the
+  new sine coverage screen with the prior fidelity Wave, verify seeded
+  dithering and strict fixed-angle G-code, and cover its 8,000-mark preview
+  budget.
 
 ## Related authorities
 
@@ -333,6 +341,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-075](../decisions/ADR-075-native-cmyk-sharpening-and-k-only-cleanup.md)
 - [ADR-076](../decisions/ADR-076-native-cmyk-icc-color-management.md)
 - [ADR-077](../decisions/ADR-077-native-cmyk-artwork-placement.md)
+- [ADR-078](../decisions/ADR-078-color-matched-cmyk-sine-screening.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

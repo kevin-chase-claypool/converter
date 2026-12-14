@@ -25,6 +25,7 @@ public sealed class CmykWorkspacePreviewService
 {
     public const int DefaultResolutionPixels = 256;
     public const int MaximumPreviewMarks = 5_000;
+    public const int MaximumColorMatchPreviewMarks = 8_000;
     public const double MinimumPreviewSpacingMm = 0.75;
 
     public CmykWorkspacePreviewSnapshot Generate(
@@ -57,7 +58,10 @@ public sealed class CmykWorkspacePreviewService
                 resolution,
                 cancellationToken);
         var previewMarkCap =
-            settings.ScreenStyle is
+            settings.ScreenStyle ==
+                CmykFixedAngleScreenStyle.WavesColor
+                ? MaximumColorMatchPreviewMarks
+                : settings.ScreenStyle is
                 CmykFixedAngleScreenStyle.Halftone or
                 CmykFixedAngleScreenStyle.Stipple or
                 CmykFixedAngleScreenStyle.Tsp

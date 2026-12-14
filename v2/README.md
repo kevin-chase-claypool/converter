@@ -221,6 +221,19 @@ shortest-segment clearance, and explicit per-row metadata. Marks match Python
 `screen_channel` with identical topology and a maximum coordinate difference
 below `1e-7 mm`.
 
+`CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
+the desktop workspace's **Wave - photo color match** default. Parallel sine
+tracks share one paper-space displacement so they never cross, while a
+seeded 8x8 ordered dither selects tracks from each channel's separated
+coverage. At the default `3.0 mm` band and `0.95 mm` pen, up to three parallel
+`1.0 mm` sine tracks can occupy a band; dark regions retain more tracks and
+light regions open paper without switching to a non-sine screen. On the
+Golden Sunset reference photo at identical separation and 3 mm spacing,
+block-averaged RGB error falls from `0.2320` to `0.0776` at four-pixel blocks
+and from `0.1964` to `0.0420` at eight-pixel blocks; mean per-channel coverage
+error falls from `0.2030` to `0.0876`. Existing Python-compatible Wave modes
+are unchanged.
+
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared
@@ -433,14 +446,19 @@ Select **CMYK** from the **Converter feature** selector in **Prepare** to use
 the native four-plate desktop export. The top workflow bar remains **Prepare**,
 **Preview**, and **Device**; Convert and CMYK are tools inside Prepare. Choose
 one raster image, review the live four-ink screen preview or switch back to
-the source raster, toggle individual inks, and select one of eleven production
+the source raster, toggle individual inks, and select one of twelve production
 screen styles, shared rotating-A or fixed parked-angle motion, raw or
 row-locked compensation, and the page, margin, spacing, pen, resolution, and
 seed controls. The editable CMYK pen width defaults to `0.95 mm` for the
 Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
-Wave path tolerance.
+Wave path tolerance. The default `Wave - photo color match` screen uses
+parallel sinusoidal tracks and channel-coverage dithering to reproduce the
+separated C/M/Y/K density; `Ink density gain (%)` scales that coverage
+response. **Wave - equidistant rows**, **Wave - fixed baselines**, and
+**Wave - fidelity density** remain available for the Python-compatible Wave
+geometry.
 **Artwork placement** exposes **Fit inside page**, **Fill page (center crop)**,
 or **Manual scale**, with 10-1000% scale and bounded X/Y placement offsets.
 The scale field is enabled only for Manual mode. Fit inside is the default and
@@ -455,7 +473,7 @@ limit, and separation solver iterations. Optional **Sharpen luminance (unsharp
 mask)** controls amount and radius before separation, and **Use black-only
 neutral shadows** moves dark locally neutral CMY overlap into K after
 separation using shadow-start and color-tolerance gates over half the
-configured pen width. Both filters default off. The three production Wave
+configured pen width. Both filters default off. The four production Wave
 styles automatically force fixed parked angles.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
@@ -579,12 +597,12 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 332 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 341 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
-  rotating-A, fixed-angle, artwork fit/scale/placement, Prepare-tool
-  navigation, and preview-boundary coverage.
+  rotating-A, fixed-angle, artwork fit/scale/placement, color-matched sine
+  screening, Prepare-tool navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -627,6 +645,11 @@ with the explicit Python 3.13 executable:
   against Python, then cover legacy promotion, masked white paper, baseline
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
+- Color-match Wave tests cover channel-tone response, deterministic seeded
+  coverage dithering, sine depth, cancellation, synthetic-gradient coverage,
+  the production angle map, fixed-angle strict motion, preset round-trip,
+  the calibrated preview mark budget, and comparison against the
+  Python-compatible fidelity screen.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

@@ -94,10 +94,8 @@ public static class CmykSharedAGCodeGenerator
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(options);
         PlannerSettingsProfiles.Validate(profile);
-        if (options.ScreenStyle is
-            CmykFixedAngleScreenStyle.WavesEven or
-            CmykFixedAngleScreenStyle.WavesFixed or
-            CmykFixedAngleScreenStyle.WavesFidelity)
+        if (CmykScreenAngles.UsesWaveBedSpread(
+                options.ScreenStyle))
         {
             throw new NativePlanningNotSupportedException(
                 "Production Wave CMYK screens use fixed parked bed angles; use CmykFixedAngleGCodeGenerator.");

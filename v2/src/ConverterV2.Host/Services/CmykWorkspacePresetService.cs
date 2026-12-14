@@ -134,7 +134,8 @@ public static class CmykWorkspacePresetService
             CmykFixedAngleScreenStyle.Tsp or
             CmykFixedAngleScreenStyle.WavesEven or
             CmykFixedAngleScreenStyle.WavesFixed or
-            CmykFixedAngleScreenStyle.WavesFidelity;
+            CmykFixedAngleScreenStyle.WavesFidelity or
+            CmykFixedAngleScreenStyle.WavesColor;
     }
 
     public static void Validate(

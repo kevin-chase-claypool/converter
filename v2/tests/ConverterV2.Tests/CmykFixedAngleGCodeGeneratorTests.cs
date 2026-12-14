@@ -277,8 +277,11 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 TestContext.Current.CancellationToken));
     }
 
-    [Fact]
-    public async Task Generated_wave_programs_pass_the_saved_gcode_motion_guard()
+    [Theory]
+    [InlineData(CmykFixedAngleScreenStyle.WavesFixed)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesColor)]
+    public async Task Generated_wave_programs_pass_the_saved_gcode_motion_guard(
+        CmykFixedAngleScreenStyle style)
     {
         await AssertProgramsPassMotionGuardAsync(
             CmykFixedAngleGCodeGenerator.Generate(
@@ -286,8 +289,7 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 CreateProfile(),
                 CreateOptions() with
                 {
-                    ScreenStyle =
-                        CmykFixedAngleScreenStyle.WavesFixed
+                    ScreenStyle = style
                 },
                 TestContext.Current.CancellationToken));
     }
@@ -311,6 +313,9 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     [InlineData(
         CmykFixedAngleScreenStyle.WavesFidelity,
         "waves_fidelity")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesColor,
+        "waves_color")]
     [InlineData(
         CmykFixedAngleScreenStyle.Waves,
         "waves")]
@@ -362,16 +367,23 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 StringComparison.Ordinal));
     }
 
-    [Fact]
-    public void Wave_generator_uses_the_production_angle_map()
+    [Theory]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesFidelity,
+        "waves_fidelity")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesColor,
+        "waves_color")]
+    public void Wave_generator_uses_the_production_angle_map(
+        CmykFixedAngleScreenStyle style,
+        string pattern)
     {
         var set = CmykFixedAngleGCodeGenerator.Generate(
             Prepared(),
             CreateProfile(),
             CreateOptions() with
             {
-                ScreenStyle =
-                    CmykFixedAngleScreenStyle.WavesFidelity
+                ScreenStyle = style
             },
             TestContext.Current.CancellationToken);
 
@@ -393,7 +405,7 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 set.BedAnglesDegrees[channel]));
         Assert.All(
             set.ScreenStats.Values,
-            stats => Assert.Equal("waves_fidelity", stats.Pattern));
+            stats => Assert.Equal(pattern, stats.Pattern));
     }
 
     [Fact]

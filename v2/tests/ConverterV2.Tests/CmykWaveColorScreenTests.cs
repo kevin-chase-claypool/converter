@@ -1,0 +1,398 @@
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using ConverterV2.Domain.Primitives;
+using ConverterV2.NativePlanning;
+
+namespace ConverterV2.Tests;
+
+public sealed class CmykWaveColorScreenTests
+{
+    [Fact]
+    public void Color_match_rows_follow_channel_tone_and_sine_depth()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.15,
+            magenta: static (_, _) => 0.85,
+            yellow: static (_, _) => 0.5,
+            black: static (_, _) => 0.0,
+            depth: static (_, _) => 0.8);
+        var options = Options();
+
+        var cyan = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            options,
+            TestContext.Current.CancellationToken);
+        var magenta = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Magenta,
+            options,
+            TestContext.Current.CancellationToken);
+        var black = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            options,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("waves_color", magenta.Stats.Style);
+        Assert.True(
+            magenta.Stats.Points > cyan.Stats.Points * 2,
+            $"Cyan {cyan.Stats.Points} points, magenta {magenta.Stats.Points}.");
+        Assert.True(
+            magenta.Stats.DrawLengthMm >
+            cyan.Stats.DrawLengthMm * 2,
+            $"Cyan {cyan.Stats.DrawLengthMm:0.###} mm, magenta {magenta.Stats.DrawLengthMm:0.###} mm.");
+        Assert.Equal(0, black.Stats.Marks);
+        var sineMark = magenta.Rows
+            .Select(row => row.Points)
+            .First(mark => mark.Length >= 5);
+        var verticalSpan =
+            sineMark.Max(point => point.Y) -
+            sineMark.Min(point => point.Y);
+        Assert.True(
+            verticalSpan > 0.1,
+            $"Expected visible sine depth, observed {verticalSpan:0.###} mm.");
+    }
+
+    [Fact]
+    public void Color_match_coverage_tracks_the_separated_ink_field()
+    {
+        const int width = 64;
+        const int height = 64;
+        var prepared = Prepared(
+            cyan: (x, _) => 0.05 + (0.75 * x / (width - 1.0)),
+            magenta: (_, y) => 0.05 + (0.75 * y / (height - 1.0)),
+            yellow: (x, y) =>
+                0.08 +
+                (0.70 *
+                 (0.5 +
+                  (0.5 *
+                   Math.Sin((x * 0.17) + (y * 0.11))))),
+            black: (x, y) =>
+                Math.Clamp(
+                    0.06 +
+                    (0.45 *
+                     Math.Sin((x * 0.23) - (y * 0.19))),
+                    0.0,
+                    0.8),
+            depth: static (_, _) => 0.72);
+        var options = Options();
+        var angles = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 0.0,
+            [CmykChannel.Magenta] = 0.0,
+            [CmykChannel.Yellow] = 0.0,
+            [CmykChannel.Black] = 0.0
+        };
+        var fidelity = new CmykWaveOptions
+        {
+            Style = CmykWaveStyle.WavesFidelity,
+            SpacingMm = options.SpacingMm,
+            DotScale = options.DotScale,
+            PathToleranceMm = options.PathToleranceMm,
+            PenDiameterMm = options.PenDiameterMm,
+            RowClearanceMm = options.PenDiameterMm,
+            RespectPaperMask = true,
+            DepthSource = CmykWaveDepthSource.SceneDepth,
+            WaveFrequencyVariation =
+                options.WaveFrequencyVariation,
+            WavePeriodPitches = options.WavePeriodPitches,
+            WavePeriodVariation = options.WavePeriodVariation,
+            WaveDepthIntensity = options.WaveDepthIntensity,
+            FidelityDensityGain = options.FidelityDensityGain
+        };
+        var colorError = 0.0;
+        var fidelityError = 0.0;
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var colorMarks = CmykWaveColorScreen.Generate(
+                prepared,
+                channel,
+                options with
+                {
+                    AngleDegrees = angles[channel],
+                    RowClearanceMm =
+                        options.PenDiameterMm + 0.05
+                },
+                TestContext.Current.CancellationToken).Marks;
+            var fidelityMarks = CmykWaveScreen.Generate(
+                prepared,
+                channel,
+                fidelity with
+                {
+                    AngleDegrees = angles[channel]
+                },
+                TestContext.Current.CancellationToken).Marks;
+            colorError += CoverageError(
+                colorMarks,
+                prepared.Tones[channel],
+                prepared.Geometry);
+            fidelityError += CoverageError(
+                fidelityMarks,
+                prepared.Tones[channel],
+                prepared.Geometry);
+        }
+        colorError /= CmykSetContract.Channels.Count;
+        fidelityError /= CmykSetContract.Channels.Count;
+
+        Assert.True(
+            colorError < 0.10,
+            $"Color-matched sine coverage error was {colorError:0.####}.");
+        Assert.True(
+            colorError < fidelityError * 0.55,
+            $"Expected color-matched error {colorError:0.####} below fidelity error {fidelityError:0.####}.");
+    }
+
+    [Fact]
+    public void Color_match_wave_is_deterministic_and_cancellable()
+    {
+        var prepared = Prepared(
+            cyan: static (x, y) =>
+                0.2 + (0.5 * Math.Sin((x + y) * 0.13)),
+            magenta: static (_, _) => 0.4,
+            yellow: static (_, _) => 0.3,
+            black: static (_, _) => 0.2,
+            depth: static (_, _) => 0.6);
+        var options = Options();
+        var first = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            options,
+            TestContext.Current.CancellationToken);
+        var second = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            options,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(first.Stats, second.Stats);
+        Assert.Equal(first.Marks.Count, second.Marks.Count);
+        for (var markIndex = 0;
+             markIndex < first.Marks.Count;
+             markIndex++)
+        {
+            Assert.Equal(
+                first.Marks[markIndex],
+                second.Marks[markIndex]);
+        }
+        var seeded = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            options with
+            {
+                Seed = 7
+            },
+            TestContext.Current.CancellationToken);
+        Assert.NotEqual(first.Stats, seeded.Stats);
+
+        using var cancellation =
+            new CancellationTokenSource();
+        cancellation.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => CmykWaveColorScreen.Generate(
+                prepared,
+                CmykChannel.Cyan,
+                options,
+                cancellation.Token));
+    }
+
+    private static CmykWaveOptions Options()
+    {
+        return new CmykWaveOptions
+        {
+            Style = CmykWaveStyle.WavesColor,
+            SpacingMm = 3.0,
+            DotScale = 1.0,
+            PathToleranceMm = 0.05,
+            MinimumLengthMm = 0.8,
+            PenDiameterMm = 0.95,
+            RowClearanceMm = 1.0,
+            RespectPaperMask = true,
+            WaveFrequencyVariation = 0.18,
+            WavePeriodPitches = 2.0,
+            WavePeriodVariation = 0.35,
+            WaveDepthIntensity = 1.0,
+            FidelityDensityGain = 1.0
+        };
+    }
+
+    private static CmykPreparedImage Prepared(
+        Func<int, int, double> cyan,
+        Func<int, int, double> magenta,
+        Func<int, int, double> yellow,
+        Func<int, int, double> black,
+        Func<int, int, double> depth)
+    {
+        const int width = 64;
+        const int height = 64;
+        var count = width * height;
+        var tones =
+            new Dictionary<CmykChannel, float[]>
+            {
+                [CmykChannel.Cyan] = new float[count],
+                [CmykChannel.Magenta] = new float[count],
+                [CmykChannel.Yellow] = new float[count],
+                [CmykChannel.Black] = new float[count]
+            };
+        var depthValues = new float[count];
+        var paperMask = new byte[count];
+        for (var y = 0;
+             y < height;
+             y++)
+        {
+            for (var x = 0;
+                 x < width;
+                 x++)
+            {
+                var index = (y * width) + x;
+                tones[CmykChannel.Cyan][index] = (float)Math.Clamp(
+                    cyan(x, y),
+                    0.0,
+                    1.0);
+                tones[CmykChannel.Magenta][index] =
+                    (float)Math.Clamp(
+                        magenta(x, y),
+                        0.0,
+                        1.0);
+                tones[CmykChannel.Yellow][index] =
+                    (float)Math.Clamp(
+                        yellow(x, y),
+                        0.0,
+                        1.0);
+                tones[CmykChannel.Black][index] =
+                    (float)Math.Clamp(
+                        black(x, y),
+                        0.0,
+                        1.0);
+                depthValues[index] = (float)Math.Clamp(
+                    depth(x, y),
+                    0.0,
+                    1.0);
+            }
+        }
+        return new CmykPreparedImage(
+            new CmykImageGeometry(
+                0.0,
+                0.0,
+                128.0,
+                128.0,
+                width,
+                height,
+                2.0),
+            new CmykRgbImage(
+                width,
+                height,
+                Enumerable.Repeat(
+                        1.0f,
+                        count * 3)
+                    .ToArray()),
+            new CmykToneSet(
+                width,
+                height,
+                tones),
+            depthValues,
+            paperMask);
+    }
+
+    private static double CoverageError(
+        IReadOnlyList<Point2[]> marks,
+        IReadOnlyList<float> tone,
+        CmykImageGeometry geometry)
+    {
+        const int raster = 160;
+        const int block = 4;
+        using var bitmap = new Bitmap(
+            raster,
+            raster,
+            System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using (var graphics =
+               Graphics.FromImage(bitmap))
+        {
+            graphics.Clear(Color.Black);
+            graphics.SmoothingMode =
+                SmoothingMode.AntiAlias;
+            graphics.PixelOffsetMode =
+                PixelOffsetMode.HighQuality;
+            using var pen = new Pen(
+                Color.White,
+                (float)(
+                    0.95 *
+                    raster /
+                    geometry.WidthMm))
+            {
+                StartCap = LineCap.Round,
+                EndCap = LineCap.Round,
+                LineJoin = LineJoin.Round
+            };
+            foreach (var mark in marks)
+            {
+                if (mark.Length < 2)
+                {
+                    continue;
+                }
+                var points = mark
+                    .Select(
+                        point => new PointF(
+                            (float)(
+                                (point.X - geometry.OffsetXmm) *
+                                raster /
+                                geometry.WidthMm),
+                            (float)(
+                                (point.Y - geometry.OffsetYmm) *
+                                raster /
+                                geometry.HeightMm)))
+                    .ToArray();
+                graphics.DrawLines(pen, points);
+            }
+        }
+        var error = 0.0;
+        var blocks = 0;
+        for (var y = 0;
+             y < raster;
+             y += block)
+        {
+            for (var x = 0;
+                 x < raster;
+                 x += block)
+            {
+                var target = 0.0;
+                var covered = 0.0;
+                for (var dy = 0;
+                     dy < block;
+                     dy++)
+                {
+                    for (var dx = 0;
+                         dx < block;
+                         dx++)
+                    {
+                        var px = x + dx;
+                        var py = y + dy;
+                        var sourceX = Math.Clamp(
+                            (int)((px + 0.5) /
+                                  raster *
+                                  geometry.PixelWidth),
+                            0,
+                            geometry.PixelWidth - 1);
+                        var sourceY = Math.Clamp(
+                            (int)((py + 0.5) /
+                                  raster *
+                                  geometry.PixelHeight),
+                            0,
+                            geometry.PixelHeight - 1);
+                        target += tone[
+                            (sourceY * geometry.PixelWidth) +
+                            sourceX];
+                        covered +=
+                            bitmap.GetPixel(px, py).R /
+                            255.0;
+                    }
+                }
+                target /= block * block;
+                covered /= block * block;
+                error += Math.Abs(target - covered);
+                blocks++;
+            }
+        }
+        return error / blocks;
+    }
+}

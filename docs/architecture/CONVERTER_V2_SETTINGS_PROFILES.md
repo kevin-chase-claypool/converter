@@ -146,4 +146,6 @@ offset X/Y fields; older schema-version-1 presets without those members load
 with Inside, 100%, and `0,0 mm`. When native CMYK generation starts, the
 selected fit mode resolves to Manual source placement in the generated
 `PlannerSettingsProfile`, carrying the effective scale and paper offsets
-without changing the persisted preset schema version.
+without changing the persisted preset schema version. The default
+`WavesColor` screen persists as `waves_color` in that same schema and keeps
+its `FidelityDensityGain` coverage multiplier in the existing typed field.

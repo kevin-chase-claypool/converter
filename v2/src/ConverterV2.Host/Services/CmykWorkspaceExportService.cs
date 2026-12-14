@@ -514,7 +514,8 @@ public sealed class CmykWorkspaceExportService
             settings.ScreenStyle is
                 CmykFixedAngleScreenStyle.WavesEven or
                 CmykFixedAngleScreenStyle.WavesFixed or
-                CmykFixedAngleScreenStyle.WavesFidelity)
+                CmykFixedAngleScreenStyle.WavesFidelity or
+                CmykFixedAngleScreenStyle.WavesColor)
         {
             throw new ArgumentException(
                 "Production Wave screens require fixed parked bed angles.",
