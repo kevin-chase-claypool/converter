@@ -181,6 +181,63 @@ internal static class RegionClipper
         return inside;
     }
 
+    public static bool PointInRegion(
+        Point2 point,
+        IReadOnlyList<Point2[]> polygons,
+        double boundaryTolerance = 1e-7)
+    {
+        if (polygons.Any(
+                polygon => PointOnBoundary(
+                    point,
+                    polygon,
+                    boundaryTolerance)))
+        {
+            return true;
+        }
+        return PointInside(point, polygons);
+    }
+
+    private static bool PointOnBoundary(
+        Point2 point,
+        IReadOnlyList<Point2> polygon,
+        double tolerance)
+    {
+        for (var index = 1; index < polygon.Count; index++)
+        {
+            var start = polygon[index - 1];
+            var end = polygon[index];
+            var deltaX = end.X - start.X;
+            var deltaY = end.Y - start.Y;
+            var lengthSquared =
+                (deltaX * deltaX) + (deltaY * deltaY);
+            if (lengthSquared <= tolerance * tolerance)
+            {
+                if (point.DistanceTo(start) <= tolerance)
+                {
+                    return true;
+                }
+                continue;
+            }
+            var cross =
+                ((point.X - start.X) * deltaY) -
+                ((point.Y - start.Y) * deltaX);
+            if (Math.Abs(cross) >
+                tolerance * Math.Sqrt(lengthSquared))
+            {
+                continue;
+            }
+            var dot =
+                ((point.X - start.X) * deltaX) +
+                ((point.Y - start.Y) * deltaY);
+            if (dot >= -tolerance &&
+                dot <= lengthSquared + tolerance)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static (double X, double Y) Key(
         Point2 point,
         int precision)

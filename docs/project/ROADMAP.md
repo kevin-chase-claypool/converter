@@ -923,6 +923,13 @@ task rather than treated as the active production path.
   Python parity covers all five families. Concentric, gyroid, terrain,
   tone-driven fill, CMYK orchestration, and full theta-aware contour scheduling
   remain open.
+  Progress 2026-12-13 phase 3L: native fill now includes concentric and gyroid.
+  Concentric progressively insets each polygon and stops on winding inversion,
+  area growth/collapse, or leaving the even-odd region. Gyroid evaluates an
+  implicit sinusoidal field and clips zero-crossing segments through the shared
+  region clipper. Dedicated size overrides, native planner routing, and Python
+  parity cover both patterns. Terrain, tone-driven fill, CMYK orchestration, and
+  full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

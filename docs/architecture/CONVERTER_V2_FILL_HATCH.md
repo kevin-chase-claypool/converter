@@ -3,9 +3,9 @@
 ## Status
 
 Native linear, crosshatch, diagonal-family, cubic, uniform Wave, dots, circles,
-diamonds, hexagonal, and triangular fill is implemented for closed-region
-outline artwork. Tone-driven sine gradients, concentric/gyroid, CMYK, stipple,
-and other advanced patterns remain Python fallback.
+diamonds, hexagonal, triangular, concentric, and gyroid fill is implemented for
+closed-region outline artwork. Tone-driven sine gradients, terrain, CMYK,
+stipple, and other advanced patterns remain Python fallback.
 
 ## Pipeline position
 
@@ -27,7 +27,7 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular` |
+| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular`, `concentric`, `gyroid` |
 | Wave pitch | `wave_size_mm` override or fill spacing |
 | Fill source | `auto`, `shapes` |
 | Shade levels | `1` |
@@ -104,6 +104,19 @@ region. Shared-edge lattice segments are deduplicated before clipping. Hex,
 diamond, and triangle edges are chained into longer pen-down paths; circle
 arcs and dot marks retain their bounded mark-level contours.
 
+## Concentric and gyroid
+
+`ConcentricFillGenerator` progressively insets each polygon by the dedicated
+concentric spacing, stopping on winding inversion, area growth, area collapse,
+or departure from the even-odd region. A nested hole stops the ring sequence
+before ink enters the hole.
+
+`GyroidFillGenerator` evaluates the implicit cell field
+`sin(x)cos(y) + sin(y)cos(x)` and emits zero-crossing segments per grid cell.
+Cell size is `max(pitch / 6, 0.1 mm)` and field wavelength is twice the pitch.
+Crossings are transformed into the requested fill angle and clipped with the
+shared region clipper.
+
 ## Density and cancellation
 
 Native limits:
@@ -116,6 +129,8 @@ maximum Wave rows    100,000
 maximum Wave samples 2,000,000
 maximum lattice marks 250,000
 maximum lattice contours 250,000
+maximum concentric rings/region 500
+maximum gyroid cells 2,000,000
 ```
 
 Cancellation is checked per scanline. Limit violations throw
@@ -163,3 +178,7 @@ Generated hatch moves are read back from normal G-code for playback.
   dedicated size overrides.
 - Native planner and Python parity scenarios cover dots, circles, diamonds,
   hexagonal, and triangular fill.
+- Concentric insets remain inside the region and stop before nested holes.
+- Gyroid zero-crossing segments remain inside the rotated region.
+- Dedicated concentric/gyroid sizes enable fill with zero fallback spacing.
+- Native planner and Python parity scenarios cover concentric and gyroid.

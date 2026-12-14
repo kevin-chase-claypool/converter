@@ -152,6 +152,32 @@
       "theta_mode": "fixed",
       "theta_offset": 0.0
     },
+    "native-concentric": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 2.0,
+      "hatch_pattern": "concentric",
+      "hatch_angle_deg": 15.0,
+      "concentric_spacing_mm": 2.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
+    "native-gyroid": {
+      "bed_compensation_path": "",
+      "fit_mode": "manual",
+      "scale": 1.0,
+      "hatch_spacing_mm": 4.0,
+      "hatch_pattern": "gyroid",
+      "hatch_angle_deg": 15.0,
+      "gyroid_size_mm": 4.0,
+      "fill_source": "shapes",
+      "compensate_pen_width": false,
+      "theta_mode": "fixed",
+      "theta_offset": 0.0
+    },
     "native-rtheta-manual": {
       "bed_compensation_path": "",
       "fit_mode": "manual",
@@ -321,6 +347,16 @@
       "id": "native-triangular-fill",
       "fixture": "fill-hatch.svg",
       "profile": "native-triangular"
+    },
+    {
+      "id": "native-concentric-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-concentric"
+    },
+    {
+      "id": "native-gyroid-fill",
+      "fixture": "fill-hatch.svg",
+      "profile": "native-gyroid"
     },
     {
       "id": "native-rtheta-sample",

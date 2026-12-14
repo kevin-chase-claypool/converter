@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-concentric-gyroid-fill"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 concentric and gyroid fill
+
+- Added `ConcentricFillGenerator` with progressive polygon insets and bounded
+  containment checks.
+- Added `GyroidFillGenerator` using an implicit sinusoidal field and clipped
+  zero crossings.
+- Region clipping now supports boundary-aware point containment.
+- Dedicated size overrides enable both patterns with zero fallback spacing.
+- Verification: Debug build zero warnings/errors; `149/149` .NET tests pass;
+  Python parity is current with twenty-five planner scenarios.
+- Terrain, tone-driven fill, and CMYK orchestration remain open.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-022`, `ADR-049`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, concentric, gyroid, polygon inset, implicit surface.
+
 <a id="elog-20261213-converter-v2-native-lattice-fill"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 lattice fill
 

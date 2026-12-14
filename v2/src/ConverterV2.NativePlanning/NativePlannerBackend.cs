@@ -52,15 +52,22 @@ public sealed class NativePlannerBackend : IPlannerBackend
         var latticeFillEnabled =
             HatchFillGenerator.IsLatticePattern(settings.Fill.Pattern) &&
             PatternSize(settings.Fill) > 1e-9;
+        var pathFillEnabled =
+            settings.Fill.Pattern is
+                PlannerFillPattern.Concentric or
+                PlannerFillPattern.Gyroid;
         if (settings.Fill.SpacingMm > 1e-9 ||
             waveFillEnabled ||
-            latticeFillEnabled)
+            latticeFillEnabled ||
+            pathFillEnabled)
         {
             var effectivePitch = waveFillEnabled
                 ? settings.Fill.WaveSizeMm
                 : latticeFillEnabled
                     ? PatternSize(settings.Fill)
-                : settings.Fill.SpacingMm;
+                    : pathFillEnabled
+                        ? PatternSize(settings.Fill)
+                        : settings.Fill.SpacingMm;
             if (effectivePitch < HatchFillGenerator.MinimumSpacingMm)
             {
                 return Unsupported(
@@ -77,6 +84,8 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     PlannerFillPattern.Diamonds or
                     PlannerFillPattern.Hexagonal or
                     PlannerFillPattern.Triangular or
+                    PlannerFillPattern.Concentric or
+                    PlannerFillPattern.Gyroid or
                     PlannerFillPattern.Waves))
             {
                 return Unsupported(
@@ -136,8 +145,18 @@ public sealed class NativePlannerBackend : IPlannerBackend
             PlannerFillPattern.Diamonds => fill.DiamondSizeMm,
             PlannerFillPattern.Hexagonal => fill.HexSizeMm,
             PlannerFillPattern.Triangular => fill.TriangleSizeMm,
+            PlannerFillPattern.Concentric => fill.ConcentricSpacingMm,
+            PlannerFillPattern.Gyroid => fill.GyroidSizeMm,
             _ => 0.0
         };
+        if (fill.Pattern is
+            PlannerFillPattern.Concentric or
+            PlannerFillPattern.Gyroid)
+        {
+            return configured > 1e-9
+                ? configured
+                : fill.SpacingMm;
+        }
         return configured > 1e-9
             ? configured
             : fill.SpacingMm *

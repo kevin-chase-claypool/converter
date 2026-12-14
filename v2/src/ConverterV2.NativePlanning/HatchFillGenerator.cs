@@ -33,9 +33,15 @@ public static class HatchFillGenerator
             settings.Fill.WaveSizeMm > 1e-9;
         var latticeSizeEnabled = HasConfiguredLatticeSize(
             settings.Fill);
+        var pathFillSizeEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.Concentric &&
+            settings.Fill.ConcentricSpacingMm > 1e-9 ||
+            settings.Fill.Pattern == PlannerFillPattern.Gyroid &&
+            settings.Fill.GyroidSizeMm > 1e-9;
         if (settings.Fill.SpacingMm <= 1e-9 &&
             !wavePitchEnabled &&
-            !latticeSizeEnabled)
+            !latticeSizeEnabled &&
+            !pathFillSizeEnabled)
         {
             return Empty("none", 0);
         }
@@ -57,6 +63,8 @@ public static class HatchFillGenerator
                 PlannerFillPattern.Diamonds or
                 PlannerFillPattern.Hexagonal or
                 PlannerFillPattern.Triangular or
+                PlannerFillPattern.Concentric or
+                PlannerFillPattern.Gyroid or
                 PlannerFillPattern.Waves))
         {
             throw new NativePlanningNotSupportedException(
@@ -96,6 +104,20 @@ public static class HatchFillGenerator
         if (IsLatticePattern(settings.Fill.Pattern))
         {
             return LatticeFillGenerator.Generate(
+                polygons,
+                settings,
+                cancellationToken);
+        }
+        if (settings.Fill.Pattern == PlannerFillPattern.Concentric)
+        {
+            return ConcentricFillGenerator.Generate(
+                polygons,
+                settings,
+                cancellationToken);
+        }
+        if (settings.Fill.Pattern == PlannerFillPattern.Gyroid)
+        {
+            return GyroidFillGenerator.Generate(
                 polygons,
                 settings,
                 cancellationToken);

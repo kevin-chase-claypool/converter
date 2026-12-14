@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-022` | verified | [Add native Converter V2 concentric and gyroid fill](2026/2026-12-13-converter-v2-native-concentric-gyroid-fill.md) | `converter-v2`, `python-to-csharp`, `concentric`, `gyroid`, `polygon-inset`, `implicit-surface` |
 | 2026-12-13 | `WSW-20261213-021` | verified | [Add native Converter V2 lattice fill](2026/2026-12-13-converter-v2-native-lattice-fill.md) | `converter-v2`, `python-to-csharp`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular` |
 | 2026-12-13 | `WSW-20261213-020` | verified | [Add native Converter V2 multi-angle line fill](2026/2026-12-13-converter-v2-multi-angle-line-fill.md) | `converter-v2`, `python-to-csharp`, `fill`, `diagonal`, `diagonal-crosshatch`, `cubic` |
 | 2026-12-13 | `WSW-20261213-019` | verified | [Add native Converter V2 uniform Wave fill](2026/2026-12-13-converter-v2-native-uniform-wave-fill.md) | `converter-v2`, `python-to-csharp`, `wave-fill`, `even-odd`, `row-lock`, `compensation` |
