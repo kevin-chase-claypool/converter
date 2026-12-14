@@ -19,7 +19,7 @@ sampler and deterministic routing. Native `CmykWaveScreen` implements the
 complete Wave family: `waves_even`, `waves_fixed`, `waves_fidelity`, and the
 explicitly enabled legacy `waves` and `waves_zero` diagnostics. Embedded RGB
 ICC profiles are color-managed to sRGB before tone preparation and separation.
-The native-only `waves_color` screen adds coverage-matched parallel sine
+The native-only `waves_color` screen adds coverage-calibrated continuous sine
 tracks and is the CMYK workspace default.
 
 ## Inputs
@@ -255,17 +255,26 @@ coverage and group retained rows into coarse blocks. `CmykWaveColorScreen`
 therefore adds a separate native-only `waves_color` style in the Wave family
 instead of changing Python parity behavior.
 
-- Place one sine row per spacing band. Inside the prepared image rectangle,
-  every row runs from one side of the non-white artwork to the other. Only
-  pure-white source pixels or the image boundary split it; channel tone and
-  a density mask never chop the row.
-- Convert local separated channel coverage continuously into angular
-  frequency and integrate it along the row. A high-coverage region tightens
-  the wave, adding arc length and ink coverage; a light region relaxes toward
-  the base carrier derived from `WavePeriodPitches`.
-- Use `Ink density gain` to scale requested coverage, `DotScale` and depth
-  intensity to control excursion, and a bounded maximum frequency for stable
-  geometry. Seed controls deterministic phase offset instead of a cell mask.
+- Place one potential sine row per spacing band. Every emitted row runs from
+  one side of the non-white artwork to the other; pure-white source pixels,
+  image bounds, and planning clipping are the only breaks in a drawn row.
+- Invert measured stroke-coverage curves over normalized pen/pitch and
+  amplitude ratios to obtain local angular frequency and integrate phase
+  along the row. Tone-dependent excursion ranges from `0.06` to `0.44` of the
+  paper pitch so highlights stay near the single-stroke floor and shadows
+  approach solid coverage.
+- When a row's mean channel tone is below that single-row floor, use
+  deterministic whole-row gating with probability `meanTone / penFloor` and
+  boost the selected row by the inverse probability. This lets the screen
+  average below the floor without chopping or partially disabling a drawn
+  row.
+- Sample the maximum paper frequency at six points per cycle so the polyline
+  follows the calibrated oscillation. `Ink density gain`, `DotScale`, depth
+  intensity, `WavePeriodPitches`, seed, and bounded frequency retain their
+  tuning roles.
+- Use an `8 mm` default paper pitch for the `0.95 mm` Tombow workspace; `5 mm`
+  presets remain supported. The pitch control remains in paper millimetres
+  under Manual artwork scaling.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
   source-white mask, enforce the configured minimum mark length, and check
   cancellation during sampling and row emission.
@@ -439,6 +448,10 @@ plates reproduce source RGB.
 - The preview scene converts Y-down page coordinates into the Y-up OpenGL
   world, keeping opaque screened paths, ink ribbons, registration geometry,
   and optional pen-motion lines in the source photo's upright orientation.
+- The shared renderer accumulates 16 `4 x 4` stratified subpixel samples in an
+  `RGBA16F` target before presenting. Narrow high-frequency sine ribbons
+  therefore preserve their areal color coverage at fit-to-bed zoom instead of
+  disappearing between point samples.
 - The live preview, fixed-angle generator, and shared rotating-A generator
   apply the same manual scale, offset, clipping, and transformed statistics;
   manual Wave downscaling rejects before screening when final clearance would
@@ -451,4 +464,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `348/348`.
+The complete .NET suite passes `351/351`.

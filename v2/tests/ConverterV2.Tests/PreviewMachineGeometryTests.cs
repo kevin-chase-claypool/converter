@@ -7,6 +7,13 @@ namespace ConverterV2.Tests;
 public sealed class PreviewMachineGeometryTests
 {
     [Fact]
+    public void Preview_uses_stratified_temporal_samples_for_subpixel_ink_coverage()
+    {
+        Assert.Equal(4, OpenGlSceneRenderer.TemporalSampleGridSize);
+        Assert.Equal(16, OpenGlSceneRenderer.TemporalSampleCount);
+    }
+
+    [Fact]
     public void Machine_guide_dimensions_use_the_requested_inch_diameters()
     {
         Assert.Equal(

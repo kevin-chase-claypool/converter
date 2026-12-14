@@ -37,7 +37,9 @@ Current implementation:
   guides: an 18.1-inch (`459.74 mm`) gray bed boundary and a 14.5-inch
   (`368.3 mm`) green draw-area boundary, plus a matching legend. Initial view
   fitting includes the full bed circle while content path/vertex statistics
-  remain artwork-only.
+  remain artwork-only. A `4 x 4` stratified temporal sequence accumulates 16
+  subpixel samples before presenting a settled frame, preserving the color
+  coverage of thin high-frequency ink ribbons at fit zoom.
 - Lists the bounded migration map from the original converter.
 - Displays the V2 production defaults: `0.15 mm` non-CMYK pen width,
   `1000/3000 mm/min` draw/travel rates, optimized rTheta motion, and remaining
@@ -66,10 +68,12 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
-- Defaults to native **Wave - photo color match** (`waves_color`), which keeps
-  one sinusoidal row per band running continuously across the non-white
-  artwork. Channel coverage changes local wave frequency rather than breaking
-  the row; only pure-white source pixels and the image boundary interrupt it.
+- Defaults to native **Wave - photo color match** (`waves_color`) at `8 mm`
+  paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency and
+  tone-dependent amplitude reproduce separated ink density; low-mean rows use
+  deterministic whole-row gating, while every emitted row runs continuously
+  across the non-white artwork. Only pure-white source pixels and image/clip
+  bounds interrupt a drawn row.
   Stipple dots is removed from the workspace and rejected by workspace
   presets/export; Single-line TSP remains available. The original
   Python-compatible Wave screens remain unchanged.

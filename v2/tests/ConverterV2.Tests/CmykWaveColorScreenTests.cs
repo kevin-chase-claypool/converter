@@ -14,7 +14,7 @@ public sealed class CmykWaveColorScreenTests
             cyan: static (_, _) => 0.15,
             magenta: static (_, _) => 0.85,
             yellow: static (_, _) => 0.5,
-            black: static (_, _) => 0.0,
+            black: static (_, _) => 0.12,
             depth: static (_, _) => 0.8);
         var options = Options();
 
@@ -96,23 +96,24 @@ public sealed class CmykWaveColorScreenTests
         const int width = 64;
         const int height = 64;
         var prepared = Prepared(
-            cyan: (x, _) => 0.05 + (0.75 * x / (width - 1.0)),
-            magenta: (_, y) => 0.05 + (0.75 * y / (height - 1.0)),
+            cyan: (x, _) => 0.22 + (0.70 * x / (width - 1.0)),
+            magenta: (_, y) => 0.22 + (0.70 * y / (height - 1.0)),
             yellow: (x, y) =>
-                0.08 +
-                (0.70 *
+                0.24 +
+                (0.64 *
                  (0.5 +
                   (0.5 *
                    Math.Sin((x * 0.17) + (y * 0.11))))),
             black: (x, y) =>
-                Math.Clamp(
-                    0.06 +
-                    (0.45 *
-                     Math.Sin((x * 0.23) - (y * 0.19))),
-                    0.0,
-                    0.8),
+                0.50 +
+                (0.28 *
+                 Math.Sin((x * 0.23) - (y * 0.19))),
             depth: static (_, _) => 0.72);
-        var options = Options();
+        var options = Options() with
+        {
+            SpacingMm = 5.0,
+            RowClearanceMm = 1.0
+        };
         var angles = new Dictionary<CmykChannel, double>
         {
             [CmykChannel.Cyan] = 0.0,
@@ -177,6 +178,64 @@ public sealed class CmykWaveColorScreenTests
         Assert.True(
             colorError < fidelityError * 0.80,
             $"Expected color-matched error {colorError:0.####} below fidelity error {fidelityError:0.####}.");
+    }
+
+    [Fact]
+    public void Color_match_reaches_the_full_achievable_coverage_range()
+    {
+        var options = Options() with
+        {
+            SpacingMm = 5.0,
+            RowClearanceMm = 1.0
+        };
+        foreach (var expected in new[] { 0.05, 0.50, 0.95 })
+        {
+            var prepared = Prepared(
+                cyan: (_, _) => expected,
+                magenta: (_, _) => expected,
+                yellow: (_, _) => expected,
+                black: (_, _) => expected,
+                depth: static (_, _) => 0.7);
+            var result = CmykWaveColorScreen.Generate(
+                prepared,
+                CmykChannel.Magenta,
+                options,
+                TestContext.Current.CancellationToken);
+            CoverageError(
+                result.Marks,
+                prepared.Tones[CmykChannel.Magenta],
+                prepared.Geometry,
+                out var covered);
+            Assert.InRange(
+                covered,
+                Math.Max(0.0, expected - 0.07),
+                Math.Min(1.0, expected + 0.07));
+        }
+    }
+
+    [Fact]
+    public void Low_tone_row_gating_leaves_each_drawn_row_continuous()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.05,
+            magenta: static (_, _) => 0.05,
+            yellow: static (_, _) => 0.05,
+            black: static (_, _) => 0.05,
+            depth: static (_, _) => 0.5);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            Options(),
+            TestContext.Current.CancellationToken);
+
+        Assert.InRange(
+            result.Marks.Count,
+            1,
+            result.Stats.CandidateRows - 1);
+        Assert.All(
+            result.Marks,
+            mark => Assert.True(
+                mark[^1].X - mark[0].X >= 127.9));
     }
 
     [Fact]
@@ -340,8 +399,21 @@ public sealed class CmykWaveColorScreenTests
         IReadOnlyList<float> tone,
         CmykImageGeometry geometry)
     {
-        const int raster = 160;
-        const int block = 4;
+        return CoverageError(
+            marks,
+            tone,
+            geometry,
+            out _);
+    }
+
+    private static double CoverageError(
+        IReadOnlyList<Point2[]> marks,
+        IReadOnlyList<float> tone,
+        CmykImageGeometry geometry,
+        out double meanCoverage)
+    {
+        const int raster = 320;
+        const int block = 8;
         using var bitmap = new Bitmap(
             raster,
             raster,
@@ -387,6 +459,7 @@ public sealed class CmykWaveColorScreenTests
             }
         }
         var error = 0.0;
+        var coverageSum = 0.0;
         var blocks = 0;
         for (var y = 0;
              y < raster;
@@ -431,9 +504,11 @@ public sealed class CmykWaveColorScreenTests
                 target /= block * block;
                 covered /= block * block;
                 error += Math.Abs(target - covered);
+                coverageSum += covered;
                 blocks++;
             }
         }
+        meanCoverage = coverageSum / Math.Max(blocks, 1);
         return error / blocks;
     }
 }

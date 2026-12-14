@@ -6,8 +6,7 @@ public static class CmykWaveColorScreen
 {
     public const string StyleName = "waves_color";
     public const double TrackClearanceAllowanceMm = 0.05;
-    public const double AmplitudeFraction = 0.35;
-    public const double RowCoverageScale = 0.95;
+    public const double AmplitudeFraction = 0.44;
     public const double MaximumToneFrequencyRadPerMm = 5.5;
     public const int MaximumRows = 100_000;
     public const int MaximumSamples = 2_000_000;
@@ -15,6 +14,47 @@ public static class CmykWaveColorScreen
     private const double Epsilon = 1e-9;
     private const string Policy =
         "continuous_tone_frequency_sine_rows";
+    private const double ReferencePenRatio = 0.19;
+    private const double CoverageFloorCompensation = 0.35;
+    private const double MinimumCalibratedAmplitudeRatio = 0.06;
+    private const double MaximumCalibratedAmplitudeRatio = 0.44;
+
+    private static readonly double[] ReferenceFrequencyPitch =
+    [
+        3.14,
+        5.00,
+        7.50,
+        10.00,
+        12.50,
+        15.00,
+        20.00,
+        25.00,
+        30.00,
+        35.00,
+        40.00,
+        50.00
+    ];
+
+    private static readonly double[] ReferenceAmplitudeRatios =
+    [
+        0.06,
+        0.10,
+        0.15,
+        0.25,
+        0.35,
+        0.44
+    ];
+
+    private static readonly double[][]
+        ReferenceCoverageByAmplitude =
+        [
+            [0.188, 0.188, 0.190, 0.196, 0.203, 0.211, 0.232, 0.247, 0.259, 0.269, 0.274, 0.281],
+            [0.188, 0.192, 0.202, 0.217, 0.235, 0.255, 0.290, 0.315, 0.332, 0.344, 0.352, 0.360],
+            [0.191, 0.202, 0.226, 0.256, 0.286, 0.315, 0.371, 0.408, 0.431, 0.446, 0.455, 0.465],
+            [0.202, 0.236, 0.288, 0.341, 0.396, 0.447, 0.534, 0.592, 0.625, 0.645, 0.654, 0.664],
+            [0.222, 0.279, 0.356, 0.434, 0.506, 0.578, 0.709, 0.780, 0.821, 0.843, 0.853, 0.864],
+            [0.238, 0.310, 0.412, 0.504, 0.596, 0.699, 0.847, 0.928, 0.968, 0.989, 0.995, 1.000]
+        ];
 
     public static CmykWaveResult Generate(
         CmykPreparedImage prepared,
@@ -58,34 +98,46 @@ public static class CmykWaveColorScreen
             CmykWaveScreen.Clearance(options));
         var effectivePenDiameter = Math.Max(
             Epsilon,
-            clearance -
-            TrackClearanceAllowanceMm);
-        var amplitude = Math.Min(
-            spacing * 0.48,
-            spacing *
-            AmplitudeFraction *
-            Math.Clamp(options.DotScale, 0.05, 1.3) *
+            clearance *
+            (options.PenDiameterMm /
+             Math.Max(
+                 options.PenDiameterMm +
+                 TrackClearanceAllowanceMm,
+                 Epsilon)));
+        var amplitudeScale = Math.Clamp(
+            options.DotScale,
+            0.05,
+            1.3) *
             Math.Clamp(
                 options.WaveDepthIntensity,
                 0.25,
-                1.5));
+                1.5);
+        var maximumAmplitude = Math.Min(
+            spacing * 0.48,
+            spacing *
+            AmplitudeFraction *
+            amplitudeScale);
         var effectiveScale = Math.Max(
             Epsilon,
             options.PenDiameterMm /
             effectivePenDiameter);
-        var maximumFrequency = Math.Min(
-            MaximumToneFrequencyRadPerMm,
-            MaximumToneFrequencyRadPerMm /
-            effectiveScale);
+        var maximumFrequency =
+            MaximumToneFrequencyRadPerMm *
+            effectiveScale;
         var baseFrequency =
             2.0 *
             Math.PI /
             (spacing *
              Math.Max(0.5, options.WavePeriodPitches));
+        var maximumPaperFrequency =
+            MaximumToneFrequencyRadPerMm;
         var sampleStep = Math.Clamp(
-            spacing * 0.04,
-            0.18,
-            0.28);
+            2.0 *
+            Math.PI /
+            (maximumPaperFrequency * 6.0) /
+            effectiveScale,
+            0.18 / effectiveScale,
+            0.28 / effectiveScale);
         var rowYs = BuildRows(
             minimumY,
             maximumY,
@@ -112,22 +164,50 @@ public static class CmykWaveColorScreen
             CmykWaveMath.FractionalPart(
                 options.Seed *
                 0.6180339887498949);
+        var penRatio = effectivePenDiameter /
+            Math.Max(spacing, Epsilon);
+        var penScale = Math.Pow(
+            penRatio / ReferencePenRatio,
+            2.0 / 3.0);
+        var averageTone = 0.0;
+        for (var index = 0;
+             index < tone.Count;
+             index++)
+        {
+            averageTone += tone[index];
+        }
+        averageTone /= Math.Max(tone.Count, 1);
+        var floorCompensation = Math.Clamp(
+            1.0 -
+            (CoverageFloorCompensation *
+             (1.0 -
+              Math.Clamp(
+                  averageTone /
+                  Math.Max(penRatio, Epsilon),
+                  0.0,
+                  1.0))),
+            0.65,
+            1.0);
         var densityGain = Math.Max(
             0.1,
-            options.FidelityDensityGain);
+            options.FidelityDensityGain *
+            floorCompensation);
         var minimumLength =
             Math.Max(0.0, options.MinimumLengthMm);
         var rows = new List<CmykWaveRow>();
         var phases = new double[xValues.Count];
         var visible = new bool[xValues.Count];
         var frequencies = new double[xValues.Count];
+        var amplitudes = new double[xValues.Count];
+        var sampledTones = new double[xValues.Count];
         for (var rowIndex = 0;
              rowIndex < rowYs.Count;
              rowIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var rowY = rowYs[rowIndex];
-            var previousFrequency = baseFrequency;
+            var visibleCount = 0;
+            var toneSum = 0.0;
             for (var column = 0;
                  column < xValues.Count;
                  column++)
@@ -152,9 +232,50 @@ public static class CmykWaveColorScreen
                          worldX,
                          worldY) < 0.5);
                 visible[column] = keep;
-                if (!keep)
+                if (keep)
+                {
+                    sampledTones[column] =
+                        CmykWaveMath.SampleTone(
+                            tone,
+                            geometry,
+                            worldX,
+                            worldY);
+                    toneSum += sampledTones[column];
+                    visibleCount++;
+                }
+                else
+                {
+                    sampledTones[column] = 0.0;
+                }
+            }
+            if (visibleCount == 0)
+            {
+                continue;
+            }
+            var meanTone = toneSum / visibleCount;
+            var rowProbability = Math.Clamp(
+                meanTone / Math.Max(penRatio, Epsilon),
+                0.0,
+                1.0);
+            if (rowProbability <= 0.0 ||
+                (rowProbability < 1.0 &&
+                 CmykWaveMath.OrderedCellThreshold(
+                     options.Seed,
+                     rowIndex,
+                     0) >= rowProbability))
+            {
+                continue;
+            }
+            var rowBoost = 1.0 / Math.Max(rowProbability, Epsilon);
+            var previousFrequency = baseFrequency;
+            for (var column = 0;
+                 column < xValues.Count;
+                 column++)
+            {
+                if (!visible[column])
                 {
                     frequencies[column] = 0.0;
+                    amplitudes[column] = 0.0;
                     phases[column] =
                         column == 0
                             ? phaseOffset
@@ -163,34 +284,29 @@ public static class CmykWaveColorScreen
                     continue;
                 }
                 var toneValue = Math.Clamp(
-                    CmykWaveMath.SampleTone(
-                        tone,
-                        geometry,
-                        worldX,
-                        worldY) *
-                    densityGain,
+                    sampledTones[column] *
+                    densityGain *
+                    rowBoost,
                     0.0,
                     1.0);
-                var requestedArc = Math.Max(
-                    1.0,
-                    toneValue *
-                    spacing /
-                    (effectivePenDiameter *
-                     RowCoverageScale));
+                var calibrated =
+                    CalibratedToneShape(
+                        toneValue,
+                        penRatio,
+                        penScale,
+                        amplitudeScale);
                 var toneFrequency =
-                    amplitude <= Epsilon
-                        ? baseFrequency
-                        : Math.Sqrt(
-                            2.0 *
-                            Math.Max(
-                                0.0,
-                                (requestedArc *
-                                 requestedArc) -
-                                1.0)) /
-                          amplitude;
+                    calibrated.FrequencyPitch /
+                    Math.Max(spacing, Epsilon);
                 var frequency = Math.Max(
                     baseFrequency,
                     toneFrequency);
+                amplitudes[column] = Math.Min(
+                    spacing * 0.48,
+                    Math.Min(
+                        maximumAmplitude,
+                        spacing *
+                        calibrated.AmplitudeRatio));
                 frequency *=
                     1.0 +
                     (options.WavePeriodVariation *
@@ -265,7 +381,7 @@ public static class CmykWaveColorScreen
                         minimumLength,
                         xValues,
                         phases,
-                        amplitude,
+                        amplitudes,
                         minimumX,
                         cosine,
                         sine,
@@ -317,7 +433,7 @@ public static class CmykWaveColorScreen
         double minimumLength,
         IReadOnlyList<double> xValues,
         IReadOnlyList<double> phases,
-        double amplitude,
+        IReadOnlyList<double> amplitudes,
         double minimumX,
         double cosine,
         double sine,
@@ -336,7 +452,7 @@ public static class CmykWaveColorScreen
         {
             var localY =
                 rowY +
-                (amplitude *
+                (amplitudes[index] *
                  Math.Sin(phases[index]));
             points[index - start] = new Point2(
                 (xValues[index] * cosine) -
@@ -393,5 +509,97 @@ public static class CmykWaveColorScreen
             samples.Add(maximumX);
         }
         return samples;
+    }
+
+    private static (
+        double FrequencyPitch,
+        double AmplitudeRatio) CalibratedToneShape(
+        double tone,
+        double penRatio,
+        double penScale,
+        double amplitudeMultiplier)
+    {
+        tone = Math.Clamp(
+            tone,
+            0.0,
+            1.0);
+        penRatio = Math.Clamp(
+            penRatio,
+            1e-4,
+            0.95);
+        var normalized = tone <= penRatio
+            ? 0.0
+            : (tone - penRatio) /
+              Math.Max(1.0 - penRatio, 1e-4);
+        var amplitudeRatio = Math.Min(
+            0.48,
+            (MinimumCalibratedAmplitudeRatio +
+             ((MaximumCalibratedAmplitudeRatio -
+               MinimumCalibratedAmplitudeRatio) *
+              Math.Sqrt(normalized))) *
+            Math.Max(amplitudeMultiplier, 0.05));
+        var targetCoverage =
+            ReferencePenRatio +
+            (normalized *
+             (1.0 - ReferencePenRatio));
+        var upperAmplitude = 1;
+        while (upperAmplitude <
+                   ReferenceAmplitudeRatios.Length - 1 &&
+               ReferenceAmplitudeRatios[upperAmplitude] <
+                   amplitudeRatio)
+        {
+            upperAmplitude++;
+        }
+        var lowerAmplitude = Math.Max(0, upperAmplitude - 1);
+        var amplitudeSpan =
+            ReferenceAmplitudeRatios[upperAmplitude] -
+            ReferenceAmplitudeRatios[lowerAmplitude];
+        var amplitudeFraction = amplitudeSpan > Epsilon
+            ? Math.Clamp(
+                (amplitudeRatio -
+                 ReferenceAmplitudeRatios[lowerAmplitude]) /
+                amplitudeSpan,
+                0.0,
+                1.0)
+            : 0.0;
+        Span<double> coverage =
+            stackalloc double[
+                ReferenceFrequencyPitch.Length];
+        for (var frequencyIndex = 0;
+             frequencyIndex < coverage.Length;
+             frequencyIndex++)
+        {
+            coverage[frequencyIndex] =
+                ReferenceCoverageByAmplitude[lowerAmplitude][frequencyIndex] +
+                ((ReferenceCoverageByAmplitude[upperAmplitude][frequencyIndex] -
+                  ReferenceCoverageByAmplitude[lowerAmplitude][frequencyIndex]) *
+                 amplitudeFraction);
+        }
+        var upperFrequency = 1;
+        while (upperFrequency < coverage.Length - 1 &&
+               coverage[upperFrequency] < targetCoverage)
+        {
+            upperFrequency++;
+        }
+        var lowerFrequency = Math.Max(0, upperFrequency - 1);
+        var coverageSpan =
+            coverage[upperFrequency] -
+            coverage[lowerFrequency];
+        var coverageFraction = coverageSpan > Epsilon
+            ? Math.Clamp(
+                (targetCoverage - coverage[lowerFrequency]) /
+                coverageSpan,
+                0.0,
+                1.0)
+            : 0.0;
+        var referenceFrequencyPitch =
+            ReferenceFrequencyPitch[lowerFrequency] +
+            ((ReferenceFrequencyPitch[upperFrequency] -
+              ReferenceFrequencyPitch[lowerFrequency]) *
+             coverageFraction);
+        return (
+            referenceFrequencyPitch /
+                Math.Max(penScale, 1e-4),
+            amplitudeRatio);
     }
 }

@@ -1273,6 +1273,18 @@ task rather than treated as the active production path.
  safe planning disc, and publishes four programs with a maximum
  emitted ink radius of 183.448 mm. Physical four-pen overlay validation remains
  open.
+ Progress 2026-12-14 phase 3AR color pass: replaced the Wave color arc-length
+ approximation with measured coverage-curve inversion, tone-dependent
+ amplitude, deterministic whole-row gating for low-mean bands, six-sample
+ cycles, and paper-space clearance scaling. The default Tombow pitch is now
+ 8 mm. `OpenGlSceneRenderer` accumulates a 4 x 4 stratified sequence over 16
+ frames so thin high-frequency ribbons retain their areal color coverage at fit
+ zoom. Golden Sunset at Manual 200% now has blurred RGB mean
+ `[0.575, 0.389, 0.283]` versus target `[0.663, 0.391, 0.280]`; mean absolute
+ error fell from `0.154` to `0.058`. Four programs (`792` marks / `269,968`
+ points) publish and pass configured-reach motion analysis. Complete Debug and
+ Release suites pass `351/351`; runtime evidence records `16/16` temporal
+ samples. Physical four-pen color/overlay validation remains open.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1302,10 +1314,12 @@ task rather than treated as the active production path.
   embedded RGB ICC profiles convert consistently with the legacy converter,
   artwork fit, manual scale, and placement match between preview and every
   native export path without moving registration crosses,
-  the default sine screen emits continuous rows across non-white artwork,
-  reproduces separated channel coverage closely enough to beat the
-  Python-compatible fidelity Wave in software comparison, and exports through
-  the fixed-angle audited set path without exposing Stipple in the workspace,
+  every emitted default sine row remains continuous across non-white artwork
+  while low-mean bands use whole-row gating, the screen uses calibrated
+  coverage and reproduces the separated photo closely enough to beat the
+  Python-compatible fidelity Wave in software comparison, the preview
+  temporally averages subpixel coverage, and export uses the fixed-angle
+  audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
   scaled artwork overflows the page box and clips at the same safe planning

@@ -1574,7 +1574,7 @@ public sealed class CmykWorkspaceExportServiceTests
         var token = TestContext.Current.CancellationToken;
         var service = new CmykWorkspacePreviewService();
         var imagePath = CreateSolidTestImage(
-            Color.FromArgb(80, 120, 140));
+            Color.FromArgb(40, 60, 90));
         var preview = service.Generate(
             new CmykWorkspacePreviewRequest(
                 imagePath,
@@ -1593,7 +1593,9 @@ public sealed class CmykWorkspaceExportServiceTests
                         registrationMarkCount)
                     .SelectMany(mark => mark)
                     .ToArray();
-            Assert.NotEmpty(artwork);
+            Assert.True(
+                artwork.Length > 0,
+                $"{channel} produced no artwork marks.");
             Assert.All(
                 artwork,
                 point =>
@@ -2623,8 +2625,8 @@ public sealed class CmykWorkspaceExportServiceTests
             CreateOutputDirectory(),
             "solid-cmyk-test.png");
         using var bitmap = new Bitmap(
-            64,
-            64,
+            32,
+            32,
             PixelFormat.Format24bppRgb);
         using var graphics = Graphics.FromImage(bitmap);
         graphics.Clear(color);

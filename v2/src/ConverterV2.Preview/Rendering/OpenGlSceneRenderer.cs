@@ -21,6 +21,10 @@ public sealed record RenderProbeResult(
 public sealed class OpenGlSceneRenderer : IDisposable
 {
     private const int VertexStride = 5 * sizeof(float);
+    public const int TemporalSampleGridSize = 4;
+    public const int TemporalSampleCount =
+        TemporalSampleGridSize *
+        TemporalSampleGridSize;
 
     private GpuScene _scene;
     private readonly List<DrawRange> _drawRanges = [];
@@ -31,6 +35,20 @@ public sealed class OpenGlSceneRenderer : IDisposable
     private readonly int _diagnosticProgram;
     private readonly int _diagnosticVertexArray;
     private readonly int _diagnosticVertexBuffer;
+    private readonly int _presentProgram;
+    private readonly int _presentVertexArray;
+    private readonly int _presentVertexBuffer;
+    private readonly int _presentSceneLocation;
+    private readonly int _presentWeightLocation;
+    private int _sampleFramebuffer;
+    private int _sampleTexture;
+    private int _accumulationFramebuffer;
+    private int _accumulationTexture;
+    private int _targetWidth;
+    private int _targetHeight;
+    private int _accumulatedSamples;
+    private Matrix4 _lastProjection;
+    private bool _hasProjection;
     private bool _disposed;
 
     public OpenGlSceneRenderer(GpuScene scene)
@@ -53,6 +71,19 @@ public sealed class OpenGlSceneRenderer : IDisposable
         _diagnosticVertexBuffer = GL.GenBuffer();
         UploadDiagnosticTriangle();
 
+        _presentProgram = CreateProgram(
+            PresentVertexShader,
+            PresentFragmentShader);
+        _presentSceneLocation = GL.GetUniformLocation(
+            _presentProgram,
+            "uScene");
+        _presentWeightLocation = GL.GetUniformLocation(
+            _presentProgram,
+            "uWeight");
+        _presentVertexArray = GL.GenVertexArray();
+        _presentVertexBuffer = GL.GenBuffer();
+        UploadPresentQuad();
+
         var error = GL.GetError();
         if (error != ErrorCode.NoError)
         {
@@ -66,6 +97,8 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
     public int PathCount => _scene.Paths.Count;
 
+    public int AccumulatedTemporalSamples => _accumulatedSamples;
+
     public void ReplaceScene(GpuScene scene)
     {
         ArgumentNullException.ThrowIfNull(scene);
@@ -73,6 +106,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
         _scene = scene;
         _drawRanges.Clear();
         UploadPaths();
+        ResetTemporalAccumulation();
     }
 
     public void Render(
@@ -84,8 +118,129 @@ public sealed class OpenGlSceneRenderer : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        var projection = viewport.CreateProjection(logicalWidth, logicalHeight);
-        GL.Viewport(0, 0, Math.Max(framebufferWidth, 1), Math.Max(framebufferHeight, 1));
+        framebufferWidth = Math.Max(framebufferWidth, 1);
+        framebufferHeight = Math.Max(framebufferHeight, 1);
+        var projection = viewport.CreateProjection(
+            logicalWidth,
+            logicalHeight);
+        var previousDrawFramebuffer =
+            GL.GetInteger(GetPName.DrawFramebufferBinding);
+        var previousReadFramebuffer =
+            GL.GetInteger(GetPName.ReadFramebufferBinding);
+        if (EnsureTemporalTargets(
+                framebufferWidth,
+                framebufferHeight))
+        {
+            if (!_hasProjection ||
+                !projection.Equals(_lastProjection))
+            {
+                ResetTemporalAccumulation();
+                _lastProjection = projection;
+                _hasProjection = true;
+            }
+            if (_accumulatedSamples < TemporalSampleCount)
+            {
+                var sampleIndex = _accumulatedSamples;
+                var gridX = sampleIndex % TemporalSampleGridSize;
+                var gridY = sampleIndex / TemporalSampleGridSize;
+                var jitterX =
+                    ((((gridX + 0.5f) / TemporalSampleGridSize) -
+                      0.5f) *
+                     (2.0f / framebufferWidth));
+                var jitterY =
+                    ((((gridY + 0.5f) / TemporalSampleGridSize) -
+                      0.5f) *
+                     (2.0f / framebufferHeight));
+                var jitteredProjection =
+                    Matrix4.CreateTranslation(
+                        jitterX,
+                        jitterY,
+                        0.0f) *
+                    projection;
+                GL.BindFramebuffer(
+                    FramebufferTarget.DrawFramebuffer,
+                    _sampleFramebuffer);
+                GL.BindFramebuffer(
+                    FramebufferTarget.ReadFramebuffer,
+                    _sampleFramebuffer);
+                RenderScene(
+                    jitteredProjection,
+                    framebufferWidth,
+                    framebufferHeight);
+
+                GL.BindFramebuffer(
+                    FramebufferTarget.DrawFramebuffer,
+                    _accumulationFramebuffer);
+                GL.BindFramebuffer(
+                    FramebufferTarget.ReadFramebuffer,
+                    _accumulationFramebuffer);
+                GL.Viewport(
+                    0,
+                    0,
+                    framebufferWidth,
+                    framebufferHeight);
+                if (sampleIndex == 0)
+                {
+                    GL.ClearColor(0.0f, 0.0f, 0.0f, 0.0f);
+                    GL.Clear(ClearBufferMask.ColorBufferBit);
+                }
+                PresentTexture(
+                    _sampleTexture,
+                    1.0f / TemporalSampleCount,
+                    additive: true);
+                _accumulatedSamples++;
+            }
+            GL.BindFramebuffer(
+                FramebufferTarget.DrawFramebuffer,
+                previousDrawFramebuffer);
+            GL.BindFramebuffer(
+                FramebufferTarget.ReadFramebuffer,
+                previousReadFramebuffer);
+            var accumulationComplete =
+                _accumulatedSamples >= TemporalSampleCount;
+            PresentTexture(
+                accumulationComplete
+                    ? _accumulationTexture
+                    : _sampleTexture,
+                1.0f,
+                additive: false);
+            GL.Viewport(
+                0,
+                0,
+                framebufferWidth,
+                framebufferHeight);
+            GL.GetError();
+            return;
+        }
+
+        GL.BindFramebuffer(
+            FramebufferTarget.DrawFramebuffer,
+            previousDrawFramebuffer);
+        GL.BindFramebuffer(
+            FramebufferTarget.ReadFramebuffer,
+            previousReadFramebuffer);
+        GL.Viewport(
+            0,
+            0,
+            framebufferWidth,
+            framebufferHeight);
+        RenderScene(
+            projection,
+            framebufferWidth,
+            framebufferHeight);
+        GL.GetError();
+    }
+
+    private void RenderScene(
+        Matrix4 projection,
+        int framebufferWidth,
+        int framebufferHeight)
+    {
+        GL.Viewport(
+            0,
+            0,
+            framebufferWidth,
+            framebufferHeight);
         GL.ClearColor(0.012f, 0.023f, 0.038f, 1.0f);
         GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
@@ -127,7 +282,6 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
         GL.BindVertexArray(0);
         GL.UseProgram(0);
-        GL.GetError();
     }
 
     public RenderProbeResult CaptureOffscreenRenderProbe()
@@ -234,7 +388,166 @@ public sealed class OpenGlSceneRenderer : IDisposable
         GL.DeleteBuffer(_diagnosticVertexBuffer);
         GL.DeleteVertexArray(_diagnosticVertexArray);
         GL.DeleteProgram(_diagnosticProgram);
+        GL.DeleteBuffer(_presentVertexBuffer);
+        GL.DeleteVertexArray(_presentVertexArray);
+        GL.DeleteProgram(_presentProgram);
+        DeleteTemporalTargets();
         _disposed = true;
+    }
+
+    private void ResetTemporalAccumulation()
+    {
+        _accumulatedSamples = 0;
+    }
+
+    private bool EnsureTemporalTargets(
+        int width,
+        int height)
+    {
+        if (_sampleFramebuffer != 0 &&
+            _accumulationFramebuffer != 0 &&
+            _targetWidth == width &&
+            _targetHeight == height)
+        {
+            return true;
+        }
+        DeleteTemporalTargets();
+        _sampleTexture = CreateTargetTexture(
+            width,
+            height,
+            PixelInternalFormat.Rgba8,
+            PixelType.UnsignedByte);
+        _sampleFramebuffer = CreateTargetFramebuffer(
+            _sampleTexture);
+        _accumulationTexture = CreateTargetTexture(
+            width,
+            height,
+            PixelInternalFormat.Rgba16f,
+            PixelType.Float);
+        _accumulationFramebuffer = CreateTargetFramebuffer(
+            _accumulationTexture);
+        if (!IsComplete(_sampleFramebuffer) ||
+            !IsComplete(_accumulationFramebuffer))
+        {
+            DeleteTemporalTargets();
+            return false;
+        }
+        _targetWidth = width;
+        _targetHeight = height;
+        ResetTemporalAccumulation();
+        return true;
+    }
+
+    private static int CreateTargetTexture(
+        int width,
+        int height,
+        PixelInternalFormat internalFormat,
+        PixelType pixelType)
+    {
+        var texture = GL.GenTexture();
+        GL.BindTexture(TextureTarget.Texture2D, texture);
+        GL.TexImage2D(
+            TextureTarget.Texture2D,
+            0,
+            internalFormat,
+            width,
+            height,
+            0,
+            PixelFormat.Rgba,
+            pixelType,
+            IntPtr.Zero);
+        GL.TexParameter(
+            TextureTarget.Texture2D,
+            TextureParameterName.TextureMinFilter,
+            (int)TextureMinFilter.Nearest);
+        GL.TexParameter(
+            TextureTarget.Texture2D,
+            TextureParameterName.TextureMagFilter,
+            (int)TextureMagFilter.Nearest);
+        return texture;
+    }
+
+    private static int CreateTargetFramebuffer(
+        int texture)
+    {
+        var framebuffer = GL.GenFramebuffer();
+        GL.BindFramebuffer(
+            FramebufferTarget.DrawFramebuffer,
+            framebuffer);
+        GL.FramebufferTexture2D(
+            FramebufferTarget.Framebuffer,
+            FramebufferAttachment.ColorAttachment0,
+            TextureTarget.Texture2D,
+            texture,
+            0);
+        return framebuffer;
+    }
+
+    private static bool IsComplete(int framebuffer)
+    {
+        GL.BindFramebuffer(
+            FramebufferTarget.ReadFramebuffer,
+            framebuffer);
+        return GL.CheckFramebufferStatus(
+                FramebufferTarget.Framebuffer) ==
+            FramebufferErrorCode.FramebufferComplete;
+    }
+
+    private void DeleteTemporalTargets()
+    {
+        if (_sampleFramebuffer != 0)
+        {
+            GL.DeleteFramebuffer(_sampleFramebuffer);
+            _sampleFramebuffer = 0;
+        }
+        if (_sampleTexture != 0)
+        {
+            GL.DeleteTexture(_sampleTexture);
+            _sampleTexture = 0;
+        }
+        if (_accumulationFramebuffer != 0)
+        {
+            GL.DeleteFramebuffer(_accumulationFramebuffer);
+            _accumulationFramebuffer = 0;
+        }
+        if (_accumulationTexture != 0)
+        {
+            GL.DeleteTexture(_accumulationTexture);
+            _accumulationTexture = 0;
+        }
+        _targetWidth = 0;
+        _targetHeight = 0;
+        ResetTemporalAccumulation();
+    }
+
+    private void PresentTexture(
+        int texture,
+        float weight,
+        bool additive)
+    {
+        if (additive)
+        {
+            GL.Enable(EnableCap.Blend);
+            GL.BlendFunc(
+                BlendingFactor.One,
+                BlendingFactor.One);
+        }
+        else
+        {
+            GL.Disable(EnableCap.Blend);
+        }
+        GL.UseProgram(_presentProgram);
+        GL.ActiveTexture(TextureUnit.Texture0);
+        GL.BindTexture(
+            TextureTarget.Texture2D,
+            texture);
+        GL.Uniform1(_presentSceneLocation, 0);
+        GL.Uniform1(_presentWeightLocation, weight);
+        GL.BindVertexArray(_presentVertexArray);
+        GL.DrawArrays(PrimitiveType.Triangles, 0, 6);
+        GL.BindVertexArray(0);
+        GL.BindTexture(TextureTarget.Texture2D, 0);
+        GL.UseProgram(0);
     }
 
     private void UploadPaths()
@@ -319,6 +632,35 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
         GL.BindVertexArray(_diagnosticVertexArray);
         GL.BindBuffer(BufferTarget.ArrayBuffer, _diagnosticVertexBuffer);
+        GL.BufferData(
+            BufferTarget.ArrayBuffer,
+            vertices.Length * sizeof(float),
+            vertices,
+            BufferUsageHint.StaticDraw);
+        GL.EnableVertexAttribArray(0);
+        GL.VertexAttribPointer(
+            0,
+            2,
+            VertexAttribPointerType.Float,
+            false,
+            2 * sizeof(float),
+            0);
+        GL.BindVertexArray(0);
+    }
+
+    private void UploadPresentQuad()
+    {
+        float[] vertices =
+        [
+            -1.0f, -1.0f,
+            1.0f, -1.0f,
+            -1.0f, 1.0f,
+            -1.0f, 1.0f,
+            1.0f, -1.0f,
+            1.0f, 1.0f
+        ];
+        GL.BindVertexArray(_presentVertexArray);
+        GL.BindBuffer(BufferTarget.ArrayBuffer, _presentVertexBuffer);
         GL.BufferData(
             BufferTarget.ArrayBuffer,
             vertices.Length * sizeof(float),
@@ -438,6 +780,29 @@ public sealed class OpenGlSceneRenderer : IDisposable
         void main()
         {
             FragColor = vec4(0.12, 0.78, 0.92, 1.0);
+        }
+        """;
+
+    private const string PresentVertexShader = """
+        #version 330 core
+        layout (location = 0) in vec2 aPosition;
+        void main()
+        {
+            gl_Position = vec4(aPosition, 0.0, 1.0);
+        }
+        """;
+
+    private const string PresentFragmentShader = """
+        #version 330 core
+        uniform sampler2D uScene;
+        uniform float uWeight;
+        out vec4 FragColor;
+        void main()
+        {
+            FragColor = texelFetch(
+                uScene,
+                ivec2(gl_FragCoord.xy),
+                0) * uWeight;
         }
         """;
 }

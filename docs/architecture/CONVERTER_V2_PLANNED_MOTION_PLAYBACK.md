@@ -76,6 +76,11 @@ frame as the reference circles while remaining inside the same OpenGL scene.
 Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond`. Its
 estimated machine duration remains a separate displayed value.
 
+The shared renderer also owns the temporal coverage accumulator. Static scenes
+converge over 16 stratified subpixel samples; camera movement or active
+playback resets accumulation and presents the latest opaque sample until the
+view settles.
+
 ## Safety and ownership
 
 - Playback requires a successfully saved and readable G-code file.

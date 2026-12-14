@@ -206,7 +206,9 @@ public partial class MainWindow : Window
             UpdateViewportStatus();
 
             _renderedFrames++;
-            if (_startupOptions.IsRenderSelfTest && _renderedFrames >= 8)
+            if (_startupOptions.IsRenderSelfTest &&
+                _renderedFrames >=
+                OpenGlSceneRenderer.TemporalSampleCount)
             {
                 WriteRenderEvidence(elapsed);
             }
@@ -1615,6 +1617,10 @@ public partial class MainWindow : Window
                 _renderer.GpuInfo.ShadingLanguageVersion
             },
             renderedFrames = _renderedFrames,
+            accumulatedTemporalSamples =
+                _renderer.AccumulatedTemporalSamples,
+            temporalSampleCount =
+                OpenGlSceneRenderer.TemporalSampleCount,
             elapsedMilliseconds = elapsed.TotalMilliseconds,
             pathCount = _renderer.PathCount,
             vertexCount = _renderer.VertexCount,

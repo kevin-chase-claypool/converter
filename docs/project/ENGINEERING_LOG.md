@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-sine-color-calibration"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Calibrate CMYK sine coverage and temporal preview color
+
+- Operator review found the Golden Sunset sine preview badly desaturated.
+  Measurement identified two causes: the arc-length mapping reached only
+  about 75% ink at full tone with a roughly 22% minimum, and point-sampled
+  subpixel triangles silently dropped fine ink ribbons on screen.
+- `CmykWaveColorScreen` now inverts measured coverage curves over pen/pitch
+  and amplitude ratios, varies amplitude from `0.06` to `0.44` of pitch,
+  gates low-mean bands as whole rows, boosts selected rows to preserve average
+  tone, and samples the shortest waveform at six points per cycle.
+- Corrected Manual-scale clearance math so effective pen width and paper
+  spacing agree, and set the default Tombow paper pitch to `8 mm`.
+- `OpenGlSceneRenderer` now accumulates 16 `4 x 4` stratified subpixel
+  samples in an `RGBA16F` target, presenting the newest opaque sample until
+  convergence so refresh never dims the paper.
+- Golden Sunset 200% result: blurred RGB mean changed from
+  `[0.530, 0.429, 0.384]` to `[0.575, 0.389, 0.283]` against target
+  `[0.663, 0.391, 0.280]`; mean absolute error fell from `0.154` to `0.058`.
+  The residual bias is mainly cyan floor coverage in light regions.
+- Four calibrated programs published (`792` marks / `269,968` points), with
+  maximum ink envelope `183.447 mm` inside the `184.15 mm` reach and zero
+  configured-reach motion problems. Complete Debug and Release suites pass
+  `351/351`; the runtime probe records `16/16` temporal samples, complete
+  framebuffer, and `NoError`.
+- Evidence: `WSW-20261214-026`, `ADR-082`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, color,
+  sine, coverage, temporal-antialiasing, preview, tests.
+
 <a id="elog-20261214-cmyk-drawable-circle-paper-pitch"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Clip scaled CMYK artwork inside the drawable area and keep pitch paper-space
 

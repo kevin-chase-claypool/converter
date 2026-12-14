@@ -53,7 +53,10 @@ and a green 14.5-inch (`368.3 mm`) draw-area boundary with a legend. The
 initial view fits the full bed; source and CMYK scenes center on their content
 frame and playback centers on machine origin. The CMYK scene converts Y-down
 page coordinates into the Y-up OpenGL world so screened artwork matches the
-source photo's upright orientation.
+source photo's upright orientation. Static frames accumulate 16 stratified
+`4 x 4` subpixel samples before presentation, preserving the areal coverage of
+narrow sine ribbons at fit zoom; projection or scene changes reset the
+accumulator and show the newest opaque sample until the view settles.
 
 The V2 solution is split into Domain, Svg, Workflow, Planning, Preview, Host,
 Telemetry, IoSender.Abstractions, and Tests projects. Domain geometry has no
@@ -100,12 +103,14 @@ half the configured pen width. Opaque RGB images with embedded ICC profiles
 are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
-color match** screen selected. Each sine row runs continuously across the
-non-white artwork; tone tightens the local wave frequency instead of switching
-segments off. Only pure-white source pixels or the image boundary break a
-row. **Stipple dots** is no longer offered in the CMYK workspace because it is
-unsuitable for this plotter; **Single-line TSP** remains available. The
-original Python-compatible Wave styles remain selectable.
+color match** screen selected at `8 mm` paper pitch for the `0.95 mm` Tombow
+pen. Coverage-calibrated frequency and tone-dependent amplitude reproduce the
+separated C/M/Y/K density; low-mean rows use deterministic whole-row gating
+without chopping any emitted row. Only pure-white source pixels, image bounds,
+and planning clipping interrupt a drawn row. **Stipple dots** is no longer
+offered in the CMYK workspace because it is unsuitable for this plotter;
+**Single-line TSP** remains available. The original Python-compatible Wave
+styles remain selectable.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an

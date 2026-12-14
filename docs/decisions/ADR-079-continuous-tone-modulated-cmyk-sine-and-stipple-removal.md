@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
+- Amended by: ADR-082
 - Related: ADR-061, ADR-078
 
 ## Context
@@ -75,3 +76,12 @@ breaks.
 - Interactive preview inspection confirmed unbroken wavy rows across the
   circular image.
 - Complete Debug and Release suites pass `346/346`.
+
+## Amendment
+
+ADR-082 replaces the arc-length tone approximation with coverage-calibrated
+frequency and tone-dependent amplitude. For a row whose channel-average tone
+is below the physical single-row ink floor, deterministic whole-row gating may
+omit that row; every emitted row remains continuous. ADR-082 also moves the
+default Tombow pitch to `8 mm` and adds temporal coverage averaging to the
+OpenGL preview.
