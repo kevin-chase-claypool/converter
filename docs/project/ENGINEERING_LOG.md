@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261214-add-native-cmyk-image-and-separation-controls"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK image and separation controls
+
+- Extended `CmykWorkspaceSettings` with nested native-default image and
+  separation records and mapped them to `CmykImagePreparationOptions` and
+  `CmykSeparationOptions` through one helper used by preview and export.
+- Added bounded workspace controls for auto levels, percentile clip,
+  saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
+  limit, and separation solver iterations.
+- Added a focused partial view-model module for parsing, validation, and
+  debounced preview refresh; the WPF image-preparation expander disables clip
+  when auto levels is off and restores the source raster on invalid input.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `287/287`; mapping, bounds, preview/native parity, and
+  export option propagation are covered. Interactive WPF inspection confirmed
+  brightness changed the leaf preview from `46` to `48` marks and GCR changed
+  it from `83` to `84` rows. Runtime render probe passed on AMD Radeon 880M /
+  OpenGL 4.6 with complete framebuffer and `NoError`.
+- Per-ink registration tuning, persisted preset round-trip, long-export
+  progress/cancellation, custom ink profiles, sharpening, k-only cleanup, ICC
+  management, and physical four-pen overlay remain open.
+- Evidence: `WSW-20261214-009`, `ADR-065`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  image-tuning, separation, opengl-preview, tests,
+  physical-validation-pending.
+
 <a id="elog-20261214-add-native-cmyk-screen-tuning-and-live-preview"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK screen tuning and live preview
 

@@ -50,6 +50,10 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
+- Exposes native image-preparation controls for auto levels, percentile clip,
+  saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
+  total ink limit, and solver iterations. Preview and export share one typed
+  mapping into the native preparation and separation pipeline.
 - Exposes context-specific native tuning for crosshatch levels, dot/Wave
   scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
   carrier/period/variation/depth/fidelity density, and Wave path tolerance.
@@ -68,8 +72,12 @@ Current implementation:
 
 Future implementation:
 
-- Expose advanced image preparation/separation settings and per-ink tuning.
+- Expose per-ink pen-offset/registration tuning and persisted preset
+  round-trip.
 - Surface per-stage progress and cancellation during long exports.
+
+Custom measured ink transmittance profiles, sharpening, k-only neutral cleanup,
+and ICC color management remain outside the native preparation surface.
 
 The live preview is page-space screen guidance, not saved-G-code playback or
 machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
@@ -232,9 +240,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - Interactive WPF verification covers the Prepare, CMYK, and Device stages.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
   enforcement, settings validation, command gating, context-specific advanced
-  controls, four-ink scene and visibility behavior, preview/native geometry
-  parity, preview cancellation and spacing bounds, fixed/shared option
-  propagation, publication, cancellation, and output files.
+  controls, image/separation option propagation, four-ink scene and visibility
+  behavior, preview/native geometry parity, preview cancellation and spacing
+  bounds, fixed/shared option propagation, publication, cancellation, and
+  output files.
 
 ## Related authorities
 

@@ -1085,12 +1085,23 @@ task rather than treated as the active production path.
  Debug and Release suites pass `287/287`. Advanced image
  preparation/separation, per-ink tuning, persisted preset round-trip,
  export-stage progress/cancellation, and physical overlay remain open.
+ Progress 2026-12-14 phase 3AB: the WPF CMYK workspace now exposes native
+ image tone and separation controls for auto levels, percentile clip,
+ saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total
+ ink limit, and solver iterations. Nested typed records keep native defaults
+ and validation, and one preparation-option mapper feeds both the bounded
+ live preview and exact export. Interactive WPF inspection verified live
+ geometry changes from brightness and GCR plus validation fallback; Debug and
+ Release suites pass `287/287`. Per-ink registration tuning, persisted preset
+ round-trip, long-export progress/cancellation, custom ink profiles,
+ sharpening, k-only neutral cleanup, ICC management, and physical overlay
+ remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
-  Problem: the workspace now has screen-specific controls and a bounded live
-  four-ink preview, but advanced image preparation/separation, per-ink
+  Problem: the workspace now has image/separation controls, screen-specific
+  controls, and a bounded live four-ink preview, but per-ink registration
   tuning, persisted preset round-trip, per-stage export progress/cancellation,
-  and physical overlay validation remain outside the completed desktop
-  workflow.
+  custom ink profiles, sharpening/k-only cleanup, ICC management, and physical
+  overlay validation remain outside the completed desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: adding controls without typed profile/round-trip ownership would

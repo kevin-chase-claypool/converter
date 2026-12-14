@@ -358,6 +358,9 @@ resolution, and choose the intended raw or row-locked compensation profile.
 Use the live four-ink preview (toggling inks and comparing with the source
 raster) to check screen orientation and the shared corner crosses; this is
 bounded page-space guidance, not robot-motion or saved-G-code evidence.
+Review the image tone and GCR/gamma/weight controls before generation so the
+chosen separation matches the intended pen set; custom ink profiles and
+physical ink response are not yet modeled in this workspace.
 Registration crosses are included automatically. Generate the four-program
 set. Confirm before motion:
 

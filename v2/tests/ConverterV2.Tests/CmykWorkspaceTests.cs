@@ -117,6 +117,19 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.35, settings.WavePeriodVariation);
         Assert.Equal(1.0, settings.WaveDepthIntensity);
         Assert.Equal(1.0, settings.FidelityDensityGain);
+        Assert.True(settings.Image.AutoLevels);
+        Assert.Equal(1.0, settings.Image.LevelClipPercent);
+        Assert.Equal(1.0, settings.Image.Saturation);
+        Assert.Equal(1.0, settings.Image.Contrast);
+        Assert.Equal(100.0, settings.Image.BrightnessPercent);
+        Assert.Equal(1.0, settings.Image.Separation.Gcr);
+        Assert.Equal(1.0, settings.Image.Separation.Gamma);
+        Assert.Equal(1.0, settings.Image.Separation.CyanWeight);
+        Assert.Equal(1.0, settings.Image.Separation.MagentaWeight);
+        Assert.Equal(1.0, settings.Image.Separation.YellowWeight);
+        Assert.Equal(0.8, settings.Image.Separation.BlackWeight);
+        Assert.Equal(3.2, settings.Image.Separation.InkLimit);
+        Assert.Equal(8, settings.Image.Separation.Iterations);
 
         cmyk.ResolutionText = "5000";
         Assert.False(
@@ -152,6 +165,33 @@ public sealed class CmykWorkspaceViewModelTests
             "Wave period",
             error,
             StringComparison.Ordinal);
+
+        cmyk.WavePeriodPitchesText = "2.0";
+        cmyk.GammaText = "0.1";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "gamma",
+            error,
+            StringComparison.OrdinalIgnoreCase);
+
+        cmyk.GammaText = "1.0";
+        cmyk.AutoLevels = false;
+        cmyk.LevelClipPercentText = "not a number";
+        Assert.True(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out request,
+                out error),
+            error);
+        Assert.NotNull(request);
+        Assert.False(request.Settings.Image.AutoLevels);
+        Assert.Equal(
+            1.0,
+            request.Settings.Image.LevelClipPercent);
     }
 
     [Fact]
@@ -238,6 +278,19 @@ public sealed class CmykWorkspaceViewModelTests
         cmyk.WavePeriodVariationPercentText = "75";
         cmyk.WaveDepthIntensityPercentText = "150";
         cmyk.FidelityDensityGainPercentText = "125";
+        cmyk.AutoLevels = false;
+        cmyk.LevelClipPercentText = "2.5";
+        cmyk.SaturationPercentText = "125";
+        cmyk.ContrastPercentText = "140";
+        cmyk.BrightnessPercentText = "115";
+        cmyk.GcrPercentText = "75";
+        cmyk.GammaText = "1.35";
+        cmyk.CyanWeightPercentText = "110";
+        cmyk.MagentaWeightPercentText = "90";
+        cmyk.YellowWeightPercentText = "95";
+        cmyk.BlackWeightPercentText = "70";
+        cmyk.InkLimitText = "2.8";
+        cmyk.IterationsText = "6";
 
         Assert.True(
             cmyk.TryCreateSettings(
@@ -257,6 +310,19 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.75, settings.WavePeriodVariation);
         Assert.Equal(1.5, settings.WaveDepthIntensity);
         Assert.Equal(1.25, settings.FidelityDensityGain);
+        Assert.False(settings.Image.AutoLevels);
+        Assert.Equal(2.5, settings.Image.LevelClipPercent);
+        Assert.Equal(1.25, settings.Image.Saturation);
+        Assert.Equal(1.40, settings.Image.Contrast);
+        Assert.Equal(115.0, settings.Image.BrightnessPercent);
+        Assert.Equal(0.75, settings.Image.Separation.Gcr);
+        Assert.Equal(1.35, settings.Image.Separation.Gamma);
+        Assert.Equal(1.10, settings.Image.Separation.CyanWeight);
+        Assert.Equal(0.90, settings.Image.Separation.MagentaWeight);
+        Assert.Equal(0.95, settings.Image.Separation.YellowWeight);
+        Assert.Equal(0.70, settings.Image.Separation.BlackWeight);
+        Assert.Equal(2.8, settings.Image.Separation.InkLimit);
+        Assert.Equal(6, settings.Image.Separation.Iterations);
 
         cmyk.SelectedScreenChoice =
             cmyk.ScreenChoices.Single(
@@ -507,7 +573,8 @@ public sealed class CmykWorkspaceExportServiceTests
             WavePeriodPitches = 2.5,
             WavePeriodVariation = 0.5,
             WaveDepthIntensity = 0.8,
-            FidelityDensityGain = 1.25
+            FidelityDensityGain = 1.25,
+            Image = TestImageSettings()
         };
         var token = TestContext.Current.CancellationToken;
         var snapshot = new CmykWorkspacePreviewService().Generate(
@@ -538,14 +605,9 @@ public sealed class CmykWorkspaceExportServiceTests
 
         var prepared = CmykImagePreparer.PrepareFile(
             LeafImagePath,
-            new CmykImagePreparationOptions
-            {
-                PageWidthMm = settings.PageWidthMm,
-                PageHeightMm = settings.PageHeightMm,
-                MarginMm = settings.MarginMm,
-                ResolutionPixels =
-                    snapshot.PreviewResolutionPixels
-            },
+            NativeImageOptions(
+                settings,
+                snapshot.PreviewResolutionPixels),
             token);
         var nativeOptions = NativeScreenOptions(settings);
         var registration =
@@ -602,7 +664,8 @@ public sealed class CmykWorkspaceExportServiceTests
                 WavePeriodPitches = 2.5,
                 WavePeriodVariation = 0.5,
                 WaveDepthIntensity = 0.8,
-                FidelityDensityGain = 1.25
+                FidelityDensityGain = 1.25,
+                Image = TestImageSettings()
             };
             var token = TestContext.Current.CancellationToken;
             var result = new CmykWorkspaceExportService().Export(
@@ -614,14 +677,9 @@ public sealed class CmykWorkspaceExportServiceTests
                 token);
             var prepared = CmykImagePreparer.PrepareFile(
                 LeafImagePath,
-                new CmykImagePreparationOptions
-                {
-                    PageWidthMm = settings.PageWidthMm,
-                    PageHeightMm = settings.PageHeightMm,
-                    MarginMm = settings.MarginMm,
-                    ResolutionPixels =
-                        settings.ResolutionPixels
-                },
+                NativeImageOptions(
+                    settings,
+                    settings.ResolutionPixels),
                 token);
             var nativeOptions = NativeScreenOptions(settings);
             var angles = new Dictionary<CmykChannel, double>
@@ -673,14 +731,9 @@ public sealed class CmykWorkspaceExportServiceTests
                 token);
             var prepared = CmykImagePreparer.PrepareFile(
                 LeafImagePath,
-                new CmykImagePreparationOptions
-                {
-                    PageWidthMm = settings.PageWidthMm,
-                    PageHeightMm = settings.PageHeightMm,
-                    MarginMm = settings.MarginMm,
-                    ResolutionPixels =
-                        settings.ResolutionPixels
-                },
+                NativeImageOptions(
+                    settings,
+                    settings.ResolutionPixels),
                 token);
             var nativeOptions = NativeScreenOptions(settings);
             var angles = CmykScreenAngles.ResolveShared(
@@ -734,13 +787,9 @@ public sealed class CmykWorkspaceExportServiceTests
         var token = TestContext.Current.CancellationToken;
         var prepared = CmykImagePreparer.PrepareFile(
             LeafImagePath,
-            new CmykImagePreparationOptions
-            {
-                PageWidthMm = settings.PageWidthMm,
-                PageHeightMm = settings.PageHeightMm,
-                MarginMm = settings.MarginMm,
-                ResolutionPixels = settings.ResolutionPixels
-            },
+            NativeImageOptions(
+                settings,
+                settings.ResolutionPixels),
             token);
         var result = CmykScreenPreviewGenerator.Generate(
             prepared,
@@ -831,6 +880,67 @@ public sealed class CmykWorkspaceExportServiceTests
             FidelityDensityGain =
                 settings.FidelityDensityGain,
             RespectPaperMask = true
+        };
+    }
+
+    private static CmykWorkspaceImageSettings TestImageSettings()
+    {
+        return new CmykWorkspaceImageSettings
+        {
+            AutoLevels = true,
+            LevelClipPercent = 2.0,
+            Saturation = 1.15,
+            Contrast = 1.35,
+            BrightnessPercent = 112.0,
+            Separation = new CmykWorkspaceSeparationSettings
+            {
+                Gcr = 0.65,
+                Gamma = 1.25,
+                CyanWeight = 1.05,
+                MagentaWeight = 0.95,
+                YellowWeight = 0.90,
+                BlackWeight = 0.75,
+                InkLimit = 2.9,
+                Iterations = 6
+            }
+        };
+    }
+
+    private static CmykImagePreparationOptions NativeImageOptions(
+        CmykWorkspaceSettings settings,
+        int resolutionPixels)
+    {
+        var image = settings.Image;
+        var separation = image.Separation;
+        return new CmykImagePreparationOptions
+        {
+            PageWidthMm = settings.PageWidthMm,
+            PageHeightMm = settings.PageHeightMm,
+            MarginMm = settings.MarginMm,
+            ResolutionPixels = resolutionPixels,
+            AutoLevels = image.AutoLevels,
+            LevelClipPercent = image.LevelClipPercent,
+            Saturation = image.Saturation,
+            Contrast = image.Contrast,
+            BrightnessPercent = image.BrightnessPercent,
+            Separation = new CmykSeparationOptions
+            {
+                Gcr = separation.Gcr,
+                Gamma = separation.Gamma,
+                Weights = new Dictionary<CmykChannel, double>
+                {
+                    [CmykChannel.Cyan] =
+                        separation.CyanWeight,
+                    [CmykChannel.Magenta] =
+                        separation.MagentaWeight,
+                    [CmykChannel.Yellow] =
+                        separation.YellowWeight,
+                    [CmykChannel.Black] =
+                        separation.BlackWeight
+                },
+                InkLimit = separation.InkLimit,
+                Iterations = separation.Iterations
+            }
         };
     }
 

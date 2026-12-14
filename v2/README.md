@@ -412,7 +412,10 @@ row-locked compensation, and the page, margin, spacing, pen, resolution, and
 seed controls. Context-specific advanced controls expose crosshatch levels,
 dot/Wave scale, solid halftone dots, overdraw, maximum marks, field cells,
 Wave carrier/period/variation/depth/fidelity density, and Wave path tolerance.
-The three production Wave styles automatically force fixed parked angles.
+The image-preparation expander also exposes auto levels, percentile clip,
+saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
+limit, and separation solver iterations. The three production Wave styles
+automatically force fixed parked angles.
 
 Preview geometry comes from the same native screen path and registration
 crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
@@ -426,10 +429,11 @@ runs the registration audit, and transactionally publishes four programs plus
 A-schedule identity plus all output paths. **Open output folder** selects the
 manifest in Explorer. The stage has no upload or machine authority.
 
-Advanced image preparation/separation, per-ink tuning, persisted tuning
-presets, and export-stage progress/cancellation remain future workspace work.
-The live preview is page-space screen guidance, not saved-G-code playback or
-machine authority.
+Per-ink registration tuning, persisted tuning presets, and export-stage
+progress/cancellation remain future workspace work. Custom ink profiles,
+sharpening, k-only neutral cleanup, and ICC management remain future native
+preparation work. The live preview is page-space screen guidance, not
+saved-G-code playback or machine authority.
 
 ### Preview
 
@@ -542,9 +546,9 @@ with the explicit Python 3.13 executable:
   publication trajectory evidence, cancellation, and four strict motion guards.
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
-  controls, preview scene/visibility behavior, preview cancellation and caps,
-  preview/native geometry parity, fixed/shared export option propagation, and
-  shared-A and fixed-angle publication.
+  controls, image/separation mapping, preview scene/visibility behavior,
+  preview cancellation and caps, preview/native geometry parity, fixed/shared
+  export option propagation, and shared-A and fixed-angle publication.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,

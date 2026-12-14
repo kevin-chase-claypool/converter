@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-009` | windows-software, rp23cnc-software | verified | [Expose native CMYK image and separation controls](windows-software/2026/2026-12-14-converter-v2-cmyk-image-separation-controls.md) |
 | 2026-12-14 | `WSW-20261214-008` | windows-software, rp23cnc-software | verified | [Add native CMYK screen tuning and four-ink preview](windows-software/2026/2026-12-14-converter-v2-cmyk-screen-tuning-preview.md) |
 | 2026-12-14 | `WSW-20261214-007` | windows-software, rp23cnc-software | verified | [Add native CMYK export to the Converter V2 GUI](windows-software/2026/2026-12-14-converter-v2-native-cmyk-desktop-stage.md) |
 | 2026-12-14 | `WSW-20261214-006` | windows-software, rp23cnc-software | verified | [Add native Converter V2 shared rotating-A CMYK G-code](windows-software/2026/2026-12-14-converter-v2-native-cmyk-shared-a-gcode.md) |

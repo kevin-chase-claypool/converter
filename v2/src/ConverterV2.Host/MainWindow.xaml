@@ -831,6 +831,173 @@
                             </Border>
 
                             <Expander Margin="0,0,0,10"
+                                      Foreground="#EAF2F8">
+                                <Expander.Header>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="#AFC0CE"
+                                               Text="Image preparation and separation" />
+                                </Expander.Header>
+                                <Border Margin="0,7,0,0"
+                                        Style="{StaticResource CardBorderStyle}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="10"
+                                                   Foreground="#7DD5E2"
+                                                   Text="TONE" />
+                                        <CheckBox Margin="0,8,0,0"
+                                                  Foreground="#C4D3DF"
+                                                  IsChecked="{Binding Cmyk.AutoLevels}"
+                                                  ToolTip="Stretch source luminance between the configured low and high percentiles before separation."
+                                                  Content="Auto levels (stretch tonality)" />
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Saturation (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.SaturationPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Contrast (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.ContrastPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Brightness (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.BrightnessPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Auto-level clip (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         IsEnabled="{Binding Cmyk.AutoLevels}"
+                                                         Text="{Binding Cmyk.LevelClipPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <TextBlock Margin="0,12,0,0"
+                                                   FontSize="10"
+                                                   Foreground="#7DD5E2"
+                                                   Text="SEPARATION" />
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Black generation / GCR (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.GcrPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Ink gamma" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.GammaText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Cyan weight (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.CyanWeightPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Magenta weight (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.MagentaWeightPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Yellow weight (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.YellowWeightPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Black weight (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.BlackWeightPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Total ink limit" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.InkLimitText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Solver iterations" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.IterationsText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </Expander>
+
+                            <Expander Margin="0,0,0,10"
                                       Foreground="#EAF2F8"
                                       Visibility="{Binding Cmyk.HasAdvancedScreenControls, Converter={StaticResource BoolToVisibility}}">
                                 <Expander.Header>

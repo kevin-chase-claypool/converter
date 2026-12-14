@@ -31,7 +31,10 @@ public sealed record CmykWorkspaceSettings(
     double WavePeriodPitches,
     double WavePeriodVariation,
     double WaveDepthIntensity,
-    double FidelityDensityGain);
+    double FidelityDensityGain)
+{
+    public CmykWorkspaceImageSettings Image { get; init; } = new();
+}
 
 public sealed record CmykWorkspaceExportRequest(
     string ImagePath,
@@ -185,14 +188,46 @@ public sealed class CmykWorkspaceExportService
     {
         return CmykImagePreparer.PrepareFile(
             imagePath,
-            new CmykImagePreparationOptions
-            {
-                PageWidthMm = settings.PageWidthMm,
-                PageHeightMm = settings.PageHeightMm,
-                MarginMm = settings.MarginMm,
-                ResolutionPixels = resolutionPixels
-            },
+            CreateImageOptions(settings, resolutionPixels),
             cancellationToken);
+    }
+
+    internal static CmykImagePreparationOptions CreateImageOptions(
+        CmykWorkspaceSettings settings,
+        int resolutionPixels)
+    {
+        var image = settings.Image;
+        var separation = image.Separation;
+        return new CmykImagePreparationOptions
+        {
+            PageWidthMm = settings.PageWidthMm,
+            PageHeightMm = settings.PageHeightMm,
+            MarginMm = settings.MarginMm,
+            ResolutionPixels = resolutionPixels,
+            AutoLevels = image.AutoLevels,
+            LevelClipPercent = image.LevelClipPercent,
+            Saturation = image.Saturation,
+            Contrast = image.Contrast,
+            BrightnessPercent = image.BrightnessPercent,
+            Separation = new CmykSeparationOptions
+            {
+                Gcr = separation.Gcr,
+                Gamma = separation.Gamma,
+                Weights = new Dictionary<CmykChannel, double>
+                {
+                    [CmykChannel.Cyan] =
+                        separation.CyanWeight,
+                    [CmykChannel.Magenta] =
+                        separation.MagentaWeight,
+                    [CmykChannel.Yellow] =
+                        separation.YellowWeight,
+                    [CmykChannel.Black] =
+                        separation.BlackWeight
+                },
+                InkLimit = separation.InkLimit,
+                Iterations = separation.Iterations
+            }
+        };
     }
 
     internal static CmykFixedAngleGCodeOptions CreateFixedOptions(
@@ -321,6 +356,7 @@ public sealed class CmykWorkspaceExportService
         CmykWorkspaceSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        ValidateImageSettings(settings.Image);
         if (settings.MotionMode ==
                 CmykWorkspaceMotionMode.SharedRotatingA &&
             settings.ScreenStyle is
@@ -438,6 +474,91 @@ public sealed class CmykWorkspaceExportService
             throw new ArgumentOutOfRangeException(
                 nameof(settings.FidelityDensityGain),
                 "Fidelity density gain must be between 25 and 300 percent.");
+        }
+    }
+
+    private static void ValidateImageSettings(
+        CmykWorkspaceImageSettings image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        if (image.AutoLevels &&
+            (!double.IsFinite(image.LevelClipPercent) ||
+             image.LevelClipPercent is < 0.0 or > 20.0))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.LevelClipPercent),
+                "Auto-level clip must be between 0 and 20 percent.");
+        }
+        if (!double.IsFinite(image.Saturation) ||
+            image.Saturation is < 0.0 or > 2.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.Saturation),
+                "Saturation must be between 0 and 200 percent.");
+        }
+        if (!double.IsFinite(image.Contrast) ||
+            image.Contrast is < 0.25 or > 3.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.Contrast),
+                "Contrast must be between 25 and 300 percent.");
+        }
+        if (!double.IsFinite(image.BrightnessPercent) ||
+            image.BrightnessPercent is < 20.0 or > 200.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.BrightnessPercent),
+                "Brightness must be between 20 and 200 percent.");
+        }
+        var separation = image.Separation;
+        ArgumentNullException.ThrowIfNull(separation);
+        if (!double.IsFinite(separation.Gcr) ||
+            separation.Gcr is < 0.0 or > 1.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(separation.Gcr),
+                "GCR must be between 0 and 100 percent.");
+        }
+        if (!double.IsFinite(separation.Gamma) ||
+            separation.Gamma is < 0.2 or > 3.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(separation.Gamma),
+                "Ink gamma must be between 0.2 and 3.0.");
+        }
+        RequireWeight(separation.CyanWeight, "Cyan weight");
+        RequireWeight(
+            separation.MagentaWeight,
+            "Magenta weight");
+        RequireWeight(
+            separation.YellowWeight,
+            "Yellow weight");
+        RequireWeight(separation.BlackWeight, "Black weight");
+        if (!double.IsFinite(separation.InkLimit) ||
+            separation.InkLimit is < 0.5 or > 4.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(separation.InkLimit),
+                "Total ink limit must be between 0.5 and 4.0.");
+        }
+        if (separation.Iterations is < 1 or > 32)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(separation.Iterations),
+                "Separation iterations must be between 1 and 32.");
+        }
+    }
+
+    private static void RequireWeight(
+        double value,
+        string name)
+    {
+        if (!double.IsFinite(value) ||
+            value is < 0.0 or > 1.5)
+        {
+            throw new ArgumentOutOfRangeException(
+                name,
+                $"{name} must be between 0 and 150 percent.");
         }
     }
 

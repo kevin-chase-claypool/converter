@@ -371,6 +371,13 @@ public sealed partial class CmykWorkspaceViewModel :
             error = "Choose a source image first.";
             return false;
         }
+        if (!TryCreateImageSettings(
+                out var image,
+                out error) ||
+            image is null)
+        {
+            return false;
+        }
         if (!TryNumber(
                 PageWidthText,
                 out var pageWidth) ||
@@ -550,7 +557,10 @@ public sealed partial class CmykWorkspaceViewModel :
             periodPitches,
             periodVariationPercent / 100.0,
             depthPercent / 100.0,
-            densityGainPercent / 100.0);
+            densityGainPercent / 100.0)
+        {
+            Image = image
+        };
         error = string.Empty;
         return true;
     }

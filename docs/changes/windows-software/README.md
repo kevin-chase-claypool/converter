@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-009` | verified | [Expose native CMYK image and separation controls](2026/2026-12-14-converter-v2-cmyk-image-separation-controls.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `image-tuning`, `separation`, `opengl-preview`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-008` | verified | [Add native CMYK screen tuning and four-ink preview](2026/2026-12-14-converter-v2-cmyk-screen-tuning-preview.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `screen-tuning`, `opengl-preview`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-007` | verified | [Add native CMYK export to the Converter V2 GUI](2026/2026-12-14-converter-v2-native-cmyk-desktop-stage.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `export`, `shared-a`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-006` | verified | [Add native Converter V2 shared rotating-A CMYK G-code](2026/2026-12-14-converter-v2-native-cmyk-shared-a-gcode.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `shared-a`, `rotating-bed`, `row-locked-compensation`, `physical-validation-pending` |

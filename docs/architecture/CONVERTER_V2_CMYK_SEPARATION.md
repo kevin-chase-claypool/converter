@@ -74,6 +74,15 @@ The native bounds are 4096 requested resolution pixels and 16,777,216 prepared
 pixels. ICC profiles are currently ignored; EXIF dimensions/orientation are
 honored.
 
+The desktop workspace maps `CmykWorkspaceImageSettings` and
+`CmykWorkspaceSeparationSettings` through
+`CmykWorkspaceExportService.CreateImageOptions` into these same native option
+records. It exposes auto levels, level clip, saturation, contrast, brightness,
+GCR, gamma, C/M/Y/K weights, total ink limit, and solver iterations for both
+the bounded live preview and exact export. Custom transmittance overrides stay
+at their nominal process values because a measured ink-profile selector is not
+yet part of the workspace.
+
 ## Rectilinear screen
 
 `CmykRectilinearScreen.Generate` consumes one prepared channel and returns
@@ -308,5 +317,8 @@ plates reproduce source RGB.
   at the same resolution, appends shared registration geometry, applies the
   production Wave angle map, respects preview caps and cancellation, and
   filters ink visibility without changing screen geometry.
+- Non-default desktop image and separation settings map to native preparation
+  and match the preview/export screen geometry computed from explicit native
+  options; out-of-range gamma and other bounded inputs reject before work.
 
 The complete .NET suite passes `287/287`.
