@@ -24,7 +24,7 @@ public sealed record CmykWorkspacePreviewSnapshot(
 
 public sealed class CmykWorkspacePreviewService
 {
-    public const int DefaultResolutionPixels = 256;
+    public const int DefaultResolutionPixels = 512;
     public const int MaximumPreviewMarks = 5_000;
     public const int MaximumColorMatchPreviewMarks = 8_000;
     public const double MinimumPreviewSpacingMm = 0.75;

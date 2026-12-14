@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-14
 - Amends: ADR-082
+- Amended by: ADR-084
 - Related: ADR-079, ADR-081, ADR-082
 
 ## Context
@@ -63,3 +64,10 @@ Two additional losses were present within each row:
 - Golden Sunset publishes four audited programs at `896` marks / `352,450`
   points; configured-reach motion analysis reports zero problems and maximum
   ink radius `183.448 mm` inside `184.150 mm`.
+
+## Amendment
+
+ADR-084 replaces baseline-only tone sampling with probes within each band,
+adds signed scene-luminance detail, returns local channel contrast to `1.4x`,
+raises preview tone preparation to `512 px`, and changes the Tombow default
+to `5 mm`.

@@ -270,8 +270,51 @@ public sealed class CmykWaveColorScreenTests
             .Max(point => Math.Abs(point.Y - baselineY));
 
         Assert.True(
-            rightExcursion > leftExcursion * 1.7,
+            rightExcursion > leftExcursion * 1.55,
             $"Expected detail contrast to amplify excursion; left {leftExcursion:0.###}, right {rightExcursion:0.###}.");
+    }
+
+    [Fact]
+    public void Band_probes_capture_a_feature_between_row_baselines()
+    {
+        var prepared = Prepared(
+            cyan: (x, y) =>
+                y == 3 && x is >= 24 and <= 40
+                    ? 0.90
+                    : 0.30,
+            magenta: static (_, _) => 0.5,
+            yellow: static (_, _) => 0.5,
+            black: static (_, _) => 0.5,
+            depth: static (_, _) => 0.6);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            Options() with
+            {
+                SpacingMm = 8.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0
+            },
+            TestContext.Current.CancellationToken);
+        double Excursion(CmykWaveRow row)
+        {
+            return row.Points
+                .Max(point =>
+                    Math.Abs(point.Y - row.BaselineMm.Y));
+        }
+        var featureRow = result.Rows
+            .OrderBy(row =>
+                Math.Abs(row.BaselineMm.Y - 4.0))
+            .First();
+        var controlRow = result.Rows
+            .OrderBy(row =>
+                Math.Abs(row.BaselineMm.Y - 12.0))
+            .First();
+
+        Assert.True(
+            Excursion(featureRow) >
+            Excursion(controlRow) * 1.2,
+            $"Expected the between-baseline feature to increase excursion; feature {Excursion(featureRow):0.###}, control {Excursion(controlRow):0.###}.");
     }
 
     [Fact]

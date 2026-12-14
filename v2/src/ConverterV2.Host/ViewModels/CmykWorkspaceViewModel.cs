@@ -220,7 +220,7 @@ public sealed partial class CmykWorkspaceViewModel :
     private string _marginText = "6";
 
     [ObservableProperty]
-    private string _screenSpacingText = "6.0";
+    private string _screenSpacingText = "5.0";
 
     [ObservableProperty]
     private string _penWidthText = "0.95";

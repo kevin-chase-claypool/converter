@@ -58,7 +58,7 @@ public sealed record CmykWorkspaceExportRequest(
 public sealed record CmykWorkspacePreviewRequest(
     string ImagePath,
     CmykWorkspaceSettings Settings,
-    int ResolutionPixels = 256,
+    int ResolutionPixels = 512,
     PlannerSettingsProfile? BaseProfile = null);
 
 public sealed record CmykWorkspaceExportProgress(

@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-sine-subrow-detail"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Sample within CMYK sine bands to preserve closed-eye and image detail
+
+- Operator review found the little boy's closed eyes still read as open and
+  requested more detail across the full image.
+- Baseline-only rows missed narrow features between baselines. Each row now
+  probes channel tone and scene luminance at its baseline and both
+  `0.32 * pitch` offsets, selects the largest deviation from the row mean,
+  combines `1.4x` channel detail with `0.55x` signed scene detail, and
+  renormalizes to preserve row color.
+- Preview tone preparation now defaults to `512 px`, and the Tombow paper
+  pitch default moves to `5 mm` (482 rows).
+- Golden Sunset Manual 200% result: mean blurred RGB error `0.076` versus
+  `0.154` before coverage calibration; 3-pixel detail correlation `0.854`
+  versus `0.716` before calibration and `0.803` in the prior pass; 2-pixel
+  correlation `0.742` versus `0.654`.
+- Four audited programs published (`967` marks / `414,039` points); maximum
+  ink radius `183.448 mm` inside `184.15 mm`, zero configured-reach motion
+  problems. Complete Debug and Release suites pass `353/353`.
+- Evidence: `WSW-20261214-028`, `ADR-084`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  facial-detail, subrow-sampling, preview-resolution, tests.
+
 <a id="elog-20261214-cmyk-sine-crispness"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Preserve local detail in calibrated CMYK sine screening
 

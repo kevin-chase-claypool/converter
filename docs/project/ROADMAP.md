@@ -1294,6 +1294,17 @@ task rather than treated as the active production path.
  `0.716` to `0.803`. Four programs publish at `896` marks / `352,450` points
  and pass configured-reach motion analysis. Complete Debug and Release suites
  pass `352/352`.
+ Progress 2026-12-14 phase 3AR closed-eye/detail pass: each color-sine row now
+ probes channel tone and scene luminance at its baseline and both `0.32 * pitch`
+ offsets, combining `1.4x` mean-preserving channel detail with `0.55x` signed
+ scene detail. This recovers thin features such as the boy's closed eyelids
+ that previously fell between baselines and read as open eyes. Preview tone
+ preparation defaults to 512 pixels, and the Tombow default pitch is now
+ `5 mm` (482 rows). Golden Sunset Manual 200% reaches `0.854` three-pixel
+ detail correlation versus `0.716` before calibration and `0.803` in the prior
+ pass, with `0.076` blurred RGB error. Four programs publish at `967` marks /
+ `414,039` points and pass configured-reach motion analysis. Complete Debug
+ and Release suites pass `353/353`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1327,10 +1338,10 @@ task rather than treated as the active production path.
   while low-mean bands use whole-row gating, the screen uses calibrated
   coverage and reproduces the separated photo closely enough to beat the
   Python-compatible fidelity Wave in software comparison, the preview
-  temporally averages subpixel coverage, preserves local facial/clothing/
-  background detail through mean-preserving contrast and a crisp default
-  pitch, and export uses the fixed-angle audited set path without exposing
-  Stipple in the workspace,
+  temporally averages subpixel coverage, preserves sub-row facial/clothing/
+  background detail through band probes, scene-luminance detail, 512-pixel
+  preview preparation, and a crisp default pitch, and export uses the
+  fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
   scaled artwork overflows the page box and clips at the same safe planning

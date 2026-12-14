@@ -17,7 +17,9 @@ public static class CmykWaveColorScreen
     private const double ReferencePenRatio = 0.19;
     private const double MinimumCalibratedAmplitudeRatio = 0.06;
     private const double MaximumCalibratedAmplitudeRatio = 0.44;
-    private const double LocalDetailContrast = 1.8;
+    private const double LocalDetailContrast = 1.4;
+    private const double DetailProbeFraction = 0.32;
+    private const double SceneDetailInfluence = 0.55;
 
     private static readonly double[] ReferenceFrequencyPitch =
     [
@@ -157,6 +159,7 @@ public static class CmykWaveColorScreen
         }
 
         var tone = prepared.Tones[channel];
+        var sceneDepth = prepared.Depth.ToArray();
         var paperMask = prepared.PaperMask.Span;
         var phaseOffset =
             2.0 *
@@ -187,6 +190,7 @@ public static class CmykWaveColorScreen
         var frequencies = new double[xValues.Count];
         var amplitudes = new double[xValues.Count];
         var sampledTones = new double[xValues.Count];
+        var sampledDepths = new double[xValues.Count];
         for (var rowIndex = 0;
              rowIndex < rowYs.Count;
              rowIndex++)
@@ -195,6 +199,7 @@ public static class CmykWaveColorScreen
             var rowY = rowYs[rowIndex];
             var visibleCount = 0;
             var toneSum = 0.0;
+            var depthSum = 0.0;
             for (var column = 0;
                  column < xValues.Count;
                  column++)
@@ -227,12 +232,20 @@ public static class CmykWaveColorScreen
                             geometry,
                             worldX,
                             worldY);
+                    sampledDepths[column] =
+                        CmykWaveMath.SampleTone(
+                            sceneDepth,
+                            geometry,
+                            worldX,
+                            worldY);
                     toneSum += sampledTones[column];
+                    depthSum += sampledDepths[column];
                     visibleCount++;
                 }
                 else
                 {
                     sampledTones[column] = 0.0;
+                    sampledDepths[column] = 0.0;
                 }
             }
             if (visibleCount == 0)
@@ -240,6 +253,7 @@ public static class CmykWaveColorScreen
                 continue;
             }
             var meanTone = toneSum / visibleCount;
+            var meanDepth = depthSum / visibleCount;
             var rowProbability = Math.Clamp(
                 meanTone / Math.Max(penRatio, Epsilon),
                 0.0,
@@ -263,11 +277,79 @@ public static class CmykWaveColorScreen
                 {
                     continue;
                 }
+                var rawTone =
+                    sampledTones[column];
+                var detailTone =
+                    rawTone;
+                var detailDeviation =
+                    Math.Abs(
+                        rawTone - meanTone);
+                var depthTone =
+                    sampledDepths[column];
+                var depthDeviation =
+                    Math.Abs(
+                        depthTone - meanDepth);
+                for (var probe = -1;
+                     probe <= 1;
+                     probe += 2)
+                {
+                    var probeY =
+                        rowY +
+                        (probe *
+                         DetailProbeFraction *
+                         spacing);
+                    var probeWorldX =
+                        (xValues[column] * cosine) -
+                        (probeY * sine);
+                    var probeWorldY =
+                        (xValues[column] * sine) +
+                        (probeY * cosine);
+                    if (probeWorldX < left - Epsilon ||
+                        probeWorldX > right + Epsilon ||
+                        probeWorldY < top - Epsilon ||
+                        probeWorldY > bottom + Epsilon)
+                    {
+                        continue;
+                    }
+                    var candidate =
+                        CmykWaveMath.SampleTone(
+                            tone,
+                            geometry,
+                            probeWorldX,
+                            probeWorldY);
+                    var candidateDepth =
+                        CmykWaveMath.SampleTone(
+                            sceneDepth,
+                            geometry,
+                            probeWorldX,
+                            probeWorldY);
+                    var deviation =
+                        Math.Abs(
+                            candidate - meanTone);
+                    if (deviation > detailDeviation)
+                    {
+                        detailDeviation = deviation;
+                        detailTone = candidate;
+                    }
+                    var candidateDepthDeviation =
+                        Math.Abs(
+                            candidateDepth - meanDepth);
+                    if (candidateDepthDeviation >
+                        depthDeviation)
+                    {
+                        depthDeviation =
+                            candidateDepthDeviation;
+                        depthTone = candidateDepth;
+                    }
+                }
                 sampledTones[column] = Math.Clamp(
                     meanTone +
-                    ((sampledTones[column] -
+                    ((detailTone -
                       meanTone) *
-                     LocalDetailContrast),
+                     LocalDetailContrast) +
+                    ((depthTone -
+                      meanDepth) *
+                     SceneDetailInfluence),
                     0.0,
                     1.0);
                 adjustedSum += sampledTones[column];

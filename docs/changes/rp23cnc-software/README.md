@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-028` | verified | [Sample within sine bands for closed-eye and image detail](../windows-software/2026/2026-12-14-cmyk-sine-subrow-detail-sampling.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `subrow-sampling`, `facial-detail`, `preview-resolution`, `tests` |
 | 2026-12-14 | `WSW-20261214-027` | verified | [Preserve local detail in calibrated CMYK sine screening](../windows-software/2026/2026-12-14-cmyk-sine-crispness-detail-contrast.md) | `converter-v2`, `cmyk`, `sine`, `crispness`, `detail-contrast`, `coverage-calibration`, `default-pitch`, `tests` |
 | 2026-12-14 | `WSW-20261214-026` | verified | [Calibrate CMYK sine coverage and temporal preview color](../windows-software/2026/2026-12-14-cmyk-sine-color-coverage-calibration.md) | `converter-v2`, `cmyk`, `color-reproduction`, `sine`, `coverage-calibration`, `temporal-antialiasing`, `preview`, `tests` |
 | 2026-12-14 | `WSW-20261214-025` | verified | [Clip scaled artwork inside the drawable area and keep pitch paper-space](../windows-software/2026/2026-12-14-converter-v2-drawable-circle-paper-pitch.md) | `converter-v2`, `cmyk`, `artwork-placement`, `scale`, `screen-spacing`, `drawable-area`, `clipping`, `tests` |
