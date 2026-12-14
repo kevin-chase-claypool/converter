@@ -201,68 +201,27 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     [Fact]
     public async Task Generated_programs_pass_the_saved_gcode_motion_guard()
     {
-        var directory = Path.Combine(
-            Path.GetTempPath(),
-            $"converter-v2-cmyk-guard-{Guid.NewGuid():N}");
-        Directory.CreateDirectory(directory);
-        try
-        {
-            var set = CmykFixedAngleGCodeGenerator.Generate(
+        await AssertProgramsPassMotionGuardAsync(
+            CmykFixedAngleGCodeGenerator.Generate(
                 Prepared(),
                 CreateProfile(),
                 CreateOptions(),
-                TestContext.Current.CancellationToken);
-            foreach (var (channel, gcode) in set.Programs)
-            {
-                var path = Path.Combine(
-                    directory,
-                    $"{CmykSetContract.ShortName(channel)}.gcode");
-                await File.WriteAllTextAsync(
-                    path,
-                    gcode,
-                    TestContext.Current.CancellationToken);
-                var startInfo = new ProcessStartInfo
+                TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Generated_wave_programs_pass_the_saved_gcode_motion_guard()
+    {
+        await AssertProgramsPassMotionGuardAsync(
+            CmykFixedAngleGCodeGenerator.Generate(
+                Prepared(),
+                CreateProfile(),
+                CreateOptions() with
                 {
-                    FileName = RepositoryPaths.Python313Executable,
-                    WorkingDirectory = RepositoryPaths.Root,
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true
-                };
-                startInfo.ArgumentList.Add(
-                    Path.Combine(
-                        RepositoryPaths.Root,
-                        "tools",
-                        "check_gcode_motion.py"));
-                startInfo.ArgumentList.Add(path);
-                startInfo.ArgumentList.Add("--strict");
-                using var process = Process.Start(startInfo);
-                Assert.NotNull(process);
-                var cancellationToken =
-                    TestContext.Current.CancellationToken;
-                var output =
-                    process.StandardOutput.ReadToEndAsync(
-                        cancellationToken);
-                var error =
-                    process.StandardError.ReadToEndAsync(
-                        cancellationToken);
-                await process.WaitForExitAsync(cancellationToken);
-                var standardOutput = await output;
-                var standardError = await error;
-                Assert.True(
-                    process.ExitCode == 0,
-                    $"{channel}: {standardError}{Environment.NewLine}{standardOutput}");
-                Assert.Contains(
-                    "PASS: within the bed-step cap",
-                    standardOutput,
-                    StringComparison.Ordinal);
-            }
-        }
-        finally
-        {
-            Directory.Delete(directory, recursive: true);
-        }
+                    ScreenStyle =
+                        CmykFixedAngleScreenStyle.WavesFixed
+                },
+                TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -275,6 +234,21 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     [InlineData(CmykFixedAngleScreenStyle.Contours, "contours")]
     [InlineData(CmykFixedAngleScreenStyle.Stipple, "stipple")]
     [InlineData(CmykFixedAngleScreenStyle.Tsp, "tsp")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesEven,
+        "waves_even")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesFixed,
+        "waves_fixed")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesFidelity,
+        "waves_fidelity")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.Waves,
+        "waves")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.WavesZero,
+        "waves_zero")]
     public void Generator_routes_additional_line_styles(
         CmykFixedAngleScreenStyle style,
         string pattern)
@@ -283,7 +257,11 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         {
             ScreenStyle = style,
             CrosshatchLevels = 4,
-            Seed = 7
+            Seed = 7,
+            AllowVariableWaveSpacing =
+                style is
+                    CmykFixedAngleScreenStyle.Waves or
+                    CmykFixedAngleScreenStyle.WavesZero
         };
 
         var set = CmykFixedAngleGCodeGenerator.Generate(
@@ -314,6 +292,70 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 "CORNER-SE arm=vertical",
                 gcode,
                 StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Wave_generator_uses_the_production_angle_map()
+    {
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesFidelity
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        Assert.Equal(45.0, set.ScreenAnglesDegrees[CmykChannel.Cyan]);
+        Assert.Equal(
+            67.5,
+            set.ScreenAnglesDegrees[CmykChannel.Magenta]);
+        Assert.Equal(
+            22.5,
+            set.ScreenAnglesDegrees[CmykChannel.Yellow]);
+        Assert.Equal(0.0, set.ScreenAnglesDegrees[CmykChannel.Black]);
+        Assert.All(
+            CmykSetContract.Channels,
+            channel => Assert.Equal(
+                set.ScreenAnglesDegrees[channel],
+                set.BedAnglesDegrees[channel]));
+        Assert.All(
+            set.ScreenStats.Values,
+            stats => Assert.Equal("waves_fidelity", stats.Pattern));
+    }
+
+    [Fact]
+    public void Legacy_wave_diagnostics_keep_the_ordinary_angle_map()
+    {
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesZero,
+                AllowVariableWaveSpacing = true
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        Assert.Equal(22.5, set.ScreenAnglesDegrees[CmykChannel.Cyan]);
+        Assert.Equal(
+            67.5,
+            set.ScreenAnglesDegrees[CmykChannel.Magenta]);
+        Assert.Equal(
+            0.0,
+            set.ScreenAnglesDegrees[CmykChannel.Yellow]);
+        Assert.Equal(45.0, set.ScreenAnglesDegrees[CmykChannel.Black]);
+        Assert.All(
+            set.ScreenStats.Values,
+            stats => Assert.Equal("waves_zero", stats.Pattern));
     }
 
     private static PlannerSettingsProfile CreateProfile(
@@ -397,8 +439,73 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                 size,
                 size,
                 channels),
-            new float[size * size],
+            Enumerable.Repeat(
+                    0.55f,
+                    size * size)
+                .ToArray(),
             new byte[size * size]);
+    }
+
+    private static async Task AssertProgramsPassMotionGuardAsync(
+        CmykFixedAngleProgramSet set)
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-cmyk-guard-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            foreach (var (channel, gcode) in set.Programs)
+            {
+                var path = Path.Combine(
+                    directory,
+                    $"{CmykSetContract.ShortName(channel)}.gcode");
+                await File.WriteAllTextAsync(
+                    path,
+                    gcode,
+                    TestContext.Current.CancellationToken);
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = RepositoryPaths.Python313Executable,
+                    WorkingDirectory = RepositoryPaths.Root,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                };
+                startInfo.ArgumentList.Add(
+                    Path.Combine(
+                        RepositoryPaths.Root,
+                        "tools",
+                        "check_gcode_motion.py"));
+                startInfo.ArgumentList.Add(path);
+                startInfo.ArgumentList.Add("--strict");
+                using var process = Process.Start(startInfo);
+                Assert.NotNull(process);
+                var cancellationToken =
+                    TestContext.Current.CancellationToken;
+                var output =
+                    process.StandardOutput.ReadToEndAsync(
+                        cancellationToken);
+                var error =
+                    process.StandardError.ReadToEndAsync(
+                        cancellationToken);
+                await process.WaitForExitAsync(cancellationToken);
+                var standardOutput = await output;
+                var standardError = await error;
+                Assert.True(
+                    process.ExitCode == 0,
+                    $"{channel}: {standardError}{Environment.NewLine}{standardOutput}");
+                Assert.Contains(
+                    "PASS: within the bed-step cap",
+                    standardOutput,
+                    StringComparison.Ordinal);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [GeneratedRegex(

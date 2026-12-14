@@ -64,7 +64,7 @@ public static class FeatureMigrationCatalog
             "Planner",
             "Native CMYK image preparation and separation",
             "Available",
-            "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, saturation/contrast/brightness, depth/paper masks, and composite-aware RGB-to-CMYK separation; screen marks remain open."),
+            "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, saturation/contrast/brightness, depth/paper masks, composite-aware RGB-to-CMYK separation, and all current channel-screen families are native."),
         new(
             "Planner",
             "Native CMYK rectilinear screen",
@@ -92,14 +92,19 @@ public static class FeatureMigrationCatalog
             "Seeded Python-compatible Poisson-disc stipple points, bounded attempt and point caps, dot marks, greedy nearest-neighbor TSP ordering, and deterministic overdraw."),
         new(
             "Planner",
+            "Native CMYK Wave screens",
+            "Available",
+            "Python-compatible waves, waves_even, waves_fixed, waves_fidelity, and legacy waves_zero geometry with per-row tone response, shared carriers, fixed-baseline nesting, deterministic fidelity density, white-paper gating, exact segment clearance, cancellation, and row metadata for rotating-A planning."),
+        new(
+            "Planner",
             "Native fixed-angle CMYK program set",
             "Available",
-            "Four rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, or TSP channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
+            "Four rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP fixed-angle generation, and CMYK set audit/publication are native; Wave screens, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave fixed-angle generation, and CMYK set audit/publication are native; shared rotating-A CMYK, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

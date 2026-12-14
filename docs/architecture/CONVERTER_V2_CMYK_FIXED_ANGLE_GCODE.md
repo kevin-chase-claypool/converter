@@ -3,16 +3,17 @@
 ## Status
 
 Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
-`crosshatch`, `halftone`, `gyroid`, `contours`, `stipple`, or `tsp` channel
-programs using one fixed bed angle per ink. The generated set contains shared
-registration crosses, audit-compatible identity headers, raw compensation when
-configured, and can be passed directly to the native CMYK publisher.
+`crosshatch`, `halftone`, `gyroid`, `contours`, `stipple`, `tsp`, or Wave
+channel programs using one fixed bed angle per ink. The generated set contains
+shared registration crosses, audit-compatible identity headers, raw
+compensation when configured, and can be passed directly to the native CMYK
+publisher.
 
 ## Pipeline
 
 ```text
 prepared CMYK image
-  -> four rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP screens
+  -> four rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave screens
   -> absolute per-pen XY offsets
   -> shared page-frame recentering
   -> per-ink fixed-bed pre-rotation
@@ -45,10 +46,19 @@ Default native angles are:
 | Yellow | 0 deg |
 | Black | 45 deg |
 
+Production Wave styles (`waves_even`, `waves_fixed`, and `waves_fidelity`) use
+their own native angle map instead: C45, M67.5, Y22.5, K0 degrees. The screen
+and bed maps default to that same map, and all four channels share one Wave
+seed. The legacy `waves` and `waves_zero` diagnostics retain the ordinary
+fixed-angle defaults and per-channel seed offsets.
+
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
 page dimensions, margin, frame center, screen style, crosshatch levels, and
-line/screen spacing. Stipple/TSP use the profile pen diameter; a base `Seed`
-resolves per ink as `Seed + channelIndex` in C/M/Y/K order.
+line/screen spacing. Wave controls include path tolerance, variable-spacing
+opt-in, frequency variation, period, period variation, depth intensity, and
+fidelity density gain; `RespectPaperMask` defaults on. Stipple/TSP use the
+profile pen diameter; a base `Seed` resolves per ink as `Seed + channelIndex`
+in C/M/Y/K order.
 
 ## Registration crosses
 
@@ -91,7 +101,9 @@ can be supplied unchanged to `CmykSetPublisher`.
 
 - Manual artwork placement is required.
 - `parked_a_rotates_xy` must be true.
-- Row-locked compensation is rejected for this fixed-angle rectilinear slice.
+- Row-locked compensation is rejected for the fixed-angle generator.
+- Wave generation uses the profile pen diameter, source-white mask, exact
+  segment clearance, and the `100,000`-row / `2,000,000`-sample bounds.
 - Every emitted artwork and cross point is checked against the compensation- and
   pen-aware native CMYK envelope.
 - The generator has no controller, sender, or motion authority.
@@ -109,7 +121,8 @@ can be supplied unchanged to `CmykSetPublisher`.
 - All four saved programs pass `tools/check_gcode_motion.py --strict`.
 - Focused Python fixed-angle/registration-cross tests pass `2/2`.
 - Fixed-angle routing covers rectilinear, lines, crosshatch, halftone, gyroid,
-  contours, stipple, and TSP, including crosshatch levels, halftone dot
-  controls, field-contour cell caps, and seeded stipple/TSP routing.
+  contours, stipple, TSP, and Wave styles, including crosshatch levels,
+  halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
+  and the production Wave angle map.
 
-The complete .NET suite passes `235/235`.
+The complete .NET suite passes `255/255`.

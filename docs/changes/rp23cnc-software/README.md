@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-005` | verified | [Add native Converter V2 CMYK Wave screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-wave-screens.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `wave`, `clearance`, `fidelity-density` |
 | 2026-12-14 | `WSW-20261214-004` | verified | [Add native Converter V2 CMYK stipple and TSP screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-stipple-tsp.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `stipple`, `tsp`, `mt19937` |
 | 2026-12-14 | `WSW-20261214-003` | verified | [Add native Converter V2 CMYK gyroid and contour screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-field-contours.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `gyroid`, `contours`, `marching-squares` |
 | 2026-12-14 | `WSW-20261214-002` | verified | [Add native Converter V2 CMYK halftone screen](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-halftone.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `halftone`, `overdraw`, `spiral` |

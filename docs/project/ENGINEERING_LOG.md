@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-wave-screens"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK Wave screens
+
+- Added `CmykWaveScreen` for all five stored Wave styles: shared and
+  per-row-tone `waves_even`, fixed-baseline `waves_fixed`,
+  `waves_fidelity`, and opt-in legacy `waves`/`waves_zero`.
+- Preserved Python tone/depth smoothing, row-local frequency and amplitude,
+  fixed-baseline phase windows, fidelity cell dithering and duty limiting,
+  contrast spikes, paper masking, local conflict damping, and exact
+  shortest-segment clearance.
+- Returned explicit row metadata for the later rotating-A planner and bounded
+  generation to 100,000 candidate rows and 2,000,000 samples.
+- Extended fixed-angle four-channel G-code with Wave routing, the production
+  C45/M67.5/Y22.5/K0 map, one shared seed, internal audit/publication, and the
+  saved-G-code motion guard.
+- Verification: Debug build has zero warnings/errors; complete .NET suite
+  passes `255/255`; native marks match Python `screen_channel` with identical
+  topology and a maximum coordinate difference below `1e-7 mm` across every
+  Wave mode and tight/non-tight fidelity.
+- Focused Python Wave oracle tests pass `37/37`.
+- The first parity difference was about `1e-8 mm`; keeping the visible depth
+  median in double precision instead of routing it through the float32
+  percentile helper removed the mismatch.
+- Remaining shared rotating-A CMYK and physical four-pen overlay remain open.
+- Evidence: `WSW-20261214-005`, `ADR-061`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  wave, waves_even, waves_fixed, waves_fidelity, waves_zero, clearance.
+
 <a id="elog-20261214-converter-v2-native-cmyk-stipple-tsp"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK stipple and TSP screens
 

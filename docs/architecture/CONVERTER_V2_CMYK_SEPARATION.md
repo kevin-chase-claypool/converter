@@ -13,8 +13,10 @@ audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
 share the same row-run engine, and native `halftone` supports circles, solid
 spirals, and overdraw. Native `gyroid` and `contours` share the calibrated
 field-contour engine. Native `stipple` and `tsp` share a seeded Poisson-disc
-sampler and deterministic routing. ICC color-management, sharpening,
-k-only-shadow cleanup, and Wave screens remain future work.
+sampler and deterministic routing. Native `CmykWaveScreen` implements the
+complete Wave family: `waves_even`, `waves_fixed`, `waves_fidelity`, and the
+explicitly enabled legacy `waves` and `waves_zero` diagnostics. ICC
+color-management, sharpening, and k-only-shadow cleanup remain future work.
 
 ## Inputs
 
@@ -170,6 +172,37 @@ channel:
 
 Grids are capped by `MaximumCells` (default 60,000, minimum 4).
 
+## Wave screens
+
+`CmykWaveScreen` implements all five stored Wave screen styles over a prepared
+CMYK channel:
+
+- `waves_even` translates one common carrier across equidistant baselines. When
+  per-row tone spacing is enabled, every row normalizes its own visible tone,
+  integrates its own frequency, and keeps the uniform baseline lattice.
+- `waves_fixed` keeps each row on an equal baseline, uses the channel's
+  smoothed tone for depth, derives a shared carrier from the darkest row at
+  each column, and applies a bounded row-local phase warp.
+- `waves_fidelity` adds shared scene-tone row density, per-ink duty limiting,
+  coarse-cell ordered dithering, immediate source-pixel contrast spikes,
+  alternating row phase, and tight-lattice centerline nesting.
+- legacy `waves` and `waves_zero` promote to `waves_even` unless
+  `AllowVariableWaveSpacing` is explicitly enabled.
+
+All styles use the prepared page frame and nearest-pixel sampling. Fixed
+baseline modes smooth coverage and depth in the local row frame, zero masked
+source-white paper, and validate emitted rows with the same exact
+shortest-segment clearance check as Python. Local conflict scaling damps only
+affected columns first; a whole-row reduction or flat-baseline fallback is
+used only when the local pass cannot prove clearance. Legacy `waves_zero`
+binary-searches one common depth scale for the same guarantee.
+
+`CmykWaveScreen.Generate` returns both `Point2[]` marks and `CmykWaveRow`
+records containing the row index, baseline, policy, clearance scale, period,
+period variation, and depth intensity. Candidate rows and samples are bounded
+to `100,000` and `2,000,000`, with cancellation checked during sampling,
+solving, and row emission.
+
 ## Algorithm
 
 For every pixel:
@@ -196,6 +229,9 @@ plates reproduce source RGB.
 - Cancellation is checked every 4096 pixels.
 - Image resolution is capped at 4096 pixels and prepared allocation at
   16,777,216 pixels.
+- Wave screens preserve the configured pen-plus-edge clearance through exact
+  segment checks, cap candidate rows at 100,000 and samples at 2,000,000, and
+  honor the source-white paper mask.
 - The operation is CPU-only and has no file, controller, sender, or motion
   authority.
 
@@ -242,8 +278,16 @@ plates reproduce source RGB.
 - Stipple and TSP share identical points and attempt counts; blank tone, point
   caps, overdraw, and cancellation are covered.
 - Focused Python stipple/TSP reference tests pass `2/2`.
+- Native `waves_even` shared and per-row modes, `waves_fixed`, non-tight and
+  tight `waves_fidelity`, `waves_zero`, and legacy `waves` match Python
+  `screen_channel` with identical mark and point counts and a maximum
+  coordinate difference below `1e-7 mm`.
+- Legacy promotion, fixed-baseline metadata, masked white paper, pen-clearance
+  rejection, cancellation, and fixed-angle Wave routing are covered.
+- Focused Python Wave oracle tests pass `37/37`, including the complete
+  `test_wave_rows_geometry` module.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `235/235`.
+The complete .NET suite passes `255/255`.

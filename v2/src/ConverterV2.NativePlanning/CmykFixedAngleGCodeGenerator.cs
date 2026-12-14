@@ -13,7 +13,12 @@ public enum CmykFixedAngleScreenStyle
     Gyroid,
     Contours,
     Stipple,
-    Tsp
+    Tsp,
+    Waves,
+    WavesEven,
+    WavesFixed,
+    WavesFidelity,
+    WavesZero
 }
 
 public sealed record CmykFixedAngleGCodeOptions
@@ -42,6 +47,22 @@ public sealed record CmykFixedAngleGCodeOptions
     public long Seed { get; init; }
 
     public int FieldMaximumCells { get; init; } = 60_000;
+
+    public double PathToleranceMm { get; init; } = 0.05;
+
+    public bool AllowVariableWaveSpacing { get; init; }
+
+    public double WaveFrequencyVariation { get; init; } = 0.18;
+
+    public double WavePeriodPitches { get; init; } = 2.0;
+
+    public double WavePeriodVariation { get; init; } = 0.35;
+
+    public double WaveDepthIntensity { get; init; } = 1.0;
+
+    public double FidelityDensityGain { get; init; } = 1.0;
+
+    public bool RespectPaperMask { get; init; } = true;
 
     public double[]? FrameCenterMm { get; init; }
 
@@ -95,6 +116,16 @@ public static class CmykFixedAngleGCodeGenerator
                 [CmykChannel.Black] = 45.0
             };
 
+    private static readonly IReadOnlyDictionary<CmykChannel, double>
+        DefaultWaveAngles =
+            new Dictionary<CmykChannel, double>
+            {
+                [CmykChannel.Cyan] = 45.0,
+                [CmykChannel.Magenta] = 67.5,
+                [CmykChannel.Yellow] = 22.5,
+                [CmykChannel.Black] = 0.0
+            };
+
     public static CmykFixedAngleProgramSet Generate(
         CmykPreparedImage prepared,
         PlannerSettingsProfile profile,
@@ -124,10 +155,17 @@ public static class CmykFixedAngleGCodeGenerator
                 "Native fixed-angle CMYK generation does not use row-locked compensation.");
         }
 
+        var defaultAngles = UsesWaveBedSpread(options.ScreenStyle)
+            ? DefaultWaveAngles
+            : DefaultAngles;
         var screenAngles =
-            AngleMap(options.ScreenAnglesDegrees);
+            AngleMap(
+                options.ScreenAnglesDegrees,
+                defaultAngles);
         var bedAngles =
-            AngleMap(options.BedAnglesDegrees);
+            AngleMap(
+                options.BedAnglesDegrees,
+                defaultAngles);
         var offsets =
             OffsetMap(options.PenOffsetsMm);
         var frameCenter =
@@ -231,6 +269,64 @@ public static class CmykFixedAngleGCodeGenerator
         double penDiameterMm,
         CancellationToken cancellationToken)
     {
+        if (IsWaveStyle(options.ScreenStyle))
+        {
+            var wave = CmykWaveScreen.Generate(
+                prepared,
+                channel,
+                new CmykWaveOptions
+                {
+                    Style = WaveStyle(options.ScreenStyle),
+                    SpacingMm = options.ScreenSpacingMm,
+                    AngleDegrees = angleDegrees,
+                    DotScale = options.DotScale,
+                    Seed = UsesWaveBedSpread(
+                        options.ScreenStyle)
+                        ? options.Seed
+                        : checked(
+                            options.Seed +
+                            (int)channel),
+                    PathToleranceMm = options.PathToleranceMm,
+                    MinimumLengthMm =
+                        CmykWaveScreen.MinimumLengthMm,
+                    PenDiameterMm = penDiameterMm,
+                    AllowVariableWaveSpacing =
+                        options.AllowVariableWaveSpacing,
+                    PerRowToneSpacing =
+                        options.ScreenStyle ==
+                            CmykFixedAngleScreenStyle.WavesEven &&
+                        options.WavePeriodVariation > 1e-9,
+                    RespectPaperMask = options.RespectPaperMask,
+                    DepthSource =
+                        options.ScreenStyle ==
+                        CmykFixedAngleScreenStyle.WavesFixed
+                            ? CmykWaveDepthSource.ChannelTone
+                            : CmykWaveDepthSource.SceneDepth,
+                    WaveFrequencyVariation =
+                        options.WaveFrequencyVariation,
+                    WavePeriodPitches =
+                        options.WavePeriodPitches,
+                    WavePeriodVariation =
+                        options.WavePeriodVariation,
+                    WaveDepthIntensity =
+                        options.WaveDepthIntensity,
+                    FidelityDensityGain =
+                        options.FidelityDensityGain
+                },
+                cancellationToken);
+            return (
+                wave.Marks,
+                new CmykFixedAngleScreenStats(
+                    wave.Stats.Style,
+                    1,
+                    wave.Stats.CandidateRows,
+                    wave.Stats.Samples,
+                    wave.Stats.Marks,
+                    wave.Stats.Marks,
+                    wave.Stats.Points,
+                    wave.Stats.DrawLengthMm));
+        }
+
         if (options.ScreenStyle ==
             CmykFixedAngleScreenStyle.Rectilinear)
         {
@@ -686,7 +782,9 @@ public static class CmykFixedAngleGCodeGenerator
         }
         if ((options.ScreenStyle is
                  CmykFixedAngleScreenStyle.Stipple or
-                 CmykFixedAngleScreenStyle.Tsp) &&
+                 CmykFixedAngleScreenStyle.Tsp or
+                 CmykFixedAngleScreenStyle.Waves or
+                 CmykFixedAngleScreenStyle.WavesZero) &&
             options.Seed > long.MaxValue - 3)
         {
             throw new ArgumentOutOfRangeException(
@@ -699,6 +797,24 @@ public static class CmykFixedAngleGCodeGenerator
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 $"Maximum field-contour cells must be at least {CmykFieldContourScreen.MinimumCells}.");
+        }
+        if (IsWaveStyle(options.ScreenStyle) &&
+            (!double.IsFinite(options.PathToleranceMm) ||
+             options.PathToleranceMm < 0.0 ||
+             !double.IsFinite(options.WaveFrequencyVariation) ||
+             options.WaveFrequencyVariation < 0.0 ||
+             !double.IsFinite(options.WavePeriodPitches) ||
+             options.WavePeriodPitches <= 0.0 ||
+             !double.IsFinite(options.WavePeriodVariation) ||
+             options.WavePeriodVariation < 0.0 ||
+             !double.IsFinite(options.WaveDepthIntensity) ||
+             options.WaveDepthIntensity < 0.0 ||
+             !double.IsFinite(options.FidelityDensityGain) ||
+             options.FidelityDensityGain <= 0.0))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK Wave controls must be finite and within their non-negative ranges.");
         }
         if (options.FrameCenterMm is not null &&
             (options.FrameCenterMm.Length != 2 ||
@@ -731,7 +847,8 @@ public static class CmykFixedAngleGCodeGenerator
     }
 
     private static IReadOnlyDictionary<CmykChannel, double> AngleMap(
-        IReadOnlyDictionary<CmykChannel, double>? values)
+        IReadOnlyDictionary<CmykChannel, double>? values,
+        IReadOnlyDictionary<CmykChannel, double> defaults)
     {
         return CmykSetContract.Channels.ToDictionary(
             channel => channel,
@@ -742,7 +859,7 @@ public static class CmykFixedAngleGCodeGenerator
                                 channel,
                                 out var configured)
                     ? configured
-                    : DefaultAngles[channel];
+                    : defaults[channel];
                 if (!double.IsFinite(value))
                 {
                     throw new ArgumentException(
@@ -803,6 +920,47 @@ public static class CmykFixedAngleGCodeGenerator
         return value.ToString(
             "0.####",
             CultureInfo.InvariantCulture);
+    }
+
+    private static bool IsWaveStyle(
+        CmykFixedAngleScreenStyle style)
+    {
+        return style is
+            CmykFixedAngleScreenStyle.Waves or
+            CmykFixedAngleScreenStyle.WavesEven or
+            CmykFixedAngleScreenStyle.WavesFixed or
+            CmykFixedAngleScreenStyle.WavesFidelity or
+            CmykFixedAngleScreenStyle.WavesZero;
+    }
+
+    private static bool UsesWaveBedSpread(
+        CmykFixedAngleScreenStyle style)
+    {
+        return style is
+            CmykFixedAngleScreenStyle.WavesEven or
+            CmykFixedAngleScreenStyle.WavesFixed or
+            CmykFixedAngleScreenStyle.WavesFidelity;
+    }
+
+    private static CmykWaveStyle WaveStyle(
+        CmykFixedAngleScreenStyle style)
+    {
+        return style switch
+        {
+            CmykFixedAngleScreenStyle.Waves =>
+                CmykWaveStyle.Waves,
+            CmykFixedAngleScreenStyle.WavesEven =>
+                CmykWaveStyle.WavesEven,
+            CmykFixedAngleScreenStyle.WavesFixed =>
+                CmykWaveStyle.WavesFixed,
+            CmykFixedAngleScreenStyle.WavesFidelity =>
+                CmykWaveStyle.WavesFidelity,
+            CmykFixedAngleScreenStyle.WavesZero =>
+                CmykWaveStyle.WavesZero,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(style),
+                $"Unsupported Wave screen style {style}.")
+        };
     }
 
     private sealed record OutputMark(

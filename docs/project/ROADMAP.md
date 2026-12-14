@@ -1036,6 +1036,19 @@ task rather than treated as the active production path.
   passes, and fixed-angle G-code routes both per ink using `Seed + channel`.
   Remaining Wave screens, shared rotating-A CMYK, and physical overlay remain
   open.
+ Progress 2026-12-14 phase 3X: native CMYK `CmykWaveScreen` now covers
+ `waves_even` in shared and per-row-tone modes, fixed-baseline `waves_fixed`,
+ `waves_fidelity`, and opt-in legacy `waves`/`waves_zero`. It preserves
+ Python tone/depth smoothing, frequency integration, fixed-baseline phase
+ windows, fidelity cell dithering and duty limiting, contrast spikes,
+ source-white gating, local clearance damping, and exact shortest-segment
+ checks. Returned `CmykWaveRow` metadata retains row index, baseline, policy,
+ clearance scale, and period/depth controls for rotating-A planning. Native
+ marks have identical topology and coordinates within `1e-7 mm` of Python
+ `screen_channel`, and fixed-angle G-code routes production Wave styles with
+ the C45/M67.5/Y22.5/K0 map and one shared seed. Complete .NET suite:
+ `255/255`; focused Python Wave oracle: `37/37`. Shared rotating-A CMYK and
+ physical overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

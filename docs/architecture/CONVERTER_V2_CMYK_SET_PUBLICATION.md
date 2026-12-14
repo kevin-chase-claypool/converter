@@ -9,9 +9,9 @@ manifest with rollback on commit failure.
 
 Native image preparation and composite-aware CMYK separation are available as
 the color-processing input, and the
-rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP fixed-angle
-four-program generator is native. Wave screens, shared-rotating-A CMYK
-generation, and the final physical four-pen overlay test remain future work.
+rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave
+fixed-angle four-program generator is native. Shared-rotating-A CMYK
+generation and the final physical four-pen overlay test remain future work.
 
 ## Boundary
 
