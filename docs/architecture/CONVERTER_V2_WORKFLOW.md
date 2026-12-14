@@ -131,8 +131,9 @@ Future implementation:
   multi-angle line fills, lattice families, and optimized rTheta/DP/greedy
   resolvers, concentric, gyroid, synthetic terrain, and rendered-tone
   `sine_gradient` are native. CMYK set identity, registration auditing,
-  manifests, and rollback publication are native; CMYK screening, other
-  image-tone fill, and full theta-aware contour scheduling route to Python. See
+  manifests, rollback publication, and composite-aware CMYK separation are
+  native; CMYK image preparation/screening, other image-tone fill, and full
+  theta-aware contour scheduling route to Python. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with

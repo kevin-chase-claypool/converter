@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-cmyk-composite-separation"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK composite separation
+
+- Added normalized in-memory RGB and CMYK tone contracts plus nominal
+  C/M/Y/K process-ink transmittances.
+- Ported the multiply-ink coordinate descent in log-density space with GCR,
+  target-luminance gamma, channel weights, custom ink transmittances, and a
+  total-ink limit.
+- Added forward RGB recomposition for color-fidelity checks.
+- Verification: Debug build zero warnings/errors; `177/177` .NET tests pass.
+- Native channel arrays match Python `separate_cmyk_composite` within `2e-5`;
+  in-gamut recomposition remains within `0.03` mean RGB error.
+- The existing Python composite-separation fidelity suite passes `10/10`.
+- Image decoding, aspect fit/resampling, auto levels, sharpening, k-only
+  cleanup, depth/paper masks, screen styles, and per-channel G-code remain open.
+- Evidence: `WSW-20261213-026`, `ADR-053`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  color separation, multiply ink, GCR, gamma, total ink limit.
+
 <a id="elog-20261213-converter-v2-native-cmyk-set-publication"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK set audit and publication
 

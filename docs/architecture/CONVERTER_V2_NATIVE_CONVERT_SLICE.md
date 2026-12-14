@@ -17,6 +17,7 @@ native capability.
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | CMYK set release | Native identity audit, registration-mark recovery, manifest, and rollback-safe publication; screening remains Python |
+| CMYK color separation | Native composite-aware in-memory separation; image loading and screening remain Python |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -129,6 +130,9 @@ job. The UI planning summary displays that identity.
   frame/reach/compensation/A-schedule identity and recover to the same
   non-collinear registration marks after raw or row-locked compensation is
   inverted. P100 remains the physical registration owner.
+- Native CMYK separation validates finite RGB input, clamps nominal or custom
+  ink transmittances, bounds total ink, applies GCR/weights/gamma, and checks
+  cancellation every 4096 pixels.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -140,4 +144,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `173/173`.
+- Complete .NET suite: `177/177`.

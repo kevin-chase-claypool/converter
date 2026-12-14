@@ -80,7 +80,7 @@ native in both fixed-bed and rotating motion, including row-locked Wave
 projection and coordinated four-angle cross-ink projection sets. Rendered-tone
 `sine_gradient` is native for SVG and supported raster inputs. CMYK set
 identity, registration recovery, manifest generation, and rollback-safe
-four-file publication are native. CMYK image separation/screening, full
+four-file publication are native. CMYK image-file preparation/screening, full
 theta-aware contour scheduling, remaining image-tone patterns, and CMYK Wave
 profiles explicitly route to the authoritative Python fallback.
 See
@@ -126,6 +126,14 @@ publishes the four programs plus a manifest through a staged
 backup/install/rollback transaction. P100 remains the physical registration
 owner, and the four-pen overlay still requires physical verification. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md).
+
+Native CMYK composite separation is available as an in-memory color-processing
+layer. It ports the multiply-ink coordinate descent, nominal/custom ink
+transmittances, GCR, per-channel weights, target gamma, total-ink limiting, and
+R/G/B recomposition. Native arrays match Python separation within `2e-5` on the
+current oracle corpus. Image-file resampling, auto levels, sharpening, k-only
+cleanup, depth/paper masks, and screen marks remain Python behavior. See
+[`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
@@ -212,7 +220,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 173 xUnit v3/MTP tests, locked restore and
+production test set passes 177 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

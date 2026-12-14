@@ -954,8 +954,17 @@ task rather than treated as the active production path.
   gates, and writes a manifest plus four programs through a staged
   backup/install/rollback transaction. Tests cover raw and row-locked
   compensation, identity/translation failures, pre-write blocking, successful
-  publication, and forced mid-commit rollback. CMYK image separation/screening
-  and physical four-pen overlay remain open.
+  publication, and forced mid-commit rollback. CMYK image-file
+  preparation/screening and physical four-pen overlay remain open.
+  Progress 2026-12-13 phase 3P: native CMYK composite separation now ports the
+  multiply-ink coordinate descent used by CMYK Photo. It supports nominal or
+  overridden process-ink transmittances, GCR, per-channel weights, target
+  luminance gamma, total-ink limiting, RGB recomposition, bounded allocation,
+  and pixel-level cancellation. Native channel arrays match Python
+  `separate_cmyk_composite` within `2e-5`, and in-gamut patches recomposite
+  within `0.03` mean RGB error. Image-file resampling, auto levels, sharpening,
+  k-only cleanup, depth/paper masks, screen marks, per-channel G-code, and the
+  physical four-pen overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

@@ -150,6 +150,21 @@ Rotating motion details are in
 Native profile loading and correction behavior are in
 [`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
 
+## Native CMYK separation
+
+`CmykColorSeparator` ports the composite-aware multiply-ink solve used by CMYK
+Photo. It accepts normalized RGB samples and returns float C/M/Y/K coverage
+arrays. Nominal or custom process-ink transmittances, GCR, per-channel weights,
+target-luminance gamma, total-ink limits, and coordinate-descent iteration
+counts are configurable. `Composite` reconstructs RGB from the four plates for
+fidelity checks.
+
+Native arrays match Python `separate_cmyk_composite` within `2e-5` on the
+current oracle combinations, and in-gamut patch recomposition stays within
+`0.03` mean RGB error. Image-file resampling, auto levels, sharpening, k-only
+cleanup, depth/paper masks, and screen marks remain Python behavior. See
+[`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
+
 ## Native CMYK set release
 
 `CmykSetAuditor` requires exactly four C/M/Y/K G-code programs with one G54
@@ -392,7 +407,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 173 passed, zero failed or skipped after CMYK set
+- xUnit v3/MTP: 177 passed, zero failed or skipped after CMYK separation
   audit/publication coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
@@ -410,6 +425,8 @@ with the explicit Python 3.13 executable:
 - CMYK set tests cover shared identity, frame/A-schedule mismatch, whole-ink
   translation, raw and row-locked compensation inversion, manifest creation,
   pre-write blocking, and forced mid-commit rollback.
+- CMYK separation tests compare full C/M/Y/K arrays with Python across default,
+  shaped, gamma, weight, and ink-limit settings, then verify RGB recomposition.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -500,9 +517,10 @@ Evidence:
 
 - The native planner remains a bounded slice, not full Python parity. Bed
   compensation supports the raw measured field and row-locked Wave projection;
-  coordinated four-angle projection sets and CMYK set audit/publication are
-  native, while CMYK image separation/screening, image-tone patterns other than
-  `sine_gradient`, and theta-aware contour scheduling still use Python.
+  coordinated four-angle projection sets, CMYK composite separation, and CMYK
+  set audit/publication are native, while CMYK image-file preparation/screening,
+  image-tone patterns other than `sine_gradient`, and theta-aware contour
+  scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

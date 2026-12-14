@@ -7,8 +7,9 @@ G-code sets. It validates the shared machine identity, audits software
 registration from emitted geometry, and publishes the four programs plus a set
 manifest with rollback on commit failure.
 
-Native CMYK image separation, channel screening, per-channel G-code generation,
-and the final physical four-pen overlay test remain future work.
+Native composite-aware CMYK separation is available as the color-processing
+input. Image-file preparation, channel screening, per-channel G-code
+generation, and the final physical four-pen overlay test remain future work.
 
 ## Boundary
 
@@ -118,4 +119,4 @@ commands, or motion authority.
 - blocked audit leaves the prior set untouched;
 - an injected third-move failure restores every prior file.
 
-The complete .NET suite passes `173/173`.
+The complete .NET suite passes `177/177`.

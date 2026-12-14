@@ -8,7 +8,8 @@ enforced; Converter V2 owns a grouped settings/profile contract; and a
 capability-routed native outline/fill planner can emit fixed-bed, optimized
 rTheta, and tangent motion events and G-code while Python remains fallback for
 unsupported features. CMYK set identity auditing, registration recovery, and
-transactional four-file publication are also native.
+transactional four-file publication are also native, and the underlying CMYK
+composite separation is available as native in-memory color processing.
 
 The source of truth is:
 
@@ -131,5 +132,7 @@ see
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
-CMYK image separation/screening, remaining image-tone fill screens, and full
+CMYK composite separation is documented in
+[`CONVERTER_V2_CMYK_SEPARATION.md`](CONVERTER_V2_CMYK_SEPARATION.md). CMYK
+image-file preparation/screening, remaining image-tone fill screens, and full
 theta-aware contour scheduling remain open.

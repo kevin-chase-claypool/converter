@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-026` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK composite separation](windows-software/2026/2026-12-13-converter-v2-native-cmyk-composite-separation.md) |
 | 2026-12-13 | `WSW-20261213-025` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK set audit and publication](windows-software/2026/2026-12-13-converter-v2-native-cmyk-set-publication.md) |
 | 2026-12-13 | `WSW-20261213-024` | windows-software, rp23cnc-software | verified | [Add native Converter V2 rendered-tone sine gradient](windows-software/2026/2026-12-13-converter-v2-native-tone-sine-gradient.md) |
 | 2026-12-13 | `WSW-20261213-023` | windows-software, rp23cnc-software | verified | [Add native Converter V2 synthetic terrain fill](windows-software/2026/2026-12-13-converter-v2-native-terrain-fill.md) |
