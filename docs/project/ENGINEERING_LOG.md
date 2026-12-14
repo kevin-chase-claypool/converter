@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-halftone"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK halftone screen
+
+- Added deterministic rotated-grid halftone with max-mark pitch inflation,
+  square-root tone radius, dot scaling, and the `0.06` floor.
+- Added hollow 8-step circles and solid-reading two-turn 14-step spirals with
+  Python-compatible polygon normalization.
+- Added deterministic one-to-three-pass overdraw and fixed-angle G-code routing.
+- Verification: Debug build zero warnings/errors; `211/211` .NET tests pass;
+  hollow, solid, and two-pass overdraw marks match Python
+  `screen_channel` point-for-point.
+- The focused Python halftone reference test passes `1/1`.
+- Remaining stipple, TSP, Wave, gyroid, and contour screens, shared rotating-A
+  CMYK, and physical overlay remain open.
+- Evidence: `WSW-20261214-002`, `ADR-058`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  halftone, variable radius, spiral, overdraw.
+
 <a id="elog-20261214-converter-v2-native-cmyk-lines-crosshatch"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK lines and crosshatch screens
 

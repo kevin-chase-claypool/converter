@@ -8,7 +8,8 @@ public enum CmykFixedAngleScreenStyle
 {
     Rectilinear,
     Lines,
-    Crosshatch
+    Crosshatch,
+    Halftone
 }
 
 public sealed record CmykFixedAngleGCodeOptions
@@ -25,6 +26,14 @@ public sealed record CmykFixedAngleGCodeOptions
         CmykFixedAngleScreenStyle.Rectilinear;
 
     public int CrosshatchLevels { get; init; } = 4;
+
+    public double DotScale { get; init; } = 1.0;
+
+    public bool SolidDots { get; init; } = true;
+
+    public int Overdraw { get; init; } = 1;
+
+    public int MaximumMarks { get; init; } = 5000;
 
     public double[]? FrameCenterMm { get; init; }
 
@@ -235,6 +244,35 @@ public static class CmykFixedAngleGCodeGenerator
                     screen.Stats.ConnectedMarks,
                     screen.Stats.Points,
                     screen.Stats.DrawLengthMm));
+        }
+
+        if (options.ScreenStyle ==
+            CmykFixedAngleScreenStyle.Halftone)
+        {
+            var halftone = CmykHalftoneScreen.Generate(
+                prepared,
+                channel,
+                new CmykHalftoneOptions
+                {
+                    SpacingMm = options.ScreenSpacingMm,
+                    AngleDegrees = angleDegrees,
+                    DotScale = options.DotScale,
+                    SolidDots = options.SolidDots,
+                    Overdraw = options.Overdraw,
+                    MaximumMarks = options.MaximumMarks
+                },
+                cancellationToken);
+            return (
+                halftone.Marks,
+                new CmykFixedAngleScreenStats(
+                    "halftone",
+                    halftone.Stats.Passes,
+                    halftone.Stats.GridRows,
+                    halftone.Stats.Samples,
+                    halftone.Stats.BaseDots,
+                    halftone.Stats.Marks,
+                    halftone.Stats.Points,
+                    halftone.Stats.DrawLengthMm));
         }
 
         var style =
@@ -548,6 +586,25 @@ public static class CmykFixedAngleGCodeGenerator
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "Crosshatch levels must be at least two.");
+        }
+        if (!double.IsFinite(options.DotScale) ||
+            options.DotScale < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK dot scale must be finite and non-negative.");
+        }
+        if (options.Overdraw is < 1 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK overdraw must be between one and three passes.");
+        }
+        if (options.MaximumMarks < 1)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "Maximum CMYK marks must be positive.");
         }
         if (options.FrameCenterMm is not null &&
             (options.FrameCenterMm.Length != 2 ||

@@ -10,8 +10,9 @@ the scene-depth and paper masks used before channel screening.
 
 The native `rectilinear` channel screen is implemented, and it can generate an
 audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
-share the same row-run engine. ICC color-management, sharpening, k-only-shadow
-cleanup, and the other screen styles remain future work.
+share the same row-run engine, and native `halftone` supports circles, solid
+spirals, and overdraw. ICC color-management, sharpening, k-only-shadow cleanup,
+and the other screen styles remain future work.
 
 ## Inputs
 
@@ -108,6 +109,23 @@ Both styles return page-space marks and aggregate pass/row/sample/mark/length
 statistics. `CmykFixedAngleGCodeGenerator` can emit all four channels as
 rectilinear, lines, or crosshatch.
 
+## Halftone
+
+`CmykHalftoneScreen` uses a square lattice rotated by the channel screen angle:
+
+- requested pitch inflates when `area / pitch^2` exceeds the mark cap;
+- each grid point samples the nearest prepared tone pixel;
+- values below the `0.06` floor are omitted;
+- radius is `min(pitch / 2, pitch / 2 * sqrt(tone) * dotScale)`;
+- hollow dots are 8-step closed circles;
+- solid dots are two-turn 14-step spirals matching the existing `solid_dots`
+  conversion, including polygon center/radius normalization;
+- overdraw supports one to three deterministic passes with the existing
+  pitch-derived offset.
+
+The fixed-angle program generator routes halftone channels through the same
+registration, audit, publisher, and motion-guard contract.
+
 ## Algorithm
 
 For every pixel:
@@ -165,8 +183,13 @@ plates reproduce source RGB.
   point-for-point at eight-decimal precision; zero tone produces no marks, and
   four-level crosshatch adds directions/marks over two levels.
 - Focused Python line/crosshatch tests pass `4/4`.
+- Native hollow circles, solid spirals, and one/two-pass overdraw halftone marks
+  match Python `screen_channel` point-for-point.
+- Halftone blank tone, dot step counts, max-mark pitch inflation, and
+  cancellation are covered.
+- The focused Python halftone reference test passes `1/1`.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `203/203`.
+The complete .NET suite passes `211/211`.

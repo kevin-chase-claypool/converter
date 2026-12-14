@@ -184,8 +184,12 @@ engine. Lines use adaptive pitch with light stretch 2 and no connectors.
 Crosshatch uses `max(1, levels - 1)` families, two-pitch connectors, and a 15%
 pen-cycle savings gate. Both match Python `screen_channel` point-for-point.
 
-`CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, or crosshatch
-screens into an
+`CmykHalftoneScreen` adds fixed-pitch variable-radius dots with maximum-mark
+pitch inflation, hollow circles, solid two-turn spirals, dot scaling, and
+deterministic one-to-three-pass overdraw. Its mark geometry matches Python.
+
+`CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch, or
+halftone screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared corner
 crosses, page-frame recentering, default C22.5/M67.5/Y0/K45 parked-bed angles,
 optional raw compensation, M3/M5, and end park. Every channel uses one constant
@@ -435,8 +439,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 203 passed, zero failed or skipped after CMYK line/crosshatch
-  and fixed-angle coverage.
+- xUnit v3/MTP: 211 passed, zero failed or skipped after CMYK halftone and
+  fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.

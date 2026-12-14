@@ -135,12 +135,13 @@ and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
 management, sharpening, k-only cleanup, and remaining screen styles remain
 Python behavior. Native `rectilinear`, `lines`, and `crosshatch` share
-one row-run/connector engine in page millimetres; their marks match Python
+one row-run/connector engine in page millimetres, while native `halftone`
+supports hollow/solid dots and deterministic overdraw; their marks match Python
 point-for-point in the current oracle. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
-`CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines, or
-crosshatch channels into
+`CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
+crosshatch, or halftone channels into
 one audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults, absolute pen
 offsets, shared corner registration crosses, one constant A per ink, optional
 raw compensation, M3/M5, end park, and direct publisher handoff. The generated
@@ -232,7 +233,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 203 xUnit v3/MTP tests, locked restore and
+production test set passes 211 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

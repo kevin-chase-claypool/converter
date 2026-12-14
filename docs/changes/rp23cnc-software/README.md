@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-002` | verified | [Add native Converter V2 CMYK halftone screen](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-halftone.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `halftone`, `overdraw`, `spiral` |
 | 2026-12-14 | `WSW-20261214-001` | verified | [Add native Converter V2 CMYK lines and crosshatch screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-lines-crosshatch.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `lines`, `crosshatch`, `row-runs` |
 | 2026-12-13 | `WSW-20261213-029` | verified | [Add native Converter V2 fixed-angle CMYK G-code](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-fixed-angle-gcode.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `fixed-angle`, `registration-crosses`, `transactional-publication` |
 | 2026-12-13 | `WSW-20261213-028` | verified | [Add native Converter V2 CMYK rectilinear screen](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-rectilinear-screen.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `rectilinear`, `screen`, `serpentine` |

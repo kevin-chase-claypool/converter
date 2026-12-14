@@ -8,10 +8,10 @@ registration from emitted geometry, and publishes the four programs plus a set
 manifest with rollback on commit failure.
 
 Native image preparation and composite-aware CMYK separation are available as
-the color-processing input, and the rectilinear/lines/crosshatch fixed-angle
-four-program generator is native. Remaining screen styles, shared-rotating-A
-CMYK generation, and the final physical four-pen overlay test remain future
-work.
+the color-processing input, and the
+rectilinear/lines/crosshatch/halftone fixed-angle four-program generator is
+native. Remaining screen styles, shared-rotating-A CMYK generation, and the
+final physical four-pen overlay test remain future work.
 
 ## Boundary
 
@@ -121,4 +121,4 @@ commands, or motion authority.
 - blocked audit leaves the prior set untouched;
 - an injected third-move failure restores every prior file.
 
-The complete .NET suite passes `203/203`.
+The complete .NET suite passes `211/211`.

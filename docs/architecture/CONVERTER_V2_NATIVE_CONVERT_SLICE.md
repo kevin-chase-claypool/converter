@@ -18,7 +18,7 @@ native capability.
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | CMYK set release | Native identity audit, registration-mark recovery, manifest, and rollback-safe publication; screening remains Python |
 | CMYK image preparation | Native raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resample, tone controls, depth/paper masks, and composite-aware separation |
-| CMYK line screens | Native rectilinear, adaptive lines, and level-stacked crosshatch through shared row-run/connector logic; remaining styles are Python |
+| CMYK line/dot screens | Native rectilinear, adaptive lines, level-stacked crosshatch, and variable-radius halftone circles/solid spirals; remaining styles are Python |
 | CMYK fixed-angle set | Native four-channel G-code, shared registration crosses, raw compensation, internal audit, and publisher handoff |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
@@ -142,6 +142,8 @@ job. The UI planning summary displays that identity.
   100,000 rows, 2,000,000 samples, and 250,000 connected marks.
 - Crosshatch allows at most `max(1, levels - 1)` families and accepts connected
   chains only after the configured pen-cycle reduction threshold is met.
+- Halftone inflates pitch rather than dropping marks above its cap and bounds
+  overdraw to one-to-three deterministic passes.
 - Fixed-angle CMYK G-code requires manual placement and
   `parked_a_rotates_xy=true`, rejects row-locked compensation, applies one
   constant A per channel, and validates all ink/cross points against the native
@@ -157,4 +159,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `203/203`.
+- Complete .NET suite: `211/211`.

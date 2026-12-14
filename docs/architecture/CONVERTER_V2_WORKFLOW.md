@@ -132,8 +132,8 @@ Future implementation:
   resolvers, concentric, gyroid, synthetic terrain, and rendered-tone
   `sine_gradient` are native. CMYK set identity, registration auditing,
   manifests, rollback publication, raster preparation, and composite-aware CMYK
-  separation are native, together with rectilinear/lines/crosshatch CMYK
-  screens; other CMYK screen styles, sharpening/k-only cleanup, other
+  separation are native, together with rectilinear/lines/crosshatch/halftone
+  CMYK screens; other CMYK screen styles, sharpening/k-only cleanup, other
   image-tone fill, and full theta-aware contour scheduling route to Python.
   Those line screens can generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)

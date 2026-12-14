@@ -1004,6 +1004,14 @@ task rather than treated as the active production path.
   four-channel sets through any supported style. Remaining Wave/halftone/stipple/
   TSP/gyroid/contour screens, shared rotating-A CMYK, and physical overlay
   remain open.
+  Progress 2026-12-14 phase 3U: native CMYK `halftone` now emits fixed-pitch
+  variable-radius dots, max-mark pitch inflation, hollow 8-step circles,
+  solid-reading 14-step two-turn spirals, dot scaling, and deterministic
+  one-to-three-pass overdraw. Hollow, solid, and two-pass overdraw marks match
+  Python `screen_channel` point-for-point, and the fixed-angle G-code generator
+  routes halftone with shared registration/audit/publication. Remaining
+  stipple, TSP, Wave, gyroid, and contour screens, shared rotating-A CMYK, and
+  physical overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness
