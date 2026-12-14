@@ -129,4 +129,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
   and the production Wave angle map.
 
-The complete .NET suite passes `272/272`.
+The complete .NET suite passes `279/279`.

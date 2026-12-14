@@ -18,8 +18,8 @@ public static class FeatureMigrationCatalog
         new(
             "Generators",
             "20 Python generator tools",
-            "Python only",
-            "CMYK, photo tracing, line draw, patterns, text, 3D, and path cleanup."),
+            "Partial",
+            "CMYK has a native desktop export stage; photo tracing, line draw, patterns, text, 3D, path cleanup, and the remaining generator tabs are still migration work."),
         new(
             "Planner",
             "Legacy planner bridge",
@@ -30,6 +30,11 @@ public static class FeatureMigrationCatalog
             "Scope and Python parity corpus",
             "Available",
             "Versioned scope, generator inventory, source fingerprints, G-code digests, shared-A set identity, images, and embedded web assets."),
+        new(
+            "Workflow",
+            "Native CMYK desktop export workspace",
+            "Available",
+            "Dedicated WPF CMYK stage with image preview, native screen and motion selection, shared rotating-A or fixed-angle routing, raw or row-locked compensation choice, four-program publication, and output-folder handoff; advanced image and screen controls remain migration work."),
         new(
             "Planner",
             "Typed settings and profile round-trip",

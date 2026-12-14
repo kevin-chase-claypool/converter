@@ -92,7 +92,10 @@ remain fixed-angle sets. Native publication may include
 `aTrajectoryMode: shared_paper_x_schedule` and `sharedAExactTrajectory` with the
 audited fingerprint, peak, travel, maximum step, angle, and identity; this is
 native manifest version 1 evidence, separate from the Python version-7
-manifest fields described above.
+manifest fields described above. The desktop CMYK stage invokes this same
+publisher, producing `<stem>-cyan.gcode`, `<stem>-magenta.gcode`,
+`<stem>-yellow.gcode`, `<stem>-black.gcode`, and `<stem>-set.json` through one
+transactional commit.
 
 ## HMI to Pi-local settings
 

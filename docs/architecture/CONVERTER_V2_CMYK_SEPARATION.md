@@ -295,4 +295,4 @@ plates reproduce source RGB.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `272/272`.
+The complete .NET suite passes `279/279`.

@@ -392,15 +392,34 @@ projection uniform; they do not rebuild or re-upload the path buffers.
 ### Prepare
 
 Prepare shows the source artwork, GPU preview, migration map, and
-operator-relevant planner defaults. **Plan G-code...** invokes:
+operator-relevant planner defaults. **Plan G-code...** runs through
+`HybridPlannerBackend`:
 
 ```text
-Python 3.13 -> software/svg_to_gcode.pyw -> selected .gcode output
+supported profile -> native planner
+unsupported profile -> Python 3.13 bridge -> selected .gcode output
 ```
 
-This is a migration bridge, not a second planner. It preserves existing Python
-behavior while `IPlannerBackend` creates the seam for native geometry, fill,
-kinematics, compensation, and registration ports.
+Python remains the fallback and behavioral oracle while native coverage grows.
+
+### CMYK
+
+The **CMYK** stage provides a native four-plate desktop export. Choose one
+raster image, review its source preview, and select one of eleven production
+screen styles, shared rotating-A or fixed parked-angle motion, raw or
+row-locked compensation, and the page, margin, spacing, pen, resolution, and
+seed controls. The three production Wave styles automatically force fixed
+parked angles.
+
+**Generate CMYK set...** prepares tones, screens all four inks, plans motion,
+runs the registration audit, and transactionally publishes four programs plus
+`<stem>-set.json`. Generation runs off the UI thread and reports the common
+A-schedule identity plus all output paths. **Open output folder** selects the
+manifest in Explorer. The stage has no upload or machine authority.
+
+Advanced separation, screen-specific tuning, and a live four-ink screen
+preview remain future workspace work; the current stage uses production
+defaults for controls it does not expose.
 
 ### Preview
 
@@ -470,8 +489,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 272 passed, zero failed or skipped after shared rotating-A CMYK
-  and fixed-angle coverage.
+- xUnit v3/MTP: 279 passed, zero failed or skipped after the native CMYK
+  desktop workspace, shared rotating-A, and fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -511,6 +530,9 @@ with the explicit Python 3.13 executable:
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,
   publication trajectory evidence, cancellation, and four strict motion guards.
+- CMYK workspace tests cover the new desktop stage, Wave-driven fixed-angle
+  selection, numeric validation, command gating, shared-A and fixed-angle
+  publication, cancellation, and generated manifest/program files.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,

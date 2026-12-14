@@ -352,10 +352,11 @@ registration.
 
 ### Converter V2 shared rotating-A physical overlay acceptance
 
-Generate the four ordinary-screen programs together with
-`CmykSharedAGCodeGenerator`, using one prepared image, shared page frame,
-manual placement, `parked_a_rotates_xy=true`, the intended raw or row-locked
-compensation profile, and registration crosses enabled. Confirm before motion:
+Open the Converter V2 **CMYK** stage, choose one source image, an ordinary
+screen, and **Shared rotating A**. Review page, margin, spacing, pen, and
+resolution, and choose the intended raw or row-locked compensation profile.
+Registration crosses are included automatically. Generate the four-program
+set. Confirm before motion:
 
 - all four headers contain the same `A schedule shared-a-<fingerprint>`;
 - every file says `shared A trajectory` and contains dynamic A words;

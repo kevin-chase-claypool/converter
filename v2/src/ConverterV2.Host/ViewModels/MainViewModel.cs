@@ -54,11 +54,16 @@ public sealed partial class MainViewModel : ObservableObject
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
 
+    public CmykWorkspaceViewModel Cmyk { get; } = new();
+
     [ObservableProperty]
     private WorkflowStage _selectedStage = WorkflowStage.Prepare;
 
     [ObservableProperty]
     private bool _isPrepareStage = true;
+
+    [ObservableProperty]
+    private bool _isCmykStage;
 
     [ObservableProperty]
     private bool _isPreviewStage;
@@ -95,7 +100,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private string _planSummary =
-        "The Python 3.13 converter remains the authoritative planner in this migration phase.";
+        "Supported profiles use the native planner; unsupported profiles fall back to Python 3.13.";
 
     [ObservableProperty]
     private string _settingsProfileSummary =
@@ -236,7 +241,7 @@ public sealed partial class MainViewModel : ObservableObject
         SenderJobStatus = "No sender job selected.";
         GcodePath = string.Empty;
         PlanStatus = "Artwork loaded";
-        PlanSummary = "Plan this artwork to create an authoritative Python-planner G-code file.";
+        PlanSummary = "Plan this artwork to create G-code from the native planner or its Python fallback.";
         PathSummary = $"{gpuPathCount} GPU paths | {vertexCount:N0} vertices";
         Diagnostics = scene.Diagnostics.Count == 0
             ? "No parser diagnostics."
@@ -458,6 +463,7 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnSelectedStageChanged(WorkflowStage value)
     {
         IsPrepareStage = value == WorkflowStage.Prepare;
+        IsCmykStage = value == WorkflowStage.Cmyk;
         IsPreviewStage = value == WorkflowStage.Preview;
         IsDeviceStage = value == WorkflowStage.Device;
     }
@@ -539,6 +545,12 @@ public sealed partial class MainViewModel : ObservableObject
     private void Prepare()
     {
         SetStage(WorkflowStage.Prepare);
+    }
+
+    [RelayCommand]
+    private void OpenCmyk()
+    {
+        SetStage(WorkflowStage.Cmyk);
     }
 
     [RelayCommand]

@@ -1,11 +1,14 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ConverterV2.Domain.Scene;
+using ConverterV2.Host.Services;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
@@ -28,6 +31,8 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private readonly Viewport2D _viewport = new();
     private readonly CancellationTokenSource _senderLifetime = new();
+    private readonly CancellationTokenSource _cmykLifetime = new();
+    private readonly CmykWorkspaceExportService _cmykExporter = new();
 
     private readonly IPlannerBackend? _plannerBridge;
     private readonly PlannerSettingsProfile? _plannerSettingsProfile;
@@ -91,6 +96,12 @@ public partial class MainWindow : Window
             ViewModel_DownloadSupportBundleRequested;
         _viewModel.TogglePlaybackRequested += ViewModel_TogglePlaybackRequested;
         _viewModel.RestartPlaybackRequested += ViewModel_RestartPlaybackRequested;
+        _viewModel.Cmyk.ChooseImageRequested +=
+            ViewModel_CmykChooseImageRequested;
+        _viewModel.Cmyk.GenerateRequested +=
+            ViewModel_CmykGenerateRequested;
+        _viewModel.Cmyk.OpenOutputFolderRequested +=
+            ViewModel_CmykOpenOutputFolderRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -271,6 +282,152 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }
+    }
+
+    private void ViewModel_CmykChooseImageRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Choose a CMYK source image",
+            Filter =
+                "Images (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.DecodePixelWidth = 1600;
+            bitmap.UriSource = new Uri(
+                Path.GetFullPath(dialog.FileName),
+                UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            CmykSourceImage.Source = bitmap;
+            _viewModel.Cmyk.SetImage(dialog.FileName);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetFailure(
+                "Image preview failed: " + exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Image load failure",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void ViewModel_CmykGenerateRequested(
+        object? sender,
+        EventArgs e)
+    {
+        if (_plannerSettingsProfile is null)
+        {
+            var message =
+                _plannerInitializationError ??
+                "The typed planner profile is unavailable.";
+            _viewModel.Cmyk.SetFailure(message);
+            MessageBox.Show(
+                this,
+                message,
+                "CMYK export unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return;
+        }
+
+        var stem = Path.GetFileNameWithoutExtension(
+            _viewModel.Cmyk.ImagePath);
+        var dialog = new SaveFileDialog
+        {
+            Title = "Create four-program CMYK set",
+            Filter =
+                "G-code set base (*.gcode)|*.gcode|All files (*.*)|*.*",
+            FileName = $"{stem}-cmyk.gcode",
+            DefaultExt = ".gcode",
+            AddExtension = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        if (!_viewModel.Cmyk.TryCreateRequest(
+                dialog.FileName,
+                out var request,
+                out var validationError) ||
+            request is null)
+        {
+            _viewModel.Cmyk.SetFailure(validationError);
+            MessageBox.Show(
+                this,
+                validationError,
+                "Check CMYK settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        _viewModel.Cmyk.SetGenerating(
+            "Preparing tones, screening four inks, planning motion, and publishing the audited set...");
+        try
+        {
+            var result = await Task.Run(
+                () => _cmykExporter.Export(
+                    request,
+                    _plannerSettingsProfile,
+                    _cmykLifetime.Token),
+                _cmykLifetime.Token);
+            _viewModel.Cmyk.SetResult(result);
+        }
+        catch (OperationCanceledException)
+        {
+            _viewModel.Cmyk.SetFailure(
+                "CMYK generation was cancelled.");
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetFailure(exception.Message);
+            if (IsLoaded)
+            {
+                MessageBox.Show(
+                    this,
+                    exception.Message,
+                    "CMYK export failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+        }
+    }
+
+    private void ViewModel_CmykOpenOutputFolderRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var manifestPath =
+            _viewModel.Cmyk.ManifestPath;
+        if (string.IsNullOrWhiteSpace(manifestPath) ||
+            !File.Exists(manifestPath))
+        {
+            return;
+        }
+        Process.Start(
+            new ProcessStartInfo
+            {
+                FileName = "explorer.exe",
+                Arguments = $"/select,\"{manifestPath}\"",
+                UseShellExecute = true
+            });
     }
 
     private void ViewModel_ResetViewRequested(object? sender, EventArgs e)
@@ -1022,6 +1179,8 @@ public partial class MainWindow : Window
         _renderProbeTimer?.Stop();
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();
+        _cmykLifetime.Cancel();
+        _cmykLifetime.Dispose();
         _senderClient?.Dispose();
         _renderer?.Dispose();
         DeviceBrowser.Dispose();

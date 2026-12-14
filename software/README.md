@@ -26,11 +26,15 @@ The current production host remains this Python/PySide6 application. The
 [`../v2/ConverterV2.slnx`](../v2/ConverterV2.slnx). Its top-level workflow is:
 
 ```text
-Prepare -> Preview -> Device
+Prepare -> CMYK (optional) -> Preview -> Device
 ```
 
 Prepare and Preview share one native GPU viewport. Device lazily embeds the
-configured operator HMI through WebView2. The underlying vertical slice remains:
+configured operator HMI through WebView2. The optional CMYK stage provides a
+native raster-to-four-program export with an in-memory source preview, core
+screen/motion/page controls, background generation, registration audit,
+transactional publication, and output-folder handoff. The underlying vertical
+slice remains:
 
 ```text
 SVG -> typed domain geometry -> one-time GPU scene upload
@@ -46,10 +50,12 @@ constructs instead of silently approximating them. Pan and zoom change only the
 projection uniform; the V2 preview does not regenerate geometry during either
 gesture.
 
-`Plan G-code...` invokes this unchanged Python planner through
-`IPlannerBackend`/`PythonPlannerBridge` and writes a selected `.gcode` file. This
-is a staged migration seam, not a second planner. The native C# planner remains
-future work behind parity evidence.
+`Plan G-code...` runs through `HybridPlannerBackend`: supported profiles use
+the native C# planner and unsupported profiles invoke the unchanged Python
+planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK stage calls
+the native preparation, screening, fixed-angle/shared-A G-code generators, and
+publisher directly. Advanced native CMYK tuning controls and a live four-ink
+screen preview remain future workspace work.
 
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are

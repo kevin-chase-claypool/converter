@@ -1059,6 +1059,29 @@ task rather than treated as the active production path.
  Production Wave screens remain fixed-angle by ADR-016. Complete .NET suite:
  `272/272`. Physical four-pen overlay after one `G65 P113` remains the only
  open acceptance gate for this slice.
+ Progress 2026-12-14 phase 3Z: the WPF host now has a dedicated CMYK stage
+ between Prepare and Preview. It accepts one image, shows an in-memory source
+ preview, exposes eleven production screens, shared rotating-A or fixed-angle
+ motion, row-locked compensation gating, core page/screen controls, and
+ publishes four audited programs plus the manifest off the UI thread.
+ Production Wave styles force fixed parked angles. Complete .NET suite:
+ `279/279`; WPF runtime render probe passes. The stage uses production
+ defaults for advanced controls not yet exposed, and physical overlay remains
+ pending.
+- [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
+  Problem: the first CMYK workspace exposes only the core controls and shows
+  the source image; advanced image preparation/separation, Wave/dot/overdraw,
+  crosshatch, and per-ink controls are not editable, and there is no live
+  four-ink screened preview.
+  Benefit: operators can tune and judge the native CMYK output in the GUI
+  without hidden defaults or a separate Python workflow.
+  Risk: adding controls without typed profile/round-trip ownership would
+  recreate a split configuration; a four-ink preview must stay
+  non-authoritative and bounded.
+  Acceptance: each exposed control maps to the typed profile and native
+  generator, a live four-ink preview supports ink visibility and updates from
+  the same screen geometry, long exports expose progress/cancellation, and
+  focused UI plus generator parity tests pass.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

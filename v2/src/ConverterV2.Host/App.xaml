@@ -34,6 +34,20 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
 
+        <Style x:Key="FieldTextBoxStyle" TargetType="TextBox">
+            <Setter Property="Padding" Value="7,6" />
+            <Setter Property="Background" Value="#0A131C" />
+            <Setter Property="BorderBrush" Value="#3C5970" />
+            <Setter Property="Foreground" Value="#EAF2F8" />
+        </Style>
+
+        <Style x:Key="FieldComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Background" Value="#EAF2F8" />
+            <Setter Property="BorderBrush" Value="#3C5970" />
+            <Setter Property="Foreground" Value="#071019" />
+        </Style>
+
         <Style x:Key="StageTabStyle" TargetType="RadioButton">
             <Setter Property="Foreground" Value="#9FB1C2" />
             <Setter Property="FontSize" Value="14" />

@@ -28,9 +28,9 @@
                 BorderThickness="0,0,0,1">
             <Grid Margin="18,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="360" />
+                    <ColumnDefinition Width="300" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="350" />
+                    <ColumnDefinition Width="300" />
                 </Grid.ColumnDefinitions>
 
                 <StackPanel VerticalAlignment="Center">
@@ -54,14 +54,19 @@
                                  Content="1  Prepare" />
                     <RadioButton GroupName="WorkflowStage"
                                  Style="{StaticResource StageTabStyle}"
+                                 Command="{Binding OpenCmykCommand}"
+                                 IsChecked="{Binding IsCmykStage, Mode=OneWay}"
+                                 Content="2  CMYK" />
+                    <RadioButton GroupName="WorkflowStage"
+                                 Style="{StaticResource StageTabStyle}"
                                  Command="{Binding PreviewCommand}"
                                  IsChecked="{Binding IsPreviewStage, Mode=OneWay}"
-                                 Content="2  Preview" />
+                                 Content="3  Preview" />
                     <RadioButton GroupName="WorkflowStage"
                                  Style="{StaticResource StageTabStyle}"
                                  Command="{Binding DeviceCommand}"
                                  IsChecked="{Binding IsDeviceStage, Mode=OneWay}"
-                                 Content="3  Device" />
+                                 Content="4  Device" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="2"
@@ -74,7 +79,7 @@
                     <TextBlock HorizontalAlignment="Right"
                                FontFamily="Cascadia Mono"
                                FontSize="12"
-                               Text="Python 3.13 / authoritative" />
+                               Text="Hybrid native / Python fallback" />
                     <TextBlock HorizontalAlignment="Right"
                                FontSize="10"
                                Foreground="#F1B261"
@@ -180,6 +185,67 @@
                     </ScrollViewer>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsCmykStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="CMYK / SOURCE" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Four-plate export" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="CURRENT IMAGE" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ImageName}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ImagePath}" />
+                                    <Button Margin="0,12,0,0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding Cmyk.ChooseImageCommand}"
+                                            Content="Choose image..." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#8ED99E"
+                                               Text="WHAT IS PRODUCED" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="Four numbered ink programs, four shared corner registration crosses, and a set manifest are written through the native transactional publisher." />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="Generation runs on this Windows host. It does not home, register, upload, or start the plotter." />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontSize="10"
+                                               Foreground="#F0B466"
+                                               TextWrapping="Wrap"
+                                               Text="One G65 P113 registration followed by the four files on one unchanged sheet is still required for physical overlay validation." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
                                   Visibility="{Binding IsPreviewStage, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
@@ -226,7 +292,7 @@
                             <TextBlock Foreground="{StaticResource MutedTextBrush}"
                                        FontSize="11"
                                        TextWrapping="Wrap"
-                                       Text="This stage currently validates the source geometry and exposes the generated plan. Native G-code playback, layer preview, and motion statistics migrate in the next planner milestone." />
+                                       Text="The shared OpenGL viewport shows source geometry before planning and saved-G-code motion after a successful plan. Playback is visual only and grants no machine authority." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -313,6 +379,9 @@
                                     <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </gl:GLWpfControl.Style>
@@ -330,6 +399,23 @@
                             </Style>
                         </views:DeviceWebView.Style>
                     </views:DeviceWebView>
+
+                    <Image x:Name="CmykSourceImage"
+                           Margin="28">
+                        <Image.Style>
+                            <Style TargetType="Image">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Stretch" Value="Uniform" />
+                                <Setter Property="HorizontalAlignment" Value="Center" />
+                                <Setter Property="VerticalAlignment" Value="Center" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Image.Style>
+                    </Image>
 
                     <Border Margin="16"
                             Padding="10,7"
@@ -355,6 +441,16 @@
                             BorderThickness="1"
                             CornerRadius="7"
                             IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <TextBlock FontFamily="Cascadia Mono"
                                    FontSize="11"
                                    Foreground="#B9D8E5"
@@ -386,16 +482,16 @@
                                 <StackPanel>
                                     <TextBlock FontSize="10"
                                                Foreground="#8ED99E"
-                                               Text="AUTHORITATIVE BACKEND" />
+                                               Text="CAPABILITY-ROUTED BACKEND" />
                                     <TextBlock Margin="0,5,0,0"
                                                FontSize="14"
                                                FontWeight="SemiBold"
-                                               Text="Python 3.13 converter" />
+                                               Text="Native planner with Python fallback" />
                                     <TextBlock Margin="0,5,0,0"
                                                FontSize="11"
                                                Foreground="#AFC0CE"
                                                TextWrapping="Wrap"
-                                               Text="Plan through IPlannerBackend while native geometry, fill, kinematics, compensation, and registration are ported behind parity tests." />
+                                               Text="Supported geometry, fill, motion, and compensation use native planning. Unsupported profiles fall back to the Python 3.13 converter through IPlannerBackend." />
                                     <Button Margin="0,12,0,0"
                                             Style="{StaticResource PrimaryButtonStyle}"
                                             Command="{Binding PlanWithPythonCommand}"
@@ -511,7 +607,187 @@
                             <TextBlock FontSize="10"
                                        Foreground="#6F879A"
                                        TextWrapping="Wrap"
-                                       Text="These summaries remain read-only while the typed profile is routed through the authoritative Python backend. Editable process controls arrive in the next phase." />
+                                       Text="The single-artwork planner uses native capabilities first and falls back to Python 3.13 only for unsupported profiles. Editable SVG process controls remain migration work." />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                                  Visibility="{Binding IsCmykStage, Converter={StaticResource BoolToVisibility}}">
+                        <StackPanel>
+                            <TextBlock FontSize="10"
+                                       FontWeight="SemiBold"
+                                       Foreground="{StaticResource AccentBrush}"
+                                       Text="CMYK / NATIVE EXPORT" />
+                            <TextBlock Margin="0,6,0,14"
+                                       FontSize="22"
+                                       FontWeight="SemiBold"
+                                       Text="Prepare four plates" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="SCREEN AND MOTION" />
+                                    <TextBlock Margin="0,8,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Screen style" />
+                                    <ComboBox Style="{StaticResource FieldComboBoxStyle}"
+                                              ItemsSource="{Binding Cmyk.ScreenChoices}"
+                                              SelectedItem="{Binding Cmyk.SelectedScreenChoice}"
+                                              DisplayMemberPath="Label" />
+                                    <TextBlock Margin="0,9,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Bed motion" />
+                                    <ComboBox Style="{StaticResource FieldComboBoxStyle}"
+                                              ItemsSource="{Binding Cmyk.MotionChoices}"
+                                              SelectedItem="{Binding Cmyk.SelectedMotionChoice}"
+                                              DisplayMemberPath="Label"
+                                              IsEnabled="{Binding Cmyk.IsMotionModeEnabled}" />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontSize="10"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.MotionHint}" />
+                                    <CheckBox Margin="0,9,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.RowLockedCompensation}"
+                                              IsEnabled="{Binding Cmyk.CanSelectRowLocked}">
+                                        <TextBlock Text="Preserve row pitch (row-locked compensation)"
+                                                   TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="PAGE AND SAMPLING" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Page width (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.PageWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Page height (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.PageHeightText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Margin (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.MarginText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Screen spacing (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.ScreenSpacingText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Pen width (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Resolution (px)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.ResolutionText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Margin="0,8,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Seed" />
+                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                             Text="{Binding Cmyk.SeedText, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Button Margin="0,0,0,10"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding Cmyk.GenerateCommand}"
+                                    Content="Generate CMYK set..." />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#8ED99E"
+                                               Text="PUBLICATION STATUS" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.StatusText}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ResultSummary}" />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="9"
+                                               Foreground="#7F95A7"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ManifestPath}" />
+                                    <ItemsControl Margin="0,7,0,0"
+                                                  ItemsSource="{Binding Cmyk.GeneratedFiles}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="0,0,0,3"
+                                                           FontFamily="Cascadia Mono"
+                                                           FontSize="9"
+                                                           Foreground="#9FB1C2"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Cmyk.OpenOutputFolderCommand}"
+                                            Content="Open output folder" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -544,7 +820,7 @@
                                     <Button Margin="0,12,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding PlanWithPythonCommand}"
-                                            Content="Re-plan with Python..." />
+                                            Content="Re-plan G-code..." />
                                 </StackPanel>
                             </Border>
 
@@ -586,7 +862,7 @@
                             <TextBlock FontSize="11"
                                        Foreground="{StaticResource MutedTextBrush}"
                                        TextWrapping="Wrap"
-                                       Text="The OpenGL viewport currently shows source geometry. Planned-motion playback and the original converter's fill, generator, compensation, and registration previews remain migration work." />
+                                       Text="The OpenGL viewport shows source geometry and saved-G-code playback. Additional generator, compensation, and multi-ink previews remain migration work." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -727,7 +1003,35 @@
                            FontSize="11"
                            Foreground="#F3BE72"
                            TextTrimming="CharacterEllipsis"
-                           Text="{Binding GateSummary}" />
+                           Text="{Binding GateSummary}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Visible" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Grid.Column="1"
+                           VerticalAlignment="Center"
+                           FontSize="11"
+                           Foreground="#43D3E8"
+                           TextTrimming="CharacterEllipsis"
+                           Text="{Binding Cmyk.StatusText}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <StackPanel Grid.Column="2"
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center">

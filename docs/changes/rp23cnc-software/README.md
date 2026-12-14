@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-007` | verified | [Add native CMYK export to the Converter V2 GUI](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-desktop-stage.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `export`, `shared-a`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-006` | verified | [Add native Converter V2 shared rotating-A CMYK G-code](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-shared-a-gcode.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `shared-a`, `rotating-bed`, `row-locked-compensation`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-005` | verified | [Add native Converter V2 CMYK Wave screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-wave-screens.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `wave`, `clearance`, `fidelity-density` |
 | 2026-12-14 | `WSW-20261214-004` | verified | [Add native Converter V2 CMYK stipple and TSP screens](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-stipple-tsp.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `stipple`, `tsp`, `mt19937` |

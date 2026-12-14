@@ -21,6 +21,7 @@ native capability.
 | CMYK screen families | Native rectilinear, adaptive lines, crosshatch, variable-radius halftone, gyroid, tonal contours, stipple, TSP, and all Wave styles |
 | CMYK fixed-angle set | Native four-channel G-code, shared registration crosses, raw compensation, internal audit, and publisher handoff |
 | CMYK shared rotating-A set | Native paper-X theta schedule, prescribed-theta rTheta/DP/greedy/tangent motion, raw or row-locked compensation, shared registration, audit, and publisher trajectory evidence |
+| Desktop CMYK export | WPF CMYK stage for one image, core screen/motion/page controls, source preview, background generation, audit, four-file publication, and output-folder handoff |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -171,4 +172,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `272/272`.
+- Complete .NET suite: `279/279`.

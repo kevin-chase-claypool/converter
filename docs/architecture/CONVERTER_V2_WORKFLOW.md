@@ -7,7 +7,7 @@ performs, while keeping planning, device review, and motion authority separate.
 The workflow is intentionally similar to OrcaSlicer at the stage level:
 
 ```text
-Prepare -> Preview -> Device
+Prepare -> CMYK (optional) -> Preview -> Device
 ```
 
 The visual similarity does not redefine machine ownership. The existing Python
@@ -27,15 +27,43 @@ Current implementation:
 - Shows the shared OpenGL geometry viewport.
 - Lists the bounded migration map from the original converter.
 - Displays read-only representative planner defaults.
-- Runs the authoritative Python planner through `IPlannerBackend`.
+- Runs the capability-routed native planner with Python fallback through
+  `IPlannerBackend`.
 - Produces a saved `.gcode` file without sending it anywhere.
 
 Future implementation:
 
-- Native/bridged generator tabs from the original 20-tool Python surface.
+- Remaining native/bridged generator tabs from the original 20-tool Python
+  surface.
 - Editable geometry, fill, layer, pen, machine, and theta settings profiles.
 - Side-by-side Python/native parity results during the planner port.
 - Artwork placement handles, page/fit controls, and material/pen profiles.
+
+### CMYK
+
+CMYK answers: which raster image becomes four independently screened,
+auditable machine programs?
+
+Current implementation:
+
+- Accepts one common raster image and shows an in-memory source preview.
+- Exposes eleven production screen styles, shared rotating-A or fixed
+  parked-angle motion, raw or row-locked compensation, and the core page,
+  margin, spacing, pen, resolution, and seed controls.
+- Forces fixed parked angles for the three production Wave styles.
+- Runs image preparation, native screening/planning, internal registration
+  audit, and transactional four-file plus manifest publication off the UI
+  thread.
+- Displays the published manifest and four program paths and can open the
+  output folder.
+- Has no sender, upload, registration, homing, or motion authority.
+
+Future implementation:
+
+- Expose advanced preparation/separation settings, Wave/dot/overdraw controls,
+  crosshatch levels, and per-ink tuning.
+- Add a live four-ink screen preview with ink visibility toggles.
+- Surface per-stage progress and cancellation during long exports.
 
 ### Preview
 
@@ -190,6 +218,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - Runtime render evidence continues to require an actual WPF/OpenGL context and
   offscreen readback.
 - Visual evidence covers the Prepare and Device stages.
+- Native CMYK workspace tests cover stage navigation, Wave fixed-angle
+  enforcement, settings validation, command gating, shared-A and fixed-angle
+  publication, cancellation, and output files.
 
 ## Related authorities
 

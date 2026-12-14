@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-desktop-stage"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK export to the Converter V2 GUI
+
+- Added a dedicated CMYK workflow stage between Prepare and Preview, with
+  image selection, source preview, eleven production screen styles,
+  shared rotating-A or fixed parked-angle motion, row-locked compensation
+  gating, and core page/margin/spacing/pen/resolution/seed controls.
+- Added `CmykWorkspaceExportService` and `CmykWorkspaceViewModel` to derive the
+  typed manual profile, prepare tones, plan four native programs, audit, and
+  publish transactionally off the UI thread.
+- Production Wave styles force fixed parked angles in the UI; publication
+  reports the schedule identity, manifest, and four file paths and can open
+  the output folder.
+- Corrected stale host labels to reflect hybrid native/Python-fallback
+  planning and existing saved-G-code playback.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `279/279`; focused CMYK workspace tests pass `7/7`; WPF
+  runtime render probe passed on AMD Radeon 880M / OpenGL 4.6 with complete
+  framebuffer and `NoError`.
+- Advanced CMYK controls and a live four-ink screen preview remain future
+  workspace work; physical overlay remains pending.
+- Evidence: `WSW-20261214-007`, `ADR-063`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  export, shared-a, physical-validation-pending.
+
 <a id="elog-20261214-converter-v2-native-cmyk-shared-a-gcode"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 shared rotating-A CMYK G-code
 

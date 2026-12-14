@@ -147,13 +147,13 @@ maximum step, angle, and identity.
 - Oversized production Wave use of this generator is rejected in favor of the
   fixed-angle generator.
 - Cancellation stops generation.
-- The complete .NET suite passes `272/272`.
+- The complete .NET suite passes `279/279`.
 
 ## Remaining validation
 
 Software parity and registration audit cannot establish physical overlay.
-One four-pen sheet must be generated through this path, run after one
-`G65 P113`, and kept under the same G54, sheet position, and registration for
-all four programs. Record the physical corner-cross residuals and whether they
-behave as translation, rotation, scale, or local bed error. The procedure is in
-[`../testing/TEST_PLAN.md`](../testing/TEST_PLAN.md).
+One four-pen sheet must be generated through the desktop **CMYK** stage, run
+after one `G65 P113`, and kept under the same G54, sheet position, and
+registration for all four programs. Record the physical corner-cross residuals
+and whether they behave as translation, rotation, scale, or local bed error.
+The procedure is in [`../testing/TEST_PLAN.md`](../testing/TEST_PLAN.md).
