@@ -13,6 +13,7 @@ public sealed record CmykWorkspacePreviewSnapshot(
     IReadOnlyDictionary<CmykChannel, Point2[][]> Marks,
     IReadOnlyDictionary<CmykChannel, CmykFixedAngleScreenStats> Stats,
     IReadOnlyDictionary<CmykChannel, double> ScreenAnglesDegrees,
+    IReadOnlyDictionary<CmykChannel, double[]>? InkTransmittances,
     double PenDiameterMm,
     bool SharedRotatingA,
     int PreviewResolutionPixels,
@@ -88,6 +89,9 @@ public sealed class CmykWorkspacePreviewService
         var capStatus = result.MarkCapApplied
             ? " | mark cap applied"
             : string.Empty;
+        var transmittances =
+            settings.Image.Separation.InkProfile?
+                .ToTransmittances();
         return new CmykWorkspacePreviewSnapshot(
             Path.GetFileName(request.ImagePath),
             settings.PageWidthMm,
@@ -95,6 +99,7 @@ public sealed class CmykWorkspacePreviewService
             result.Marks,
             result.Stats,
             result.ScreenAnglesDegrees,
+            transmittances,
             settings.PenDiameterMm,
             result.SharedRotatingA,
             resolution,
@@ -156,7 +161,9 @@ public sealed class CmykWorkspacePreviewService
                     new GpuPath(
                         $"INK-{CmykSetContract.ShortName(channel).ToUpperInvariant()}",
                         triangles,
-                        InkTransmittanceColor(channel),
+                        InkTransmittanceColor(
+                            channel,
+                            snapshot.InkTransmittances),
                         GpuPrimitive.Triangles,
                         GpuBlendMode.Multiply));
             }
@@ -291,8 +298,21 @@ public sealed class CmykWorkspacePreviewService
     }
 
     private static Vector3 InkTransmittanceColor(
-        CmykChannel channel)
+        CmykChannel channel,
+        IReadOnlyDictionary<CmykChannel, double[]>?
+            overrides)
     {
+        if (overrides is not null &&
+            overrides.TryGetValue(
+                channel,
+                out var custom) &&
+            custom.Length == 3)
+        {
+            return new Vector3(
+                (float)Math.Clamp(custom[0], 1e-4, 1.0),
+                (float)Math.Clamp(custom[1], 1e-4, 1.0),
+                (float)Math.Clamp(custom[2], 1e-4, 1.0));
+        }
         return channel switch
         {
             CmykChannel.Cyan =>

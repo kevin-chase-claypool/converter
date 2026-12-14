@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261214-measured-cmyk-ink-transmittance-profiles"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Import measured CMYK ink transmittance profiles
+
+- Added strict compatibility loading for Converter V1 `cmyk-ink-profile`
+  version `1` JSON produced by `tools/cmyk_calibrate.py`, including partial
+  C/M/Y/K channels and non-authoritative calibration metadata.
+- Added measured ink-profile settings to CMYK separation, native image
+  preparation, and subtractive preview; absent channels retain nominal
+  transmittances and measured values clamp to the native separator range.
+- Added **Load ink profile...** and **Use nominal inks** to the workspace with
+  validation before replacement, stale-result clearing, one geometry preview
+  refresh, and export-busy gating.
+- Embedded the selected profile in `*.cmyk-preset.json` and added normalized
+  `inkProfile` name/transmittance evidence to published set manifests.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `314/314`; calibration loading, malformed/out-of-range
+  rejection, partial fallback, clamping, separation/preview mapping, preset
+  persistence, reset gating, and manifest evidence are covered. Interactive
+  WPF inspection loaded `cmyk-ink-profile.json`, changed preview stats from 46
+  to 43 marks with visibly different subtractive colors, and confirmed
+  **Use nominal inks** restored nominal state. Runtime render probe passed on
+  AMD Radeon 880M / OpenGL 4.6 with complete framebuffer and `NoError`.
+- Sharpening, k-only cleanup, ICC management, and physical overlay remain
+  open.
+- Evidence: `WSW-20261214-017`, `ADR-074`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  ink-profile, transmittance, subtractive-preview, presets, manifest, tests.
+
 <a id="elog-20261214-pen-defaults-subtractive-cmyk-preview"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Set pen defaults and subtractive CMYK preview
 

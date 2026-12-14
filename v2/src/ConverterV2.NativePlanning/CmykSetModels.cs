@@ -162,7 +162,12 @@ public sealed record CmykSetPublicationRequest(
     PlannerSettingsProfile Profile,
     CmykSetAuditOptions? AuditOptions = null,
     string? SourcePath = null,
-    SharedThetaSchedule? SharedThetaTrajectory = null);
+    SharedThetaSchedule? SharedThetaTrajectory = null,
+    CmykInkProfileEvidence? InkProfileEvidence = null);
+
+public sealed record CmykInkProfileEvidence(
+    string Name,
+    IReadOnlyDictionary<CmykChannel, double[]> Transmittances);
 
 public sealed record CmykPublishedProgram(
     CmykChannel Channel,

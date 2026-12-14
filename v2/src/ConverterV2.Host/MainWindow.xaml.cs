@@ -114,6 +114,8 @@ public partial class MainWindow : Window
             ViewModel_CmykLoadPresetRequested;
         _viewModel.Cmyk.ImportMeasuredOffsetsRequested +=
             ViewModel_CmykImportMeasuredOffsetsRequested;
+        _viewModel.Cmyk.LoadInkProfileRequested +=
+            ViewModel_CmykLoadInkProfileRequested;
         _viewModel.Cmyk.PreviewRequested +=
             ViewModel_CmykPreviewRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -492,6 +494,55 @@ public partial class MainWindow : Window
                 this,
                 exception.Message,
                 "Pen-alignment import failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_CmykLoadInkProfileRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Load CMYK ink transmittance profile",
+            Filter =
+                "CMYK ink profiles (*.json)|*.json|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        try
+        {
+            var profile =
+                CmykInkProfileService.Load(
+                    dialog.FileName);
+            if (!_viewModel.Cmyk.TryApplyInkProfile(
+                    profile,
+                    out var validationError))
+            {
+                _viewModel.Cmyk.SetInkProfileFailed(
+                    validationError);
+                MessageBox.Show(
+                    this,
+                    validationError,
+                    "Check ink profile",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetInkProfileFailed(
+                "Ink profile load failed: " +
+                exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Ink profile load failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ConverterV2.Host.Services;
 
@@ -160,6 +161,17 @@ public sealed partial class CmykWorkspaceViewModel
                 "Separation iterations must be between 1 and 32.";
             return false;
         }
+        var inkProfile = InkProfile;
+        try
+        {
+            CmykInkProfileService.Validate(
+                inkProfile);
+        }
+        catch (InvalidDataException exception)
+        {
+            error = exception.Message;
+            return false;
+        }
         image = new CmykWorkspaceImageSettings
         {
             AutoLevels = AutoLevels,
@@ -178,7 +190,8 @@ public sealed partial class CmykWorkspaceViewModel
                     yellowWeightPercent / 100.0,
                 BlackWeight = blackWeightPercent / 100.0,
                 InkLimit = inkLimit,
-                Iterations = iterations
+                Iterations = iterations,
+                InkProfile = inkProfile
             }
         };
         error = string.Empty;

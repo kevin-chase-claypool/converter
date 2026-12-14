@@ -142,4 +142,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `309/309`.
+The complete .NET suite passes `314/314`.

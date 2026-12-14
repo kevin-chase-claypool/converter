@@ -121,6 +121,12 @@ public sealed class CmykWorkspaceExportService
                 progress,
                 publicationStart,
                 publicationEnd);
+        var inkProfile =
+            settings.Image.Separation.InkProfile is { } inkModel
+                ? new CmykInkProfileEvidence(
+                    inkModel.Name,
+                    inkModel.ToTransmittances())
+                : null;
 
         if (fixedAngle)
         {
@@ -149,7 +155,8 @@ public sealed class CmykWorkspaceExportService
                             ExpectedPenOffsetsMm =
                                 set.PenOffsetsMm
                         },
-                        SourcePath: request.ImagePath),
+                        SourcePath: request.ImagePath,
+                        InkProfileEvidence: inkProfile),
                     cancellationToken,
                     publicationProgress)
                 .GetAwaiter()
@@ -200,7 +207,8 @@ public sealed class CmykWorkspaceExportService
                                 : null
                     },
                     SourcePath: request.ImagePath,
-                    SharedThetaTrajectory: shared.Schedule),
+                    SharedThetaTrajectory: shared.Schedule,
+                    InkProfileEvidence: inkProfile),
                 cancellationToken,
                 publicationProgress)
             .GetAwaiter()
@@ -257,7 +265,7 @@ public sealed class CmykWorkspaceExportService
             cancellationToken);
     }
 
-    internal static CmykImagePreparationOptions CreateImageOptions(
+    public static CmykImagePreparationOptions CreateImageOptions(
         CmykWorkspaceSettings settings,
         int resolutionPixels)
     {
@@ -278,6 +286,9 @@ public sealed class CmykWorkspaceExportService
             {
                 Gcr = separation.Gcr,
                 Gamma = separation.Gamma,
+                Transmittances =
+                    separation.InkProfile?
+                        .ToTransmittances(),
                 Weights = new Dictionary<CmykChannel, double>
                 {
                     [CmykChannel.Cyan] =
@@ -609,6 +620,8 @@ public sealed class CmykWorkspaceExportService
         }
         var separation = image.Separation;
         ArgumentNullException.ThrowIfNull(separation);
+        CmykInkProfileService.Validate(
+            separation.InkProfile);
         if (!double.IsFinite(separation.Gcr) ||
             separation.Gcr is < 0.0 or > 1.0)
         {

@@ -79,9 +79,11 @@ The desktop workspace maps `CmykWorkspaceImageSettings` and
 `CmykWorkspaceExportService.CreateImageOptions` into these same native option
 records. It exposes auto levels, level clip, saturation, contrast, brightness,
 GCR, gamma, C/M/Y/K weights, total ink limit, and solver iterations for both
-the bounded live preview and exact export. Custom transmittance overrides stay
-at their nominal process values because a measured ink-profile selector is not
-yet part of the workspace.
+the bounded live preview and exact export. `CmykInkProfileService` also loads
+Converter V1 `cmyk-ink-profile` JSON measurements: present C/M/Y/K entries
+override nominal transmittances for separation and subtractive preview while
+missing channels remain nominal. The selected profile is embedded in presets
+and recorded in manifest evidence; nominal values remain the reset/default.
 
 ## Rectilinear screen
 
@@ -325,5 +327,9 @@ plates reproduce source RGB.
 - Subtractive preview uses physical pen-width triangle ribbons, a white paper
   surface, nominal C/M/Y/K transmittances, destination-multiply blending, and
   visibility filtering; optional red pen-down lines are off by default.
+- Measured ink profiles accept partial channels, clamp values into the native
+  transmittance range, reject malformed or out-of-range data, drive both
+  separation and subtractive preview, round-trip through presets, and appear
+  in published manifest evidence.
 
-The complete .NET suite passes `309/309`.
+The complete .NET suite passes `314/314`.

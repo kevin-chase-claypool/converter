@@ -118,6 +118,10 @@ public sealed partial class CmykWorkspaceViewModel
             InkLimitText = Number(separation.InkLimit);
             IterationsText =
                 Integer(separation.Iterations);
+            InkProfile = separation.InkProfile;
+            InkProfileStatus =
+                InkProfileStatusFor(
+                    separation.InkProfile);
 
             var registration = settings.Registration;
             CyanOffsetXText =

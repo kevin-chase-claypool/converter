@@ -107,6 +107,88 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Measured_ink_profile_applies_to_workspace_and_can_reset()
+    {
+        var profile = CmykInkProfileService.Load(
+            Path.Combine(
+                FixturePaths.Directory,
+                "cmyk-ink-profile.json"));
+        var cmyk = new CmykWorkspaceViewModel();
+        cmyk.SetImage(@"C:\art\portrait.png");
+        cmyk.SetResult(
+            new CmykWorkspaceExportResult(
+                @"C:\out\old-set.json",
+                [@"C:\out\old.gcode"],
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                CmykFixedAngleScreenStyle.Rectilinear,
+                "old",
+                1,
+                2,
+                1));
+        var previewEvents =
+            new List<CmykPreviewRequestedEventArgs>();
+        cmyk.PreviewRequested += (_, args) =>
+            previewEvents.Add(args);
+        var loadRequested = false;
+        cmyk.LoadInkProfileRequested +=
+            (_, _) => loadRequested = true;
+
+        cmyk.LoadInkProfileCommand.Execute(null);
+        Assert.True(loadRequested);
+        Assert.False(
+            cmyk.ClearInkProfileCommand.CanExecute(null));
+        Assert.True(
+            cmyk.TryApplyInkProfile(
+                profile,
+                out var error),
+            error);
+
+        Assert.Equal(profile, cmyk.InkProfile);
+        Assert.Contains(
+            "cmyk-ink-profile.json",
+            cmyk.InkProfileStatus,
+            StringComparison.Ordinal);
+        Assert.Contains(
+            "(C/M/Y/K)",
+            cmyk.InkProfileStatus,
+            StringComparison.Ordinal);
+        Assert.False(cmyk.HasResult);
+        Assert.Single(previewEvents);
+        Assert.True(previewEvents[0].RegenerateGeometry);
+        Assert.True(
+            cmyk.TryCreatePresetSettings(
+                out var settings,
+                out error),
+            error);
+        Assert.NotNull(settings);
+        Assert.Equal(
+            profile,
+            settings.Image.Separation.InkProfile);
+        Assert.True(
+            cmyk.ClearInkProfileCommand.CanExecute(null));
+
+        cmyk.ClearInkProfileCommand.Execute(null);
+
+        Assert.Null(cmyk.InkProfile);
+        Assert.Equal(
+            "Nominal process inks",
+            cmyk.InkProfileStatus);
+        Assert.Equal(2, previewEvents.Count);
+        Assert.True(previewEvents[1].RegenerateGeometry);
+        Assert.False(
+            cmyk.ClearInkProfileCommand.CanExecute(null));
+
+        cmyk.SetGenerating("Working");
+        Assert.False(
+            cmyk.LoadInkProfileCommand.CanExecute(null));
+        Assert.False(
+            cmyk.ClearInkProfileCommand.CanExecute(null));
+        cmyk.SetFailure("Stopped");
+        Assert.True(
+            cmyk.LoadInkProfileCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Non_cmyk_production_profile_defaults_and_pen_override_are_typed()
     {
         var viewModel = CreateMainViewModel();
@@ -216,6 +298,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.8, settings.Image.Separation.BlackWeight);
         Assert.Equal(3.2, settings.Image.Separation.InkLimit);
         Assert.Equal(8, settings.Image.Separation.Iterations);
+        Assert.Null(settings.Image.Separation.InkProfile);
         Assert.Equal(0.0, settings.Registration.Cyan.Xmm);
         Assert.Equal(0.0, settings.Registration.Cyan.Ymm);
         Assert.Equal(0.0, settings.Registration.Magenta.Xmm);
@@ -940,6 +1023,126 @@ public sealed class CmykWorkspaceExportServiceTests
                     0,
                     mark.Length - 1)) * 2,
             cyanOnly.Paths[^1].Vertices.Length);
+    }
+
+    [Fact]
+    public void Measured_ink_profile_drives_separation_and_subtractive_colors()
+    {
+        var profile = CmykInkProfileService.Load(
+            Path.Combine(
+                FixturePaths.Directory,
+                "cmyk-ink-profile.json"));
+        var baseline = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear) with
+        {
+            PenDiameterMm = 0.95
+        };
+        var settings = baseline with
+        {
+            Image = baseline.Image with
+            {
+                Separation =
+                    baseline.Image.Separation with
+                    {
+                        InkProfile = profile
+                    }
+            }
+        };
+
+        var options =
+            CmykWorkspaceExportService.CreateImageOptions(
+                settings,
+                64);
+        var exportedTransmittances =
+            options.Separation.Transmittances;
+        Assert.NotNull(exportedTransmittances);
+        Assert.Equal(
+            profile.ToTransmittances()[
+                CmykChannel.Cyan],
+            exportedTransmittances[
+                CmykChannel.Cyan]);
+
+        var service = new CmykWorkspacePreviewService();
+        var snapshot = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                settings,
+                ResolutionPixels: 64),
+            TestContext.Current.CancellationToken);
+        var previewTransmittances =
+            snapshot.InkTransmittances;
+        Assert.NotNull(previewTransmittances);
+        Assert.Equal(
+            profile.ToTransmittances()[
+                CmykChannel.Magenta],
+            previewTransmittances[
+                CmykChannel.Magenta]);
+
+        var scene = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: true,
+            showYellow: true,
+            showBlack: true,
+            inkSimulation: true,
+            showPenMotion: false);
+        var cyan = scene.Paths.Single(
+            path => path.Name == "INK-C");
+        var cyanProfile = Assert.IsType<
+            CmykWorkspaceInkTransmittance>(
+            profile.Cyan);
+        Assert.Equal(
+            (float)cyanProfile.Red,
+            cyan.Color.X,
+            5);
+        Assert.Equal(
+            (float)cyanProfile.Green,
+            cyan.Color.Y,
+            5);
+        Assert.Equal(
+            (float)cyanProfile.Blue,
+            cyan.Color.Z,
+            5);
+
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var result =
+                new CmykWorkspaceExportService().Export(
+                    new CmykWorkspaceExportRequest(
+                        LeafImagePath,
+                        Path.Combine(
+                            directory,
+                            "measured-cmyk.gcode"),
+                        settings),
+                    PlannerSettingsProfiles.CreateDefault(""),
+                    TestContext.Current.CancellationToken);
+            var manifest =
+                File.ReadAllText(result.ManifestPath);
+            Assert.Contains(
+                "\"inkProfile\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"name\": \"cmyk-ink-profile.json\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"c\": [",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "0.12",
+                manifest,
+                StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(
+                directory,
+                recursive: true);
+        }
     }
 
     [Fact]

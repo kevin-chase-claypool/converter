@@ -431,6 +431,13 @@ saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
 limit, and separation solver iterations. The three production Wave styles
 automatically force fixed parked angles.
 
+**Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
+written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances
+override nominal process values for separation and subtractive preview;
+missing channels keep nominal values. **Use nominal inks** clears the profile.
+The selected profile is embedded in saved presets and recorded in the
+published set manifest.
+
 A second expander exposes paper-space X/Y pen offsets for C/M/Y/K. The same
 corrections translate preview marks and registration crosses and are written
 into both fixed-angle and shared rotating-A registration evidence.
@@ -444,21 +451,21 @@ magenta, yellow, and black displacements are validated and negated into
 corrections before one preview refresh.
 
 **Save preset...** and **Load preset...** store the complete page, screen,
-motion, image/separation, and registration recipe as strict versioned
-`*.cmyk-preset.json` files. Presets do not include the image, and loading
-validates every nested value before replacing the current recipe while keeping
-the selected image.
+motion, image/separation, measured ink profile, and registration recipe as
+strict versioned `*.cmyk-preset.json` files. Presets do not include the image,
+and loading validates every nested value before replacing the current recipe
+while keeping the selected image.
 
 Preview geometry comes from the same native screen path and registration
 crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
 marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale
 work is cancelled. **Subtractive ink simulation** is enabled by default: it
 draws white paper followed by C/M/Y/K triangle ribbons at physical pen width,
-using nominal process transmittances and multiply blending in plot order.
-Turning it off restores opaque per-channel lines. **Red pen-motion lines** is
-an optional overlay of visible screened pen-down draw segments and is off by
-default. These preview toggles do not enter presets or change export. Export
-uses the exact configured settings and remains authoritative.
+using nominal or measured process transmittances and multiply blending in plot
+order. Turning it off restores opaque per-channel lines. **Red pen-motion
+lines** is an optional overlay of visible screened pen-down draw segments and
+is off by default. These preview toggles do not enter presets or change export.
+Export uses the exact configured settings and remains authoritative.
 
 **Generate CMYK set...** prepares tones, screens all four inks, plans motion,
 runs the registration audit, and transactionally publishes four programs plus
@@ -469,9 +476,9 @@ card shows the current named stage and a monotonic progress bar, with a
 commit and leaves existing output files unchanged. **Open output folder**
 selects the manifest in Explorer. The stage has no upload or machine authority.
 
-Custom ink profiles, sharpening, k-only neutral cleanup, and ICC management
-remain future native preparation work. The live preview is page-space screen
-guidance, not saved-G-code playback or machine authority.
+Sharpening, k-only neutral cleanup, and ICC management remain future native
+preparation work. The live preview is page-space screen guidance, not
+saved-G-code playback or machine authority.
 
 ### Preview
 
@@ -541,9 +548,9 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 309 passed, zero failed or skipped after native CMYK desktop
-  tuning, tool pen/motion defaults, subtractive four-ink preview,
-  registration/import, presets, export progress/cancellation, shared
+- xUnit v3/MTP: 314 passed, zero failed or skipped after native CMYK desktop
+  tuning, tool pen/motion defaults, measured ink profiles, subtractive four-ink
+  preview, registration/import, presets, export progress/cancellation, shared
   rotating-A, fixed-angle, Prepare-tool navigation, and preview-boundary
   coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
@@ -590,9 +597,10 @@ with the explicit Python 3.13 executable:
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
-  physical-width subtractive multiply ribbons, optional red motion ordering,
-  per-ink offset translation, measured-alignment import/sign inversion, strict
-  preset round-trip/apply, preview cancellation and caps, preview/native
+  measured ink-profile import/reset/persistence, physical-width subtractive
+  multiply ribbons, optional red motion ordering, per-ink offset translation,
+  measured-alignment import/sign inversion, strict preset round-trip/apply,
+  preview cancellation and caps, preview/native
   geometry parity, ordered export progress, Cancel command gating,
   fixed/shared export option propagation, mid-publication cancellation with
   existing-file preservation, and shared-A and fixed-angle publication.

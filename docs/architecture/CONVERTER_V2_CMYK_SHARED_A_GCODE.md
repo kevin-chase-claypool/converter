@@ -156,7 +156,7 @@ maximum step, angle, and identity.
   generated programs.
 - Workspace export propagation verifies the mapped per-ink offset in shared-A
   registration evidence.
-- The complete .NET suite passes `309/309`.
+- The complete .NET suite passes `314/314`.
 
 ## Remaining validation
 

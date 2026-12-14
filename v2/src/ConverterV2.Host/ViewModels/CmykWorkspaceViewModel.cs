@@ -930,6 +930,8 @@ public sealed partial class CmykWorkspaceViewModel :
         OnPropertyChanged(nameof(CanSavePreset));
         OnPropertyChanged(nameof(CanLoadPreset));
         OnPropertyChanged(nameof(CanImportMeasuredOffsets));
+        OnPropertyChanged(nameof(CanLoadInkProfile));
+        OnPropertyChanged(nameof(CanClearInkProfile));
         ChooseImageCommand.NotifyCanExecuteChanged();
         GenerateCommand.NotifyCanExecuteChanged();
         CancelExportCommand.NotifyCanExecuteChanged();
@@ -937,6 +939,8 @@ public sealed partial class CmykWorkspaceViewModel :
         SavePresetCommand.NotifyCanExecuteChanged();
         LoadPresetCommand.NotifyCanExecuteChanged();
         ImportMeasuredOffsetsCommand.NotifyCanExecuteChanged();
+        LoadInkProfileCommand.NotifyCanExecuteChanged();
+        ClearInkProfileCommand.NotifyCanExecuteChanged();
     }
 
     private static bool TryNumber(

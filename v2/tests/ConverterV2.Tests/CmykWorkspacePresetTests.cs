@@ -248,6 +248,72 @@ public sealed class CmykWorkspacePresetTests
         Assert.True(cmyk.LoadPresetCommand.CanExecute(null));
     }
 
+    [Fact]
+    public void Preset_round_trips_a_measured_ink_profile()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var profile = CmykInkProfileService.Load(
+                Path.Combine(
+                    FixturePaths.Directory,
+                    "cmyk-ink-profile.json"));
+            var baseline = CreateSettings();
+            var settings = baseline with
+            {
+                Image = baseline.Image with
+                {
+                    Separation =
+                        baseline.Image.Separation with
+                        {
+                            InkProfile = profile
+                        }
+                }
+            };
+            var path = Path.Combine(
+                directory,
+                "measured-ink.cmyk-preset.json");
+            CmykWorkspacePresetService.Save(
+                new CmykWorkspacePreset(
+                    "Measured ink",
+                    settings),
+                path);
+
+            var loaded =
+                CmykWorkspacePresetService.Load(path);
+            var json = File.ReadAllText(path);
+
+            Assert.Equal(
+                profile,
+                loaded.Settings.Image.Separation.InkProfile);
+            Assert.Contains(
+                "\"inkProfile\"",
+                json,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"name\": \"cmyk-ink-profile.json\"",
+                json,
+                StringComparison.Ordinal);
+
+            var target =
+                new CmykWorkspaceViewModel();
+            Assert.True(
+                target.TryApplyPreset(
+                    loaded,
+                    out var error),
+                error);
+            Assert.Equal(profile, target.InkProfile);
+            Assert.Contains(
+                "cmyk-ink-profile.json",
+                target.InkProfileStatus,
+                StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     private static CmykWorkspaceSettings CreateSettings()
     {
         return new CmykWorkspaceSettings(

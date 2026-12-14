@@ -71,9 +71,12 @@ bounded and non-authoritative. Versioned `.cmyk-alignment.json` measurements
 can be imported and converted to opposite-sign corrections. Export reports
 named preparation, per-ink screening/planning, scheduling, audit, and
 publication stages with an explicit **Cancel export** control; cancellation
-stops before commit and preserves existing output files. Custom ink
-transmittance profiles, sharpening, k-only neutral cleanup, and ICC management
-remain future native preparation work.
+stops before commit and preserves existing output files. Measured
+`cmyk-ink-profile` JSON from `tools/cmyk_calibrate.py` can be loaded so RGB
+transmittances drive separation, subtractive preview, presets, and manifest
+evidence; **Use nominal inks** restores baseline process values. Sharpening,
+k-only neutral cleanup, and ICC management remain future native preparation
+work.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an

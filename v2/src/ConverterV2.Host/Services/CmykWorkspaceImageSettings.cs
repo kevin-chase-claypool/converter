@@ -1,3 +1,5 @@
+using ConverterV2.NativePlanning;
+
 namespace ConverterV2.Host.Services;
 
 public sealed record CmykWorkspaceImageSettings
@@ -33,4 +35,54 @@ public sealed record CmykWorkspaceSeparationSettings
     public double InkLimit { get; init; } = 3.2;
 
     public int Iterations { get; init; } = 8;
+
+    public CmykWorkspaceInkProfile? InkProfile { get; init; }
+}
+
+public sealed record CmykWorkspaceInkTransmittance(
+    double Red,
+    double Green,
+    double Blue)
+{
+    public double[] ToClampedArray()
+    {
+        return
+        [
+            Math.Clamp(Red, 1e-4, 1.0),
+            Math.Clamp(Green, 1e-4, 1.0),
+            Math.Clamp(Blue, 1e-4, 1.0)
+        ];
+    }
+}
+
+public sealed record CmykWorkspaceInkProfile(
+    string Name,
+    CmykWorkspaceInkTransmittance? Cyan,
+    CmykWorkspaceInkTransmittance? Magenta,
+    CmykWorkspaceInkTransmittance? Yellow,
+    CmykWorkspaceInkTransmittance? Black)
+{
+    public IReadOnlyDictionary<CmykChannel, double[]>
+        ToTransmittances()
+    {
+        var values =
+            new Dictionary<CmykChannel, double[]>();
+        Add(values, CmykChannel.Cyan, Cyan);
+        Add(values, CmykChannel.Magenta, Magenta);
+        Add(values, CmykChannel.Yellow, Yellow);
+        Add(values, CmykChannel.Black, Black);
+        return values;
+    }
+
+    private static void Add(
+        Dictionary<CmykChannel, double[]> values,
+        CmykChannel channel,
+        CmykWorkspaceInkTransmittance? transmittance)
+    {
+        if (transmittance is not null)
+        {
+            values[channel] =
+                transmittance.ToClampedArray();
+        }
+    }
 }

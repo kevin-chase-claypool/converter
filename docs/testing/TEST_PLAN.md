@@ -362,14 +362,21 @@ Use the live four-ink preview (toggling inks and comparing with the source
 raster) to check screen orientation and the shared corner crosses; this is
 bounded page-space guidance, not robot-motion or saved-G-code evidence.
 Review the image tone and GCR/gamma/weight controls before generation so the
-chosen separation matches the intended pen set; custom ink profiles and
-physical ink response are not yet modeled in this workspace.
+chosen separation matches the intended pen set, and load a measured ink profile
+when available. Pressure-, coverage-, and paper-dependent response beyond the
+RGB transmittance model remain outside this workspace.
 Confirm the CMYK pen-width default is `0.95 mm` for the Tombow watercolor
 pens and that **Subtractive ink simulation** is checked while **Red
 pen-motion lines** is unchecked. The default preview should show a white page
 with overlapping inks combining subtractively; toggling simulation off should
 restore opaque channel colours, and toggling red motion on should add the
 screened draw-path overlay without changing export settings.
+For a measured pen set, load the `cmyk-ink-profile` JSON produced by
+`tools/cmyk_calibrate.py`, confirm the measured filename/channels appear in
+**MEASURED INK PROFILE**, and verify that both separation and subtractive
+preview update. **Use nominal inks** must restore the baseline view. A saved
+and reloaded preset must retain the profile, and a generated set manifest must
+record its name and normalized transmittances.
 Enter any known per-ink X/Y corrections in the registration expander and use
 the live preview to confirm the corrected artwork and corner crosses before
 export.

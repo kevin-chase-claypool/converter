@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-017` | verified | [Import measured CMYK ink transmittance profiles](../windows-software/2026/2026-12-14-converter-v2-measured-ink-transmittance-profiles.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `ink-profile`, `transmittance`, `subtractive-preview`, `presets`, `manifest`, `tests` |
 | 2026-12-14 | `WSW-20261214-016` | verified | [Set tool pen defaults and add subtractive CMYK preview](../windows-software/2026/2026-12-14-converter-v2-pen-defaults-subtractive-preview.md) | `converter-v2`, `gui`, `wpf`, `pen-width`, `motion-defaults`, `cmyk`, `subtractive-preview`, `ink-simulation`, `opengl`, `tests` |
 | 2026-12-14 | `WSW-20261214-015` | verified | [Add per-stage CMYK export progress and cancellation](../windows-software/2026/2026-12-14-converter-v2-cmyk-export-progress-cancellation.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `export`, `progress`, `cancellation`, `transactional-publication`, `tests` |
 | 2026-12-14 | `WSW-20261214-014` | verified | [Import measured CMYK pen-alignment offsets](../windows-software/2026/2026-12-14-converter-v2-cmyk-measured-offset-import.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `pen-alignment`, `measured-offsets`, `registration`, `tests` |

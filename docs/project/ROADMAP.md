@@ -1167,22 +1167,33 @@ task rather than treated as the active production path.
  Interactive WPF inspection verified the defaults and toggles. Debug and
  Release suites pass `309/309`. Custom ink profiles, sharpening, k-only
  cleanup, ICC management, and physical overlay remain open.
+ Progress 2026-12-14 phase 3AJ: the CMYK image-preparation expander imports
+ Converter V1 `cmyk-ink-profile` version 1 JSON from `tools/cmyk_calibrate.py`
+ and can restore nominal inks. Present C/M/Y/K transmittances are validated,
+ clamped to the native range, drive both color separation and subtractive
+ preview, embed in strict workspace presets, and appear as normalized
+ `inkProfile` evidence in the published manifest. Missing channels retain
+ nominal inks. Interactive WPF inspection changed preview marks and colors on
+ load and restored baseline geometry after reset. Debug and Release suites
+ pass `314/314`. Sharpening, k-only cleanup, ICC management, and physical
+ overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
-  controls, per-ink registration offsets, measured-alignment import, versioned
-  presets, per-stage export progress/cancellation, tool-specific pen defaults,
-  and a bounded subtractive four-ink preview, but custom ink profiles,
-  sharpening/k-only cleanup, ICC management, and physical overlay validation
-  remain outside the completed desktop workflow.
+  controls, measured ink profiles, per-ink registration offsets,
+  measured-alignment import, versioned presets, per-stage export
+  progress/cancellation, tool-specific pen defaults, and a bounded subtractive
+  four-ink preview, but sharpening/k-only cleanup, ICC management, and
+  physical overlay validation remain outside the completed desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink
   preview must stay non-authoritative and bounded.
   Acceptance: each exposed control maps to the typed profile and native
-  generator, the live four-ink preview supports subtractive rendering, ink
-  visibility, and optional motion overlays from the same screen geometry,
-  long exports expose progress/cancellation, and focused UI plus generator
-  parity tests pass.
+  generator, measured ink profiles reach separation/preview/presets/manifests,
+  the live four-ink preview supports subtractive rendering, ink visibility,
+  and optional motion overlays from the same screen geometry, long exports
+  expose progress/cancellation, and focused UI plus generator parity tests
+  pass.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

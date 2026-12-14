@@ -58,6 +58,8 @@ public sealed class CmykSetPublisher
             request.BaseOutputPath);
         ArgumentNullException.ThrowIfNull(request.Programs);
         ArgumentNullException.ThrowIfNull(request.Profile);
+        ValidateInkProfileEvidence(
+            request.InkProfileEvidence);
         cancellationToken.ThrowIfCancellationRequested();
         const int progressTotal = 7;
         var progressCompleted = 0;
@@ -418,6 +420,19 @@ public sealed class CmykSetPublisher
                     ? null
                     : "shared_paper_x_schedule",
             sharedAExactTrajectory = sharedTrajectory,
+            inkProfile =
+                request.InkProfileEvidence is { } inkProfile
+                    ? new
+                    {
+                        name = inkProfile.Name,
+                        transmittances =
+                            inkProfile.Transmittances.ToDictionary(
+                                pair =>
+                                    CmykSetContract.ShortName(
+                                        pair.Key),
+                                pair => pair.Value)
+                    }
+                    : null,
             identity = new
             {
                 referenceChannel = audit.Identity.ReferenceChannel is null
@@ -516,6 +531,41 @@ public sealed class CmykSetPublisher
                     item.Bytes
                 })
         };
+    }
+
+    private static void ValidateInkProfileEvidence(
+        CmykInkProfileEvidence? evidence)
+    {
+        if (evidence is null)
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(evidence.Name) ||
+            evidence.Name.Length > 120 ||
+            evidence.Name.Any(char.IsControl))
+        {
+            throw new InvalidDataException(
+                "CMYK ink profile evidence must have a 1-120 character printable name.");
+        }
+        if (evidence.Transmittances is null ||
+            evidence.Transmittances.Count == 0)
+        {
+            throw new InvalidDataException(
+                "CMYK ink profile evidence must include at least one ink.");
+        }
+        foreach (var pair in evidence.Transmittances)
+        {
+            if (!Enum.IsDefined(pair.Key) ||
+                pair.Value is null ||
+                pair.Value.Length != 3 ||
+                pair.Value.Any(value =>
+                    !double.IsFinite(value) ||
+                    value is < 1e-4 or > 1.0))
+            {
+                throw new InvalidDataException(
+                    $"CMYK ink profile evidence for {pair.Key} must contain three normalized RGB transmittances.");
+            }
+        }
     }
 
     private void TryDeleteDirectory(string path)
