@@ -123,6 +123,8 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public event EventHandler? CancelExportRequested;
 
+    public event EventHandler? CancelPreviewRequested;
+
     public event EventHandler? OpenOutputFolderRequested;
 
     public event EventHandler<CmykPreviewRequestedEventArgs>?
@@ -180,6 +182,9 @@ public sealed partial class CmykWorkspaceViewModel :
     [ObservableProperty]
     private string _previewStatus =
         "Choose an image to build the four-ink screen preview.";
+
+    [ObservableProperty]
+    private bool _isPreviewing;
 
     [ObservableProperty]
     private bool _hasScreenedPreview;
@@ -358,6 +363,10 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public bool CanGenerate => HasImage && !IsBusy;
 
+    public bool CanPreview => HasImage && !IsBusy;
+
+    public bool CanCancelPreview => IsPreviewing;
+
     public bool CanCancelExport =>
         IsBusy && !IsCancellingExport;
 
@@ -374,6 +383,7 @@ public sealed partial class CmykWorkspaceViewModel :
         ImageName = Path.GetFileName(ImagePath);
         HasImage = true;
         HasScreenedPreview = false;
+        IsPreviewing = true;
         PreviewStatus = "Building four-ink screen preview...";
         ClearResult(
             "Image selected. Review the page and screen settings, then generate the CMYK set.");
@@ -382,6 +392,7 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public void SetPreviewReady(string summary)
     {
+        IsPreviewing = false;
         HasScreenedPreview = true;
         PreviewStatus = summary;
         NotifyPreviewMode();
@@ -389,6 +400,7 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public void SetPreviewFailure(string message)
     {
+        IsPreviewing = false;
         HasScreenedPreview = false;
         PreviewStatus = message;
         NotifyPreviewMode();
@@ -396,6 +408,7 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public void SetPreviewGenerating()
     {
+        IsPreviewing = true;
         PreviewStatus = "Building four-ink screen preview...";
     }
 
@@ -823,6 +836,12 @@ public sealed partial class CmykWorkspaceViewModel :
         CancelExportCommand.NotifyCanExecuteChanged();
     }
 
+    partial void OnIsPreviewingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanCancelPreview));
+        CancelPreviewCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnHasImageChanged(bool value)
     {
         NotifyCommandStates();
@@ -964,6 +983,35 @@ public sealed partial class CmykWorkspaceViewModel :
         GenerateRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanPreview))]
+    private void Preview()
+    {
+        if (!CanPreview)
+        {
+            return;
+        }
+        IsPreviewing = true;
+        PreviewStatus = "Building four-ink screen preview...";
+        PreviewRequested?.Invoke(
+            this,
+            new CmykPreviewRequestedEventArgs(
+                RegenerateGeometry: true));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelPreview))]
+    private void CancelPreview()
+    {
+        if (!CanCancelPreview)
+        {
+            return;
+        }
+        IsPreviewing = false;
+        PreviewStatus = "Preview cancelled.";
+        CancelPreviewRequested?.Invoke(
+            this,
+            EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanCancelExport))]
     private void CancelExport()
     {
@@ -997,6 +1045,8 @@ public sealed partial class CmykWorkspaceViewModel :
     {
         if (HasImage && !_suppressPreview)
         {
+            IsPreviewing = true;
+            PreviewStatus = "Building four-ink screen preview...";
             PreviewRequested?.Invoke(
                 this,
                 new CmykPreviewRequestedEventArgs(
@@ -1033,6 +1083,8 @@ public sealed partial class CmykWorkspaceViewModel :
     {
         OnPropertyChanged(nameof(CanChooseImage));
         OnPropertyChanged(nameof(CanGenerate));
+        OnPropertyChanged(nameof(CanPreview));
+        OnPropertyChanged(nameof(CanCancelPreview));
         OnPropertyChanged(nameof(CanCancelExport));
         OnPropertyChanged(nameof(CanOpenOutputFolder));
         OnPropertyChanged(nameof(CanSavePreset));
@@ -1042,6 +1094,8 @@ public sealed partial class CmykWorkspaceViewModel :
         OnPropertyChanged(nameof(CanClearInkProfile));
         ChooseImageCommand.NotifyCanExecuteChanged();
         GenerateCommand.NotifyCanExecuteChanged();
+        PreviewCommand.NotifyCanExecuteChanged();
+        CancelPreviewCommand.NotifyCanExecuteChanged();
         CancelExportCommand.NotifyCanExecuteChanged();
         OpenOutputFolderCommand.NotifyCanExecuteChanged();
         SavePresetCommand.NotifyCanExecuteChanged();

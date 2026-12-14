@@ -246,30 +246,25 @@ coverage and group retained rows into coarse blocks. `CmykWaveColorScreen`
 therefore adds a separate native-only `waves_color` style in the Wave family
 instead of changing Python parity behavior.
 
-- Determine the number of parallel tracks per row band from the physical
-  spacing and pen-plus-allowance clearance. At the default 3 mm spacing and
-  0.95 mm pen, three 1 mm tracks share each band.
-- Translate every track by the same scene-depth-driven sinusoid at each
-  paper-space X sample. Parallel tracks therefore keep constant separation and
-  retain the sine shape even when neighboring tracks are both selected.
-- Average each channel's separated coverage over wavelength-scale cells and
-  use a deterministic seeded 8x8 ordered threshold to retain that fraction of
-  tracks. Coverage comes from the channel itself rather than from shared scene
-  tone. Cell width is at least one complete carrier wavelength, so every
-  retained run contains a visible sine cycle instead of sub-wave stipple
-  fragments.
-- Calibrate row coverage for the actual round-tip sine arc and use
-  `Ink density gain` as a final user-visible coverage multiplier. `DotScale`
-  controls wave depth, period controls wavelength, and scene depth supplies
-  the common waveform amplitude.
-- Bound rows and samples to `100,000` and `2,000,000`, honor the source-white
-  mask, enforce the minimum `0.005` tone and configured minimum mark length,
-  and check cancellation during sampling and mark construction.
+- Place one sine row per spacing band. Inside the prepared image rectangle,
+  every row runs from one side of the non-white artwork to the other. Only
+  pure-white source pixels or the image boundary split it; channel tone and
+  a density mask never chop the row.
+- Convert local separated channel coverage continuously into angular
+  frequency and integrate it along the row. A high-coverage region tightens
+  the wave, adding arc length and ink coverage; a light region relaxes toward
+  the base carrier derived from `WavePeriodPitches`.
+- Use `Ink density gain` to scale requested coverage, `DotScale` and depth
+  intensity to control excursion, and a bounded maximum frequency for stable
+  geometry. Seed controls deterministic phase offset instead of a cell mask.
+- Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
+  source-white mask, enforce the configured minimum mark length, and check
+  cancellation during sampling and row emission.
 
 The style keeps the production fixed-angle Wave map
 C45/M67.5/Y22.5/K0 and is rejected by shared rotating-A planning. It emits the
-same `CmykWaveRow` metadata contract but no longer relies on local row
-collision flattening because selected tracks are translated copies.
+same `CmykWaveRow` metadata contract and requires no occupancy dither or
+stipple mask.
 
 The five Python-compatible styles use the prepared page frame and
 nearest-pixel sampling. Fixed-baseline modes smooth coverage and depth in the
@@ -411,12 +406,11 @@ plates reproduce source RGB.
 - Focused Python Wave oracle tests pass `37/37`, including the complete
   `test_wave_rows_geometry` module.
 - Color-match Wave tests verify channel-specific density, deterministic seeded
-  selection, full-wavelength sine runs, visible sine depth, cancellation,
-  synthetic-gradient coverage, fixed-angle routing, strict saved-G-code
-  motion, preset round-trip, and the calibrated preview budget. The same
-  synthetic coverage comparison remains better than `waves_fidelity`
-  (`0.1223` versus `0.1859`) even after full-wave runs replace the earlier
-  short, stipple-like fragments. Workspace tests require Stipple to be hidden
+  phase, full-row continuity across non-white artwork, white-only breaks,
+  visible sine depth, cancellation, synthetic-gradient coverage, fixed-angle
+  routing, strict saved-G-code motion, preset round-trip, and the calibrated
+  preview budget. The synthetic coverage comparison remains better than
+  `waves_fidelity` (`0.1403` versus `0.1859`). Workspace tests require Stipple to be hidden
   from the feature selector and rejected by presets and export while TSP
   remains available.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
@@ -446,4 +440,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `343/343`.
+The complete .NET suite passes `346/346`.

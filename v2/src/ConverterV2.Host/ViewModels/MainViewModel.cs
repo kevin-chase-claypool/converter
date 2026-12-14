@@ -36,6 +36,10 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? OpenSvgRequested;
 
+    public event EventHandler? PreviewArtworkRequested;
+
+    public event EventHandler? CancelArtworkPreviewRequested;
+
     public event EventHandler? ResetViewRequested;
 
     public event EventHandler? PlanWithPythonRequested;
@@ -124,6 +128,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isPlanning;
+
+    [ObservableProperty]
+    private bool _isArtworkPreviewing;
 
     [ObservableProperty]
     private string _planStatus = "No planned job";
@@ -234,6 +241,14 @@ public sealed partial class MainViewModel : ObservableObject
     public string SenderProfileId { get; }
 
     public bool CanPlan => HasSource && !IsPlanning;
+
+    public bool CanPreviewArtwork =>
+        HasSource &&
+        !IsPlanning &&
+        !IsArtworkPreviewing;
+
+    public bool CanCancelArtworkPreview =>
+        IsArtworkPreviewing;
 
     public bool IsSingleArtworkStage =>
         IsPrepareStage &&
@@ -616,13 +631,25 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnHasSourceChanged(bool value)
     {
         OnPropertyChanged(nameof(CanPlan));
+        OnPropertyChanged(nameof(CanPreviewArtwork));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
+        PreviewArtworkCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsPlanningChanged(bool value)
     {
         OnPropertyChanged(nameof(CanPlan));
+        OnPropertyChanged(nameof(CanPreviewArtwork));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
+        PreviewArtworkCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsArtworkPreviewingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(CanPreviewArtwork));
+        OnPropertyChanged(nameof(CanCancelArtworkPreview));
+        PreviewArtworkCommand.NotifyCanExecuteChanged();
+        CancelArtworkPreviewCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsSenderBusyChanged(bool value)
@@ -716,6 +743,47 @@ public sealed partial class MainViewModel : ObservableObject
     private void OpenSvg()
     {
         OpenSvgRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPreviewArtwork))]
+    private void PreviewArtwork()
+    {
+        if (!CanPreviewArtwork)
+        {
+            return;
+        }
+        IsArtworkPreviewing = true;
+        PlanStatus = "Building source preview...";
+        PreviewArtworkRequested?.Invoke(
+            this,
+            EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanCancelArtworkPreview))]
+    private void CancelArtworkPreview()
+    {
+        if (!CanCancelArtworkPreview)
+        {
+            return;
+        }
+        IsArtworkPreviewing = false;
+        PlanStatus = "Artwork preview cancelled.";
+        CancelArtworkPreviewRequested?.Invoke(
+            this,
+            EventArgs.Empty);
+    }
+
+    public void SetArtworkPreviewReady()
+    {
+        IsArtworkPreviewing = false;
+        PlanStatus = "Artwork preview refreshed.";
+    }
+
+    public void SetArtworkPreviewFailure(string message)
+    {
+        IsArtworkPreviewing = false;
+        PlanStatus =
+            $"Artwork preview failed: {message}";
     }
 
     [RelayCommand]

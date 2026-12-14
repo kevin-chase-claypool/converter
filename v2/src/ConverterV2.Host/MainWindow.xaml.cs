@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private readonly CmykWorkspacePreviewService _cmykPreviewService = new();
     private CancellationTokenSource? _cmykPreviewCancellation;
     private CancellationTokenSource? _cmykExportCancellation;
+    private CancellationTokenSource? _artworkPreviewCancellation;
     private CmykWorkspacePreviewSnapshot? _cmykPreviewSnapshot;
 
     private readonly IPlannerBackend? _plannerBridge;
@@ -85,6 +86,10 @@ public partial class MainWindow : Window
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
         _viewModel.OpenSvgRequested += ViewModel_OpenSvgRequested;
+        _viewModel.PreviewArtworkRequested +=
+            ViewModel_PreviewArtworkRequested;
+        _viewModel.CancelArtworkPreviewRequested +=
+            ViewModel_CancelArtworkPreviewRequested;
         _viewModel.ResetViewRequested += ViewModel_ResetViewRequested;
         _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
         _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
@@ -118,6 +123,8 @@ public partial class MainWindow : Window
             ViewModel_CmykLoadInkProfileRequested;
         _viewModel.Cmyk.PreviewRequested +=
             ViewModel_CmykPreviewRequested;
+        _viewModel.Cmyk.CancelPreviewRequested +=
+            ViewModel_CmykCancelPreviewRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -297,6 +304,92 @@ public partial class MainWindow : Window
                 "SVG load failure",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_PreviewArtworkRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _artworkPreviewCancellation?.Cancel();
+        _artworkPreviewCancellation?.Dispose();
+        var cancellation = new CancellationTokenSource();
+        _artworkPreviewCancellation = cancellation;
+        _ = RefreshArtworkPreviewAsync(cancellation);
+    }
+
+    private void ViewModel_CancelArtworkPreviewRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _artworkPreviewCancellation?.Cancel();
+    }
+
+    private async Task RefreshArtworkPreviewAsync(
+        CancellationTokenSource cancellation)
+    {
+        var token = cancellation.Token;
+        try
+        {
+            var sourcePath = _viewModel.SourcePath;
+            var rendered = await Task.Run(
+                () =>
+                {
+                    var scene =
+                        SvgSceneReader.ReadFile(sourcePath);
+                    var gpuScene =
+                        GpuSceneBuilder.Build(
+                            scene,
+                            curveTolerance: 0.10);
+                    return (scene, gpuScene);
+                },
+                token);
+            token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(
+                    _artworkPreviewCancellation,
+                    cancellation))
+            {
+                return;
+            }
+            _sourceGpuScene = rendered.gpuScene;
+            SetPendingScene(
+                rendered.gpuScene,
+                resetView: true);
+            StopPlayback();
+            _playback = null;
+            _viewModel.ClearPlayback();
+            _viewModel.SetScene(
+                rendered.scene,
+                sourcePath,
+                rendered.gpuScene.Paths.Count,
+                rendered.gpuScene.VertexCount);
+            _viewModel.SetArtworkPreviewReady();
+            ResetView();
+            GlControl.InvalidateVisual();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!token.IsCancellationRequested &&
+                ReferenceEquals(
+                    _artworkPreviewCancellation,
+                    cancellation))
+            {
+                _viewModel.SetArtworkPreviewFailure(
+                    exception.Message);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(
+                    _artworkPreviewCancellation,
+                    cancellation))
+            {
+                _artworkPreviewCancellation = null;
+                cancellation.Dispose();
+            }
         }
     }
 
@@ -695,6 +788,13 @@ public partial class MainWindow : Window
         {
             ScheduleCmykPreview();
         }
+    }
+
+    private void ViewModel_CmykCancelPreviewRequested(
+        object? sender,
+        EventArgs e)
+    {
+        _cmykPreviewCancellation?.Cancel();
     }
 
     private void ScheduleCmykPreview()
@@ -1593,6 +1693,9 @@ public partial class MainWindow : Window
         _cmykPreviewCancellation?.Cancel();
         _cmykPreviewCancellation?.Dispose();
         _cmykPreviewCancellation = null;
+        _artworkPreviewCancellation?.Cancel();
+        _artworkPreviewCancellation?.Dispose();
+        _artworkPreviewCancellation = null;
         _cmykLifetime.Dispose();
         _senderClient?.Dispose();
         _renderer?.Dispose();

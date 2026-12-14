@@ -99,7 +99,7 @@ CMYK workspace. Keep every Python-compatible Wave style unchanged.
 
 ## Amendment
 
-ADR-079 supersedes the sub-wavelength dithering cells and workspace screen
-list described above. The error metrics in this ADR remain the record of the
-first prototype; they were deliberately traded for visibly continuous sine
-cycles after operator inspection.
+ADR-079 supersedes the dither-selected parallel-track model and workspace
+screen list described above. The error metrics in this ADR remain the record
+of the first prototype; they were deliberately traded for visibly continuous
+frequency-modulated sine rows after operator inspection.

@@ -222,15 +222,13 @@ shortest-segment clearance, and explicit per-row metadata. Marks match Python
 below `1e-7 mm`.
 
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
-the desktop workspace's **Wave - photo color match** default. Parallel sine
-tracks share one paper-space displacement so they never cross, while a
-seeded 8x8 ordered dither selects tracks from each channel's separated
-coverage. At the default `3.0 mm` band and `0.95 mm` pen, up to three parallel
-`1.0 mm` sine tracks can occupy a band; dark regions retain more tracks and
-light regions open paper without switching to a non-sine screen. Each retained
-run spans at least one complete carrier wavelength (6 mm at the default
-period), preventing sub-wave fragments from reading as stipple. Existing
-Python-compatible Wave modes are unchanged.
+the desktop workspace's **Wave - photo color match** default. One sine row is
+placed per screen band and runs unbroken across the prepared non-white
+artwork. Separated channel coverage drives local angular frequency: darker
+regions tighten the sine wave and light regions relax toward the base carrier,
+without turning sections of the row off. Pure-white source pixels and the
+image boundary are the only permitted breaks. Existing Python-compatible Wave
+modes are unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
@@ -530,6 +528,13 @@ the Y-up OpenGL scene so screened artwork matches the source photo's upright
 orientation. The live preview remains page-space screen guidance, not
 saved-G-code playback or machine authority.
 
+The bottom-center of the shared preview box has **Preview** and **Cancel
+preview** controls for both single-pen Convert and CMYK. Preview applies the
+currently open feature's settings: it rebuilds the current SVG for Convert or
+requests a fresh four-ink screen for CMYK. Cancel preview stops only viewport
+work and is separate from **Cancel export**; cancelled SVG rebuilds cannot
+publish stale GPU scenes.
+
 ### Preview
 
 A successful plan switches to Preview and displays the output path, line count,
@@ -598,7 +603,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 343 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 346 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -647,11 +652,12 @@ with the explicit Python 3.13 executable:
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
 - Color-match Wave tests cover channel-tone response, deterministic seeded
-  coverage dithering, full-wavelength sine runs, sine depth, cancellation,
-  synthetic-gradient coverage, the production angle map, fixed-angle strict
-  motion, preset round-trip, the calibrated preview mark budget, and
-  comparison against the Python-compatible fidelity screen. Workspace tests
-  also require Stipple to be unavailable and rejected while TSP remains.
+  phase, continuous rows across non-white artwork, white-only breaks, sine
+  depth, cancellation, synthetic-gradient coverage, the production angle map,
+  fixed-angle strict motion, preset round-trip, the calibrated preview mark
+  budget, and comparison against the Python-compatible fidelity screen.
+  Workspace tests also require Stipple to be unavailable and rejected while
+  TSP remains.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

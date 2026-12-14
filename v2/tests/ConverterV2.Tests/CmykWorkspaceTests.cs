@@ -12,6 +12,44 @@ namespace ConverterV2.Tests;
 public sealed class CmykWorkspaceViewModelTests
 {
     [Fact]
+    public void Preview_and_cancel_commands_control_cmyk_preview_state()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        var requested = new List<CmykPreviewRequestedEventArgs>();
+        var cancelled = 0;
+        cmyk.PreviewRequested +=
+            (_, args) => requested.Add(args);
+        cmyk.CancelPreviewRequested +=
+            (_, _) => cancelled++;
+
+        Assert.False(cmyk.PreviewCommand.CanExecute(null));
+        Assert.False(cmyk.CancelPreviewCommand.CanExecute(null));
+
+        cmyk.SetImage(@"C:\art\portrait.png");
+        Assert.True(cmyk.IsPreviewing);
+        Assert.Single(requested);
+        Assert.True(requested[0].RegenerateGeometry);
+        Assert.True(cmyk.PreviewCommand.CanExecute(null));
+        Assert.True(cmyk.CancelPreviewCommand.CanExecute(null));
+
+        cmyk.CancelPreviewCommand.Execute(null);
+        Assert.False(cmyk.IsPreviewing);
+        Assert.Equal("Preview cancelled.", cmyk.PreviewStatus);
+        Assert.Equal(1, cancelled);
+        Assert.False(cmyk.CancelPreviewCommand.CanExecute(null));
+
+        cmyk.PreviewCommand.Execute(null);
+        Assert.True(cmyk.IsPreviewing);
+        Assert.Equal(2, requested.Count);
+        Assert.True(requested[1].RegenerateGeometry);
+
+        cmyk.SetPreviewReady("Ready");
+        Assert.False(cmyk.IsPreviewing);
+        Assert.True(cmyk.HasScreenedPreview);
+        Assert.Equal("Ready", cmyk.PreviewStatus);
+    }
+
+    [Fact]
     public void Stipple_is_not_offered_in_the_cmyk_workspace()
     {
         var cmyk = new CmykWorkspaceViewModel();

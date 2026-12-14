@@ -67,13 +67,12 @@ Current implementation:
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
 - Defaults to native **Wave - photo color match** (`waves_color`), which keeps
-  parallel sinusoidal tracks and selects them from each channel's separated
-  coverage. At the default 3 mm band and 0.95 mm pen, three parallel 1 mm
-  sine tracks can occupy a band while light regions leave paper open. Every
-  retained segment spans at least one complete carrier wavelength so the plot
-  reads as sine bands rather than stipple. Stipple dots is removed from the
-  workspace and rejected by workspace presets/export; Single-line TSP remains
-  available. The original Python-compatible Wave screens remain unchanged.
+  one sinusoidal row per band running continuously across the non-white
+  artwork. Channel coverage changes local wave frequency rather than breaking
+  the row; only pure-white source pixels and the image boundary interrupt it.
+  Stipple dots is removed from the workspace and rejected by workspace
+  presets/export; Single-line TSP remains available. The original
+  Python-compatible Wave screens remain unchanged.
 - Exposes typed artwork placement shared by preview and export: **Fit inside
   page** preserves the full image inside the page margins and is the default,
   **Fill page (center crop)** crops centrally to the margin aspect, and
@@ -300,6 +299,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   offscreen readback.
 - Interactive WPF verification covers the Prepare, CMYK progress/cancellation,
   and Device stages.
+- The shared viewport exposes bottom-center **Preview** and **Cancel preview**
+  actions for both single-artwork and CMYK preparation. Preview cancellation
+  is separate from export cancellation and is covered in both view models.
 - Preview tests verify exact 18.1-inch bed and 14.5-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork
@@ -320,8 +322,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   Production-default and editable pen-width tests cover typed profile
   propagation through native and Python paths. Color-match tests compare the
   new sine coverage screen with the prior fidelity Wave, verify seeded
-  dithering, full-wavelength runs, strict fixed-angle G-code, removal of
-  Stipple from the workspace, and its 8,000-mark preview budget.
+  phase, full-row continuity with white-only breaks, strict fixed-angle
+  G-code, removal of Stipple, and its 8,000-mark preview budget. View-model
+  tests cover explicit Preview/Cancel preview state for both Convert and CMYK.
 
 ## Related authorities
 
@@ -345,6 +348,8 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-076](../decisions/ADR-076-native-cmyk-icc-color-management.md)
 - [ADR-077](../decisions/ADR-077-native-cmyk-artwork-placement.md)
 - [ADR-078](../decisions/ADR-078-color-matched-cmyk-sine-screening.md)
+- [ADR-079](../decisions/ADR-079-continuous-tone-modulated-cmyk-sine-and-stipple-removal.md)
+- [ADR-080](../decisions/ADR-080-shared-preview-apply-and-cancel-controls.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

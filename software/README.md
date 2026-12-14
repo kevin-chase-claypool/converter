@@ -69,7 +69,10 @@ the native preparation, screening, fixed-angle/shared-A G-code generators, and
 publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
-bounded and non-authoritative. Artwork placement defaults to fitting the full
+bounded and non-authoritative. The shared preview box has bottom-center
+**Preview** and **Cancel preview** controls in both Convert and CMYK contexts;
+preview cancellation is separate from export cancellation. Artwork placement
+defaults to fitting the full
 image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
 10-1000%. Bounded X/Y artwork offsets move only the artwork and leave
@@ -89,15 +92,12 @@ half the configured pen width. Opaque RGB images with embedded ICC profiles
 are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
-color match** screen selected. It keeps parallel sinusoidal wave tracks and
-modulates how many tracks survive in each image cell from that channel's own
-separated coverage, so the default 3 mm row band with the 0.95 mm Tombow pen
-uses three parallel 1 mm sine tracks. Every retained segment spans at least
-one complete carrier wavelength, so output reads as continuous sine bands
-rather than stipple. **Stipple dots** is no longer offered in the CMYK
-workspace because it is unsuitable for this plotter; **Single-line TSP**
-remains available. The original Python-compatible Wave styles remain
-selectable.
+color match** screen selected. Each sine row runs continuously across the
+non-white artwork; tone tightens the local wave frequency instead of switching
+segments off. Only pure-white source pixels or the image boundary break a
+row. **Stipple dots** is no longer offered in the CMYK workspace because it is
+unsuitable for this plotter; **Single-line TSP** remains available. The
+original Python-compatible Wave styles remain selectable.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
 `1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an

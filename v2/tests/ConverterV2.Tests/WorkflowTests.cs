@@ -6,6 +6,51 @@ namespace ConverterV2.Tests;
 public sealed class WorkflowTests
 {
     [Fact]
+    public void Single_artwork_preview_and_cancel_commands_control_state()
+    {
+        var viewModel = CreateViewModel();
+        var requested = 0;
+        var cancelled = 0;
+        viewModel.PreviewArtworkRequested +=
+            (_, _) => requested++;
+        viewModel.CancelArtworkPreviewRequested +=
+            (_, _) => cancelled++;
+
+        Assert.False(
+            viewModel.PreviewArtworkCommand.CanExecute(null));
+        Assert.False(
+            viewModel.CancelArtworkPreviewCommand.CanExecute(null));
+
+        viewModel.HasSource = true;
+        Assert.True(
+            viewModel.PreviewArtworkCommand.CanExecute(null));
+
+        viewModel.PreviewArtworkCommand.Execute(null);
+        Assert.True(viewModel.IsArtworkPreviewing);
+        Assert.Equal(1, requested);
+        Assert.False(
+            viewModel.PreviewArtworkCommand.CanExecute(null));
+        Assert.True(
+            viewModel.CancelArtworkPreviewCommand.CanExecute(null));
+
+        viewModel.CancelArtworkPreviewCommand.Execute(null);
+        Assert.False(viewModel.IsArtworkPreviewing);
+        Assert.Equal(1, cancelled);
+        Assert.Equal(
+            "Artwork preview cancelled.",
+            viewModel.PlanStatus);
+
+        viewModel.PreviewArtworkCommand.Execute(null);
+        viewModel.SetArtworkPreviewReady();
+        Assert.False(viewModel.IsArtworkPreviewing);
+        Assert.Equal(
+            "Artwork preview refreshed.",
+            viewModel.PlanStatus);
+        Assert.True(
+            viewModel.PreviewArtworkCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Upload_and_start_remain_disabled_without_a_motion_supervisor()
     {
         var gate = WorkflowGateEvaluator.Evaluate(

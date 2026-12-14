@@ -1,39 +1,58 @@
 # Engineering Log
 
-<a id="elog-20261214-cmyk-sine-readability-stipple-removal"></a>
-### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Require full sine wavelengths and remove workspace Stipple
+<a id="elog-20261214-shared-preview-apply-cancel-controls"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add shared Preview and Cancel preview controls
 
-- Operator inspection rejected the first `waves_color` implementation as
-  stipple-like. Its retained runs were about 1.6 mm while the default sine
-  wavelength was 6 mm, so the geometry was sinusoidal mathematically but did
-  not read as sine linework.
-- `CmykWaveColorScreen` now makes each dithering cell at least one complete
-  carrier wavelength. Default 6 mm cells keep entire sine cycles, producing
-  visible continuous wavy bands while still selecting tracks from each
-  channel's separated coverage.
+- Added a bottom-center **Preview** / **Cancel preview** bar inside the shared
+  viewport for both single-pen Convert and CMYK.
+- Convert Preview asynchronously re-reads and rebuilds the current SVG, checks
+  cancellation before publishing, and cannot replace the scene with a stale
+  cancelled result. CMYK Preview requests fresh four-ink geometry and Cancel
+  stops pending debounce/generation work.
+- Preview cancellation is separate from **Cancel export** and cannot modify
+  staged output or existing published files.
+- Verification: MainViewModel and CmykWorkspaceViewModel tests cover enablement,
+  request, cancellation, ready, and failure transitions; the WPF runtime probe
+  parses and renders both action bars. Complete Debug and Release suites pass
+  `346/346`.
+- Evidence: `WSW-20261214-024`, `ADR-080`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, preview, cancel,
+  single-artwork, cmyk, wpf, usability, tests.
+
+<a id="elog-20261214-cmyk-continuous-sine-stipple-removal"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Restore continuous CMYK sine rows and remove workspace Stipple
+
+- Operator inspection rejected ordered-dither `waves_color` output as chopped
+  even with full-wavelength cells. Rows then switched entire sections on/off,
+  while the requirement is continuous sine linework from one side of the
+  non-white artwork to the other.
+- Replaced occupancy dithering with one continuous sinusoidal row per band.
+  Geometry bounds and pure-white source pixels are the only row breaks. Local
+  separated channel coverage now changes angular frequency continuously:
+  darker regions tighten the wave and add arc length, while light regions
+  relax toward the base carrier.
 - Removed **Stipple dots** from the CMYK workspace feature selector. Workspace
-  presets and export reject Stipple explicitly; Single-line TSP remains
-  available, and the native parity screen implementation remains in
-  `NativePlanning` for Python geometry tests.
-- Tuned the Golden Sunset setup with full-wave sine output: `252 x 252 mm`,
-  6 mm margin, 3 mm spacing, 0.95 mm pen, fixed parked angles, C/M/Y/K weights
-  `110/110/110/90%`, and ink density gain `98%`. A saved external preset is
-  `Golden Sunset Winter Family Selfie-v2-sine-color-match.cmyk-preset.json`.
-- A 260 mm layout used nearly the full draw circle on screen but failed export
-  audit at registration bed point `(-129.5, -127.0)` outside the 180 mm
-  compensation radius. The 252 mm layout passed and published four audited
-  programs (`passed=true`) plus the manifest.
-- Verification: focused tests require at least 90% of sampled marks to span a
-  complete sine wavelength, still compare better than `waves_fidelity` on the
-  synthetic color gradient (`0.1223` versus `0.1859` coverage MAE), reject
-  workspace Stipple, and preserve TSP. Complete Debug and Release suites pass
-  `343/343`; documentation checks validate 692 notes.
-- Remaining risk: enforcing full wavelengths intentionally coarsens horizontal
-  color resolution and increases software error relative to the rejected
-  short-cell prototype. Physical four-pen overlay validation remains open.
+  presets/export reject it explicitly; Single-line TSP remains, and native
+  Stipple parity tests remain inside `NativePlanning`.
+- Tuned the continuous Golden Sunset recipe to `252 x 252 mm`, 6 mm margin,
+  5 mm spacing, 0.95 mm pen, fixed parked angles, C/M/Y/K weights
+  `110/110/110/90%`, and ink density gain `98%`. A 260 mm trial failed reach
+  audit at `(-129.5, -127.0)` outside 180 mm; the 252 mm continuous recipe
+  published four audited programs with `passed=true`.
+- Verification: tests require every non-white row to span the prepared
+  artwork, require a white stripe to produce exactly two runs per row, verify
+  tighter waves with tone, cancellation, seeded phase, workspace Stipple
+  rejection, TSP preservation, and synthetic coverage better than
+  `waves_fidelity` (`0.1403` versus `0.1859` MAE). Complete Debug and Release
+  suites pass `346/346`.
+- Remaining risk: continuous rows impose a nonzero base pattern in non-white
+  highlights, so tonal color is encoded through wave tightening rather than
+  dot density. Physical four-pen overlay validation remains open.
 - Evidence: `WSW-20261214-023`, `ADR-079`, and the configured external preset.
 - Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
-  stipple-removal, wave-screen, usability, reach-audit, presets, tests.
+  continuity, tone-modulation, stipple-removal, wave-screen, reach-audit,
+  presets, tests.
 
 <a id="elog-20261214-cmyk-color-match-sine"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add coverage-matched CMYK sine waves

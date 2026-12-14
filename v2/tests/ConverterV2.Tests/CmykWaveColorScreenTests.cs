@@ -38,18 +38,21 @@ public sealed class CmykWaveColorScreenTests
         var spans = magenta.Marks
             .Select(mark => mark[^1].X - mark[0].X)
             .ToArray();
+        Assert.Equal(
+            magenta.Stats.CandidateRows,
+            magenta.Marks.Count);
         Assert.True(
-            spans.Count(span => span >= 5.4) >=
-            spans.Length * 0.9,
-            $"Only {spans.Count(span => span >= 5.4)}/{spans.Length} marks covered a complete sine wavelength.");
-        Assert.True(
-            magenta.Stats.Points > cyan.Stats.Points * 2,
-            $"Cyan {cyan.Stats.Points} points, magenta {magenta.Stats.Points}.");
+            spans.All(span => span >= 127.9),
+            $"Expected rows to span the full non-white artwork; shortest was {spans.Min():0.###} mm.");
         Assert.True(
             magenta.Stats.DrawLengthMm >
-            cyan.Stats.DrawLengthMm * 2,
+            cyan.Stats.DrawLengthMm * 1.5,
             $"Cyan {cyan.Stats.DrawLengthMm:0.###} mm, magenta {magenta.Stats.DrawLengthMm:0.###} mm.");
-        Assert.Equal(0, black.Stats.Marks);
+        Assert.True(black.Stats.Marks > 0);
+        Assert.True(
+            magenta.Stats.DrawLengthMm >
+            black.Stats.DrawLengthMm * 1.5,
+            $"Black {black.Stats.DrawLengthMm:0.###} mm, magenta {magenta.Stats.DrawLengthMm:0.###} mm.");
         var sineMark = magenta.Rows
             .Select(row => row.Points)
             .First(mark => mark.Length >= 5);
@@ -59,6 +62,32 @@ public sealed class CmykWaveColorScreenTests
         Assert.True(
             verticalSpan > 0.1,
             $"Expected visible sine depth, observed {verticalSpan:0.###} mm.");
+    }
+
+    [Fact]
+    public void White_source_pixels_are_the_only_sine_row_break()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.4,
+            magenta: static (_, _) => 0.7,
+            yellow: static (_, _) => 0.5,
+            black: static (_, _) => 0.3,
+            depth: static (_, _) => 0.7,
+            whiteMask: static (x, _) =>
+                x is >= 30 and <= 33);
+
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Magenta,
+            Options(),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            result.Stats.CandidateRows * 2,
+            result.Marks.Count);
+        Assert.All(
+            result.Rows.GroupBy(row => row.RowIndex),
+            row => Assert.Equal(2, row.Count()));
     }
 
     [Fact]
@@ -146,7 +175,7 @@ public sealed class CmykWaveColorScreenTests
             colorError < 0.15,
             $"Color-matched sine coverage error was {colorError:0.####}.");
         Assert.True(
-            colorError < fidelityError * 0.70,
+            colorError < fidelityError * 0.80,
             $"Expected color-matched error {colorError:0.####} below fidelity error {fidelityError:0.####}.");
     }
 
@@ -228,7 +257,8 @@ public sealed class CmykWaveColorScreenTests
         Func<int, int, double> magenta,
         Func<int, int, double> yellow,
         Func<int, int, double> black,
-        Func<int, int, double> depth)
+        Func<int, int, double> depth,
+        Func<int, int, bool>? whiteMask = null)
     {
         const int width = 64;
         const int height = 64;
@@ -275,6 +305,10 @@ public sealed class CmykWaveColorScreenTests
                     depth(x, y),
                     0.0,
                     1.0);
+                paperMask[index] =
+                    whiteMask?.Invoke(x, y) == true
+                        ? (byte)1
+                        : (byte)0;
             }
         }
         return new CmykPreparedImage(
