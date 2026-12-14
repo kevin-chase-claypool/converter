@@ -358,7 +358,14 @@ public static class CmykFixedAngleGCodeGenerator
                     WaveDepthIntensity =
                         options.WaveDepthIntensity,
                     FidelityDensityGain =
-                        options.FidelityDensityGain
+                        options.FidelityDensityGain,
+                    ArtworkScale = options.ArtworkScale,
+                    PlacementOffsetXmm =
+                        options.PlacementOffsetXmm,
+                    PlacementOffsetYmm =
+                        options.PlacementOffsetYmm,
+                    ClipRadiusMm =
+                        options.ArtworkClipRadiusMm
                 };
             var wave =
                 options.ScreenStyle ==

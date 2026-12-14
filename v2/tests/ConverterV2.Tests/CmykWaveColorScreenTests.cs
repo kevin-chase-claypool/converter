@@ -239,6 +239,42 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
+    public void Horizontal_detail_contrast_expands_local_wave_excursion()
+    {
+        var prepared = Prepared(
+            cyan: (x, _) => x < 32 ? 0.35 : 0.65,
+            magenta: static (_, _) => 0.5,
+            yellow: static (_, _) => 0.5,
+            black: static (_, _) => 0.5,
+            depth: static (_, _) => 0.6);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            Options() with
+            {
+                SpacingMm = 8.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0
+            },
+            TestContext.Current.CancellationToken);
+        var row = result.Rows
+            .Where(item => item.Points.Length > 20)
+            .OrderByDescending(item => item.Points.Length)
+            .First();
+        var baselineY = row.BaselineMm.Y;
+        var leftExcursion = row.Points
+            .Where(point => point.X < 64.0)
+            .Max(point => Math.Abs(point.Y - baselineY));
+        var rightExcursion = row.Points
+            .Where(point => point.X > 64.0)
+            .Max(point => Math.Abs(point.Y - baselineY));
+
+        Assert.True(
+            rightExcursion > leftExcursion * 1.7,
+            $"Expected detail contrast to amplify excursion; left {leftExcursion:0.###}, right {rightExcursion:0.###}.");
+    }
+
+    [Fact]
     public void Color_match_wave_is_deterministic_and_cancellable()
     {
         var prepared = Prepared(

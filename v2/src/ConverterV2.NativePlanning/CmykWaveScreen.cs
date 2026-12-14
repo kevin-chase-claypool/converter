@@ -58,6 +58,14 @@ public sealed record CmykWaveOptions
 
     public double FidelityDensityGain { get; init; } = 1.0;
 
+    public double ArtworkScale { get; init; } = 1.0;
+
+    public double PlacementOffsetXmm { get; init; }
+
+    public double PlacementOffsetYmm { get; init; }
+
+    public double? ClipRadiusMm { get; init; }
+
     public double FidelityCellPitches { get; init; } =
         CmykWaveMath.FidelityCellPitches;
 }
@@ -700,6 +708,13 @@ public static partial class CmykWaveScreen
             options.MinimumLengthMm < 0.0 ||
             !double.IsFinite(options.PenDiameterMm) ||
             options.PenDiameterMm < 0.0 ||
+            !double.IsFinite(options.ArtworkScale) ||
+            options.ArtworkScale <= 0.0 ||
+            !double.IsFinite(options.PlacementOffsetXmm) ||
+            !double.IsFinite(options.PlacementOffsetYmm) ||
+            options.ClipRadiusMm is { } clipRadius &&
+            (!double.IsFinite(clipRadius) ||
+             clipRadius <= 0.0) ||
             options.RowClearanceMm is { } clearance &&
             (!double.IsFinite(clearance) ||
              clearance < 0.0) ||

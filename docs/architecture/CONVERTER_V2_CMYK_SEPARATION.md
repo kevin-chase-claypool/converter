@@ -268,13 +268,20 @@ instead of changing Python parity behavior.
   boost the selected row by the inverse probability. This lets the screen
   average below the floor without chopping or partially disabling a drawn
   row.
+- Emphasize local variation around each row's sampled channel mean by `1.8x`,
+  then normalize the visible samples back to the row's target mean. This
+  preserves coarse color while sharpening facial, clothing, and background
+  detail within the band.
+- Estimate coverage-floor compensation from prepared non-white pixels mapped
+  inside the final planning clip circle, including artwork scale and X/Y
+  placement offsets, rather than averaging pixels that will be clipped away.
 - Sample the maximum paper frequency at six points per cycle so the polyline
   follows the calibrated oscillation. `Ink density gain`, `DotScale`, depth
   intensity, `WavePeriodPitches`, seed, and bounded frequency retain their
   tuning roles.
-- Use an `8 mm` default paper pitch for the `0.95 mm` Tombow workspace; `5 mm`
-  presets remain supported. The pitch control remains in paper millimetres
-  under Manual artwork scaling.
+- Use a `6 mm` default paper pitch for the `0.95 mm` Tombow workspace. `5 mm`
+  gives more detail and `8 mm` gives smoother color; both remain supported.
+  The pitch control remains in paper millimetres under Manual artwork scaling.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
   source-white mask, enforce the configured minimum mark length, and check
   cancellation during sampling and row emission.
@@ -464,4 +471,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `351/351`.
+The complete .NET suite passes `352/352`.

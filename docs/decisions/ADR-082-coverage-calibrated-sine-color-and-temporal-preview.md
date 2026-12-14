@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
+- Amended by: ADR-083
 - Amends: ADR-079
 - Related: ADR-038, ADR-069, ADR-080, ADR-081
 
@@ -83,3 +84,9 @@ the Golden Sunset photo closely. Two independent faults were present:
   Tombow pen published four audited programs (`792` marks / `269,968` points);
   configured-reach Python motion analysis reports zero problems and maximum
   emitted ink radius `183.447 mm` inside `184.150 mm`.
+
+## Amendment
+
+ADR-083 adds mean-preserving local detail contrast, uses the placed planning
+region for coverage-floor gain estimation, and moves the default Tombow pitch
+to `6 mm` for crisper reproduction. The `8 mm` option remains available.

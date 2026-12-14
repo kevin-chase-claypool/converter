@@ -68,12 +68,14 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
-- Defaults to native **Wave - photo color match** (`waves_color`) at `8 mm`
-  paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency and
-  tone-dependent amplitude reproduce separated ink density; low-mean rows use
-  deterministic whole-row gating, while every emitted row runs continuously
-  across the non-white artwork. Only pure-white source pixels and image/clip
-  bounds interrupt a drawn row.
+- Defaults to native **Wave - photo color match** (`waves_color`) at `6 mm`
+  paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
+  tone-dependent amplitude, placement-aware floor compensation, and
+  mean-preserving `1.8x` local detail contrast reproduce separated color while
+  sharpening within-row features; low-mean rows use deterministic whole-row
+  gating, while every emitted row runs continuously across the non-white
+  artwork. Only pure-white source pixels and image/clip bounds interrupt a
+  drawn row.
   Stipple dots is removed from the workspace and rejected by workspace
   presets/export; Single-line TSP remains available. The original
   Python-compatible Wave screens remain unchanged.

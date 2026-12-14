@@ -232,12 +232,13 @@ below `1e-7 mm`.
 the desktop workspace's **Wave - photo color match** default. It inverts
 measured ink-coverage curves over pen/pitch and amplitude ratios to select
 local angular frequency and uses tone-dependent excursion from `0.06` to
-`0.44` of pitch. Low-mean rows are gated deterministically as whole rows, while
-each emitted row runs unbroken across prepared non-white artwork; pure-white
-source pixels, image bounds, and planning clipping are the only breaks.
-Frequency sampling stays at six points per shortest cycle. The default
-Tombow paper pitch is `8 mm`; existing Python-compatible Wave modes are
-unchanged.
+`0.44` of pitch, adds mean-preserving `1.8x` local detail contrast, and uses
+pixels inside the final planning clip to calibrate coverage-floor gain.
+Low-mean rows are gated deterministically as whole rows, while each emitted row
+runs unbroken across prepared non-white artwork; pure-white source pixels,
+image bounds, and planning clipping are the only breaks. Frequency sampling
+stays at six points per shortest cycle. The default Tombow paper pitch is
+`6 mm`; existing Python-compatible Wave modes are unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
@@ -462,10 +463,11 @@ Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
 Wave path tolerance. The default `Wave - photo color match` screen uses
-coverage-calibrated continuous sine tracks and tone-dependent amplitude to
-reproduce separated C/M/Y/K density; low-mean rows use whole-row gating
-without chopping a drawn row. `Ink density gain (%)` scales that response.
-**Screen pitch (paper mm)** defaults to `8` for the `0.95 mm` Tombow pen.
+coverage-calibrated continuous sine tracks, tone-dependent amplitude, and
+mean-preserving local detail contrast to reproduce separated C/M/Y/K density
+with clearer within-row features; low-mean rows use whole-row gating without
+chopping a drawn row. `Ink density gain (%)` scales that response.
+**Screen pitch (paper mm)** defaults to `6` for the `0.95 mm` Tombow pen.
 **Wave - equidistant rows**, **Wave - fixed baselines**, and
 **Wave - fidelity density** remain available for the Python-compatible Wave
 geometry. **Stipple dots** is deliberately not exposed in the CMYK workspace
@@ -620,7 +622,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 351 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 352 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -678,11 +680,11 @@ with the explicit Python 3.13 executable:
   TSP remains, verify 200% artwork overflow and clipping at the safe planning
   circle, the paper disc, and four-program export, and confirm Manual scale
   keeps row pitch in paper millimetres.
-- The calibrated Release Golden Sunset recipe was verified at Manual 200% and
-  `8 mm` pitch: blurred preview mean RGB was `[0.575, 0.389, 0.283]` against
-  target `[0.663, 0.391, 0.280]`, reducing mean absolute RGB error from
-  `0.154` to `0.058`. Four audited programs published (`792` marks /
-  `269,968` points; maximum ink envelope `183.447 mm` inside `184.15 mm`).
+- The calibrated crisp Release Golden Sunset recipe was verified at Manual
+  200% and `6 mm` pitch: mean blurred RGB error is `0.064` versus `0.154`
+  before coverage calibration, while 3-pixel detail correlation improved from
+  `0.716` to `0.803`. Four audited programs published (`896` marks /
+  `352,450` points; maximum ink envelope `183.448 mm` inside `184.15 mm`).
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

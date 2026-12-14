@@ -1285,6 +1285,15 @@ task rather than treated as the active production path.
  points) publish and pass configured-reach motion analysis. Complete Debug and
  Release suites pass `351/351`; runtime evidence records `16/16` temporal
  samples. Physical four-pen color/overlay validation remains open.
+ Progress 2026-12-14 phase 3AR crispness pass: added mean-preserving `1.8x`
+ local detail contrast within each sine row and moved coverage-floor gain
+ estimation onto pixels inside the final planning clip. The Tombow default
+ pitch is now `6 mm`, increasing the Golden Sunset preview from 301 to 403
+ rows. At Manual 200%, blurred RGB error is `0.064` (still far below the
+ pre-calibration `0.154`) while 3-pixel detail correlation improves from
+ `0.716` to `0.803`. Four programs publish at `896` marks / `352,450` points
+ and pass configured-reach motion analysis. Complete Debug and Release suites
+ pass `352/352`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1318,8 +1327,10 @@ task rather than treated as the active production path.
   while low-mean bands use whole-row gating, the screen uses calibrated
   coverage and reproduces the separated photo closely enough to beat the
   Python-compatible fidelity Wave in software comparison, the preview
-  temporally averages subpixel coverage, and export uses the fixed-angle
-  audited set path without exposing Stipple in the workspace,
+  temporally averages subpixel coverage, preserves local facial/clothing/
+  background detail through mean-preserving contrast and a crisp default
+  pitch, and export uses the fixed-angle audited set path without exposing
+  Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
   scaled artwork overflows the page box and clips at the same safe planning

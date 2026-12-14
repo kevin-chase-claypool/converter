@@ -103,11 +103,13 @@ half the configured pen width. Opaque RGB images with embedded ICC profiles
 are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
-color match** screen selected at `8 mm` paper pitch for the `0.95 mm` Tombow
+color match** screen selected at `6 mm` paper pitch for the `0.95 mm` Tombow
 pen. Coverage-calibrated frequency and tone-dependent amplitude reproduce the
-separated C/M/Y/K density; low-mean rows use deterministic whole-row gating
-without chopping any emitted row. Only pure-white source pixels, image bounds,
-and planning clipping interrupt a drawn row. **Stipple dots** is no longer
+separated C/M/Y/K density; mean-preserving local detail contrast sharpens
+within-row features, and floor compensation samples the placed planning
+region. Low-mean rows use deterministic whole-row gating without chopping any
+emitted row. Only pure-white source pixels, image bounds, and planning
+clipping interrupt a drawn row. **Stipple dots** is no longer
 offered in the CMYK workspace because it is unsuitable for this plotter;
 **Single-line TSP** remains available. The original Python-compatible Wave
 styles remain selectable.

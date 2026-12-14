@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-sine-crispness"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Preserve local detail in calibrated CMYK sine screening
+
+- Operator approved the calibrated color response but found the image too
+  soft: facial features, eyes, clothing patterns, and background structures
+  blended into the wave lattice.
+- `CmykWaveColorScreen` now applies `1.8x` local contrast around each row
+  mean and renormalizes the row back to its target mean before coverage
+  calibration. This sharpens within-band features without drifting coarse
+  color.
+- Coverage-floor gain now uses a histogram of prepared non-white pixels
+  mapped inside the final planning clip circle, honoring artwork scale and
+  placement offsets.
+- The Tombow default pitch moved from `8 mm` to `6 mm` (`5 mm` offers more
+  detail, `8 mm` smoother color).
+- Golden Sunset Manual 200% result: 403 rows versus 301; mean blurred RGB
+  error `0.064` (pre-calibration `0.154`); 3-pixel detail correlation
+  improved from `0.716` to `0.803`. The `8 mm` option also improves to about
+  `0.053` color error and `0.777` 3-pixel detail correlation.
+- Four audited programs published (`896` marks / `352,450` points); maximum
+  ink radius `183.448 mm` inside `184.15 mm`, zero configured-reach motion
+  problems. Complete Debug and Release suites pass `352/352`.
+- Evidence: `WSW-20261214-027`, `ADR-083`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  crispness, detail-contrast, coverage-calibration, tests.
+
 <a id="elog-20261214-cmyk-sine-color-calibration"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Calibrate CMYK sine coverage and temporal preview color
 

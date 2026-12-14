@@ -15,9 +15,9 @@ public static class CmykWaveColorScreen
     private const string Policy =
         "continuous_tone_frequency_sine_rows";
     private const double ReferencePenRatio = 0.19;
-    private const double CoverageFloorCompensation = 0.35;
     private const double MinimumCalibratedAmplitudeRatio = 0.06;
     private const double MaximumCalibratedAmplitudeRatio = 0.44;
+    private const double LocalDetailContrast = 1.8;
 
     private static readonly double[] ReferenceFrequencyPitch =
     [
@@ -169,25 +169,12 @@ public static class CmykWaveColorScreen
         var penScale = Math.Pow(
             penRatio / ReferencePenRatio,
             2.0 / 3.0);
-        var averageTone = 0.0;
-        for (var index = 0;
-             index < tone.Count;
-             index++)
-        {
-            averageTone += tone[index];
-        }
-        averageTone /= Math.Max(tone.Count, 1);
-        var floorCompensation = Math.Clamp(
-            1.0 -
-            (CoverageFloorCompensation *
-             (1.0 -
-              Math.Clamp(
-                  averageTone /
-                  Math.Max(penRatio, Epsilon),
-                  0.0,
-                  1.0))),
-            0.65,
-            1.0);
+        var floorCompensation = SolveCoverageGain(
+            tone,
+            geometry,
+            paperMask,
+            options,
+            penRatio);
         var densityGain = Math.Max(
             0.1,
             options.FidelityDensityGain *
@@ -267,6 +254,41 @@ public static class CmykWaveColorScreen
                 continue;
             }
             var rowBoost = 1.0 / Math.Max(rowProbability, Epsilon);
+            var adjustedSum = 0.0;
+            for (var column = 0;
+                 column < xValues.Count;
+                 column++)
+            {
+                if (!visible[column])
+                {
+                    continue;
+                }
+                sampledTones[column] = Math.Clamp(
+                    meanTone +
+                    ((sampledTones[column] -
+                      meanTone) *
+                     LocalDetailContrast),
+                    0.0,
+                    1.0);
+                adjustedSum += sampledTones[column];
+            }
+            var targetMean = Math.Min(
+                1.0,
+                meanTone * rowBoost);
+            var adjustedMean =
+                adjustedSum / visibleCount;
+            var toneScale = adjustedMean > Epsilon
+                ? targetMean / adjustedMean
+                : 0.0;
+            for (var column = 0;
+                 column < xValues.Count;
+                 column++)
+            {
+                if (visible[column])
+                {
+                    sampledTones[column] *= toneScale;
+                }
+            }
             var previousFrequency = baseFrequency;
             for (var column = 0;
                  column < xValues.Count;
@@ -285,8 +307,7 @@ public static class CmykWaveColorScreen
                 }
                 var toneValue = Math.Clamp(
                     sampledTones[column] *
-                    densityGain *
-                    rowBoost,
+                    densityGain,
                     0.0,
                     1.0);
                 var calibrated =
@@ -601,5 +622,106 @@ public static class CmykWaveColorScreen
             referenceFrequencyPitch /
                 Math.Max(penScale, 1e-4),
             amplitudeRatio);
+    }
+
+    private static double SolveCoverageGain(
+        IReadOnlyList<float> tone,
+        CmykImageGeometry geometry,
+        ReadOnlySpan<byte> paperMask,
+        CmykWaveOptions options,
+        double coverageFloor)
+    {
+        Span<int> histogram = stackalloc int[256];
+        var centreX =
+            geometry.OffsetXmm +
+            (geometry.WidthMm / 2.0);
+        var centreY =
+            geometry.OffsetYmm +
+            (geometry.HeightMm / 2.0);
+        var count = 0;
+        var total = 0.0;
+        for (var index = 0; index < tone.Count; index++)
+        {
+            if (options.RespectPaperMask &&
+                paperMask[index] >= 0.5)
+            {
+                continue;
+            }
+            if (options.ClipRadiusMm is { } clipRadius)
+            {
+                var column =
+                    index % geometry.PixelWidth;
+                var row =
+                    index / geometry.PixelWidth;
+                var pixelX =
+                    geometry.OffsetXmm +
+                    (((column + 0.5) /
+                      geometry.PixelWidth) *
+                     geometry.WidthMm);
+                var pixelY =
+                    geometry.OffsetYmm +
+                    (((row + 0.5) /
+                      geometry.PixelHeight) *
+                     geometry.HeightMm);
+                var dx =
+                    ((pixelX - centreX) *
+                     options.ArtworkScale) +
+                    options.PlacementOffsetXmm;
+                var dy =
+                    ((pixelY - centreY) *
+                     options.ArtworkScale) +
+                    options.PlacementOffsetYmm;
+                if ((dx * dx) + (dy * dy) >
+                    (clipRadius * clipRadius) +
+                    Epsilon)
+                {
+                    continue;
+                }
+            }
+            var value = Math.Clamp(tone[index], 0.0f, 1.0f);
+            histogram[(int)((value * 255.0f) + 0.5f)]++;
+            total += value;
+            count++;
+        }
+        if (count == 0)
+        {
+            return 1.0;
+        }
+        var target = total / count;
+        coverageFloor = Math.Clamp(coverageFloor, 0.0, 1.0);
+        if (target <= coverageFloor + Epsilon)
+        {
+            return 0.0;
+        }
+        var low = 0.0;
+        var high = 1.0;
+        for (var iteration = 0; iteration < 24; iteration++)
+        {
+            var middle = 0.5 * (low + high);
+            var output = 0.0;
+            for (var bin = 0;
+                 bin < histogram.Length;
+                 bin++)
+            {
+                if (histogram[bin] == 0)
+                {
+                    continue;
+                }
+                var value = bin / 255.0;
+                output += histogram[bin] *
+                    Math.Max(
+                        coverageFloor,
+                        middle * value);
+            }
+            if (output / count < target)
+            {
+                low = middle;
+            }
+            else
+            {
+                high = middle;
+            }
+        }
+        return 0.5 * (low + high);
     }
 }
