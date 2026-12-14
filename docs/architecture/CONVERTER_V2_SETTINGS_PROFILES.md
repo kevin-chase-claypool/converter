@@ -137,5 +137,13 @@ Prepare displays:
 - the full planner-settings fingerprint;
 - the registration plan derived from bed motion.
 
-The values remain read-only. The next phase introduces editable controls and
-profile selection while preserving the same typed module.
+The Convert profile remains mostly read-only apart from the editable pen width.
+The native CMYK tool owns a separate validated `CmykWorkspaceSettings` record
+for its screen, image/separation, registration, and artwork-placement controls
+and persists it in strict versioned `*.cmyk-preset.json` files. Artwork
+placement adds fit mode (`Inside`, `Fill`, or `Manual`), manual scale, and
+offset X/Y fields; older schema-version-1 presets without those members load
+with Inside, 100%, and `0,0 mm`. When native CMYK generation starts, the
+selected fit mode resolves to Manual source placement in the generated
+`PlannerSettingsProfile`, carrying the effective scale and paper offsets
+without changing the persisted preset schema version.

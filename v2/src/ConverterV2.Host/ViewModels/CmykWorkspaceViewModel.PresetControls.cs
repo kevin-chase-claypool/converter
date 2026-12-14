@@ -51,10 +51,17 @@ public sealed partial class CmykWorkspaceViewModel
             MotionChoices.SingleOrDefault(
                 choice =>
                     choice.Mode == settings.MotionMode);
-        if (screen is null || motion is null)
+        var fitMode =
+            FitModeChoices.SingleOrDefault(
+                choice =>
+                    choice.Mode ==
+                    settings.ArtworkFitMode);
+        if (screen is null ||
+            motion is null ||
+            fitMode is null)
         {
             error =
-                "The preset uses a screen or motion mode unavailable in this workspace.";
+                "The preset uses a screen, motion, or fit mode unavailable in this workspace.";
             return false;
         }
 
@@ -63,6 +70,7 @@ public sealed partial class CmykWorkspaceViewModel
         {
             SelectedScreenChoice = screen;
             SelectedMotionChoice = motion;
+            SelectedFitModeChoice = fitMode;
             RowLockedCompensation =
                 settings.RowLockedCompensation;
             PageWidthText = Number(settings.PageWidthMm);
@@ -72,6 +80,12 @@ public sealed partial class CmykWorkspaceViewModel
             PenWidthText = Number(settings.PenDiameterMm);
             ResolutionText = Integer(settings.ResolutionPixels);
             SeedText = Integer(settings.Seed);
+            ArtworkScalePercentText =
+                Number(settings.ArtworkScalePercent);
+            PlacementOffsetXText =
+                Number(settings.PlacementOffsetXmm);
+            PlacementOffsetYText =
+                Number(settings.PlacementOffsetYmm);
             CrosshatchLevelsText =
                 Integer(settings.CrosshatchLevels);
             DotScaleText = Number(settings.DotScale);

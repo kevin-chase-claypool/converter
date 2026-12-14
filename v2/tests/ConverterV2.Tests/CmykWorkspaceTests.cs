@@ -1204,6 +1204,267 @@ public sealed class CmykWorkspaceExportServiceTests
     }
 
     [Fact]
+    public void Artwork_placement_scales_clips_and_validates()
+    {
+        var scaled = CmykArtworkPlacement.TransformMarks(
+            [
+                [
+                    new Point2(30.0, 30.0),
+                    new Point2(50.0, 40.0)
+                ]
+            ],
+            pageWidthMm: 80.0,
+            pageHeightMm: 80.0,
+            PlannerFitMode.Manual,
+            artworkScale: 1.5,
+            offsetXmm: 0.0,
+            offsetYmm: 0.0);
+
+        var mark = Assert.Single(scaled);
+        Assert.Equal(25.0, mark[0].X, 8);
+        Assert.Equal(25.0, mark[0].Y, 8);
+        Assert.Equal(55.0, mark[1].X, 8);
+        Assert.Equal(40.0, mark[1].Y, 8);
+
+        var clipped = CmykArtworkPlacement.TransformMarks(
+            [
+                [
+                    new Point2(0.0, 40.0),
+                    new Point2(80.0, 40.0)
+                ]
+            ],
+            pageWidthMm: 80.0,
+            pageHeightMm: 80.0,
+            PlannerFitMode.Manual,
+            artworkScale: 1.5,
+            offsetXmm: 0.0,
+            offsetYmm: 0.0);
+        var clippedMark = Assert.Single(clipped);
+        Assert.Equal(0.0, clippedMark[0].X, 8);
+        Assert.Equal(80.0, clippedMark[1].X, 8);
+
+        var outside = CmykArtworkPlacement.TransformMarks(
+            [
+                [
+                    new Point2(5.0, 5.0),
+                    new Point2(20.0, 5.0)
+                ]
+            ],
+            pageWidthMm: 80.0,
+            pageHeightMm: 80.0,
+            PlannerFitMode.Inside,
+            artworkScale: 1.0,
+            offsetXmm: 0.0,
+            offsetYmm: 100.0);
+        Assert.Empty(outside);
+
+        var single = CmykArtworkPlacement.TransformMarks(
+            [
+                [new Point2(30.0, 30.0)],
+                [new Point2(30.0, 70.0)]
+            ],
+            pageWidthMm: 80.0,
+            pageHeightMm: 80.0,
+            PlannerFitMode.Manual,
+            artworkScale: 2.0,
+            offsetXmm: 0.0,
+            offsetYmm: 0.0);
+        Assert.Single(single);
+        Assert.Equal(20.0, single[0][0].X, 8);
+        Assert.Equal(20.0, single[0][0].Y, 8);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => CmykArtworkPlacement.Validate(
+                PlannerFitMode.Manual,
+                artworkScale: 0.05,
+                offsetXmm: 0.0,
+                offsetYmm: 0.0));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => CmykArtworkPlacement.Validate(
+                PlannerFitMode.Inside,
+                artworkScale: 1.0,
+                offsetXmm: 1001.0,
+                offsetYmm: 0.0));
+    }
+
+    [Fact]
+    public void Preview_applies_manual_scale_and_placement_only_to_artwork()
+    {
+        var baseline = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear);
+        var placed = baseline with
+        {
+            ArtworkFitMode = PlannerFitMode.Manual,
+            ArtworkScalePercent = 110.0,
+            PlacementOffsetXmm = 2.0,
+            PlacementOffsetYmm = -1.5
+        };
+        var service = new CmykWorkspacePreviewService();
+        var token = TestContext.Current.CancellationToken;
+        var before = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                baseline,
+                ResolutionPixels: 64),
+            token);
+        var after = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                placed,
+                ResolutionPixels: 64),
+            token);
+        const int registrationMarkCount = 8;
+        var centreX = baseline.PageWidthMm / 2.0;
+        var centreY = baseline.PageHeightMm / 2.0;
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var baseMarks = before.Marks[channel];
+            var placedMarks = after.Marks[channel];
+            Assert.Equal(baseMarks.Length, placedMarks.Length);
+            for (var index = 0;
+                 index < baseMarks.Length - registrationMarkCount;
+                 index++)
+            {
+                Assert.Equal(
+                    baseMarks[index].Length,
+                    placedMarks[index].Length);
+                for (var pointIndex = 0;
+                     pointIndex < baseMarks[index].Length;
+                     pointIndex++)
+                {
+                    var source = baseMarks[index][pointIndex];
+                    var actual = placedMarks[index][pointIndex];
+                    Assert.Equal(
+                        centreX +
+                        ((source.X - centreX) * 1.1) +
+                        2.0,
+                        actual.X,
+                        8);
+                    Assert.Equal(
+                        centreY +
+                        ((source.Y - centreY) * 1.1) -
+                        1.5,
+                        actual.Y,
+                        8);
+                }
+            }
+            for (var index =
+                     baseMarks.Length - registrationMarkCount;
+                 index < baseMarks.Length;
+                 index++)
+            {
+                Assert.Equal(
+                    baseMarks[index],
+                    placedMarks[index]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Placement_controls_validate_and_map_native_options()
+    {
+        var viewModel = new CmykWorkspaceViewModel();
+        Assert.Equal(
+            PlannerFitMode.Inside,
+            viewModel.SelectedFitModeChoice.Mode);
+        Assert.False(viewModel.IsArtworkScaleEnabled);
+        viewModel.SelectedFitModeChoice =
+            viewModel.FitModeChoices.Single(
+                choice =>
+                    choice.Mode == PlannerFitMode.Manual);
+        viewModel.ArtworkScalePercentText = "137.5";
+        viewModel.PlacementOffsetXText = "12.25";
+        viewModel.PlacementOffsetYText = "-8.5";
+        Assert.True(viewModel.IsArtworkScaleEnabled);
+
+        Assert.True(
+            viewModel.TryCreatePresetSettings(
+                out var settings,
+                out var error),
+            error);
+        Assert.NotNull(settings);
+        Assert.Equal(PlannerFitMode.Manual, settings.ArtworkFitMode);
+        Assert.Equal(137.5, settings.ArtworkScalePercent);
+        Assert.Equal(12.25, settings.PlacementOffsetXmm);
+        Assert.Equal(-8.5, settings.PlacementOffsetYmm);
+
+        var imageOptions =
+            CmykWorkspaceExportService.CreateImageOptions(
+                settings,
+                resolutionPixels: 64);
+        Assert.Equal(PlannerFitMode.Manual, imageOptions.FitMode);
+        Assert.Equal(
+            1.375,
+            imageOptions.ArtworkScale,
+            8);
+        Assert.Equal(
+            settings.Image.SharpenRadiusMm,
+            imageOptions.SharpenRadiusMm,
+            8);
+        Assert.Equal(
+            settings.PenDiameterMm / 2.0,
+            imageOptions.KOnlyRadiusMm,
+            8);
+
+        Assert.Equal(
+            1.375,
+            CmykArtworkPlacement.EffectiveScale(
+                settings.ArtworkFitMode,
+                settings.ArtworkScalePercent / 100.0),
+            8);
+        var fillOptions =
+            CmykWorkspaceExportService.CreateImageOptions(
+                settings with
+                {
+                    ArtworkFitMode = PlannerFitMode.Fill
+                },
+                resolutionPixels: 64);
+        Assert.Equal(PlannerFitMode.Fill, fillOptions.FitMode);
+        Assert.Equal(
+            1.0,
+            CmykArtworkPlacement.EffectiveScale(
+                fillOptions.FitMode,
+                fillOptions.ArtworkScale),
+            8);
+
+        viewModel.ArtworkScalePercentText = "5";
+        Assert.False(
+            viewModel.TryCreatePresetSettings(
+                out _,
+                out error));
+        Assert.Contains(
+            "scale",
+            error,
+            StringComparison.OrdinalIgnoreCase);
+        viewModel.ArtworkScalePercentText = "100";
+        viewModel.PlacementOffsetXText = "1001";
+        Assert.False(
+            viewModel.TryCreatePresetSettings(
+                out _,
+                out error));
+        Assert.Contains(
+            "offset",
+            error,
+            StringComparison.OrdinalIgnoreCase);
+
+        viewModel.PlacementOffsetXText = "0";
+        viewModel.ArtworkScalePercentText = "not-a-number";
+        viewModel.SelectedFitModeChoice =
+            viewModel.FitModeChoices.Single(
+                choice =>
+                    choice.Mode == PlannerFitMode.Inside);
+        Assert.False(viewModel.IsArtworkScaleEnabled);
+        Assert.True(
+            viewModel.TryCreatePresetSettings(
+                out var automaticSettings,
+                out error),
+            error);
+        Assert.NotNull(automaticSettings);
+        Assert.Equal(100.0, automaticSettings.ArtworkScalePercent);
+    }
+
+    [Fact]
     public void Measured_ink_profile_drives_separation_and_subtractive_colors()
     {
         var profile = CmykInkProfileService.Load(
@@ -1649,6 +1910,71 @@ public sealed class CmykWorkspaceExportServiceTests
     }
 
     [Fact]
+    public void Shared_a_export_applies_workspace_artwork_placement()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var baseline = CreateSettings(
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                CmykFixedAngleScreenStyle.Rectilinear);
+            var placed = baseline with
+            {
+                ArtworkFitMode = PlannerFitMode.Manual,
+                ArtworkScalePercent = 105.0,
+                PlacementOffsetXmm = 1.0,
+                PlacementOffsetYmm = -1.0
+            };
+            var token = TestContext.Current.CancellationToken;
+            var service = new CmykWorkspaceExportService();
+            var before = service.Export(
+                new CmykWorkspaceExportRequest(
+                    LeafImagePath,
+                    Path.Combine(
+                        directory,
+                        "before.gcode"),
+                    baseline),
+                PlannerSettingsProfiles.CreateDefault(""),
+                token);
+            var after = service.Export(
+                new CmykWorkspaceExportRequest(
+                    LeafImagePath,
+                    Path.Combine(
+                        directory,
+                        "after.gcode"),
+                    placed),
+                PlannerSettingsProfiles.CreateDefault(""),
+                token);
+
+            Assert.Equal(4, before.ProgramPaths.Count);
+            Assert.Equal(4, after.ProgramPaths.Count);
+            for (var index = 0;
+                 index < before.ProgramPaths.Count;
+                 index++)
+            {
+                Assert.NotEqual(
+                    File.ReadAllText(before.ProgramPaths[index]),
+                    File.ReadAllText(after.ProgramPaths[index]));
+            }
+            static string RegistrationLine(string path)
+            {
+                return File.ReadAllLines(path)
+                    .First(
+                        line => line.StartsWith(
+                            "(registration mark id=CORNER-NW arm=horizontal",
+                            StringComparison.Ordinal));
+            }
+            Assert.Equal(
+                RegistrationLine(before.ProgramPaths[0]),
+                RegistrationLine(after.ProgramPaths[0]));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Preview_cancellation_stops_before_screening()
     {
         using var cancellation = new CancellationTokenSource();
@@ -1876,6 +2202,10 @@ public sealed class CmykWorkspaceExportServiceTests
             PageWidthMm = settings.PageWidthMm,
             PageHeightMm = settings.PageHeightMm,
             MarginMm = settings.MarginMm,
+            ArtworkFitMode = settings.ArtworkFitMode,
+            ArtworkScale = settings.ArtworkScalePercent / 100.0,
+            PlacementOffsetXmm = settings.PlacementOffsetXmm,
+            PlacementOffsetYmm = settings.PlacementOffsetYmm,
             ScreenSpacingMm = settings.ScreenSpacingMm,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,

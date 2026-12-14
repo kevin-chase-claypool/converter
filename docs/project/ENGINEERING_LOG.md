@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-artwork-placement"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK artwork fit, scale, and placement
+
+- Added a shared `CmykArtworkPlacement` contract across the live preview,
+  fixed-angle generator, and shared rotating-A generator. **Fit inside page**
+  preserves the complete image inside the page margins and remains the default;
+  **Fill page (center crop)** crops centrally to the margin aspect; **Manual
+  scale** multiplies fitted screened artwork around page center from `10%` to
+  `1000%`.
+- Added bounded paper-space X/Y placement (`+/-1000 mm`, positive Y down).
+  Artwork is clipped to the page before the separate per-ink pen offsets;
+  registration crosses are appended after placement and remain fixed.
+- Kept physical pen width and offsets unchanged. Effective path tolerance,
+  sharpening/k-only radii, and Wave row clearance are divided by effective
+  artwork scale so final paper-space behavior stays constant; manual Wave
+  downscaling rejects when final clearance cannot be maintained.
+- The WPF PAGE AND SAMPLING card exposes fit mode, scale enablement only in
+  Manual mode, and X/Y offsets. Placement becomes part of the generated
+  native profile and round-trips through schema-version-1 presets; older
+  presets load with Inside, 100%, and `0,0 mm`.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `332/332`. The WPF/OpenGL render probe passes on the AMD
+  Radeon 880M with OpenGL 4.6, complete framebuffer, and `NoError`.
+  Interactive inspection loaded
+  `Golden Sunset Winter Family Selfie.png` in the upright subtractive preview,
+  confirmed Fill hint updates and Manual scale enablement, observed 80% shrink
+  around page center, and observed bounded X/Y placement shift artwork while
+  the four registration crosses stayed fixed.
+- Physical four-pen overlay validation after one `G65 P113` registration
+  remains open.
+- Evidence: `WSW-20261214-021`, `ADR-077`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`,
+  `docs/architecture/CONVERTER_V2_SETTINGS_PROFILES.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, gui, wpf,
+  artwork-placement, fit, scale, crop, presets, native-planning, tests.
+
 <a id="elog-20261214-cmyk-preview-orientation"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Preserve CMYK photo orientation in the GPU preview
 

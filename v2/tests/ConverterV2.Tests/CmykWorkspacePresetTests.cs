@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using ConverterV2.Host.Services;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
 
 namespace ConverterV2.Tests;
 
@@ -36,6 +37,18 @@ public sealed class CmykWorkspacePresetTests
             Assert.Equal(
                 settings.Registration,
                 loaded.Settings.Registration);
+            Assert.Equal(
+                PlannerFitMode.Manual,
+                loaded.Settings.ArtworkFitMode);
+            Assert.Equal(
+                137.5,
+                loaded.Settings.ArtworkScalePercent);
+            Assert.Equal(
+                12.25,
+                loaded.Settings.PlacementOffsetXmm);
+            Assert.Equal(
+                -8.5,
+                loaded.Settings.PlacementOffsetYmm);
             Assert.Contains(
                 "\"schemaVersion\": 1",
                 json,
@@ -46,6 +59,10 @@ public sealed class CmykWorkspacePresetTests
                 StringComparison.Ordinal);
             Assert.Contains(
                 "\"motionMode\": \"fixed_angle\"",
+                json,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"artworkFitMode\": \"manual\"",
                 json,
                 StringComparison.Ordinal);
             Assert.Equal(
@@ -153,6 +170,13 @@ public sealed class CmykWorkspacePresetTests
                     CmykFixedAngleScreenStyle.WavesFidelity);
         source.PageWidthText = "180";
         source.PageHeightText = "220";
+        source.SelectedFitModeChoice =
+            source.FitModeChoices.Single(
+                choice =>
+                    choice.Mode == PlannerFitMode.Manual);
+        source.ArtworkScalePercentText = "137.5";
+        source.PlacementOffsetXText = "12.25";
+        source.PlacementOffsetYText = "-8.5";
         source.ScreenSpacingText = "2.4";
         source.DotScaleText = "0.9";
         source.AutoLevels = false;
@@ -214,6 +238,13 @@ public sealed class CmykWorkspacePresetTests
             target.SelectedMotionChoice.Mode);
         Assert.Equal("180", target.PageWidthText);
         Assert.Equal("220", target.PageHeightText);
+        Assert.Equal(
+            PlannerFitMode.Manual,
+            target.SelectedFitModeChoice.Mode);
+        Assert.True(target.IsArtworkScaleEnabled);
+        Assert.Equal("137.5", target.ArtworkScalePercentText);
+        Assert.Equal("12.25", target.PlacementOffsetXText);
+        Assert.Equal("-8.5", target.PlacementOffsetYText);
         Assert.Equal("2.4", target.ScreenSpacingText);
         Assert.Equal("0.9", target.DotScaleText);
         Assert.False(target.AutoLevels);
@@ -246,6 +277,60 @@ public sealed class CmykWorkspacePresetTests
             StringComparison.Ordinal);
         Assert.Single(previewEvents);
         Assert.True(previewEvents[0].RegenerateGeometry);
+    }
+
+    [Fact]
+    public void Existing_presets_default_artwork_placement_compatibly()
+    {
+        var directory = CreateTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "older.cmyk-preset.json");
+            CmykWorkspacePresetService.Save(
+                new CmykWorkspacePreset(
+                    "Older",
+                    CreateSettings()),
+                path);
+            var root =
+                System.Text.Json.Nodes.JsonNode.Parse(
+                    File.ReadAllText(path))!
+                    .AsObject();
+            var settings =
+                root["settings"]!.AsObject();
+            Assert.True(
+                settings.Remove("artworkFitMode"));
+            Assert.True(
+                settings.Remove("artworkScalePercent"));
+            Assert.True(
+                settings.Remove("placementOffsetXmm"));
+            Assert.True(
+                settings.Remove("placementOffsetYmm"));
+            File.WriteAllText(
+                path,
+                root.ToJsonString());
+
+            var loaded =
+                CmykWorkspacePresetService.Load(path);
+
+            Assert.Equal(
+                PlannerFitMode.Inside,
+                loaded.Settings.ArtworkFitMode);
+            Assert.Equal(
+                100.0,
+                loaded.Settings.ArtworkScalePercent);
+            Assert.Equal(
+                0.0,
+                loaded.Settings.PlacementOffsetXmm);
+            Assert.Equal(
+                0.0,
+                loaded.Settings.PlacementOffsetYmm);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
@@ -356,6 +441,10 @@ public sealed class CmykWorkspacePresetTests
             WaveDepthIntensity: 1.3,
             FidelityDensityGain: 1.15)
         {
+            ArtworkFitMode = PlannerFitMode.Manual,
+            ArtworkScalePercent = 137.5,
+            PlacementOffsetXmm = 12.25,
+            PlacementOffsetYmm = -8.5,
             Image = new CmykWorkspaceImageSettings
             {
                 AutoLevels = false,

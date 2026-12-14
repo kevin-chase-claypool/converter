@@ -2,6 +2,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
+using ConverterV2.Planning;
 
 namespace ConverterV2.NativePlanning;
 
@@ -12,6 +13,11 @@ public sealed record CmykImagePreparationOptions
     public double PageHeightMm { get; init; }
 
     public double MarginMm { get; init; } = 6.0;
+
+    public PlannerFitMode FitMode { get; init; } =
+        PlannerFitMode.Inside;
+
+    public double ArtworkScale { get; init; } = 1.0;
 
     public int ResolutionPixels { get; init; } = 700;
 
@@ -136,35 +142,84 @@ public static class CmykImagePreparer
             5.0,
             options.PageHeightMm -
             (2.0 * options.MarginMm));
-        var fitScale = Math.Min(
-            drawWidth / source.Width,
-            drawHeight / source.Height);
-        var renderedWidth = Math.Max(
-            1.0,
-            source.Width * fitScale);
-        var renderedHeight = Math.Max(
-            1.0,
-            source.Height * fitScale);
-        var offsetX =
-            (options.PageWidthMm - renderedWidth) / 2.0;
-        var offsetY =
-            (options.PageHeightMm - renderedHeight) / 2.0;
+        var fillPage =
+            options.FitMode == PlannerFitMode.Fill;
+        var renderedWidth = 0.0;
+        var renderedHeight = 0.0;
+        var offsetX = 0.0;
+        var offsetY = 0.0;
+        var samplingWidth = (double)source.Width;
+        var samplingHeight = (double)source.Height;
+        RectangleF? cropRectangle = null;
+        if (fillPage)
+        {
+            var drawAspect = drawWidth / drawHeight;
+            var sourceAspect =
+                source.Width / (double)source.Height;
+            double cropWidth;
+            double cropHeight;
+            double cropLeft;
+            double cropTop;
+            if (sourceAspect > drawAspect)
+            {
+                cropHeight = source.Height;
+                cropWidth = cropHeight * drawAspect;
+                cropLeft = (source.Width - cropWidth) / 2.0;
+                cropTop = 0.0;
+            }
+            else
+            {
+                cropWidth = source.Width;
+                cropHeight = cropWidth / drawAspect;
+                cropLeft = 0.0;
+                cropTop = (source.Height - cropHeight) / 2.0;
+            }
+            cropRectangle = new RectangleF(
+                (float)cropLeft,
+                (float)cropTop,
+                (float)cropWidth,
+                (float)cropHeight);
+            renderedWidth = drawWidth;
+            renderedHeight = drawHeight;
+            offsetX =
+                (options.PageWidthMm - renderedWidth) / 2.0;
+            offsetY =
+                (options.PageHeightMm - renderedHeight) / 2.0;
+            samplingWidth = cropWidth;
+            samplingHeight = cropHeight;
+        }
+        else
+        {
+            var fitScale = Math.Min(
+                drawWidth / source.Width,
+                drawHeight / source.Height);
+            renderedWidth = Math.Max(
+                1.0,
+                source.Width * fitScale);
+            renderedHeight = Math.Max(
+                1.0,
+                source.Height * fitScale);
+            offsetX =
+                (options.PageWidthMm - renderedWidth) / 2.0;
+            offsetY =
+                (options.PageHeightMm - renderedHeight) / 2.0;
+        }
 
         var resolution = Math.Max(
             16,
             options.ResolutionPixels);
         var longestSide = Math.Max(
-            source.Width,
-            source.Height);
+            samplingWidth,
+            samplingHeight);
         var pixelScale = Math.Min(
             1.0,
-            resolution / (double)longestSide);
+            resolution / longestSide);
         var pixelWidth = Math.Max(
             8,
-            (int)Math.Round(source.Width * pixelScale));
+            (int)Math.Round(samplingWidth * pixelScale));
         var pixelHeight = Math.Max(
             8,
-            (int)Math.Round(source.Height * pixelScale));
+            (int)Math.Round(samplingHeight * pixelScale));
         var pixelCount = checked(pixelWidth * pixelHeight);
         if (pixelCount > MaximumPreparedPixels)
         {
@@ -174,13 +229,15 @@ public static class CmykImagePreparer
         }
 
         using var prepared =
+            cropRectangle is null &&
             source.Width == pixelWidth &&
             source.Height == pixelHeight
                 ? (Bitmap)source.Clone()
                 : ResizeForSampling(
                     source,
                     pixelWidth,
-                    pixelHeight);
+                    pixelHeight,
+                    cropRectangle);
         cancellationToken.ThrowIfCancellationRequested();
         var rgb = ReadRgb(prepared);
         var adjusted = (float[])rgb.Pixels.ToArray().Clone();
@@ -208,12 +265,16 @@ public static class CmykImagePreparer
             ((renderedWidth / pixelWidth) +
              (renderedHeight / pixelHeight)) /
             2.0;
+        var filterScale =
+            CmykArtworkPlacement.EffectiveScale(
+                options.FitMode,
+                options.ArtworkScale);
         CmykImageFilters.SharpenLuminance(
             adjusted,
             pixelWidth,
             pixelHeight,
             options.SharpenAmountPercent,
-            options.SharpenRadiusMm,
+            options.SharpenRadiusMm / filterScale,
             mmPerPixel,
             cancellationToken);
         var depthLuminance =
@@ -252,7 +313,7 @@ public static class CmykImagePreparer
                         100.0,
                     options.KOnlyColorTolerancePercent /
                         100.0,
-                    options.KOnlyRadiusMm,
+                    options.KOnlyRadiusMm / filterScale,
                     mmPerPixel,
                     cancellationToken);
         }
@@ -288,6 +349,11 @@ public static class CmykImagePreparer
                 nameof(options),
                 "Image margin must be finite and non-negative.");
         }
+        CmykArtworkPlacement.Validate(
+            options.FitMode,
+            options.ArtworkScale,
+            0.0,
+            0.0);
         if (options.ResolutionPixels is < 16 or
             > MaximumResolutionPixels)
         {
@@ -397,7 +463,8 @@ public static class CmykImagePreparer
     private static Bitmap ResizeForSampling(
         Image source,
         int width,
-        int height)
+        int height,
+        RectangleF? cropRectangle = null)
     {
         var bitmap = new Bitmap(
             width,
@@ -414,9 +481,20 @@ public static class CmykImagePreparer
             PixelOffsetMode.HighQuality;
         graphics.SmoothingMode =
             SmoothingMode.HighQuality;
-        graphics.DrawImage(
-            source,
-            new Rectangle(0, 0, width, height));
+        if (cropRectangle is { } crop)
+        {
+            graphics.DrawImage(
+                source,
+                new Rectangle(0, 0, width, height),
+                crop,
+                GraphicsUnit.Pixel);
+        }
+        else
+        {
+            graphics.DrawImage(
+                source,
+                new Rectangle(0, 0, width, height));
+        }
         return bitmap;
     }
 

@@ -1205,14 +1205,29 @@ task rather than treated as the active production path.
  remain unchanged. The regression test covers opaque and motion paths;
  Debug and Release suites pass `323/323`, and dense Wave/photo inspection
  confirmed upright output. Physical four-pen overlay validation remains open.
+ Progress 2026-12-14 phase 3AN: the CMYK workspace now exposes artwork fit
+ mode, manual scale, and paper-space X/Y placement. **Fit inside page** remains
+ the default, **Fill page** centrally crops to the page-margin aspect, and
+ **Manual scale** multiplies fitted screened artwork around page center from
+ `10%` to `1000%`. Offsets are bounded to `+/-1000 mm` with positive Y down.
+ Preview, fixed-angle export, and shared rotating-A export share one transform
+ and page clipper; registration crosses stay fixed and pen offsets remain
+ separate. Path tolerance, sharpening/k-only radii, and Wave clearance are
+ adjusted for effective scale, while physical pen width is unchanged. Placement
+ round-trips through schema-version-1 presets and older presets retain
+ Inside/100%/`0,0 mm` defaults. Debug and Release suites pass `332/332`; the
+ WPF render probe passes, and interactive inspection with the Golden Sunset
+ photo confirmed the upright subtractive preview, fit-mode hint and scale
+ enablement, 80% centering, and X/Y placement with fixed registration crosses.
+ Physical four-pen overlay validation remains open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
   measured-alignment import, versioned presets, per-stage export
   progress/cancellation, sharpening, k-only neutral cleanup, tool-specific pen
-  defaults, embedded ICC color management, and a bounded subtractive four-ink
-  preview, but physical overlay validation remains outside the completed
-  desktop workflow.
+  defaults, embedded ICC color management, fit/crop/manual scale and paper
+  offsets, and a bounded subtractive four-ink preview, but physical overlay
+  validation remains outside the completed desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink
@@ -1221,6 +1236,8 @@ task rather than treated as the active production path.
   generator, measured ink profiles reach separation/preview/presets/manifests,
   sharpening and k-only cleanup match Python and round-trip through presets,
   embedded RGB ICC profiles convert consistently with the legacy converter,
+  artwork fit, manual scale, and placement match between preview and every
+  native export path without moving registration crosses,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

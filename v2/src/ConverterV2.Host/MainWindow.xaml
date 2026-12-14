@@ -964,6 +964,70 @@
                                                Text="Seed" />
                                     <TextBox Style="{StaticResource FieldTextBoxStyle}"
                                              Text="{Binding Cmyk.SeedText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,12,0,3"
+                                               FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="ARTWORK PLACEMENT" />
+                                    <TextBlock Margin="0,0,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Fit mode" />
+                                    <ComboBox Style="{StaticResource FieldComboBoxStyle}"
+                                              ItemsSource="{Binding Cmyk.FitModeChoices}"
+                                              SelectedItem="{Binding Cmyk.SelectedFitModeChoice}"
+                                              DisplayMemberPath="Label" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="9"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.FitModeHint}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Artwork scale (%)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     IsEnabled="{Binding Cmyk.IsArtworkScaleEnabled}"
+                                                     Text="{Binding Cmyk.ArtworkScalePercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Placement X (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.PlacementOffsetXText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Placement Y (mm)" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.PlacementOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2"
+                                                    VerticalAlignment="Bottom">
+                                            <TextBlock Margin="0,0,0,4"
+                                                       FontSize="9"
+                                                       Foreground="#6F879A"
+                                                       TextWrapping="Wrap"
+                                                       Text="Positive Y moves down the page. Placement affects artwork, not registration crosses." />
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
 

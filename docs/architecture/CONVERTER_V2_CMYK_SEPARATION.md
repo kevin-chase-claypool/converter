@@ -7,6 +7,8 @@ The preparation path decodes common image files, applies EXIF orientation,
 composites alpha over paper white, fits the image into a millimetre page,
 resamples within a native bound, applies levels and tone controls, and produces
 the scene-depth and paper masks used before channel screening.
+Fit inside, center-cropped Fill, and post-screen Manual artwork scaling share
+one paper-space placement contract across preview and both native generators.
 
 The native `rectilinear` channel screen is implemented, and it can generate an
 audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
@@ -64,7 +66,8 @@ Pipeline:
 3. apply the EXIF orientation transform;
 4. apply `max(16, ResolutionPixels)` and the 8-pixel Python minimum without
    upscaling the source above its original dimensions;
-5. aspect-fit inside page margins;
+5. aspect-fit inside page margins, or centrally crop to the margin aspect for
+   Fill mode;
 6. resample to the prepared longest side;
 7. composite transparent pixels over paper white;
 8. record the source-luminance paper mask;
@@ -97,6 +100,25 @@ Converter V1 `cmyk-ink-profile` JSON measurements: present C/M/Y/K entries
 override nominal transmittances for separation and subtractive preview while
 missing channels remain nominal. The selected profile is embedded in presets
 and recorded in manifest evidence; nominal values remain the reset/default.
+
+### Artwork placement
+
+`CmykArtworkPlacement` owns the shared placement transform. `Inside` retains
+the complete source inside the page margins at source aspect and is the
+default. `Fill` crops the source centrally to the margin rectangle's aspect
+before resampling and separation. `Manual` keeps the Inside-prepared tone
+field, screens it normally, then multiplies all resulting artwork around page
+center by the configured `10-1000%` factor. X/Y offsets shift artwork in paper
+millimetres (`+/-1000 mm`, positive Y down) and transformed segments are
+clipped to the page.
+
+Registration crosses are generated after artwork placement and do not scale or
+move with it. Per-ink pen offsets still apply afterward. Effective path
+tolerance, sharpening radius, and k-only radius are divided by the effective
+scale before screening so their final paper-space values stay constant;
+physical pen width and offsets are never scaled. Wave row clearance is likewise
+divided before screening, so shrinking artwork cannot reduce the final
+pen-plus-edge separation below its configured physical requirement.
 
 ## Rectilinear screen
 
@@ -271,6 +293,10 @@ plates reproduce source RGB.
 - Sharpening is bounded to `10..200 %` when enabled and a `0.2..5.0 mm`
   radius. K-only cleanup is bounded to `40..95 %` shadow start and `2..30 %`
   color tolerance, with radius derived from half the configured pen width.
+- Artwork fit mode must be `Inside`, `Fill`, or `Manual`; manual scale is
+  bounded to `10..1000 %`, and X/Y placement offsets to `+/-1000 mm`. Placed
+  marks are clipped to finite positive page dimensions before paper-space pen
+  offsets are applied.
 - Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
   (plus registration arms), with a `0.75 mm` minimum screen spacing. The cap
   affects preview only; export uses the exact configured values.
@@ -292,6 +318,10 @@ plates reproduce source RGB.
 - Pre-cancelled conversion creates no tone result.
 - Transparent pixels composite over white and produce no ink.
 - Page fit, offset, prepared dimensions, and millimetres per pixel are checked.
+- Fill mode centers and crops a non-square source to the page-margin aspect;
+  Inside preserves the full source aspect. Manual placement scales and clips
+  segmented and singleton marks, and fixed-angle/shared-A exports leave the
+  registration-cross geometry and G-code unchanged while artwork changes.
 - Auto levels expand a low-key gradient, while scene depth remains independent
   of saturation, contrast, brightness, GCR, and gamma.
 - An exact-size prepared image matches the Python `prepare_image_tones` RGB,
@@ -356,6 +386,10 @@ plates reproduce source RGB.
 - The preview scene converts Y-down page coordinates into the Y-up OpenGL
   world, keeping opaque screened paths, ink ribbons, registration geometry,
   and optional pen-motion lines in the source photo's upright orientation.
+- The live preview, fixed-angle generator, and shared rotating-A generator
+  apply the same manual scale, offset, clipping, and transformed statistics;
+  manual Wave downscaling rejects before screening when final clearance would
+  become unsafe.
 - Subtractive preview uses physical pen-width triangle ribbons, a white paper
   surface, nominal C/M/Y/K transmittances, destination-multiply blending, and
   visibility filtering; optional red pen-down lines are off by default.
@@ -364,4 +398,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `323/323`.
+The complete .NET suite passes `332/332`.

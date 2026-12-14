@@ -86,6 +86,74 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     }
 
     [Fact]
+    public void Fixed_angle_generator_applies_artwork_placement()
+    {
+        var baseline = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions(),
+            TestContext.Current.CancellationToken);
+        var moved = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ArtworkFitMode = PlannerFitMode.Manual,
+                ArtworkScale = 1.05,
+                PlacementOffsetXmm = 1.0,
+                PlacementOffsetYmm = -1.0
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            moved.Audit.Passed,
+            string.Join(
+                Environment.NewLine,
+                moved.Audit.Errors));
+        Assert.NotEqual(
+            baseline.Programs[CmykChannel.Cyan],
+            moved.Programs[CmykChannel.Cyan]);
+        static string RegistrationLine(string program)
+        {
+            return program
+                .Split('\n')
+                .First(
+                    line => line.StartsWith(
+                        "(registration mark id=CORNER-NW arm=horizontal",
+                        StringComparison.Ordinal));
+        }
+        Assert.Equal(
+            RegistrationLine(
+                baseline.Programs[CmykChannel.Cyan]),
+            RegistrationLine(
+                moved.Programs[CmykChannel.Cyan]));
+    }
+
+    [Fact]
+    public void Manual_downscale_enforces_wave_clearance_after_scaling()
+    {
+        var exception =
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => CmykFixedAngleGCodeGenerator.Generate(
+                    Prepared(),
+                    CreateProfile(),
+                    CreateOptions() with
+                    {
+                        ScreenStyle =
+                            CmykFixedAngleScreenStyle.WavesEven,
+                        ScreenSpacingMm = 0.7,
+                        ArtworkFitMode = PlannerFitMode.Manual,
+                        ArtworkScale = 0.5
+                    },
+                    TestContext.Current.CancellationToken));
+
+        Assert.Contains(
+            "pitch",
+            exception.Message,
+            StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Generated_set_publishes_through_the_native_transaction()
     {
         var directory = Path.Combine(

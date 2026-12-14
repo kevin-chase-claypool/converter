@@ -153,10 +153,21 @@ Native profile loading and correction behavior are in
 
 `CmykImagePreparer` decodes common raster files, honors EXIF orientation,
 converts embedded ICC profiles on opaque RGB images to sRGB, composites
-transparency over paper white, aspect-fits into page millimetres,
+transparency over paper white, fits or centrally crops to page millimetres,
 resamples within a 4096-pixel/16.7-million-pixel native bound, and applies auto
 levels, saturation, soft contrast, and brightness. It emits prepared RGB,
 scene-depth samples, a source-white paper mask, and page geometry.
+
+`CmykArtworkPlacement` applies the workspace's paper-space placement to every
+native screen. Fit inside preserves the full image inside the margins, Fill
+centrally crops it to the margin aspect, and Manual scales the fitted screened
+artwork around page center from 10% to 1000%. X/Y offsets are bounded to
+`+/-1000 mm` and positive Y moves down the page. Transformed polylines are
+clipped to the page; registration crosses are appended afterward and remain
+fixed. Pen offsets apply separately after placement. Effective path tolerance,
+sharpening/k-only radii, and Wave row clearance are compensated for Manual
+scale so paper-space geometry, filter radii, pen width, and pen offsets keep
+their intended physical meaning.
 
 `CmykColorSeparator` ports the composite-aware multiply-ink solve used by CMYK
 Photo. It accepts normalized RGB samples and returns float C/M/Y/K coverage
@@ -430,6 +441,14 @@ Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
 Wave path tolerance.
+**Artwork placement** exposes **Fit inside page**, **Fill page (center crop)**,
+or **Manual scale**, with 10-1000% scale and bounded X/Y placement offsets.
+The scale field is enabled only for Manual mode. Fit inside is the default and
+retains the full image; Fill crops the source centrally to the margin aspect;
+Manual scales the screened artwork around page center. Positive Y moves down
+the page. Placement changes artwork only, not registration crosses or pen
+offsets, and the same transform feeds the GPU preview and both native G-code
+generators.
 The image-preparation expander also exposes auto levels, percentile clip,
 saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
 limit, and separation solver iterations. Optional **Sharpen luminance (unsharp
@@ -560,12 +579,12 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 323 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 332 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
-  rotating-A, fixed-angle, Prepare-tool navigation, and preview-boundary
-  coverage.
+  rotating-A, fixed-angle, artwork fit/scale/placement, Prepare-tool
+  navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -614,7 +633,9 @@ with the explicit Python 3.13 executable:
   publication trajectory evidence, cancellation, and four strict motion guards.
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
-  controls, image/separation mapping, preview scene/visibility behavior,
+  controls, image/separation mapping, fit-mode crop behavior, manual
+  scale/offset transformation and page clipping, registration invariance,
+  preview scene/visibility behavior,
   page-to-OpenGL orientation preservation,
   measured ink-profile import/reset/persistence, physical-width subtractive
   multiply ribbons, sharpening and k-only range/mapping, optional red motion

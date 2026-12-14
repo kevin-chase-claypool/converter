@@ -69,7 +69,13 @@ the native preparation, screening, fixed-angle/shared-A G-code generators, and
 publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
-bounded and non-authoritative. Versioned `.cmyk-alignment.json` measurements
+bounded and non-authoritative. Artwork placement defaults to fitting the full
+image inside the page margins; Fill crops centrally to the page aspect, while
+Manual scale multiplies the fitted screened artwork around page center by
+10-1000%. Bounded X/Y artwork offsets move only the artwork and leave
+registration crosses fixed. Preview, fixed-angle export, and shared rotating-A
+export apply the same placement and page clipping, and presets retain these
+fields. Versioned `.cmyk-alignment.json` measurements
 can be imported and converted to opposite-sign corrections. Export reports
 named preparation, per-ink screening/planning, scheduling, audit, and
 publication stages with an explicit **Cancel export** control; cancellation

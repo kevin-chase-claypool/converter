@@ -29,6 +29,15 @@ public sealed record CmykFixedAngleGCodeOptions
 
     public double MarginMm { get; init; } = 6.0;
 
+    public PlannerFitMode ArtworkFitMode { get; init; } =
+        PlannerFitMode.Inside;
+
+    public double ArtworkScale { get; init; } = 1.0;
+
+    public double PlacementOffsetXmm { get; init; }
+
+    public double PlacementOffsetYmm { get; init; }
+
     public double ScreenSpacingMm { get; init; } = 3.0;
 
     public CmykFixedAngleScreenStyle ScreenStyle { get; init; } =
@@ -188,7 +197,19 @@ public static class CmykFixedAngleGCodeGenerator
                 screenAngles[channel],
                 settings.Pen.DiameterMm,
                 cancellationToken);
-            screenStats[channel] = stats;
+            var placedMarks =
+                CmykArtworkPlacement.TransformMarks(
+                    screenMarks,
+                    options.PageWidthMm,
+                    options.PageHeightMm,
+                    options.ArtworkFitMode,
+                    options.ArtworkScale,
+                    options.PlacementOffsetXmm,
+                    options.PlacementOffsetYmm);
+            screenStats[channel] =
+                CmykArtworkPlacement.DescribeTransformedStats(
+                    stats,
+                    placedMarks);
             cancellationToken.ThrowIfCancellationRequested();
             progressCompleted++;
             progress?.Report(
@@ -198,7 +219,7 @@ public static class CmykFixedAngleGCodeGenerator
                     progressTotal));
             var marks =
                 new List<OutputMark>();
-            foreach (var mark in screenMarks)
+            foreach (var mark in placedMarks)
             {
                 marks.Add(
                     new OutputMark(
@@ -277,6 +298,15 @@ public static class CmykFixedAngleGCodeGenerator
     {
         if (IsWaveStyle(options.ScreenStyle))
         {
+            var effectiveScale =
+                CmykArtworkPlacement.EffectiveScale(
+                    options.ArtworkFitMode,
+                    options.ArtworkScale);
+            var waveGap =
+                options.ScreenStyle ==
+                CmykFixedAngleScreenStyle.WavesFidelity
+                    ? CmykWaveMath.FidelityMinEdgeGapMm
+                    : 0.25;
             var wave = CmykWaveScreen.Generate(
                 prepared,
                 channel,
@@ -296,6 +326,9 @@ public static class CmykFixedAngleGCodeGenerator
                     MinimumLengthMm =
                         CmykWaveScreen.MinimumLengthMm,
                     PenDiameterMm = penDiameterMm,
+                    RowClearanceMm =
+                        (penDiameterMm + waveGap) /
+                        effectiveScale,
                     AllowVariableWaveSpacing =
                         options.AllowVariableWaveSpacing,
                     PerRowToneSpacing =
@@ -718,6 +751,11 @@ public static class CmykFixedAngleGCodeGenerator
                 nameof(options),
                 "CMYK page margin must be finite and non-negative.");
         }
+        CmykArtworkPlacement.Validate(
+            options.ArtworkFitMode,
+            options.ArtworkScale,
+            options.PlacementOffsetXmm,
+            options.PlacementOffsetYmm);
         if (!double.IsFinite(options.ScreenSpacingMm) ||
             options.ScreenSpacingMm <= 0.0)
         {

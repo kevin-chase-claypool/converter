@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ConverterV2.Host.Services;
 using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
 
 namespace ConverterV2.Host.ViewModels;
 
@@ -11,6 +12,11 @@ public sealed record CmykScreenChoice(
     CmykFixedAngleScreenStyle Style,
     string Label,
     bool RequiresFixedAngle);
+
+public sealed record CmykFitModeChoice(
+    PlannerFitMode Mode,
+    string Label,
+    bool UsesScale);
 
 public sealed record CmykMotionChoice(
     CmykWorkspaceMotionMode Mode,
@@ -82,8 +88,24 @@ public sealed partial class CmykWorkspaceViewModel :
                 CmykWorkspaceMotionMode.FixedAngle,
                 "Fixed parked angles")
         ];
+        FitModeChoices =
+        [
+            new(
+                PlannerFitMode.Inside,
+                "Fit inside page",
+                false),
+            new(
+                PlannerFitMode.Fill,
+                "Fill page (center crop)",
+                false),
+            new(
+                PlannerFitMode.Manual,
+                "Manual scale",
+                true)
+        ];
         _selectedScreenChoice = ScreenChoices[0];
         _selectedMotionChoice = MotionChoices[0];
+        _selectedFitModeChoice = FitModeChoices[0];
     }
 
     public event EventHandler? ChooseImageRequested;
@@ -101,11 +123,16 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public IReadOnlyList<CmykMotionChoice> MotionChoices { get; }
 
+    public IReadOnlyList<CmykFitModeChoice> FitModeChoices { get; }
+
     [ObservableProperty]
     private CmykScreenChoice _selectedScreenChoice;
 
     [ObservableProperty]
     private CmykMotionChoice _selectedMotionChoice;
+
+    [ObservableProperty]
+    private CmykFitModeChoice _selectedFitModeChoice;
 
     [ObservableProperty]
     private string _imageName = "No image selected";
@@ -191,6 +218,15 @@ public sealed partial class CmykWorkspaceViewModel :
     private string _seedText = "0";
 
     [ObservableProperty]
+    private string _artworkScalePercentText = "100";
+
+    [ObservableProperty]
+    private string _placementOffsetXText = "0";
+
+    [ObservableProperty]
+    private string _placementOffsetYText = "0";
+
+    [ObservableProperty]
     private bool _rowLockedCompensation;
 
     [ObservableProperty]
@@ -236,6 +272,20 @@ public sealed partial class CmykWorkspaceViewModel :
         IsMotionModeEnabled &&
         SelectedMotionChoice.Mode ==
         CmykWorkspaceMotionMode.SharedRotatingA;
+
+    public bool IsArtworkScaleEnabled =>
+        SelectedFitModeChoice.UsesScale;
+
+    public string FitModeHint =>
+        SelectedFitModeChoice.Mode switch
+        {
+            PlannerFitMode.Fill =>
+                "Fill page crops the image centrally to cover the page margins. Placement offsets still apply.",
+            PlannerFitMode.Manual =>
+                "Manual scale multiplies the fitted image around the page centre; effective screen pitch scales with it. Pen offsets remain in paper millimetres.",
+            _ =>
+                "Fit inside page keeps the full image inside the margins at aspect ratio. Placement offsets still apply."
+        };
 
     public bool ShowImagePreview =>
         !HasScreenedPreview || ShowSourceImage;
@@ -528,6 +578,22 @@ public sealed partial class CmykWorkspaceViewModel :
                 "Numeric fields must contain valid numbers; resolution, levels, overdraw, mark cap, field cells, and seed must be whole numbers.";
             return false;
         }
+        var artworkScalePercent = 100.0;
+        if ((IsArtworkScaleEnabled &&
+             !TryNumber(
+                 ArtworkScalePercentText,
+                 out artworkScalePercent)) ||
+            !TryNumber(
+                PlacementOffsetXText,
+                out var placementOffsetX) ||
+            !TryNumber(
+                PlacementOffsetYText,
+                out var placementOffsetY))
+        {
+            error =
+                "Artwork scale and placement offsets must be valid numbers.";
+            return false;
+        }
         if (pageWidth < 20.0 ||
             pageHeight < 20.0 ||
             margin < 0.0 ||
@@ -608,6 +674,19 @@ public sealed partial class CmykWorkspaceViewModel :
             error = "Fidelity density gain must be between 25 and 300 percent.";
             return false;
         }
+        try
+        {
+            CmykArtworkPlacement.Validate(
+                SelectedFitModeChoice.Mode,
+                artworkScalePercent / 100.0,
+                placementOffsetX,
+                placementOffsetY);
+        }
+        catch (ArgumentOutOfRangeException exception)
+        {
+            error = exception.Message;
+            return false;
+        }
         var motionMode =
             !IsMotionModeEnabled
                 ? CmykWorkspaceMotionMode.FixedAngle
@@ -639,7 +718,11 @@ public sealed partial class CmykWorkspaceViewModel :
             densityGainPercent / 100.0)
         {
             Image = image,
-            Registration = registration
+            Registration = registration,
+            ArtworkFitMode = SelectedFitModeChoice.Mode,
+            ArtworkScalePercent = artworkScalePercent,
+            PlacementOffsetXmm = placementOffsetX,
+            PlacementOffsetYmm = placementOffsetY
         };
         error = string.Empty;
         return true;
@@ -709,6 +792,14 @@ public sealed partial class CmykWorkspaceViewModel :
             RowLockedCompensation = false;
         }
         NotifyMotionState();
+        RequestPreview(regenerateGeometry: true);
+    }
+
+    partial void OnSelectedFitModeChoiceChanged(
+        CmykFitModeChoice value)
+    {
+        OnPropertyChanged(nameof(IsArtworkScaleEnabled));
+        OnPropertyChanged(nameof(FitModeHint));
         RequestPreview(regenerateGeometry: true);
     }
 
@@ -802,6 +893,15 @@ public sealed partial class CmykWorkspaceViewModel :
         RequestPreview(regenerateGeometry: true);
 
     partial void OnSeedTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnArtworkScalePercentTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnPlacementOffsetXTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnPlacementOffsetYTextChanged(string value) =>
         RequestPreview(regenerateGeometry: true);
 
     partial void OnCrosshatchLevelsTextChanged(string value) =>

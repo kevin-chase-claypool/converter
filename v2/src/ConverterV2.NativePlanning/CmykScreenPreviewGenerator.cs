@@ -77,11 +77,27 @@ public static class CmykScreenPreviewGenerator
                 : screened.Marks;
             markCapApplied |=
                 limited.Count != screened.Marks.Count;
-            stats[channel] = limited.Count ==
-                screened.Marks.Count
-                ? screened.Stats
-                : LimitStats(screened.Stats, limited);
-            var pageMarks = limited
+            var placedMarks =
+                CmykArtworkPlacement.TransformMarks(
+                    limited,
+                    options.PageWidthMm,
+                    options.PageHeightMm,
+                    options.ArtworkFitMode,
+                    options.ArtworkScale,
+                    options.PlacementOffsetXmm,
+                    options.PlacementOffsetYmm);
+            if (placedMarks.Length > options.MaximumMarks)
+            {
+                placedMarks = placedMarks
+                    .Take(options.MaximumMarks)
+                    .ToArray();
+                markCapApplied = true;
+            }
+            stats[channel] =
+                CmykArtworkPlacement.DescribeTransformedStats(
+                    screened.Stats,
+                    placedMarks);
+            var pageMarks = placedMarks
                 .Concat(
                     registration.Select(cross => cross.Points))
                 .ToArray();
@@ -124,30 +140,4 @@ public static class CmykScreenPreviewGenerator
             .ToArray();
     }
 
-    private static CmykFixedAngleScreenStats LimitStats(
-        CmykFixedAngleScreenStats stats,
-        IReadOnlyList<Point2[]> marks)
-    {
-        var points = 0;
-        var drawLength = 0.0;
-        foreach (var mark in marks)
-        {
-            points += mark.Length;
-            for (var index = 1;
-                 index < mark.Length;
-                 index++)
-            {
-                var dx = mark[index].X - mark[index - 1].X;
-                var dy = mark[index].Y - mark[index - 1].Y;
-                drawLength += Math.Sqrt(
-                    (dx * dx) + (dy * dy));
-            }
-        }
-        return stats with
-        {
-            Marks = marks.Count,
-            Points = points,
-            DrawLengthMm = drawLength
-        };
-    }
 }

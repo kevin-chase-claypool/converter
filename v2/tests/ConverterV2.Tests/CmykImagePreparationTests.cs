@@ -4,6 +4,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Text.Json;
 using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
 
 namespace ConverterV2.Tests;
 
@@ -48,6 +49,81 @@ public sealed class CmykImagePreparationTests
                 6);
             Assert.True(
                 prepared.Tones[CmykChannel.Black][0] > 0.0);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Fill_mode_centers_and_crops_to_page_aspect()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(
+                directory,
+                "wide.png");
+            SaveImage(
+                path,
+                20,
+                10,
+                (x, _) =>
+                    x < 5
+                        ? Color.Black
+                        : x < 10
+                            ? Color.Red
+                            : x < 15
+                                ? Color.Blue
+                                : Color.Green);
+
+            var options = new CmykImagePreparationOptions
+            {
+                PageWidthMm = 20.0,
+                PageHeightMm = 20.0,
+                MarginMm = 2.0,
+                ResolutionPixels = 32,
+                AutoLevels = false,
+                Separation = EqualSeparation()
+            };
+            var fill = CmykImagePreparer.PrepareFile(
+                path,
+                options with
+                {
+                    FitMode = PlannerFitMode.Fill
+                },
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(2.0, fill.Geometry.OffsetXmm, 6);
+            Assert.Equal(2.0, fill.Geometry.OffsetYmm, 6);
+            Assert.Equal(16.0, fill.Geometry.WidthMm, 6);
+            Assert.Equal(16.0, fill.Geometry.HeightMm, 6);
+            Assert.Equal(10, fill.Geometry.PixelWidth);
+            Assert.Equal(10, fill.Geometry.PixelHeight);
+            var pixels = fill.Rgb.Pixels;
+            var left = ((5 * 10) + 1) * 3;
+            var right = ((5 * 10) + 8) * 3;
+            Assert.InRange(pixels[left], 1.0f - (2.0f / 255.0f), 1.0f);
+            Assert.InRange(pixels[left + 1], 0.0f, 2.0f / 255.0f);
+            Assert.InRange(pixels[left + 2], 0.0f, 2.0f / 255.0f);
+            Assert.InRange(pixels[right], 0.0f, 2.0f / 255.0f);
+            Assert.InRange(pixels[right + 1], 0.0f, 2.0f / 255.0f);
+            Assert.InRange(pixels[right + 2], 1.0f - (2.0f / 255.0f), 1.0f);
+
+            var inside = CmykImagePreparer.PrepareFile(
+                path,
+                options with
+                {
+                    FitMode = PlannerFitMode.Inside
+                },
+                TestContext.Current.CancellationToken);
+            Assert.Equal(2.0, inside.Geometry.OffsetXmm, 6);
+            Assert.Equal(6.0, inside.Geometry.OffsetYmm, 6);
+            Assert.Equal(16.0, inside.Geometry.WidthMm, 6);
+            Assert.Equal(8.0, inside.Geometry.HeightMm, 6);
+            Assert.Equal(20, inside.Geometry.PixelWidth);
+            Assert.Equal(10, inside.Geometry.PixelHeight);
         }
         finally
         {

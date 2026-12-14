@@ -101,6 +101,50 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
     }
 
     [Fact]
+    public void Shared_a_generator_applies_artwork_placement()
+    {
+        var baseline = CmykSharedAGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions(),
+            TestContext.Current.CancellationToken);
+        var moved = CmykSharedAGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ArtworkFitMode = PlannerFitMode.Manual,
+                ArtworkScale = 1.05,
+                PlacementOffsetXmm = 1.0,
+                PlacementOffsetYmm = -1.0
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            moved.Audit.Passed,
+            string.Join(
+                Environment.NewLine,
+                moved.Audit.Errors));
+        Assert.NotEqual(
+            baseline.Programs[CmykChannel.Cyan],
+            moved.Programs[CmykChannel.Cyan]);
+        static string RegistrationLine(string program)
+        {
+            return program
+                .Split('\n')
+                .First(
+                    line => line.StartsWith(
+                        "(registration mark id=CORNER-NW arm=horizontal",
+                        StringComparison.Ordinal));
+        }
+        Assert.Equal(
+            RegistrationLine(
+                baseline.Programs[CmykChannel.Cyan]),
+            RegistrationLine(
+                moved.Programs[CmykChannel.Cyan]));
+    }
+
+    [Fact]
     public async Task Generated_set_publishes_through_the_native_transaction()
     {
         var directory = Path.Combine(

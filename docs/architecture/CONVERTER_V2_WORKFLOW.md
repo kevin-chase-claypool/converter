@@ -53,7 +53,7 @@ Future implementation:
   surface.
 - Editable geometry, fill, layer, machine, and theta settings profiles.
 - Side-by-side Python/native parity results during the planner port.
-- Artwork placement handles, page/fit controls, and material/pen profiles.
+- Draggable artwork placement handles and material/pen profiles.
 
 #### CMYK tool
 
@@ -66,6 +66,13 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
+- Exposes typed artwork placement shared by preview and export: **Fit inside
+  page** preserves the full image inside the page margins and is the default,
+  **Fill page (center crop)** crops centrally to the margin aspect, and
+  **Manual scale** multiplies the fitted screened artwork around page center
+  from 10% to 1000%. Bounded `+/-1000 mm` placement offsets move the artwork,
+  with positive Y down the page; registration crosses and physical pen offsets
+  remain separate.
 - Exposes native image-preparation controls for auto levels, percentile clip,
   saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
   total ink limit, and solver iterations. Preview and export share one typed
@@ -291,16 +298,18 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   statistics.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
   enforcement, settings validation, command gating, context-specific advanced
-  controls, image/separation option propagation, four-ink scene and visibility
-  behavior, per-ink offset mapping/translation, strict preset round-trip and
-  apply, measured-offset import and sign inversion, preview/native geometry
-  parity, subtractive multiply simulation, measured ink profiles, luminance
-  sharpening, k-only neutral cleanup, embedded ICC conversion/status,
-  physical ribbon width, optional red motion overlay, preview orientation
-  regression, preview cancellation and spacing bounds, fixed/shared option
-  propagation, ordered export progress, Cancel command gating, publication,
-  mid-publication cancellation with existing-file preservation, and output
-  files. Production-default and editable pen-width tests cover typed profile
+  controls, image/separation option propagation, Inside/Fill image prep,
+  manual scale and placement clipping, fixed registration crosses, four-ink
+  scene and visibility behavior, per-ink offset mapping/translation, strict
+  preset round-trip and apply, backward-compatible preset defaults,
+  measured-offset import and sign inversion, preview/native geometry parity,
+  subtractive multiply simulation, measured ink profiles, luminance sharpening,
+  k-only neutral cleanup, embedded ICC conversion/status, physical ribbon
+  width, optional red motion overlay, preview orientation regression, preview
+  cancellation and spacing bounds, fixed/shared option propagation, ordered
+  export progress, Cancel command gating, publication, mid-publication
+  cancellation with existing-file preservation, and output files.
+  Production-default and editable pen-width tests cover typed profile
   propagation through native and Python paths.
 
 ## Related authorities
@@ -323,6 +332,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - [ADR-074](../decisions/ADR-074-import-measured-cmyk-ink-transmittance-profiles.md)
 - [ADR-075](../decisions/ADR-075-native-cmyk-sharpening-and-k-only-cleanup.md)
 - [ADR-076](../decisions/ADR-076-native-cmyk-icc-color-management.md)
+- [ADR-077](../decisions/ADR-077-native-cmyk-artwork-placement.md)
 - [Integration interfaces](../integration/INTERFACES.md)
 - [Sender supervisor API](../integration/SENDER_SUPERVISOR_API.md)
 - [HMI current-state guide](../../hmi/README.md)

@@ -11,6 +11,15 @@ public sealed record CmykSharedAGCodeOptions
 
     public double MarginMm { get; init; } = 6.0;
 
+    public PlannerFitMode ArtworkFitMode { get; init; } =
+        PlannerFitMode.Inside;
+
+    public double ArtworkScale { get; init; } = 1.0;
+
+    public double PlacementOffsetXmm { get; init; }
+
+    public double PlacementOffsetYmm { get; init; }
+
     public double ScreenSpacingMm { get; init; } = 3.0;
 
     public CmykFixedAngleScreenStyle ScreenStyle { get; init; } =
@@ -186,9 +195,21 @@ public static class CmykSharedAGCodeGenerator
                     angles[channel],
                     settings.Pen.DiameterMm,
                     cancellationToken);
-            screenStats[channel] = stats;
+            var placedMarks =
+                CmykArtworkPlacement.TransformMarks(
+                    screenMarks,
+                    options.PageWidthMm,
+                    options.PageHeightMm,
+                    options.ArtworkFitMode,
+                    options.ArtworkScale,
+                    options.PlacementOffsetXmm,
+                    options.PlacementOffsetYmm);
+            screenStats[channel] =
+                CmykArtworkPlacement.DescribeTransformedStats(
+                    stats,
+                    placedMarks);
             progressCompleted++;
-            var marks = screenMarks
+            var marks = placedMarks
                 .Select(points => new ChannelMark(points, null))
                 .ToList();
             marks.AddRange(
@@ -480,6 +501,10 @@ public static class CmykSharedAGCodeGenerator
             PageWidthMm = options.PageWidthMm,
             PageHeightMm = options.PageHeightMm,
             MarginMm = options.MarginMm,
+            ArtworkFitMode = options.ArtworkFitMode,
+            ArtworkScale = options.ArtworkScale,
+            PlacementOffsetXmm = options.PlacementOffsetXmm,
+            PlacementOffsetYmm = options.PlacementOffsetYmm,
             ScreenSpacingMm = options.ScreenSpacingMm,
             ScreenStyle = options.ScreenStyle,
             CrosshatchLevels = options.CrosshatchLevels,

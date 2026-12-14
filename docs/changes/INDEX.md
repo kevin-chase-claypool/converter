@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-021` | windows-software, rp23cnc-software | verified | [Add native CMYK artwork fit, scale, and placement](windows-software/2026/2026-12-14-converter-v2-cmyk-artwork-placement.md) |
 | 2026-12-14 | `WSW-20261214-020` | windows-software, rp23cnc-software | verified | [Preserve CMYK photo orientation in the GPU preview](windows-software/2026/2026-12-14-converter-v2-cmyk-preview-orientation.md) |
 | 2026-12-14 | `WSW-20261214-019` | windows-software, rp23cnc-software | verified | [Apply embedded ICC profiles in native CMYK preparation](windows-software/2026/2026-12-14-converter-v2-embedded-icc-color-management.md) |
 | 2026-12-14 | `WSW-20261214-018` | windows-software, rp23cnc-software | verified | [Port native CMYK sharpening and k-only neutral cleanup](windows-software/2026/2026-12-14-converter-v2-sharpening-k-only-cleanup.md) |

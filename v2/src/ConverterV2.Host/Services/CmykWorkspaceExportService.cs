@@ -37,6 +37,15 @@ public sealed record CmykWorkspaceSettings(
 
     public CmykWorkspaceRegistrationSettings Registration { get; init; } =
         new();
+
+    public PlannerFitMode ArtworkFitMode { get; init; } =
+        PlannerFitMode.Inside;
+
+    public double ArtworkScalePercent { get; init; } = 100.0;
+
+    public double PlacementOffsetXmm { get; init; }
+
+    public double PlacementOffsetYmm { get; init; }
 }
 
 public sealed record CmykWorkspaceExportRequest(
@@ -276,6 +285,8 @@ public sealed class CmykWorkspaceExportService
             PageWidthMm = settings.PageWidthMm,
             PageHeightMm = settings.PageHeightMm,
             MarginMm = settings.MarginMm,
+            FitMode = settings.ArtworkFitMode,
+            ArtworkScale = settings.ArtworkScalePercent / 100.0,
             ResolutionPixels = resolutionPixels,
             AutoLevels = image.AutoLevels,
             LevelClipPercent = image.LevelClipPercent,
@@ -322,11 +333,19 @@ public sealed class CmykWorkspaceExportService
         CmykWorkspaceSettings settings,
         double[] frameCenter)
     {
+        var effectiveScale =
+            CmykArtworkPlacement.EffectiveScale(
+                settings.ArtworkFitMode,
+                settings.ArtworkScalePercent / 100.0);
         return new CmykFixedAngleGCodeOptions
         {
             PageWidthMm = settings.PageWidthMm,
             PageHeightMm = settings.PageHeightMm,
             MarginMm = settings.MarginMm,
+            ArtworkFitMode = settings.ArtworkFitMode,
+            ArtworkScale = settings.ArtworkScalePercent / 100.0,
+            PlacementOffsetXmm = settings.PlacementOffsetXmm,
+            PlacementOffsetYmm = settings.PlacementOffsetYmm,
             ScreenSpacingMm = settings.ScreenSpacingMm,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,
@@ -336,7 +355,8 @@ public sealed class CmykWorkspaceExportService
             MaximumMarks = settings.MaximumMarks,
             Seed = settings.Seed,
             FieldMaximumCells = settings.FieldMaximumCells,
-            PathToleranceMm = settings.PathToleranceMm,
+            PathToleranceMm =
+                settings.PathToleranceMm / effectiveScale,
             WaveFrequencyVariation =
                 settings.WaveFrequencyVariation,
             WavePeriodPitches = settings.WavePeriodPitches,
@@ -356,11 +376,19 @@ public sealed class CmykWorkspaceExportService
         CmykWorkspaceSettings settings,
         double[] frameCenter)
     {
+        var effectiveScale =
+            CmykArtworkPlacement.EffectiveScale(
+                settings.ArtworkFitMode,
+                settings.ArtworkScalePercent / 100.0);
         return new CmykSharedAGCodeOptions
         {
             PageWidthMm = settings.PageWidthMm,
             PageHeightMm = settings.PageHeightMm,
             MarginMm = settings.MarginMm,
+            ArtworkFitMode = settings.ArtworkFitMode,
+            ArtworkScale = settings.ArtworkScalePercent / 100.0,
+            PlacementOffsetXmm = settings.PlacementOffsetXmm,
+            PlacementOffsetYmm = settings.PlacementOffsetYmm,
             ScreenSpacingMm = settings.ScreenSpacingMm,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,
@@ -370,7 +398,8 @@ public sealed class CmykWorkspaceExportService
             MaximumMarks = settings.MaximumMarks,
             Seed = settings.Seed,
             FieldMaximumCells = settings.FieldMaximumCells,
-            PathToleranceMm = settings.PathToleranceMm,
+            PathToleranceMm =
+                settings.PathToleranceMm / effectiveScale,
             WaveFrequencyVariation =
                 settings.WaveFrequencyVariation,
             WavePeriodPitches = settings.WavePeriodPitches,
@@ -430,9 +459,12 @@ public sealed class CmykWorkspaceExportService
                 Artwork = settings.Artwork with
                 {
                     FitMode = PlannerFitMode.Manual,
-                    Scale = 1.0,
-                    OffsetXmm = 0.0,
-                    OffsetYmm = 0.0,
+                    Scale =
+                        CmykArtworkPlacement.EffectiveScale(
+                            selected.ArtworkFitMode,
+                            selected.ArtworkScalePercent / 100.0),
+                    OffsetXmm = selected.PlacementOffsetXmm,
+                    OffsetYmm = selected.PlacementOffsetYmm,
                     FrameCenterMm = FrameCenter(selected)
                 },
                 Pen = settings.Pen with
@@ -505,6 +537,11 @@ public sealed class CmykWorkspaceExportService
         RequireNonNegative(
             settings.MarginMm,
             nameof(settings.MarginMm));
+        CmykArtworkPlacement.Validate(
+            settings.ArtworkFitMode,
+            settings.ArtworkScalePercent / 100.0,
+            settings.PlacementOffsetXmm,
+            settings.PlacementOffsetYmm);
         if ((settings.MarginMm * 2.0) >=
             Math.Min(
                 settings.PageWidthMm,
