@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-020` | verified | [Preserve CMYK photo orientation in the GPU preview](../windows-software/2026/2026-12-14-converter-v2-cmyk-preview-orientation.md) | `converter-v2`, `cmyk`, `preview`, `orientation`, `opengl`, `tests` |
 | 2026-12-14 | `WSW-20261214-019` | verified | [Apply embedded ICC profiles in native CMYK preparation](../windows-software/2026/2026-12-14-converter-v2-embedded-icc-color-management.md) | `converter-v2`, `cmyk`, `icc`, `color-management`, `display-p3`, `wic`, `matrix-profile`, `tests` |
 | 2026-12-14 | `WSW-20261214-018` | verified | [Port native CMYK sharpening and k-only neutral cleanup](../windows-software/2026/2026-12-14-converter-v2-sharpening-k-only-cleanup.md) | `converter-v2`, `gui`, `wpf`, `native-planning`, `cmyk`, `sharpening`, `unsharp-mask`, `k-only`, `neutral-shadows`, `presets`, `tests` |
 | 2026-12-14 | `WSW-20261214-017` | verified | [Import measured CMYK ink transmittance profiles](../windows-software/2026/2026-12-14-converter-v2-measured-ink-transmittance-profiles.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `ink-profile`, `transmittance`, `subtractive-preview`, `presets`, `manifest`, `tests` |

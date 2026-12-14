@@ -1198,6 +1198,13 @@ task rather than treated as the active production path.
  branch, and the preview status reports when a profile converted. Debug and
  Release suites pass `322/322`, and the WPF runtime render probe passes on the
  AMD Radeon 880M. Physical four-pen overlay remains open.
+ Progress 2026-12-14 phase 3AM: the CMYK GPU preview now maps Y-down page
+ coordinates into the Y-up OpenGL scene with `pageHeight - y`, so screened
+ Wave/line/dot artwork, registration geometry, and optional pen-motion
+ overlays match the source photo orientation. Screening and G-code coordinates
+ remain unchanged. The regression test covers opaque and motion paths;
+ Debug and Release suites pass `323/323`, and dense Wave/photo inspection
+ confirmed upright output. Physical four-pen overlay validation remains open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,

@@ -1125,6 +1125,85 @@ public sealed class CmykWorkspaceExportServiceTests
     }
 
     [Fact]
+    public void Preview_scene_flips_page_y_to_match_source_orientation()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear);
+        var service = new CmykWorkspacePreviewService();
+        var snapshot = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                settings,
+                ResolutionPixels: 64),
+            TestContext.Current.CancellationToken);
+        var marks = snapshot.Marks[CmykChannel.Cyan];
+        var markIndex = Array.FindIndex(
+            marks,
+            mark => mark.Length >= 2);
+        Assert.True(markIndex >= 0);
+        var sourceMark = marks[markIndex];
+
+        var scene = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: false,
+            showYellow: false,
+            showBlack: false,
+            inkSimulation: false,
+            showPenMotion: false);
+        var cyanPath = scene.Paths.Single(
+            path => path.Name == $"c-{markIndex}");
+        Assert.Equal(sourceMark.Length, cyanPath.Vertices.Length);
+        for (var index = 0;
+             index < sourceMark.Length;
+             index++)
+        {
+            Assert.Equal(
+                (float)sourceMark[index].X,
+                cyanPath.Vertices[index].X,
+                4);
+            Assert.Equal(
+                (float)(
+                    snapshot.PageHeightMm -
+                    sourceMark[index].Y),
+                cyanPath.Vertices[index].Y,
+                4);
+        }
+
+        var withMotion = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: false,
+            showYellow: false,
+            showBlack: false,
+            inkSimulation: true,
+            showPenMotion: true);
+        var motion = withMotion.Paths.Single(
+            path => path.Name == "PEN-MOTION");
+        Assert.Equal(
+            (float)sourceMark[0].X,
+            motion.Vertices[0].X,
+            4);
+        Assert.Equal(
+            (float)(
+                snapshot.PageHeightMm -
+                sourceMark[0].Y),
+            motion.Vertices[0].Y,
+            4);
+        Assert.Equal(
+            (float)sourceMark[1].X,
+            motion.Vertices[1].X,
+            4);
+        Assert.Equal(
+            (float)(
+                snapshot.PageHeightMm -
+                sourceMark[1].Y),
+            motion.Vertices[1].Y,
+            4);
+    }
+
+    [Fact]
     public void Measured_ink_profile_drives_separation_and_subtractive_colors()
     {
         var profile = CmykInkProfileService.Load(

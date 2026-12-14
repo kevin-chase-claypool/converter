@@ -125,7 +125,9 @@ machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
 resolution/mark count, and includes per-channel paper-space pen offsets and
 registration crosses. It does not include the final bed rotation or
 compensation transform. Export always uses the exact typed settings and
-remains subject to the registration audit.
+remains subject to the registration audit. The preview scene converts
+Y-down CMYK page coordinates into the Y-up OpenGL world so screened images
+match the source photo orientation.
 
 ### Preview
 
@@ -294,12 +296,12 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   apply, measured-offset import and sign inversion, preview/native geometry
   parity, subtractive multiply simulation, measured ink profiles, luminance
   sharpening, k-only neutral cleanup, embedded ICC conversion/status,
-  physical ribbon width, optional red motion overlay, preview cancellation
-  and spacing bounds, fixed/shared option propagation, ordered export
-  progress, Cancel command gating, publication, mid-publication cancellation
-  with existing-file preservation, and output files. Production-default and
-  editable pen-width tests cover typed profile propagation through native and
-  Python paths.
+  physical ribbon width, optional red motion overlay, preview orientation
+  regression, preview cancellation and spacing bounds, fixed/shared option
+  propagation, ordered export progress, Cancel command gating, publication,
+  mid-publication cancellation with existing-file preservation, and output
+  files. Production-default and editable pen-width tests cover typed profile
+  propagation through native and Python paths.
 
 ## Related authorities
 

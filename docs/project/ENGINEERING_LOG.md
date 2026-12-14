@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-preview-orientation"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Preserve CMYK photo orientation in the GPU preview
+
+- Fixed the native CMYK GPU preview vertical inversion caused by passing
+  Y-down page coordinates directly into the Y-up OpenGL orthographic scene.
+  Preview marks are now mapped with `pageHeight - y` before ribbon expansion,
+  opaque line conversion, and optional pen-motion overlay emission.
+- Kept screening, G-code, registration, compensation, and machine coordinates
+  unchanged; only the display adapter converts the coordinate frame.
+- Verification: added exact orientation regression coverage for opaque
+  paths and pen-motion overlays; complete .NET suite passes `323/323`; dense
+  Wave preview inspection confirmed upright photo orientation; WPF runtime
+  render probe passes on AMD Radeon 880M / OpenGL 4.6 with complete
+  framebuffer and `NoError`.
+- Physical four-pen overlay validation after one `G65 P113` registration
+  remains open.
+- Evidence: `WSW-20261214-020`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, preview,
+  orientation, opengl, tests.
+
 <a id="elog-20261214-native-cmyk-icc-color-management"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Apply embedded ICC profiles in native CMYK preparation
 

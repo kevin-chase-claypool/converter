@@ -487,7 +487,9 @@ selects the manifest in Explorer. The stage has no upload or machine authority.
 Opaque RGB images with embedded ICC profiles are converted automatically to
 sRGB before tone preparation and separation; the preview status notes when a
 profile converted. Alpha-bearing RGB images retain the legacy unmanaged
-paper-composite branch. The live preview is page-space screen guidance, not
+paper-composite branch. The GPU preview converts Y-down page coordinates into
+the Y-up OpenGL scene so screened artwork matches the source photo's upright
+orientation. The live preview remains page-space screen guidance, not
 saved-G-code playback or machine authority.
 
 ### Preview
@@ -558,7 +560,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 322 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 323 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -613,6 +615,7 @@ with the explicit Python 3.13 executable:
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
+  page-to-OpenGL orientation preservation,
   measured ink-profile import/reset/persistence, physical-width subtractive
   multiply ribbons, sharpening and k-only range/mapping, optional red motion
   ordering, per-ink offset translation, measured-alignment import/sign
