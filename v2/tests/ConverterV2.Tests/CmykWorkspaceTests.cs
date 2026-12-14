@@ -12,6 +12,23 @@ namespace ConverterV2.Tests;
 public sealed class CmykWorkspaceViewModelTests
 {
     [Fact]
+    public void Stipple_is_not_offered_in_the_cmyk_workspace()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+
+        Assert.DoesNotContain(
+            cmyk.ScreenChoices,
+            choice =>
+                choice.Style ==
+                CmykFixedAngleScreenStyle.Stipple);
+        Assert.Contains(
+            cmyk.ScreenChoices,
+            choice =>
+                choice.Style ==
+                CmykFixedAngleScreenStyle.Tsp);
+    }
+
+    [Fact]
     public void Cmyk_feature_opens_inside_the_prepare_stage()
     {
         var viewModel = CreateMainViewModel();

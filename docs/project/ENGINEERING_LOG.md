@@ -1,5 +1,40 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-sine-readability-stipple-removal"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Require full sine wavelengths and remove workspace Stipple
+
+- Operator inspection rejected the first `waves_color` implementation as
+  stipple-like. Its retained runs were about 1.6 mm while the default sine
+  wavelength was 6 mm, so the geometry was sinusoidal mathematically but did
+  not read as sine linework.
+- `CmykWaveColorScreen` now makes each dithering cell at least one complete
+  carrier wavelength. Default 6 mm cells keep entire sine cycles, producing
+  visible continuous wavy bands while still selecting tracks from each
+  channel's separated coverage.
+- Removed **Stipple dots** from the CMYK workspace feature selector. Workspace
+  presets and export reject Stipple explicitly; Single-line TSP remains
+  available, and the native parity screen implementation remains in
+  `NativePlanning` for Python geometry tests.
+- Tuned the Golden Sunset setup with full-wave sine output: `252 x 252 mm`,
+  6 mm margin, 3 mm spacing, 0.95 mm pen, fixed parked angles, C/M/Y/K weights
+  `110/110/110/90%`, and ink density gain `98%`. A saved external preset is
+  `Golden Sunset Winter Family Selfie-v2-sine-color-match.cmyk-preset.json`.
+- A 260 mm layout used nearly the full draw circle on screen but failed export
+  audit at registration bed point `(-129.5, -127.0)` outside the 180 mm
+  compensation radius. The 252 mm layout passed and published four audited
+  programs (`passed=true`) plus the manifest.
+- Verification: focused tests require at least 90% of sampled marks to span a
+  complete sine wavelength, still compare better than `waves_fidelity` on the
+  synthetic color gradient (`0.1223` versus `0.1859` coverage MAE), reject
+  workspace Stipple, and preserve TSP. Complete Debug and Release suites pass
+  `343/343`; documentation checks validate 692 notes.
+- Remaining risk: enforcing full wavelengths intentionally coarsens horizontal
+  color resolution and increases software error relative to the rejected
+  short-cell prototype. Physical four-pen overlay validation remains open.
+- Evidence: `WSW-20261214-023`, `ADR-079`, and the configured external preset.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  stipple-removal, wave-screen, usability, reach-audit, presets, tests.
+
 <a id="elog-20261214-cmyk-color-match-sine"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add coverage-matched CMYK sine waves
 

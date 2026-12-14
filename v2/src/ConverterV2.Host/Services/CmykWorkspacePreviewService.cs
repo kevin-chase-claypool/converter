@@ -63,7 +63,6 @@ public sealed class CmykWorkspacePreviewService
                 ? MaximumColorMatchPreviewMarks
                 : settings.ScreenStyle is
                 CmykFixedAngleScreenStyle.Halftone or
-                CmykFixedAngleScreenStyle.Stipple or
                 CmykFixedAngleScreenStyle.Tsp
                 ? Math.Min(
                     settings.MaximumMarks,

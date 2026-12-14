@@ -63,14 +63,17 @@ independently screened, auditable machine programs?
 Current implementation:
 
 - Accepts one common raster image and shows an in-memory source preview.
-- Exposes twelve production screen styles, shared rotating-A or fixed
+- Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
 - Defaults to native **Wave - photo color match** (`waves_color`), which keeps
   parallel sinusoidal tracks and selects them from each channel's separated
   coverage. At the default 3 mm band and 0.95 mm pen, three parallel 1 mm
-  sine tracks can occupy a band while light regions leave paper open. The
-  original Python-compatible Wave screens remain available unchanged.
+  sine tracks can occupy a band while light regions leave paper open. Every
+  retained segment spans at least one complete carrier wavelength so the plot
+  reads as sine bands rather than stipple. Stipple dots is removed from the
+  workspace and rejected by workspace presets/export; Single-line TSP remains
+  available. The original Python-compatible Wave screens remain unchanged.
 - Exposes typed artwork placement shared by preview and export: **Fit inside
   page** preserves the full image inside the page margins and is the default,
   **Fill page (center crop)** crops centrally to the margin aspect, and
@@ -317,8 +320,8 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   Production-default and editable pen-width tests cover typed profile
   propagation through native and Python paths. Color-match tests compare the
   new sine coverage screen with the prior fidelity Wave, verify seeded
-  dithering and strict fixed-angle G-code, and cover its 8,000-mark preview
-  budget.
+  dithering, full-wavelength runs, strict fixed-angle G-code, removal of
+  Stipple from the workspace, and its 8,000-mark preview budget.
 
 ## Related authorities
 

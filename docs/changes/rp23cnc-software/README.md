@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-023` | verified | [Require full sine wavelengths and remove workspace Stipple](../windows-software/2026/2026-12-14-converter-v2-sine-wave-readability-stipple-removal.md) | `converter-v2`, `cmyk`, `sine`, `wave-screen`, `stipple-removal`, `usability`, `reach-audit`, `presets`, `tests` |
 | 2026-12-14 | `WSW-20261214-022` | verified | [Add coverage-matched CMYK sine screening](../windows-software/2026/2026-12-14-converter-v2-cmyk-color-match-sine.md) | `converter-v2`, `cmyk`, `sine`, `wave-screen`, `color-reproduction`, `coverage`, `ordered-dither`, `preview`, `gcode`, `tests` |
 | 2026-12-14 | `WSW-20261214-021` | verified | [Add native CMYK artwork fit, scale, and placement](../windows-software/2026/2026-12-14-converter-v2-cmyk-artwork-placement.md) | `converter-v2`, `cmyk`, `artwork-placement`, `fit`, `scale`, `crop`, `registration`, `presets`, `tests` |
 | 2026-12-14 | `WSW-20261214-020` | verified | [Preserve CMYK photo orientation in the GPU preview](../windows-software/2026/2026-12-14-converter-v2-cmyk-preview-orientation.md) | `converter-v2`, `cmyk`, `preview`, `orientation`, `opengl`, `tests` |

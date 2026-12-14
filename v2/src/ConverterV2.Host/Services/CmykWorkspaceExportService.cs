@@ -507,6 +507,13 @@ public sealed class CmykWorkspaceExportService
         CmykWorkspaceSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (settings.ScreenStyle ==
+            CmykFixedAngleScreenStyle.Stipple)
+        {
+            throw new ArgumentException(
+                "Stipple dots are not available in the Converter V2 CMYK workspace.",
+                nameof(settings));
+        }
         ValidateImageSettings(settings.Image);
         ValidateRegistrationSettings(settings.Registration);
         if (settings.MotionMode ==

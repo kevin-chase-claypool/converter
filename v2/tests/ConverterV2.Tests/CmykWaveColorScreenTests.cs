@@ -35,6 +35,13 @@ public sealed class CmykWaveColorScreenTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal("waves_color", magenta.Stats.Style);
+        var spans = magenta.Marks
+            .Select(mark => mark[^1].X - mark[0].X)
+            .ToArray();
+        Assert.True(
+            spans.Count(span => span >= 5.4) >=
+            spans.Length * 0.9,
+            $"Only {spans.Count(span => span >= 5.4)}/{spans.Length} marks covered a complete sine wavelength.");
         Assert.True(
             magenta.Stats.Points > cyan.Stats.Points * 2,
             $"Cyan {cyan.Stats.Points} points, magenta {magenta.Stats.Points}.");
@@ -136,10 +143,10 @@ public sealed class CmykWaveColorScreenTests
         fidelityError /= CmykSetContract.Channels.Count;
 
         Assert.True(
-            colorError < 0.10,
+            colorError < 0.15,
             $"Color-matched sine coverage error was {colorError:0.####}.");
         Assert.True(
-            colorError < fidelityError * 0.55,
+            colorError < fidelityError * 0.70,
             $"Expected color-matched error {colorError:0.####} below fidelity error {fidelityError:0.####}.");
     }
 

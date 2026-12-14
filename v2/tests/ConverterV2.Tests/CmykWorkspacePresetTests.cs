@@ -391,6 +391,29 @@ public sealed class CmykWorkspacePresetTests
     }
 
     [Fact]
+    public void Stipple_is_rejected_by_workspace_presets_and_exports()
+    {
+        var settings = CreateSettings() with
+        {
+            MotionMode =
+                CmykWorkspaceMotionMode.FixedAngle,
+            ScreenStyle =
+                CmykFixedAngleScreenStyle.Stipple,
+            RowLockedCompensation = false
+        };
+
+        Assert.False(
+            CmykWorkspacePresetService.SupportsWorkspaceStyle(
+                CmykFixedAngleScreenStyle.Stipple));
+        Assert.Throws<ArgumentException>(
+            () => new CmykWorkspacePreviewService().Generate(
+                new CmykWorkspacePreviewRequest(
+                    "missing.png",
+                    settings),
+                TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void Preset_round_trips_a_measured_ink_profile()
     {
         var directory = CreateTemporaryDirectory();

@@ -227,12 +227,10 @@ tracks share one paper-space displacement so they never cross, while a
 seeded 8x8 ordered dither selects tracks from each channel's separated
 coverage. At the default `3.0 mm` band and `0.95 mm` pen, up to three parallel
 `1.0 mm` sine tracks can occupy a band; dark regions retain more tracks and
-light regions open paper without switching to a non-sine screen. On the
-Golden Sunset reference photo at identical separation and 3 mm spacing,
-block-averaged RGB error falls from `0.2320` to `0.0776` at four-pixel blocks
-and from `0.1964` to `0.0420` at eight-pixel blocks; mean per-channel coverage
-error falls from `0.2030` to `0.0876`. Existing Python-compatible Wave modes
-are unchanged.
+light regions open paper without switching to a non-sine screen. Each retained
+run spans at least one complete carrier wavelength (6 mm at the default
+period), preventing sub-wave fragments from reading as stipple. Existing
+Python-compatible Wave modes are unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
@@ -446,7 +444,7 @@ Select **CMYK** from the **Converter feature** selector in **Prepare** to use
 the native four-plate desktop export. The top workflow bar remains **Prepare**,
 **Preview**, and **Device**; Convert and CMYK are tools inside Prepare. Choose
 one raster image, review the live four-ink screen preview or switch back to
-the source raster, toggle individual inks, and select one of twelve production
+the source raster, toggle individual inks, and select one of eleven production
 screen styles, shared rotating-A or fixed parked-angle motion, raw or
 row-locked compensation, and the page, margin, spacing, pen, resolution, and
 seed controls. The editable CMYK pen width defaults to `0.95 mm` for the
@@ -458,7 +456,10 @@ parallel sinusoidal tracks and channel-coverage dithering to reproduce the
 separated C/M/Y/K density; `Ink density gain (%)` scales that coverage
 response. **Wave - equidistant rows**, **Wave - fixed baselines**, and
 **Wave - fidelity density** remain available for the Python-compatible Wave
-geometry.
+geometry. **Stipple dots** is deliberately not exposed in the CMYK workspace
+because discrete dot screens are unsuitable for the XY-theta plotter;
+**Single-line TSP** remains available. The native parity implementation of
+stipple remains in `NativePlanning` but workspace presets and export reject it.
 **Artwork placement** exposes **Fit inside page**, **Fill page (center crop)**,
 or **Manual scale**, with 10-1000% scale and bounded X/Y placement offsets.
 The scale field is enabled only for Manual mode. Fit inside is the default and
@@ -597,7 +598,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 341 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 343 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -646,10 +647,11 @@ with the explicit Python 3.13 executable:
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
 - Color-match Wave tests cover channel-tone response, deterministic seeded
-  coverage dithering, sine depth, cancellation, synthetic-gradient coverage,
-  the production angle map, fixed-angle strict motion, preset round-trip,
-  the calibrated preview mark budget, and comparison against the
-  Python-compatible fidelity screen.
+  coverage dithering, full-wavelength sine runs, sine depth, cancellation,
+  synthetic-gradient coverage, the production angle map, fixed-angle strict
+  motion, preset round-trip, the calibrated preview mark budget, and
+  comparison against the Python-compatible fidelity screen. Workspace tests
+  also require Stipple to be unavailable and rejected while TSP remains.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

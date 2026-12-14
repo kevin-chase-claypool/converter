@@ -1233,6 +1233,19 @@ task rather than treated as the active production path.
  budget for this style; interactive WPF inspection confirmed the recognizable
  color-matched upright preview, and export published four audited programs.
  Debug suite passes `341/341`. Physical four-pen overlay remains open.
+ Progress 2026-12-14 phase 3AP: operator inspection rejected sub-wavelength
+ `waves_color` fragments as stipple-like and rejected Stipple dots as
+ unsuitable for the XY-theta plotter. Color-match cells now span at least one
+ full carrier wavelength (6 mm at default period), so retained paths read as
+ continuous sine bands. Stipple dots is removed from the workspace feature
+ selector and rejected by workspace presets/export; Single-line TSP and native
+ parity tests remain. The Golden Sunset recipe was tuned and saved externally
+ as `Golden Sunset Winter Family Selfie-v2-sine-color-match.cmyk-preset.json`:
+ `252 x 252 mm`, 6 mm margin, 3 mm spacing, 0.95 mm pen, fixed parked angles,
+ C/M/Y/K weights `110/110/110/90%`, and ink density gain `98%`. A 260 mm trial
+ was rejected by the reach audit (`-129.5, -127.0` outside 180 mm), while the
+ 252 mm recipe published four audited programs with `passed=true`. Debug and
+ Release suites pass `343/343`. Physical four-pen overlay remains open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
@@ -1240,8 +1253,8 @@ task rather than treated as the active production path.
   progress/cancellation, sharpening, k-only neutral cleanup, tool-specific pen
   defaults, embedded ICC color management, fit/crop/manual scale and paper
   offsets, color-matched sine screening, and a bounded subtractive four-ink
-  preview, but physical overlay validation remains outside the completed
-  desktop workflow.
+  preview; Stipple is removed from the workspace surface. Physical overlay
+  validation remains outside the completed desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: future preset schema changes need explicit migration and a four-ink
@@ -1252,9 +1265,10 @@ task rather than treated as the active production path.
   embedded RGB ICC profiles convert consistently with the legacy converter,
   artwork fit, manual scale, and placement match between preview and every
   native export path without moving registration crosses,
-  the default sine screen reproduces separated channel coverage closely enough
-  to improve software RGB composite error over the Python-compatible fidelity
-  Wave and exports through the fixed-angle audited set path,
+  the default sine screen retains complete carrier wavelengths, reproduces
+  separated channel coverage closely enough to beat the Python-compatible
+  fidelity Wave in software comparison, and exports through the fixed-angle
+  audited set path without exposing Stipple in the workspace,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

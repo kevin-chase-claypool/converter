@@ -197,10 +197,15 @@ public static class CmykWaveColorScreen
         }
 
         var paperMask = prepared.PaperMask.Span;
-        var cellWidth = Math.Clamp(
-            spacing * 0.75,
-            0.8,
-            1.6);
+        // A retained segment must contain at least one complete carrier
+        // wavelength; shorter fragments read as stipple rather than sine
+        // linework to the operator.
+        var cellWidth = Math.Max(
+            wavelength,
+            Math.Clamp(
+                spacing * 0.75,
+                0.8,
+                1.6));
         var cellCount = Math.Max(
             1,
             (int)Math.Ceiling(

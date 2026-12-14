@@ -149,3 +149,6 @@ selected fit mode resolves to Manual source placement in the generated
 without changing the persisted preset schema version. The default
 `WavesColor` screen persists as `waves_color` in that same schema and keeps
 its `FidelityDensityGain` coverage multiplier in the existing typed field.
+Stipple presets are now rejected because the screen is removed from the
+workspace surface; older saved presets that explicitly select it fail
+validation rather than silently switching screens.

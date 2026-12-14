@@ -92,9 +92,11 @@ profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
 color match** screen selected. It keeps parallel sinusoidal wave tracks and
 modulates how many tracks survive in each image cell from that channel's own
 separated coverage, so the default 3 mm row band with the 0.95 mm Tombow pen
-uses three parallel 1 mm sine tracks. This replaces the old shared-scene
-row-retention behavior that underprinted magenta/yellow and collapsed dark
-areas into coarse blocks. The original Python-compatible Wave styles remain
+uses three parallel 1 mm sine tracks. Every retained segment spans at least
+one complete carrier wavelength, so output reads as continuous sine bands
+rather than stipple. **Stipple dots** is no longer offered in the CMYK
+workspace because it is unsuitable for this plotter; **Single-line TSP**
+remains available. The original Python-compatible Wave styles remain
 selectable.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and

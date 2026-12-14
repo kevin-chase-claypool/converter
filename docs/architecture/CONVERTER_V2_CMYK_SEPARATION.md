@@ -252,10 +252,12 @@ instead of changing Python parity behavior.
 - Translate every track by the same scene-depth-driven sinusoid at each
   paper-space X sample. Parallel tracks therefore keep constant separation and
   retain the sine shape even when neighboring tracks are both selected.
-- Average each channel's separated coverage over small local cells and use a
-  deterministic seeded 8x8 ordered threshold to retain that fraction of
+- Average each channel's separated coverage over wavelength-scale cells and
+  use a deterministic seeded 8x8 ordered threshold to retain that fraction of
   tracks. Coverage comes from the channel itself rather than from shared scene
-  tone.
+  tone. Cell width is at least one complete carrier wavelength, so every
+  retained run contains a visible sine cycle instead of sub-wave stipple
+  fragments.
 - Calibrate row coverage for the actual round-tip sine arc and use
   `Ink density gain` as a final user-visible coverage multiplier. `DotScale`
   controls wave depth, period controls wavelength, and scene depth supplies
@@ -409,13 +411,14 @@ plates reproduce source RGB.
 - Focused Python Wave oracle tests pass `37/37`, including the complete
   `test_wave_rows_geometry` module.
 - Color-match Wave tests verify channel-specific density, deterministic seeded
-  selection, visible sine depth, cancellation, synthetic-gradient coverage,
-  fixed-angle routing, strict saved-G-code motion, preset round-trip, and the
-  calibrated preview budget. Against `waves_fidelity` on the Golden Sunset
-  photo at identical 3 mm spacing and separation, `waves_color` reduces
-  four-pixel block RGB MAE from `0.2320` to `0.0776`, eight-pixel block RGB
-  MAE from `0.1964` to `0.0420`, and mean ink coverage MAE from `0.2030` to
-  `0.0876`.
+  selection, full-wavelength sine runs, visible sine depth, cancellation,
+  synthetic-gradient coverage, fixed-angle routing, strict saved-G-code
+  motion, preset round-trip, and the calibrated preview budget. The same
+  synthetic coverage comparison remains better than `waves_fidelity`
+  (`0.1223` versus `0.1859`) even after full-wave runs replace the earlier
+  short, stipple-like fragments. Workspace tests require Stipple to be hidden
+  from the feature selector and rejected by presets and export while TSP
+  remains available.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
@@ -443,4 +446,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `341/341`.
+The complete .NET suite passes `343/343`.

@@ -59,10 +59,6 @@ public sealed partial class CmykWorkspaceViewModel :
                 "Topographic contours",
                 false),
             new(
-                CmykFixedAngleScreenStyle.Stipple,
-                "Stipple dots",
-                false),
-            new(
                 CmykFixedAngleScreenStyle.Tsp,
                 "Single-line TSP",
                 false),
@@ -313,7 +309,6 @@ public sealed partial class CmykWorkspaceViewModel :
     public bool IsDotStyleSelected =>
         SelectedScreenChoice.Style is
             CmykFixedAngleScreenStyle.Halftone or
-            CmykFixedAngleScreenStyle.Stipple or
             CmykFixedAngleScreenStyle.Tsp;
 
     public bool IsHalftoneSelected =>
@@ -323,7 +318,6 @@ public sealed partial class CmykWorkspaceViewModel :
     public bool IsOverdrawStyleSelected =>
         SelectedScreenChoice.Style is
             CmykFixedAngleScreenStyle.Halftone or
-            CmykFixedAngleScreenStyle.Stipple or
             CmykFixedAngleScreenStyle.Tsp;
 
     public bool IsWaveStyleSelected =>

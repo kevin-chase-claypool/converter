@@ -130,7 +130,6 @@ public static class CmykWorkspacePresetService
             CmykFixedAngleScreenStyle.Halftone or
             CmykFixedAngleScreenStyle.Gyroid or
             CmykFixedAngleScreenStyle.Contours or
-            CmykFixedAngleScreenStyle.Stipple or
             CmykFixedAngleScreenStyle.Tsp or
             CmykFixedAngleScreenStyle.WavesEven or
             CmykFixedAngleScreenStyle.WavesFixed or

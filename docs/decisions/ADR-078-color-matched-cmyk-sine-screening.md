@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
+- Amended by: ADR-079
 - Related: ADR-015, ADR-016, ADR-053, ADR-061, ADR-073
 
 ## Context
@@ -95,3 +96,10 @@ CMYK workspace. Keep every Python-compatible Wave style unchanged.
 - Interactive inspection of the Golden Sunset photo with the new default
   confirmed a recognizable upright subtractive preview. Export published four
   audited programs with `passed=true` in the manifest.
+
+## Amendment
+
+ADR-079 supersedes the sub-wavelength dithering cells and workspace screen
+list described above. The error metrics in this ADR remain the record of the
+first prototype; they were deliberately traded for visibly continuous sine
+cycles after operator inspection.
