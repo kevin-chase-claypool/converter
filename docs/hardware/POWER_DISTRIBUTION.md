@@ -101,6 +101,12 @@ dead band. With `CHG Ctrl` open, GPIO16 must be driven by the running Pi, so
 the board does not charge while the Pi is powered off. The exact pin record is
 in [`WIRING_TABLE.md`](WIRING_TABLE.md).
 
+The physical cycle passed on 2026-12-14: the guard enabled charging at `74.88%`
+(13:55:01) and disabled it at `80.26%` (14:50:02). After cutoff, the MAX17043
+percentage estimate settled as high as `81.73%` while GPIO16 remained low and
+cell voltage dropped to `4.050 V`; the charger stayed off and will not re-enable
+until the reading falls to 75%.
+
 ## Emergency-stop topology
 
 The purchased mxuteuk `HB2-BS544` is a latching, twist-release, 22 mm mushroom

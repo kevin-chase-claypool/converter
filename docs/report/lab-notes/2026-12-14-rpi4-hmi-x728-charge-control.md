@@ -84,6 +84,11 @@ register decode unit test matches `0xcfc0`/`0x603c` to `4.155 V` / `96.234%`.
    restart the guard.
 6. Reboot, wait for SSH, and verify persistent `/dev/i2c-1`, service state,
    status JSON, and GPIO16 output-low state.
+7. With the Pi running and the guard active, remove external 5 V from the X728
+   input without powering down the Pi. Confirm power-loss detection (`GPIO6`
+   high) and track the discharge through the 80% and 75% thresholds.
+8. After the guard logs the resume transition at or below 75%, restore external
+   power and track the charge through the stop transition at or above 80%.
 
 ## Results
 
@@ -117,6 +122,37 @@ After a full system reboot:
   later (PID 645 → 1603); GPIO16 stayed output low and the restarted process
   reported `96.08%` / `4.155 V`, charging disabled.
 
+### Physical 75/80 cycle
+
+After the owner removed external power from the X728 input, `GPIO6` read high
+(power loss) and the pack discharged under the Pi's load. Live samples were:
+
+| Time (CST) | SOC | GPIO16 / guard state |
+|---|---:|---|
+| 12:24:01 | `96.08%` | Output low; charging disabled |
+| 12:39:54 | `94.81%` | On battery; charging disabled |
+| 12:52:50 | `90.22%` | On battery; charging disabled |
+| 13:10:16 | `84.91%` | On battery; charging disabled |
+| 13:33:17 | `79.93%` | On battery; charging disabled inside the dead band |
+| 13:55:01 | `74.88%` | **Charging enabled**; guard logged resume at `3.922 V` |
+| 14:50:02 | `80.26%` | **Charging disabled**; guard logged stop at `4.144 V` |
+| 15:08:34 | `81.73%` | External power present; GPIO16 still output low at `4.050 V` |
+
+The `79.93%` reading confirmed that the guard held the prior disabled state
+through the 75–80% dead band. At `74.88%` it drove GPIO16 high and logged:
+
+```text
+Dec 14 13:55:01 RPI4-HMI python3[1603]: battery-guard: SoC=74.88% cell=3.922 V charging=enabled reason=at-or-below-resume-threshold
+Dec 14 14:50:02 RPI4-HMI python3[1603]: battery-guard: SoC=80.26% cell=4.144 V charging=disabled reason=at-or-above-stop-threshold
+```
+
+External power was restored between those two transitions. After the stop
+transition, GPIO16 remained output low and the persisted state remained
+disabled. The MAX17043 percentage estimate later settled upward to `81.73%`
+even as cell voltage fell from `4.144 V` to `4.050 V`; no charging transition
+occurred. The guard will keep charging disabled until a subsequent reading is
+at or below 75%.
+
 The local unit suite passed all 8 tests in
 `hmi/tests/test_battery_guard.py`, including the 75% resume, 80% stop, dead-band
 hold, persisted-state restore, corrupt-state fail-closed, and I²C-error cases.
@@ -127,8 +163,8 @@ hold, persisted-state restore, corrupt-state fail-closed, and I²C-error cases.
   The Python `lgpio` module creates its notification FIFO in the process
   working directory, and the hardened unit had a read-only `/` working
   directory. Setting `WorkingDirectory=/run/xytheta-battery` fixed it; an
-  explicit restart and the later system reboot both logged a valid battery decision
-  with no `lgpio` error.
+  explicit restart and the later system reboot both logged a valid battery
+  decision with no `lgpio` error.
 - Geekworm's official X728 V2.5 script page says GPIO16 high enables charging
   and low disables it, while a third-party X120x community driver lists the
   opposite convention. The direct low/high/low terminal-voltage test above
@@ -143,21 +179,24 @@ hold, persisted-state restore, corrupt-state fail-closed, and I²C-error cases.
 The X728 V2.5 is controllable as installed. With the `CHG Ctrl` jumper open,
 GPIO16 high causes the charger to raise the cell terminal toward its full
 voltage, and GPIO16 low removes that charging voltage. The deployed guard
-therefore has real control authority, and its boot-time low output is holding
-the currently over-cap pack off charge.
+therefore has real control authority.
 
-The pack started at about 96%, so this session verified polarity, status,
-persistence, and the fail-closed high-SoC branch, but did not physically
-cross the 80% stop or 75% resume thresholds.
+The physical cycle passed: the guard held through the dead band, enabled
+charging at `74.88%`, raised the pack to the stop point, and disabled charging
+at `80.26%`. The post-cutoff upward SOC estimate was not charging current:
+GPIO16 stayed low and cell voltage fell. It does mean the displayed MAX17043
+percentage after cutoff can sit one to two points above the control threshold,
+so the 80% figure is the service's stop decision rather than a claim that the
+gauge can never read above 80%.
 
 ## Decisions and next action
 
 Keep `CHG Ctrl` open and leave the guard enabled; do not fit the south jumper
-while relying on the cap. Record the 18650 cell model/capacity and let the pack
-run down through 75% on a normal work cycle, then confirm the guard transitions
-GPIO16 high at or below 75%, holds it high through the dead band, and returns it
-low at or above 80%. A read-only HMI battery-status indicator remains optional
-future work.
+while relying on the cap. The physical 75/80 cycle is complete. Remaining
+follow-up is limited to characterizing MAX17043 post-cutoff SOC settling,
+recording the 18650 cell model/capacity, and measuring loaded runtime and
+enclosure thermal margin. A read-only HMI battery-status indicator remains
+optional future work.
 
 See `RPSW-20261214-001` and
 [`WIRING_TABLE.md`](../../hardware/WIRING_TABLE.md) rows `HPI-001`–`HPI-005`.

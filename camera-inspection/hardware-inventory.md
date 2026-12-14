@@ -98,8 +98,10 @@ Check receipts or delivered parts before changing any selection to **Purchased**
   sees the MAX17043 fuel gauge at `0x36` and DS1307 RTC at `0x68`. GPIO16 is
   bench-verified high = charging enabled and low = charging disabled, and the
   deployed `xytheta-battery-guard.service` holds charging off at 80% and
-  resumes at 75% while Linux runs. Exact 18650 cell model/capacity, loaded
-  runtime, safe-shutdown integration, enclosure cooling, and any
+  resumes at 75% while Linux runs. The physical cycle passed on 2026-12-14 at
+  `74.88%` enable and `80.26%` disable; after cutoff the fuel-gauge estimate
+  settled to `81.73%` with GPIO16 still low. Exact 18650 cell model/capacity,
+  loaded runtime, safe-shutdown integration, enclosure cooling, and any
   charging-while-powered-off behavior remain to be verified or recorded.
 - ESP32-P4-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Exact CSI camera/driver compatibility remains a validation item.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.

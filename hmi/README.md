@@ -154,9 +154,14 @@ On 2026-12-14, unit tests passed the 75%/80% hysteresis and fail-closed cases.
 On the Pi, a controlled GPIO16 test measured `4.1538 V` with charging disabled,
 `4.2275–4.2287 V` with GPIO16 high, and `4.1575 V` after returning low. The
 service was enabled, restarted automatically after a full system reboot,
-reported `96.08%` / `4.155 V`, and held GPIO16 low. A full physical 80%→75%
-cycle remains a follow-up bench check because the pack was already above 80%
-when the guard was installed.
+reported `96.08%` / `4.155 V`, and held GPIO16 low. The physical cycle then
+passed: after discharge reached `74.88%`, the guard logged charging enabled at
+13:55:01; after external power was restored, it logged charging disabled at
+`80.26%` at 14:50:02. At 15:08:34 the MAX17043 estimate had settled to `81.73%`
+while the cell voltage fell to `4.050 V` and GPIO16 remained output low, so the
+charger was still off. The reported gauge percentage can therefore rest one to
+two points above the control cutoff; the guard will not re-enable the charger
+until the reading falls to 75%.
 
 ## Navigation philosophy
 

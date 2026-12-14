@@ -23,8 +23,13 @@
 - [x] Deploy the RPI4-HMI X728 V2.5 75–80% charge guard
   (`RPSW-20261214-001`). Board identity, GPIO16 polarity, fail-closed policy,
   service restart, and reboot persistence passed.
-- [ ] Complete a physical battery cycle through the 75% resume and 80% cutoff
-  and record the GPIO16 transitions in the 2026-12-14 charge-control lab note.
+- [x] Complete a physical battery cycle through the 75% resume and 80% cutoff
+  and record the GPIO16 transitions in the 2026-12-14 charge-control lab note:
+  charging enabled at `74.88%` and disabled at `80.26%`.
+- [ ] Characterize MAX17043 state-of-charge settling after cutoff. The estimate
+  rose from `80.26%` to `81.73%` while GPIO16 remained low and cell voltage
+  fell; decide whether the control target needs additional margin or a
+  documented calibration cycle.
 - [ ] Connect the deployed HMI to a safe authenticated status/command service,
   live camera preview, and real progress/fault state.
 - [ ] Define a post-print scan command and scan-tile pose capture; no live pen-exposure synchronization required for the initial design.

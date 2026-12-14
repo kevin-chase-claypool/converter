@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261214150834"></a>
+### 🟩 2026-12-14 15:08:34 -0600 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Verify RPI4-HMI X728 75/80 charge cycle
+
+- With external 5 V removed, `GPIO6` went high and the Pi ran on the X728
+  battery. The guard held charging off at `79.93%` inside the dead band, then
+  logged **charging enabled** at `74.88%` / `3.922 V` at 13:55:01.
+- External power was restored and the guard logged **charging disabled** at
+  `80.26%` / `4.144 V` at 14:50:02. At 15:08:34, with external power present,
+  GPIO16 remained output low, cell voltage had fallen to `4.050 V`, and the
+  MAX17043 estimate had settled to `81.73%` without another charging transition.
+- The physical 75/80 hysteresis cycle and GPIO16 control path therefore pass.
+  The post-cutoff SOC estimate can rest one to two points above the stop
+  decision; the guard remains latched off until a reading at or below 75%.
+  Gauge settling and whether to add margin or a calibration cycle are recorded
+  as a roadmap follow-up.
+- Evidence: `RPSW-20261214-001` (status verified);
+  `2026-12-14-rpi4-hmi-x728-charge-control.md`;
+  `docs/hardware/WIRING_TABLE.md` revision 5.7.
+- Category: rp23cnc-software, hardware, firmware, test, hmi, raspberry-pi,
+  x728, battery, ups, charge-control, max17043, systemd, documentation.
+
 <a id="elog-20261214-cap-the-rpi4-hmi-x728-battery-at-80"></a>
 ### 🟨 2026-12-14 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Cap the RPI4-HMI X728 battery at 80%
 

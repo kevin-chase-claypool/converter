@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - hardware
-status: implemented
+status: verified
 components:
   - hmi/pi/xytheta-battery-guard.py
   - hmi/deploy/xytheta-battery-guard.service
@@ -38,10 +38,10 @@ related:
 
 ## Summary
 
-RPI4-HMI now keeps its Geekworm X728 V2.5 battery between **75% and 80%**
-instead of charging indefinitely toward 100%. A root-owned systemd service
-reads the MAX17043 fuel gauge over I²C and controls X728 GPIO16 with fail-closed
-startup and a 5-percentage-point hysteresis band.
+RPI4-HMI now stops charging its Geekworm X728 V2.5 battery at **80%** and
+resumes at **75%** instead of charging indefinitely toward 100%. A root-owned
+systemd service reads the MAX17043 fuel gauge over I²C and controls X728 GPIO16
+with fail-closed startup and a 5-percentage-point hysteresis band.
 
 ## Reason
 
@@ -97,6 +97,14 @@ on the south pair SW(3)–SE(4), leaving the north-pair `Auto ON` jumper intact.
 - Killing the main process with `SIGKILL` caused systemd to restart it after
   five seconds; GPIO16 stayed output low and the new process again reported
   charging disabled at `96.08%`.
+- The physical hysteresis cycle passed. After external power was removed,
+  `GPIO6` reported power loss and the guarded pack discharged from `96.08%`.
+  At `79.93%` it correctly held charging disabled inside the dead band; at
+  `74.88%` / `3.922 V` on 13:55:01 it logged **charging enabled**. External
+  power was restored, and at `80.26%` / `4.144 V` on 14:50:02 it logged
+  **charging disabled**. At 15:08:34, GPIO16 was still output low, cell voltage
+  had fallen to `4.050 V`, and the MAX17043 estimate had settled to `81.73%`
+  with no further charging transition.
 
 ## Struggles and rejected approaches
 
@@ -115,10 +123,12 @@ on the south pair SW(3)–SE(4), leaving the north-pair `Auto ON` jumper intact.
 
 ## Risks and follow-up
 
-- The physical 80% cutoff and 75% resume transitions have not yet been observed
-  on the pack because it was already at about 96% when installed. The policy and
-  edge transitions are unit-tested; a full discharge/charge cycle remains the
-  final field check.
+- MAX17043 state-of-charge settling can read above the commanded stop point:
+  after the `80.26%` cutoff the estimate reached `81.73%` while GPIO16 remained
+  low and cell voltage fell. The charger stayed off and the control state
+  remains latched disabled until the reading falls to 75%. Characterize this
+  gauge drift and decide whether the control target needs additional margin or
+  a documented calibration cycle.
 - With `CHG Ctrl` open, the X728 does not charge while the Pi is powered off.
   Refitting that jumper restores unconditional charging but defeats the cap.
 - The battery guard is not yet shown in the HMI Pi settings screen. A future
@@ -129,7 +139,8 @@ on the south pair SW(3)–SE(4), leaving the north-pair `Auto ON` jumper intact.
 - Polling is userspace policy with a 30-second period; there is no hardware
   comparator that can stop charging if Linux hangs while GPIO16 remains high.
   The project should treat the X728 protection circuitry as the hardware
-  backstop and keep this limitation visible until a physical cycle is checked.
+  backstop; the one-time physical cycle passed, but this remains a userspace
+  rather than hardware-enforced 80% policy.
 
 ## Files
 
@@ -147,4 +158,5 @@ on the south pair SW(3)–SE(4), leaving the north-pair `Auto ON` jumper intact.
 - `docs/integration/INTERFACES.md`: battery-guard status snapshot contract.
 - `hmi/README.md`, `camera-inspection/hardware-inventory.md`,
   `camera-inspection/touchscreen.md`, and `camera-inspection/roadmap.md`:
-  current RPI4-HMI operating state and remaining physical-cycle check.
+  current RPI4-HMI operating state, completed physical-cycle result, and
+  post-cutoff gauge-settling follow-up.
