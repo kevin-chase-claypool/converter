@@ -124,7 +124,8 @@ public static class CmykSharedAGCodeGenerator
         var angles = CmykScreenAngles.ResolveShared(
             options.ScreenAnglesDegrees,
             options.ScreenStyle);
-        var offsets = OffsetMap(options.PenOffsetsMm);
+        var offsets =
+            CmykPenOffsets.Resolve(options.PenOffsetsMm);
         var frameCenter = FrameCenter(options);
         var projectionSet = rowLocked
             ? RowLockedBedCompensationSet.Create(
@@ -486,29 +487,6 @@ public static class CmykSharedAGCodeGenerator
                 $"(registration mark id={registration.MarkId} arm={registration.Arm} center={registration.CenterMm[0] - frameCenter[0]:0.###},{registration.CenterMm[1] - frameCenter[1]:0.###} offset={penOffset[0]:0.###},{penOffset[1]:0.###} mm)");
         }
         return headers;
-    }
-
-    private static IReadOnlyDictionary<CmykChannel, double[]> OffsetMap(
-        IReadOnlyDictionary<CmykChannel, double[]>? values)
-    {
-        return CmykSetContract.Channels.ToDictionary(
-            channel => channel,
-            channel =>
-            {
-                var value = values is not null &&
-                            values.TryGetValue(
-                                channel,
-                                out var configured)
-                    ? configured
-                    : [0.0, 0.0];
-                if (value.Length != 2 ||
-                    value.Any(component => !double.IsFinite(component)))
-                {
-                    throw new ArgumentException(
-                        $"{CmykSetContract.Label(channel)} pen offset must contain two finite values.");
-                }
-                return (double[])value.Clone();
-            });
     }
 
     private static double[] FrameCenter(

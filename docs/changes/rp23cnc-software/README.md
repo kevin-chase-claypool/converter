@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-010` | verified | [Add native CMYK per-ink pen offsets](../windows-software/2026/2026-12-14-converter-v2-cmyk-pen-offsets.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `pen-offsets`, `registration`, `opengl-preview`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-009` | verified | [Expose native CMYK image and separation controls](../windows-software/2026/2026-12-14-converter-v2-cmyk-image-separation-controls.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `image-tuning`, `separation`, `opengl-preview`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-008` | verified | [Add native CMYK screen tuning and four-ink preview](../windows-software/2026/2026-12-14-converter-v2-cmyk-screen-tuning-preview.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `screen-tuning`, `opengl-preview`, `physical-validation-pending` |
 | 2026-12-14 | `WSW-20261214-007` | verified | [Add native CMYK export to the Converter V2 GUI](../windows-software/2026/2026-12-14-converter-v2-native-cmyk-desktop-stage.md) | `converter-v2`, `gui`, `wpf`, `cmyk`, `export`, `shared-a`, `physical-validation-pending` |

@@ -417,6 +417,10 @@ saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
 limit, and separation solver iterations. The three production Wave styles
 automatically force fixed parked angles.
 
+A second expander exposes paper-space X/Y pen offsets for C/M/Y/K. The same
+corrections translate preview marks and registration crosses and are written
+into both fixed-angle and shared rotating-A registration evidence.
+
 Preview geometry comes from the same native screen path and registration
 crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
 marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale
@@ -429,7 +433,7 @@ runs the registration audit, and transactionally publishes four programs plus
 A-schedule identity plus all output paths. **Open output folder** selects the
 manifest in Explorer. The stage has no upload or machine authority.
 
-Per-ink registration tuning, persisted tuning presets, and export-stage
+Persisted tuning presets, measured-offset import, and export-stage
 progress/cancellation remain future workspace work. Custom ink profiles,
 sharpening, k-only neutral cleanup, and ICC management remain future native
 preparation work. The live preview is page-space screen guidance, not
@@ -503,8 +507,9 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 287 passed, zero failed or skipped after native CMYK desktop
-  tuning, four-ink preview, shared rotating-A, and fixed-angle coverage.
+- xUnit v3/MTP: 288 passed, zero failed or skipped after native CMYK desktop
+  tuning, registration, four-ink preview, shared rotating-A, and fixed-angle
+  coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -547,8 +552,9 @@ with the explicit Python 3.13 executable:
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
-  preview cancellation and caps, preview/native geometry parity, fixed/shared
-  export option propagation, and shared-A and fixed-angle publication.
+  per-ink offset translation, preview cancellation and caps, preview/native
+  geometry parity, fixed/shared export option propagation, and shared-A and
+  fixed-angle publication.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,

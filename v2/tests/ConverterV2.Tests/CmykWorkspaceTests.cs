@@ -130,6 +130,14 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.8, settings.Image.Separation.BlackWeight);
         Assert.Equal(3.2, settings.Image.Separation.InkLimit);
         Assert.Equal(8, settings.Image.Separation.Iterations);
+        Assert.Equal(0.0, settings.Registration.Cyan.Xmm);
+        Assert.Equal(0.0, settings.Registration.Cyan.Ymm);
+        Assert.Equal(0.0, settings.Registration.Magenta.Xmm);
+        Assert.Equal(0.0, settings.Registration.Magenta.Ymm);
+        Assert.Equal(0.0, settings.Registration.Yellow.Xmm);
+        Assert.Equal(0.0, settings.Registration.Yellow.Ymm);
+        Assert.Equal(0.0, settings.Registration.Black.Xmm);
+        Assert.Equal(0.0, settings.Registration.Black.Ymm);
 
         cmyk.ResolutionText = "5000";
         Assert.False(
@@ -192,6 +200,17 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(
             1.0,
             request.Settings.Image.LevelClipPercent);
+
+        cmyk.BlackOffsetYText = "21";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "Black pen offset",
+            error,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -291,6 +310,14 @@ public sealed class CmykWorkspaceViewModelTests
         cmyk.BlackWeightPercentText = "70";
         cmyk.InkLimitText = "2.8";
         cmyk.IterationsText = "6";
+        cmyk.CyanOffsetXText = "2.25";
+        cmyk.CyanOffsetYText = "-1.5";
+        cmyk.MagentaOffsetXText = "-0.75";
+        cmyk.MagentaOffsetYText = "0.5";
+        cmyk.YellowOffsetXText = "0.1";
+        cmyk.YellowOffsetYText = "0.2";
+        cmyk.BlackOffsetXText = "-1.25";
+        cmyk.BlackOffsetYText = "1.75";
 
         Assert.True(
             cmyk.TryCreateSettings(
@@ -323,6 +350,14 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.70, settings.Image.Separation.BlackWeight);
         Assert.Equal(2.8, settings.Image.Separation.InkLimit);
         Assert.Equal(6, settings.Image.Separation.Iterations);
+        Assert.Equal(2.25, settings.Registration.Cyan.Xmm);
+        Assert.Equal(-1.5, settings.Registration.Cyan.Ymm);
+        Assert.Equal(-0.75, settings.Registration.Magenta.Xmm);
+        Assert.Equal(0.5, settings.Registration.Magenta.Ymm);
+        Assert.Equal(0.1, settings.Registration.Yellow.Xmm);
+        Assert.Equal(0.2, settings.Registration.Yellow.Ymm);
+        Assert.Equal(-1.25, settings.Registration.Black.Xmm);
+        Assert.Equal(1.75, settings.Registration.Black.Ymm);
 
         cmyk.SelectedScreenChoice =
             cmyk.ScreenChoices.Single(
@@ -535,6 +570,68 @@ public sealed class CmykWorkspaceExportServiceTests
     }
 
     [Fact]
+    public void Preview_applies_per_ink_offsets_to_marks_and_registration()
+    {
+        var baseline = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear);
+        var shifted = baseline with
+        {
+            Registration = TestRegistrationSettings()
+        };
+        var service = new CmykWorkspacePreviewService();
+        var token = TestContext.Current.CancellationToken;
+        var unshifted = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                baseline,
+                ResolutionPixels: 64),
+            token);
+        var moved = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                shifted,
+                ResolutionPixels: 64),
+            token);
+        var offsets = new Dictionary<CmykChannel, (double X, double Y)>
+        {
+            [CmykChannel.Cyan] = (2.25, -1.5),
+            [CmykChannel.Magenta] = (-0.75, 0.5),
+            [CmykChannel.Yellow] = (0.1, 0.2),
+            [CmykChannel.Black] = (-1.25, 1.75)
+        };
+
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var before = unshifted.Marks[channel];
+            var after = moved.Marks[channel];
+            Assert.Equal(before.Length, after.Length);
+            var (dx, dy) = offsets[channel];
+            for (var markIndex = 0;
+                 markIndex < before.Length;
+                 markIndex++)
+            {
+                Assert.Equal(
+                    before[markIndex].Length,
+                    after[markIndex].Length);
+                for (var pointIndex = 0;
+                     pointIndex < before[markIndex].Length;
+                     pointIndex++)
+                {
+                    Assert.Equal(
+                        before[markIndex][pointIndex].X + dx,
+                        after[markIndex][pointIndex].X,
+                        9);
+                    Assert.Equal(
+                        before[markIndex][pointIndex].Y + dy,
+                        after[markIndex][pointIndex].Y,
+                        9);
+                }
+            }
+        }
+    }
+
+    [Fact]
     public void Preview_rejects_a_screen_below_its_spacing_floor()
     {
         var settings = CreateSettings(
@@ -665,7 +762,8 @@ public sealed class CmykWorkspaceExportServiceTests
                 WavePeriodVariation = 0.5,
                 WaveDepthIntensity = 0.8,
                 FidelityDensityGain = 1.25,
-                Image = TestImageSettings()
+                Image = TestImageSettings(),
+                Registration = TestRegistrationSettings()
             };
             var token = TestContext.Current.CancellationToken;
             var result = new CmykWorkspaceExportService().Export(
@@ -700,6 +798,13 @@ public sealed class CmykWorkspaceExportServiceTests
                         token).Stats.Marks);
 
             Assert.Equal(expectedMarks, result.TotalMarks);
+            Assert.Contains(
+                "offset=2.25,-1.5 mm",
+                string.Join(
+                    "\n",
+                    result.ProgramPaths.Select(
+                        File.ReadAllText)),
+                StringComparison.Ordinal);
         }
         finally
         {
@@ -719,7 +824,8 @@ public sealed class CmykWorkspaceExportServiceTests
             {
                 Seed = 23,
                 CrosshatchLevels = 5,
-                MaximumMarks = 2345
+                MaximumMarks = 2345,
+                Registration = TestRegistrationSettings()
             };
             var token = TestContext.Current.CancellationToken;
             var result = new CmykWorkspaceExportService().Export(
@@ -750,6 +856,13 @@ public sealed class CmykWorkspaceExportServiceTests
                         token).Stats.Marks);
 
             Assert.Equal(expectedMarks, result.TotalMarks);
+            Assert.Contains(
+                "offset=2.25,-1.5 mm",
+                string.Join(
+                    "\n",
+                    result.ProgramPaths.Select(
+                        File.ReadAllText)),
+                StringComparison.Ordinal);
         }
         finally
         {
@@ -903,6 +1016,18 @@ public sealed class CmykWorkspaceExportServiceTests
                 InkLimit = 2.9,
                 Iterations = 6
             }
+        };
+    }
+
+    private static CmykWorkspaceRegistrationSettings
+        TestRegistrationSettings()
+    {
+        return new CmykWorkspaceRegistrationSettings
+        {
+            Cyan = new CmykWorkspacePenOffset(2.25, -1.5),
+            Magenta = new CmykWorkspacePenOffset(-0.75, 0.5),
+            Yellow = new CmykWorkspacePenOffset(0.1, 0.2),
+            Black = new CmykWorkspacePenOffset(-1.25, 1.75)
         };
     }
 

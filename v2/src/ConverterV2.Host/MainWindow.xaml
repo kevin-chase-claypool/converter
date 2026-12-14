@@ -998,6 +998,119 @@
                             </Expander>
 
                             <Expander Margin="0,0,0,10"
+                                      Foreground="#EAF2F8">
+                                <Expander.Header>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="#AFC0CE"
+                                               Text="Pen offsets / registration" />
+                                </Expander.Header>
+                                <Border Margin="0,7,0,0"
+                                        Style="{StaticResource CardBorderStyle}">
+                                    <StackPanel>
+                                        <TextBlock FontSize="10"
+                                                   Foreground="#7DD5E2"
+                                                   Text="PAPER-SPACE TRANSLATION (MM)" />
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="44" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock FontSize="9"
+                                                       Foreground="#7F95A7"
+                                                       Text="INK" />
+                                            <TextBlock Grid.Column="1"
+                                                       FontSize="9"
+                                                       Foreground="#7F95A7"
+                                                       Text="X" />
+                                            <TextBlock Grid.Column="3"
+                                                       FontSize="9"
+                                                       Foreground="#7F95A7"
+                                                       Text="Y" />
+
+                                            <TextBlock Grid.Row="1"
+                                                       Margin="0,6,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="#35C9EF"
+                                                       Text="Cyan" />
+                                            <TextBox Grid.Row="1"
+                                                     Grid.Column="1"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.CyanOffsetXText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox Grid.Row="1"
+                                                     Grid.Column="3"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.CyanOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <TextBlock Grid.Row="2"
+                                                       Margin="0,6,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="#F35FA7"
+                                                       Text="Magenta" />
+                                            <TextBox Grid.Row="2"
+                                                     Grid.Column="1"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.MagentaOffsetXText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox Grid.Row="2"
+                                                     Grid.Column="3"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.MagentaOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <TextBlock Grid.Row="3"
+                                                       Margin="0,6,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="#F4D43C"
+                                                       Text="Yellow" />
+                                            <TextBox Grid.Row="3"
+                                                     Grid.Column="1"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.YellowOffsetXText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox Grid.Row="3"
+                                                     Grid.Column="3"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.YellowOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+
+                                            <TextBlock Grid.Row="4"
+                                                       Margin="0,6,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="#D2DCE2"
+                                                       Text="Black" />
+                                            <TextBox Grid.Row="4"
+                                                     Grid.Column="1"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.BlackOffsetXText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBox Grid.Row="4"
+                                                     Grid.Column="3"
+                                                     Margin="0,6,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.BlackOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </Grid>
+                                        <TextBlock Margin="0,8,0,0"
+                                                   FontSize="10"
+                                                   Foreground="#8FA4B5"
+                                                   TextWrapping="Wrap"
+                                                   Text="Positive values move that ink toward +X/+Y in paper space. Offsets apply to marks and registration crosses in preview and exported programs." />
+                                    </StackPanel>
+                                </Border>
+                            </Expander>
+
+                            <Expander Margin="0,0,0,10"
                                       Foreground="#EAF2F8"
                                       Visibility="{Binding Cmyk.HasAdvancedScreenControls, Converter={StaticResource BoolToVisibility}}">
                                 <Expander.Header>

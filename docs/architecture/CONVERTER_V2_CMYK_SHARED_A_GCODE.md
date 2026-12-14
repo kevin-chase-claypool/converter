@@ -133,6 +133,8 @@ maximum step, angle, and identity.
   separate accepted contract.
 - `CmykScreenAngles` centralizes the shared-A defaults and rejection rules
   used by generation and the desktop four-ink preview.
+- The desktop workspace maps its per-ink paper-space corrections through
+  `CmykPenOffsets` into shared-A options and the matching preview translation.
 
 ## Verification
 
@@ -149,7 +151,9 @@ maximum step, angle, and identity.
 - Oversized production Wave use of this generator is rejected in favor of the
   fixed-angle generator.
 - Cancellation stops generation.
-- The complete .NET suite passes `287/287`.
+- Workspace export propagation verifies the mapped per-ink offset in shared-A
+  registration evidence.
+- The complete .NET suite passes `288/288`.
 
 ## Remaining validation
 

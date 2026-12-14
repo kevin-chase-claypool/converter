@@ -378,6 +378,13 @@ public sealed partial class CmykWorkspaceViewModel :
         {
             return false;
         }
+        if (!TryCreateRegistrationSettings(
+                out var registration,
+                out error) ||
+            registration is null)
+        {
+            return false;
+        }
         if (!TryNumber(
                 PageWidthText,
                 out var pageWidth) ||
@@ -559,7 +566,8 @@ public sealed partial class CmykWorkspaceViewModel :
             depthPercent / 100.0,
             densityGainPercent / 100.0)
         {
-            Image = image
+            Image = image,
+            Registration = registration
         };
         error = string.Empty;
         return true;

@@ -54,6 +54,9 @@ Current implementation:
   saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
   total ink limit, and solver iterations. Preview and export share one typed
   mapping into the native preparation and separation pipeline.
+- Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
+  offsets flow into fixed/shared-A G-code and translate preview marks and
+  registration crosses.
 - Exposes context-specific native tuning for crosshatch levels, dot/Wave
   scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
   carrier/period/variation/depth/fidelity density, and Wave path tolerance.
@@ -72,8 +75,8 @@ Current implementation:
 
 Future implementation:
 
-- Expose per-ink pen-offset/registration tuning and persisted preset
-  round-trip.
+- Persist workspace presets and optionally derive corrections from measured
+  registration displacements.
 - Surface per-stage progress and cancellation during long exports.
 
 Custom measured ink transmittance profiles, sharpening, k-only neutral cleanup,
@@ -81,9 +84,10 @@ and ICC color management remain outside the native preparation surface.
 
 The live preview is page-space screen guidance, not saved-G-code playback or
 machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
-resolution/mark count, and does not include the final per-channel pen offsets,
-bed rotation, or compensation transform. Export always uses the exact typed
-settings and remains subject to the registration audit.
+resolution/mark count, and includes per-channel paper-space pen offsets and
+registration crosses. It does not include the final bed rotation or
+compensation transform. Export always uses the exact typed settings and
+remains subject to the registration audit.
 
 ### Preview
 
@@ -241,9 +245,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
   enforcement, settings validation, command gating, context-specific advanced
   controls, image/separation option propagation, four-ink scene and visibility
-  behavior, preview/native geometry parity, preview cancellation and spacing
-  bounds, fixed/shared option propagation, publication, cancellation, and
-  output files.
+  behavior, per-ink offset mapping/translation, preview/native geometry
+  parity, preview cancellation and spacing bounds, fixed/shared option
+  propagation, publication, cancellation, and output files.
 
 ## Related authorities
 

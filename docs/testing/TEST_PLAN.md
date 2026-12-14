@@ -361,6 +361,9 @@ bounded page-space guidance, not robot-motion or saved-G-code evidence.
 Review the image tone and GCR/gamma/weight controls before generation so the
 chosen separation matches the intended pen set; custom ink profiles and
 physical ink response are not yet modeled in this workspace.
+Enter any known per-ink X/Y corrections in the registration expander and use
+the live preview to confirm the corrected artwork and corner crosses before
+export.
 Registration crosses are included automatically. Generate the four-program
 set. Confirm before motion:
 

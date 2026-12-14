@@ -1096,12 +1096,24 @@ task rather than treated as the active production path.
  round-trip, long-export progress/cancellation, custom ink profiles,
  sharpening, k-only neutral cleanup, ICC management, and physical overlay
  remain open.
+ Progress 2026-12-14 phase 3AC: the WPF CMYK workspace now exposes bounded
+ paper-space X/Y pen offsets for all four inks. One typed registration record
+ maps offsets into fixed-angle and shared rotating-A export, while the native
+ preview translates screened marks and registration crosses by the same
+ corrections. `CmykPenOffsets` centralizes finite pair validation and copies.
+ Interactive WPF inspection verified a +5 mm cyan X correction moved cyan
+ marks and crosses relative to the other inks and +21 mm produced validation
+ fallback. Debug and Release suites pass `288/288`. Persisted preset
+ round-trip, measured-offset import, long-export progress/cancellation,
+ custom ink profiles, sharpening, k-only cleanup, ICC management, and
+ physical overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
-  controls, and a bounded live four-ink preview, but per-ink registration
-  tuning, persisted preset round-trip, per-stage export progress/cancellation,
-  custom ink profiles, sharpening/k-only cleanup, ICC management, and physical
-  overlay validation remain outside the completed desktop workflow.
+  controls, per-ink registration offsets, and a bounded live four-ink preview,
+  but persisted preset round-trip, measured-offset import, per-stage export
+  progress/cancellation, custom ink profiles, sharpening/k-only cleanup, ICC
+  management, and physical overlay validation remain outside the completed
+  desktop workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: adding controls without typed profile/round-trip ownership would

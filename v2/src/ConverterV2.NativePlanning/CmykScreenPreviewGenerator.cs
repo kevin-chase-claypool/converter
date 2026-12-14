@@ -52,6 +52,8 @@ public static class CmykScreenPreviewGenerator
                 options.PageWidthMm,
                 options.PageHeightMm,
                 options.MarginMm);
+        var offsets =
+            CmykPenOffsets.Resolve(options.PenOffsetsMm);
         var marks =
             new Dictionary<CmykChannel, Point2[][]>();
         var stats =
@@ -79,10 +81,15 @@ public static class CmykScreenPreviewGenerator
                 screened.Marks.Count
                 ? screened.Stats
                 : LimitStats(screened.Stats, limited);
-            marks[channel] = limited
+            var pageMarks = limited
                 .Concat(
                     registration.Select(cross => cross.Points))
                 .ToArray();
+            var offset = offsets[channel];
+            marks[channel] = Translate(
+                pageMarks,
+                offset[0],
+                offset[1]);
         }
         return new CmykScreenPreviewResult(
             marks,
@@ -95,6 +102,26 @@ public static class CmykScreenPreviewGenerator
             ],
             sharedRotatingA,
             markCapApplied);
+    }
+
+    private static Point2[][] Translate(
+        Point2[][] marks,
+        double dx,
+        double dy)
+    {
+        if (dx == 0.0 && dy == 0.0)
+        {
+            return marks;
+        }
+        return marks
+            .Select(
+                mark => mark
+                    .Select(
+                        point => new Point2(
+                            point.X + dx,
+                            point.Y + dy))
+                    .ToArray())
+            .ToArray();
     }
 
     private static CmykFixedAngleScreenStats LimitStats(

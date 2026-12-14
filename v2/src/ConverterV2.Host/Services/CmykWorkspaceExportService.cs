@@ -34,6 +34,9 @@ public sealed record CmykWorkspaceSettings(
     double FidelityDensityGain)
 {
     public CmykWorkspaceImageSettings Image { get; init; } = new();
+
+    public CmykWorkspaceRegistrationSettings Registration { get; init; } =
+        new();
 }
 
 public sealed record CmykWorkspaceExportRequest(
@@ -259,6 +262,7 @@ public sealed class CmykWorkspaceExportService
             FidelityDensityGain =
                 settings.FidelityDensityGain,
             RespectPaperMask = true,
+            PenOffsetsMm = CreatePenOffsets(settings),
             FrameCenterMm = frameCenter
         };
     }
@@ -292,7 +296,37 @@ public sealed class CmykWorkspaceExportService
             FidelityDensityGain =
                 settings.FidelityDensityGain,
             RespectPaperMask = true,
+            PenOffsetsMm = CreatePenOffsets(settings),
             FrameCenterMm = frameCenter
+        };
+    }
+
+    internal static IReadOnlyDictionary<CmykChannel, double[]>
+        CreatePenOffsets(CmykWorkspaceSettings settings)
+    {
+        var registration = settings.Registration;
+        return new Dictionary<CmykChannel, double[]>
+        {
+            [CmykChannel.Cyan] =
+            [
+                registration.Cyan.Xmm,
+                registration.Cyan.Ymm
+            ],
+            [CmykChannel.Magenta] =
+            [
+                registration.Magenta.Xmm,
+                registration.Magenta.Ymm
+            ],
+            [CmykChannel.Yellow] =
+            [
+                registration.Yellow.Xmm,
+                registration.Yellow.Ymm
+            ],
+            [CmykChannel.Black] =
+            [
+                registration.Black.Xmm,
+                registration.Black.Ymm
+            ]
         };
     }
 
@@ -357,6 +391,7 @@ public sealed class CmykWorkspaceExportService
     {
         ArgumentNullException.ThrowIfNull(settings);
         ValidateImageSettings(settings.Image);
+        ValidateRegistrationSettings(settings.Registration);
         if (settings.MotionMode ==
                 CmykWorkspaceMotionMode.SharedRotatingA &&
             settings.ScreenStyle is
@@ -546,6 +581,44 @@ public sealed class CmykWorkspaceExportService
             throw new ArgumentOutOfRangeException(
                 nameof(separation.Iterations),
                 "Separation iterations must be between 1 and 32.");
+        }
+    }
+
+    private static void ValidateRegistrationSettings(
+        CmykWorkspaceRegistrationSettings registration)
+    {
+        ArgumentNullException.ThrowIfNull(registration);
+        ValidatePenOffset(
+            registration.Cyan,
+            nameof(registration.Cyan));
+        ValidatePenOffset(
+            registration.Magenta,
+            nameof(registration.Magenta));
+        ValidatePenOffset(
+            registration.Yellow,
+            nameof(registration.Yellow));
+        ValidatePenOffset(
+            registration.Black,
+            nameof(registration.Black));
+    }
+
+    private static void ValidatePenOffset(
+        CmykWorkspacePenOffset offset,
+        string name)
+    {
+        ArgumentNullException.ThrowIfNull(offset);
+        if (!double.IsFinite(offset.Xmm) ||
+            !double.IsFinite(offset.Ymm) ||
+            Math.Abs(offset.Xmm) >
+                CmykWorkspaceRegistrationSettings
+                    .MaximumOffsetMm ||
+            Math.Abs(offset.Ymm) >
+                CmykWorkspaceRegistrationSettings
+                    .MaximumOffsetMm)
+        {
+            throw new ArgumentOutOfRangeException(
+                name,
+                $"CMYK pen offsets must be between -{CmykWorkspaceRegistrationSettings.MaximumOffsetMm:0} and +{CmykWorkspaceRegistrationSettings.MaximumOffsetMm:0} mm.");
         }
     }
 

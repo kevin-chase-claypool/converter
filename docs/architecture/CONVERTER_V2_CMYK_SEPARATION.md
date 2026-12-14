@@ -320,5 +320,7 @@ plates reproduce source RGB.
 - Non-default desktop image and separation settings map to native preparation
   and match the preview/export screen geometry computed from explicit native
   options; out-of-range gamma and other bounded inputs reject before work.
+- Preview per-ink offsets translate every screened mark and registration-cross
+  point by the configured paper-space correction.
 
-The complete .NET suite passes `287/287`.
+The complete .NET suite passes `288/288`.

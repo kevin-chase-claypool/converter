@@ -60,6 +60,10 @@ fixed-angle defaults and per-channel seed offsets.
 generation, shared-A generation, and the desktop four-ink preview so the
 screen, bed, and preview contracts cannot diverge.
 
+The desktop workspace maps its four per-ink X/Y corrections to absolute pen
+offsets. `CmykPenOffsets` supplies the same validated copies to the live
+preview, which translates both marks and registration crosses before display.
+
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
 page dimensions, margin, frame center, screen style, crosshatch levels, and
 line/screen spacing. Wave controls include path tolerance, variable-spacing
@@ -132,5 +136,7 @@ can be supplied unchanged to `CmykSetPublisher`.
   contours, stipple, TSP, and Wave styles, including crosshatch levels,
   halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
   and the production Wave angle map.
+- Workspace export propagation includes per-ink offsets in the emitted
+  registration evidence.
 
-The complete .NET suite passes `287/287`.
+The complete .NET suite passes `288/288`.

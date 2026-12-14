@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261214-add-native-cmyk-per-ink-pen-offsets"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK per-ink pen offsets
+
+- Added nested per-ink X/Y offset records to the workspace settings, bounded
+  to +/-20 mm, and mapped them into fixed-angle and shared-A native options.
+- Centralized validation and defensive copies in `CmykPenOffsets`; the native
+  preview generator now translates both screened marks and registration-cross
+  arms by the same offset used by export.
+- Added a compact four-row WPF registration expander. Edits debounce into the
+  existing live preview, and invalid values restore the source image with a
+  channel-specific message.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `288/288`; mapping, bounds, exact preview translation, and
+  fixed/shared G-code offset propagation are covered. Interactive WPF
+  inspection confirmed a +5 mm cyan X correction visibly shifted cyan marks
+  and crosses, and +21 mm triggered validation fallback. Runtime render probe
+  passed on AMD Radeon 880M / OpenGL 4.6 with complete framebuffer and
+  `NoError`.
+- Persisted preset round-trip, measured-offset import, long-export
+  progress/cancellation, custom ink profiles, sharpening, k-only cleanup, ICC
+  management, and physical four-pen overlay remain open.
+- Evidence: `WSW-20261214-010`, `ADR-066`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  pen-offsets, registration, opengl-preview, tests,
+  physical-validation-pending.
+
 <a id="elog-20261214-add-native-cmyk-image-and-separation-controls"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native CMYK image and separation controls
 
