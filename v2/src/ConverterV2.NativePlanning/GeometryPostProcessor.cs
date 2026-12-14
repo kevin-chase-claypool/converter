@@ -33,7 +33,8 @@ public static class GeometryPostProcessor
     public static GeometryPostProcessResult Process(
         IEnumerable<IReadOnlyList<Point2>> sourceContours,
         PlannerSettings settings,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        NativeToneFillSource? toneSource = null)
     {
         ArgumentNullException.ThrowIfNull(sourceContours);
         ArgumentNullException.ThrowIfNull(settings);
@@ -83,7 +84,8 @@ public static class GeometryPostProcessor
         var fill = HatchFillGenerator.Generate(
             contours,
             settings,
-            cancellationToken);
+            cancellationToken,
+            toneSource);
         contours.AddRange(fill.HatchContours);
         var ordered = OrderContours(contours);
         var diagnostics = new List<PlanMotionDiagnostic>

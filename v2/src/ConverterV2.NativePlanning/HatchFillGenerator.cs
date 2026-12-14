@@ -24,12 +24,19 @@ public static class HatchFillGenerator
     public static HatchFillResult Generate(
         IReadOnlyList<Point2[]> contours,
         PlannerSettings settings,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        NativeToneFillSource? toneSource = null)
     {
         ArgumentNullException.ThrowIfNull(contours);
         ArgumentNullException.ThrowIfNull(settings);
+        var sineGradientToneEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.SineGradient &&
+            settings.Fill.Source == PlannerFillSource.Tone;
         var wavePitchEnabled =
             settings.Fill.Pattern == PlannerFillPattern.Waves &&
+            settings.Fill.WaveSizeMm > 1e-9;
+        var sineGradientPitchEnabled =
+            sineGradientToneEnabled &&
             settings.Fill.WaveSizeMm > 1e-9;
         var latticeSizeEnabled = HasConfiguredLatticeSize(
             settings.Fill);
@@ -40,12 +47,19 @@ public static class HatchFillGenerator
             settings.Fill.GyroidSizeMm > 1e-9;
         if (settings.Fill.SpacingMm <= 1e-9 &&
             !wavePitchEnabled &&
+            !sineGradientPitchEnabled &&
             !latticeSizeEnabled &&
             !pathFillSizeEnabled)
         {
             return Empty("none", 0);
         }
-        if (settings.Fill.SpacingMm > 1e-9 &&
+        var pitchOverrideEnabled =
+            wavePitchEnabled ||
+            sineGradientPitchEnabled ||
+            latticeSizeEnabled ||
+            pathFillSizeEnabled;
+        if (!pitchOverrideEnabled &&
+            settings.Fill.SpacingMm > 1e-9 &&
             settings.Fill.SpacingMm < MinimumSpacingMm)
         {
             throw new NativePlanningNotSupportedException(
@@ -58,6 +72,7 @@ public static class HatchFillGenerator
                 PlannerFillPattern.Diagonal or
                 PlannerFillPattern.DiagonalCrosshatch or
                 PlannerFillPattern.Cubic or
+                PlannerFillPattern.SineGradient or
                 PlannerFillPattern.Dots or
                 PlannerFillPattern.Circles or
                 PlannerFillPattern.Diamonds or
@@ -71,20 +86,37 @@ public static class HatchFillGenerator
             throw new NativePlanningNotSupportedException(
                 $"Native fill does not yet support pattern {settings.Fill.Pattern}.");
         }
-        if (settings.Fill.Source == PlannerFillSource.Tone)
+        if (settings.Geometry.KeepDownBridges)
         {
             throw new NativePlanningNotSupportedException(
-                "Native fill currently supports SVG shape containment, not image-tone fill.");
+                "Native fill does not yet connect adjacent hatch rows with keep-down bridges.");
+        }
+        if (settings.Fill.Source == PlannerFillSource.Tone)
+        {
+            if (!sineGradientToneEnabled)
+            {
+                throw new NativePlanningNotSupportedException(
+                    "Native image-tone fill currently supports only sine_gradient.");
+            }
+            if (toneSource is null)
+            {
+                throw new NativePlanningNotSupportedException(
+                    "Native sine-gradient tone fill requires a rendered tone surface.");
+            }
+            return ToneSineGradientGenerator.Generate(
+                toneSource,
+                settings,
+                cancellationToken);
+        }
+        if (settings.Fill.Pattern == PlannerFillPattern.SineGradient)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native shape-source sine_gradient is not yet supported; select Image tone.");
         }
         if (settings.Fill.ShadeLevels != 1)
         {
             throw new NativePlanningNotSupportedException(
                 "Native fill currently supports one shade level.");
-        }
-        if (settings.Geometry.KeepDownBridges)
-        {
-            throw new NativePlanningNotSupportedException(
-                "Native fill does not yet connect adjacent hatch rows with keep-down bridges.");
         }
 
         var polygons = contours

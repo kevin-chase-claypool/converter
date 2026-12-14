@@ -5,8 +5,8 @@
 Native linear, crosshatch, diagonal-family, cubic, uniform Wave, dots, circles,
 diamonds, hexagonal, triangular, concentric, and gyroid fill is implemented for
 closed-region outline artwork, together with synthetic terrain contours.
-Image-tone fill, CMYK, stipple, and other tone-driven patterns remain Python
-fallback.
+Rendered-tone `sine_gradient` is also native for SVG and supported raster
+sources. Other image-tone fills, CMYK, and stipple remain Python fallback.
 
 ## Pipeline position
 
@@ -28,17 +28,40 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular`, `concentric`, `gyroid`, `terrain` |
+| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular`, `concentric`, `gyroid`, `terrain`, `sine_gradient` |
 | Wave pitch | `wave_size_mm` override or fill spacing |
-| Fill source | `auto`, `shapes` |
-| Shade levels | `1` |
+| Fill source | `auto`/`shapes` for shape fills; explicit `tone` for `sine_gradient` |
+| Shade levels | `1` for shape fills; ignored by tone `sine_gradient` |
 | Keep-down bridges | No native support |
 | Closed regions | Required |
 | Holes | Even-odd containment |
-| Image tone | Python fallback |
+| Image tone | Native `sine_gradient`; other tone patterns fall back |
 
 `Auto` resolves to shape containment because the native slice rejects image and
-unsupported SVG constructs before fill.
+unsupported SVG constructs before shape fill. Native tone `sine_gradient`
+requires an explicit `tone` source so capability routing never guesses whether
+an `auto` file should use its vector regions or rendered pixels.
+
+## Rendered-tone sine gradient
+
+`SvgToneSurfaceReader` renders SVG or supported raster input into a bounded
+darkness surface using the existing Rec. 709 luminance weights and alpha.
+Bounds come from the SVG viewBox, or from raster pixel dimensions. Bitmap
+dimensions independently cap at 2400 pixels.
+
+`ToneSineGradientGenerator` then:
+
+- uses `wave_size_mm` as row pitch, falling back to Fill spacing;
+- emits one 24-sample wavelength per `2 * pitch`;
+- drives amplitude from local darkness and the configured amplitude percentage;
+- integrates phase increment from local darkness and the density percentage;
+- stops a run at the `0.04` ink floor;
+- alternates row phase and optionally joins the rows into a serpentine;
+- joins only when the endpoint gap is at most two pitches and the midpoint has
+  ink, so blank bands force a pen lift instead of a visible bridge.
+
+The generated contour count, rows, and length use the same native fill
+statistics and motion path as shape fill.
 
 ## Scanline algorithm
 
@@ -152,6 +175,9 @@ maximum concentric rings/region 500
 maximum gyroid cells 2,000,000
 maximum terrain cells 262,144
 maximum terrain levels 96
+maximum tone sine rows 100,000
+maximum tone sine samples 2,000,000
+maximum tone sine contours 250,000
 ```
 
 Cancellation is checked per scanline. Limit violations throw
@@ -206,3 +232,11 @@ Generated hatch moves are read back from normal G-code for playback.
 - Synthetic terrain is deterministic, remains inside the region, and requires
   Fill spacing even when Terrain size is set.
 - Native planner and Python parity include synthetic terrain.
+- SVG and raster tone surfaces reproduce a black-to-white gradient through the
+  same Rec. 709 luminance rule, with transparent pixels treated as blank paper.
+- Native tone sine tests cover local amplitude, ink-floor stopping, blank-band
+  breaks, connected serpentines, and explicit-source routing.
+- A native planner job renders `tone-sine-gradient.svg`, emits
+  `TONE_SINE_GRADIENT`, and writes G-code from the generated rows.
+- Raster PNG input follows the same native planner path and emits draw motion.
+- Shape-source `sine_gradient` and other image-tone patterns still fall back.

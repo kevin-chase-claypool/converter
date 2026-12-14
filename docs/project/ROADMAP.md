@@ -935,7 +935,17 @@ task rather than treated as the active production path.
   noise field, calibrated level ladder, marching-squares topology, canonical
   contour stitching, even-odd clipping, and pen-down chaining match the existing
   Python path. Grid and level caps are 262,144 cells and 96 levels. Image-tone
-  fill, CMYK orchestration, and full theta-aware contour scheduling remain open.
+  sine-gradient, CMYK orchestration, and full theta-aware contour scheduling
+  remain open.
+  Progress 2026-12-13 phase 3N: native rendered-tone `sine_gradient` now covers
+  SVG and supported raster sources. `SvgToneSurfaceReader` applies Rec. 709
+  luminance and alpha to a 2400-pixel-capped surface; `ToneSineGradientGenerator`
+  integrates local tone into both amplitude and phase, stops at the `0.04`
+  ink floor, joins rows only across inked midpoints, and caps 100k rows, 2m
+  samples, and 250k contours. Native planner tests cover a gradient SVG, a PNG
+  tone source, blank-band pen lifts, and capability routing. Other image-tone
+  patterns, CMYK orchestration, and full theta-aware contour scheduling remain
+  open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

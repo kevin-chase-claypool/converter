@@ -121,7 +121,8 @@ Phase 2 remains complete in
 Phase 3's native Convert slice is documented in
 [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 Native geometry simplification/joining/routing, basic shape fill,
-optimized rTheta/tangent motion, and planned-motion playback are implemented;
+optimized rTheta/tangent motion, rendered-tone `sine_gradient`, and
+planned-motion playback are implemented;
 see
 [`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md),
 [`CONVERTER_V2_FILL_HATCH.md`](CONVERTER_V2_FILL_HATCH.md),
@@ -129,5 +130,5 @@ see
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
-CMYK layer/set orchestration, image-tone fill screens, and full theta-aware
-contour scheduling remain open.
+CMYK layer/set orchestration, remaining image-tone fill screens, and full
+theta-aware contour scheduling remain open.

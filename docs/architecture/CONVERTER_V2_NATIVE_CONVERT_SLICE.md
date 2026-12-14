@@ -13,7 +13,7 @@ native capability.
 | Artwork placement | Manual, source-page frame |
 | SVG geometry | Supported typed outlines flattened at the configured tolerance |
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
-| Fill/hatch | All current non-tone shape fills through terrain; image-tone fills fallback |
+| Fill/hatch | All current non-tone shape fills through terrain, plus rendered-tone `sine_gradient`; other image-tone fills fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
@@ -119,6 +119,9 @@ job. The UI planning summary displays that identity.
 - Compensation is added after nominal bed-angle selection, uses bed-frame
   angular interpolation, reserves its maximum correction in the reach guard,
   and rejects any final compensated point outside the ink envelope.
+- Rendered-tone `sine_gradient` requires an explicit image-tone source, uses a
+  bounded SVG/raster darkness surface, and shares fill statistics, contour
+  ordering, reach validation, G-code, readback, and playback with shape fill.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -130,4 +133,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `152/152`.
+- Complete .NET suite: `164/164`.

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-024` | verified | [Add native Converter V2 rendered-tone sine gradient](2026/2026-12-13-converter-v2-native-tone-sine-gradient.md) | `converter-v2`, `python-to-csharp`, `sine-gradient`, `image-tone`, `raster`, `waveform` |
 | 2026-12-13 | `WSW-20261213-023` | verified | [Add native Converter V2 synthetic terrain fill](2026/2026-12-13-converter-v2-native-terrain-fill.md) | `converter-v2`, `python-to-csharp`, `terrain`, `marching-squares`, `gradient-noise` |
 | 2026-12-13 | `WSW-20261213-022` | verified | [Add native Converter V2 concentric and gyroid fill](2026/2026-12-13-converter-v2-native-concentric-gyroid-fill.md) | `converter-v2`, `python-to-csharp`, `concentric`, `gyroid`, `polygon-inset`, `implicit-surface` |
 | 2026-12-13 | `WSW-20261213-021` | verified | [Add native Converter V2 lattice fill](2026/2026-12-13-converter-v2-native-lattice-fill.md) | `converter-v2`, `python-to-csharp`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular` |

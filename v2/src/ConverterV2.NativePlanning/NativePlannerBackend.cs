@@ -49,6 +49,9 @@ public sealed class NativePlannerBackend : IPlannerBackend
         var waveFillEnabled =
             settings.Fill.Pattern == PlannerFillPattern.Waves &&
             settings.Fill.WaveSizeMm > 1e-9;
+        var toneSineGradientEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.SineGradient &&
+            settings.Fill.Source == PlannerFillSource.Tone;
         var latticeFillEnabled =
             HatchFillGenerator.IsLatticePattern(settings.Fill.Pattern) &&
             PatternSize(settings.Fill) > 1e-9;
@@ -58,11 +61,15 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 PlannerFillPattern.Gyroid;
         if (settings.Fill.SpacingMm > 1e-9 ||
             waveFillEnabled ||
+            toneSineGradientEnabled ||
             latticeFillEnabled ||
             pathFillEnabled)
         {
             var effectivePitch = waveFillEnabled
                 ? settings.Fill.WaveSizeMm
+                : toneSineGradientEnabled &&
+                  settings.Fill.WaveSizeMm > 1e-9
+                    ? settings.Fill.WaveSizeMm
                 : latticeFillEnabled
                     ? PatternSize(settings.Fill)
                     : pathFillEnabled
@@ -79,6 +86,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     PlannerFillPattern.Diagonal or
                     PlannerFillPattern.DiagonalCrosshatch or
                     PlannerFillPattern.Cubic or
+                    PlannerFillPattern.SineGradient or
                     PlannerFillPattern.Dots or
                     PlannerFillPattern.Circles or
                     PlannerFillPattern.Diamonds or
@@ -92,12 +100,20 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 return Unsupported(
                     $"Native fill does not yet support pattern {settings.Fill.Pattern}.");
             }
-            if (settings.Fill.Source == PlannerFillSource.Tone)
+            if (settings.Fill.Pattern == PlannerFillPattern.SineGradient &&
+                settings.Fill.Source != PlannerFillSource.Tone)
             {
                 return Unsupported(
-                    "Native fill does not yet support image-tone fill.");
+                    "Native sine_gradient currently requires the image-tone fill source.");
             }
-            if (settings.Fill.ShadeLevels != 1)
+            if (settings.Fill.Source == PlannerFillSource.Tone &&
+                !toneSineGradientEnabled)
+            {
+                return Unsupported(
+                    "Native image-tone fill currently supports only sine_gradient.");
+            }
+            if (settings.Fill.ShadeLevels != 1 &&
+                !toneSineGradientEnabled)
             {
                 return Unsupported(
                     "Native fill does not yet support multi-level shade fill.");
@@ -216,34 +232,75 @@ public sealed class NativePlannerBackend : IPlannerBackend
         Directory.CreateDirectory(outputDirectory);
 
         var startedAt = Stopwatch.GetTimestamp();
-        progress?.Report(new PlanningProgress("Reading SVG", 0, 5));
-        var scene = SvgSceneReader.ReadFile(inputPath);
+        progress?.Report(new PlanningProgress("Reading artwork", 0, 5));
+        var toneSineGradientEnabled =
+            settings.Fill.Pattern == PlannerFillPattern.SineGradient &&
+            settings.Fill.Source == PlannerFillSource.Tone;
+        var toneSurface = toneSineGradientEnabled
+            ? SvgToneSurfaceReader.ReadFile(
+                inputPath,
+                settings.Fill.RasterPixelsPerUnit,
+                cancellationToken)
+            : null;
         cancellationToken.ThrowIfCancellationRequested();
-        if (scene.Diagnostics.Count > 0)
+        SvgScene? scene = null;
+        if (string.Equals(
+                Path.GetExtension(inputPath),
+                ".svg",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            scene = SvgSceneReader.ReadFile(inputPath);
+        }
+        else if (toneSurface is null ||
+                 !SvgToneSurfaceReader.IsSupportedRaster(inputPath))
+        {
+            throw new InvalidDataException(
+                "Native planning supports SVG artwork or supported raster images.");
+        }
+        var blockingDiagnostics = scene?.Diagnostics
+            .Where(
+                diagnostic =>
+                    !toneSineGradientEnabled ||
+                    !IsToneRenderableDiagnostic(diagnostic))
+            .ToArray() ?? [];
+        if (blockingDiagnostics.Length > 0)
         {
             throw new NativePlanningNotSupportedException(
                 "Native outline slice does not silently omit unsupported SVG constructs: " +
                 string.Join(
                     "; ",
-                    scene.Diagnostics.Select(
+                    blockingDiagnostics.Select(
                         diagnostic =>
                             $"{diagnostic.ElementType}: {diagnostic.Reason}")));
         }
 
         progress?.Report(new PlanningProgress("Building contours", 1, 5));
-        var contours = BuildContours(
+        var prepared = BuildArtworkContours(
             scene,
+            toneSurface,
             settings,
             cancellationToken);
-        if (contours.Count == 0)
+        if (prepared.Contours.Count == 0 &&
+            toneSurface is null)
         {
             throw new InvalidDataException("Artwork produced no drawable contours.");
         }
+        var toneSource =
+            toneSurface is null || !toneSineGradientEnabled
+                ? null
+                : prepared.Placement.CreateToneSource(
+                    toneSurface);
         progress?.Report(new PlanningProgress("Post-processing geometry", 2, 5));
         var postProcessed = GeometryPostProcessor.Process(
-            contours,
+            prepared.Contours,
             settings,
-            cancellationToken);
+            cancellationToken,
+            toneSource);
+        if (postProcessed.Contours.Count == 0)
+        {
+            throw new InvalidDataException(
+                "Artwork and selected fill produced no drawable contours.");
+        }
         var ordered = postProcessed.Contours;
         ValidateReach(
             ordered,
@@ -297,7 +354,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
             FileSizeBytes: fileSize,
             Elapsed: elapsed,
             StandardOutput:
-                $"Native {motionLabel} outline: {program.ContourCount} contours, " +
+                $"Native {motionLabel} artwork: {program.ContourCount} contours, " +
                 $"{program.PointCount} points, {program.DrawLengthMm:F1} mm draw, " +
                 $"{program.TravelLengthMm:F1} mm travel; " +
                 $"{postProcessed.Stats.SimplifiedPointsRemoved} simplified points, " +
@@ -320,22 +377,18 @@ public sealed class NativePlannerBackend : IPlannerBackend
             postProcessed.Stats);
     }
 
-    private static List<IReadOnlyList<Point2>> BuildContours(
-        SvgScene scene,
+    private static PreparedArtwork BuildArtworkContours(
+        SvgScene? scene,
+        ToneSurface? toneSurface,
         PlannerSettings settings,
         CancellationToken cancellationToken)
     {
-        var flattened = new List<IReadOnlyList<Point2>>();
-        foreach (var path in scene.Paths)
+        var flattened = new List<Point2[]>();
+        foreach (var path in scene?.Paths ?? [])
         {
             cancellationToken.ThrowIfCancellationRequested();
             var points = PathFlattener
                 .Flatten(path, settings.Artwork.ToleranceMm)
-                .Select(point => new Point2(
-                    point.X * settings.Artwork.Scale,
-                    (settings.Artwork.FlipY
-                        ? scene.PageHeight - point.Y
-                        : point.Y) * settings.Artwork.Scale))
                 .ToArray();
             if (points.Length >= 2)
             {
@@ -343,19 +396,98 @@ public sealed class NativePlannerBackend : IPlannerBackend
             }
         }
 
-        var allPoints = flattened.SelectMany(points => points).ToArray();
-        var bounds = GeometryBounds.FromPoints(allPoints);
-        var center = bounds.Center;
-        return flattened
+        var flipReference = scene?.PageHeight ??
+                            (toneSurface is null
+                                ? 0.0
+                                : toneSurface.Bounds.MinY +
+                                  toneSurface.Bounds.MaxY);
+        var scaled = flattened
+            .Select(
+                points => points
+                    .Select(
+                        point => ScaleAndFlip(
+                            point,
+                            settings,
+                            flipReference))
+                    .ToArray())
+            .ToArray();
+        var allPoints = scaled
+            .SelectMany(points => points)
+            .ToArray();
+        GeometryBounds centerBounds;
+        if (allPoints.Length > 0)
+        {
+            centerBounds = GeometryBounds.FromPoints(allPoints);
+        }
+        else if (toneSurface is not null)
+        {
+            centerBounds = TransformUncenteredBounds(
+                toneSurface.Bounds,
+                settings,
+                flipReference);
+        }
+        else
+        {
+            throw new InvalidDataException(
+                "Artwork produced no drawable contours.");
+        }
+
+        var placement = new ArtworkPlacement(
+            settings.Artwork.Scale,
+            settings.Artwork.FlipY,
+            flipReference,
+            centerBounds.Center,
+            settings.Artwork.OffsetXmm,
+            settings.Artwork.OffsetYmm);
+        var contours = flattened
             .Select(
                 points => (IReadOnlyList<Point2>)points
-                    .Select(
-                        point => new Point2(
-                            point.X - center.X + settings.Artwork.OffsetXmm,
-                            point.Y - center.Y + settings.Artwork.OffsetYmm))
+                    .Select(placement.RawToBed)
                     .ToArray())
             .Where(points => points.Count >= 2)
             .ToList();
+        return new PreparedArtwork(
+            contours,
+            placement);
+    }
+
+    private static Point2 ScaleAndFlip(
+        Point2 point,
+        PlannerSettings settings,
+        double flipReference)
+    {
+        return new Point2(
+            point.X * settings.Artwork.Scale,
+            (settings.Artwork.FlipY
+                ? flipReference - point.Y
+                : point.Y) *
+            settings.Artwork.Scale);
+    }
+
+    private static GeometryBounds TransformUncenteredBounds(
+        GeometryBounds bounds,
+        PlannerSettings settings,
+        double flipReference)
+    {
+        return GeometryBounds.FromPoints(
+        [
+            ScaleAndFlip(
+                new Point2(bounds.MinX, bounds.MinY),
+                settings,
+                flipReference),
+            ScaleAndFlip(
+                new Point2(bounds.MaxX, bounds.MinY),
+                settings,
+                flipReference),
+            ScaleAndFlip(
+                new Point2(bounds.MaxX, bounds.MaxY),
+                settings,
+                flipReference),
+            ScaleAndFlip(
+                new Point2(bounds.MinX, bounds.MaxY),
+                settings,
+                flipReference)
+        ]);
     }
 
     private static Point2[] RemoveDuplicatePoints(IReadOnlyList<Point2> points)
@@ -763,6 +895,18 @@ public sealed class NativePlannerBackend : IPlannerBackend
             Math.Pow(end.ADegrees - start.ADegrees, 2.0));
     }
 
+    private static bool IsToneRenderableDiagnostic(
+        SvgParseDiagnostic diagnostic)
+    {
+        return string.Equals(
+                   diagnostic.ElementType,
+                   "SvgImage",
+                   StringComparison.Ordinal) ||
+               diagnostic.Reason.StartsWith(
+                   "Gradient and pattern paint servers",
+                   StringComparison.Ordinal);
+    }
+
     private static string RequireFile(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
@@ -777,6 +921,63 @@ public sealed class NativePlannerBackend : IPlannerBackend
     private static NativePlanningCapability Unsupported(string reason)
     {
         return new NativePlanningCapability(false, reason);
+    }
+
+    private sealed record PreparedArtwork(
+        List<IReadOnlyList<Point2>> Contours,
+        ArtworkPlacement Placement);
+
+    private sealed record ArtworkPlacement(
+        double Scale,
+        bool FlipY,
+        double FlipReference,
+        Point2 Center,
+        double OffsetXmm,
+        double OffsetYmm)
+    {
+        public Point2 RawToBed(Point2 raw)
+        {
+            var scaledX = raw.X * Scale;
+            var scaledY =
+                (FlipY ? FlipReference - raw.Y : raw.Y) *
+                Scale;
+            return new Point2(
+                scaledX - Center.X + OffsetXmm,
+                scaledY - Center.Y + OffsetYmm);
+        }
+
+        public Point2 BedToRaw(Point2 bed)
+        {
+            var scaledX =
+                bed.X - OffsetXmm + Center.X;
+            var scaledY =
+                bed.Y - OffsetYmm + Center.Y;
+            var y = scaledY / Scale;
+            return new Point2(
+                scaledX / Scale,
+                FlipY ? FlipReference - y : y);
+        }
+
+        public GeometryBounds TransformBounds(
+            GeometryBounds bounds)
+        {
+            return GeometryBounds.FromPoints(
+            [
+                RawToBed(new Point2(bounds.MinX, bounds.MinY)),
+                RawToBed(new Point2(bounds.MaxX, bounds.MinY)),
+                RawToBed(new Point2(bounds.MaxX, bounds.MaxY)),
+                RawToBed(new Point2(bounds.MinX, bounds.MaxY))
+            ]);
+        }
+
+        public NativeToneFillSource CreateToneSource(
+            ToneSurface surface)
+        {
+            return new NativeToneFillSource(
+                TransformBounds(surface.Bounds),
+                point => surface.DarknessAt(BedToRaw(point)),
+                $"{surface.Width}x{surface.Height} rendered tone surface");
+        }
     }
 }
 

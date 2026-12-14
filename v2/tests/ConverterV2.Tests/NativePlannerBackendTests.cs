@@ -1,5 +1,8 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
@@ -471,6 +474,114 @@ public sealed partial class NativePlannerBackendTests
         finally
         {
             File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public async Task Native_planner_renders_tone_sine_gradient()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-tone-sine-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var profile = CreateNativeSliceProfile(
+                fillSpacing: 4.0,
+                fillPattern: PlannerFillPattern.SineGradient,
+                fillSource: PlannerFillSource.Tone,
+                waveSize: 4.0);
+            profile = profile with
+            {
+                Settings = profile.Settings with
+                {
+                    Geometry = profile.Settings.Geometry with
+                    {
+                        SineRowsConnected = true
+                    },
+                    Fill = profile.Settings.Fill with
+                    {
+                        GradientWaveAmplitudePercent = 50.0,
+                        GradientWaveDensityPercent = 100.0,
+                        RasterPixelsPerUnit = 2.0
+                    }
+                }
+            };
+            var backend = new NativePlannerBackend();
+            var capability = backend.GetCapability(profile);
+
+            Assert.True(capability.IsSupported, capability.Reason);
+            var artifact = await backend.PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("tone-sine-gradient.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.Equal(
+                "sine_gradient",
+                artifact.PostProcessing.Fill.Pattern);
+            Assert.True(artifact.PostProcessing.Fill.HatchSegments > 0);
+            Assert.True(artifact.PostProcessing.Fill.HatchLengthMm > 0.0);
+            Assert.Contains(
+                artifact.Program.Diagnostics,
+                diagnostic => diagnostic.Code == "TONE_SINE_GRADIENT");
+            Assert.True(File.Exists(outputPath));
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
+    public async Task Native_planner_accepts_a_raster_tone_source()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-raster-tone-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        var inputPath = Path.Combine(directory, "gradient.png");
+        var outputPath = Path.Combine(directory, "gradient.gcode");
+        try
+        {
+            using (var bitmap = new Bitmap(
+                       80,
+                       40,
+                       PixelFormat.Format32bppArgb))
+            using (var graphics = Graphics.FromImage(bitmap))
+            using (var brush = new LinearGradientBrush(
+                       new Rectangle(0, 0, 80, 40),
+                       Color.Black,
+                       Color.White,
+                       LinearGradientMode.Horizontal))
+            {
+                graphics.FillRectangle(brush, 0, 0, 80, 40);
+                bitmap.Save(inputPath, ImageFormat.Png);
+            }
+            var profile = CreateNativeSliceProfile(
+                fillSpacing: 4.0,
+                fillPattern: PlannerFillPattern.SineGradient,
+                fillSource: PlannerFillSource.Tone,
+                waveSize: 4.0);
+
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    inputPath,
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.Equal(
+                "sine_gradient",
+                artifact.PostProcessing.Fill.Pattern);
+            Assert.True(artifact.Program.DrawLengthMm > 0.0);
+            Assert.True(File.Exists(outputPath));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
         }
     }
 

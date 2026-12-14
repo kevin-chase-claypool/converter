@@ -125,7 +125,7 @@ joining, optional
 intersection routing with graph retracing, nearest/reversed contour ordering,
 closed-region line families, uniform Wave, and lattice fill, reach validation,
 concentric/gyroid fill, progress, cancellation, raw spatial bed compensation,
-synthetic terrain, and the standard end park.
+synthetic terrain, rendered-tone `sine_gradient`, and the standard end park.
 
 It emits one ordered `MotionProgram` consumed by the G-code writer; saved-G-code
 readback reconstructs the same contract for planned-motion playback. P111/P100
@@ -136,10 +136,13 @@ Native fill uses even-odd clipping so holes remain unfilled, supports `linear`,
 `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, and uniform `waves`,
 plus `dots`, `circles`, `diamonds`, `hexagonal`, and `triangular` lattices, and
 `concentric` and `gyroid`, and enforces spacing, scanline, Wave sample, mark,
-row, ring, cell, level, and segment limits. Synthetic terrain is native;
-image-tone terrain, tone-driven sine gradients, multi-level shading, keep-down
-bridges, stroke-width geometry, CMYK layer orchestration, Z motion, and full
-theta-aware contour ordering use Python fallback.
+row, ring, cell, level, tone sample, and segment limits. Synthetic terrain is
+native. Rendered-tone sine gradients sample a bounded SVG/PNG/JPEG-style
+darkness surface, apply the `0.04` ink floor, integrate local wave phase, and
+optionally join rows without crossing blank paper. Other image-tone patterns,
+multi-level shading, keep-down bridges, stroke-width geometry, CMYK layer
+orchestration, Z motion, and full theta-aware contour ordering use Python
+fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -372,8 +375,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 152 passed, zero failed or skipped after terrain fill
-  tests.
+- xUnit v3/MTP: 164 passed, zero failed or skipped after rendered-tone
+  sine-gradient coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -478,8 +481,8 @@ Evidence:
 - The native planner remains a bounded slice, not full Python parity. Bed
   compensation supports the raw measured field and row-locked Wave projection;
   coordinated four-angle projection sets are prepared natively, while CMYK
-  orchestration, tone-driven/advanced fill screens, and theta-aware contour
-  scheduling still use Python.
+  orchestration, image-tone patterns other than `sine_gradient`, and
+  theta-aware contour scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

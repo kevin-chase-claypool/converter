@@ -77,9 +77,11 @@ polar subdivision to the configured tolerance, center hold, maximum bed-step
 hold, reverse-direction parking, reach validation, progress/cancellation, and
 the standard setup/toolhead/park contract. Raw spatial bed compensation is also
 native in both fixed-bed and rotating motion, including row-locked Wave
-projection and coordinated four-angle cross-ink projection sets. CMYK layer
-orchestration, full theta-aware contour scheduling, tone-driven/advanced fill,
-and CMYK Wave profiles explicitly route to the authoritative Python fallback.
+projection and coordinated four-angle cross-ink projection sets. Rendered-tone
+`sine_gradient` is native for SVG and supported raster inputs. CMYK layer
+orchestration, full theta-aware contour scheduling, remaining image-tone
+patterns, and CMYK Wave profiles explicitly route to the authoritative Python
+fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -109,8 +111,10 @@ plus uniform alternating-phase Wave rows and five lattice families clipped to
 the same closed regions, plus progressive concentric rings and clipped implicit
 gyroid segments and synthetic terrain contours.
 This preserves nested holes and enforces minimum spacing, sample, row, and
-segment limits. Image-tone terrain, tone-driven sine gradients, multi-level
-shading, keep-down bridges, and CMYK remain Python fallback.
+segment limits. Rendered-tone sine gradients use bounded SVG/raster sampling,
+local-amplitude phase integration, the `0.04` ink floor, and optional
+blank-safe row joining. Other image-tone patterns, multi-level shading,
+keep-down bridges, and CMYK remain Python fallback.
 See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed
@@ -198,7 +202,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 108 xUnit v3/MTP tests, locked restore and
+production test set passes 164 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

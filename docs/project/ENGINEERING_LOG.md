@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-tone-sine-gradient"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 rendered-tone sine gradient
+
+- Added `ToneSurface` plus `SvgToneSurfaceReader` to render SVG or supported
+  raster input into a bounded Rec. 709 darkness surface.
+- Added `ToneSineGradientGenerator` with local-amplitude and local-phase
+  integration, 24 samples per wavelength, a `0.04` ink floor, antiphase rows,
+  and blank-safe serpentine joins.
+- Native tone routing requires explicit `fill.source = tone`; shape-source
+  `sine_gradient` remains Python fallback.
+- The planner uses one scale/flip/center/offset transform for vector outlines
+  and rendered tone sampling, then shares contour ordering, reach validation,
+  motion events, G-code, readback, and playback.
+- Limits are 2400 pixels per rendered dimension, 100,000 rows, 2,000,000
+  samples, and 250,000 contours. Cancellation is checked around rendering,
+  across extraction rows, and through generation.
+- The first raster renderer used the graphics/size overload and produced a
+  transparent surface. The explicit raster-size overload fixed the render.
+- The first placement refactor scaled vector points twice; the compensated
+  Python envelope test caught the regression before documentation.
+- Verification: Debug build zero warnings/errors; `164/164` .NET tests pass;
+  Python parity remains current with twenty-six planner scenarios; full SVG and
+  PNG tone jobs emit nonzero native draw motion.
+- Image-tone patterns other than `sine_gradient`, shape-source sine fill, CMYK
+  orchestration, and full theta-aware contour scheduling remain open.
+- Evidence: `WSW-20261213-024`, `ADR-051`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, image tone, sine gradient, raster, SVG, ink floor.
+
 <a id="elog-20261213-converter-v2-native-terrain-fill"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 synthetic terrain fill
 
