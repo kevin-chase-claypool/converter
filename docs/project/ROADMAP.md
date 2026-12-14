@@ -944,8 +944,18 @@ task rather than treated as the active production path.
   ink floor, joins rows only across inked midpoints, and caps 100k rows, 2m
   samples, and 250k contours. Native planner tests cover a gradient SVG, a PNG
   tone source, blank-band pen lifts, and capability routing. Other image-tone
-  patterns, CMYK orchestration, and full theta-aware contour scheduling remain
+  patterns, CMYK screening, and full theta-aware contour scheduling remain
   open.
+  Progress 2026-12-13 phase 3O: native CMYK set audit/publication now requires
+  exact C/M/Y/K programs with shared G54, frame, reach, compensation, scale, and
+  A-schedule identity. It reconstructs registration crosses from final G-code,
+  inverts raw or row-locked compensation, enforces configured pen offsets,
+  four non-collinear marks, `0.10 mm` maximum/translation and `0.05 mm` RMS
+  gates, and writes a manifest plus four programs through a staged
+  backup/install/rollback transaction. Tests cover raw and row-locked
+  compensation, identity/translation failures, pre-write blocking, successful
+  publication, and forced mid-commit rollback. CMYK image separation/screening
+  and physical four-pen overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

@@ -57,9 +57,14 @@ public static class FeatureMigrationCatalog
             "Closed-region clipping for line/Wave/lattice fill, concentric insets, gyroid crossings, deterministic gradient-noise terrain contours, and rendered-tone sine gradients from SVG or raster sources; other image-tone pattern families still fall back to Python."),
         new(
             "Planner",
+            "Native CMYK set audit and publication",
+            "Available",
+            "Four-channel G-code identity, frame/reach/profile checks, registration-mark recovery through raw or row-locked compensation inversion, pen-offset application, registration residuals, and rollback-safe four-file plus manifest publication."),
+        new(
+            "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, and image-tone sine_gradient are native; the remaining image-tone fills, CMYK orchestration, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, and CMYK set audit/publication are native; CMYK screening/separation, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

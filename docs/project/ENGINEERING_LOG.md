@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-cmyk-set-publication"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK set audit and publication
+
+- Added native C/M/Y/K set contracts and final-G-code identity parsing for
+  G54, frame center, reach guard, compensation fingerprint, final scale, row
+  angle, and A-schedule identity.
+- Added registration-cross recovery from emitted pen-down geometry. Raw and
+  row-locked bed compensation are inverted before comparing declared centers,
+  pen offsets, mark residuals, translation, rotation, and scale.
+- The registration gate requires four non-collinear marks, `0.10 mm`
+  maximum/translation limits, and `0.05 mm` RMS. P100 remains the physical
+  registration owner and a four-pen overlay remains pending.
+- Added durable staging, prior-set backup, four-file plus manifest install, and
+  rollback. An incomplete rollback preserves the backup directory and reports an
+  aggregate error.
+- The tests caught a row-locked inversion precision assumption at G-code's four
+  decimal places; the assertion now distinguishes numeric tolerance from the
+  production `0.10 mm` / `0.05 mm` gates.
+- Verification: Debug build zero warnings/errors; `173/173` .NET tests pass.
+- Native per-ink maximum and RMS registration residuals match the Python
+  `audit_cmyk_gcode_set` oracle for the same clean four-channel G-code.
+- Existing Python layer-set and G-code-overlay reference suites pass `14/14`.
+- CMYK image separation, screening, and per-channel generation remain Python
+  behavior. This milestone isolates the reusable native release gate.
+- Evidence: `WSW-20261213-025`, `ADR-052`,
+  `docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  set identity, registration audit, compensation inversion, transactional
+  publication, manifest.
+
 <a id="elog-20261213-converter-v2-native-tone-sine-gradient"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 rendered-tone sine gradient
 

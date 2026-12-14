@@ -16,6 +16,7 @@ native capability.
 | Fill/hatch | All current non-tone shape fills through terrain, plus rendered-tone `sine_gradient`; other image-tone fills fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
+| CMYK set release | Native identity audit, registration-mark recovery, manifest, and rollback-safe publication; screening remains Python |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
 | Contour order | Greedy nearest-endpoint travel order after optional geometry transforms |
@@ -36,6 +37,8 @@ Rotating-motion details and safety bounds are in
 [`CONVERTER_V2_RTHETA_MOTION.md`](CONVERTER_V2_RTHETA_MOTION.md).
 Compensation loading, mapping, subdivision, and reach reserve are in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
+CMYK set auditing and publication are in
+[`CONVERTER_V2_CMYK_SET_PUBLICATION.md`](CONVERTER_V2_CMYK_SET_PUBLICATION.md).
 
 ## Motion program
 
@@ -122,6 +125,10 @@ job. The UI planning summary displays that identity.
 - Rendered-tone `sine_gradient` requires an explicit image-tone source, uses a
   bounded SVG/raster darkness surface, and shares fill statistics, contour
   ordering, reach validation, G-code, readback, and playback with shape fill.
+- A CMYK set is blocked before file replacement unless all four programs share
+  frame/reach/compensation/A-schedule identity and recover to the same
+  non-collinear registration marks after raw or row-locked compensation is
+  inverted. P100 remains the physical registration owner.
 - No native fallback occurs after native execution has begun and failed.
 
 ## Verification
@@ -133,4 +140,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `164/164`.
+- Complete .NET suite: `173/173`.

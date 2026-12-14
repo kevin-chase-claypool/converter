@@ -140,8 +140,8 @@ row, ring, cell, level, tone sample, and segment limits. Synthetic terrain is
 native. Rendered-tone sine gradients sample a bounded SVG/PNG/JPEG-style
 darkness surface, apply the `0.04` ink floor, integrate local wave phase, and
 optionally join rows without crossing blank paper. Other image-tone patterns,
-multi-level shading, keep-down bridges, stroke-width geometry, CMYK layer
-orchestration, Z motion, and full theta-aware contour ordering use Python
+multi-level shading, keep-down bridges, stroke-width geometry, CMYK image
+screening, Z motion, and full theta-aware contour ordering use Python
 fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
@@ -149,6 +149,23 @@ Rotating motion details are in
 [`../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md`](../docs/architecture/CONVERTER_V2_RTHETA_MOTION.md).
 Native profile loading and correction behavior are in
 [`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
+
+## Native CMYK set release
+
+`CmykSetAuditor` requires exactly four C/M/Y/K G-code programs with one G54
+frame, reach envelope, compensation identity, final scale, and A schedule.
+`CmykRegistrationMarkParser` recovers registration crosses from final emitted
+geometry and can invert raw or row-locked compensation. The audit rejects
+missing or non-collinear marks, configured pen-offset mismatches, translation,
+rotation, scale, RMS above `0.05 mm`, or maximum residual above `0.10 mm`.
+
+`CmykSetPublisher` stages and flushes all programs plus `<stem>-set.json`, moves
+the prior set into backups, installs the new files, and restores the complete
+prior set on commit failure. An incomplete rollback preserves the backup
+directory and throws an aggregate error rather than deleting recovery data.
+This is software registration only; P100 remains the physical registration
+owner and a four-pen paper overlay is still required. See
+[`../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md).
 
 ## Planned-motion playback
 
@@ -375,8 +392,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 164 passed, zero failed or skipped after rendered-tone
-  sine-gradient coverage.
+- xUnit v3/MTP: 173 passed, zero failed or skipped after CMYK set
+  audit/publication coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -390,6 +407,9 @@ with the explicit Python 3.13 executable:
   projection-set identity, screen-angle lookup, uniform Wave clipping, and
   multi-angle line-family passes, lattice clipping, concentric insets, and
   gyroid cells and terrain contours are covered separately.
+- CMYK set tests cover shared identity, frame/A-schedule mismatch, whole-ink
+  translation, raw and row-locked compensation inversion, manifest creation,
+  pre-write blocking, and forced mid-commit rollback.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -480,9 +500,9 @@ Evidence:
 
 - The native planner remains a bounded slice, not full Python parity. Bed
   compensation supports the raw measured field and row-locked Wave projection;
-  coordinated four-angle projection sets are prepared natively, while CMYK
-  orchestration, image-tone patterns other than `sine_gradient`, and
-  theta-aware contour scheduling still use Python.
+  coordinated four-angle projection sets and CMYK set audit/publication are
+  native, while CMYK image separation/screening, image-tone patterns other than
+  `sine_gradient`, and theta-aware contour scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

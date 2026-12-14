@@ -6,7 +6,8 @@ Native linear, crosshatch, diagonal-family, cubic, uniform Wave, dots, circles,
 diamonds, hexagonal, triangular, concentric, and gyroid fill is implemented for
 closed-region outline artwork, together with synthetic terrain contours.
 Rendered-tone `sine_gradient` is also native for SVG and supported raster
-sources. Other image-tone fills, CMYK, and stipple remain Python fallback.
+sources. Other image-tone fills, CMYK image separation/screening, and stipple
+remain Python fallback.
 
 ## Pipeline position
 

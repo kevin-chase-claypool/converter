@@ -7,7 +7,8 @@ slice: scope and the initial Python golden corpus are machine-readable and
 enforced; Converter V2 owns a grouped settings/profile contract; and a
 capability-routed native outline/fill planner can emit fixed-bed, optimized
 rTheta, and tangent motion events and G-code while Python remains fallback for
-unsupported features.
+unsupported features. CMYK set identity auditing, registration recovery, and
+transactional four-file publication are also native.
 
 The source of truth is:
 
@@ -121,8 +122,8 @@ Phase 2 remains complete in
 Phase 3's native Convert slice is documented in
 [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 Native geometry simplification/joining/routing, basic shape fill,
-optimized rTheta/tangent motion, rendered-tone `sine_gradient`, and
-planned-motion playback are implemented;
+optimized rTheta/tangent motion, rendered-tone `sine_gradient`, planned-motion
+playback, and CMYK set audit/publication are implemented;
 see
 [`CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`](CONVERTER_V2_GEOMETRY_POSTPROCESSING.md),
 [`CONVERTER_V2_FILL_HATCH.md`](CONVERTER_V2_FILL_HATCH.md),
@@ -130,5 +131,5 @@ see
 [`CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
-CMYK layer/set orchestration, remaining image-tone fill screens, and full
+CMYK image separation/screening, remaining image-tone fill screens, and full
 theta-aware contour scheduling remain open.

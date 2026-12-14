@@ -78,10 +78,11 @@ hold, reverse-direction parking, reach validation, progress/cancellation, and
 the standard setup/toolhead/park contract. Raw spatial bed compensation is also
 native in both fixed-bed and rotating motion, including row-locked Wave
 projection and coordinated four-angle cross-ink projection sets. Rendered-tone
-`sine_gradient` is native for SVG and supported raster inputs. CMYK layer
-orchestration, full theta-aware contour scheduling, remaining image-tone
-patterns, and CMYK Wave profiles explicitly route to the authoritative Python
-fallback.
+`sine_gradient` is native for SVG and supported raster inputs. CMYK set
+identity, registration recovery, manifest generation, and rollback-safe
+four-file publication are native. CMYK image separation/screening, full
+theta-aware contour scheduling, remaining image-tone patterns, and CMYK Wave
+profiles explicitly route to the authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -114,8 +115,17 @@ This preserves nested holes and enforces minimum spacing, sample, row, and
 segment limits. Rendered-tone sine gradients use bounded SVG/raster sampling,
 local-amplitude phase integration, the `0.04` ink floor, and optional
 blank-safe row joining. Other image-tone patterns, multi-level shading,
-keep-down bridges, and CMYK remain Python fallback.
+keep-down bridges, and CMYK screening remain Python fallback.
 See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
+
+The native CMYK release gate requires one C/M/Y/K program with shared G54,
+frame, reach, compensation, scale, and A-schedule identity. It recovers
+registration crosses from final G-code, inverts raw or row-locked
+compensation, checks configured pen offsets and registration residuals, and
+publishes the four programs plus a manifest through a staged
+backup/install/rollback transaction. P100 remains the physical registration
+owner, and the four-pen overlay still requires physical verification. See
+[`../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SET_PUBLICATION.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed
 Windows sender client. With a configured sender URL, user-environment bearer
@@ -202,7 +212,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 164 xUnit v3/MTP tests, locked restore and
+production test set passes 173 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 
