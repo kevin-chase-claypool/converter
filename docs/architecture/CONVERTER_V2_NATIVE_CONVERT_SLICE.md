@@ -13,7 +13,7 @@ native capability.
 | Artwork placement | Manual, source-page frame |
 | SVG geometry | Supported typed outlines flattened at the configured tolerance |
 | SVG diagnostics | Native rejects the artwork rather than omitting unsupported constructs |
-| Fill/hatch | Native line families, Waves, five lattices, concentric, and gyroid; terrain/tone fallback |
+| Fill/hatch | All current non-tone shape fills through terrain; image-tone fills fallback |
 | Geometry post-processing | Native simplification, open-endpoint joining, intersection routing, reversal, and greedy ordering |
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
@@ -130,4 +130,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `149/149`.
+- Complete .NET suite: `152/152`.

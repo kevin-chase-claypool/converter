@@ -52,14 +52,14 @@ public static class FeatureMigrationCatalog
             "Duplicate removal, tolerance simplification, endpoint joining, intersection routing/retrace, contour reversal, ordering, and transform statistics."),
         new(
             "Planner",
-            "Native line, Wave, lattice, concentric, and gyroid fill",
+            "Native shape fills through synthetic terrain",
             "Available",
-            "Closed-region clipping for line/Wave/lattice fill, progressive concentric insets, and implicit gyroid zero crossings, shape/auto source, density caps, and fill statistics; terrain/tone patterns fall back to Python."),
+            "Closed-region clipping for line/Wave/lattice fill, concentric insets, gyroid crossings, and deterministic gradient-noise terrain contours; image-tone pattern families still fall back to Python."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets and all non-tone shape fills through gyroid are native; CMYK orchestration, terrain/tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets and all current non-tone shape fills are native; image-tone fills, CMYK orchestration, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

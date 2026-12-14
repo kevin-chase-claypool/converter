@@ -65,6 +65,7 @@ public static class HatchFillGenerator
                 PlannerFillPattern.Triangular or
                 PlannerFillPattern.Concentric or
                 PlannerFillPattern.Gyroid or
+                PlannerFillPattern.Terrain or
                 PlannerFillPattern.Waves))
         {
             throw new NativePlanningNotSupportedException(
@@ -118,6 +119,13 @@ public static class HatchFillGenerator
         if (settings.Fill.Pattern == PlannerFillPattern.Gyroid)
         {
             return GyroidFillGenerator.Generate(
+                polygons,
+                settings,
+                cancellationToken);
+        }
+        if (settings.Fill.Pattern == PlannerFillPattern.Terrain)
+        {
+            return TerrainFillGenerator.Generate(
                 polygons,
                 settings,
                 cancellationToken);

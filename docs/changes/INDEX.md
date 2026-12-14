@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-023` | windows-software, rp23cnc-software | verified | [Add native Converter V2 synthetic terrain fill](windows-software/2026/2026-12-13-converter-v2-native-terrain-fill.md) |
 | 2026-12-13 | `WSW-20261213-022` | windows-software, rp23cnc-software | verified | [Add native Converter V2 concentric and gyroid fill](windows-software/2026/2026-12-13-converter-v2-native-concentric-gyroid-fill.md) |
 | 2026-12-13 | `WSW-20261213-021` | windows-software, rp23cnc-software | verified | [Add native Converter V2 lattice fill](windows-software/2026/2026-12-13-converter-v2-native-lattice-fill.md) |
 | 2026-12-13 | `WSW-20261213-020` | windows-software, rp23cnc-software | verified | [Add native Converter V2 multi-angle line fill](windows-software/2026/2026-12-13-converter-v2-multi-angle-line-fill.md) |

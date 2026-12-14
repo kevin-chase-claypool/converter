@@ -96,7 +96,7 @@ public sealed class WorkflowTests
                 feature.Status == "Available");
         Assert.Contains(
             FeatureMigrationCatalog.Features,
-            feature => feature.Feature.Contains("Native line, Wave, lattice, concentric, and gyroid fill", StringComparison.Ordinal));
+            feature => feature.Feature.Contains("Native shape fills through synthetic terrain", StringComparison.Ordinal));
         Assert.Contains(
             FeatureMigrationCatalog.Features,
             feature =>

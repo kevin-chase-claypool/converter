@@ -86,6 +86,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                     PlannerFillPattern.Triangular or
                     PlannerFillPattern.Concentric or
                     PlannerFillPattern.Gyroid or
+                    PlannerFillPattern.Terrain or
                     PlannerFillPattern.Waves))
             {
                 return Unsupported(

@@ -4,8 +4,9 @@
 
 Native linear, crosshatch, diagonal-family, cubic, uniform Wave, dots, circles,
 diamonds, hexagonal, triangular, concentric, and gyroid fill is implemented for
-closed-region outline artwork. Tone-driven sine gradients, terrain, CMYK,
-stipple, and other advanced patterns remain Python fallback.
+closed-region outline artwork, together with synthetic terrain contours.
+Image-tone fill, CMYK, stipple, and other tone-driven patterns remain Python
+fallback.
 
 ## Pipeline position
 
@@ -27,7 +28,7 @@ outlines.
 | Setting | Native support |
 |---|---|
 | Fill spacing | `0` disables fill; non-zero must be at least `0.02 mm` |
-| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular`, `concentric`, `gyroid` |
+| Pattern | `linear`, `crosshatch`, `diagonal`, `diagonal_crosshatch`, `cubic`, `waves`, `dots`, `circles`, `diamonds`, `hexagonal`, `triangular`, `concentric`, `gyroid`, `terrain` |
 | Wave pitch | `wave_size_mm` override or fill spacing |
 | Fill source | `auto`, `shapes` |
 | Shade levels | `1` |
@@ -117,6 +118,24 @@ Cell size is `max(pitch / 6, 0.1 mm)` and field wavelength is twice the pitch.
 Crossings are transformed into the requested fill angle and clipped with the
 shared region clipper.
 
+## Synthetic terrain
+
+`TerrainFillGenerator` draws topographic level sets of a deterministic
+three-octave gradient-noise field:
+
+- Fill spacing remains the requested contour pitch and is required;
+- terrain size sets the hill width, falling back to `8 * spacing`;
+- sampling is finer than both the contour pitch and hill size;
+- the level ladder is calibrated by `0.55 * pitch / hill size`, capped at 96
+  levels;
+- marching squares emits canonical edge crossings and stitches them into
+  continuous contour lines;
+- every line is clipped to the even-odd region and re-chained for pen-down
+  output.
+
+The grid is downsampled until it contains at most 262,144 cells. Image-tone
+terrain—where the photograph itself is elevation—remains Python fallback.
+
 ## Density and cancellation
 
 Native limits:
@@ -131,6 +150,8 @@ maximum lattice marks 250,000
 maximum lattice contours 250,000
 maximum concentric rings/region 500
 maximum gyroid cells 2,000,000
+maximum terrain cells 262,144
+maximum terrain levels 96
 ```
 
 Cancellation is checked per scanline. Limit violations throw
@@ -182,3 +203,6 @@ Generated hatch moves are read back from normal G-code for playback.
 - Gyroid zero-crossing segments remain inside the rotated region.
 - Dedicated concentric/gyroid sizes enable fill with zero fallback spacing.
 - Native planner and Python parity scenarios cover concentric and gyroid.
+- Synthetic terrain is deterministic, remains inside the region, and requires
+  Fill spacing even when Terrain size is set.
+- Native planner and Python parity include synthetic terrain.

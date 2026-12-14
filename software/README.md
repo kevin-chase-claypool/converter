@@ -107,10 +107,10 @@ Native shape fill now supports linear, crosshatch, diagonal,
 diagonal-crosshatch, and cubic line families with even-odd scanline containment,
 plus uniform alternating-phase Wave rows and five lattice families clipped to
 the same closed regions, plus progressive concentric rings and clipped implicit
-gyroid segments.
+gyroid segments and synthetic terrain contours.
 This preserves nested holes and enforces minimum spacing, sample, row, and
-segment limits. Terrain and tone-driven sine gradients, multi-level shading,
-keep-down bridges, and CMYK remain Python fallback.
+segment limits. Image-tone terrain, tone-driven sine gradients, multi-level
+shading, keep-down bridges, and CMYK remain Python fallback.
 See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed

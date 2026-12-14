@@ -439,6 +439,42 @@ public sealed partial class NativePlannerBackendTests
     }
 
     [Fact]
+    public async Task Native_planner_routes_terrain_fill()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-terrain-{Guid.NewGuid():N}.gcode");
+        try
+        {
+            var profile = CreateNativeSliceProfile(
+                fillSpacing: 2.0,
+                fillPattern: PlannerFillPattern.Terrain,
+                fillSource: PlannerFillSource.Shapes,
+                terrainSize: 16.0);
+            var capability = new NativePlannerBackend().GetCapability(profile);
+            Assert.True(capability.IsSupported, capability.Reason);
+
+            var artifact = await new NativePlannerBackend().PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("fill-hatch.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.NotNull(artifact.PostProcessing);
+            Assert.Equal("terrain", artifact.PostProcessing.Fill.Pattern);
+            Assert.True(artifact.PostProcessing.Fill.HatchSegments > 0);
+            Assert.Contains(
+                artifact.Program.Diagnostics,
+                diagnostic => diagnostic.Code == "TERRAIN_FILL");
+        }
+        finally
+        {
+            File.Delete(outputPath);
+        }
+    }
+
+    [Fact]
     public async Task Native_planner_generates_uniform_wave_fill_with_row_lock()
     {
         var outputPath = Path.Combine(
@@ -939,6 +975,7 @@ public sealed partial class NativePlannerBackendTests
         PlannerFillPattern fillPattern = PlannerFillPattern.Crosshatch,
         PlannerFillSource fillSource = PlannerFillSource.Shapes,
         double waveSize = 0.0,
+        double terrainSize = 0.0,
         PlannerBedMotionMode thetaMode = PlannerBedMotionMode.Fixed,
         PlannerThetaResolver thetaResolver = PlannerThetaResolver.Rtheta,
         double centerHoldDiameterMm = 60.0,
@@ -974,7 +1011,8 @@ public sealed partial class NativePlannerBackendTests
                     SpacingMm = fillSpacing,
                     Pattern = fillPattern,
                     Source = fillSource,
-                    WaveSizeMm = waveSize
+                    WaveSizeMm = waveSize,
+                    TerrainSizeMm = terrainSize
                 },
                 Compensation = profile.Settings.Compensation with
                 {

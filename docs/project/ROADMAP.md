@@ -930,6 +930,12 @@ task rather than treated as the active production path.
   region clipper. Dedicated size overrides, native planner routing, and Python
   parity cover both patterns. Terrain, tone-driven fill, CMYK orchestration, and
   full theta-aware contour scheduling remain open.
+  Progress 2026-12-13 phase 3M: native synthetic terrain fill now covers every
+  current non-tone shape-fill pattern. The three-octave deterministic gradient
+  noise field, calibrated level ladder, marching-squares topology, canonical
+  contour stitching, even-odd clipping, and pen-down chaining match the existing
+  Python path. Grid and level caps are 262,144 cells and 96 levels. Image-tone
+  fill, CMYK orchestration, and full theta-aware contour scheduling remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

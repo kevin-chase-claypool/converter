@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-terrain-fill"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 synthetic terrain fill
+
+- Added `TerrainFillGenerator` with three octaves of deterministic gradient
+  noise, calibrated level generation, marching squares, contour stitching, and
+  shared region clipping.
+- Terrain size controls hill width while Fill spacing remains the contour pitch.
+- Grid and level limits are 262,144 cells and 96 levels.
+- Verification: Debug build zero warnings/errors; `152/152` .NET tests pass;
+  Python parity is current with twenty-six planner scenarios.
+- All current non-tone shape-fill patterns are now native.
+- Image-tone fill, CMYK orchestration, and full theta-aware contour scheduling
+  remain open.
+- Renderer code did not change; WPF/OpenGL evidence remains blocked by the
+  automation session's unavailable WGL context.
+- Evidence: `WSW-20261213-023`, `ADR-050`,
+  `docs/architecture/CONVERTER_V2_FILL_HATCH.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, native
+  planner, fill, terrain, gradient noise, marching squares.
+
 <a id="elog-20261213-converter-v2-native-concentric-gyroid-fill"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 concentric and gyroid fill
 
