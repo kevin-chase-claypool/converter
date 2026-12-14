@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261214-cap-the-rpi4-hmi-x728-battery-at-80"></a>
+### 🟨 2026-12-14 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Cap the RPI4-HMI X728 battery at 80%
+
+- RPI4-HMI now runs `xytheta-battery-guard.service`, which reads the X728 V2.5
+  MAX17043 fuel gauge at I²C address `0x36`, drives GPIO16 with high = charge
+  enabled and low = charge disabled, and keeps the pack between 75% and 80%.
+- The owner removed the south `CHG Ctrl` jumper on pins SW(3)–SE(4) after
+  confirming V2.5; the north `Auto ON` jumper NW(1)–NE(2) remains fitted.
+- A controlled low/high/low test measured `4.1538 V` low, `4.2275–4.2287 V`
+  high, and `4.1575 V` low again, resolving conflicting third-party polarity
+  notes. After a full system reboot, I²C persisted, the service re-engaged,
+  GPIO16 was output low, and status reported `96.08%` / `4.155 V`, charging
+  disabled.
+- All 8 dependency-free guard tests pass, including 75/80 hysteresis,
+  fail-closed unknown state inside the dead band, and I²C-error preservation.
+  A physical transition through 75% and 80% remains pending because the pack
+  started near 96%.
+- The first hardened unit start failed because `lgpio` creates its notification
+  FIFO in the working directory; setting `WorkingDirectory=/run/xytheta-battery`
+  fixed it and was rechecked on the later system reboot.
+- Evidence: `RPSW-20261214-001`;
+  `2026-12-14-rpi4-hmi-x728-charge-control.md`; `hmi/README.md`;
+  `docs/hardware/WIRING_TABLE.md` revision 5.6.
+- Category: rp23cnc-software, hardware, firmware, test, hmi, raspberry-pi,
+  x728, battery, ups, charge-control, systemd, documentation.
+
 <a id="elog-20261211-route-checkbox-handoff"></a>
 ### 🟨 2026-12-11 - WINDOWS SOFTWARE/IMPLEMENTED - Fix router checkbox settings handoff
 

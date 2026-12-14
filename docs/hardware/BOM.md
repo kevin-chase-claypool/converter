@@ -31,6 +31,12 @@ Motor lead colors from the manufacturer listing:
 
 Do not energize a driver until coil pairs are confirmed with an ohmmeter.
 
+## HMI power hardware
+
+| Qty | Item | Known information | Status | Verification needed |
+|---:|---|---|---|---|
+| 1 | Geekworm X728 V2.5 two-cell 18650 UPS HAT | Raspberry Pi 40-pin UPS board in service on RPI4-HMI. I²C1 contains a MAX17043 fuel gauge at `0x36` and DS1307 RTC at `0x68`; GPIO16 controls charging when jumper position B (`CHG Ctrl`, SW(3)–SE(4)) is open. Position A (`Auto ON`, NW(1)–NE(2)) remains fitted. GPIO16 polarity and service reboot persistence were bench-verified on 2026-12-14; the 75%/80% policy passes unit tests but its physical cycle is pending. | verified | Identify the installed 18650 cell model/capacity; measure battery-only runtime and thermal clearance in the enclosure; integrate a verified low-battery shutdown; confirm behavior when the Pi is powered off with `CHG Ctrl` open. |
+
 ## Electronics mounting hardware
 
 | Qty | Item | Known information | Status | Verification needed |

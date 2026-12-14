@@ -89,6 +89,9 @@ These are feature screens, not permanent nav tabs. Back returns to the prior pag
 - Pi settings: real local brightness and inactivity controls, read-only network
   status, and separately confirmed restart/power-off actions. These settings
   are allowlisted Pi controls rather than motion or inspection commands.
+  The X728 V2.5 battery charge cap is a separate background Pi service, not an
+  HMI toggle or motion control; the frontend must not offer a direct override
+  of the 75–80% hysteresis policy.
 
 ### Inspect
 - After normal program end **M2**, sender-drained completion, controller Idle, confirmed full pen clearance/park, automatically run optical registration, ring check and post-print artwork capture. The HMI reflects a state machine: drawing, registering, scanning, waiting for Windows, evaluating, committed/ready, failure/recovery. Never automatically start after an abort or mere "100% streamed" indication.

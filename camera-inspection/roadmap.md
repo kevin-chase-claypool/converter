@@ -20,6 +20,11 @@
   Home/Run/Jog/Tools/Inspect navigation, then deploy it to the RPI4-HMI
   Chromium kiosk (`RPSW-20261113-001`). Camera and machine values remain
   demo/placeholder data.
+- [x] Deploy the RPI4-HMI X728 V2.5 75–80% charge guard
+  (`RPSW-20261214-001`). Board identity, GPIO16 polarity, fail-closed policy,
+  service restart, and reboot persistence passed.
+- [ ] Complete a physical battery cycle through the 75% resume and 80% cutoff
+  and record the GPIO16 transitions in the 2026-12-14 charge-control lab note.
 - [ ] Connect the deployed HMI to a safe authenticated status/command service,
   live camera preview, and real progress/fault state.
 - [ ] Define a post-print scan command and scan-tile pose capture; no live pen-exposure synchronization required for the initial design.

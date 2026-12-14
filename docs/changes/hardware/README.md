@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `RPSW-20261214-001` | implemented | [Cap the RPI4-HMI X728 battery at 80%](../rp23cnc-software/2026/2026-12-14-pi4-hmi-battery-80-percent-cap.md) | `raspberry-pi`, `hmi`, `ups`, `battery`, `charge-control`, `x728`, `max17043`, `i2c`, `gpio16`, `systemd`, `battery-longevity` |
 | 2026-11-26 | `WSW-20261126-013` | implemented | [Add variable-depth Wave with fixed row baselines](../windows-software/2026/2026-11-26-fixed-baseline-variable-depth-wave.md) | `cmyk`, `wave-screen`, `fixed-baselines`, `variable-depth`, `phase`, `frequency`, `clearance`, `row-lock`, `x-theta`, `manifest` |
 | 2026-11-26 | `WSW-20261126-009` | implemented | [Harden CMYK reach and set identity](../windows-software/2026/2026-11-26-harden-cmyk-reach-and-set-identity.md) | `cmyk`, `bed-compensation`, `machine-reach`, `pen-envelope`, `preflight`, `set-identity`, `g54`, `row-lock`, `safety` |
 | 2026-11-26 | `RPSW-20261126-001` | verified | [Restore direct Ethernet access after host-address loss](../rp23cnc-software/2026/2026-11-26-direct-ethernet-host-address-recovery.md) | `grblhal`, `ethernet`, `w5500`, `iosender`, `network`, `static-ip`, `recovery`, `app-config` |

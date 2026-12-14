@@ -89,6 +89,25 @@ block as reported from the received unit.
 | PWR-014 | SparkFun Pro Micro RP2350 | `GND` | CS1238 | `GND` | Load-cell ADC return | 0 V | Short local conductor TBD | Same local toolhead reference | planned | Keep the ADC close to the load cell; no Pico or INA101 path remains. |
 | PWR-015 | SparkFun Pro Micro RP2350 | Qwiic `3V3/GND` | TMAG5273 Qwiic | Qwiic `3V3/GND` | Hall sensor power | 3.3 V Qwiic | Qwiic cable TBD | Qwiic pullups on controller side | documented | SparkFun documents Pro Micro RP2350 Qwiic on GPIO16/17 with 3.3 V pullups |
 
+## Raspberry Pi HMI UPS
+
+RPI4-HMI is a Raspberry Pi 4 Model B Rev 1.5 (2 GB) stacked on a Geekworm
+X728 V2.5 two-cell 18650 UPS. The X728 provides the Pi's 5.1 V supply through
+the 40-pin header and must receive external power through its own DC jack or
+USB-C input, not through the Raspberry Pi's USB-C port. The board's two 2-pin
+jumper positions are `A / Auto ON` on the north pair NW(1)–NE(2) and
+`B / CHG Ctrl` on the south pair SW(3)–SE(4) when the board is viewed with the
+40-pin header at the top. The owner removed only jumper B; jumper A remains
+fitted.
+
+| ID | From device | From terminal | To device | To terminal | Signal/rail | Expected level | Wire | Protection | Status | Evidence/notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| HPI-001 | Raspberry Pi 4B | 40-pin header pin 3 / GPIO2 | X728 V2.5 | I²C1 `SDA` | Fuel-gauge/RTC data | 3.3 V I²C; MAX17043 at `0x36`, DS1307 at `0x68` | 40-pin stacked header | Onboard pullups; I²C bus enabled by `dtparam=i2c_arm=on` | bench-verified | 2026-12-14 I²C scan returned only `0x36` and `0x68`; MAX17043 VCELL/SOC reads were valid and VERSION returned `0x0002`. |
+| HPI-002 | Raspberry Pi 4B | 40-pin header pin 5 / GPIO3 | X728 V2.5 | I²C1 `SCL` | Fuel-gauge/RTC clock | 3.3 V I²C | 40-pin stacked header | Onboard pullups; `/dev/i2c-1` present after reboot | bench-verified | 2026-12-14: persistent `/dev/i2c-1` and valid MAX17043 reads passed after a full system reboot. |
+| HPI-003 | Raspberry Pi 4B | 40-pin header pin 36 / GPIO16 | X728 V2.5 | `CHG Ctrl` jumper position B, SW(3)–SE(4) | Battery charge control | High = charging enabled; low = charging disabled; jumper B **open** | 40-pin stacked header | Never fit jumper B while GPIO16 is driven high | bench-verified | 2026-12-14 controlled test: released/low held `4.1538 V`; GPIO16 high raised the cell to `4.2275–4.2287 V`; returning low brought it to `4.1575 V`. Guard now holds GPIO16 output low above 80%. |
+| HPI-004 | X728 V2.5 | `Auto ON` jumper position A, NW(1)–NE(2) | X728 V2.5 | Same 2-pin position | Auto power-on select | Short/fitted enables automatic power-on; open disables | Onboard jumper | Leave fitted during battery-guard service; no GPIO drive | documented | Owner removed only the south `CHG Ctrl` jumper after power-down; position A remains fitted. External-power auto-on has not yet been separately verified. |
+| HPI-005 | X728 V2.5 | 40-pin pass-through pins 2/4 `+5V`, pin 6 `GND` | Raspberry Pi 4B | 40-pin header pins 2/4 `5 V`, pin 6 `GND` | HMI host supply | 5.1 V nominal from X728 power path | 40-pin stacked header | X728 input protection; do not back-feed Pi USB-C | documented | Manufacturer X728 V2.5 interface record. Measure the loaded 5 V rail and thermal margin in the final enclosure. |
+
 ## Motion control signals
 
 The supplied TB6600 schematic defines the common-cathode pattern: each RP23CNC
@@ -269,6 +288,7 @@ must pass bench tests before being treated as final machine wiring.
 
 | Date | Revision | Change | Updated by | Related evidence |
 |---|---:|---|---|---|
+| 2026-12-14 | 5.6 | Added the RPI4-HMI X728 V2.5 UPS rows: I²C1 at GPIO2/3 for the MAX17043 `0x36` and DS1307 `0x68`, GPIO16 pin 36 with the south `CHG Ctrl` jumper SW(3)–SE(4) open and `Auto ON` NW(1)–NE(2) fitted, and bench-verified high = charging enabled / low = disabled. | Codex | `RPSW-20261214-001`; `2026-12-14-rpi4-hmi-x728-charge-control.md` |
 | 2026-11-26 | 5.5 | Updated COM-002 from host `10.10.10.1/24` to the verified working `10.10.10.100/24`; controller `.2` and its persistent settings are unchanged. Ping, Telnet port 23, and ioSender `IDLE` passed. | Codex | `RPSW-20261126-001`; `2026-11-26-direct-ethernet-host-address-recovery.md` |
 | 2026-09-10 | 4.7 | Moved the existing blue GP27/U3 `A_HOME` conductor from `LIMA SIG` to `PROBE SIG` after direct and real-magnet motor-inert PRB/G38 entry/release checks passed; recorded installed active-low Aux0 command mapping and `$6=1`. | Codex | `RPSW-20260910-002`; `2026-09-10-e-18-motor-inert-p100-handshake.md` |
 | 2026-09-04 | 4.4 | Corrected the visual wiring diagrams to show the axis-specific motor cable colors: X shielded-cable `B-` is white and continues to the motor's blue lead; Y and A retain stock blue `B-` leads. | Codex | Project-owner clarification; `HW-20260904-001` |

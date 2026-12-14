@@ -91,6 +91,15 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 
 - Retain existing **12 V, 10 A (120 W)** plotter supply as the selected system power source; do not assume a measured 120 W margin. Recalculate worst-case simultaneous motor, lighting, network, PoE, Pi and display demand before final wiring.
 - Pi 4 is the **2 GB** model; inspection must use bounded image buffers and disk-backed tile storage.
-- Pi 4 Touch Display 2 replaces the previously planned standalone Ethernet touchscreen. Pi power arrangement includes a Geekworm UPS/battery solution under integration; verify actual board model, battery path, PoE HAT removal, safe shutdown, and cooling clearance before documenting final wiring.
+- Pi 4 Touch Display 2 replaces the previously planned standalone Ethernet
+  touchscreen. The Pi is stacked on a **Geekworm X728 V2.5** two-cell 18650 UPS.
+  The owner identified the V2.5 board and removed the `CHG Ctrl` jumper on the
+  south pair SW(3)–SE(4); the north-pair `Auto ON` jumper remains fitted. I²C1
+  sees the MAX17043 fuel gauge at `0x36` and DS1307 RTC at `0x68`. GPIO16 is
+  bench-verified high = charging enabled and low = charging disabled, and the
+  deployed `xytheta-battery-guard.service` holds charging off at 80% and
+  resumes at 75% while Linux runs. Exact 18650 cell model/capacity, loaded
+  runtime, safe-shutdown integration, enclosure cooling, and any
+  charging-while-powered-off behavior remain to be verified or recorded.
 - ESP32-P4-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Exact CSI camera/driver compatibility remains a validation item.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.

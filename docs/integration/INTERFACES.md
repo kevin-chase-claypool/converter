@@ -110,6 +110,28 @@ consult the single sender/motion supervisor before becoming enabled. Do not
 proxy this root settings API as a convenience alongside the HMI; remote settings
 require a separately authenticated same-origin adapter.
 
+### X728 battery-guard status
+
+`xytheta-battery-guard.service` is a local background host policy, not an HMI
+settings endpoint and not part of the machine-control path. It reads the X728
+V2.5 MAX17043 fuel gauge on `/dev/i2c-1` at address `0x36`, controls GPIO16,
+and writes a world-readable snapshot atomically to
+`/run/xytheta-battery/status.json`. The last valid decision is persisted in
+`/var/lib/xytheta-battery/state.json`.
+
+The runtime snapshot contains `ok`, `updated_at`, `percent`,
+`voltage_volts`, `charging_enabled`, `stop_percent`, `resume_percent`,
+`reason`, and `jumper_requirement`. Healthy values are `ok:true`,
+`stop_percent:80.0`, and `resume_percent:75.0`. If an I²C read fails, `ok`
+becomes false, `error` records the failure, and `charging_enabled` reports the
+last commanded GPIO state; the guard retries without toggling the charger.
+
+The interface is read-only for local HMI or monitoring consumers. It does not
+accept GPIO commands and must not be replaced by an HMI toggle: X728 V2.5
+GPIO16 high enables charging and low disables it only while `CHG Ctrl` jumper
+position B (SW(3)–SE(4)) is open, and the guard must retain the 75–80%
+hysteresis, fail-closed startup inside the dead band, and 30-second polling.
+
 The desktop converter preselects the owner-promoted expanded centered dense-v3
 host-side bed-compensation profile `f85ec410dbac` and may transform the planned
 work coordinates before emission. It retains the measured `165.100 mm` field

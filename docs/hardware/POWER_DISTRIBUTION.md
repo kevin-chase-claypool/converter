@@ -83,6 +83,24 @@ absent; selecting `USB` restored laptop recognition. This selector is unrelated
 to TB6600 STEP/DIR/ENA logic, but the correct source must be selected before
 the controller can communicate for the signal test.
 
+## RPI4-HMI UPS
+
+The Raspberry Pi 4 HMI is a separate 5 V host and is **not** fed by the
+plotter's MEISHILE 12 V bus or HD064RT outputs. It is stacked on a Geekworm
+X728 V2.5 two-cell 18650 UPS and supplied through the X728 DC jack or USB-C
+input; the X728 pass-through provides the Pi's 5.1 V rail through the 40-pin
+header. Do not instead feed the Pi's USB-C port while relying on the X728.
+
+The X728 MAX17043 fuel gauge at I²C1 address `0x36` and DS1307 RTC at `0x68`
+are visible on `/dev/i2c-1`. GPIO16 is the charging-control signal:
+`CHG Ctrl` jumper position B (south pair SW(3)–SE(4)) is open, while `Auto ON`
+position A (north pair NW(1)–NE(2)) remains fitted. The RPI4-HMI
+`xytheta-battery-guard.service` drives GPIO16 high to enable charging at or
+below 75% and low to disable it at or above 80%, with a fail-closed 75–80%
+dead band. With `CHG Ctrl` open, GPIO16 must be driven by the running Pi, so
+the board does not charge while the Pi is powered off. The exact pin record is
+in [`WIRING_TABLE.md`](WIRING_TABLE.md).
+
 ## Emergency-stop topology
 
 The purchased mxuteuk `HB2-BS544` is a latching, twist-release, 22 mm mushroom

@@ -100,6 +100,64 @@ the plotter is idle or the pen is parked. The operator confirmation says so,
 and a future motion supervisor must provide an authoritative interlock before
 these controls are enabled during machine integration.
 
+### X728 V2.5 battery charge cap
+
+RPI4-HMI has a Geekworm X728 V2.5 two-cell 18650 UPS. Its battery fuel gauge is
+a MAX17043 at I²C1 address `0x36`, and its DS1307 real-time clock is at `0x68`.
+The service [`xytheta-battery-guard.service`](deploy/xytheta-battery-guard.service)
+runs [`pi/xytheta-battery-guard.py`](pi/xytheta-battery-guard.py) as a separate
+background host control; it is not part of the browser UI or the motion path.
+
+The guard polls the fuel gauge every 30 seconds:
+
+- at or above **80%**, it holds charging disabled;
+- at or below **75%**, it enables charging;
+- between 75% and 80%, it preserves the last valid charger state. A first boot
+  or corrupt state inside that band fails closed with charging disabled;
+- an invalid or missing I²C reading preserves the current GPIO output, records
+  an error, and retries. Releasing GPIO16 at exit returns the open-jumper board
+  to its charging-disabled default, so the cap fails closed across a service
+  restart.
+
+On the X728 V2.5, the two-position jumper block is oriented as follows:
+
+| Position | Pins | Function |
+|---|---|---|
+| A, north pair | NW(1)–NE(2) | `Auto ON`; fitted |
+| B, south pair | SW(3)–SE(4) | `CHG Ctrl`; **open/removed** |
+
+With `CHG Ctrl` open, Pi GPIO16 controls charging: **high enables charging and
+low disables it**. Leaving that jumper fitted overrides the cap and keeps the
+battery charging whenever external power is present. Because the open-jumper
+circuit needs Raspberry Pi GPIO output, charging is disabled while the Pi is
+powered off; this guard enforces the 80% cap only while Linux is running.
+
+The deployment enables the Pi's I²C bus with `dtparam=i2c_arm=on` in
+`/boot/firmware/config.txt` and loads `i2c-dev` from
+[`deploy/xytheta-battery.modules-load.conf`](deploy/xytheta-battery.modules-load.conf)
+installed as `/etc/modules-load.d/xytheta-battery.conf`. The reproducible unit
+and module file are installed as:
+
+```text
+/home/rpi/xytheta-hmi/xytheta-battery-guard.py
+/etc/systemd/system/xytheta-battery-guard.service
+/etc/modules-load.d/xytheta-battery.conf
+```
+
+The guard publishes a read-only snapshot at
+`/run/xytheta-battery/status.json` and persists the last valid decision at
+`/var/lib/xytheta-battery/state.json`. The snapshot is documented in
+[`docs/integration/INTERFACES.md`](../docs/integration/INTERFACES.md); there is
+no HMI button to override the cap.
+
+On 2026-12-14, unit tests passed the 75%/80% hysteresis and fail-closed cases.
+On the Pi, a controlled GPIO16 test measured `4.1538 V` with charging disabled,
+`4.2275–4.2287 V` with GPIO16 high, and `4.1575 V` after returning low. The
+service was enabled, restarted automatically after a full system reboot,
+reported `96.08%` / `4.155 V`, and held GPIO16 low. A full physical 80%→75%
+cycle remains a follow-up bench check because the pack was already above 80%
+when the guard was installed.
+
 ## Navigation philosophy
 
 **Android-style hierarchical navigation without Android's persistent navigation
@@ -225,6 +283,8 @@ mock transition with a tested machine integration.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.
+- [`pi/xytheta-battery-guard.py`](pi/xytheta-battery-guard.py) — X728 V2.5
+  MAX17043 reader and GPIO16 75–80% charge-hysteresis service.
 - [`assets/cmy-ring-v12.png`](assets/cmy-ring-v12.png) — preserved CMY-ring
   artwork used by the startup and inactivity splash.
 - [Project HMI specification](../camera-inspection/touchscreen.md) — architecture, navigation and integration requirements.

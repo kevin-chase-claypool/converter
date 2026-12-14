@@ -1,0 +1,42 @@
+# Keep the RPI4-HMI X728 V2.5 UPS battery capped at 80% while Linux is running.
+[Unit]
+Description=XY-Theta HMI X728 battery 80% charge guard
+Documentation=https://github.com/kevin-chase-claypool/converter/tree/main/hmi
+After=systemd-modules-load.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 /home/rpi/xytheta-hmi/xytheta-battery-guard.py
+Restart=always
+RestartSec=5s
+StateDirectory=xytheta-battery
+StateDirectoryMode=0755
+RuntimeDirectory=xytheta-battery
+RuntimeDirectoryMode=0755
+WorkingDirectory=/run/xytheta-battery
+UMask=0022
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=read-only
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
