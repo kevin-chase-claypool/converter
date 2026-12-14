@@ -265,6 +265,41 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         }
     }
 
+    [Theory]
+    [InlineData(CmykFixedAngleScreenStyle.Lines, "lines")]
+    [InlineData(
+        CmykFixedAngleScreenStyle.Crosshatch,
+        "crosshatch")]
+    public void Generator_routes_additional_line_styles(
+        CmykFixedAngleScreenStyle style,
+        string pattern)
+    {
+        var options = CreateOptions() with
+        {
+            ScreenStyle = style,
+            CrosshatchLevels = 4
+        };
+
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            options,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        Assert.All(
+            set.ScreenStats.Values,
+            stats => Assert.Equal(pattern, stats.Pattern));
+        Assert.All(
+            set.Programs.Values,
+            gcode => Assert.Contains(
+                "CORNER-SE arm=vertical",
+                gcode,
+                StringComparison.Ordinal));
+    }
+
     private static PlannerSettingsProfile CreateProfile(
         string compensationPath = "")
     {

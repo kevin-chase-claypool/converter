@@ -2,16 +2,17 @@
 
 ## Status
 
-Converter V2 now turns a prepared CMYK image into four rectilinear channel
-programs using one fixed bed angle per ink. The generated set contains shared
-registration crosses, audit-compatible identity headers, raw compensation when
-configured, and can be passed directly to the native CMYK publisher.
+Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
+or `crosshatch` channel programs using one fixed bed angle per ink. The
+generated set contains shared registration crosses, audit-compatible identity
+headers, raw compensation when configured, and can be passed directly to the
+native CMYK publisher.
 
 ## Pipeline
 
 ```text
 prepared CMYK image
-  -> four rectilinear channel screens
+  -> four rectilinear/lines/crosshatch channel screens
   -> absolute per-pen XY offsets
   -> shared page-frame recentering
   -> per-ink fixed-bed pre-rotation
@@ -45,7 +46,8 @@ Default native angles are:
 | Black | 45 deg |
 
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
-page dimensions, margin, frame center, and rectilinear spacing.
+page dimensions, margin, frame center, screen style, crosshatch levels, and
+line/screen spacing.
 
 ## Registration crosses
 
@@ -105,5 +107,7 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Pre-cancelled generation creates no programs.
 - All four saved programs pass `tools/check_gcode_motion.py --strict`.
 - Focused Python fixed-angle/registration-cross tests pass `2/2`.
+- Fixed-angle routing covers rectilinear, lines, and crosshatch, including
+  crosshatch levels.
 
-The complete .NET suite passes `196/196`.
+The complete .NET suite passes `203/203`.

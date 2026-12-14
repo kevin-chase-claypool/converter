@@ -179,7 +179,13 @@ minimum run length, and blank-safe serpentine chaining. Native marks match
 Python `screen_channel(style="rectilinear")` point-for-point at 8-decimal
 coordinate precision. Other CMYK screen styles still use Python.
 
-`CmykFixedAngleGCodeGenerator` converts four rectilinear screens into an
+`CmykLineScreen` adds `lines` and `crosshatch` over the same native row-run
+engine. Lines use adaptive pitch with light stretch 2 and no connectors.
+Crosshatch uses `max(1, levels - 1)` families, two-pitch connectors, and a 15%
+pen-cycle savings gate. Both match Python `screen_channel` point-for-point.
+
+`CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, or crosshatch
+screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared corner
 crosses, page-frame recentering, default C22.5/M67.5/Y0/K45 parked-bed angles,
 optional raw compensation, M3/M5, and end park. Every channel uses one constant
@@ -429,8 +435,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 196 passed, zero failed or skipped after CMYK fixed-angle
-  program-set coverage.
+- xUnit v3/MTP: 203 passed, zero failed or skipped after CMYK line/crosshatch
+  and fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -449,6 +455,9 @@ with the explicit Python 3.13 executable:
   pre-write blocking, and forced mid-commit rollback.
 - CMYK separation tests compare full C/M/Y/K arrays with Python across default,
   shaped, gamma, weight, and ink-limit settings, then verify RGB recomposition.
+- CMYK line-screen tests compare rectilinear, lines, and crosshatch marks
+  point-for-point with Python and cover crosshatch levels, blank tone, and
+  cancellation.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.

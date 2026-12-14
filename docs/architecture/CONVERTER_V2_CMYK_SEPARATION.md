@@ -9,8 +9,9 @@ resamples within a native bound, applies levels and tone controls, and produces
 the scene-depth and paper masks used before channel screening.
 
 The native `rectilinear` channel screen is implemented, and it can generate an
-audited fixed-angle four-program set. ICC color-management, sharpening,
-k-only-shadow cleanup, and the other screen styles remain future work.
+audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
+share the same row-run engine. ICC color-management, sharpening, k-only-shadow
+cleanup, and the other screen styles remain future work.
 
 ## Inputs
 
@@ -88,6 +89,25 @@ page-space polylines:
 
 Limits are 100,000 rows, 2,000,000 samples, and 250,000 connected marks.
 
+## Lines and crosshatch
+
+`CmykLineScreen` exposes the next two styles through the same
+`CmykLineRunsGenerator`:
+
+- `lines` uses adaptive row pitch with `light_stretch = 2`, the `0.06` ink
+  floor, and no row-to-row connectors;
+- `crosshatch` uses `max(1, levels - 1)` evenly distributed families over 180
+  degrees with thresholds `1/(passes+1) .. passes/(passes+1)`;
+- each crosshatch family permits row connectors no longer than two pitches;
+- a connected crosshatch family replaces separate runs only when it removes at
+  least `15%` of the family's pen cycles;
+- connector quarter, midpoint, and three-quarter samples must remain over the
+  family threshold.
+
+Both styles return page-space marks and aggregate pass/row/sample/mark/length
+statistics. `CmykFixedAngleGCodeGenerator` can emit all four channels as
+rectilinear, lines, or crosshatch.
+
 ## Algorithm
 
 For every pixel:
@@ -141,8 +161,12 @@ plates reproduce source RGB.
 - Fixed-angle generation adds shared corner crosses, applies one constant A per
   ink, passes the native identity/registration audit, hands off to the native
   publisher, and passes the strict saved-G-code motion guard.
+- Native `lines` and `crosshatch` marks match Python `screen_channel`
+  point-for-point at eight-decimal precision; zero tone produces no marks, and
+  four-level crosshatch adds directions/marks over two levels.
+- Focused Python line/crosshatch tests pass `4/4`.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `196/196`.
+The complete .NET suite passes `203/203`.

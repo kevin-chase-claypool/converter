@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-lines-crosshatch"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK lines and crosshatch screens
+
+- Extracted `CmykLineRunsGenerator` for tone sampling, adaptive/fixed rows,
+  ink-floor runs, connector checks, and bounded serpentine stitching.
+- Added native `lines` with light stretch 2/no connectors and `crosshatch` with
+  `max(1, levels - 1)` families, two-pitch connectors, and a 15% cycle-savings
+  gate.
+- Rectilinear remains unchanged through the shared engine.
+- Fixed-angle G-code now routes rectilinear, lines, or crosshatch for all four
+  channels while retaining shared registration/audit/publisher behavior.
+- Verification: Debug build zero warnings/errors; `203/203` .NET tests pass;
+  lines and crosshatch marks match Python `screen_channel` point-for-point.
+- Focused Python line/crosshatch tests pass `4/4`.
+- Remaining Wave/halftone/stipple/TSP/gyroid/contour screens, overdraw,
+  shared rotating-A CMYK, and physical overlay remain open.
+- Evidence: `WSW-20261214-001`, `ADR-057`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  lines, crosshatch, row runs, blank-safe connectors.
+
 <a id="elog-20261213-converter-v2-native-cmyk-fixed-angle-gcode"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 fixed-angle CMYK G-code
 

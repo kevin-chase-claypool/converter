@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-001` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK lines and crosshatch screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-lines-crosshatch.md) |
 | 2026-12-13 | `WSW-20261213-029` | windows-software, rp23cnc-software | verified | [Add native Converter V2 fixed-angle CMYK G-code](windows-software/2026/2026-12-13-converter-v2-native-cmyk-fixed-angle-gcode.md) |
 | 2026-12-13 | `WSW-20261213-028` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK rectilinear screen](windows-software/2026/2026-12-13-converter-v2-native-cmyk-rectilinear-screen.md) |
 | 2026-12-13 | `WSW-20261213-027` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK image preparation](windows-software/2026/2026-12-13-converter-v2-native-cmyk-image-preparation.md) |

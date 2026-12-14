@@ -994,6 +994,16 @@ task rather than treated as the active production path.
   points, hands the set to the native publisher, and passes
   `check_gcode_motion.py --strict` on every program. Shared rotating-A CMYK,
   other screen styles, and physical four-pen overlay remain open.
+  Progress 2026-12-14 phase 3T: extracted a shared native CMYK line-run engine
+  and added `lines` and `crosshatch`. Lines use adaptive light-tone pitch with
+  light stretch 2 and no connectors. Crosshatch creates `max(1, levels - 1)`
+  evenly spread families, caps row connectors at two pitches, and accepts
+  connected families only after at least 15% fewer pen cycles. Rectilinear keeps
+  its existing stretch-6 rule through the same engine. All three styles match
+  Python `screen_channel` point-for-point, and the fixed-angle generator routes
+  four-channel sets through any supported style. Remaining Wave/halftone/stipple/
+  TSP/gyroid/contour screens, shared rotating-A CMYK, and physical overlay
+  remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

@@ -4,6 +4,13 @@ using ConverterV2.Planning;
 
 namespace ConverterV2.NativePlanning;
 
+public enum CmykFixedAngleScreenStyle
+{
+    Rectilinear,
+    Lines,
+    Crosshatch
+}
+
 public sealed record CmykFixedAngleGCodeOptions
 {
     public double PageWidthMm { get; init; }
@@ -13,6 +20,11 @@ public sealed record CmykFixedAngleGCodeOptions
     public double MarginMm { get; init; } = 6.0;
 
     public double ScreenSpacingMm { get; init; } = 3.0;
+
+    public CmykFixedAngleScreenStyle ScreenStyle { get; init; } =
+        CmykFixedAngleScreenStyle.Rectilinear;
+
+    public int CrosshatchLevels { get; init; } = 4;
 
     public double[]? FrameCenterMm { get; init; }
 
@@ -35,9 +47,19 @@ public sealed record CmykFixedAngleGCodeOptions
     }
 }
 
+public sealed record CmykFixedAngleScreenStats(
+    string Pattern,
+    int Passes,
+    int Rows,
+    int Samples,
+    int RowRuns,
+    int Marks,
+    int Points,
+    double DrawLengthMm);
+
 public sealed record CmykFixedAngleProgramSet(
     IReadOnlyDictionary<CmykChannel, string> Programs,
-    IReadOnlyDictionary<CmykChannel, CmykRectilinearStats> ScreenStats,
+    IReadOnlyDictionary<CmykChannel, CmykFixedAngleScreenStats> ScreenStats,
     IReadOnlyDictionary<CmykChannel, double> ScreenAnglesDegrees,
     IReadOnlyDictionary<CmykChannel, double> BedAnglesDegrees,
     IReadOnlyDictionary<CmykChannel, double[]> PenOffsetsMm,
@@ -113,23 +135,20 @@ public static class CmykFixedAngleGCodeGenerator
         var programs =
             new Dictionary<CmykChannel, string>();
         var screenStats =
-            new Dictionary<CmykChannel, CmykRectilinearStats>();
+            new Dictionary<CmykChannel, CmykFixedAngleScreenStats>();
         foreach (var channel in CmykSetContract.Channels)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var screen = CmykRectilinearScreen.Generate(
+            var (screenMarks, stats) = ScreenChannel(
                 prepared,
                 channel,
-                new CmykRectilinearOptions
-                {
-                    SpacingMm = options.ScreenSpacingMm,
-                    AngleDegrees = screenAngles[channel]
-                },
+                options,
+                screenAngles[channel],
                 cancellationToken);
-            screenStats[channel] = screen.Stats;
+            screenStats[channel] = stats;
             var marks =
                 new List<OutputMark>();
-            foreach (var mark in screen.Marks)
+            foreach (var mark in screenMarks)
             {
                 marks.Add(
                     new OutputMark(
@@ -182,6 +201,70 @@ public static class CmykFixedAngleGCodeGenerator
             offsets,
             frameCenter,
             audit);
+    }
+
+    private static (
+        IReadOnlyList<Point2[]> Marks,
+        CmykFixedAngleScreenStats Stats) ScreenChannel(
+        CmykPreparedImage prepared,
+        CmykChannel channel,
+        CmykFixedAngleGCodeOptions options,
+        double angleDegrees,
+        CancellationToken cancellationToken)
+    {
+        if (options.ScreenStyle ==
+            CmykFixedAngleScreenStyle.Rectilinear)
+        {
+            var screen = CmykRectilinearScreen.Generate(
+                prepared,
+                channel,
+                new CmykRectilinearOptions
+                {
+                    SpacingMm = options.ScreenSpacingMm,
+                    AngleDegrees = angleDegrees
+                },
+                cancellationToken);
+            return (
+                screen.Marks,
+                new CmykFixedAngleScreenStats(
+                    "rectilinear",
+                    1,
+                    screen.Stats.Rows,
+                    screen.Stats.Samples,
+                    screen.Stats.RowRuns,
+                    screen.Stats.ConnectedMarks,
+                    screen.Stats.Points,
+                    screen.Stats.DrawLengthMm));
+        }
+
+        var style =
+            options.ScreenStyle ==
+            CmykFixedAngleScreenStyle.Lines
+                ? CmykLineScreenStyle.Lines
+                : CmykLineScreenStyle.Crosshatch;
+        var lineScreen = CmykLineScreen.Generate(
+            prepared,
+            channel,
+            new CmykLineScreenOptions
+            {
+                Style = style,
+                SpacingMm = options.ScreenSpacingMm,
+                AngleDegrees = angleDegrees,
+                CrosshatchLevels =
+                    options.CrosshatchLevels
+            },
+            cancellationToken);
+        return (
+            lineScreen.Marks,
+            new CmykFixedAngleScreenStats(
+                lineScreen.Stats.Style,
+                lineScreen.Stats.Passes,
+                lineScreen.Stats.Rows,
+                lineScreen.Stats.Samples,
+                lineScreen.Stats.RowRuns,
+                lineScreen.Stats.Marks,
+                lineScreen.Stats.Points,
+                lineScreen.Stats.DrawLengthMm));
     }
 
     private static string WriteProgram(
@@ -457,6 +540,14 @@ public static class CmykFixedAngleGCodeGenerator
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "CMYK screen spacing must be finite and positive.");
+        }
+        if (options.ScreenStyle ==
+                CmykFixedAngleScreenStyle.Crosshatch &&
+            options.CrosshatchLevels < 2)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "Crosshatch levels must be at least two.");
         }
         if (options.FrameCenterMm is not null &&
             (options.FrameCenterMm.Length != 2 ||
