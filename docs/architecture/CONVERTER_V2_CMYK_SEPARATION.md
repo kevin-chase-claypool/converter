@@ -8,8 +8,9 @@ composites alpha over paper white, fits the image into a millimetre page,
 resamples within a native bound, applies levels and tone controls, and produces
 the scene-depth and paper masks used before channel screening.
 
-ICC color-management, sharpening, k-only-shadow cleanup, and screen-mark
-generation remain future work.
+The native `rectilinear` channel screen is also implemented. ICC
+color-management, sharpening, k-only-shadow cleanup, and the other screen
+styles remain future work.
 
 ## Inputs
 
@@ -67,6 +68,26 @@ The native bounds are 4096 requested resolution pixels and 16,777,216 prepared
 pixels. ICC profiles are currently ignored; EXIF dimensions/orientation are
 honored.
 
+## Rectilinear screen
+
+`CmykRectilinearScreen.Generate` consumes one prepared channel and returns
+page-space polylines:
+
+- tone sampling is nearest source pixel in the prepared page rectangle;
+- row pitch starts at half Fill/Dot pitch and is advanced by
+  `pitch * (1 + 6 * (1 - easedTone))`;
+- the eased value follows the mean inked tone on each row and moves halfway
+  toward the next row mean;
+- sample step is `max(0.3, min(pitch / 2, 1.0))` mm;
+- runs below the `0.06` ink floor break, and runs shorter than `0.8 mm` are
+  discarded;
+- overlapping neighboring-row spans join only when connector quarter, midpoint,
+  and three-quarter samples all remain over ink;
+- connected chains use antiphase row direction and remain one pen-down mark
+  until blank paper forces a break.
+
+Limits are 100,000 rows, 2,000,000 samples, and 250,000 connected marks.
+
 ## Algorithm
 
 For every pixel:
@@ -112,7 +133,13 @@ plates reproduce source RGB.
   of saturation, contrast, brightness, GCR, and gamma.
 - An exact-size prepared image matches the Python `prepare_image_tones` RGB,
   depth, geometry, and C/M/Y/K arrays.
+- Rectilinear screen marks match Python `screen_channel(style="rectilinear")`
+  point-for-point at 8-decimal coordinate precision.
+- A dark field becomes one continuous serpentine, an interior blank band splits
+  it, light tone opens the pitch, and the adaptive tone edge changes pitch
+  gradually.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
+- Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `183/183`.
+The complete .NET suite passes `190/190`.

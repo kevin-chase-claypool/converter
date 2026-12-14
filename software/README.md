@@ -133,8 +133,10 @@ fit, bounded resampling, auto levels, saturation/contrast/brightness,
 depth/paper masks, multiply-ink inversion, GCR, weights, gamma, ink limiting,
 and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
-management, sharpening, k-only cleanup, and screen marks remain Python
-behavior. See
+management, sharpening, k-only cleanup, and non-rectilinear screen styles
+remain Python behavior. The native rectilinear channel screen uses adaptive
+tone-driven row pitch and blank-safe serpentine joining in page millimetres; its
+marks match Python point-for-point in the current oracle. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed
@@ -222,7 +224,7 @@ The verified stack is .NET 10 LTS x64 (`10.0.405`), WPF
 `Svg 3.4.8`. `System.Drawing.Common` is floored at `10.0.16` so the Svg
 library's older transitive dependency cannot reintroduce deprecated packages.
 `Microsoft.Web.WebView2` `1.0.4370.26` hosts the Device stage. The current
-production test set passes 183 xUnit v3/MTP tests, locked restore and
+production test set passes 190 xUnit v3/MTP tests, locked restore and
 build pass with zero warnings/errors, and all selected/transitive NuGet
 vulnerability and deprecation scans are clean.
 

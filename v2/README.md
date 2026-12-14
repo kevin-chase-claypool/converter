@@ -169,8 +169,15 @@ Native arrays match Python `separate_cmyk_composite` within `2e-5` on the
 current oracle combinations, and in-gamut patch recomposition stays within
 `0.03` mean RGB error. An exact-size prepared image matches Python
 `prepare_image_tones` RGB, depth, geometry, and channel arrays. ICC management,
-sharpening, k-only cleanup, and screen marks remain Python behavior. See
+sharpening, k-only cleanup, and non-rectilinear screen styles remain Python
+behavior. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
+
+`CmykRectilinearScreen` now produces one channel's page-space marks with
+nearest-pixel tone sampling, an adaptive light-tone pitch, a `0.06` ink floor,
+minimum run length, and blank-safe serpentine chaining. Native marks match
+Python `screen_channel(style="rectilinear")` point-for-point at 8-decimal
+coordinate precision. Other CMYK screen styles still use Python.
 
 ## Native CMYK set release
 
@@ -414,8 +421,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 183 passed, zero failed or skipped after CMYK image
-  preparation/separation coverage.
+- xUnit v3/MTP: 190 passed, zero failed or skipped after CMYK rectilinear
+  screening coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.

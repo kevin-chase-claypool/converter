@@ -67,9 +67,14 @@ public static class FeatureMigrationCatalog
             "Raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resampling, auto levels, saturation/contrast/brightness, depth/paper masks, and composite-aware RGB-to-CMYK separation; screen marks remain open."),
         new(
             "Planner",
+            "Native CMYK rectilinear screen",
+            "Available",
+            "Page-space nearest-pixel tone sampling, adaptive tone-driven row pitch, ink-floor runs, and blank-safe serpentine chaining for one CMYK channel; other screen styles remain open."),
+        new(
+            "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, and CMYK set audit/publication are native; CMYK screen marks, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear screening, and CMYK set audit/publication are native; other CMYK screen styles, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

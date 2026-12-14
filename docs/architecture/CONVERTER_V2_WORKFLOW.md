@@ -132,8 +132,9 @@ Future implementation:
   resolvers, concentric, gyroid, synthetic terrain, and rendered-tone
   `sine_gradient` are native. CMYK set identity, registration auditing,
   manifests, rollback publication, raster preparation, and composite-aware CMYK
-  separation are native; CMYK screen marks, sharpening/k-only cleanup, other
-  image-tone fill, and full theta-aware contour scheduling route to Python. See
+  separation are native, together with the rectilinear CMYK screen; other CMYK
+  screen styles, sharpening/k-only cleanup, other image-tone fill, and full
+  theta-aware contour scheduling route to Python. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with

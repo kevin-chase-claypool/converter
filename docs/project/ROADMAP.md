@@ -975,6 +975,15 @@ task rather than treated as the active production path.
   `prepare_image_tones`; ICC management, sharpening, k-only neutral cleanup,
   screen marks, per-channel G-code, and physical four-pen validation remain
   open.
+  Status 2026-12-13 phase 3R: the first native CMYK screen (`rectilinear`) now
+  samples one prepared channel in page space, advances row pitch from eased
+  inked tone, breaks runs at the `0.06` floor and `0.8 mm` minimum, and joins
+  overlapping row runs only when connector samples remain over ink. The screen
+  is bounded to 100k rows, 2m samples, and 250k marks. Focused tests cover a
+  solid serpentine, interior blank split, light-tone pitch expansion, gradual
+  edge adaptation, blank paper, cancellation, and point-for-point Python
+  `screen_channel` parity. Other CMYK screens, screen-to-G-code integration,
+  and physical four-pen validation remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

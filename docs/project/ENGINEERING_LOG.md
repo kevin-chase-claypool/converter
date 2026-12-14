@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-cmyk-rectilinear-screen"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK rectilinear screen
+
+- Added page-space nearest-pixel tone sampling for one prepared CMYK channel.
+- Added rotated local rows, adaptive light-tone pitch, half-step tone easing,
+  the `0.06` ink floor, and `0.8 mm` minimum run length.
+- Added overlapping-span chaining with quarter/midpoint/three-quarter connector
+  ink checks and antiphase serpentine traversal.
+- Bounded generation to 100k rows, 2m samples, and 250k connected marks.
+- The first tests confused row runs with connected marks and used a trailing
+  blank region that correctly terminated rather than split the serpentine; the
+  fixtures now test each behavior separately.
+- Verification: Debug build zero warnings/errors; `190/190` .NET tests pass;
+  marks match Python `screen_channel(style="rectilinear")` point-for-point.
+- Focused Python rectilinear behavior tests pass `4/4`.
+- Other screen styles, per-channel fixed-angle G-code, and physical four-pen
+  overlay remain open.
+- Evidence: `WSW-20261213-028`, `ADR-055`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  rectilinear, screen, adaptive pitch, serpentine.
+
 <a id="elog-20261213-converter-v2-native-cmyk-image-preparation"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK image preparation
 

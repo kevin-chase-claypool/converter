@@ -10,7 +10,7 @@ rTheta, and tangent motion events and G-code while Python remains fallback for
 unsupported features. CMYK set identity auditing, registration recovery, and
 transactional four-file publication are also native, and the underlying CMYK
 image preparation and composite separation are available as native color
-processing.
+processing, and the first native CMYK screen (`rectilinear`) is implemented.
 
 The source of truth is:
 
@@ -135,5 +135,5 @@ Native raw and row-locked compensation are documented in
 [`CONVERTER_V2_BED_COMPENSATION.md`](CONVERTER_V2_BED_COMPENSATION.md).
 CMYK image preparation and separation are documented in
 [`CONVERTER_V2_CMYK_SEPARATION.md`](CONVERTER_V2_CMYK_SEPARATION.md). CMYK
-screen marks, sharpening/k-only cleanup, remaining image-tone fill screens, and
-full theta-aware contour scheduling remain open.
+non-rectilinear screens, sharpening/k-only cleanup, remaining image-tone fill
+screens, and full theta-aware contour scheduling remain open.

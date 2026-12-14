@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-13 | `WSW-20261213-028` | verified | [Add native Converter V2 CMYK rectilinear screen](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-rectilinear-screen.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `rectilinear`, `screen`, `serpentine` |
 | 2026-12-13 | `WSW-20261213-027` | verified | [Add native Converter V2 CMYK image preparation](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-image-preparation.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `raster`, `exif`, `auto-levels`, `page-fit` |
 | 2026-12-13 | `WSW-20261213-026` | verified | [Add native Converter V2 CMYK composite separation](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-composite-separation.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `transmittance`, `gcr`, `gamma`, `ink-limit` |
 | 2026-12-13 | `WSW-20261213-025` | verified | [Add native Converter V2 CMYK set audit and publication](../windows-software/2026/2026-12-13-converter-v2-native-cmyk-set-publication.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `registration-audit`, `compensation-inversion`, `transactional-publication`, `manifest` |
