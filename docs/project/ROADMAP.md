@@ -291,13 +291,15 @@ task rather than treated as the active production path.
   only if the dense field improves the worst residual without adding new
   spatial or per-angle error. Closed by documented owner override despite the
   maximum and improvement-gate miss.
-- [ ] **Verify the default extrapolated 184.15 mm compensation field.**
+- [ ] **Verify the extrapolated compensation band inside the 14-inch envelope.**
   Problem: derived profile `745e3d264cc5` extends current dense-v3 profile
   `18bfb4ed1c33` from its measured 165.1 mm field to 184.15 mm by local-affine
   extrapolation. Its `1.105 mm` extreme boundary correction is below the
-  safety bound, but the outer 19.05 mm annulus has no compensated verification
-  print. Benefit: precision work can use the full default 368.3 mm stock-limited
-  diameter with a measured error bound rather than an extrapolation
+  safety bound, but the portion above 165.1 mm has no compensated verification
+  print. V2 now uses the 14-inch drawable radius (`177.8 mm`) and clips at a
+  `176.183 mm` planning radius, so only the extrapolated band used inside that
+  guard requires production evidence. Benefit: precision work has a measured
+  error bound through the active envelope rather than an extrapolation
   assumption. Risk: continuing to treat extrapolated values as verified can
   hide a local edge or rotation/height response.
   Status 2026-11-24: a magenta edge run exposed final compensation points at
@@ -316,6 +318,11 @@ task rather than treated as the active production path.
   compensation reserve, reach, planning radius, or Wave row angle differs
   between inks. The extrapolated outer field still requires physical
   verification; these software guards do not validate its correction quality.
+  Status 2026-12-14 14-inch envelope: `ADR-085` / `WSW-20261214-029` set the
+  active drawable diameter to `355.6 mm` (`177.8 mm` radius). The 368 mm
+  profile still declares `184.15 mm` correction coverage, but preview/export
+  reach is `177.8 mm` and the shared compensation-plus-pen planning clip is
+  `176.183 mm`.
   Status 2026-11-26 overlay audit: `WSW-20261126-010` reads the saved files
   after writing and produces a common-frame PNG plus JSON report with identity,
   bounds, centers, path radii, and ink envelopes. It remains a software
@@ -339,7 +346,7 @@ task rather than treated as the active production path.
   the Wave checker verify the per-ink angle map. A fresh four-color physical
   overlay after one registration remains the acceptance gate.
   Acceptance: print a stationary edge-band verification covering 165.1 to
-  184.15 mm at all eight calibrated angles, measure it with the existing photo
+  176.183 mm at the four calibrated angles, measure it with the existing photo
   pipeline, and show at most `0.35 mm` RMS / `0.90 mm` maximum with no angle
   stage more than `0.05 mm` worse than the inner field.
 - [ ] **Optimize exact compensation subdivision for dense artwork.**
@@ -1305,6 +1312,27 @@ task rather than treated as the active production path.
  pass, with `0.076` blurred RGB error. Four programs publish at `967` marks /
  `414,039` points and pass configured-reach motion analysis. Complete Debug
  and Release suites pass `353/353`.
+ Progress 2026-12-14 phase 3AS: the operator changed the drawable area to
+ `14.0 in` (`355.6 mm`) and requested a 3 mm color-reproduction optimization.
+ The shared geometry and legend now use the 14-inch boundary, the 368 mm
+ profile's `184.15 mm` correction field remains intact, and the active
+ `177.8 mm` reach clips artwork at `176.183 mm`. `waves_color` now scales
+ effective density for dense pen/pitch ratios, uses the measured 98%-to-~80%
+ correction at 3 mm, fixes the low-tone gain clamp, de-correlates row phases
+ with golden-ratio offsets, keeps low-tone sine excursion visible, and adds a
+ bounded per-row phase warp so adjacent sinusoids bend independently without
+ breaking or shifting their baselines. The production
+ C45/M67.5/Y22.5/K0 Wave angles remain unchanged; staggering them was rejected
+ because it only turned horizontal striation into diagonal striation. A 512 px
+ Golden Sunset check at 3 mm yields C/M/Y/K coverage
+ `0.166 / 0.535 / 0.585 / 0.305` against target
+ `0.107 / 0.496 / 0.579 / 0.316`, with RGB correlation/MAE
+ `0.814/0.115`, `0.902/0.085`, and `0.933/0.070` at 3/6/12 px blur. The fresh
+ Manual 160% set publishes four programs (`777` marks / `538,599` points);
+ maximum ink envelopes are K/C/M/Y
+ `177.028 / 176.990 / 176.950 / 176.875 mm`, all inside `177.8 mm`, with zero
+ configured-reach problems. Complete Debug and Release suites pass `357/357`;
+ the WPF/OpenGL probe records `16/16` temporal samples and `NoError`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1340,7 +1368,9 @@ task rather than treated as the active production path.
   Python-compatible fidelity Wave in software comparison, the preview
   temporally averages subpixel coverage, preserves sub-row facial/clothing/
   background detail through band probes, scene-luminance detail, 512-pixel
-  preview preparation, and a crisp default pitch, and export uses the
+  preview preparation, a crisp default pitch, dense-pitch color calibration,
+  decoupled row phases and per-row carrier warps that avoid aligned striations,
+  and export uses the
   fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
@@ -1363,12 +1393,13 @@ task rather than treated as the active production path.
   [`../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md),
   and workflow/readback tests.
 - [x] **Show physical bed and draw-area boundaries in the shared preview.**
-  Draw a gray 18.1-inch (`459.74 mm`) bed boundary and green 14.5-inch
-  (`368.3 mm`) draw-area boundary around source, CMYK, and playback geometry;
+  Draw a gray 18.1-inch (`459.74 mm`) bed boundary and green 14.0-inch
+  (`355.6 mm`) draw-area boundary around source, CMYK, and playback geometry;
   center them on the scene frame; include the full bed in initial fit; and
   report the diameters in a viewport legend without changing planner reach or
-  artwork path statistics. Evidence: `WSW-20261214-013`, `ADR-069`,
-  `PreviewMachineGeometryTests`, and interactive WPF/OpenGL inspection.
+  artwork path statistics. Evidence: `WSW-20261214-013`,
+  `WSW-20261214-029`, `ADR-069`, `ADR-085`, `PreviewMachineGeometryTests`,
+  and interactive WPF/OpenGL inspection.
 - [ ] **Port the preview/renderer with golden geometry evidence.**
   Compare the C# path flattening, camera transforms, fit/clip behavior, and
   selected SVG cases against retained Python output. GPU context creation and

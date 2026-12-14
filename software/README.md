@@ -49,7 +49,7 @@ SVG -> typed domain geometry -> one-time GPU scene upload
 ```
 
 The shared viewport draws a gray 18.1-inch (`459.74 mm`) physical bed boundary
-and a green 14.5-inch (`368.3 mm`) draw-area boundary with a legend. The
+and a green 14.0-inch (`355.6 mm`) draw-area boundary with a legend. The
 initial view fits the full bed; source and CMYK scenes center on their content
 frame and playback centers on machine origin. The CMYK scene converts Y-down
 page coordinates into the Y-up OpenGL world so screened artwork matches the
@@ -82,11 +82,12 @@ Manual scale multiplies the fitted screened artwork around page center by
 registration crosses fixed. Preview, fixed-angle export, and shared rotating-A
 export resolve the same safe planning circle from the workspace production
 profile: scaled artwork overflows its original PNG/page box, continues past
-the rectangular page, and is cut off inside the green 14.5-inch drawable guide
-after reserving maximum compensation and half the pen width. The default
-`368 mm` profile, `184.15 mm` reach, `1.141625 mm` reserve, and `0.95 mm`
-Tombow pen produce a shared `182.533 mm` artwork clip. **Screen pitch (paper
-mm)** remains a final paper-space value under Manual scale, so enlarging the
+the rectangular page, and is cut off inside the green 14.0-inch drawable guide
+after reserving maximum compensation and half the pen width. The `368 mm`
+profile supplies the compensation field, while the active `177.8 mm` reach,
+`1.141625 mm` reserve, and `0.95 mm` Tombow pen produce a shared `176.183 mm`
+artwork clip. **Screen pitch (paper mm)** remains a final paper-space value
+under Manual scale, so enlarging the
 image does not spread the sinusoids or line rows farther apart. Presets retain
 these fields.
 Versioned `.cmyk-alignment.json` measurements
@@ -107,7 +108,12 @@ color match** screen selected at `5 mm` paper pitch for the `0.95 mm` Tombow
 pen. Coverage-calibrated frequency and tone-dependent amplitude reproduce the
 separated C/M/Y/K density; probes at the baseline and within each band recover
 sub-row tone and luminance detail, and floor compensation samples the placed
-planning region. Low-mean rows use deterministic whole-row gating without
+planning region. Dense pitches apply a pen/pitch density correction so the 98%
+recipe remains calibrated at 3 mm without changing the 5 mm response.
+Golden-ratio row phases and a per-row carrier phase warp keep adjacent rows
+from collapsing into aligned striations; the production Wave angle map is
+unchanged.
+Low-mean rows use deterministic whole-row gating without
 chopping any emitted row. Only pure-white source pixels, image bounds, and planning
 clipping interrupt a drawn row. **Stipple dots** is no longer
 offered in the CMYK workspace because it is unsuitable for this plotter;
@@ -224,7 +230,7 @@ with identical mark and point counts. See
 `CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
 crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels into one
 audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults for ordinary screens
-and C45/M67.5/Y22.5/K0 for the four production Wave styles, absolute pen
+and C45/M67.5/Y22.5/K0 for production Wave styles, absolute pen
 offsets, shared corner registration crosses, one constant A per ink, optional
 raw compensation, M3/M5, end park, and direct publisher handoff. The generated
 programs pass the existing strict motion guard. See

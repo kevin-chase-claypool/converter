@@ -163,12 +163,13 @@ native screen. Fit inside preserves the full image inside the margins, Fill
 centrally crops it to the margin aspect, and Manual scales the fitted screened
 artwork around page center from 10% to 1000%. X/Y offsets are bounded to
 `+/-1000 mm` and positive Y moves down the page. Transformed polylines are
-clipped to a centered safe planning circle inside the 14.5-inch drawable guide;
+clipped to a centered safe planning circle inside the 14.0-inch drawable guide;
 registration crosses are appended afterward and remain fixed. Pen offsets
 apply separately after placement. The workspace resolves the known legacy
-360 mm production compensation path to the documented 368 mm profile and uses
-its `184.15 mm` reach. With the default `1.141625 mm` reserve and `0.95 mm`
-Tombow pen, the shared preview/export clip is `182.533 mm`.
+360 mm production compensation path to the documented 368 mm profile for its
+correction field, while the active machine reach is the `14.0 in` / `177.8 mm`
+drawable radius. With the default `1.141625 mm` reserve and `0.95 mm` Tombow
+pen, the shared preview/export clip is `176.183 mm`.
 `ScreenSpacingMm` is divided by artwork scale before screening and the
 resulting geometry is scaled again, so the configured **Screen pitch (paper
 mm)** stays constant as the image enlarges. Effective path tolerance,
@@ -231,7 +232,7 @@ below `1e-7 mm`.
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
 the desktop workspace's **Wave - photo color match** default. It inverts
 measured ink-coverage curves over pen/pitch and amplitude ratios to select
-local angular frequency and uses tone-dependent excursion from `0.06` to
+local angular frequency and uses tone-dependent excursion from `0.16` to
 `0.44` of pitch, probes channel and scene-luminance detail inside each band,
 and uses pixels inside the final planning clip to calibrate coverage-floor
 gain.
@@ -239,7 +240,13 @@ Low-mean rows are gated deterministically as whole rows, while each emitted row
 runs unbroken across prepared non-white artwork; pure-white source pixels,
 image bounds, and planning clipping are the only breaks. Frequency sampling
 stays at six points per shortest cycle. The default Tombow paper pitch is
-`5 mm`; existing Python-compatible Wave modes are unchanged.
+`5 mm`; dense pitches apply a measured pen/pitch density correction (about
+`0.816` at 3 mm for the Tombow pen, mapping the 98% recipe to the measured
+~80% optimum). Golden-ratio row phases keep adjacent crests from lining up,
+and a per-row, zero-at-edge carrier phase warp bends adjacent rows
+independently so dense pitches do not collapse into ruled striations. The
+production C45/M67.5/Y22.5/K0 Wave angles and Python-compatible Wave modes
+remain unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
@@ -428,7 +435,7 @@ to pan and roll the wheel over the cursor to zoom. Both gestures update the
 projection uniform; they do not rebuild or re-upload the path buffers.
 
 The viewport overlays a gray 18.1-inch (`459.74 mm`) bed boundary and a green
-14.5-inch (`368.3 mm`) draw-area boundary, with a legend at lower left. Initial
+14.0-inch (`355.6 mm`) draw-area boundary, with a legend at lower left. Initial
 fit includes the full bed circle. Source and CMYK scenes center the guides on
 their content frame; planned-motion playback centers them on machine origin.
 Guide paths are renderer overlays and are not counted as artwork paths.
@@ -482,7 +489,7 @@ retains the full image; Fill crops the source centrally to the margin aspect;
 Manual scales the screened artwork around page center. Positive Y moves down
 the page. Scaling or moving beyond the original PNG/page box continues across
 the white drawable paper disc and is clipped at the safe planning circle just
-inside the green 14.5-inch drawable guide. Screen pitch is paper-space and
+inside the green 14.0-inch drawable guide. Screen pitch is paper-space and
 remains constant under scaling. Placement changes artwork only, not
 registration crosses or pen offsets, and the same transform feeds the GPU
 preview and both native G-code generators.
@@ -623,7 +630,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 353 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 357 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -687,6 +694,13 @@ with the explicit Python 3.13 executable:
   `0.716` to `0.854` and 2-pixel correlation from `0.654` to `0.742`. Four
   audited programs published (`967` marks / `414,039` points; maximum ink
   envelope `183.448 mm` inside `184.15 mm`).
+- The dense 3 mm color-sine pass at Manual 200% keeps separated coverage
+  C/M/Y/K `0.166 / 0.535 / 0.585 / 0.305` against target
+  `0.107 / 0.496 / 0.579 / 0.316`, with RGB correlation/MAE
+  `0.814/0.115`, `0.902/0.085`, and `0.933/0.070` at 3/6/12 px blur.
+  The Manual 160% export publishes four programs (`777` marks / `538,599`
+  points) with zero configured-reach motion problems and maximum ink envelopes
+  K/C/M/Y `177.028 / 176.990 / 176.950 / 176.875 mm`, all inside `177.8 mm`.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,
@@ -720,7 +734,7 @@ with the explicit Python 3.13 executable:
 - Python/C# fixture comparisons: `3/5/20` paths and matching bounds.
 - Runtime GPU: AMD Radeon 880M, OpenGL 4.6, GLSL 4.60.
 - Framebuffer: complete; readback RGBA `31,199,235,255`; `NoError`.
-- Preview guides: gray 18.1-inch bed and green 14.5-inch draw-area circles
+- Preview guides: gray 18.1-inch bed and green 14.0-inch draw-area circles
   render in the shared OpenGL viewport with content/playback-aware centers and
   a lower-left legend.
 - Interactive drag pan, cursor-centred wheel zoom, and reset verified.

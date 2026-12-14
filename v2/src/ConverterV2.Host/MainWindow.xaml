@@ -523,7 +523,7 @@
                                            FontFamily="Cascadia Mono"
                                            FontSize="10"
                                            Foreground="#B9D8E5"
-                                           Text="Draw area     14.5 in / 368.3 mm" />
+                                           Text="Draw area     14.0 in / 355.6 mm" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

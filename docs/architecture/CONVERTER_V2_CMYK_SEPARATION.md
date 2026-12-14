@@ -112,13 +112,15 @@ before resampling and separation. `Manual` keeps the Inside-prepared tone
 field, screens it normally, then multiplies all resulting artwork around page
 center by the configured `10-1000%` factor. X/Y offsets shift artwork in paper
 millimetres (`+/-1000 mm`, positive Y down) and transformed segments are
-clipped to a centered planning circle inside the 14.5-inch (`368.3 mm`
+clipped to a centered planning circle inside the 14.0-inch (`355.6 mm`
 diameter) drawable guide. Scaling therefore carries artwork beyond the
 original PNG/page box before cutting the excess. The live workspace resolves
 the known legacy 360 mm production compensation path to the documented 368 mm
-stock profile and uses its `184.15 mm` reach. With the profile's `1.141625 mm`
-maximum reserve and the `0.95 mm` Tombow pen radius, the default clip is
-`182.533 mm`; preview and export share that exact value.
+stock profile. Its `184.15 mm` coverage remains the profile's defined
+correction field, while the workspace's active machine reach is the
+14-inch `177.8 mm` drawable radius. With the profile's `1.141625 mm` maximum
+reserve and the `0.95 mm` Tombow pen radius, the default clip is `176.183 mm`;
+preview and export share that exact value.
 
 Registration crosses are generated after artwork placement and do not scale or
 move with it. Per-ink pen offsets still apply afterward. Effective path
@@ -249,7 +251,7 @@ CMYK channel:
 ### Color-matched sine screen
 
 The Python-compatible Wave modes above were tuned primarily for visible
-waveform geometry. In the default 3 mm lattice with a 0.95 mm pen, shared
+waveform geometry. In a dense 3 mm lattice with a 0.95 mm pen, shared
 scene-tone row retention can leave magenta/yellow far below their separated
 coverage and group retained rows into coarse blocks. `CmykWaveColorScreen`
 therefore adds a separate native-only `waves_color` style in the Wave family
@@ -260,9 +262,16 @@ instead of changing Python parity behavior.
   image bounds, and planning clipping are the only breaks in a drawn row.
 - Invert measured stroke-coverage curves over normalized pen/pitch and
   amplitude ratios to obtain local angular frequency and integrate phase
-  along the row. Tone-dependent excursion ranges from `0.06` to `0.44` of the
-  paper pitch so highlights stay near the single-stroke floor and shadows
-  approach solid coverage.
+  along the row. Tone-dependent excursion ranges from `0.16` to `0.44` of the
+  paper pitch so dense low-tone rows remain visibly sinusoidal instead of
+  flattening into ruled striations, while shadows still approach solid
+  coverage.
+- Offset each row's starting phase by a golden-ratio fraction of a cycle and
+  use that row phase for carrier-frequency variation as well. Adjacent rows
+  therefore do not align crests into vertical bands. When frequency variation
+  is enabled, add a bounded zero-at-edge phase warp whose cycle count and phase
+  differ by row, bending adjacent sinusoids independently through the middle
+  of the artwork without changing baselines or cutting a row.
 - When a row's mean channel tone is below that single-row floor, use
   deterministic whole-row gating with probability `meanTone / penFloor` and
   boost the selected row by the inverse probability. This lets the screen
@@ -277,6 +286,12 @@ instead of changing Python parity behavior.
 - Estimate coverage-floor compensation from prepared non-white pixels mapped
   inside the final planning clip circle, including artwork scale and X/Y
   placement offsets, rather than averaging pixels that will be clipped away.
+- Reduce nominal fidelity density above the measured 0.19 pen/pitch ratio.
+  At 3 mm with the 0.95 mm Tombow pen, the dense-pitch factor is about `0.816`,
+  mapping the configured 98% recipe to the measured ~80% optimum and leaving
+  the 5 mm calibration unchanged. Effective density also drives whole-row
+  gating; targets at or below the stroke floor use neutral `1.0` coverage gain
+  so they are not clamped to 10% density.
 - Sample the maximum paper frequency at six points per cycle so the polyline
   follows the calibrated oscillation. `Ink density gain`, `DotScale`, depth
   intensity, `WavePeriodPitches`, seed, and bounded frequency retain their
@@ -357,8 +372,8 @@ plates reproduce source RGB.
   marks are clipped to the centered planning radius before paper-space pen
   offsets are applied. The preview request receives the production profile so
   preview and export resolve the same radius; standalone placement defaults to
-  the `184.15 mm` drawable radius.
-- Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
+  the `177.8 mm` drawable radius.
+- Desktop live preview is capped at 512 pixels and 5,000 screen marks per ink
   (plus registration arms), with a `0.75 mm` minimum screen spacing. The
   color-matched sine screen uses a bounded 8,000-mark preview budget so its
   parallel track bundles do not lose rows; export uses the exact configured
@@ -473,4 +488,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `353/353`.
+The complete .NET suite passes `357/357`.

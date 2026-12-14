@@ -1639,7 +1639,7 @@ public sealed class CmykWorkspaceExportServiceTests
             path => Assert.True(File.Exists(path)));
         var program = File.ReadAllText(exported.ProgramPaths[0]);
         Assert.Contains(
-            "(reach guard 184.150 mm, compensation reserve 1.142 mm, pen radius 0.475 mm, planning radius 182.533 mm)",
+            "(reach guard 177.800 mm, compensation reserve 1.142 mm, pen radius 0.475 mm, planning radius 176.183 mm)",
             program);
         Assert.Contains(
             "coverage 184.150 mm",

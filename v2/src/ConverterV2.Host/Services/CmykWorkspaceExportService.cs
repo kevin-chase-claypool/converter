@@ -478,7 +478,7 @@ public sealed class CmykWorkspaceExportService
         if (!File.Exists(drawableProfile))
         {
             throw new FileNotFoundException(
-                "The 14.5-inch CMYK compensation profile is missing.",
+                "The drawable-area CMYK compensation profile is missing.",
                 drawableProfile);
         }
         return baseProfile with

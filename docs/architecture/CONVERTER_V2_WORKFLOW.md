@@ -34,8 +34,8 @@ Current implementation:
   four-ink preview, settings, presets, and publication status while the top
   stage bar remains Prepare, Preview, Device.
 - Shows the shared OpenGL geometry viewport with persistent physical-reference
-  guides: an 18.1-inch (`459.74 mm`) gray bed boundary and a 14.5-inch
-  (`368.3 mm`) green draw-area boundary, plus a matching legend. Initial view
+  guides: an 18.1-inch (`459.74 mm`) gray bed boundary and a 14.0-inch
+  (`355.6 mm`) green draw-area boundary, plus a matching legend. Initial view
   fitting includes the full bed circle while content path/vertex statistics
   remain artwork-only. A `4 x 4` stratified temporal sequence accumulates 16
   subpixel samples before presenting a settled frame, preserving the color
@@ -76,6 +76,9 @@ Current implementation:
   features; low-mean rows use deterministic whole-row gating, while every
   emitted row runs continuously across the non-white artwork. Only pure-white
   source pixels and image/clip bounds interrupt a drawn row.
+  Dense paper pitches scale effective fidelity density by pen/pitch ratio so
+  the configured 98% recipe maps to the measured 3 mm optimum while preserving
+  the 5 mm calibration.
   Stipple dots is removed from the workspace and rejected by workspace
   presets/export; Single-line TSP remains available. The original
   Python-compatible Wave screens remain unchanged.
@@ -87,7 +90,7 @@ Current implementation:
   with positive Y down the page; registration crosses and physical pen offsets
   remain separate. Scaled artwork may extend beyond the original PNG/page box
   onto the white drawable paper disc and is clipped at the safe planning circle
-  just inside the 14.5-inch drawable guide, not the page rectangle. Screen
+  just inside the 14.0-inch drawable guide, not the page rectangle. Screen
   pitch is applied in final paper millimetres and does not stretch when artwork
   scale increases.
 - Exposes native image-preparation controls for auto levels, percentile clip,
@@ -312,7 +315,7 @@ only if that new preflight returns Ready. A loaded web page is never authority.
 - The shared viewport exposes bottom-center **Preview** and **Cancel preview**
   actions for both single-artwork and CMYK preparation. Preview cancellation
   is separate from export cancellation and is covered in both view models.
-- Preview tests verify exact 18.1-inch bed and 14.5-inch draw-area guide
+- Preview tests verify exact 18.1-inch bed and 14.0-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork
   statistics.

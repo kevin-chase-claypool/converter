@@ -20,14 +20,14 @@ public sealed class PreviewMachineGeometryTests
             18.1,
             PreviewMachineGeometry.BedBoundaryDiameterInches);
         Assert.Equal(
-            14.5,
+            14.0,
             PreviewMachineGeometry.DrawAreaDiameterInches);
         Assert.Equal(
             459.74,
             PreviewMachineGeometry.BedBoundaryDiameterMm,
             6);
         Assert.Equal(
-            368.3,
+            355.6,
             PreviewMachineGeometry.DrawAreaDiameterMm,
             6);
         Assert.Equal(
@@ -35,7 +35,7 @@ public sealed class PreviewMachineGeometryTests
             PreviewMachineGeometry.BedBoundaryRadiusMm,
             6);
         Assert.Equal(
-            184.15,
+            177.8,
             PreviewMachineGeometry.DrawAreaRadiusMm,
             6);
     }

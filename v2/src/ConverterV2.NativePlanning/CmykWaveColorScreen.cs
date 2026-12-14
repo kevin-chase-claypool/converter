@@ -12,10 +12,13 @@ public static class CmykWaveColorScreen
     public const int MaximumSamples = 2_000_000;
 
     private const double Epsilon = 1e-9;
+    private const double GoldenRatioFraction = 0.6180339887498949;
     private const string Policy =
         "continuous_tone_frequency_sine_rows";
     private const double ReferencePenRatio = 0.19;
-    private const double MinimumCalibratedAmplitudeRatio = 0.06;
+    private const double DensePitchGainSlope = 1.45;
+    private const double CarrierPhaseWarpStrength = 2.4;
+    private const double MinimumCalibratedAmplitudeRatio = 0.16;
     private const double MaximumCalibratedAmplitudeRatio = 0.44;
     private const double LocalDetailContrast = 1.4;
     private const double DetailProbeFraction = 0.32;
@@ -161,12 +164,10 @@ public static class CmykWaveColorScreen
         var tone = prepared.Tones[channel];
         var sceneDepth = prepared.Depth.ToArray();
         var paperMask = prepared.PaperMask.Span;
-        var phaseOffset =
-            2.0 *
-            Math.PI *
+        var phaseFraction =
             CmykWaveMath.FractionalPart(
                 options.Seed *
-                0.6180339887498949);
+                GoldenRatioFraction);
         var penRatio = effectivePenDiameter /
             Math.Max(spacing, Epsilon);
         var penScale = Math.Pow(
@@ -178,10 +179,24 @@ public static class CmykWaveColorScreen
             paperMask,
             options,
             penRatio);
+        // Dense pitches make the same pen cover more of each pitch. Reduce
+        // the nominal density so the added overlap does not wash out the
+        // photograph; at 3 mm this maps the 98% recipe to the measured
+        // optimum without changing the 5 mm calibration.
+        var densePitchGain = Math.Clamp(
+            1.0 -
+            (DensePitchGainSlope *
+             Math.Max(
+                 0.0,
+                 penRatio -
+                 ReferencePenRatio)),
+            0.65,
+            1.0);
         var densityGain = Math.Max(
             0.1,
             options.FidelityDensityGain *
-            floorCompensation);
+            floorCompensation *
+            densePitchGain);
         var minimumLength =
             Math.Max(0.0, options.MinimumLengthMm);
         var rows = new List<CmykWaveRow>();
@@ -197,6 +212,13 @@ public static class CmykWaveColorScreen
         {
             cancellationToken.ThrowIfCancellationRequested();
             var rowY = rowYs[rowIndex];
+            var rowPhaseOffset =
+                2.0 *
+                Math.PI *
+                CmykWaveMath.FractionalPart(
+                    phaseFraction +
+                    ((rowIndex + 1) *
+                     GoldenRatioFraction));
             var visibleCount = 0;
             var toneSum = 0.0;
             var depthSum = 0.0;
@@ -254,8 +276,11 @@ public static class CmykWaveColorScreen
             }
             var meanTone = toneSum / visibleCount;
             var meanDepth = depthSum / visibleCount;
+            var effectiveMeanTone =
+                meanTone * densityGain;
             var rowProbability = Math.Clamp(
-                meanTone / Math.Max(penRatio, Epsilon),
+                effectiveMeanTone /
+                    Math.Max(penRatio, Epsilon),
                 0.0,
                 1.0);
             if (rowProbability <= 0.0 ||
@@ -382,7 +407,7 @@ public static class CmykWaveColorScreen
                     amplitudes[column] = 0.0;
                     phases[column] =
                         column == 0
-                            ? phaseOffset
+                            ? rowPhaseOffset
                             : phases[column - 1];
                     previousFrequency = 0.0;
                     continue;
@@ -431,14 +456,14 @@ public static class CmykWaveColorScreen
                                 Math.PI *
                                 carrierX /
                                 (span * 0.71)) +
-                               (phaseOffset * 0.37))) +
+                               (rowPhaseOffset * 0.37))) +
                           (0.4 *
                            Math.Sin(
                                (2.0 *
                                 Math.PI *
                                 carrierX /
                                 (span * 0.29)) +
-                               (phaseOffset * 0.83)))));
+                               (rowPhaseOffset * 0.83)))));
                 }
                 frequency = Math.Clamp(
                     frequency,
@@ -447,7 +472,7 @@ public static class CmykWaveColorScreen
                 frequencies[column] = frequency;
                 phases[column] =
                     column == 0
-                        ? phaseOffset
+                        ? rowPhaseOffset
                         : phases[column - 1] +
                           (0.5 *
                            (previousFrequency +
@@ -455,6 +480,47 @@ public static class CmykWaveColorScreen
                            (xValues[column] -
                             xValues[column - 1]));
                 previousFrequency = frequency;
+            }
+            // De-correlate the middle of adjacent rows without moving their
+            // endpoints or changing the row baseline lattice. This prevents
+            // parallel crests from reading as a ruled striation.
+            if (options.WaveFrequencyVariation > Epsilon)
+            {
+                var span = Math.Max(
+                    maximumX - minimumX,
+                    Math.Max(0.5, spacing));
+                var rowWarpCycles =
+                    0.75 +
+                    (1.5 *
+                     CmykWaveMath.FractionalPart(
+                         rowPhaseOffset /
+                         (2.0 * Math.PI)));
+                var warpStrength =
+                    2.0 *
+                    Math.PI *
+                    options.WaveFrequencyVariation *
+                    CarrierPhaseWarpStrength;
+                for (var column = 0;
+                     column < xValues.Count;
+                     column++)
+                {
+                    if (!visible[column])
+                    {
+                        continue;
+                    }
+                    var normalizedX =
+                        (xValues[column] - minimumX) /
+                        span;
+                    phases[column] +=
+                        warpStrength *
+                        Math.Sin(Math.PI * normalizedX) *
+                        Math.Sin(
+                            (2.0 *
+                             Math.PI *
+                             normalizedX *
+                             rowWarpCycles) +
+                            (rowPhaseOffset * 1.17));
+                }
             }
 
             var runStart = -1;
@@ -773,7 +839,7 @@ public static class CmykWaveColorScreen
         coverageFloor = Math.Clamp(coverageFloor, 0.0, 1.0);
         if (target <= coverageFloor + Epsilon)
         {
-            return 0.0;
+            return 1.0;
         }
         var low = 0.0;
         var high = 1.0;

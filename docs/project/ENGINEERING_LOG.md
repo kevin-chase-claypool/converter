@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261214-dense-3mm-sine-and-14-inch-envelope"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Calibrate 3 mm CMYK sine color and set the drawable area to 14 inches
+
+- The operator requested the color-reproduction check at `3 mm` rather than
+  `5 mm`, then corrected the drawable boundary from `14.5` to `14.0` inches.
+- Shared `PlotterMachineGeometry` now uses `14.0 in` / `355.6 mm`; the WPF
+  legend, OpenGL guides, paper disc, and workspace planning reach all follow
+  that envelope. The 368 mm profile still declares `184.15 mm` correction
+  coverage, but active reach is `177.8 mm` and the shared compensation-plus-pen
+  planning clip is `176.183 mm`.
+- Dense `waves_color` pitches now reduce nominal fidelity density by measured
+  pen/pitch ratio: the 3 mm Tombow case maps the configured 98% recipe to the
+  measured ~80% optimum while preserving the 5 mm response. Low-tone gating
+  now uses effective density and no longer falls into the former 10% clamp.
+- Operator review of the first 3 mm preview reported heavy striation.
+  Adjacent rows now use golden-ratio starting phases and phase-shifted carrier
+  variation, the minimum calibrated excursion rises from `0.06` to `0.16` of
+  pitch, and `WaveFrequencyVariation` adds a bounded per-row phase warp whose
+  cycle count, phase, and zero-at-edge envelope bend adjacent sinusoids
+  independently. Staggering the screen angles was tested and reverted after
+  operator review because it only produced diagonal striations; the
+  C45/M67.5/Y22.5/K0 Wave angle contract is unchanged.
+- Golden Sunset Manual 200% at `3 mm` / 512 px renders effective C/M/Y/K
+  coverage `0.166 / 0.535 / 0.585 / 0.305` against the separated target
+  `0.107 / 0.496 / 0.579 / 0.316`. RGB correlation/MAE is
+  `0.814/0.115`, `0.902/0.085`, and `0.933/0.070` at 3/6/12 px blur,
+  improving the balanced error over the uncorrected 3 mm density.
+- The fresh Manual 160% set publishes four audited programs with `777` marks /
+  `538,599` points. Configured-reach motion analysis reports zero problems;
+  maximum ink envelopes are K `177.028`, C `176.990`, M `176.950`, and
+  Y `176.875 mm`, all inside `177.8 mm`.
+- Complete Debug and Release suites pass `357/357`. The WPF/OpenGL runtime
+  probe passes on the AMD Radeon 880M with `16/16` temporal samples and
+  `NoError`. Interactive inspection confirms the 14.0-inch legend, 3 mm pitch,
+  Manual 160%, subtractive simulation on, and red motion lines off.
+- Evidence: `WSW-20261214-029`, `ADR-085`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  3mm, dense-pitch, drawable-area, 14-inch, striation, tests.
+
 <a id="elog-20261214-cmyk-sine-subrow-detail"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Sample within CMYK sine bands to preserve closed-eye and image detail
 

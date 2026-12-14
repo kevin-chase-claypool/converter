@@ -91,6 +91,90 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
+    public void Dense_rows_use_decorrelated_sine_phases_to_avoid_striation()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.65,
+            magenta: static (_, _) => 0.65,
+            yellow: static (_, _) => 0.65,
+            black: static (_, _) => 0.65,
+            depth: static (_, _) => 0.65);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            Options() with
+            {
+                SpacingMm = 3.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0,
+                WaveFrequencyVariation = 0.0,
+                WavePeriodVariation = 0.0
+            },
+            TestContext.Current.CancellationToken);
+        var startOffsets = result.Rows
+            .Select(row =>
+                row.Points[0].Y -
+                row.BaselineMm.Y)
+            .ToArray();
+
+        Assert.Contains(startOffsets, offset => offset > 0.0);
+        Assert.Contains(startOffsets, offset => offset < 0.0);
+        Assert.True(
+            startOffsets
+                .Select(offset => Math.Round(offset, 3))
+                .Distinct()
+                .Count() >= 8,
+            "Adjacent sine rows kept the same starting phase and could form visible striations.");
+    }
+
+    [Fact]
+    public void Frequency_variation_adds_per_row_phase_warp_without_breaking_rows()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.65,
+            magenta: static (_, _) => 0.65,
+            yellow: static (_, _) => 0.65,
+            black: static (_, _) => 0.65,
+            depth: static (_, _) => 0.65);
+        var baselineOptions = Options() with
+        {
+            SpacingMm = 3.0,
+            AngleDegrees = 0.0,
+            RowClearanceMm = 1.0,
+            WaveFrequencyVariation = 0.0,
+            WavePeriodVariation = 0.0
+        };
+        var baseline = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            baselineOptions,
+            TestContext.Current.CancellationToken);
+        var warped = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            baselineOptions with
+            {
+                WaveFrequencyVariation = 0.18
+            },
+            TestContext.Current.CancellationToken);
+        var baselinePoints = baseline.Rows[2].Points;
+        var warpedPoints = warped.Rows[2].Points;
+
+        Assert.Equal(baselinePoints.Length, warpedPoints.Length);
+        Assert.Equal(baselinePoints[0], warpedPoints[0]);
+        var middleDifference = Enumerable
+            .Range(
+                baselinePoints.Length / 4,
+                baselinePoints.Length / 2)
+            .Max(index => Math.Abs(
+                baselinePoints[index].Y -
+                warpedPoints[index].Y));
+        Assert.True(
+            middleDifference > 0.4,
+            $"Expected per-row phase warp to break parallel striation; maximum middle excursion was {middleDifference:0.###} mm.");
+    }
+
+    [Fact]
     public void Color_match_coverage_tracks_the_separated_ink_field()
     {
         const int width = 64;
@@ -213,6 +297,42 @@ public sealed class CmykWaveColorScreenTests
         }
     }
 
+    [Theory]
+    [InlineData(0.10, 0.055, 0.14)]
+    [InlineData(0.50, 0.37, 0.47)]
+    public void Dense_3mm_screen_remains_calibrated_after_density_correction(
+        double tone,
+        double minimumCoverage,
+        double maximumCoverage)
+    {
+        var prepared = Prepared(
+            cyan: (_, _) => tone,
+            magenta: (_, _) => tone,
+            yellow: (_, _) => tone,
+            black: (_, _) => tone,
+            depth: static (_, _) => 0.7);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Magenta,
+            Options() with
+            {
+                SpacingMm = 3.0,
+                RowClearanceMm = 1.0,
+                FidelityDensityGain = 0.98
+            },
+            TestContext.Current.CancellationToken);
+
+        CoverageError(
+            result.Marks,
+            prepared.Tones[CmykChannel.Magenta],
+            prepared.Geometry,
+            out var covered);
+        Assert.InRange(
+            covered,
+            minimumCoverage,
+            maximumCoverage);
+    }
+
     [Fact]
     public void Low_tone_row_gating_leaves_each_drawn_row_continuous()
     {
@@ -236,6 +356,13 @@ public sealed class CmykWaveColorScreenTests
             result.Marks,
             mark => Assert.True(
                 mark[^1].X - mark[0].X >= 127.9));
+        Assert.True(
+            result.Rows
+                .Select(row =>
+                    row.Points.Max(point => point.Y) -
+                    row.Points.Min(point => point.Y))
+                .Min() > 0.65,
+            "Low-tone dense rows flattened into ruled striations.");
     }
 
     [Fact]
@@ -270,7 +397,8 @@ public sealed class CmykWaveColorScreenTests
             .Max(point => Math.Abs(point.Y - baselineY));
 
         Assert.True(
-            rightExcursion > leftExcursion * 1.55,
+            rightExcursion > leftExcursion * 1.25 &&
+            rightExcursion - leftExcursion > 0.5,
             $"Expected detail contrast to amplify excursion; left {leftExcursion:0.###}, right {rightExcursion:0.###}.");
     }
 
