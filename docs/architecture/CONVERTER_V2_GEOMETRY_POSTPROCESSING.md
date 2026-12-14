@@ -107,4 +107,4 @@ The native planning result includes these values and a
 - Ordering starts at the nearest endpoint and reverses when appropriate.
 - Native planner capability accepts join/route settings.
 - Native planner artifacts expose joined/routed statistics for SVG fixtures.
-- Complete .NET suite: `190/190`.
+- Complete .NET suite: `196/196`.

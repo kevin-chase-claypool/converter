@@ -72,9 +72,14 @@ public static class FeatureMigrationCatalog
             "Page-space nearest-pixel tone sampling, adaptive tone-driven row pitch, ink-floor runs, and blank-safe serpentine chaining for one CMYK channel; other screen styles remain open."),
         new(
             "Planner",
+            "Native fixed-angle CMYK program set",
+            "Available",
+            "Four rectilinear channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
+        new(
+            "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear screening, and CMYK set audit/publication are native; other CMYK screen styles, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear fixed-angle program generation, and CMYK set audit/publication are native; other CMYK screen styles, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

@@ -1,0 +1,574 @@
+using System.Globalization;
+using ConverterV2.Domain.Primitives;
+using ConverterV2.Planning;
+
+namespace ConverterV2.NativePlanning;
+
+public sealed record CmykFixedAngleGCodeOptions
+{
+    public double PageWidthMm { get; init; }
+
+    public double PageHeightMm { get; init; }
+
+    public double MarginMm { get; init; } = 6.0;
+
+    public double ScreenSpacingMm { get; init; } = 3.0;
+
+    public double[]? FrameCenterMm { get; init; }
+
+    public IReadOnlyDictionary<CmykChannel, double>? ScreenAnglesDegrees
+    {
+        get;
+        init;
+    }
+
+    public IReadOnlyDictionary<CmykChannel, double>? BedAnglesDegrees
+    {
+        get;
+        init;
+    }
+
+    public IReadOnlyDictionary<CmykChannel, double[]>? PenOffsetsMm
+    {
+        get;
+        init;
+    }
+}
+
+public sealed record CmykFixedAngleProgramSet(
+    IReadOnlyDictionary<CmykChannel, string> Programs,
+    IReadOnlyDictionary<CmykChannel, CmykRectilinearStats> ScreenStats,
+    IReadOnlyDictionary<CmykChannel, double> ScreenAnglesDegrees,
+    IReadOnlyDictionary<CmykChannel, double> BedAnglesDegrees,
+    IReadOnlyDictionary<CmykChannel, double[]> PenOffsetsMm,
+    double[] FrameCenterMm,
+    CmykSetAuditReport Audit);
+
+public static class CmykFixedAngleGCodeGenerator
+{
+    private static readonly IReadOnlyDictionary<CmykChannel, double>
+        DefaultAngles =
+            new Dictionary<CmykChannel, double>
+            {
+                [CmykChannel.Cyan] = 22.5,
+                [CmykChannel.Magenta] = 67.5,
+                [CmykChannel.Yellow] = 0.0,
+                [CmykChannel.Black] = 45.0
+            };
+
+    public static CmykFixedAngleProgramSet Generate(
+        CmykPreparedImage prepared,
+        PlannerSettingsProfile profile,
+        CmykFixedAngleGCodeOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(prepared);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(options);
+        PlannerSettingsProfiles.Validate(profile);
+        ValidateOptions(options);
+        ValidatePreparedPage(prepared, options);
+        var settings = profile.Settings;
+        if (settings.Artwork.FitMode != PlannerFitMode.Manual)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fixed-angle CMYK generation currently requires manual artwork placement.");
+        }
+        if (!settings.Theta.ParkedARotatesXY)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fixed-angle CMYK generation requires parked_a_rotates_xy.");
+        }
+        if (settings.Compensation.RowLocked)
+        {
+            throw new NativePlanningNotSupportedException(
+                "Native fixed-angle CMYK generation does not use row-locked compensation.");
+        }
+
+        var screenAngles =
+            AngleMap(options.ScreenAnglesDegrees);
+        var bedAngles =
+            AngleMap(options.BedAnglesDegrees);
+        var offsets =
+            OffsetMap(options.PenOffsetsMm);
+        var frameCenter =
+            FrameCenter(options);
+        var compensation =
+            BedCompensationProfile.LoadOptional(
+                settings.Compensation.ProfilePath);
+        var machineRadius = Math.Min(
+            (settings.Machine.BedDiameterMm / 2.0) -
+            settings.Machine.BedMarginMm,
+            settings.Machine.ReachRadiusMm);
+        var planningRadius =
+            machineRadius -
+            (compensation?.ReachReserveMm ?? 0.0) -
+            (settings.Pen.DiameterMm / 2.0);
+        if (planningRadius <= 0.0)
+        {
+            throw new InvalidDataException(
+                "Pen radius and compensation reserve leave no native CMYK planning radius.");
+        }
+
+        var programs =
+            new Dictionary<CmykChannel, string>();
+        var screenStats =
+            new Dictionary<CmykChannel, CmykRectilinearStats>();
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var screen = CmykRectilinearScreen.Generate(
+                prepared,
+                channel,
+                new CmykRectilinearOptions
+                {
+                    SpacingMm = options.ScreenSpacingMm,
+                    AngleDegrees = screenAngles[channel]
+                },
+                cancellationToken);
+            screenStats[channel] = screen.Stats;
+            var marks =
+                new List<OutputMark>();
+            foreach (var mark in screen.Marks)
+            {
+                marks.Add(
+                    new OutputMark(
+                        mark,
+                        Registration: null));
+            }
+            foreach (var registration in RegistrationCrosses(
+                         options))
+            {
+                marks.Add(registration);
+            }
+
+            programs[channel] = WriteProgram(
+                profile,
+                channel,
+                marks,
+                frameCenter,
+                offsets[channel],
+                bedAngles[channel],
+                planningRadius,
+                compensation,
+                cancellationToken);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        var audit = CmykSetAuditor.Audit(
+            programs,
+            profile,
+            new CmykSetAuditOptions
+            {
+                ExpectedFrameCenterMm = frameCenter,
+                ExpectedProfileFingerprint =
+                    compensation?.Fingerprint,
+                ExpectedReachRadiusMm =
+                    settings.Machine.ReachRadiusMm,
+                ExpectedPenOffsetsMm = offsets
+            },
+            compensation,
+            cancellationToken);
+        if (!audit.Passed)
+        {
+            throw new InvalidDataException(
+                "Native fixed-angle CMYK set failed its internal audit: " +
+                string.Join("; ", audit.Errors));
+        }
+        return new CmykFixedAngleProgramSet(
+            programs,
+            screenStats,
+            screenAngles,
+            bedAngles,
+            offsets,
+            frameCenter,
+            audit);
+    }
+
+    private static string WriteProgram(
+        PlannerSettingsProfile profile,
+        CmykChannel channel,
+        IReadOnlyList<OutputMark> marks,
+        IReadOnlyList<double> frameCenter,
+        IReadOnlyList<double> penOffset,
+        double bedAngleDegrees,
+        double planningRadius,
+        BedCompensationProfile? compensation,
+        CancellationToken cancellationToken)
+    {
+        var settings = profile.Settings;
+        var motorAngle =
+            bedAngleDegrees *
+            settings.Theta.DriveRatio;
+        var compensationReserve =
+            compensation?.ReachReserveMm ?? 0.0;
+        var penRadius =
+            settings.Pen.DiameterMm / 2.0;
+        var lines = new List<string>
+        {
+            "(Generated by Converter V2 native fixed-angle CMYK generator)",
+            FormattableString.Invariant(
+                $"(theta ratio {settings.Theta.DriveRatio:0.#####} motor deg per bed deg, offset {bedAngleDegrees:0.000})"),
+            FormattableString.Invariant(
+                $"(reach guard {settings.Machine.ReachRadiusMm:0.000} mm, compensation reserve {compensationReserve:0.000} mm, pen radius {penRadius:0.000} mm, planning radius {planningRadius:0.000} mm)")
+        };
+        if (compensation is not null)
+        {
+            lines.Add(
+                FormattableString.Invariant(
+                    $"(bed compensation {compensation.Fingerprint}, coverage {compensation.CoverageRadiusMm:0.000} mm, max {compensation.MaxCorrectionMm:0.000} mm, angular interpolation bed-frame)"));
+        }
+        lines.Add("(program scale 1.000000000, A schedule fixed-bed-angle-per-layer)");
+        lines.Add(
+            FormattableString.Invariant(
+                $"(frame center {frameCenter[0]:0.000},{frameCenter[1]:0.000} mm, bed motion XY only, ink {CmykSetContract.Label(channel)})"));
+        lines.AddRange(
+        [
+            "G21",
+            "G90",
+            "G94",
+            "G17",
+            "G54",
+            $"G0 F{Number(settings.Motion.TravelRateMmPerMinute)}",
+            settings.Pen.UpCommand
+        ]);
+        AddHandshake(
+            lines,
+            settings,
+            "G65 P115 Q0 A1 W2");
+
+        MachinePosition current =
+            new(0.0, 0.0, 0.0);
+        var contourIndex = 0;
+        foreach (var mark in marks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var mapped = mark.Points
+                .Select(
+                    point => MapPoint(
+                        point,
+                        penOffset,
+                        frameCenter,
+                        bedAngleDegrees,
+                        settings,
+                        compensation))
+                .ToArray();
+            ValidateReach(
+                mapped,
+                planningRadius,
+                channel);
+            if (mark.Registration is not null)
+            {
+                lines.Add(
+                    FormattableString.Invariant(
+                        $"(registration mark id={mark.Registration.MarkId} arm={mark.Registration.Arm} center={mark.Registration.CenterMm[0] - frameCenter[0]:0.###},{mark.Registration.CenterMm[1] - frameCenter[1]:0.###} offset={penOffset[0]:0.###},{penOffset[1]:0.###} mm)"));
+            }
+            else
+            {
+                lines.Add(
+                    FormattableString.Invariant(
+                        $"(contour {contourIndex})"));
+            }
+            contourIndex++;
+            var first = mapped[0];
+            if (first.X != current.X ||
+                first.Y != current.Y ||
+                first.ADegrees != current.ADegrees)
+            {
+                lines.Add(
+                    FormattableString.Invariant(
+                        $"G1 X{Number(first.X)} Y{Number(first.Y)} A{Number(first.ADegrees)} F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
+                current = first;
+            }
+            lines.Add(settings.Pen.DownCommand);
+            AddHandshake(
+                lines,
+                settings,
+                "G65 P115 Q1 B12 A1 W2");
+            lines.Add(
+                $"G1 F{Number(settings.Motion.FeedRateMmPerMinute)}");
+            for (var index = 1;
+                 index < mapped.Length;
+                 index++)
+            {
+                var end = mapped[index];
+                if (end.X == current.X &&
+                    end.Y == current.Y &&
+                    end.ADegrees == current.ADegrees)
+                {
+                    continue;
+                }
+                lines.Add(
+                    FormattableString.Invariant(
+                        $"G1 X{Number(end.X)} Y{Number(end.Y)} A{Number(end.ADegrees)} F{Number(settings.Motion.FeedRateMmPerMinute)} (draw)"));
+                current = end;
+            }
+            lines.Add(settings.Pen.UpCommand);
+            AddHandshake(
+                lines,
+                settings,
+                "G65 P115 Q1 A1 W2");
+        }
+
+        if (settings.Pen.ToolheadStatusHandshake)
+        {
+            lines.Add("M65 P0");
+            lines.Add("G65 P115 Q0 A3 W1");
+            lines.Add("M64 P0");
+        }
+        lines.Add(
+            FormattableString.Invariant(
+                $"G53 G1 X{Number(settings.Machine.ParkXMachineMm)} Y{Number(settings.Machine.ParkYMachineMm)} F{Number(settings.Motion.TravelRateMmPerMinute)} (park home)"));
+        lines.Add("M2");
+        return string.Join('\n', lines) + "\n";
+    }
+
+    private static IReadOnlyList<OutputMark> RegistrationCrosses(
+        CmykFixedAngleGCodeOptions options)
+    {
+        var inset = Math.Max(
+            2.0,
+            Math.Min(options.MarginMm, 8.0) / 2.0);
+        var half = Math.Max(
+            0.5,
+            Math.Min(2.5, inset - 0.4));
+        var marks = new List<OutputMark>();
+        foreach (var (corner, cx, cy) in new[]
+                 {
+                     ("NW", inset, inset),
+                     (
+                         "NE",
+                         options.PageWidthMm - inset,
+                         inset),
+                     (
+                         "SW",
+                         inset,
+                         options.PageHeightMm - inset),
+                     (
+                         "SE",
+                         options.PageWidthMm - inset,
+                         options.PageHeightMm - inset)
+                 })
+        {
+            var markId = $"CORNER-{corner}";
+            marks.Add(
+                new OutputMark(
+                    [
+                        new Point2(cx - half, cy),
+                        new Point2(cx + half, cy)
+                    ],
+                    new RegistrationMarkOutput(
+                        markId,
+                        "horizontal",
+                        [cx, cy])));
+            marks.Add(
+                new OutputMark(
+                    [
+                        new Point2(cx, cy - half),
+                        new Point2(cx, cy + half)
+                    ],
+                    new RegistrationMarkOutput(
+                        markId,
+                        "vertical",
+                        [cx, cy])));
+        }
+        return marks;
+    }
+
+    private static MachinePosition MapPoint(
+        Point2 paperPoint,
+        IReadOnlyList<double> penOffset,
+        IReadOnlyList<double> frameCenter,
+        double bedAngleDegrees,
+        PlannerSettings settings,
+        BedCompensationProfile? compensation)
+    {
+        var bedPoint = new Point2(
+            paperPoint.X +
+            penOffset[0] -
+            frameCenter[0],
+            paperPoint.Y +
+            penOffset[1] -
+            frameCenter[1]);
+        if (compensation is not null)
+        {
+            return compensation.Map(
+                bedPoint,
+                bedAngleDegrees,
+                rotateBedGeometry: true,
+                settings.Theta.DriveRatio);
+        }
+        var radians =
+            bedAngleDegrees *
+            Math.PI /
+            180.0;
+        var cosine = Math.Cos(radians);
+        var sine = Math.Sin(radians);
+        return new MachinePosition(
+            (bedPoint.X * cosine) -
+            (bedPoint.Y * sine),
+            (bedPoint.X * sine) +
+            (bedPoint.Y * cosine),
+            bedAngleDegrees * settings.Theta.DriveRatio);
+    }
+
+    private static void ValidateReach(
+        IReadOnlyList<MachinePosition> points,
+        double planningRadius,
+        CmykChannel channel)
+    {
+        foreach (var point in points)
+        {
+            var radius = Math.Sqrt(
+                (point.X * point.X) +
+                (point.Y * point.Y));
+            if (radius > planningRadius + 1e-6)
+            {
+                throw new InvalidDataException(
+                    $"{CmykSetContract.Label(channel)} point " +
+                    $"{point.X:F3},{point.Y:F3} is {radius:F3} mm from " +
+                    $"bed center, beyond the {planningRadius:F3} mm " +
+                    "native CMYK envelope.");
+            }
+        }
+    }
+
+    private static void ValidateOptions(
+        CmykFixedAngleGCodeOptions options)
+    {
+        if (!double.IsFinite(options.PageWidthMm) ||
+            !double.IsFinite(options.PageHeightMm) ||
+            options.PageWidthMm <= 0.0 ||
+            options.PageHeightMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK page dimensions must be finite and positive.");
+        }
+        if (!double.IsFinite(options.MarginMm) ||
+            options.MarginMm < 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK page margin must be finite and non-negative.");
+        }
+        if (!double.IsFinite(options.ScreenSpacingMm) ||
+            options.ScreenSpacingMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK screen spacing must be finite and positive.");
+        }
+        if (options.FrameCenterMm is not null &&
+            (options.FrameCenterMm.Length != 2 ||
+             options.FrameCenterMm.Any(
+                 value => !double.IsFinite(value))))
+        {
+            throw new ArgumentException(
+                "CMYK frame center must contain two finite values.",
+                nameof(options));
+        }
+    }
+
+    private static void ValidatePreparedPage(
+        CmykPreparedImage prepared,
+        CmykFixedAngleGCodeOptions options)
+    {
+        var geometry = prepared.Geometry;
+        var right =
+            geometry.OffsetXmm + geometry.WidthMm;
+        var bottom =
+            geometry.OffsetYmm + geometry.HeightMm;
+        if (geometry.OffsetXmm < -1e-9 ||
+            geometry.OffsetYmm < -1e-9 ||
+            right > options.PageWidthMm + 1e-9 ||
+            bottom > options.PageHeightMm + 1e-9)
+        {
+            throw new InvalidDataException(
+                "Prepared CMYK image lies outside the configured output page.");
+        }
+    }
+
+    private static IReadOnlyDictionary<CmykChannel, double> AngleMap(
+        IReadOnlyDictionary<CmykChannel, double>? values)
+    {
+        return CmykSetContract.Channels.ToDictionary(
+            channel => channel,
+            channel =>
+            {
+                var value = values is not null &&
+                            values.TryGetValue(
+                                channel,
+                                out var configured)
+                    ? configured
+                    : DefaultAngles[channel];
+                if (!double.IsFinite(value))
+                {
+                    throw new ArgumentException(
+                        $"{CmykSetContract.Label(channel)} angle must be finite.");
+                }
+                return value;
+            });
+    }
+
+    private static IReadOnlyDictionary<CmykChannel, double[]> OffsetMap(
+        IReadOnlyDictionary<CmykChannel, double[]>? values)
+    {
+        return CmykSetContract.Channels.ToDictionary(
+            channel => channel,
+            channel =>
+            {
+                var value = values is not null &&
+                            values.TryGetValue(
+                                channel,
+                                out var configured)
+                    ? configured
+                    : [0.0, 0.0];
+                if (value.Length != 2 ||
+                    value.Any(component => !double.IsFinite(component)))
+                {
+                    throw new ArgumentException(
+                        $"{CmykSetContract.Label(channel)} pen offset must contain two finite values.");
+                }
+                return (double[])value.Clone();
+            });
+    }
+
+    private static double[] FrameCenter(
+        CmykFixedAngleGCodeOptions options)
+    {
+        return options.FrameCenterMm is { } configured
+            ? (double[])configured.Clone()
+            : [options.PageWidthMm / 2.0, options.PageHeightMm / 2.0];
+    }
+
+    private static void AddHandshake(
+        ICollection<string> lines,
+        PlannerSettings settings,
+        string command)
+    {
+        if (settings.Pen.ToolheadStatusHandshake)
+        {
+            lines.Add(command);
+        }
+    }
+
+    private static string Number(double value)
+    {
+        if (Math.Abs(value) < 0.00005)
+        {
+            value = 0.0;
+        }
+        return value.ToString(
+            "0.####",
+            CultureInfo.InvariantCulture);
+    }
+
+    private sealed record OutputMark(
+        IReadOnlyList<Point2> Points,
+        RegistrationMarkOutput? Registration);
+
+    private sealed record RegistrationMarkOutput(
+        string MarkId,
+        string Arm,
+        double[] CenterMm);
+}

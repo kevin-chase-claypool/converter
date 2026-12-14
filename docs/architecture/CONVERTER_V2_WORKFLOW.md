@@ -134,7 +134,8 @@ Future implementation:
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with the rectilinear CMYK screen; other CMYK
   screen styles, sharpening/k-only cleanup, other image-tone fill, and full
-  theta-aware contour scheduling route to Python. See
+  theta-aware contour scheduling route to Python. The rectilinear screen can
+  now generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with

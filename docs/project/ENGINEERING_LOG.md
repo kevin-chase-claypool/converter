@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261213-converter-v2-native-cmyk-fixed-angle-gcode"></a>
+### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 fixed-angle CMYK G-code
+
+- Added native four-channel rectilinear G-code generation with page-frame
+  recentering, absolute pen offsets, and default C22.5/M67.5/Y0/K45 fixed ink
+  angles.
+- Added one constant A per channel, shared corner registration crosses,
+  audit-compatible identity headers, optional raw compensation, M3/M5, and end
+  park.
+- Added immediate native identity/registration audit and direct handoff to the
+  transactional publisher.
+- Explicitly rejected non-manual placement, row-locked compensation, and
+  `parked_a_rotates_xy=false`.
+- Verification: Debug build zero warnings/errors; `196/196` .NET tests pass; all
+  four programs pass `tools/check_gcode_motion.py --strict`.
+- Focused Python fixed-angle/registration-cross tests pass `2/2`.
+- Shared rotating-A CMYK, non-rectilinear screens, ICC/sharpening/k-only
+  cleanup, and physical four-pen validation remain open.
+- Evidence: `WSW-20261213-029`, `ADR-056`,
+  `docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  fixed-angle, registration crosses, G-code, transactional publication.
+
 <a id="elog-20261213-converter-v2-native-cmyk-rectilinear-screen"></a>
 ### 🟩 2026-12-13 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK rectilinear screen
 

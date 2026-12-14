@@ -984,6 +984,16 @@ task rather than treated as the active production path.
   edge adaptation, blank paper, cancellation, and point-for-point Python
   `screen_channel` parity. Other CMYK screens, screen-to-G-code integration,
   and physical four-pen validation remain open.
+  Progress 2026-12-13 phase 3S: native fixed-angle CMYK program generation now
+  combines all four rectilinear channels, absolute pen offsets, page-frame
+  recentering, four shared corner crosses, and default fixed ink angles
+  C22.5/M67.5/Y0/K45. Each channel writes audit-compatible G-code with one
+  constant A, optional raw compensation, M3/M5, and end park. The generator
+  immediately runs native identity/registration audit, rejects row-lock,
+  non-manual placement, or `parked_a_rotates_xy=false`, validates all emitted
+  points, hands the set to the native publisher, and passes
+  `check_gcode_motion.py --strict` on every program. Shared rotating-A CMYK,
+  other screen styles, and physical four-pen overlay remain open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

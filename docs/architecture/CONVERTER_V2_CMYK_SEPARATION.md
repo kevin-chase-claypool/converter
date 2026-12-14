@@ -8,9 +8,9 @@ composites alpha over paper white, fits the image into a millimetre page,
 resamples within a native bound, applies levels and tone controls, and produces
 the scene-depth and paper masks used before channel screening.
 
-The native `rectilinear` channel screen is also implemented. ICC
-color-management, sharpening, k-only-shadow cleanup, and the other screen
-styles remain future work.
+The native `rectilinear` channel screen is implemented, and it can generate an
+audited fixed-angle four-program set. ICC color-management, sharpening,
+k-only-shadow cleanup, and the other screen styles remain future work.
 
 ## Inputs
 
@@ -138,8 +138,11 @@ plates reproduce source RGB.
 - A dark field becomes one continuous serpentine, an interior blank band splits
   it, light tone opens the pitch, and the adaptive tone edge changes pitch
   gradually.
+- Fixed-angle generation adds shared corner crosses, applies one constant A per
+  ink, passes the native identity/registration audit, hands off to the native
+  publisher, and passes the strict saved-G-code motion guard.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `190/190`.
+The complete .NET suite passes `196/196`.

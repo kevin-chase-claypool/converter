@@ -179,6 +179,14 @@ minimum run length, and blank-safe serpentine chaining. Native marks match
 Python `screen_channel(style="rectilinear")` point-for-point at 8-decimal
 coordinate precision. Other CMYK screen styles still use Python.
 
+`CmykFixedAngleGCodeGenerator` converts four rectilinear screens into an
+audit-compatible fixed-angle set. It applies absolute pen offsets, shared corner
+crosses, page-frame recentering, default C22.5/M67.5/Y0/K45 parked-bed angles,
+optional raw compensation, M3/M5, and end park. Every channel uses one constant
+A; the resulting programs pass native identity/registration audit, publish
+through `CmykSetPublisher`, and pass the strict saved-G-code motion guard. See
+[`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
+
 ## Native CMYK set release
 
 `CmykSetAuditor` requires exactly four C/M/Y/K G-code programs with one G54
@@ -421,8 +429,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 190 passed, zero failed or skipped after CMYK rectilinear
-  screening coverage.
+- xUnit v3/MTP: 196 passed, zero failed or skipped after CMYK fixed-angle
+  program-set coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
