@@ -74,16 +74,6 @@ public static class CmykSharedAGCodeGenerator
 {
     private const double Epsilon = 1e-9;
 
-    private static readonly IReadOnlyDictionary<CmykChannel, double>
-        WaveAngles =
-            new Dictionary<CmykChannel, double>
-            {
-                [CmykChannel.Cyan] = 45.0,
-                [CmykChannel.Magenta] = 67.5,
-                [CmykChannel.Yellow] = 22.5,
-                [CmykChannel.Black] = 0.0
-            };
-
     public static CmykSharedAProgramSet Generate(
         CmykPreparedImage prepared,
         PlannerSettingsProfile profile,
@@ -131,7 +121,7 @@ public static class CmykSharedAGCodeGenerator
             throw new InvalidDataException(
                 "Row-locked CMYK compensation requires a profile path.");
         }
-        var angles = AngleMap(
+        var angles = CmykScreenAngles.ResolveShared(
             options.ScreenAnglesDegrees,
             options.ScreenStyle);
         var offsets = OffsetMap(options.PenOffsetsMm);
@@ -496,37 +486,6 @@ public static class CmykSharedAGCodeGenerator
                 $"(registration mark id={registration.MarkId} arm={registration.Arm} center={registration.CenterMm[0] - frameCenter[0]:0.###},{registration.CenterMm[1] - frameCenter[1]:0.###} offset={penOffset[0]:0.###},{penOffset[1]:0.###} mm)");
         }
         return headers;
-    }
-
-    private static IReadOnlyDictionary<CmykChannel, double> AngleMap(
-        IReadOnlyDictionary<CmykChannel, double>? values,
-        CmykFixedAngleScreenStyle style)
-    {
-        var wave =
-            style is
-                CmykFixedAngleScreenStyle.WavesEven or
-                CmykFixedAngleScreenStyle.WavesFixed or
-                CmykFixedAngleScreenStyle.WavesFidelity;
-        return CmykSetContract.Channels.ToDictionary(
-            channel => channel,
-            channel =>
-            {
-                var value = values is not null &&
-                            values.TryGetValue(
-                                channel,
-                                out var configured)
-                    ? configured
-                    : wave
-                        ? WaveAngles[channel]
-                        : CmykSetContract
-                            .DefaultScreenAngleDegrees(channel);
-                if (!double.IsFinite(value))
-                {
-                    throw new ArgumentException(
-                        $"{CmykSetContract.Label(channel)} screen angle must be finite.");
-                }
-                return value;
-            });
     }
 
     private static IReadOnlyDictionary<CmykChannel, double[]> OffsetMap(

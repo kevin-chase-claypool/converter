@@ -106,26 +106,6 @@ public sealed record CmykFixedAngleProgramSet(
 
 public static class CmykFixedAngleGCodeGenerator
 {
-    private static readonly IReadOnlyDictionary<CmykChannel, double>
-        DefaultAngles =
-            new Dictionary<CmykChannel, double>
-            {
-                [CmykChannel.Cyan] = 22.5,
-                [CmykChannel.Magenta] = 67.5,
-                [CmykChannel.Yellow] = 0.0,
-                [CmykChannel.Black] = 45.0
-            };
-
-    private static readonly IReadOnlyDictionary<CmykChannel, double>
-        DefaultWaveAngles =
-            new Dictionary<CmykChannel, double>
-            {
-                [CmykChannel.Cyan] = 45.0,
-                [CmykChannel.Magenta] = 67.5,
-                [CmykChannel.Yellow] = 22.5,
-                [CmykChannel.Black] = 0.0
-            };
-
     public static CmykFixedAngleProgramSet Generate(
         CmykPreparedImage prepared,
         PlannerSettingsProfile profile,
@@ -155,17 +135,14 @@ public static class CmykFixedAngleGCodeGenerator
                 "Native fixed-angle CMYK generation does not use row-locked compensation.");
         }
 
-        var defaultAngles = UsesWaveBedSpread(options.ScreenStyle)
-            ? DefaultWaveAngles
-            : DefaultAngles;
         var screenAngles =
-            AngleMap(
+            CmykScreenAngles.ResolveFixed(
                 options.ScreenAnglesDegrees,
-                defaultAngles);
+                options.ScreenStyle);
         var bedAngles =
-            AngleMap(
+            CmykScreenAngles.ResolveFixed(
                 options.BedAnglesDegrees,
-                defaultAngles);
+                options.ScreenStyle);
         var offsets =
             OffsetMap(options.PenOffsetsMm);
         var frameCenter =
@@ -280,7 +257,7 @@ public static class CmykFixedAngleGCodeGenerator
                     SpacingMm = options.ScreenSpacingMm,
                     AngleDegrees = angleDegrees,
                     DotScale = options.DotScale,
-                    Seed = UsesWaveBedSpread(
+                    Seed = CmykScreenAngles.UsesWaveBedSpread(
                         options.ScreenStyle)
                         ? options.Seed
                         : checked(
@@ -812,29 +789,6 @@ public static class CmykFixedAngleGCodeGenerator
         }
     }
 
-    private static IReadOnlyDictionary<CmykChannel, double> AngleMap(
-        IReadOnlyDictionary<CmykChannel, double>? values,
-        IReadOnlyDictionary<CmykChannel, double> defaults)
-    {
-        return CmykSetContract.Channels.ToDictionary(
-            channel => channel,
-            channel =>
-            {
-                var value = values is not null &&
-                            values.TryGetValue(
-                                channel,
-                                out var configured)
-                    ? configured
-                    : defaults[channel];
-                if (!double.IsFinite(value))
-                {
-                    throw new ArgumentException(
-                        $"{CmykSetContract.Label(channel)} angle must be finite.");
-                }
-                return value;
-            });
-    }
-
     private static IReadOnlyDictionary<CmykChannel, double[]> OffsetMap(
         IReadOnlyDictionary<CmykChannel, double[]>? values)
     {
@@ -902,10 +856,7 @@ public static class CmykFixedAngleGCodeGenerator
     private static bool UsesWaveBedSpread(
         CmykFixedAngleScreenStyle style)
     {
-        return style is
-            CmykFixedAngleScreenStyle.WavesEven or
-            CmykFixedAngleScreenStyle.WavesFixed or
-            CmykFixedAngleScreenStyle.WavesFidelity;
+        return CmykScreenAngles.UsesWaveBedSpread(style);
     }
 
     private static CmykWaveStyle WaveStyle(

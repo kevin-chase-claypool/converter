@@ -56,6 +56,10 @@ and bed maps default to that same map, and all four channels share one Wave
 seed. The legacy `waves` and `waves_zero` diagnostics retain the ordinary
 fixed-angle defaults and per-channel seed offsets.
 
+`CmykScreenAngles` owns those default and explicit angle maps for fixed-angle
+generation, shared-A generation, and the desktop four-ink preview so the
+screen, bed, and preview contracts cannot diverge.
+
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
 page dimensions, margin, frame center, screen style, crosshatch levels, and
 line/screen spacing. Wave controls include path tolerance, variable-spacing
@@ -129,4 +133,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
   and the production Wave angle map.
 
-The complete .NET suite passes `279/279`.
+The complete .NET suite passes `287/287`.

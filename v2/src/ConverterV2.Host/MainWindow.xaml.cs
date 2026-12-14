@@ -33,6 +33,9 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _senderLifetime = new();
     private readonly CancellationTokenSource _cmykLifetime = new();
     private readonly CmykWorkspaceExportService _cmykExporter = new();
+    private readonly CmykWorkspacePreviewService _cmykPreviewService = new();
+    private CancellationTokenSource? _cmykPreviewCancellation;
+    private CmykWorkspacePreviewSnapshot? _cmykPreviewSnapshot;
 
     private readonly IPlannerBackend? _plannerBridge;
     private readonly PlannerSettingsProfile? _plannerSettingsProfile;
@@ -102,6 +105,8 @@ public partial class MainWindow : Window
             ViewModel_CmykGenerateRequested;
         _viewModel.Cmyk.OpenOutputFolderRequested +=
             ViewModel_CmykOpenOutputFolderRequested;
+        _viewModel.Cmyk.PreviewRequested +=
+            ViewModel_CmykPreviewRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -428,6 +433,127 @@ public partial class MainWindow : Window
                 Arguments = $"/select,\"{manifestPath}\"",
                 UseShellExecute = true
             });
+    }
+
+    private void ViewModel_CmykPreviewRequested(
+        object? sender,
+        CmykPreviewRequestedEventArgs e)
+    {
+        if (!_viewModel.Cmyk.HasImage)
+        {
+            return;
+        }
+        if (!e.RegenerateGeometry &&
+            _cmykPreviewSnapshot is not null)
+        {
+            ApplyCmykPreviewScene(resetView: false);
+            return;
+        }
+        if (e.RegenerateGeometry)
+        {
+            ScheduleCmykPreview();
+        }
+    }
+
+    private void ScheduleCmykPreview()
+    {
+        _cmykPreviewCancellation?.Cancel();
+        _cmykPreviewCancellation?.Dispose();
+        var cancellation =
+            CancellationTokenSource.CreateLinkedTokenSource(
+                _cmykLifetime.Token);
+        _cmykPreviewCancellation = cancellation;
+        _ = RefreshCmykPreviewAsync(cancellation);
+    }
+
+    private async Task RefreshCmykPreviewAsync(
+        CancellationTokenSource cancellation)
+    {
+        var token = cancellation.Token;
+        try
+        {
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(350),
+                token);
+            if (!_viewModel.Cmyk.TryCreateSettings(
+                    out var settings,
+                    out var validationError) ||
+                settings is null)
+            {
+                _cmykPreviewSnapshot = null;
+                _viewModel.Cmyk.SetPreviewFailure(
+                    validationError);
+                return;
+            }
+            _viewModel.Cmyk.SetPreviewGenerating();
+            var request = new CmykWorkspacePreviewRequest(
+                _viewModel.Cmyk.ImagePath,
+                settings);
+            var snapshot = await Task.Run(
+                () => _cmykPreviewService.Generate(
+                    request,
+                    token),
+                token);
+            if (token.IsCancellationRequested ||
+                !ReferenceEquals(
+                    _cmykPreviewCancellation,
+                    cancellation))
+            {
+                return;
+            }
+            _cmykPreviewSnapshot = snapshot;
+            _viewModel.Cmyk.SetPreviewReady(
+                snapshot.Summary);
+            if (_viewModel.SelectedStage ==
+                WorkflowStage.Cmyk)
+            {
+                ApplyCmykPreviewScene(resetView: true);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            if (!token.IsCancellationRequested &&
+                ReferenceEquals(
+                    _cmykPreviewCancellation,
+                    cancellation))
+            {
+                _cmykPreviewSnapshot = null;
+                _viewModel.Cmyk.SetPreviewFailure(
+                    exception.Message);
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(
+                    _cmykPreviewCancellation,
+                    cancellation))
+            {
+                _cmykPreviewCancellation = null;
+                cancellation.Dispose();
+            }
+        }
+    }
+
+    private void ApplyCmykPreviewScene(bool resetView)
+    {
+        if (_cmykPreviewSnapshot is null ||
+            !_viewModel.Cmyk.ShowScreenedGpuPreview)
+        {
+            return;
+        }
+        var cmyk = _viewModel.Cmyk;
+        SetPendingScene(
+            _cmykPreviewService.CreateScene(
+                _cmykPreviewSnapshot,
+                cmyk.ShowCyan,
+                cmyk.ShowMagenta,
+                cmyk.ShowYellow,
+                cmyk.ShowBlack),
+            resetView);
+        GlControl.InvalidateVisual();
     }
 
     private void ViewModel_ResetViewRequested(object? sender, EventArgs e)
@@ -780,10 +906,31 @@ public partial class MainWindow : Window
 
     private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.SelectedStage) &&
-            _viewModel.SelectedStage == WorkflowStage.Device)
+        if (e.PropertyName != nameof(MainViewModel.SelectedStage))
+        {
+            return;
+        }
+        if (_viewModel.SelectedStage == WorkflowStage.Device)
         {
             await NavigateDeviceAsync();
+            return;
+        }
+        if (_viewModel.SelectedStage == WorkflowStage.Cmyk)
+        {
+            ApplyCmykPreviewScene(resetView: false);
+            return;
+        }
+        if (_playback is not null &&
+            _viewModel.SelectedStage == WorkflowStage.Preview)
+        {
+            UpdatePlaybackVisual(resetView: false);
+        }
+        else if (_sourceGpuScene is not null)
+        {
+            SetPendingScene(
+                _sourceGpuScene,
+                resetView: false);
+            GlControl.InvalidateVisual();
         }
     }
 
@@ -1180,6 +1327,9 @@ public partial class MainWindow : Window
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();
         _cmykLifetime.Cancel();
+        _cmykPreviewCancellation?.Cancel();
+        _cmykPreviewCancellation?.Dispose();
+        _cmykPreviewCancellation = null;
         _cmykLifetime.Dispose();
         _senderClient?.Dispose();
         _renderer?.Dispose();

@@ -223,6 +223,40 @@
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="SCREEN PREVIEW" />
+                                    <CheckBox Margin="0,8,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.ShowSourceImage}"
+                                              IsEnabled="{Binding Cmyk.HasScreenedPreview}"
+                                              Content="Show source photo instead" />
+                                    <CheckBox Margin="0,7,0,0"
+                                              Foreground="#35C9EF"
+                                              IsChecked="{Binding Cmyk.ShowCyan}"
+                                              Content="Cyan ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#F35FA7"
+                                              IsChecked="{Binding Cmyk.ShowMagenta}"
+                                              Content="Magenta ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#F4D43C"
+                                              IsChecked="{Binding Cmyk.ShowYellow}"
+                                              Content="Yellow ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#D2DCE2"
+                                              IsChecked="{Binding Cmyk.ShowBlack}"
+                                              Content="Black ink" />
+                                    <TextBlock Margin="0,8,0,0"
+                                               FontSize="10"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.PreviewStatus}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
                                                Foreground="#8ED99E"
                                                Text="WHAT IS PRODUCED" />
                                     <TextBlock Margin="0,6,0,0"
@@ -382,6 +416,13 @@
                                     <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding Cmyk.ShowScreenedGpuPreview}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </gl:GLWpfControl.Style>
@@ -409,9 +450,13 @@
                                 <Setter Property="HorizontalAlignment" Value="Center" />
                                 <Setter Property="VerticalAlignment" Value="Center" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding Cmyk.ShowImagePreview}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
+                                    </MultiDataTrigger>
                                 </Style.Triggers>
                             </Style>
                         </Image.Style>
@@ -426,6 +471,20 @@
                             BorderThickness="1"
                             CornerRadius="7"
                             IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Visible" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding Cmyk.ShowScreenedGpuPreview}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
                         <TextBlock FontFamily="Cascadia Mono"
                                    FontSize="11"
                                    Foreground="#B9D8E5"
@@ -455,6 +514,34 @@
                                    FontSize="11"
                                    Foreground="#B9D8E5"
                                    Text="{Binding ViewportSummary}" />
+                    </Border>
+                    <Border Margin="16"
+                            Padding="10,7"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Background="#D008131E"
+                            BorderBrush="#355169"
+                            BorderThickness="1"
+                            CornerRadius="7"
+                            IsHitTestVisible="False">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding Cmyk.ShowImagePreview}" Value="True" />
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </MultiDataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock FontFamily="Cascadia Mono"
+                                   FontSize="11"
+                                   Foreground="#B9D8E5"
+                                   Text="{Binding Cmyk.PreviewStatus}" />
                     </Border>
                 </Grid>
             </Border>
@@ -742,6 +829,157 @@
                                              Text="{Binding Cmyk.SeedText, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
                             </Border>
+
+                            <Expander Margin="0,0,0,10"
+                                      Foreground="#EAF2F8"
+                                      Visibility="{Binding Cmyk.HasAdvancedScreenControls, Converter={StaticResource BoolToVisibility}}">
+                                <Expander.Header>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="#AFC0CE"
+                                               Text="Advanced screen controls" />
+                                </Expander.Header>
+                                <Border Margin="0,7,0,0"
+                                        Style="{StaticResource CardBorderStyle}">
+                                    <StackPanel>
+                                        <StackPanel Visibility="{Binding Cmyk.IsCrosshatchSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Crosshatch levels" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.CrosshatchLevelsText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+
+                                        <StackPanel Margin="0,8,0,0"
+                                                    Visibility="{Binding Cmyk.IsDotStyleSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Dot size scale" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.DotScaleText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Maximum marks" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.MaximumMarksText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+
+                                        <StackPanel Margin="0,8,0,0"
+                                                    Visibility="{Binding Cmyk.IsOverdrawStyleSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Overdraw passes" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.OverdrawText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+
+                                        <CheckBox Margin="0,9,0,0"
+                                                  Foreground="#C4D3DF"
+                                                  IsChecked="{Binding Cmyk.SolidDots}"
+                                                  Visibility="{Binding Cmyk.IsHalftoneSelected, Converter={StaticResource BoolToVisibility}}"
+                                                  Content="Solid-reading halftone spirals" />
+
+                                        <StackPanel Margin="0,8,0,0"
+                                                    Visibility="{Binding Cmyk.IsWaveStyleSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Carrier variation (%)" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.WaveFrequencyVariationPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Wave period (pitches)" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.WavePeriodPitchesText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid Margin="0,8,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="10" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Period variation (%)" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.WavePeriodVariationPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock FontSize="10"
+                                                               Foreground="#9FB1C2"
+                                                               Text="Depth intensity (%)" />
+                                                    <TextBox Margin="0,4,0,0"
+                                                             Style="{StaticResource FieldTextBoxStyle}"
+                                                             Text="{Binding Cmyk.WaveDepthIntensityPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <TextBlock Margin="0,8,0,3"
+                                                       FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Wave amplitude scale" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.DotScaleText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <StackPanel Margin="0,8,0,0"
+                                                        Visibility="{Binding Cmyk.IsFidelityWaveSelected, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Fidelity density gain (%)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.FidelityDensityGainPercentText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                            <StackPanel Margin="0,8,0,0">
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="Path tolerance (mm)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         Text="{Binding Cmyk.PathToleranceText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </StackPanel>
+
+                                        <StackPanel Margin="0,8,0,0"
+                                                    Visibility="{Binding Cmyk.IsFieldStyleSelected, Converter={StaticResource BoolToVisibility}}">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Maximum field cells" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.FieldMaximumCellsText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                            </Expander>
 
                             <Button Margin="0,0,0,10"
                                     Style="{StaticResource PrimaryButtonStyle}"

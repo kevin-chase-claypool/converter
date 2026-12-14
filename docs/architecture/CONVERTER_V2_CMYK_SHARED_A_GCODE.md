@@ -131,6 +131,8 @@ maximum step, angle, and identity.
   execution authority.
 - Production Wave styles are rejected because their fixed parked angles are a
   separate accepted contract.
+- `CmykScreenAngles` centralizes the shared-A defaults and rejection rules
+  used by generation and the desktop four-ink preview.
 
 ## Verification
 
@@ -147,7 +149,7 @@ maximum step, angle, and identity.
 - Oversized production Wave use of this generator is rejected in favor of the
   fixed-angle generator.
 - Cancellation stops generation.
-- The complete .NET suite passes `279/279`.
+- The complete .NET suite passes `287/287`.
 
 ## Remaining validation
 

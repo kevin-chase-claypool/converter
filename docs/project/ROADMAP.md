@@ -1068,11 +1068,29 @@ task rather than treated as the active production path.
  `279/279`; WPF runtime render probe passes. The stage uses production
  defaults for advanced controls not yet exposed, and physical overlay remains
  pending.
+ Progress 2026-12-14 phase 3AA: the WPF CMYK workspace now exposes
+ context-specific native tuning for crosshatch levels, dot/Wave scale, solid
+ halftone dots, overdraw, maximum marks, field cells, Wave carrier/period/
+ variation/depth/fidelity density, and Wave path tolerance. The same typed
+ `CmykWorkspaceSettings` drives export and a live four-ink OpenGL preview
+ built from native `ScreenChannel` geometry plus shared registration crosses;
+ operators can toggle inks and switch back to the source raster. Preview work
+ is debounced, cancellable, and bounded to 256 pixels, 5,000 screen marks per
+ ink, and `0.75 mm` spacing while export keeps the exact configured values.
+ Shared fixed/Wave/shared-A angle resolution moved into
+ `CmykScreenAngles`.
+ Interactive WPF inspection verified four colored plates, all four
+ registration crosses, source/screen switching, ink toggles, Wave and
+ halftone controls, invalid-input fallback, and complete framebuffer readback;
+ Debug and Release suites pass `287/287`. Advanced image
+ preparation/separation, per-ink tuning, persisted preset round-trip,
+ export-stage progress/cancellation, and physical overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
-  Problem: the first CMYK workspace exposes only the core controls and shows
-  the source image; advanced image preparation/separation, Wave/dot/overdraw,
-  crosshatch, and per-ink controls are not editable, and there is no live
-  four-ink screened preview.
+  Problem: the workspace now has screen-specific controls and a bounded live
+  four-ink preview, but advanced image preparation/separation, per-ink
+  tuning, persisted preset round-trip, per-stage export progress/cancellation,
+  and physical overlay validation remain outside the completed desktop
+  workflow.
   Benefit: operators can tune and judge the native CMYK output in the GUI
   without hidden defaults or a separate Python workflow.
   Risk: adding controls without typed profile/round-trip ownership would

@@ -50,6 +50,14 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
+- Exposes context-specific native tuning for crosshatch levels, dot/Wave
+  scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
+  carrier/period/variation/depth/fidelity density, and Wave path tolerance.
+- Generates a live four-ink vector preview from the same native screen path
+  and registration-cross geometry as export, using a bounded 256-pixel and
+  5,000-screen-mark-per-ink interactive budget. Operators can toggle each ink
+  or switch back to the source raster; regeneration is debounced and stale
+  work is cancelled.
 - Forces fixed parked angles for the three production Wave styles.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
@@ -60,10 +68,14 @@ Current implementation:
 
 Future implementation:
 
-- Expose advanced preparation/separation settings, Wave/dot/overdraw controls,
-  crosshatch levels, and per-ink tuning.
-- Add a live four-ink screen preview with ink visibility toggles.
+- Expose advanced image preparation/separation settings and per-ink tuning.
 - Surface per-stage progress and cancellation during long exports.
+
+The live preview is page-space screen guidance, not saved-G-code playback or
+machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
+resolution/mark count, and does not include the final per-channel pen offsets,
+bed rotation, or compensation transform. Export always uses the exact typed
+settings and remains subject to the registration audit.
 
 ### Preview
 
@@ -217,10 +229,12 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   for gated actions.
 - Runtime render evidence continues to require an actual WPF/OpenGL context and
   offscreen readback.
-- Visual evidence covers the Prepare and Device stages.
+- Interactive WPF verification covers the Prepare, CMYK, and Device stages.
 - Native CMYK workspace tests cover stage navigation, Wave fixed-angle
-  enforcement, settings validation, command gating, shared-A and fixed-angle
-  publication, cancellation, and output files.
+  enforcement, settings validation, command gating, context-specific advanced
+  controls, four-ink scene and visibility behavior, preview/native geometry
+  parity, preview cancellation and spacing bounds, fixed/shared option
+  propagation, publication, cancellation, and output files.
 
 ## Related authorities
 

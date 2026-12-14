@@ -208,6 +208,13 @@ generators. Ordinary screens can use the shared rotating-A set described in
 [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md);
 the three production Wave styles retain their fixed parked-angle contract.
 
+`CmykScreenPreviewGenerator` also consumes the same native `ScreenChannel`
+implementation and appends the shared registration-cross geometry. The WPF
+workspace wraps that output in a bounded, non-authoritative `GpuScene` so
+operators can inspect and toggle all four inks without a preview-only screen
+algorithm. Default ordinary, Wave, and shared-A angles are resolved through
+one `CmykScreenAngles` implementation used by preview and both generators.
+
 ## Algorithm
 
 For every pixel:
@@ -234,6 +241,9 @@ plates reproduce source RGB.
 - Cancellation is checked every 4096 pixels.
 - Image resolution is capped at 4096 pixels and prepared allocation at
   16,777,216 pixels.
+- Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
+  (plus registration arms), with a `0.75 mm` minimum screen spacing. The cap
+  affects preview only; export uses the exact configured values.
 - Wave screens preserve the configured pen-plus-edge clearance through exact
   segment checks, cap candidate rows at 100,000 and samples at 2,000,000, and
   honor the source-white paper mask.
@@ -294,5 +304,9 @@ plates reproduce source RGB.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
+- The WPF four-ink preview matches native `ScreenChannel` marks point-for-point
+  at the same resolution, appends shared registration geometry, applies the
+  production Wave angle map, respects preview caps and cancellation, and
+  filters ink visibility without changing screen geometry.
 
-The complete .NET suite passes `279/279`.
+The complete .NET suite passes `287/287`.

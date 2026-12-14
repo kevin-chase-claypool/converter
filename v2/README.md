@@ -405,11 +405,20 @@ Python remains the fallback and behavioral oracle while native coverage grows.
 ### CMYK
 
 The **CMYK** stage provides a native four-plate desktop export. Choose one
-raster image, review its source preview, and select one of eleven production
+raster image, review the live four-ink screen preview or switch back to the
+source raster, toggle individual inks, and select one of eleven production
 screen styles, shared rotating-A or fixed parked-angle motion, raw or
 row-locked compensation, and the page, margin, spacing, pen, resolution, and
-seed controls. The three production Wave styles automatically force fixed
-parked angles.
+seed controls. Context-specific advanced controls expose crosshatch levels,
+dot/Wave scale, solid halftone dots, overdraw, maximum marks, field cells,
+Wave carrier/period/variation/depth/fidelity density, and Wave path tolerance.
+The three production Wave styles automatically force fixed parked angles.
+
+Preview geometry comes from the same native screen path and registration
+crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
+marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale
+work is cancelled. Export uses the exact configured settings and remains
+authoritative.
 
 **Generate CMYK set...** prepares tones, screens all four inks, plans motion,
 runs the registration audit, and transactionally publishes four programs plus
@@ -417,9 +426,10 @@ runs the registration audit, and transactionally publishes four programs plus
 A-schedule identity plus all output paths. **Open output folder** selects the
 manifest in Explorer. The stage has no upload or machine authority.
 
-Advanced separation, screen-specific tuning, and a live four-ink screen
-preview remain future workspace work; the current stage uses production
-defaults for controls it does not expose.
+Advanced image preparation/separation, per-ink tuning, persisted tuning
+presets, and export-stage progress/cancellation remain future workspace work.
+The live preview is page-space screen guidance, not saved-G-code playback or
+machine authority.
 
 ### Preview
 
@@ -489,8 +499,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 279 passed, zero failed or skipped after the native CMYK
-  desktop workspace, shared rotating-A, and fixed-angle coverage.
+- xUnit v3/MTP: 287 passed, zero failed or skipped after native CMYK desktop
+  tuning, four-ink preview, shared rotating-A, and fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -530,9 +540,11 @@ with the explicit Python 3.13 executable:
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,
   publication trajectory evidence, cancellation, and four strict motion guards.
-- CMYK workspace tests cover the new desktop stage, Wave-driven fixed-angle
-  selection, numeric validation, command gating, shared-A and fixed-angle
-  publication, cancellation, and generated manifest/program files.
+- CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
+  selection, numeric validation, command gating, context-specific advanced
+  controls, preview scene/visibility behavior, preview cancellation and caps,
+  preview/native geometry parity, fixed/shared export option propagation, and
+  shared-A and fixed-angle publication.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
@@ -549,7 +561,10 @@ with the explicit Python 3.13 executable:
 - Runtime GPU: AMD Radeon 880M, OpenGL 4.6, GLSL 4.60.
 - Framebuffer: complete; readback RGBA `31,199,235,255`; `NoError`.
 - Interactive drag pan, cursor-centred wheel zoom, and reset verified.
-- Prepare, Preview, and Device stages render and remain responsive.
+- Prepare, CMYK, Preview, and Device stages render and remain responsive.
+- Interactive CMYK validation verifies four colored ink paths, all four
+  registration crosses, source/screened switching, ink toggles, Wave and
+  halftone context controls, and invalid-input fallback in the live preview.
 - Device WebView2 loads the live HMI. Sender URL/token state, Check sender,
   upload, upload-plus-fresh-preflight-plus-start, and Start controls are
   present and command-gated.
@@ -631,6 +646,9 @@ Evidence:
   screens and ordinary shared rotating-A CMYK sets, while image-tone patterns
   other than `sine_gradient` and theta-aware contour scheduling still use
   Python.
+- The live CMYK preview is bounded page-space screen guidance. It is not a
+  full-fidelity render, machine-motion projection, or substitute for export
+  audit and physical overlay validation.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.

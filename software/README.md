@@ -31,10 +31,11 @@ Prepare -> CMYK (optional) -> Preview -> Device
 
 Prepare and Preview share one native GPU viewport. Device lazily embeds the
 configured operator HMI through WebView2. The optional CMYK stage provides a
-native raster-to-four-program export with an in-memory source preview, core
-screen/motion/page controls, background generation, registration audit,
-transactional publication, and output-folder handoff. The underlying vertical
-slice remains:
+native raster-to-four-program export with a live four-ink screen preview,
+source comparison and ink visibility, context-specific Wave/dot/overdraw/
+crosshatch/field controls, core screen/motion/page controls, background
+generation, registration audit, transactional publication, and output-folder
+handoff. The underlying vertical slice remains:
 
 ```text
 SVG -> typed domain geometry -> one-time GPU scene upload
@@ -54,8 +55,11 @@ gesture.
 the native C# planner and unsupported profiles invoke the unchanged Python
 planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK stage calls
 the native preparation, screening, fixed-angle/shared-A G-code generators, and
-publisher directly. Advanced native CMYK tuning controls and a live four-ink
-screen preview remain future workspace work.
+publisher directly and exposes native screen-specific tuning. Its live
+four-ink screen preview uses the same native screen path and angle contract
+as export; the preview is bounded and non-authoritative. Advanced image
+preparation/separation, per-ink tuning, persisted tuning presets, and
+long-export progress/cancellation remain future workspace work.
 
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are

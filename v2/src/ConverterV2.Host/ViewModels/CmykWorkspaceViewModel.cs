@@ -16,6 +16,9 @@ public sealed record CmykMotionChoice(
     CmykWorkspaceMotionMode Mode,
     string Label);
 
+public sealed record CmykPreviewRequestedEventArgs(
+    bool RegenerateGeometry);
+
 public sealed partial class CmykWorkspaceViewModel :
     ObservableObject
 {
@@ -89,6 +92,9 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public event EventHandler? OpenOutputFolderRequested;
 
+    public event EventHandler<CmykPreviewRequestedEventArgs>?
+        PreviewRequested;
+
     public IReadOnlyList<CmykScreenChoice> ScreenChoices { get; }
 
     public IReadOnlyList<CmykMotionChoice> MotionChoices { get; }
@@ -128,6 +134,28 @@ public sealed partial class CmykWorkspaceViewModel :
     private bool _hasResult;
 
     [ObservableProperty]
+    private string _previewStatus =
+        "Choose an image to build the four-ink screen preview.";
+
+    [ObservableProperty]
+    private bool _hasScreenedPreview;
+
+    [ObservableProperty]
+    private bool _showSourceImage;
+
+    [ObservableProperty]
+    private bool _showCyan = true;
+
+    [ObservableProperty]
+    private bool _showMagenta = true;
+
+    [ObservableProperty]
+    private bool _showYellow = true;
+
+    [ObservableProperty]
+    private bool _showBlack = true;
+
+    [ObservableProperty]
     private string _pageWidthText = "200";
 
     [ObservableProperty]
@@ -151,6 +179,42 @@ public sealed partial class CmykWorkspaceViewModel :
     [ObservableProperty]
     private bool _rowLockedCompensation;
 
+    [ObservableProperty]
+    private string _crosshatchLevelsText = "4";
+
+    [ObservableProperty]
+    private string _dotScaleText = "1.0";
+
+    [ObservableProperty]
+    private bool _solidDots = true;
+
+    [ObservableProperty]
+    private string _overdrawText = "1";
+
+    [ObservableProperty]
+    private string _maximumMarksText = "5000";
+
+    [ObservableProperty]
+    private string _pathToleranceText = "0.05";
+
+    [ObservableProperty]
+    private string _fieldMaximumCellsText = "60000";
+
+    [ObservableProperty]
+    private string _waveFrequencyVariationPercentText = "18";
+
+    [ObservableProperty]
+    private string _wavePeriodPitchesText = "2.0";
+
+    [ObservableProperty]
+    private string _wavePeriodVariationPercentText = "35";
+
+    [ObservableProperty]
+    private string _waveDepthIntensityPercentText = "100";
+
+    [ObservableProperty]
+    private string _fidelityDensityGainPercentText = "100";
+
     public bool IsMotionModeEnabled =>
         !SelectedScreenChoice.RequiresFixedAngle;
 
@@ -158,6 +222,49 @@ public sealed partial class CmykWorkspaceViewModel :
         IsMotionModeEnabled &&
         SelectedMotionChoice.Mode ==
         CmykWorkspaceMotionMode.SharedRotatingA;
+
+    public bool ShowImagePreview =>
+        !HasScreenedPreview || ShowSourceImage;
+
+    public bool ShowScreenedGpuPreview =>
+        HasScreenedPreview && !ShowSourceImage;
+
+    public bool IsCrosshatchSelected =>
+        SelectedScreenChoice.Style ==
+        CmykFixedAngleScreenStyle.Crosshatch;
+
+    public bool IsDotStyleSelected =>
+        SelectedScreenChoice.Style is
+            CmykFixedAngleScreenStyle.Halftone or
+            CmykFixedAngleScreenStyle.Stipple or
+            CmykFixedAngleScreenStyle.Tsp;
+
+    public bool IsHalftoneSelected =>
+        SelectedScreenChoice.Style ==
+        CmykFixedAngleScreenStyle.Halftone;
+
+    public bool IsOverdrawStyleSelected =>
+        SelectedScreenChoice.Style is
+            CmykFixedAngleScreenStyle.Halftone or
+            CmykFixedAngleScreenStyle.Stipple or
+            CmykFixedAngleScreenStyle.Tsp;
+
+    public bool IsWaveStyleSelected =>
+        SelectedScreenChoice.RequiresFixedAngle;
+
+    public bool IsFidelityWaveSelected =>
+        SelectedScreenChoice.Style ==
+        CmykFixedAngleScreenStyle.WavesFidelity;
+
+    public bool IsFieldStyleSelected =>
+        SelectedScreenChoice.Style is
+            CmykFixedAngleScreenStyle.Gyroid or
+            CmykFixedAngleScreenStyle.Contours;
+
+    public bool HasAdvancedScreenControls =>
+        SelectedScreenChoice.Style is not
+            (CmykFixedAngleScreenStyle.Rectilinear or
+             CmykFixedAngleScreenStyle.Lines);
 
     public string MotionHint
     {
@@ -186,8 +293,30 @@ public sealed partial class CmykWorkspaceViewModel :
         ImagePath = Path.GetFullPath(path);
         ImageName = Path.GetFileName(ImagePath);
         HasImage = true;
+        HasScreenedPreview = false;
+        PreviewStatus = "Building four-ink screen preview...";
         ClearResult(
             "Image selected. Review the page and screen settings, then generate the CMYK set.");
+        RequestPreview(regenerateGeometry: true);
+    }
+
+    public void SetPreviewReady(string summary)
+    {
+        HasScreenedPreview = true;
+        PreviewStatus = summary;
+        NotifyPreviewMode();
+    }
+
+    public void SetPreviewFailure(string message)
+    {
+        HasScreenedPreview = false;
+        PreviewStatus = message;
+        NotifyPreviewMode();
+    }
+
+    public void SetPreviewGenerating()
+    {
+        PreviewStatus = "Building four-ink screen preview...";
     }
 
     public void SetGenerating(string message)
@@ -231,21 +360,15 @@ public sealed partial class CmykWorkspaceViewModel :
         ManifestPath = string.Empty;
     }
 
-    public bool TryCreateRequest(
-        string baseOutputPath,
-        out CmykWorkspaceExportRequest? request,
+    public bool TryCreateSettings(
+        out CmykWorkspaceSettings? settings,
         out string error)
     {
-        request = null;
+        settings = null;
         if (!HasImage ||
             string.IsNullOrWhiteSpace(ImagePath))
         {
             error = "Choose a source image first.";
-            return false;
-        }
-        if (string.IsNullOrWhiteSpace(baseOutputPath))
-        {
-            error = "Choose an output file.";
             return false;
         }
         if (!TryNumber(
@@ -263,18 +386,60 @@ public sealed partial class CmykWorkspaceViewModel :
             !TryNumber(
                 PenWidthText,
                 out var penWidth) ||
+            !TryNumber(
+                DotScaleText,
+                out var dotScale) ||
+            !TryNumber(
+                PathToleranceText,
+                out var pathTolerance) ||
+            !TryNumber(
+                WaveFrequencyVariationPercentText,
+                out var frequencyPercent) ||
+            !TryNumber(
+                WavePeriodPitchesText,
+                out var periodPitches) ||
+            !TryNumber(
+                WavePeriodVariationPercentText,
+                out var periodVariationPercent) ||
+            !TryNumber(
+                WaveDepthIntensityPercentText,
+                out var depthPercent) ||
+            !TryNumber(
+                FidelityDensityGainPercentText,
+                out var densityGainPercent) ||
             !int.TryParse(
                 ResolutionText,
                 NumberStyles.Integer,
                 CultureInfo.InvariantCulture,
                 out var resolution) ||
+            !int.TryParse(
+                CrosshatchLevelsText,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var crosshatchLevels) ||
+            !int.TryParse(
+                OverdrawText,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var overdraw) ||
+            !int.TryParse(
+                MaximumMarksText,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var maximumMarks) ||
+            !int.TryParse(
+                FieldMaximumCellsText,
+                NumberStyles.Integer,
+                CultureInfo.InvariantCulture,
+                out var fieldCells) ||
             !long.TryParse(
                 SeedText,
                 NumberStyles.Integer,
                 CultureInfo.InvariantCulture,
                 out var seed))
         {
-            error = "Resolution and seed must be whole numbers; other numeric fields must be valid numbers.";
+            error =
+                "Numeric fields must contain valid numbers; resolution, levels, overdraw, mark cap, field cells, and seed must be whole numbers.";
             return false;
         }
         if (pageWidth < 20.0 ||
@@ -301,13 +466,67 @@ public sealed partial class CmykWorkspaceViewModel :
             error = "Resolution must be between 16 and 4096 pixels.";
             return false;
         }
+        if (crosshatchLevels is < 2 or > 16)
+        {
+            error = "Crosshatch levels must be between 2 and 16.";
+            return false;
+        }
+        if (dotScale <= 0.0 || dotScale > 2.0)
+        {
+            error =
+                "Dot or Wave scale must be greater than zero and no more than 2.0.";
+            return false;
+        }
+        if (overdraw is < 1 or > 3)
+        {
+            error = "Overdraw must be between one and three passes.";
+            return false;
+        }
+        if (maximumMarks is < 16 or > 60_000)
+        {
+            error = "Maximum marks must be between 16 and 60,000.";
+            return false;
+        }
+        if (pathTolerance is < 0.005 or > 5.0)
+        {
+            error = "Path tolerance must be between 0.005 and 5.0 mm.";
+            return false;
+        }
+        if (fieldCells is < 4 or > 2_000_000)
+        {
+            error = "Field cells must be between 4 and 2,000,000.";
+            return false;
+        }
+        if (frequencyPercent is < 0.0 or > 45.0)
+        {
+            error = "Wave frequency variation must be between 0 and 45 percent.";
+            return false;
+        }
+        if (periodPitches is < 0.5 or > 12.0)
+        {
+            error = "Wave period must be between 0.5 and 12.0 pitches.";
+            return false;
+        }
+        if (periodVariationPercent is < 0.0 or > 150.0)
+        {
+            error = "Wave period variation must be between 0 and 150 percent.";
+            return false;
+        }
+        if (depthPercent is < 0.0 or > 300.0)
+        {
+            error = "Wave depth intensity must be between 0 and 300 percent.";
+            return false;
+        }
+        if (densityGainPercent is < 25.0 or > 300.0)
+        {
+            error = "Fidelity density gain must be between 25 and 300 percent.";
+            return false;
+        }
         var motionMode =
             !IsMotionModeEnabled
                 ? CmykWorkspaceMotionMode.FixedAngle
                 : SelectedMotionChoice.Mode;
-        request = new CmykWorkspaceExportRequest(
-            ImagePath,
-            baseOutputPath,
+        settings = new CmykWorkspaceSettings(
             motionMode,
             SelectedScreenChoice.Style,
             pageWidth,
@@ -319,8 +538,45 @@ public sealed partial class CmykWorkspaceViewModel :
             seed,
             motionMode ==
                 CmykWorkspaceMotionMode.SharedRotatingA &&
-            RowLockedCompensation);
+            RowLockedCompensation,
+            crosshatchLevels,
+            dotScale,
+            SolidDots,
+            overdraw,
+            maximumMarks,
+            pathTolerance,
+            fieldCells,
+            frequencyPercent / 100.0,
+            periodPitches,
+            periodVariationPercent / 100.0,
+            depthPercent / 100.0,
+            densityGainPercent / 100.0);
         error = string.Empty;
+        return true;
+    }
+
+    public bool TryCreateRequest(
+        string baseOutputPath,
+        out CmykWorkspaceExportRequest? request,
+        out string error)
+    {
+        request = null;
+        if (string.IsNullOrWhiteSpace(baseOutputPath))
+        {
+            error = "Choose an output file.";
+            return false;
+        }
+        if (!TryCreateSettings(
+                out var settings,
+                out error) ||
+            settings is null)
+        {
+            return false;
+        }
+        request = new CmykWorkspaceExportRequest(
+            ImagePath,
+            baseOutputPath,
+            settings);
         return true;
     }
 
@@ -351,6 +607,8 @@ public sealed partial class CmykWorkspaceViewModel :
                         CmykWorkspaceMotionMode.SharedRotatingA);
         }
         NotifyMotionState();
+        NotifyAdvancedControlState();
+        RequestPreview(regenerateGeometry: true);
     }
 
     partial void OnSelectedMotionChoiceChanged(
@@ -361,6 +619,7 @@ public sealed partial class CmykWorkspaceViewModel :
             RowLockedCompensation = false;
         }
         NotifyMotionState();
+        RequestPreview(regenerateGeometry: true);
     }
 
     partial void OnIsBusyChanged(bool value)
@@ -378,6 +637,37 @@ public sealed partial class CmykWorkspaceViewModel :
         NotifyCommandStates();
     }
 
+    partial void OnHasScreenedPreviewChanged(bool value)
+    {
+        NotifyPreviewMode();
+    }
+
+    partial void OnShowSourceImageChanged(bool value)
+    {
+        NotifyPreviewMode();
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnShowCyanChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnShowMagentaChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnShowYellowChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: false);
+    }
+
+    partial void OnShowBlackChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: false);
+    }
+
     partial void OnRowLockedCompensationChanged(bool value)
     {
         if (value && !CanSelectRowLocked)
@@ -385,6 +675,67 @@ public sealed partial class CmykWorkspaceViewModel :
             RowLockedCompensation = false;
         }
     }
+
+    partial void OnPageWidthTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnPageHeightTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnMarginTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnScreenSpacingTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnPenWidthTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnResolutionTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnSeedTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnCrosshatchLevelsTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnDotScaleTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnSolidDotsChanged(bool value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnOverdrawTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnMaximumMarksTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnPathToleranceTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnFieldMaximumCellsTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnWaveFrequencyVariationPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnWavePeriodPitchesTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnWavePeriodVariationPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnWaveDepthIntensityPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnFidelityDensityGainPercentTextChanged(
+        string value) =>
+        RequestPreview(regenerateGeometry: true);
 
     [RelayCommand(CanExecute = nameof(CanChooseImage))]
     private void ChooseImage()
@@ -413,11 +764,40 @@ public sealed partial class CmykWorkspaceViewModel :
         StatusText = status;
     }
 
+    private void RequestPreview(bool regenerateGeometry)
+    {
+        if (HasImage)
+        {
+            PreviewRequested?.Invoke(
+                this,
+                new CmykPreviewRequestedEventArgs(
+                    regenerateGeometry));
+        }
+    }
+
     private void NotifyMotionState()
     {
         OnPropertyChanged(nameof(IsMotionModeEnabled));
         OnPropertyChanged(nameof(CanSelectRowLocked));
         OnPropertyChanged(nameof(MotionHint));
+    }
+
+    private void NotifyAdvancedControlState()
+    {
+        OnPropertyChanged(nameof(IsCrosshatchSelected));
+        OnPropertyChanged(nameof(IsDotStyleSelected));
+        OnPropertyChanged(nameof(IsHalftoneSelected));
+        OnPropertyChanged(nameof(IsOverdrawStyleSelected));
+        OnPropertyChanged(nameof(IsWaveStyleSelected));
+        OnPropertyChanged(nameof(IsFidelityWaveSelected));
+        OnPropertyChanged(nameof(IsFieldStyleSelected));
+        OnPropertyChanged(nameof(HasAdvancedScreenControls));
+    }
+
+    private void NotifyPreviewMode()
+    {
+        OnPropertyChanged(nameof(ShowImagePreview));
+        OnPropertyChanged(nameof(ShowScreenedGpuPreview));
     }
 
     private void NotifyCommandStates()

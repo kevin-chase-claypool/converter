@@ -1,4 +1,3 @@
-using System.IO;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 
@@ -10,9 +9,7 @@ public enum CmykWorkspaceMotionMode
     FixedAngle
 }
 
-public sealed record CmykWorkspaceExportRequest(
-    string ImagePath,
-    string BaseOutputPath,
+public sealed record CmykWorkspaceSettings(
     CmykWorkspaceMotionMode MotionMode,
     CmykFixedAngleScreenStyle ScreenStyle,
     double PageWidthMm,
@@ -22,7 +19,29 @@ public sealed record CmykWorkspaceExportRequest(
     double PenDiameterMm,
     int ResolutionPixels,
     long Seed,
-    bool RowLockedCompensation);
+    bool RowLockedCompensation,
+    int CrosshatchLevels,
+    double DotScale,
+    bool SolidDots,
+    int Overdraw,
+    int MaximumMarks,
+    double PathToleranceMm,
+    int FieldMaximumCells,
+    double WaveFrequencyVariation,
+    double WavePeriodPitches,
+    double WavePeriodVariation,
+    double WaveDepthIntensity,
+    double FidelityDensityGain);
+
+public sealed record CmykWorkspaceExportRequest(
+    string ImagePath,
+    string BaseOutputPath,
+    CmykWorkspaceSettings Settings);
+
+public sealed record CmykWorkspacePreviewRequest(
+    string ImagePath,
+    CmykWorkspaceSettings Settings,
+    int ResolutionPixels = 256);
 
 public sealed record CmykWorkspaceExportResult(
     string ManifestPath,
@@ -43,31 +62,27 @@ public sealed class CmykWorkspaceExportService
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(baseProfile);
-        ValidateRequest(request);
+        ArgumentException.ThrowIfNullOrWhiteSpace(
+            request.BaseOutputPath);
+        ValidateSettings(request.Settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(
+            request.ImagePath);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var settings = request.Settings;
         var fixedAngle =
-            request.MotionMode ==
+            settings.MotionMode ==
             CmykWorkspaceMotionMode.FixedAngle;
         var profile = CreateProfile(
             baseProfile,
-            request,
+            settings,
             fixedAngle);
-        var prepared = CmykImagePreparer.PrepareFile(
+        var prepared = Prepare(
             request.ImagePath,
-            new CmykImagePreparationOptions
-            {
-                PageWidthMm = request.PageWidthMm,
-                PageHeightMm = request.PageHeightMm,
-                MarginMm = request.MarginMm,
-                ResolutionPixels = request.ResolutionPixels
-            },
+            settings,
+            settings.ResolutionPixels,
             cancellationToken);
-        var frameCenter = new[]
-        {
-            request.PageWidthMm / 2.0,
-            request.PageHeightMm / 2.0
-        };
+        var frameCenter = FrameCenter(settings);
         var compensation =
             BedCompensationProfile.LoadOptional(
                 profile.Settings.Compensation.ProfilePath);
@@ -77,16 +92,7 @@ public sealed class CmykWorkspaceExportService
             var set = CmykFixedAngleGCodeGenerator.Generate(
                 prepared,
                 profile,
-                new CmykFixedAngleGCodeOptions
-                {
-                    PageWidthMm = request.PageWidthMm,
-                    PageHeightMm = request.PageHeightMm,
-                    MarginMm = request.MarginMm,
-                    ScreenSpacingMm = request.ScreenSpacingMm,
-                    ScreenStyle = request.ScreenStyle,
-                    Seed = request.Seed,
-                    FrameCenterMm = frameCenter
-                },
+                CreateFixedOptions(settings, frameCenter),
                 cancellationToken);
             var published = new CmykSetPublisher()
                 .PublishAsync(
@@ -116,7 +122,7 @@ public sealed class CmykWorkspaceExportService
                     .Select(program => program.Path)
                     .ToArray(),
                 CmykWorkspaceMotionMode.FixedAngle,
-                request.ScreenStyle,
+                settings.ScreenStyle,
                 "fixed-bed-angle-per-layer",
                 set.ScreenStats.Values.Sum(stats => stats.Marks),
                 set.ScreenStats.Values.Sum(stats => stats.Points),
@@ -126,16 +132,7 @@ public sealed class CmykWorkspaceExportService
         var shared = CmykSharedAGCodeGenerator.Generate(
             prepared,
             profile,
-            new CmykSharedAGCodeOptions
-            {
-                PageWidthMm = request.PageWidthMm,
-                PageHeightMm = request.PageHeightMm,
-                MarginMm = request.MarginMm,
-                ScreenSpacingMm = request.ScreenSpacingMm,
-                ScreenStyle = request.ScreenStyle,
-                Seed = request.Seed,
-                FrameCenterMm = frameCenter
-            },
+            CreateSharedOptions(settings, frameCenter),
             cancellationToken);
         var rowLocked =
             profile.Settings.Compensation.RowLocked &&
@@ -173,16 +170,100 @@ public sealed class CmykWorkspaceExportService
                 .Select(program => program.Path)
                 .ToArray(),
             CmykWorkspaceMotionMode.SharedRotatingA,
-            request.ScreenStyle,
+            settings.ScreenStyle,
             shared.Schedule.Identity,
             shared.ScreenStats.Values.Sum(stats => stats.Marks),
             shared.ScreenStats.Values.Sum(stats => stats.Points),
             sharedPublished.Programs.Count);
     }
 
+    internal static CmykPreparedImage Prepare(
+        string imagePath,
+        CmykWorkspaceSettings settings,
+        int resolutionPixels,
+        CancellationToken cancellationToken)
+    {
+        return CmykImagePreparer.PrepareFile(
+            imagePath,
+            new CmykImagePreparationOptions
+            {
+                PageWidthMm = settings.PageWidthMm,
+                PageHeightMm = settings.PageHeightMm,
+                MarginMm = settings.MarginMm,
+                ResolutionPixels = resolutionPixels
+            },
+            cancellationToken);
+    }
+
+    internal static CmykFixedAngleGCodeOptions CreateFixedOptions(
+        CmykWorkspaceSettings settings,
+        double[] frameCenter)
+    {
+        return new CmykFixedAngleGCodeOptions
+        {
+            PageWidthMm = settings.PageWidthMm,
+            PageHeightMm = settings.PageHeightMm,
+            MarginMm = settings.MarginMm,
+            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ScreenStyle = settings.ScreenStyle,
+            CrosshatchLevels = settings.CrosshatchLevels,
+            DotScale = settings.DotScale,
+            SolidDots = settings.SolidDots,
+            Overdraw = settings.Overdraw,
+            MaximumMarks = settings.MaximumMarks,
+            Seed = settings.Seed,
+            FieldMaximumCells = settings.FieldMaximumCells,
+            PathToleranceMm = settings.PathToleranceMm,
+            WaveFrequencyVariation =
+                settings.WaveFrequencyVariation,
+            WavePeriodPitches = settings.WavePeriodPitches,
+            WavePeriodVariation =
+                settings.WavePeriodVariation,
+            WaveDepthIntensity =
+                settings.WaveDepthIntensity,
+            FidelityDensityGain =
+                settings.FidelityDensityGain,
+            RespectPaperMask = true,
+            FrameCenterMm = frameCenter
+        };
+    }
+
+    private static CmykSharedAGCodeOptions CreateSharedOptions(
+        CmykWorkspaceSettings settings,
+        double[] frameCenter)
+    {
+        return new CmykSharedAGCodeOptions
+        {
+            PageWidthMm = settings.PageWidthMm,
+            PageHeightMm = settings.PageHeightMm,
+            MarginMm = settings.MarginMm,
+            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ScreenStyle = settings.ScreenStyle,
+            CrosshatchLevels = settings.CrosshatchLevels,
+            DotScale = settings.DotScale,
+            SolidDots = settings.SolidDots,
+            Overdraw = settings.Overdraw,
+            MaximumMarks = settings.MaximumMarks,
+            Seed = settings.Seed,
+            FieldMaximumCells = settings.FieldMaximumCells,
+            PathToleranceMm = settings.PathToleranceMm,
+            WaveFrequencyVariation =
+                settings.WaveFrequencyVariation,
+            WavePeriodPitches = settings.WavePeriodPitches,
+            WavePeriodVariation =
+                settings.WavePeriodVariation,
+            WaveDepthIntensity =
+                settings.WaveDepthIntensity,
+            FidelityDensityGain =
+                settings.FidelityDensityGain,
+            RespectPaperMask = true,
+            FrameCenterMm = frameCenter
+        };
+    }
+
     private static PlannerSettingsProfile CreateProfile(
         PlannerSettingsProfile baseProfile,
-        CmykWorkspaceExportRequest request,
+        CmykWorkspaceSettings selected,
         bool fixedAngle)
     {
         var settings = baseProfile.Settings;
@@ -198,15 +279,11 @@ public sealed class CmykWorkspaceExportService
                     Scale = 1.0,
                     OffsetXmm = 0.0,
                     OffsetYmm = 0.0,
-                    FrameCenterMm =
-                    [
-                        request.PageWidthMm / 2.0,
-                        request.PageHeightMm / 2.0
-                    ]
+                    FrameCenterMm = FrameCenter(selected)
                 },
                 Pen = settings.Pen with
                 {
-                    DiameterMm = request.PenDiameterMm
+                    DiameterMm = selected.PenDiameterMm
                 },
                 Theta = settings.Theta with
                 {
@@ -221,7 +298,7 @@ public sealed class CmykWorkspaceExportService
                 Compensation = settings.Compensation with
                 {
                     RowLocked =
-                        request.RowLockedCompensation &&
+                        selected.RowLockedCompensation &&
                         !fixedAngle
                 }
             }
@@ -230,61 +307,137 @@ public sealed class CmykWorkspaceExportService
         return profile;
     }
 
-    private static void ValidateRequest(
-        CmykWorkspaceExportRequest request)
+    internal static double[] FrameCenter(
+        CmykWorkspaceSettings settings)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(
-            request.ImagePath);
-        ArgumentException.ThrowIfNullOrWhiteSpace(
-            request.BaseOutputPath);
-        if (request.MotionMode ==
+        return
+        [
+            settings.PageWidthMm / 2.0,
+            settings.PageHeightMm / 2.0
+        ];
+    }
+
+    internal static void ValidateSettings(
+        CmykWorkspaceSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (settings.MotionMode ==
                 CmykWorkspaceMotionMode.SharedRotatingA &&
-            request.ScreenStyle is
+            settings.ScreenStyle is
                 CmykFixedAngleScreenStyle.WavesEven or
                 CmykFixedAngleScreenStyle.WavesFixed or
                 CmykFixedAngleScreenStyle.WavesFidelity)
         {
             throw new ArgumentException(
                 "Production Wave screens require fixed parked bed angles.",
-                nameof(request));
+                nameof(settings));
         }
-        if (request.MotionMode ==
+        if (settings.MotionMode ==
                 CmykWorkspaceMotionMode.FixedAngle &&
-            request.RowLockedCompensation)
+            settings.RowLockedCompensation)
         {
             throw new ArgumentException(
                 "Fixed-angle CMYK export does not support row-locked compensation.",
-                nameof(request));
+                nameof(settings));
         }
         RequirePositive(
-            request.PageWidthMm,
-            nameof(request.PageWidthMm));
+            settings.PageWidthMm,
+            nameof(settings.PageWidthMm));
         RequirePositive(
-            request.PageHeightMm,
-            nameof(request.PageHeightMm));
+            settings.PageHeightMm,
+            nameof(settings.PageHeightMm));
         RequireNonNegative(
-            request.MarginMm,
-            nameof(request.MarginMm));
-        if ((request.MarginMm * 2.0) >=
+            settings.MarginMm,
+            nameof(settings.MarginMm));
+        if ((settings.MarginMm * 2.0) >=
             Math.Min(
-                request.PageWidthMm,
-                request.PageHeightMm))
+                settings.PageWidthMm,
+                settings.PageHeightMm))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(request.MarginMm),
+                nameof(settings.MarginMm),
                 "CMYK margin must fit inside both page dimensions.");
         }
         RequirePositive(
-            request.ScreenSpacingMm,
-            nameof(request.ScreenSpacingMm));
+            settings.ScreenSpacingMm,
+            nameof(settings.ScreenSpacingMm));
         RequirePositive(
-            request.PenDiameterMm,
-            nameof(request.PenDiameterMm));
-        if (request.ResolutionPixels is < 16 or > 4096)
+            settings.PenDiameterMm,
+            nameof(settings.PenDiameterMm));
+        if (settings.ResolutionPixels is < 16 or > 4096)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(request.ResolutionPixels),
+                nameof(settings.ResolutionPixels),
                 "CMYK preview resolution must be between 16 and 4096 pixels.");
+        }
+        if (settings.CrosshatchLevels is < 2 or > 16)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.CrosshatchLevels),
+                "Crosshatch levels must be between 2 and 16.");
+        }
+        RequirePositive(
+            settings.DotScale,
+            nameof(settings.DotScale));
+        if (settings.Overdraw is < 1 or > 3)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.Overdraw),
+                "Overdraw must be between one and three passes.");
+        }
+        if (settings.MaximumMarks is < 16 or > 60_000)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.MaximumMarks),
+                "Maximum marks must be between 16 and 60,000.");
+        }
+        if (!double.IsFinite(settings.PathToleranceMm) ||
+            settings.PathToleranceMm is < 0.005 or > 5.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.PathToleranceMm),
+                "Path tolerance must be between 0.005 and 5.0 mm.");
+        }
+        if (settings.FieldMaximumCells is < 4 or > 2_000_000)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.FieldMaximumCells),
+                "Field cell cap must be between 4 and 2,000,000.");
+        }
+        if (!double.IsFinite(settings.WaveFrequencyVariation) ||
+            settings.WaveFrequencyVariation is < 0.0 or > 0.45)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.WaveFrequencyVariation),
+                "Wave frequency variation must be between 0 and 45 percent.");
+        }
+        if (!double.IsFinite(settings.WavePeriodPitches) ||
+            settings.WavePeriodPitches is < 0.5 or > 12.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.WavePeriodPitches),
+                "Wave period must be between 0.5 and 12.0 pitches.");
+        }
+        if (!double.IsFinite(settings.WavePeriodVariation) ||
+            settings.WavePeriodVariation is < 0.0 or > 1.5)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.WavePeriodVariation),
+                "Wave period variation must be between 0 and 150 percent.");
+        }
+        if (!double.IsFinite(settings.WaveDepthIntensity) ||
+            settings.WaveDepthIntensity is < 0.0 or > 3.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.WaveDepthIntensity),
+                "Wave depth intensity must be between 0 and 300 percent.");
+        }
+        if (!double.IsFinite(settings.FidelityDensityGain) ||
+            settings.FidelityDensityGain is < 0.25 or > 3.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(settings.FidelityDensityGain),
+                "Fidelity density gain must be between 25 and 300 percent.");
         }
     }
 

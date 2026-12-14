@@ -355,6 +355,9 @@ registration.
 Open the Converter V2 **CMYK** stage, choose one source image, an ordinary
 screen, and **Shared rotating A**. Review page, margin, spacing, pen, and
 resolution, and choose the intended raw or row-locked compensation profile.
+Use the live four-ink preview (toggling inks and comparing with the source
+raster) to check screen orientation and the shared corner crosses; this is
+bounded page-space guidance, not robot-motion or saved-G-code evidence.
 Registration crosses are included automatically. Generate the four-program
 set. Confirm before motion:
 

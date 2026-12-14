@@ -54,8 +54,9 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.NotNull(waveRequest);
         Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
-            waveRequest.MotionMode);
-        Assert.False(waveRequest.RowLockedCompensation);
+            waveRequest.Settings.MotionMode);
+        Assert.False(
+            waveRequest.Settings.RowLockedCompensation);
 
         cmyk.SelectedScreenChoice =
             cmyk.ScreenChoices.Single(
@@ -94,15 +95,28 @@ public sealed class CmykWorkspaceViewModelTests
 
         Assert.True(accepted, error);
         Assert.NotNull(request);
-        Assert.Equal(200.0, request.PageWidthMm);
-        Assert.Equal(220.0, request.PageHeightMm);
-        Assert.Equal(3.5, request.ScreenSpacingMm);
-        Assert.Equal(900, request.ResolutionPixels);
-        Assert.Equal(42, request.Seed);
-        Assert.True(request.RowLockedCompensation);
+        var settings = request.Settings;
+        Assert.Equal(200.0, settings.PageWidthMm);
+        Assert.Equal(220.0, settings.PageHeightMm);
+        Assert.Equal(3.5, settings.ScreenSpacingMm);
+        Assert.Equal(900, settings.ResolutionPixels);
+        Assert.Equal(42, settings.Seed);
+        Assert.True(settings.RowLockedCompensation);
         Assert.Equal(
             CmykWorkspaceMotionMode.SharedRotatingA,
-            request.MotionMode);
+            settings.MotionMode);
+        Assert.Equal(4, settings.CrosshatchLevels);
+        Assert.Equal(1.0, settings.DotScale);
+        Assert.True(settings.SolidDots);
+        Assert.Equal(1, settings.Overdraw);
+        Assert.Equal(5000, settings.MaximumMarks);
+        Assert.Equal(0.05, settings.PathToleranceMm);
+        Assert.Equal(60_000, settings.FieldMaximumCells);
+        Assert.Equal(0.18, settings.WaveFrequencyVariation);
+        Assert.Equal(2.0, settings.WavePeriodPitches);
+        Assert.Equal(0.35, settings.WavePeriodVariation);
+        Assert.Equal(1.0, settings.WaveDepthIntensity);
+        Assert.Equal(1.0, settings.FidelityDensityGain);
 
         cmyk.ResolutionText = "5000";
         Assert.False(
@@ -126,6 +140,18 @@ public sealed class CmykWorkspaceViewModelTests
             "spacing",
             error,
             StringComparison.OrdinalIgnoreCase);
+
+        cmyk.ScreenSpacingText = "3.0";
+        cmyk.WavePeriodPitchesText = "20";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "Wave period",
+            error,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -174,6 +200,95 @@ public sealed class CmykWorkspaceViewModelTests
             "shared-a-123456789abc",
             cmyk.ResultSummary,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Advanced_controls_map_to_native_settings_and_preview_modes()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        var previewEvents =
+            new List<CmykPreviewRequestedEventArgs>();
+        cmyk.PreviewRequested += (_, args) =>
+            previewEvents.Add(args);
+
+        cmyk.SetImage(@"C:\art\portrait.png");
+        Assert.True(
+            previewEvents.Last().RegenerateGeometry);
+
+        cmyk.SelectedScreenChoice =
+            cmyk.ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.Halftone);
+        Assert.True(cmyk.IsDotStyleSelected);
+        Assert.True(cmyk.IsHalftoneSelected);
+        Assert.True(cmyk.IsOverdrawStyleSelected);
+        Assert.True(cmyk.HasAdvancedScreenControls);
+        Assert.False(cmyk.IsWaveStyleSelected);
+        Assert.False(cmyk.IsFidelityWaveSelected);
+        cmyk.CrosshatchLevelsText = "6";
+        cmyk.DotScaleText = "1.25";
+        cmyk.SolidDots = false;
+        cmyk.OverdrawText = "3";
+        cmyk.MaximumMarksText = "1234";
+        cmyk.PathToleranceText = "0.08";
+        cmyk.FieldMaximumCellsText = "12345";
+        cmyk.WaveFrequencyVariationPercentText = "20";
+        cmyk.WavePeriodPitchesText = "3.5";
+        cmyk.WavePeriodVariationPercentText = "75";
+        cmyk.WaveDepthIntensityPercentText = "150";
+        cmyk.FidelityDensityGainPercentText = "125";
+
+        Assert.True(
+            cmyk.TryCreateSettings(
+                out var settings,
+                out var error),
+            error);
+        Assert.NotNull(settings);
+        Assert.Equal(6, settings.CrosshatchLevels);
+        Assert.Equal(1.25, settings.DotScale);
+        Assert.False(settings.SolidDots);
+        Assert.Equal(3, settings.Overdraw);
+        Assert.Equal(1234, settings.MaximumMarks);
+        Assert.Equal(0.08, settings.PathToleranceMm);
+        Assert.Equal(12345, settings.FieldMaximumCells);
+        Assert.Equal(0.20, settings.WaveFrequencyVariation);
+        Assert.Equal(3.5, settings.WavePeriodPitches);
+        Assert.Equal(0.75, settings.WavePeriodVariation);
+        Assert.Equal(1.5, settings.WaveDepthIntensity);
+        Assert.Equal(1.25, settings.FidelityDensityGain);
+
+        cmyk.SelectedScreenChoice =
+            cmyk.ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.WavesFidelity);
+        Assert.True(cmyk.IsWaveStyleSelected);
+        Assert.True(cmyk.IsFidelityWaveSelected);
+        Assert.True(cmyk.HasAdvancedScreenControls);
+        cmyk.SelectedScreenChoice =
+            cmyk.ScreenChoices.Single(
+                choice =>
+                    choice.Style ==
+                    CmykFixedAngleScreenStyle.Rectilinear);
+        Assert.False(cmyk.IsWaveStyleSelected);
+        Assert.False(cmyk.IsFidelityWaveSelected);
+        Assert.False(cmyk.HasAdvancedScreenControls);
+
+        previewEvents.Clear();
+        cmyk.ShowCyan = false;
+        Assert.False(
+            previewEvents.Single().RegenerateGeometry);
+
+        cmyk.SetPreviewReady("Preview ready");
+        Assert.True(cmyk.ShowScreenedGpuPreview);
+        Assert.False(cmyk.ShowImagePreview);
+        cmyk.ShowSourceImage = true;
+        Assert.True(cmyk.ShowImagePreview);
+        Assert.False(cmyk.ShowScreenedGpuPreview);
+        cmyk.ShowSourceImage = false;
+        Assert.False(cmyk.ShowImagePreview);
+        Assert.True(cmyk.ShowScreenedGpuPreview);
     }
 
     private static MainViewModel CreateMainViewModel()
@@ -301,18 +416,370 @@ public sealed class CmykWorkspaceExportServiceTests
         }
     }
 
+    [Fact]
+    public void Preview_builds_a_colored_scene_and_honors_ink_visibility()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear);
+        var service = new CmykWorkspacePreviewService();
+        var snapshot = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                settings,
+                ResolutionPixels: 64),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(snapshot.SharedRotatingA);
+        Assert.Equal(64, snapshot.PreviewResolutionPixels);
+        Assert.Equal(4, snapshot.Marks.Count);
+        Assert.All(
+            snapshot.Marks.Values,
+            marks => Assert.True(marks.Length > 0));
+
+        var all = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: true,
+            showYellow: true,
+            showBlack: true);
+        Assert.Equal(
+            1 +
+            snapshot.Marks.Values.Sum(marks => marks.Length),
+            all.Paths.Count);
+        Assert.Equal("PAGE", all.Paths[0].Name);
+        Assert.Equal(80.0, all.Bounds.MaxX);
+        Assert.Equal(80.0, all.Bounds.MaxY);
+
+        var cyanOnly = service.CreateScene(
+            snapshot,
+            showCyan: true,
+            showMagenta: false,
+            showYellow: false,
+            showBlack: false);
+        Assert.Equal(
+            1 + snapshot.Marks[CmykChannel.Cyan].Length,
+            cyanOnly.Paths.Count);
+        Assert.All(
+            cyanOnly.Paths.Skip(1),
+            path => Assert.StartsWith(
+                "c-",
+                path.Name,
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Preview_rejects_a_screen_below_its_spacing_floor()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear) with
+        {
+            ScreenSpacingMm = 0.5
+        };
+
+        var exception =
+            Assert.Throws<NotSupportedException>(
+                () => new CmykWorkspacePreviewService().Generate(
+                    new CmykWorkspacePreviewRequest(
+                        LeafImagePath,
+                        settings),
+                    TestContext.Current.CancellationToken));
+
+        Assert.Contains(
+            "Live vector preview",
+            exception.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Fixed_wave_preview_matches_native_screen_geometry()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesFidelity) with
+        {
+            Seed = 17,
+            DotScale = 0.8,
+            MaximumMarks = 4321,
+            PathToleranceMm = 0.08,
+            WaveFrequencyVariation = 0.25,
+            WavePeriodPitches = 2.5,
+            WavePeriodVariation = 0.5,
+            WaveDepthIntensity = 0.8,
+            FidelityDensityGain = 1.25
+        };
+        var token = TestContext.Current.CancellationToken;
+        var snapshot = new CmykWorkspacePreviewService().Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                settings,
+                ResolutionPixels: settings.ResolutionPixels),
+            token);
+        var expectedAngles = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 67.5,
+            [CmykChannel.Yellow] = 22.5,
+            [CmykChannel.Black] = 0.0
+        };
+        Assert.False(snapshot.SharedRotatingA);
+        Assert.Equal(
+            CmykWorkspacePreviewService.MaximumPreviewMarks,
+            snapshot.PreviewMarkCap);
+        Assert.False(snapshot.MarkCapApplied);
+        Assert.Equal(4, snapshot.ScreenAnglesDegrees.Count);
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            Assert.Equal(
+                expectedAngles[channel],
+                snapshot.ScreenAnglesDegrees[channel]);
+        }
+
+        var prepared = CmykImagePreparer.PrepareFile(
+            LeafImagePath,
+            new CmykImagePreparationOptions
+            {
+                PageWidthMm = settings.PageWidthMm,
+                PageHeightMm = settings.PageHeightMm,
+                MarginMm = settings.MarginMm,
+                ResolutionPixels =
+                    snapshot.PreviewResolutionPixels
+            },
+            token);
+        var nativeOptions = NativeScreenOptions(settings);
+        var registration =
+            CmykRegistrationGeometry.Crosses(
+                settings.PageWidthMm,
+                settings.PageHeightMm,
+                settings.MarginMm);
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var expected =
+                CmykFixedAngleGCodeGenerator.ScreenChannel(
+                    prepared,
+                    channel,
+                    nativeOptions,
+                    expectedAngles[channel],
+                    settings.PenDiameterMm,
+                    token).Marks;
+            var actual = snapshot.Marks[channel];
+            Assert.Equal(
+                expected.Count + registration.Count,
+                actual.Length);
+            for (var index = 0;
+                 index < expected.Count;
+                 index++)
+            {
+                Assert.Equal(expected[index], actual[index]);
+            }
+            for (var index = 0;
+                 index < registration.Count;
+                 index++)
+            {
+                Assert.Equal(
+                    registration[index].Points,
+                    actual[expected.Count + index]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Fixed_wave_export_uses_exposed_screen_controls()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var settings = CreateSettings(
+                CmykWorkspaceMotionMode.FixedAngle,
+                CmykFixedAngleScreenStyle.WavesFidelity) with
+            {
+                Seed = 17,
+                DotScale = 0.8,
+                MaximumMarks = 4321,
+                PathToleranceMm = 0.08,
+                WaveFrequencyVariation = 0.25,
+                WavePeriodPitches = 2.5,
+                WavePeriodVariation = 0.5,
+                WaveDepthIntensity = 0.8,
+                FidelityDensityGain = 1.25
+            };
+            var token = TestContext.Current.CancellationToken;
+            var result = new CmykWorkspaceExportService().Export(
+                new CmykWorkspaceExportRequest(
+                    LeafImagePath,
+                    Path.Combine(directory, "wave-cmyk.gcode"),
+                    settings),
+                PlannerSettingsProfiles.CreateDefault(""),
+                token);
+            var prepared = CmykImagePreparer.PrepareFile(
+                LeafImagePath,
+                new CmykImagePreparationOptions
+                {
+                    PageWidthMm = settings.PageWidthMm,
+                    PageHeightMm = settings.PageHeightMm,
+                    MarginMm = settings.MarginMm,
+                    ResolutionPixels =
+                        settings.ResolutionPixels
+                },
+                token);
+            var nativeOptions = NativeScreenOptions(settings);
+            var angles = new Dictionary<CmykChannel, double>
+            {
+                [CmykChannel.Cyan] = 45.0,
+                [CmykChannel.Magenta] = 67.5,
+                [CmykChannel.Yellow] = 22.5,
+                [CmykChannel.Black] = 0.0
+            };
+            var expectedMarks = CmykSetContract.Channels.Sum(
+                channel =>
+                    CmykFixedAngleGCodeGenerator.ScreenChannel(
+                        prepared,
+                        channel,
+                        nativeOptions,
+                        angles[channel],
+                        settings.PenDiameterMm,
+                        token).Stats.Marks);
+
+            Assert.Equal(expectedMarks, result.TotalMarks);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Shared_a_export_uses_exposed_screen_controls()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var settings = CreateSettings(
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                CmykFixedAngleScreenStyle.Crosshatch) with
+            {
+                Seed = 23,
+                CrosshatchLevels = 5,
+                MaximumMarks = 2345
+            };
+            var token = TestContext.Current.CancellationToken;
+            var result = new CmykWorkspaceExportService().Export(
+                new CmykWorkspaceExportRequest(
+                    LeafImagePath,
+                    Path.Combine(directory, "hatch-cmyk.gcode"),
+                    settings),
+                PlannerSettingsProfiles.CreateDefault(""),
+                token);
+            var prepared = CmykImagePreparer.PrepareFile(
+                LeafImagePath,
+                new CmykImagePreparationOptions
+                {
+                    PageWidthMm = settings.PageWidthMm,
+                    PageHeightMm = settings.PageHeightMm,
+                    MarginMm = settings.MarginMm,
+                    ResolutionPixels =
+                        settings.ResolutionPixels
+                },
+                token);
+            var nativeOptions = NativeScreenOptions(settings);
+            var angles = CmykScreenAngles.ResolveShared(
+                null,
+                settings.ScreenStyle);
+            var expectedMarks = CmykSetContract.Channels.Sum(
+                channel =>
+                    CmykFixedAngleGCodeGenerator.ScreenChannel(
+                        prepared,
+                        channel,
+                        nativeOptions,
+                        angles[channel],
+                        settings.PenDiameterMm,
+                        token).Stats.Marks);
+
+            Assert.Equal(expectedMarks, result.TotalMarks);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Preview_cancellation_stops_before_screening()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Rectilinear);
+
+        Assert.ThrowsAny<OperationCanceledException>(
+            () => new CmykWorkspacePreviewService().Generate(
+                new CmykWorkspacePreviewRequest(
+                    LeafImagePath,
+                    settings),
+                cancellation.Token));
+    }
+
+    [Fact]
+    public void Preview_enforces_its_mark_cap_for_native_styles_without_one()
+    {
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykFixedAngleScreenStyle.Crosshatch) with
+        {
+            ScreenSpacingMm = 3.0,
+            CrosshatchLevels = 8
+        };
+        var token = TestContext.Current.CancellationToken;
+        var prepared = CmykImagePreparer.PrepareFile(
+            LeafImagePath,
+            new CmykImagePreparationOptions
+            {
+                PageWidthMm = settings.PageWidthMm,
+                PageHeightMm = settings.PageHeightMm,
+                MarginMm = settings.MarginMm,
+                ResolutionPixels = settings.ResolutionPixels
+            },
+            token);
+        var result = CmykScreenPreviewGenerator.Generate(
+            prepared,
+            NativeScreenOptions(settings) with
+            {
+                MaximumMarks = 1
+            },
+            settings.PenDiameterMm,
+            true,
+            token);
+
+        Assert.True(result.MarkCapApplied);
+        Assert.All(
+            result.Stats.Values,
+            stats => Assert.InRange(stats.Marks, 0, 1));
+        Assert.All(
+            result.Marks.Values,
+            marks => Assert.InRange(
+                marks.Length,
+                8,
+                9));
+    }
+
     private static CmykWorkspaceExportRequest CreateRequest(
         string directory,
         CmykWorkspaceMotionMode motionMode,
         CmykFixedAngleScreenStyle screenStyle)
     {
         return new CmykWorkspaceExportRequest(
-            Path.Combine(
-                RepositoryPaths.Root,
-                "motifs",
-                "nature-drawn",
-                "001-leaf-1.png"),
+            LeafImagePath,
             Path.Combine(directory, "leaf-cmyk.gcode"),
+            CreateSettings(motionMode, screenStyle));
+    }
+
+    private static CmykWorkspaceSettings CreateSettings(
+        CmykWorkspaceMotionMode motionMode,
+        CmykFixedAngleScreenStyle screenStyle)
+    {
+        return new CmykWorkspaceSettings(
             motionMode,
             screenStyle,
             PageWidthMm: 80.0,
@@ -322,8 +789,57 @@ public sealed class CmykWorkspaceExportServiceTests
             PenDiameterMm: 0.8,
             ResolutionPixels: 64,
             Seed: 0,
-            RowLockedCompensation: false);
+            RowLockedCompensation: false,
+            CrosshatchLevels: 4,
+            DotScale: 1.0,
+            SolidDots: true,
+            Overdraw: 1,
+            MaximumMarks: 5000,
+            PathToleranceMm: 0.05,
+            FieldMaximumCells: 60_000,
+            WaveFrequencyVariation: 0.18,
+            WavePeriodPitches: 2.0,
+            WavePeriodVariation: 0.35,
+            WaveDepthIntensity: 1.0,
+            FidelityDensityGain: 1.0);
     }
+
+    private static CmykFixedAngleGCodeOptions NativeScreenOptions(
+        CmykWorkspaceSettings settings)
+    {
+        return new CmykFixedAngleGCodeOptions
+        {
+            PageWidthMm = settings.PageWidthMm,
+            PageHeightMm = settings.PageHeightMm,
+            MarginMm = settings.MarginMm,
+            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ScreenStyle = settings.ScreenStyle,
+            CrosshatchLevels = settings.CrosshatchLevels,
+            DotScale = settings.DotScale,
+            SolidDots = settings.SolidDots,
+            Overdraw = settings.Overdraw,
+            MaximumMarks = settings.MaximumMarks,
+            Seed = settings.Seed,
+            FieldMaximumCells = settings.FieldMaximumCells,
+            PathToleranceMm = settings.PathToleranceMm,
+            WaveFrequencyVariation =
+                settings.WaveFrequencyVariation,
+            WavePeriodPitches = settings.WavePeriodPitches,
+            WavePeriodVariation =
+                settings.WavePeriodVariation,
+            WaveDepthIntensity = settings.WaveDepthIntensity,
+            FidelityDensityGain =
+                settings.FidelityDensityGain,
+            RespectPaperMask = true
+        };
+    }
+
+    private static string LeafImagePath =>
+        Path.Combine(
+            RepositoryPaths.Root,
+            "motifs",
+            "nature-drawn",
+            "001-leaf-1.png");
 
     private static string CreateOutputDirectory()
     {
