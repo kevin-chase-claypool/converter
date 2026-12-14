@@ -146,6 +146,9 @@ function boot(search, hash) {
 {
   const s=boot("?demo=1","#/settings");
   assert.match(s.nodes.view.innerHTML,/System power/);
+  assert.match(s.nodes.view.innerHTML,/Touch-resume splash/);
+  assert.match(s.nodes.view.innerHTML,/Screen power off/);
+  assert.match(s.nodes.view.innerHTML,/data-choose="screenOff" data-value="30"[^>]+aria-pressed="true"/);
   s.action("reboot-pi");
   assert.match(s.nodes["dialog-root"].innerHTML,/Restart the Raspberry Pi/);
   s.action("dialog-cancel","dialog-root");

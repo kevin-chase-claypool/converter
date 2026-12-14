@@ -30,6 +30,12 @@
   rose from `80.26%` to `81.73%` while GPIO16 remained low and cell voltage
   fell; decide whether the control target needs additional margin or a
   documented calibration cycle.
+- [x] Add adjustable two-stage HMI inactivity: the existing touch-resume splash
+  timeout plus a separate display power-off timeout defaulting to 30 minutes
+  (`RPSW-20261214-002`). `DSI-1` DPMS/backlight off and wake-to-operating-page
+  passed with injected touch input.
+- [ ] Confirm one physical GT911 finger touch wakes the panel and dismisses the
+  splash after the real 30-minute screen-off timeout.
 - [ ] Connect the deployed HMI to a safe authenticated status/command service,
   live camera preview, and real progress/fault state.
 - [ ] Define a post-print scan command and scan-tile pose capture; no live pen-exposure synchronization required for the initial design.

@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `RPSW-20261214-002` | implemented | [Add adjustable two-stage display inactivity power](2026/2026-12-14-rpi4-hmi-two-stage-display-power.md) | `raspberry-pi`, `hmi`, `touch-display-2`, `display-power`, `inactivity-timeout`, `dpms`, `backlight`, `wlopm`, `labwc`, `systemd`, `gt911` |
 | 2026-12-14 | `RPSW-20261214-001` | verified | [Cap the RPI4-HMI X728 battery at 80%](2026/2026-12-14-pi4-hmi-battery-80-percent-cap.md) | `raspberry-pi`, `hmi`, `ups`, `battery`, `charge-control`, `x728`, `max17043`, `i2c`, `gpio16`, `systemd`, `battery-longevity` |
 | 2026-11-26 | `RPSW-20261126-001` | verified | [Restore direct Ethernet access after host-address loss](2026/2026-11-26-direct-ethernet-host-address-recovery.md) | `grblhal`, `ethernet`, `w5500`, `iosender`, `network`, `static-ip`, `recovery`, `app-config` |
 | 2026-11-24 | `RPSW-20261124-001` | implemented | [Move the P100 registered pen 1.2 mm north and 1.0 mm west](2026/2026-11-24-p100-north-1-2-west-1-0.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `deployment-pending` |

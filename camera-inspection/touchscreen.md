@@ -89,6 +89,11 @@ These are feature screens, not permanent nav tabs. Back returns to the prior pag
 - Pi settings: real local brightness and inactivity controls, read-only network
   status, and separately confirmed restart/power-off actions. These settings
   are allowlisted Pi controls rather than motion or inspection commands.
+  The two-stage inactivity policy uses the existing 0/1/5/10/30-minute
+  touch-resume splash plus a separate 0/1/5/15/30/60-minute display power-off
+  timer (default 30 minutes). Screen-off must not precede the splash when both
+  are active. The screen-off stage uses Wayland DPMS plus backlight off and
+  returns directly to the current operating page on touch.
   The X728 V2.5 battery charge cap is a separate background Pi service, not an
   HMI toggle or motion control; the frontend must not offer a direct override
   of the 75–80% hysteresis policy.
@@ -121,8 +126,9 @@ These are feature screens, not permanent nav tabs. Back returns to the prior pag
 - Test registration failure on occluded/missing B00/tags and CoreZB not homed; verify optically determined center then zero and correct controller coordinates.
 - Test queuing across disconnections, restart persistence, retry, cancel/revert, profile mismatch and no premature next-job unlock.
 - Test image acquisition/AprilTag CPU and RAM on the **2 GB Pi 4**, bounded image memory and UI responsiveness.
-- Test display brightness, inactivity dismissal, and both power confirmation
-  dialogs. Exercise valid restart/power-off only during an approved maintenance
-  window with motion stopped.
+- Test display brightness, both inactivity timers, splash dismissal, physical
+  touch wake from panel-off, invalid ordering rejection, and both power
+  confirmation dialogs. Exercise valid restart/power-off only during an
+  approved maintenance window with motion stopped.
 
 See [../hmi/README.md](../hmi/README.md) for local launch and demo instructions.

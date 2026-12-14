@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261214172920"></a>
+### 🟨 2026-12-14 17:29:20 -0600 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add two-stage HMI display power
+
+- The Pi settings screen now has separate adjustable **Touch-resume splash**
+  (`Off/1/5/10/30`, default `5`) and **Screen power off**
+  (`Off/1/5/15/30/60`, default `30`) timers. The backend rejects a screen-off
+  time shorter than the splash time, and the UI disables invalid choices.
+- `xytheta-display-power.service` passively watches non-HDMI input devices and
+  runs `wlopm --off DSI-1` at the configured idle interval. That sets DRM DPMS
+  Off, disables the output, and sets backlight `bl_power=4` while preserving
+  brightness. The GT911 remains on `touch_reg`; a touch runs `wlopm --on DSI-1`
+  and the same event reaches Chromium to dismiss any pending splash.
+- Direct off/on checks measured brightness `23` unchanged with `bl_power`
+  moving `0 → 4 → 0`. An accelerated 1-minute test turned the screen off at
+  17:25:23; one injected Linux touch event at 17:26:20 restored the output and
+  the screenshot showed the normal Home operating page, not the splash.
+- The settings UI was exercised by touch and restored to `5`/`30` minutes. All
+  8 display-power unit tests, the JavaScript smoke suite, invalid-order API
+  checks, and a full reboot passed. At boot the service retried once before
+  labwc exposed Wayland, then logged active with the 30-minute timeout.
+- Physical finger contact on the real GT911 while the panel is off remains the
+  single manual acceptance check; the real event device stayed present and the
+  injected input path passed.
+- Evidence: `RPSW-20261214-002`;
+  `2026-12-14-rpi4-hmi-display-power.md`; `hmi/README.md`;
+  `docs/integration/INTERFACES.md`.
+- Category: rp23cnc-software, hardware, firmware, test, hmi, raspberry-pi,
+  touch-display-2, display-power, inactivity-timeout, wlopm, dpms, systemd,
+  documentation.
+
 <a id="elog-20261214150834"></a>
 ### 🟩 2026-12-14 15:08:34 -0600 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Verify RPI4-HMI X728 75/80 charge cycle
 

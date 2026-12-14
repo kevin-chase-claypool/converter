@@ -16,7 +16,12 @@ BACKLIGHT = pathlib.Path(
 TIMEOUT_FILE = pathlib.Path(
     "/var/lib/xytheta-settings/timeout-minutes.json"
 )
+SCREEN_OFF_FILE = pathlib.Path(
+    "/var/lib/xytheta-settings/screen-off-minutes.json"
+)
 ALLOWED_TIMEOUTS = (0, 1, 5, 10, 30)
+ALLOWED_SCREEN_OFFS = (0, 1, 5, 15, 30, 60)
+DEFAULT_SCREEN_OFF_MINUTES = 30
 ALLOWED_ORIGINS = {
     "http://127.0.0.1:8766",
     "http://localhost:8766",
@@ -34,6 +39,32 @@ def read_timeout():
         return value if type(value) is int and value in ALLOWED_TIMEOUTS else 1
     except (OSError, ValueError, KeyError, TypeError):
         return 1
+
+
+def read_screen_off():
+    try:
+        value = json.loads(SCREEN_OFF_FILE.read_text())["minutes"]
+        return (
+            value
+            if type(value) is int and value in ALLOWED_SCREEN_OFFS
+            else DEFAULT_SCREEN_OFF_MINUTES
+        )
+    except (OSError, ValueError, KeyError, TypeError):
+        return DEFAULT_SCREEN_OFF_MINUTES
+
+
+def validate_inactivity(timeout_minutes, screen_off_minutes):
+    if (
+        timeout_minutes
+        and screen_off_minutes
+        and screen_off_minutes < timeout_minutes
+    ):
+        raise ValueError("Screen-off time must be at least the splash timeout")
+
+
+def write_minutes(path, minutes):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"minutes": minutes}))
 
 
 def nm(*args, timeout=15):
@@ -109,6 +140,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if self.path == "/timeout":
                 return self.respond(200, dict(minutes=read_timeout()))
+            if self.path == "/screen-off":
+                return self.respond(200, dict(minutes=read_screen_off()))
             if self.path == "/status":
                 brightness = (
                     int(BACKLIGHT.read_text()) if BACKLIGHT.exists() else 15
@@ -210,8 +243,18 @@ class Handler(BaseHTTPRequestHandler):
                 value = body.get("minutes")
                 if type(value) is not int or value not in ALLOWED_TIMEOUTS:
                     raise ValueError("Invalid timeout")
-                TIMEOUT_FILE.parent.mkdir(parents=True, exist_ok=True)
-                TIMEOUT_FILE.write_text(json.dumps({"minutes": value}))
+                validate_inactivity(value, read_screen_off())
+                write_minutes(TIMEOUT_FILE, value)
+                return self.respond(200, dict(minutes=value))
+            if self.path == "/screen-off":
+                value = body.get("minutes")
+                if (
+                    type(value) is not int
+                    or value not in ALLOWED_SCREEN_OFFS
+                ):
+                    raise ValueError("Invalid screen-off timeout")
+                validate_inactivity(read_timeout(), value)
+                write_minutes(SCREEN_OFF_FILE, value)
                 return self.respond(200, dict(minutes=value))
             if self.path == "/brightness":
                 value = body.get("value")

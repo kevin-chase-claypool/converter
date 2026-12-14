@@ -35,6 +35,7 @@
     dialog: null,
     brightness: null,
     timeoutMinutes: 5,
+    screenOffMinutes: 30,
     networkActive: "—",
     networkMode: "—",
     networkInterface: "—",
@@ -119,7 +120,8 @@
     app.settingsError = "";
     Promise.all([
       settingsRequest("/status"),
-      settingsRequest("/timeout")
+      settingsRequest("/timeout"),
+      settingsRequest("/screen-off")
     ]).then(function(results) {
       var network = results[0];
       app.brightness = Number(network.brightness);
@@ -127,6 +129,7 @@
       app.networkMode = network.mode || "unknown";
       app.networkInterface = network.interface || "—";
       app.timeoutMinutes = Number(results[1].minutes);
+      app.screenOffMinutes = Number(results[2].minutes);
       resetIdleTimer();
     }).catch(function(error) {
       app.settingsError = error.message || "Local settings service unavailable";
@@ -145,13 +148,33 @@
     });
   }
   function saveTimeout(value) {
-    app.timeoutMinutes = Number(value);
-    settingsRequest("/timeout", {minutes:app.timeoutMinutes}).then(function() {
+    var minutes = Number(value);
+    settingsRequest("/timeout", {minutes:minutes}).then(function() {
+      app.timeoutMinutes = minutes;
       resetIdleTimer();
-      toast(app.timeoutMinutes ? "Display timeout set to " + app.timeoutMinutes + " minutes." : "Display timeout disabled.");
+      render();
+      toast(minutes ? "Splash timeout set to " + minutes + " minutes." : "Splash timeout disabled.");
     }).catch(function(error) {
-      toast("Timeout unavailable: " + error.message);
+      toast("Splash timeout unavailable: " + error.message);
     });
+  }
+  function saveScreenOff(value) {
+    var minutes = Number(value);
+    settingsRequest("/screen-off", {minutes:minutes}).then(function() {
+      app.screenOffMinutes = minutes;
+      render();
+      toast(minutes ? "Screen power-off set to " + minutes + " minutes." : "Screen power-off disabled.");
+    }).catch(function(error) {
+      toast("Screen power-off unavailable: " + error.message);
+    });
+  }
+  function splashChoiceAllowed(value) {
+    var minutes = Number(value);
+    return !minutes || !app.screenOffMinutes || minutes <= app.screenOffMinutes;
+  }
+  function screenOffChoiceAllowed(value) {
+    var minutes = Number(value);
+    return !minutes || !app.timeoutMinutes || minutes >= app.timeoutMinutes;
   }
   function requestSystemAction(action) {
     var path = action === "reboot" ? "/reboot" : "/poweroff";
@@ -303,14 +326,24 @@
           button("75%","brightness-23","ghost",settingsReady)+
           button("100%","brightness-31","ghost",settingsReady)+
         '</div>',false)+
-      card('<h2>Display inactivity</h2>'+
-        '<p class="small muted">After the selected idle period, the HMI dims to a touch-to-resume screen.</p>'+
+      card('<h2>Touch-resume splash</h2>'+
+        '<p class="small muted">After this idle period, the branded splash appears over the current page. Touch returns to that page.</p>'+
         '<div class="choice-row">'+
-          choose("timeout","0","Off",String(app.timeoutMinutes),settingsReady)+
-          choose("timeout","1","1 min",String(app.timeoutMinutes),settingsReady)+
-          choose("timeout","5","5 min",String(app.timeoutMinutes),settingsReady)+
-          choose("timeout","10","10 min",String(app.timeoutMinutes),settingsReady)+
-          choose("timeout","30","30 min",String(app.timeoutMinutes),settingsReady)+
+          choose("timeout","0","Off",String(app.timeoutMinutes),settingsReady&&splashChoiceAllowed(0))+
+          choose("timeout","1","1 min",String(app.timeoutMinutes),settingsReady&&splashChoiceAllowed(1))+
+          choose("timeout","5","5 min",String(app.timeoutMinutes),settingsReady&&splashChoiceAllowed(5))+
+          choose("timeout","10","10 min",String(app.timeoutMinutes),settingsReady&&splashChoiceAllowed(10))+
+          choose("timeout","30","30 min",String(app.timeoutMinutes),settingsReady&&splashChoiceAllowed(30))+
+        '</div>',false)+
+      card('<h2>Screen power off</h2>'+
+        '<p class="small muted">After this idle period, the panel and backlight turn off. Touch wakes the current page directly, without another splash.</p>'+
+        '<div class="choice-row">'+
+          choose("screenOff","0","Off",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(0))+
+          choose("screenOff","1","1 min",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(1))+
+          choose("screenOff","5","5 min",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(5))+
+          choose("screenOff","15","15 min",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(15))+
+          choose("screenOff","30","30 min",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(30))+
+          choose("screenOff","60","60 min",String(app.screenOffMinutes),settingsReady&&screenOffChoiceAllowed(60))+
         '</div>',false)+
       card('<div class="split"><h2>Network status</h2>'+button("Refresh","refresh-settings","ghost",!app.settingsLoading)+'</div>'+
         meta([["Connection",app.networkActive],["Interface",app.networkInterface],["Mode",app.networkMode]])+
@@ -602,6 +635,7 @@
       else if(type==="jogStep")app.jogStep=Number(val);
       else if(type==="cameraMode")app.cameraMode=val;
       else if(type==="timeout"){saveTimeout(val);}
+      else if(type==="screenOff"){saveScreenOff(val);}
       render();return;
     }
     if(b.dataset.jog){

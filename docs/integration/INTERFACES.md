@@ -91,9 +91,11 @@ to the LAN or exposed through Tailscale Funnel. The browser HMI at
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read the active Wi-Fi connection, interface, mode, and display brightness |
-| `GET /timeout` | Read the stored HMI inactivity timeout in minutes |
+| `GET /timeout` | Read the stored touch-resume splash timeout: 0, 1, 5, 10, or 30 minutes |
+| `GET /screen-off` | Read the stored display power-off timeout: 0, 1, 5, 15, 30, or 60 minutes; default 30 |
 | `POST /brightness` | Set raw panel brightness from 1 through 31 |
-| `POST /timeout` | Set inactivity timeout to 0, 1, 5, 10, or 30 minutes |
+| `POST /timeout` | Set the splash timeout; when both stages are nonzero it must not exceed the screen-off timeout |
+| `POST /screen-off` | Set the display power-off timeout; when both stages are nonzero it must be at least the splash timeout |
 | `POST /reboot` | Request a host reboot only with body `{"confirm":"RESTART"}` |
 | `POST /poweroff` | Request host power-off only with body `{"confirm":"POWER OFF"}` |
 
@@ -109,6 +111,25 @@ motion power. During real machine integration, the controls must additionally
 consult the single sender/motion supervisor before becoming enabled. Do not
 proxy this root settings API as a convenience alongside the HMI; remote settings
 require a separately authenticated same-origin adapter.
+
+### Two-stage display inactivity
+
+The splash timeout and screen power-off timeout are independent persisted
+settings, stored in `/var/lib/xytheta-settings/timeout-minutes.json` and
+`/var/lib/xytheta-settings/screen-off-minutes.json`. The splash is drawn by the
+HMI over the current page and is dismissed by the next touch or key press. The
+screen-off stage is owned by `xytheta-display-power.service`, which reads the
+second file, passively watches non-HDMI `/dev/input/event*` devices without
+grabbing them, and applies `wlopm --off DSI-1` or `wlopm --on DSI-1` after the
+configured idle interval or next input event. `DSI-1` DPMS off also sets the
+panel backlight `bl_power=4` while preserving the saved brightness; the GT911
+touch controller remains powered so the same touch reaches Chromium and
+dismisses any active splash.
+
+The HTTP settings surface exposes only the two allowlisted timeout values. It
+does not expose a raw display on/off command or bypass GPIO/EVDEV inputs.
+Backend validation retains `screen_off_minutes >= timeout_minutes` when both
+are nonzero; single-stage operation is allowed by setting either value to 0.
 
 ### X728 battery-guard status
 

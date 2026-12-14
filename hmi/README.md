@@ -34,6 +34,8 @@ The machine-side deployment on 2026-11-13 uses:
   and user service `xytheta-hmi-kiosk.service` for Chromium.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
   settings and power API on port 8765.
+- System service `xytheta-display-power.service` for two-stage inactivity
+  display power control.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for
@@ -79,8 +81,10 @@ full HMI locally merely to provide remote access.
 **Tools → Pi settings & power** is a real local-control screen, not demo state:
 
 - Display brightness uses the existing allowlisted backlight endpoint.
-- The 0/1/5/10/30-minute inactivity setting displays the branded CMY-ring
-  splash with a touch-to-resume prompt.
+- The 0/1/5/10/30-minute touch-resume splash setting displays the branded
+  CMY-ring overlay over the current page. A separate 0/1/5/15/30/60-minute
+  screen power-off setting puts the panel and backlight to sleep; see
+  [Two-stage inactivity and screen power](#two-stage-inactivity-and-screen-power).
 - Wi-Fi connection and interface state are displayed read-only. Network
   reconnection remains unavailable in the browser until a reliable on-screen
   keyboard is configured.
@@ -162,6 +166,63 @@ while the cell voltage fell to `4.050 V` and GPIO16 remained output low, so the
 charger was still off. The reported gauge percentage can therefore rest one to
 two points above the control cutoff; the guard will not re-enable the charger
 until the reading falls to 75%.
+
+### Two-stage inactivity and screen power
+
+The Pi settings page exposes two independent timers:
+
+| Setting | Choices | Default | Effect |
+|---|---|---|---|
+| Touch-resume splash | Off, 1, 5, 10, 30 min | 5 min | Shows the branded splash over the current page; touch returns to that page. |
+| Screen power off | Off, 1, 5, 15, 30, 60 min | 30 min | Powers off `DSI-1` and its backlight; touch wakes the current page directly. |
+
+The screen-off time must be at least the splash time whenever both are enabled.
+The settings API rejects invalid pairs, and the UI disables choices that would
+violate the ordering. Setting either stage to **Off** disables that stage; a
+disabled splash with screen-off still enabled returns directly to the
+operating page on wake. If both timers are equal, the same wake touch also
+dismisses the splash.
+
+[`xytheta-display-power.service`](deploy/xytheta-display-power.service) runs
+[`pi/xytheta-display-power.py`](pi/xytheta-display-power.py) as user `rpi` with
+access to input devices. It reads
+`/var/lib/xytheta-settings/screen-off-minutes.json` and monitors non-HDMI
+`/dev/input/event*` devices passively without grabbing them. After the
+configured idle interval it runs:
+
+```text
+wlopm --off DSI-1
+```
+
+`wlopm`, installed from Debian 13 package `wlopm`, puts the Wayland output into
+DPMS off, disables the connector, and sets backlight `bl_power=4` while leaving
+the saved `brightness` unchanged. The GT911 touch controller remains on its
+separate `touch_reg` supply. Any subsequent input event makes the service run
+`wlopm --on DSI-1`, restoring DPMS and `bl_power=0`; the same event continues
+to Chromium so a touch both wakes the panel and dismisses any pending splash.
+If the service exits cleanly while the screen is off, it turns the output back
+on.
+
+Install the runtime dependency with:
+
+```sh
+sudo apt-get install -y wlopm
+```
+
+The installed files are:
+
+```text
+/home/rpi/xytheta-hmi/xytheta-display-power.py
+/etc/systemd/system/xytheta-display-power.service
+```
+
+On 2026-12-14, the DPMS/backlight transition, 1-minute splash/screen-off cycle,
+invalid-order API checks, and wake-to-operating-page path passed. The wake path
+was exercised with an injected Linux touchscreen event after confirming the
+real GT911 event device remained present; a physical finger tap after the real
+30-minute timeout remains the final manual acceptance check. Raw measurements
+and screenshots are in the
+[display-power lab note](../docs/report/lab-notes/2026-12-14-rpi4-hmi-display-power.md).
 
 ## Navigation philosophy
 
@@ -290,6 +351,10 @@ mock transition with a tested machine integration.
   endpoint.
 - [`pi/xytheta-battery-guard.py`](pi/xytheta-battery-guard.py) — X728 V2.5
   MAX17043 reader and GPIO16 75–80% charge-hysteresis service.
+- [`pi/xytheta-display-power.py`](pi/xytheta-display-power.py) —
+  adjustable-time display power guard using `wlopm`.
+- [`tests/test_display_power.py`](tests/test_display_power.py) — display-power
+  setting, input-decoding, and timer-transition tests.
 - [`assets/cmy-ring-v12.png`](assets/cmy-ring-v12.png) — preserved CMY-ring
   artwork used by the startup and inactivity splash.
 - [Project HMI specification](../camera-inspection/touchscreen.md) — architecture, navigation and integration requirements.
