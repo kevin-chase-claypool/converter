@@ -12,8 +12,9 @@ The native `rectilinear` channel screen is implemented, and it can generate an
 audited fixed-angle four-program set. Native `lines` and `crosshatch` styles
 share the same row-run engine, and native `halftone` supports circles, solid
 spirals, and overdraw. Native `gyroid` and `contours` share the calibrated
-field-contour engine. ICC color-management, sharpening, k-only-shadow cleanup,
-and the other screen styles remain future work.
+field-contour engine. Native `stipple` and `tsp` share a seeded Poisson-disc
+sampler and deterministic routing. ICC color-management, sharpening,
+k-only-shadow cleanup, and Wave screens remain future work.
 
 ## Inputs
 
@@ -127,6 +128,29 @@ rectilinear, lines, or crosshatch.
 The fixed-angle program generator routes halftone channels through the same
 registration, audit, publisher, and motion-guard contract.
 
+## Stipple and TSP
+
+`CmykStippleScreen` implements both styles over one deterministic sampler:
+
+- spacing is clamped to the `0.2 mm` screen minimum;
+- the point cap is `max(16, MaximumMarks)` clamped to `60,000`, and the attempt
+  cap is `min(points * 30, 1,000,000)`;
+- candidates are uniform in the prepared page rectangle and use the same seed
+  and sequence as Python `random.Random(integer)` (`MT19937` seeded through
+  `init_by_array`);
+- tone uses the stipple `0.04` floor; a candidate survives when a random draw
+  is not greater than tone and no accepted point lies closer than the spacing
+  in the 3x3 neighbouring spatial-grid cells;
+- stipple draws closed 8-step circles with radius
+  `max(pen_diameter / 2, spacing * 0.12) * max(0.1, dotScale)`;
+- TSP passes the same points to a greedy nearest-neighbor spatial grid that
+  starts at point zero and preserves Python's cell and index tie order;
+- TSP emits one continuous mark only when at least two points exist;
+- overdraw supports one to three deterministic passes.
+
+The fixed-angle generator resolves each channel as `Seed + channelIndex`
+(cyan 0, magenta 1, yellow 2, black 3) and uses the profile's pen diameter.
+
 ## Field contours
 
 `CmykFieldContourScreen` implements `gyroid` and `contours` over one prepared
@@ -211,8 +235,15 @@ plates reproduce source RGB.
 - Native gyroid and tonal-contour marks match Python
   `screen_channel` point-for-point at seven-decimal coordinate precision.
 - Flat/white field inputs produce no contours, and cancellation stops sampling.
+- Native stipple and TSP marks match Python `screen_channel` point-for-point at
+  eight-decimal coordinate precision for one and two overdraw passes.
+- The MT19937 stream matches Python `random.Random` for zero, small, negative,
+  and above-32-bit seeds.
+- Stipple and TSP share identical points and attempt counts; blank tone, point
+  caps, overdraw, and cancellation are covered.
+- Focused Python stipple/TSP reference tests pass `2/2`.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
 - Focused Python rectilinear behavior tests pass `4/4`.
 - The existing Python composite-separation fidelity suite passes `10/10`.
 
-The complete .NET suite passes `219/219`.
+The complete .NET suite passes `235/235`.

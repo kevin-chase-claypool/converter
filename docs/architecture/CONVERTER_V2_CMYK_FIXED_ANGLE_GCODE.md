@@ -3,16 +3,16 @@
 ## Status
 
 Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
-`crosshatch`, `halftone`, `gyroid`, or `contours` channel programs using one
-fixed bed angle per ink. The generated set contains shared registration
-crosses, audit-compatible identity headers, raw compensation when configured,
-and can be passed directly to the native CMYK publisher.
+`crosshatch`, `halftone`, `gyroid`, `contours`, `stipple`, or `tsp` channel
+programs using one fixed bed angle per ink. The generated set contains shared
+registration crosses, audit-compatible identity headers, raw compensation when
+configured, and can be passed directly to the native CMYK publisher.
 
 ## Pipeline
 
 ```text
 prepared CMYK image
-  -> four rectilinear/lines/crosshatch/halftone/gyroid/contour screens
+  -> four rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP screens
   -> absolute per-pen XY offsets
   -> shared page-frame recentering
   -> per-ink fixed-bed pre-rotation
@@ -47,7 +47,8 @@ Default native angles are:
 
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
 page dimensions, margin, frame center, screen style, crosshatch levels, and
-line/screen spacing.
+line/screen spacing. Stipple/TSP use the profile pen diameter; a base `Seed`
+resolves per ink as `Seed + channelIndex` in C/M/Y/K order.
 
 ## Registration crosses
 
@@ -108,7 +109,7 @@ can be supplied unchanged to `CmykSetPublisher`.
 - All four saved programs pass `tools/check_gcode_motion.py --strict`.
 - Focused Python fixed-angle/registration-cross tests pass `2/2`.
 - Fixed-angle routing covers rectilinear, lines, crosshatch, halftone, gyroid,
-  and contours, including crosshatch levels, halftone dot controls, and
-  field-contour cell caps.
+  contours, stipple, and TSP, including crosshatch levels, halftone dot
+  controls, field-contour cell caps, and seeded stipple/TSP routing.
 
-The complete .NET suite passes `219/219`.
+The complete .NET suite passes `235/235`.

@@ -11,7 +11,9 @@ public enum CmykFixedAngleScreenStyle
     Crosshatch,
     Halftone,
     Gyroid,
-    Contours
+    Contours,
+    Stipple,
+    Tsp
 }
 
 public sealed record CmykFixedAngleGCodeOptions
@@ -36,6 +38,8 @@ public sealed record CmykFixedAngleGCodeOptions
     public int Overdraw { get; init; } = 1;
 
     public int MaximumMarks { get; init; } = 5000;
+
+    public long Seed { get; init; }
 
     public int FieldMaximumCells { get; init; } = 60_000;
 
@@ -157,6 +161,7 @@ public static class CmykFixedAngleGCodeGenerator
                 channel,
                 options,
                 screenAngles[channel],
+                settings.Pen.DiameterMm,
                 cancellationToken);
             screenStats[channel] = stats;
             var marks =
@@ -223,6 +228,7 @@ public static class CmykFixedAngleGCodeGenerator
         CmykChannel channel,
         CmykFixedAngleGCodeOptions options,
         double angleDegrees,
+        double penDiameterMm,
         CancellationToken cancellationToken)
     {
         if (options.ScreenStyle ==
@@ -308,6 +314,43 @@ public static class CmykFixedAngleGCodeGenerator
                     field.Stats.Marks,
                     field.Stats.Points,
                     field.Stats.DrawLengthMm));
+        }
+        if (options.ScreenStyle is
+            CmykFixedAngleScreenStyle.Stipple or
+            CmykFixedAngleScreenStyle.Tsp)
+        {
+            var stipple = CmykStippleScreen.Generate(
+                prepared,
+                channel,
+                new CmykStippleOptions
+                {
+                    Style =
+                        options.ScreenStyle ==
+                        CmykFixedAngleScreenStyle.Tsp
+                            ? CmykStippleStyle.Tsp
+                            : CmykStippleStyle.Stipple,
+                    SpacingMm = options.ScreenSpacingMm,
+                    DotScale = options.DotScale,
+                    Seed =
+                        checked(
+                            options.Seed +
+                            (int)channel),
+                    PenDiameterMm = penDiameterMm,
+                    MaximumMarks = options.MaximumMarks,
+                    Overdraw = options.Overdraw
+                },
+                cancellationToken);
+            return (
+                stipple.Marks,
+                new CmykFixedAngleScreenStats(
+                    stipple.Stats.Style,
+                    stipple.Stats.Passes,
+                    0,
+                    stipple.Stats.Attempts,
+                    stipple.Stats.StipplePoints,
+                    stipple.Stats.Marks,
+                    stipple.Stats.Points,
+                    stipple.Stats.DrawLengthMm));
         }
 
         var style =
@@ -640,6 +683,15 @@ public static class CmykFixedAngleGCodeGenerator
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "Maximum CMYK marks must be positive.");
+        }
+        if ((options.ScreenStyle is
+                 CmykFixedAngleScreenStyle.Stipple or
+                 CmykFixedAngleScreenStyle.Tsp) &&
+            options.Seed > long.MaxValue - 3)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                "CMYK seed must allow per-channel seed offsets.");
         }
         if (options.FieldMaximumCells <
             CmykFieldContourScreen.MinimumCells)

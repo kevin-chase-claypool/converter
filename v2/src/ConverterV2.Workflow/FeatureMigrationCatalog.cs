@@ -69,7 +69,7 @@ public static class FeatureMigrationCatalog
             "Planner",
             "Native CMYK rectilinear screen",
             "Available",
-            "Page-space nearest-pixel tone sampling, adaptive tone-driven row pitch, ink-floor runs, and blank-safe serpentine chaining for one CMYK channel; other screen styles remain open."),
+            "Page-space nearest-pixel tone sampling, adaptive tone-driven row pitch, ink-floor runs, and blank-safe serpentine chaining for one CMYK channel."),
         new(
             "Planner",
             "Native CMYK lines and crosshatch screens",
@@ -87,14 +87,19 @@ public static class FeatureMigrationCatalog
             "Tone-elevation contours and tone-modulated gyroid fields with calibrated level ladders, box blur where required, marching squares, density thinning, and exact segment stitching."),
         new(
             "Planner",
+            "Native CMYK stipple and TSP screens",
+            "Available",
+            "Seeded Python-compatible Poisson-disc stipple points, bounded attempt and point caps, dot marks, greedy nearest-neighbor TSP ordering, and deterministic overdraw."),
+        new(
+            "Planner",
             "Native fixed-angle CMYK program set",
             "Available",
-            "Four rectilinear, lines, crosshatch, halftone, gyroid, or contour channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
+            "Four rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, or TSP channels with absolute pen offsets, shared corner crosses, fixed per-ink bed pre-rotation, audit-compatible G-code headers, raw compensation, internal registration audit, and direct publisher handoff."),
         new(
             "Planner",
             "Advanced native planner parity",
             "Partial",
-            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour fixed-angle generation, and CMYK set audit/publication are native; Waves, stipple/TSP screens, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
+            "Four-angle cross-ink compensation projection sets, all current non-tone shape fills, image-tone sine_gradient, CMYK image preparation/separation, rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP fixed-angle generation, and CMYK set audit/publication are native; Wave screens, sharpening/k-only cleanup, the remaining image-tone fills, generators, and full theta-aware contour scheduling remain Python behavior."),
         new(
             "Planner",
             "Bed compensation and motion guards",

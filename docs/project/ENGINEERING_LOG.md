@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261214-converter-v2-native-cmyk-stipple-tsp"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK stipple and TSP screens
+
+- Added `CmykStippleScreen` for seeded Poisson-disc `stipple` points and
+  greedy nearest-neighbor `tsp` routing from the same points.
+- Added an internal Python-compatible MT19937 stream for integer seeds,
+  including negative and above-32-bit values, so sampling matches
+  `random.Random` sequence-for-sequence.
+- Preserved the stipple `0.04` floor, minimum spacing, 60,000-point cap,
+  1,000,000-attempt cap, 8-step circle radius rule, deterministic overdraw,
+  and Python nearest-grid tie order.
+- Extended fixed-angle G-code routing with stipple/TSP, per-channel
+  `Seed + channelIndex`, profile pen diameter, and feature-catalog status.
+- Verification: Debug and Release builds have zero warnings/errors; `235/235`
+  .NET tests pass; native stipple and TSP marks match Python `screen_channel`
+  point-for-point for one and two overdraw passes.
+- The focused Python stipple and TSP reference tests pass `2/2`.
+- Remaining Wave screens, shared rotating-A CMYK, and physical four-pen
+  overlay remain open.
+- Evidence: `WSW-20261214-004`, `ADR-060`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, migration, cmyk,
+  stipple, tsp, mt19937, poisson disk, nearest neighbor.
+
 <a id="elog-20261214-converter-v2-native-cmyk-field-contours"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add native Converter V2 CMYK gyroid and contour screens
 

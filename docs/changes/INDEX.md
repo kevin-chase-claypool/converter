@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-004` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK stipple and TSP screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-stipple-tsp.md) |
 | 2026-12-14 | `WSW-20261214-003` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK gyroid and contour screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-field-contours.md) |
 | 2026-12-14 | `WSW-20261214-002` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK halftone screen](windows-software/2026/2026-12-14-converter-v2-native-cmyk-halftone.md) |
 | 2026-12-14 | `WSW-20261214-001` | windows-software, rp23cnc-software | verified | [Add native Converter V2 CMYK lines and crosshatch screens](windows-software/2026/2026-12-14-converter-v2-native-cmyk-lines-crosshatch.md) |

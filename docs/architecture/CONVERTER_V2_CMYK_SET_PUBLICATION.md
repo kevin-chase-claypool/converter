@@ -9,8 +9,8 @@ manifest with rollback on commit failure.
 
 Native image preparation and composite-aware CMYK separation are available as
 the color-processing input, and the
-rectilinear/lines/crosshatch/halftone/gyroid/contour fixed-angle four-program
-generator is native. Wave/stipple/TSP screens, shared-rotating-A CMYK
+rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP fixed-angle
+four-program generator is native. Wave screens, shared-rotating-A CMYK
 generation, and the final physical four-pen overlay test remain future work.
 
 ## Boundary
@@ -121,4 +121,4 @@ commands, or motion authority.
 - blocked audit leaves the prior set untouched;
 - an injected third-move failure restores every prior file.
 
-The complete .NET suite passes `219/219`.
+The complete .NET suite passes `235/235`.

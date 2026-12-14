@@ -1025,6 +1025,17 @@ task rather than treated as the active production path.
   raster test classes are now serialized to remove a parallel encoder race.
   Remaining Wave/stipple/TSP screens, shared rotating-A CMYK, and physical
   overlay remain open.
+  Progress 2026-12-14 phase 3W: native CMYK `stipple` and `tsp` now share one
+  Python-compatible seeded Poisson-disc sampler. An internal MT19937 stream
+  matches `random.Random(integer)`, including negative and above-32-bit seeds;
+  sampling preserves the `0.04` stipple floor, bounded point and attempt
+  budgets, spatial-grid spacing rejection, 8-step dot marks, and deterministic
+  overdraw. TSP reuses those points and walks a greedy
+  nearest-neighbor grid with Python tie order. Native stipple and TSP marks
+  match Python `screen_channel` point-for-point for one and two overdraw
+  passes, and fixed-angle G-code routes both per ink using `Seed + channel`.
+  Remaining Wave screens, shared rotating-A CMYK, and physical overlay remain
+  open.
 - [ ] **Validate live Raspberry Pi4 telemetry.**
   Add a mock SignalR hub integration test first, then test the actual Pi4
   endpoint without enabling machine motion. Do not connect telemetry readiness

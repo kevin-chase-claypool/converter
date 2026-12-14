@@ -141,8 +141,8 @@ native. Rendered-tone sine gradients sample a bounded SVG/PNG/JPEG-style
 darkness surface, apply the `0.04` ink floor, integrate local wave phase, and
 optionally join rows without crossing blank paper. Other image-tone patterns,
 multi-level shading, keep-down bridges, stroke-width geometry, CMYK
-Wave/stipple/TSP screening, Z motion, and full theta-aware contour ordering use
-Python fallback.
+Wave screening, Z motion, and full theta-aware contour ordering use Python
+fallback.
 Only an explicit capability rejection triggers fallback; native cancellation,
 safety failures, and I/O errors remain terminal.
 Rotating motion details are in
@@ -169,15 +169,14 @@ Native arrays match Python `separate_cmyk_composite` within `2e-5` on the
 current oracle combinations, and in-gamut patch recomposition stays within
 `0.03` mean RGB error. An exact-size prepared image matches Python
 `prepare_image_tones` RGB, depth, geometry, and channel arrays. ICC management,
-sharpening, k-only cleanup, and Wave/stipple/TSP screen styles remain Python
-behavior. See
+sharpening, k-only cleanup, and Wave screen styles remain Python behavior. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
 `CmykRectilinearScreen` now produces one channel's page-space marks with
 nearest-pixel tone sampling, an adaptive light-tone pitch, a `0.06` ink floor,
 minimum run length, and blank-safe serpentine chaining. Native marks match
 Python `screen_channel(style="rectilinear")` point-for-point at 8-decimal
-coordinate precision. Wave, stipple, and TSP CMYK screens still use Python.
+coordinate precision. Wave CMYK screens still use Python.
 
 `CmykLineScreen` adds `lines` and `crosshatch` over the same native row-run
 engine. Lines use adaptive pitch with light stretch 2 and no connectors.
@@ -195,8 +194,13 @@ mean-gradient level calibration, canonical marching squares, half-spacing
 density thinning, and exact segment stitching. Their mark geometry matches
 Python `screen_channel` point-for-point.
 
+`CmykStippleScreen` adds seeded `stipple` points and greedy `tsp` routing. Its
+internal MT19937 stream matches Python `random.Random(integer)`; point,
+attempt, spacing, dot-radius, 8-step circle, overdraw, and nearest-neighbor
+tie rules match Python `screen_channel` point-for-point.
+
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
-halftone, gyroid, or contour screens into an
+halftone, gyroid, contour, stipple, or TSP screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared corner
 crosses, page-frame recentering, default C22.5/M67.5/Y0/K45 parked-bed angles,
 optional raw compensation, M3/M5, and end park. Every channel uses one constant
@@ -446,7 +450,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 219 passed, zero failed or skipped after CMYK field-contour and
+- xUnit v3/MTP: 235 passed, zero failed or skipped after CMYK stipple/TSP and
   fixed-angle coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
@@ -475,6 +479,11 @@ with the explicit Python 3.13 executable:
 - CMYK field-contour tests compare gyroid and contour marks point-for-point
   with Python and cover flat/white inputs, cancellation, and fixed-angle
   routing.
+- CMYK stipple/TSP tests compare one- and two-pass marks point-for-point with
+  Python, verify both styles share the same points, and cover blank tone, point
+  caps, and cancellation.
+- The internal MT19937 stream is checked against Python `random.Random` for
+  zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
   contour and pen events, park exclusion, path-length agreement, playback
   progress, scene generation, and ViewModel command gating.
@@ -567,8 +576,8 @@ Evidence:
   compensation supports the raw measured field and row-locked Wave projection;
   coordinated four-angle projection sets, CMYK composite separation, CMYK image
   preparation/separation, and set audit/publication are native, together with
-  rectilinear/lines/crosshatch/halftone/gyroid/contour screens, while CMYK
-  Wave/stipple/TSP screens, image-tone patterns other than `sine_gradient`, and
+  rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP screens,
+  while CMYK Wave screens, image-tone patterns other than `sine_gradient`, and
   theta-aware contour scheduling still use Python.
 - No full ioSender migration or real controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale

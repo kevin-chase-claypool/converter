@@ -273,6 +273,8 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     [InlineData(CmykFixedAngleScreenStyle.Halftone, "halftone")]
     [InlineData(CmykFixedAngleScreenStyle.Gyroid, "gyroid")]
     [InlineData(CmykFixedAngleScreenStyle.Contours, "contours")]
+    [InlineData(CmykFixedAngleScreenStyle.Stipple, "stipple")]
+    [InlineData(CmykFixedAngleScreenStyle.Tsp, "tsp")]
     public void Generator_routes_additional_line_styles(
         CmykFixedAngleScreenStyle style,
         string pattern)
@@ -280,7 +282,8 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         var options = CreateOptions() with
         {
             ScreenStyle = style,
-            CrosshatchLevels = 4
+            CrosshatchLevels = 4,
+            Seed = 7
         };
 
         var set = CmykFixedAngleGCodeGenerator.Generate(
@@ -295,6 +298,16 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         Assert.All(
             set.ScreenStats.Values,
             stats => Assert.Equal(pattern, stats.Pattern));
+        if (style is
+            CmykFixedAngleScreenStyle.Stipple or
+            CmykFixedAngleScreenStyle.Tsp)
+        {
+            Assert.True(
+                set.ScreenStats.Values
+                    .Select(stats => stats.RowRuns)
+                    .Distinct()
+                    .Count() > 1);
+        }
         Assert.All(
             set.Programs.Values,
             gcode => Assert.Contains(

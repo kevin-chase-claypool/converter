@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-004` | verified | [Add native Converter V2 CMYK stipple and TSP screens](2026/2026-12-14-converter-v2-native-cmyk-stipple-tsp.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `stipple`, `tsp`, `mt19937` |
 | 2026-12-14 | `WSW-20261214-003` | verified | [Add native Converter V2 CMYK gyroid and contour screens](2026/2026-12-14-converter-v2-native-cmyk-field-contours.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `gyroid`, `contours`, `marching-squares` |
 | 2026-12-14 | `WSW-20261214-002` | verified | [Add native Converter V2 CMYK halftone screen](2026/2026-12-14-converter-v2-native-cmyk-halftone.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `halftone`, `overdraw`, `spiral` |
 | 2026-12-14 | `WSW-20261214-001` | verified | [Add native Converter V2 CMYK lines and crosshatch screens](2026/2026-12-14-converter-v2-native-cmyk-lines-crosshatch.md) | `converter-v2`, `python-to-csharp`, `cmyk`, `lines`, `crosshatch`, `row-runs` |

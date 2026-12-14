@@ -133,9 +133,9 @@ Future implementation:
   `sine_gradient` are native. CMYK set identity, registration auditing,
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with
-  rectilinear/lines/crosshatch/halftone/gyroid/contour CMYK screens; Wave,
-  stipple, and TSP screens, sharpening/k-only cleanup, other image-tone fill,
-  and full theta-aware contour scheduling route to Python.
+  rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP CMYK
+  screens; Wave screens, sharpening/k-only cleanup, other image-tone fill, and
+  full theta-aware contour scheduling route to Python.
   Those screens can generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.

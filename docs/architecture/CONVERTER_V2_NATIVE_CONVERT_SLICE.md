@@ -18,7 +18,7 @@ native capability.
 | Bed compensation | Native raw field, row-lock projection, and coordinated four-angle set |
 | CMYK set release | Native identity audit, registration-mark recovery, manifest, and rollback-safe publication |
 | CMYK image preparation | Native raster decode, EXIF orientation, alpha-over-paper, page fit, bounded resample, tone controls, depth/paper masks, and composite-aware separation |
-| CMYK screen families | Native rectilinear, adaptive lines, crosshatch, variable-radius halftone, gyroid, and tonal contours; remaining styles are Python |
+| CMYK screen families | Native rectilinear, adaptive lines, crosshatch, variable-radius halftone, gyroid, tonal contours, stipple, and TSP; Wave screens remain Python |
 | CMYK fixed-angle set | Native four-channel G-code, shared registration crosses, raw compensation, internal audit, and publisher handoff |
 | Pen contract | M3/M5, optional `G65 P115`, no Z |
 | Bed motion | Fixed XY, optimized rTheta, and tangent |
@@ -146,6 +146,8 @@ job. The UI planning summary displays that identity.
   overdraw to one-to-three deterministic passes.
 - Field-contour screens cap their sampling grid, use canonical marching-squares
   crossings, and thin level stacks at half-spacing separation.
+- Stipple/TSP use Python-compatible seeded MT19937 sampling, bounded attempt
+  and point budgets, and a deterministic nearest-neighbor TSP route.
 - Fixed-angle CMYK G-code requires manual placement and
   `parked_a_rotates_xy=true`, rejects row-locked compensation, applies one
   constant A per channel, and validates all ink/cross points against the native
@@ -161,4 +163,4 @@ job. The UI planning summary displays that identity.
 - Excessive scale triggers the reach guard.
 - Hybrid routing selects native for supported profiles and Python only for
   explicit unsupported capabilities.
-- Complete .NET suite: `219/219`.
+- Complete .NET suite: `235/235`.
