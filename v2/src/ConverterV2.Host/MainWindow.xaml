@@ -1212,11 +1212,16 @@
                                                      Style="{StaticResource FieldTextBoxStyle}"
                                                      Text="{Binding Cmyk.BlackOffsetYText, UpdateSourceTrigger=PropertyChanged}" />
                                         </Grid>
+                                        <Button Margin="0,8,0,0"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding Cmyk.ImportMeasuredOffsetsCommand}"
+                                                ToolTip="Load measured pen displacements relative to cyan and apply their opposite-sign corrections."
+                                                Content="Import measured offsets..." />
                                         <TextBlock Margin="0,8,0,0"
                                                    FontSize="10"
                                                    Foreground="#8FA4B5"
                                                    TextWrapping="Wrap"
-                                                   Text="Positive values move that ink toward +X/+Y in paper space. Offsets apply to marks and registration crosses in preview and exported programs." />
+                                                   Text="Measured files record where each ink landed relative to cyan; import applies the opposite correction. Positive correction values move that ink toward +X/+Y in paper space and affect both preview and exported programs." />
                                     </StackPanel>
                                 </Border>
                             </Expander>

@@ -429,6 +429,14 @@ A second expander exposes paper-space X/Y pen offsets for C/M/Y/K. The same
 corrections translate preview marks and registration crosses and are written
 into both fixed-angle and shared rotating-A registration evidence.
 
+**Import measured offsets...** loads a strict versioned
+`*.cmyk-alignment.json` document containing X/Y landing displacements relative
+to cyan. Schema version `1` requires `name`, `referenceChannel` set to
+`"cyan"`, and `measuredDisplacementsMm` with `cyan`, `magenta`, `yellow`, and
+`black` entries; every entry requires `xmm` and `ymm`. Cyan must be `0,0 mm`;
+magenta, yellow, and black displacements are validated and negated into
+corrections before one preview refresh.
+
 **Save preset...** and **Load preset...** store the complete page, screen,
 motion, image/separation, and registration recipe as strict versioned
 `*.cmyk-preset.json` files. Presets do not include the image, and loading
@@ -447,10 +455,10 @@ runs the registration audit, and transactionally publishes four programs plus
 A-schedule identity plus all output paths. **Open output folder** selects the
 manifest in Explorer. The stage has no upload or machine authority.
 
-Measured-offset import and export-stage progress/cancellation remain future
-workspace work. Custom ink profiles, sharpening, k-only neutral cleanup, and
-ICC management remain future native preparation work. The live preview is
-page-space screen guidance, not saved-G-code playback or machine authority.
+Export-stage progress/cancellation remains future workspace work. Custom ink
+profiles, sharpening, k-only neutral cleanup, and ICC management remain future
+native preparation work. The live preview is page-space screen guidance, not
+saved-G-code playback or machine authority.
 
 ### Preview
 
@@ -520,8 +528,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 297 passed, zero failed or skipped after native CMYK desktop
-  tuning, registration, presets, four-ink preview, shared rotating-A,
+- xUnit v3/MTP: 301 passed, zero failed or skipped after native CMYK desktop
+  tuning, registration/import, presets, four-ink preview, shared rotating-A,
   fixed-angle, Prepare-tool navigation, and preview-boundary coverage.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
@@ -565,9 +573,10 @@ with the explicit Python 3.13 executable:
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, preview scene/visibility behavior,
-  per-ink offset translation, strict preset round-trip/apply, preview
-  cancellation and caps, preview/native geometry parity, fixed/shared export
-  option propagation, and shared-A and fixed-angle publication.
+  per-ink offset translation, measured-alignment import/sign inversion, strict
+  preset round-trip/apply, preview cancellation and caps, preview/native
+  geometry parity, fixed/shared export option propagation, and shared-A and
+  fixed-angle publication.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,

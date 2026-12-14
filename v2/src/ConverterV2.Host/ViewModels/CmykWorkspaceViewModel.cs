@@ -837,11 +837,13 @@ public sealed partial class CmykWorkspaceViewModel :
         OnPropertyChanged(nameof(CanOpenOutputFolder));
         OnPropertyChanged(nameof(CanSavePreset));
         OnPropertyChanged(nameof(CanLoadPreset));
+        OnPropertyChanged(nameof(CanImportMeasuredOffsets));
         ChooseImageCommand.NotifyCanExecuteChanged();
         GenerateCommand.NotifyCanExecuteChanged();
         OpenOutputFolderCommand.NotifyCanExecuteChanged();
         SavePresetCommand.NotifyCanExecuteChanged();
         LoadPresetCommand.NotifyCanExecuteChanged();
+        ImportMeasuredOffsetsCommand.NotifyCanExecuteChanged();
     }
 
     private static bool TryNumber(

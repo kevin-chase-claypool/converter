@@ -1136,10 +1136,19 @@ task rather than treated as the active production path.
  or vertex statistics. Source/CMYK scenes center guides on their content frame,
  playback centers on machine origin, and `ViewBounds` includes the full bed
  for initial fit. Debug and Release suites pass `297/297`.
+ Progress 2026-12-14 phase 3AG: the CMYK registration expander can import
+ strict versioned `*.cmyk-alignment.json` measurements relative to cyan.
+ Validation covers schema, reference channel, finite +/-20 mm displacements,
+ cyan `0,0`, unknown members, and malformed files. Magenta/yellow/black
+ measured displacement converts to the opposite correction vector; import
+ preserves other settings, clears stale results, and refreshes preview once.
+ Interactive WPF import verified the fixture corrections. Debug and Release
+ suites pass `301/301`. Long-export progress/cancellation, custom ink profiles,
+ sharpening, k-only cleanup, ICC management, and physical overlay remain open.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
-  controls, per-ink registration offsets, versioned presets, and a bounded live
-  four-ink preview, but measured-offset import, per-stage export
+  controls, per-ink registration offsets, measured-alignment import, versioned
+  presets, and a bounded live four-ink preview, but per-stage export
   progress/cancellation, custom ink profiles, sharpening/k-only cleanup, ICC
   management, and physical overlay validation remain outside the completed
   desktop workflow.

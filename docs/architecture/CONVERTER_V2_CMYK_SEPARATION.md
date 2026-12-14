@@ -323,4 +323,4 @@ plates reproduce source RGB.
 - Preview per-ink offsets translate every screened mark and registration-cross
   point by the configured paper-space correction.
 
-The complete .NET suite passes `297/297`.
+The complete .NET suite passes `301/301`.

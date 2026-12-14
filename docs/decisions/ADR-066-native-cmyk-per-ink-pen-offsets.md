@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-14
 - Related: ADR-016, ADR-052, ADR-056, ADR-062, ADR-064, ADR-065
+- Refined by: ADR-070 (measured alignment import)
 
 ## Context
 

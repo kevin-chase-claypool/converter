@@ -109,6 +109,8 @@ public partial class MainWindow : Window
             ViewModel_CmykSavePresetRequested;
         _viewModel.Cmyk.LoadPresetRequested +=
             ViewModel_CmykLoadPresetRequested;
+        _viewModel.Cmyk.ImportMeasuredOffsetsRequested +=
+            ViewModel_CmykImportMeasuredOffsetsRequested;
         _viewModel.Cmyk.PreviewRequested +=
             ViewModel_CmykPreviewRequested;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
@@ -438,6 +440,55 @@ public partial class MainWindow : Window
                 this,
                 exception.Message,
                 "CMYK preset load failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_CmykImportMeasuredOffsetsRequested(
+        object? sender,
+        EventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Import CMYK pen-alignment measurements",
+            Filter =
+                $"CMYK pen alignment (*{CmykPenAlignmentMeasurementService.FileExtension})|*{CmykPenAlignmentMeasurementService.FileExtension}|JSON files (*.json)|*.json|All files (*.*)|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+        try
+        {
+            var measurement =
+                CmykPenAlignmentMeasurementService.Load(
+                    dialog.FileName);
+            if (!_viewModel.Cmyk.TryApplyMeasuredAlignment(
+                    measurement,
+                    out var validationError))
+            {
+                _viewModel.Cmyk.SetAlignmentImportFailed(
+                    validationError);
+                MessageBox.Show(
+                    this,
+                    validationError,
+                    "Check pen-alignment measurements",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetAlignmentImportFailed(
+                "Pen-alignment import failed: " +
+                exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Pen-alignment import failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

@@ -70,6 +70,9 @@ Current implementation:
 - Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
   offsets flow into fixed/shared-A G-code and translate preview marks and
   registration crosses.
+- Imports versioned `*.cmyk-alignment.json` measurements relative to cyan,
+  validates the complete file before mutation, negates magenta/yellow/black
+  displacement into correction vectors, and refreshes the preview once.
 - Saves and loads complete CMYK settings as strict versioned
   `*.cmyk-preset.json` documents. Presets can be captured without an image,
   validate every nested group before applying, and preserve the current image
@@ -92,7 +95,6 @@ Current implementation:
 
 Future implementation:
 
-- Import measured registration displacements as offset corrections.
 - Surface per-stage progress and cancellation during long exports.
 
 Custom measured ink transmittance profiles, sharpening, k-only neutral cleanup,
@@ -268,9 +270,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   enforcement, settings validation, command gating, context-specific advanced
   controls, image/separation option propagation, four-ink scene and visibility
   behavior, per-ink offset mapping/translation, strict preset round-trip and
-  apply, preview/native geometry parity, preview cancellation and spacing
-  bounds, fixed/shared option propagation, publication, cancellation, and
-  output files.
+  apply, measured-offset import and sign inversion, preview/native geometry
+  parity, preview cancellation and spacing bounds, fixed/shared option
+  propagation, publication, cancellation, and output files.
 
 ## Related authorities
 

@@ -1,10 +1,16 @@
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using ConverterV2.Host.Services;
 
 namespace ConverterV2.Host.ViewModels;
 
 public sealed partial class CmykWorkspaceViewModel
 {
+    public event EventHandler? ImportMeasuredOffsetsRequested;
+
+    public bool CanImportMeasuredOffsets => !IsBusy;
+
     [ObservableProperty]
     private string _cyanOffsetXText = "0";
 
@@ -108,6 +114,66 @@ public sealed partial class CmykWorkspaceViewModel
             Math.Abs(y) <=
                    CmykWorkspaceRegistrationSettings
                        .MaximumOffsetMm;
+    }
+
+    public bool TryApplyMeasuredAlignment(
+        CmykPenAlignmentMeasurement measurement,
+        out string error)
+    {
+        CmykWorkspaceRegistrationSettings corrections;
+        try
+        {
+            corrections =
+                CmykPenAlignmentMeasurementService
+                    .ToCorrections(measurement);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                InvalidDataException)
+        {
+            error = exception.Message;
+            return false;
+        }
+        _suppressPreview = true;
+        try
+        {
+            CyanOffsetXText = "0";
+            CyanOffsetYText = "0";
+            MagentaOffsetXText =
+                Number(corrections.Magenta.Xmm);
+            MagentaOffsetYText =
+                Number(corrections.Magenta.Ymm);
+            YellowOffsetXText =
+                Number(corrections.Yellow.Xmm);
+            YellowOffsetYText =
+                Number(corrections.Yellow.Ymm);
+            BlackOffsetXText =
+                Number(corrections.Black.Xmm);
+            BlackOffsetYText =
+                Number(corrections.Black.Ymm);
+        }
+        finally
+        {
+            _suppressPreview = false;
+        }
+        ClearResult(
+            $"Imported pen alignment '{measurement.Name}'. Applied opposite-sign XY corrections relative to cyan.");
+        RequestPreview(regenerateGeometry: true);
+        error = string.Empty;
+        return true;
+    }
+
+    public void SetAlignmentImportFailed(string message)
+    {
+        StatusText = message;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanImportMeasuredOffsets))]
+    private void ImportMeasuredOffsets()
+    {
+        ImportMeasuredOffsetsRequested?.Invoke(
+            this,
+            EventArgs.Empty);
     }
 
     partial void OnCyanOffsetXTextChanged(string value) =>

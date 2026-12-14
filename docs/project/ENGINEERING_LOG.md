@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261214-import-measured-cmyk-pen-offsets"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Import measured CMYK pen offsets
+
+- Added strict versioned `CmykPenAlignmentMeasurement` loading for named
+  `*.cmyk-alignment.json` files with a cyan reference and four measured X/Y
+  displacement vectors.
+- Added validation for schema, reference channel, finite +/-20 mm values,
+  zero cyan reference, malformed JSON, unknown members, and file size.
+- Added opposite-sign conversion for M/Y/K and a one-pass WPF import that
+  preserves other settings, clears stale results, and triggers one preview
+  refresh while disabled during export.
+- Verification: Debug and Release builds have zero warnings/errors; complete
+  .NET suite passes `301/301`; fixture load, sign inversion, schema, unknown
+  member, required channel/component, and value rejection, settings
+  preservation, and command gating are covered. Interactive WPF inspection
+  imported the fixture and confirmed cyan `0,0`, magenta `-0.42,0.18`, yellow
+  `0.25,-0.1`, and black `-0.5,-0.75`. Runtime render probe passed on AMD
+  Radeon 880M / OpenGL 4.6 with complete framebuffer and `NoError`.
+- Long-export progress/cancellation, custom ink profiles, sharpening,
+  k-only cleanup, ICC management, and physical overlay remain open.
+- Evidence: `WSW-20261214-014`, `ADR-070`,
+  `docs/architecture/CONVERTER_V2_WORKFLOW.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, gui, wpf, cmyk,
+  pen-alignment, measured-offsets, registration, tests.
+
 <a id="elog-20261214-show-bed-and-draw-area-boundaries-in-preview"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Show bed and draw-area boundaries in Preview
 

@@ -153,7 +153,7 @@ maximum step, angle, and identity.
 - Cancellation stops generation.
 - Workspace export propagation verifies the mapped per-ink offset in shared-A
   registration evidence.
-- The complete .NET suite passes `297/297`.
+- The complete .NET suite passes `301/301`.
 
 ## Remaining validation
 

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "Example pen alignment",
+  "referenceChannel": "cyan",
+  "measuredDisplacementsMm": {
+    "cyan": {
+      "xmm": 0,
+      "ymm": 0
+    },
+    "magenta": {
+      "xmm": 0.42,
+      "ymm": -0.18
+    },
+    "yellow": {
+      "xmm": -0.25,
+      "ymm": 0.1
+    },
+    "black": {
+      "xmm": 0.5,
+      "ymm": 0.75
+    }
+  }
+}
