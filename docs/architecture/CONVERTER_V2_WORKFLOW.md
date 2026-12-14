@@ -79,7 +79,11 @@ Current implementation:
   **Manual scale** multiplies the fitted screened artwork around page center
   from 10% to 1000%. Bounded `+/-1000 mm` placement offsets move the artwork,
   with positive Y down the page; registration crosses and physical pen offsets
-  remain separate.
+  remain separate. Scaled artwork may extend beyond the original PNG/page box
+  onto the white drawable paper disc and is clipped at the safe planning circle
+  just inside the 14.5-inch drawable guide, not the page rectangle. Screen
+  pitch is applied in final paper millimetres and does not stretch when artwork
+  scale increases.
 - Exposes native image-preparation controls for auto levels, percentile clip,
   saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
   total ink limit, and solver iterations. Preview and export share one typed

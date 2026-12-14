@@ -1,3 +1,5 @@
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using ConverterV2.Domain.Primitives;
 using ConverterV2.Host.Services;
@@ -1135,7 +1137,35 @@ public sealed class CmykWorkspaceExportServiceTests
         Assert.Equal(
             GpuPrimitive.Triangles,
             simulated.Paths[0].Primitive);
-        Assert.Equal(6, simulated.Paths[0].Vertices.Length);
+        Assert.Equal(720, simulated.Paths[0].Vertices.Length);
+        var paperCenterX = snapshot.PageWidthMm / 2.0;
+        var paperCenterY = snapshot.PageHeightMm / 2.0;
+        Assert.All(
+            simulated.Paths[0].Vertices,
+            vertex =>
+            {
+                var dx = vertex.X - paperCenterX;
+                var dy = vertex.Y - paperCenterY;
+                var distance = Math.Sqrt(
+                    (dx * dx) + (dy * dy));
+                Assert.True(
+                    distance <=
+                    PlotterMachineGeometry.DrawAreaRadiusMm +
+                    0.01);
+            });
+        Assert.Contains(
+            simulated.Paths[0].Vertices,
+            vertex =>
+                Math.Abs(
+                    Math.Sqrt(
+                        Math.Pow(
+                            vertex.X - paperCenterX,
+                            2.0) +
+                        Math.Pow(
+                            vertex.Y - paperCenterY,
+                            2.0)) -
+                    PlotterMachineGeometry.DrawAreaRadiusMm) <
+                0.01);
         var inks = simulated.Paths.Skip(1).ToArray();
         Assert.Equal(
             ["INK-C", "INK-M", "INK-Y", "INK-K"],
@@ -1315,19 +1345,27 @@ public sealed class CmykWorkspaceExportServiceTests
         var clipped = CmykArtworkPlacement.TransformMarks(
             [
                 [
-                    new Point2(0.0, 40.0),
-                    new Point2(80.0, 40.0)
+                    new Point2(0.0, 120.0),
+                    new Point2(240.0, 120.0)
                 ]
             ],
-            pageWidthMm: 80.0,
-            pageHeightMm: 80.0,
+            pageWidthMm: 240.0,
+            pageHeightMm: 240.0,
             PlannerFitMode.Manual,
-            artworkScale: 1.5,
+            artworkScale: 2.0,
             offsetXmm: 0.0,
             offsetYmm: 0.0);
         var clippedMark = Assert.Single(clipped);
-        Assert.Equal(0.0, clippedMark[0].X, 8);
-        Assert.Equal(80.0, clippedMark[1].X, 8);
+        var drawableRadius =
+            PlotterMachineGeometry.DrawAreaRadiusMm;
+        Assert.Equal(
+            120.0 - drawableRadius,
+            clippedMark[0].X,
+            8);
+        Assert.Equal(
+            120.0 + drawableRadius,
+            clippedMark[1].X,
+            8);
 
         var outside = CmykArtworkPlacement.TransformMarks(
             [
@@ -1341,23 +1379,23 @@ public sealed class CmykWorkspaceExportServiceTests
             PlannerFitMode.Inside,
             artworkScale: 1.0,
             offsetXmm: 0.0,
-            offsetYmm: 100.0);
+            offsetYmm: 250.0);
         Assert.Empty(outside);
 
         var single = CmykArtworkPlacement.TransformMarks(
             [
-                [new Point2(30.0, 30.0)],
-                [new Point2(30.0, 70.0)]
+                [new Point2(60.0, 60.0)],
+                [new Point2(30.0, 30.0)]
             ],
-            pageWidthMm: 80.0,
-            pageHeightMm: 80.0,
+            pageWidthMm: 240.0,
+            pageHeightMm: 240.0,
             PlannerFitMode.Manual,
             artworkScale: 2.0,
             offsetXmm: 0.0,
             offsetYmm: 0.0);
         Assert.Single(single);
-        Assert.Equal(20.0, single[0][0].X, 8);
-        Assert.Equal(20.0, single[0][0].Y, 8);
+        Assert.Equal(0.0, single[0][0].X, 8);
+        Assert.Equal(0.0, single[0][0].Y, 8);
 
         Assert.Throws<ArgumentOutOfRangeException>(
             () => CmykArtworkPlacement.Validate(
@@ -1376,10 +1414,9 @@ public sealed class CmykWorkspaceExportServiceTests
     [Fact]
     public void Preview_applies_manual_scale_and_placement_only_to_artwork()
     {
-        var baseline = CreateSettings(
+        var placed = CreateSettings(
             CmykWorkspaceMotionMode.SharedRotatingA,
-            CmykFixedAngleScreenStyle.Rectilinear);
-        var placed = baseline with
+            CmykFixedAngleScreenStyle.Rectilinear) with
         {
             ArtworkFitMode = PlannerFitMode.Manual,
             ArtworkScalePercent = 110.0,
@@ -1388,12 +1425,6 @@ public sealed class CmykWorkspaceExportServiceTests
         };
         var service = new CmykWorkspacePreviewService();
         var token = TestContext.Current.CancellationToken;
-        var before = service.Generate(
-            new CmykWorkspacePreviewRequest(
-                LeafImagePath,
-                baseline,
-                ResolutionPixels: 64),
-            token);
         var after = service.Generate(
             new CmykWorkspacePreviewRequest(
                 LeafImagePath,
@@ -1401,50 +1432,216 @@ public sealed class CmykWorkspaceExportServiceTests
                 ResolutionPixels: 64),
             token);
         const int registrationMarkCount = 8;
-        var centreX = baseline.PageWidthMm / 2.0;
-        var centreY = baseline.PageHeightMm / 2.0;
-        foreach (var channel in CmykSetContract.Channels)
+        var centreX = placed.PageWidthMm / 2.0;
+        var centreY = placed.PageHeightMm / 2.0;
+        var prepared =
+            CmykImagePreparer.PrepareFile(
+                LeafImagePath,
+                CmykWorkspaceExportService.CreateImageOptions(
+                    placed,
+                    placed.ResolutionPixels),
+                token);
+        var options =
+            NativeScreenOptions(placed);
+        var cyanScreen =
+            CmykFixedAngleGCodeGenerator.ScreenChannel(
+                prepared,
+                CmykChannel.Cyan,
+                options,
+                after.ScreenAnglesDegrees[CmykChannel.Cyan],
+                placed.PenDiameterMm,
+                token);
+        var expected =
+            CmykArtworkPlacement.TransformMarks(
+                cyanScreen.Marks,
+                placed.PageWidthMm,
+                placed.PageHeightMm,
+                placed.ArtworkFitMode,
+                placed.ArtworkScalePercent / 100.0,
+                placed.PlacementOffsetXmm,
+                placed.PlacementOffsetYmm);
+        var actual =
+            after.Marks[CmykChannel.Cyan]
+                .Take(
+                    after.Marks[CmykChannel.Cyan].Length -
+                    registrationMarkCount)
+                .ToArray();
+        Assert.Equal(expected.Length, actual.Length);
+        for (var markIndex = 0;
+             markIndex < expected.Length;
+             markIndex++)
         {
-            var baseMarks = before.Marks[channel];
-            var placedMarks = after.Marks[channel];
-            Assert.Equal(baseMarks.Length, placedMarks.Length);
-            for (var index = 0;
-                 index < baseMarks.Length - registrationMarkCount;
-                 index++)
+            Assert.Equal(
+                expected[markIndex].Length,
+                actual[markIndex].Length);
+            for (var pointIndex = 0;
+                 pointIndex < expected[markIndex].Length;
+                 pointIndex++)
             {
                 Assert.Equal(
-                    baseMarks[index].Length,
-                    placedMarks[index].Length);
-                for (var pointIndex = 0;
-                     pointIndex < baseMarks[index].Length;
-                     pointIndex++)
-                {
-                    var source = baseMarks[index][pointIndex];
-                    var actual = placedMarks[index][pointIndex];
-                    Assert.Equal(
-                        centreX +
-                        ((source.X - centreX) * 1.1) +
-                        2.0,
-                        actual.X,
-                        8);
-                    Assert.Equal(
-                        centreY +
-                        ((source.Y - centreY) * 1.1) -
-                        1.5,
-                        actual.Y,
-                        8);
-                }
-            }
-            for (var index =
-                     baseMarks.Length - registrationMarkCount;
-                 index < baseMarks.Length;
-                 index++)
-            {
+                    expected[markIndex][pointIndex].X,
+                    actual[markIndex][pointIndex].X,
+                    8);
                 Assert.Equal(
-                    baseMarks[index],
-                    placedMarks[index]);
+                    expected[markIndex][pointIndex].Y,
+                    actual[markIndex][pointIndex].Y,
+                    8);
             }
         }
+        var registration = CmykRegistrationGeometry.Crosses(
+            placed.PageWidthMm,
+            placed.PageHeightMm,
+            placed.MarginMm);
+        var actualRegistration =
+            after.Marks[CmykChannel.Cyan][^registrationMarkCount..];
+        Assert.Equal(
+            registration
+                .Select(cross => cross.Points)
+                .ToArray(),
+            actualRegistration);
+    }
+
+    [Fact]
+    public void Manual_scale_keeps_cmyk_screen_pitch_in_paper_millimetres()
+    {
+        var baseline = CreateSettings(
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesColor) with
+        {
+            ArtworkFitMode = PlannerFitMode.Manual,
+            ArtworkScalePercent = 100.0,
+            ScreenSpacingMm = 6.0
+        };
+        var scaled = baseline with
+        {
+            ArtworkScalePercent = 200.0
+        };
+        var service = new CmykWorkspacePreviewService();
+        var token = TestContext.Current.CancellationToken;
+
+        var baselinePreview = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                baseline,
+                ResolutionPixels: 64),
+            token);
+        var scaledPreview = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                LeafImagePath,
+                scaled,
+                ResolutionPixels: 64),
+            token);
+
+        var baselineRows =
+            baselinePreview.Stats[CmykChannel.Cyan]
+                .Rows;
+        var scaledRows =
+            scaledPreview.Stats[CmykChannel.Cyan]
+                .Rows;
+        Assert.InRange(
+            scaledRows / (double)baselineRows,
+            1.8,
+            2.2);
+    }
+
+    [Fact]
+    public void Manual_scale_overflows_source_bounds_then_clips_at_planning_envelope()
+    {
+        var profile = PlannerSettingsProfiles.CreateProductionDefault(
+            Path.Combine(
+                RepositoryPaths.Root,
+                PlannerSettingsProfiles.DefaultCompensationProfile));
+        var settings = CreateSettings(
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesColor) with
+        {
+            PageWidthMm = 252.0,
+            PageHeightMm = 252.0,
+            MarginMm = 6.0,
+            ScreenSpacingMm = 6.0,
+            PenDiameterMm = 0.95,
+            ArtworkFitMode = PlannerFitMode.Manual,
+            ArtworkScalePercent = 200.0
+        };
+        var clipRadius =
+            PlotterMachineGeometry.DrawAreaRadiusMm -
+            1.141625 -
+            (settings.PenDiameterMm / 2.0);
+        Assert.InRange(
+            clipRadius,
+            PlotterMachineGeometry.DrawAreaRadiusMm - 2.0,
+            PlotterMachineGeometry.DrawAreaRadiusMm);
+        var token = TestContext.Current.CancellationToken;
+        var service = new CmykWorkspacePreviewService();
+        var imagePath = CreateSolidTestImage(
+            Color.FromArgb(80, 120, 140));
+        var preview = service.Generate(
+            new CmykWorkspacePreviewRequest(
+                imagePath,
+                settings,
+                ResolutionPixels: 32,
+                BaseProfile: profile),
+            token);
+        const int registrationMarkCount = 8;
+        var centre = settings.PageWidthMm / 2.0;
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var artwork =
+                preview.Marks[channel]
+                    .Take(
+                        preview.Marks[channel].Length -
+                        registrationMarkCount)
+                    .SelectMany(mark => mark)
+                    .ToArray();
+            Assert.NotEmpty(artwork);
+            Assert.All(
+                artwork,
+                point =>
+                {
+                    var dx = point.X - centre;
+                    var dy = point.Y - centre;
+                    Assert.True(
+                        Math.Sqrt((dx * dx) + (dy * dy)) <=
+                        clipRadius + 0.02);
+                });
+            Assert.Contains(
+                artwork,
+                point =>
+                {
+                    var dx = point.X - centre;
+                    var dy = point.Y - centre;
+                    return Math.Sqrt((dx * dx) + (dy * dy)) >
+                        clipRadius - 0.5;
+                });
+            Assert.True(artwork.Min(point => point.X) < settings.MarginMm);
+            Assert.True(
+                artwork.Max(point => point.X) >
+                settings.PageWidthMm - settings.MarginMm);
+            Assert.True(artwork.Min(point => point.Y) < settings.MarginMm);
+            Assert.True(
+                artwork.Max(point => point.Y) >
+                settings.PageHeightMm - settings.MarginMm);
+        }
+
+        var outputDirectory = CreateOutputDirectory();
+        var exported = new CmykWorkspaceExportService().Export(
+            new CmykWorkspaceExportRequest(
+                imagePath,
+                Path.Combine(outputDirectory, "scaled-cmyk.gcode"),
+                settings),
+            profile,
+            token);
+        Assert.Equal(4, exported.ProgramCount);
+        Assert.All(
+            exported.ProgramPaths,
+            path => Assert.True(File.Exists(path)));
+        var program = File.ReadAllText(exported.ProgramPaths[0]);
+        Assert.Contains(
+            "(reach guard 184.150 mm, compensation reserve 1.142 mm, pen radius 0.475 mm, planning radius 182.533 mm)",
+            program);
+        Assert.Contains(
+            "coverage 184.150 mm",
+            program);
     }
 
     [Fact]
@@ -2304,6 +2501,10 @@ public sealed class CmykWorkspaceExportServiceTests
     private static CmykFixedAngleGCodeOptions NativeScreenOptions(
         CmykWorkspaceSettings settings)
     {
+        var scale =
+            CmykArtworkPlacement.EffectiveScale(
+                settings.ArtworkFitMode,
+                settings.ArtworkScalePercent / 100.0);
         return new CmykFixedAngleGCodeOptions
         {
             PageWidthMm = settings.PageWidthMm,
@@ -2313,7 +2514,8 @@ public sealed class CmykWorkspaceExportServiceTests
             ArtworkScale = settings.ArtworkScalePercent / 100.0,
             PlacementOffsetXmm = settings.PlacementOffsetXmm,
             PlacementOffsetYmm = settings.PlacementOffsetYmm,
-            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ScreenSpacingMm =
+                settings.ScreenSpacingMm / scale,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,
             DotScale = settings.DotScale,
@@ -2414,6 +2616,21 @@ public sealed class CmykWorkspaceExportServiceTests
             "motifs",
             "nature-drawn",
             "001-leaf-1.png");
+
+    private static string CreateSolidTestImage(Color color)
+    {
+        var path = Path.Combine(
+            CreateOutputDirectory(),
+            "solid-cmyk-test.png");
+        using var bitmap = new Bitmap(
+            64,
+            64,
+            PixelFormat.Format24bppRgb);
+        using var graphics = Graphics.FromImage(bitmap);
+        graphics.Clear(color);
+        bitmap.Save(path, ImageFormat.Png);
+        return path;
+    }
 
     private static string CreateOutputDirectory()
     {

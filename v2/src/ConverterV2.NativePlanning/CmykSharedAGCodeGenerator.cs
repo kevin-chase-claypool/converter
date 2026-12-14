@@ -20,6 +20,9 @@ public sealed record CmykSharedAGCodeOptions
 
     public double PlacementOffsetYmm { get; init; }
 
+    public double ArtworkClipRadiusMm { get; init; } =
+        PlotterMachineGeometry.DrawAreaRadiusMm;
+
     public double ScreenSpacingMm { get; init; } = 3.0;
 
     public CmykFixedAngleScreenStyle ScreenStyle { get; init; } =
@@ -155,14 +158,13 @@ public static class CmykSharedAGCodeGenerator
             .Select(map => map!.ReachReserveMm)
             .DefaultIfEmpty(0.0)
             .Max();
-        var machineRadius = Math.Min(
-            (settings.Machine.BedDiameterMm / 2.0) -
-            settings.Machine.BedMarginMm,
-            settings.Machine.ReachRadiusMm);
+        var machineRadius =
+            CmykPlanningEnvelope.MachineRadiusMm(
+                settings.Machine);
         var planningRadius =
-            machineRadius -
-            compensationReserve -
-            (settings.Pen.DiameterMm / 2.0);
+            CmykPlanningEnvelope.PlanningRadiusMm(
+                settings,
+                compensationReserve);
         if (planningRadius <= 0.0)
         {
             throw new InvalidDataException(
@@ -201,7 +203,8 @@ public static class CmykSharedAGCodeGenerator
                     options.ArtworkFitMode,
                     options.ArtworkScale,
                     options.PlacementOffsetXmm,
-                    options.PlacementOffsetYmm);
+                    options.PlacementOffsetYmm,
+                    planningRadius);
             screenStats[channel] =
                 CmykArtworkPlacement.DescribeTransformedStats(
                     stats,
@@ -291,7 +294,8 @@ public static class CmykSharedAGCodeGenerator
                 cancellationToken);
             ValidateEnvelope(
                 program,
-                planningRadius,
+                machineRadius,
+                settings.Pen.DiameterMm / 2.0,
                 channel);
             programs[channel] = NativeGCodeWriter.Write(
                 program,
@@ -503,6 +507,7 @@ public static class CmykSharedAGCodeGenerator
             ArtworkScale = options.ArtworkScale,
             PlacementOffsetXmm = options.PlacementOffsetXmm,
             PlacementOffsetYmm = options.PlacementOffsetYmm,
+            ArtworkClipRadiusMm = options.ArtworkClipRadiusMm,
             ScreenSpacingMm = options.ScreenSpacingMm,
             ScreenStyle = options.ScreenStyle,
             CrosshatchLevels = options.CrosshatchLevels,
@@ -570,7 +575,8 @@ public static class CmykSharedAGCodeGenerator
 
     private static void ValidateEnvelope(
         MotionProgram program,
-        double planningRadius,
+        double machineRadius,
+        double penRadius,
         CmykChannel channel)
     {
         foreach (var motion in program.Events.Where(
@@ -588,12 +594,13 @@ public static class CmykSharedAGCodeGenerator
                 var radius = Math.Sqrt(
                     (point.X * point.X) +
                     (point.Y * point.Y));
-                if (radius > planningRadius + 1e-6)
+                if (radius + penRadius >
+                    machineRadius + 1e-6)
                 {
                     throw new InvalidDataException(
                         $"{CmykSetContract.Label(channel)} point " +
                         $"{point.X:F3},{point.Y:F3} is {radius:F3} mm from " +
-                        $"bed center, beyond the {planningRadius:F3} mm " +
+                        $"bed center, beyond the {machineRadius:F3} mm " +
                         "native shared-A CMYK envelope.");
                 }
             }

@@ -106,6 +106,11 @@ Every program records:
   declared pen offsets;
 - M3/M5, optional P115 handshake, and the standard end park.
 
+The planning radius reserves the largest active compensation vector and half
+the pen width before artwork clipping. The final mapped trajectory plus pen
+radius is then checked against the actual machine reach rather than the
+already-reserved planning radius.
+
 `CmykSetAuditor` verifies set identity and recovers every registration arm from
 the final machine X/Y/A points, reversing rotation and the applicable
 compensation map. Settlement must still meet the existing `0.10 mm` maximum /

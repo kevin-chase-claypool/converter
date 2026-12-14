@@ -830,7 +830,8 @@ public partial class MainWindow : Window
             _viewModel.Cmyk.SetPreviewGenerating();
             var request = new CmykWorkspacePreviewRequest(
                 _viewModel.Cmyk.ImagePath,
-                settings);
+                settings,
+                BaseProfile: _plannerSettingsProfile);
             var snapshot = await Task.Run(
                 () => _cmykPreviewService.Generate(
                     request,

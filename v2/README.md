@@ -163,11 +163,18 @@ native screen. Fit inside preserves the full image inside the margins, Fill
 centrally crops it to the margin aspect, and Manual scales the fitted screened
 artwork around page center from 10% to 1000%. X/Y offsets are bounded to
 `+/-1000 mm` and positive Y moves down the page. Transformed polylines are
-clipped to the page; registration crosses are appended afterward and remain
-fixed. Pen offsets apply separately after placement. Effective path tolerance,
-sharpening/k-only radii, and Wave row clearance are compensated for Manual
-scale so paper-space geometry, filter radii, pen width, and pen offsets keep
-their intended physical meaning.
+clipped to a centered safe planning circle inside the 14.5-inch drawable guide;
+registration crosses are appended afterward and remain fixed. Pen offsets
+apply separately after placement. The workspace resolves the known legacy
+360 mm production compensation path to the documented 368 mm profile and uses
+its `184.15 mm` reach. With the default `1.141625 mm` reserve and `0.95 mm`
+Tombow pen, the shared preview/export clip is `182.533 mm`.
+`ScreenSpacingMm` is divided by artwork scale before screening and the
+resulting geometry is scaled again, so the configured **Screen pitch (paper
+mm)** stays constant as the image enlarges. Effective path tolerance,
+sharpening/k-only radii, and Wave row clearance are likewise compensated for
+Manual scale so filter radii, pen width, and pen offsets keep their intended
+physical meaning.
 
 `CmykColorSeparator` ports the composite-aware multiply-ink solve used by CMYK
 Photo. It accepts normalized RGB samples and returns float C/M/Y/K coverage
@@ -463,9 +470,12 @@ or **Manual scale**, with 10-1000% scale and bounded X/Y placement offsets.
 The scale field is enabled only for Manual mode. Fit inside is the default and
 retains the full image; Fill crops the source centrally to the margin aspect;
 Manual scales the screened artwork around page center. Positive Y moves down
-the page. Placement changes artwork only, not registration crosses or pen
-offsets, and the same transform feeds the GPU preview and both native G-code
-generators.
+the page. Scaling or moving beyond the original PNG/page box continues across
+the white drawable paper disc and is clipped at the safe planning circle just
+inside the green 14.5-inch drawable guide. Screen pitch is paper-space and
+remains constant under scaling. Placement changes artwork only, not
+registration crosses or pen offsets, and the same transform feeds the GPU
+preview and both native G-code generators.
 The image-preparation expander also exposes auto levels, percentile clip,
 saturation, contrast, brightness, GCR, ink gamma, C/M/Y/K weights, total ink
 limit, and separation solver iterations. Optional **Sharpen luminance (unsharp
@@ -603,7 +613,7 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 346 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 348 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
@@ -657,7 +667,14 @@ with the explicit Python 3.13 executable:
   fixed-angle strict motion, preset round-trip, the calibrated preview mark
   budget, and comparison against the Python-compatible fidelity screen.
   Workspace tests also require Stipple to be unavailable and rejected while
-  TSP remains.
+  TSP remains, verify 200% artwork overflow and clipping at the safe planning
+  circle, the paper disc, and four-program export, and confirm Manual scale
+  keeps row pitch in paper millimetres.
+- The running Release Golden Sunset recipe was verified at Manual 200%:
+  **Screen pitch (paper mm)** stayed `5`, preview rows increased from `242` to
+  `482`, the sine field filled the drawable disc without a PNG-box edge, and
+  four audited programs published (`482` marks / `233,600` points; maximum
+  emitted ink envelope `183.448 mm` inside the `184.15 mm` reach).
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

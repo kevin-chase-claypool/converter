@@ -1254,6 +1254,35 @@ task rather than treated as the active production path.
  work. Preview cancellation stays separate from export cancellation and from
  saved outputs. View-model tests cover both features; the WPF render probe
  passes with both action bars present.
+ Progress 2026-12-14 phase 3AR: manually scaled CMYK artwork now overflows its
+ original PNG/page box and clips to a centered safe planning circle inside the
+ 14.5-inch (`184.15 mm` radius) drawable guide instead of stopping at the page
+ rectangle. The subtractive preview renders a white paper disc at the drawable
+ radius. The CMYK workspace resolves the documented 368 mm compensation
+ profile and 184.15 mm reach; with its 1.141625 mm maximum reserve and the
+ 0.95 mm Tombow pen, preview and export share a 182.533 mm artwork clip.
+ `ScreenSpacingMm` is divided by effective artwork scale before screening and
+ restored by placement scaling, so **Screen pitch (paper mm)** remains
+ constant under Manual scale. Doubling scale adds more rows instead of doubling
+ sinusoid spacing. Shared bed/draw constants and the planning-envelope formula
+ are centralized, and post-compensation reach checks now test final centerline
+ plus pen radius against machine reach. Debug and Release suites pass `348/348`;
+ circle intersection, paper-disc radius, paper-pitch invariance, and a
+ full-bleed 200% four-program export regression pass. The live Release
+ Golden Sunset recipe at Manual 200% shows 482 rows at 5 mm pitch, fills the
+ safe planning disc, and publishes four programs with a maximum
+ emitted ink radius of 183.448 mm. Physical four-pen overlay validation remains
+ open.
+- [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
+  Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
+  `180 mm` default unless passed custom settings, so it falsely rejects valid
+  native V2 CMYK programs declaring the 368 mm stock profile's `184.15 mm`
+  reach. Benefit: the same saved-file guard can verify Python and V2 output
+  without a one-off wrapper. Risk: trusting an unchecked header would weaken
+  the guard, so the CLI needs an explicit configured reach/pen input or a
+  validated V2 profile identity. Acceptance: the command accepts an explicit
+  reach and pen width, verifies identity consistency, and reproduces the
+  passing Golden Sunset 200% four-program result.
 - [ ] **Complete the native CMYK desktop tuning and overlay-preview surface.**
   Problem: the workspace now has image/separation controls, screen-specific
   controls, measured ink profiles, per-ink registration offsets,
@@ -1279,6 +1308,9 @@ task rather than treated as the active production path.
   the fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
+  scaled artwork overflows the page box and clips at the same safe planning
+  circle used by export while screen spacing remains a fixed paper-space
+  pitch,
   the live four-ink preview supports subtractive rendering, ink visibility,
   and optional motion overlays from the same screen geometry, long exports
   expose progress/cancellation, and focused UI plus generator parity tests

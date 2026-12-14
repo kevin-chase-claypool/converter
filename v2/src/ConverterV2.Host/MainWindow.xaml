@@ -917,6 +917,17 @@
                                               ItemsSource="{Binding Cmyk.ScreenChoices}"
                                               SelectedItem="{Binding Cmyk.SelectedScreenChoice}"
                                               DisplayMemberPath="Label" />
+                                    <TextBlock Margin="0,8,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Screen pitch (paper mm)" />
+                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                             Text="{Binding Cmyk.ScreenSpacingText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               FontSize="9"
+                                               Foreground="#6F879A"
+                                               TextWrapping="Wrap"
+                                               Text="Distance between wave rows on paper. Manual artwork scale does not change this pitch." />
                                     <TextBlock Margin="0,9,0,3"
                                                FontSize="10"
                                                Foreground="#9FB1C2"
@@ -986,10 +997,15 @@
                                         <StackPanel Grid.Column="2">
                                             <TextBlock FontSize="10"
                                                        Foreground="#9FB1C2"
-                                                       Text="Screen spacing (mm)" />
+                                                       Text="Pen width (mm)" />
                                             <TextBox Margin="0,4,0,0"
                                                      Style="{StaticResource FieldTextBoxStyle}"
-                                                     Text="{Binding Cmyk.ScreenSpacingText, UpdateSourceTrigger=PropertyChanged}" />
+                                                     Text="{Binding Cmyk.PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontSize="9"
+                                                       Foreground="#6F879A"
+                                                       TextWrapping="Wrap"
+                                                       Text="Default 0.95 mm for Tombow watercolor pens." />
                                         </StackPanel>
                                     </Grid>
                                     <Grid Margin="0,8,0,0">
@@ -1001,31 +1017,20 @@
                                         <StackPanel>
                                             <TextBlock FontSize="10"
                                                        Foreground="#9FB1C2"
-                                                       Text="Pen width (mm)" />
-                                            <TextBox Margin="0,4,0,0"
-                                                     Style="{StaticResource FieldTextBoxStyle}"
-                                                     Text="{Binding Cmyk.PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
-                                            <TextBlock Margin="0,3,0,0"
-                                                       FontSize="9"
-                                                       Foreground="#6F879A"
-                                                       TextWrapping="Wrap"
-                                                       Text="Default 0.95 mm for Tombow watercolor pens." />
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <TextBlock FontSize="10"
-                                                       Foreground="#9FB1C2"
                                                        Text="Resolution (px)" />
                                             <TextBox Margin="0,4,0,0"
                                                      Style="{StaticResource FieldTextBoxStyle}"
                                                      Text="{Binding Cmyk.ResolutionText, UpdateSourceTrigger=PropertyChanged}" />
                                         </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock FontSize="10"
+                                                       Foreground="#9FB1C2"
+                                                       Text="Seed" />
+                                            <TextBox Margin="0,4,0,0"
+                                                     Style="{StaticResource FieldTextBoxStyle}"
+                                                     Text="{Binding Cmyk.SeedText, UpdateSourceTrigger=PropertyChanged}" />
+                                        </StackPanel>
                                     </Grid>
-                                    <TextBlock Margin="0,8,0,3"
-                                               FontSize="10"
-                                               Foreground="#9FB1C2"
-                                               Text="Seed" />
-                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
-                                             Text="{Binding Cmyk.SeedText, UpdateSourceTrigger=PropertyChanged}" />
                                     <TextBlock Margin="0,12,0,3"
                                                FontSize="10"
                                                Foreground="#7DD5E2"

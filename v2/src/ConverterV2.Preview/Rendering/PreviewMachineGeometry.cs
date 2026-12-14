@@ -5,17 +5,20 @@ namespace ConverterV2.Preview.Rendering;
 
 public static class PreviewMachineGeometry
 {
-    public const double MillimetersPerInch = 25.4;
-    public const double BedBoundaryDiameterInches = 18.1;
-    public const double DrawAreaDiameterInches = 14.5;
+    public const double MillimetersPerInch =
+        PlotterMachineGeometry.MillimetersPerInch;
+    public const double BedBoundaryDiameterInches =
+        PlotterMachineGeometry.BedBoundaryDiameterInches;
+    public const double DrawAreaDiameterInches =
+        PlotterMachineGeometry.DrawAreaDiameterInches;
     public const double BedBoundaryDiameterMm =
-        BedBoundaryDiameterInches * MillimetersPerInch;
+        PlotterMachineGeometry.BedBoundaryDiameterMm;
     public const double DrawAreaDiameterMm =
-        DrawAreaDiameterInches * MillimetersPerInch;
+        PlotterMachineGeometry.DrawAreaDiameterMm;
     public const double BedBoundaryRadiusMm =
-        BedBoundaryDiameterMm / 2.0;
+        PlotterMachineGeometry.BedBoundaryRadiusMm;
     public const double DrawAreaRadiusMm =
-        DrawAreaDiameterMm / 2.0;
+        PlotterMachineGeometry.DrawAreaRadiusMm;
 
     private const int CircleSegments = 240;
 

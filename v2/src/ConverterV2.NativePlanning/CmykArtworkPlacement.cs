@@ -57,7 +57,9 @@ public static class CmykArtworkPlacement
         PlannerFitMode fitMode,
         double artworkScale,
         double offsetXmm,
-        double offsetYmm)
+        double offsetYmm,
+        double clipRadiusMm =
+            PlotterMachineGeometry.DrawAreaRadiusMm)
     {
         ArgumentNullException.ThrowIfNull(marks);
         Validate(
@@ -74,17 +76,16 @@ public static class CmykArtworkPlacement
                 nameof(pageWidthMm),
                 "CMYK page dimensions must be finite and positive.");
         }
+        if (!double.IsFinite(clipRadiusMm) ||
+            clipRadiusMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(clipRadiusMm),
+                "CMYK artwork clip radius must be finite and positive.");
+        }
         var factor = EffectiveScale(
             fitMode,
             artworkScale);
-        if (Math.Abs(factor - 1.0) <= Epsilon &&
-            Math.Abs(offsetXmm) <= Epsilon &&
-            Math.Abs(offsetYmm) <= Epsilon)
-        {
-            return marks
-                .Select(mark => mark.ToArray())
-                .ToArray();
-        }
         var centreX = pageWidthMm / 2.0;
         var centreY = pageHeightMm / 2.0;
         var result = new List<Point2[]>();
@@ -106,19 +107,22 @@ public static class CmykArtworkPlacement
                 .ToArray();
             if (mapped.Length == 1)
             {
-                if (mapped[0].X >= -Epsilon &&
-                    mapped[0].X <= pageWidthMm + Epsilon &&
-                    mapped[0].Y >= -Epsilon &&
-                    mapped[0].Y <= pageHeightMm + Epsilon)
+                var dx = mapped[0].X - centreX;
+                var dy = mapped[0].Y - centreY;
+                var radius =
+                    clipRadiusMm + Epsilon;
+                if ((dx * dx) + (dy * dy) <=
+                    radius * radius)
                 {
                     result.Add([mapped[0]]);
                 }
                 continue;
             }
-            ClipPolylineToPage(
+            ClipPolylineToDrawableArea(
                 mapped,
-                pageWidthMm,
-                pageHeightMm,
+                centreX,
+                centreY,
+                clipRadiusMm,
                 result);
         }
         return result.ToArray();
@@ -151,10 +155,11 @@ public static class CmykArtworkPlacement
         };
     }
 
-    private static void ClipPolylineToPage(
+    private static void ClipPolylineToDrawableArea(
         IReadOnlyList<Point2> mapped,
-        double pageWidthMm,
-        double pageHeightMm,
+        double centreX,
+        double centreY,
+        double radiusMm,
         List<Point2[]> result)
     {
         List<Point2>? current = null;
@@ -164,11 +169,12 @@ public static class CmykArtworkPlacement
         {
             var start = mapped[index - 1];
             var end = mapped[index];
-            if (!ClipSegment(
+            if (!ClipSegmentToCircle(
                     start,
                     end,
-                    pageWidthMm,
-                    pageHeightMm,
+                    centreX,
+                    centreY,
+                    radiusMm,
                     out var clippedStart,
                     out var clippedEnd))
             {
@@ -198,23 +204,59 @@ public static class CmykArtworkPlacement
         Flush(current, result);
     }
 
-    private static bool ClipSegment(
+    private static bool ClipSegmentToCircle(
         Point2 start,
         Point2 end,
-        double width,
-        double height,
+        double centreX,
+        double centreY,
+        double radius,
         out Point2 clippedStart,
         out Point2 clippedEnd)
     {
-        var t0 = 0.0;
-        var t1 = 1.0;
         var dx = end.X - start.X;
         var dy = end.Y - start.Y;
-        if (!ClipBoundary(-dx, start.X, ref t0, ref t1) ||
-            !ClipBoundary(dx, width - start.X, ref t0, ref t1) ||
-            !ClipBoundary(-dy, start.Y, ref t0, ref t1) ||
-            !ClipBoundary(dy, height - start.Y, ref t0, ref t1) ||
-            t1 - t0 <= Epsilon)
+        var offsetX = start.X - centreX;
+        var offsetY = start.Y - centreY;
+        var a = (dx * dx) + (dy * dy);
+        var c =
+            (offsetX * offsetX) +
+            (offsetY * offsetY) -
+            (radius * radius);
+        if (a <= Epsilon)
+        {
+            if (c <= Epsilon)
+            {
+                clippedStart = start;
+                clippedEnd = end;
+                return true;
+            }
+            clippedStart = default;
+            clippedEnd = default;
+            return false;
+        }
+        var b =
+            2.0 *
+            ((offsetX * dx) +
+             (offsetY * dy));
+        var discriminant =
+            (b * b) -
+            (4.0 * a * c);
+        if (discriminant < 0.0)
+        {
+            clippedStart = default;
+            clippedEnd = default;
+            return false;
+        }
+        var root =
+            Math.Sqrt(
+                Math.Max(0.0, discriminant));
+        var t0 = Math.Max(
+            0.0,
+            (-b - root) / (2.0 * a));
+        var t1 = Math.Min(
+            1.0,
+            (-b + root) / (2.0 * a));
+        if (t1 - t0 <= Epsilon)
         {
             clippedStart = default;
             clippedEnd = default;
@@ -226,42 +268,6 @@ public static class CmykArtworkPlacement
         clippedEnd = new Point2(
             start.X + (dx * t1),
             start.Y + (dy * t1));
-        return true;
-    }
-
-    private static bool ClipBoundary(
-        double direction,
-        double distance,
-        ref double t0,
-        ref double t1)
-    {
-        if (Math.Abs(direction) <= Epsilon)
-        {
-            return distance >= -Epsilon;
-        }
-        var ratio = distance / direction;
-        if (direction < 0.0)
-        {
-            if (ratio > t1)
-            {
-                return false;
-            }
-            if (ratio > t0)
-            {
-                t0 = ratio;
-            }
-        }
-        else
-        {
-            if (ratio < t0)
-            {
-                return false;
-            }
-            if (ratio < t1)
-            {
-                t1 = ratio;
-            }
-        }
         return true;
     }
 

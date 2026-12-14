@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-025` | windows-software, rp23cnc-software | verified | [Clip scaled artwork inside the drawable area and keep pitch paper-space](windows-software/2026/2026-12-14-converter-v2-drawable-circle-paper-pitch.md) |
 | 2026-12-14 | `WSW-20261214-024` | windows-software, rp23cnc-software | verified | [Add Preview and Cancel preview controls to the shared viewport](windows-software/2026/2026-12-14-converter-v2-preview-apply-cancel-controls.md) |
 | 2026-12-14 | `WSW-20261214-023` | windows-software, rp23cnc-software | verified | [Restore continuous CMYK sine rows and remove workspace Stipple](windows-software/2026/2026-12-14-converter-v2-continuous-sine-stipple-removal.md) |
 | 2026-12-14 | `WSW-20261214-022` | windows-software, rp23cnc-software | verified | [Add coverage-matched CMYK sine screening](windows-software/2026/2026-12-14-converter-v2-cmyk-color-match-sine.md) |

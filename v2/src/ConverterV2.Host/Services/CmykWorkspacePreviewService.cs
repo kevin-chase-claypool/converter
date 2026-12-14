@@ -1,6 +1,7 @@
 using System.IO;
 using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
+using ConverterV2.Planning;
 using ConverterV2.Preview.Rendering;
 using OpenTK.Mathematics;
 
@@ -57,6 +58,12 @@ public sealed class CmykWorkspacePreviewService
                 settings,
                 resolution,
                 cancellationToken);
+        var artworkClipRadius =
+            CmykWorkspaceExportService
+                .ResolveArtworkClipRadius(
+                    request.BaseProfile ??
+                    PlannerSettingsProfiles.CreateDefault(),
+                    settings);
         var previewMarkCap =
             settings.ScreenStyle ==
                 CmykFixedAngleScreenStyle.WavesColor
@@ -73,7 +80,8 @@ public sealed class CmykWorkspacePreviewService
                 .CreateFixedOptions(
                     settings,
                     CmykWorkspaceExportService.FrameCenter(
-                        settings)) with
+                        settings),
+                    artworkClipRadius) with
                 {
                     MaximumMarks = previewMarkCap,
                     FieldMaximumCells = Math.Min(
@@ -139,14 +147,7 @@ public sealed class CmykWorkspacePreviewService
             paths.Add(
                 new GpuPath(
                     "PAPER",
-                    [
-                        new Vector2(0.0f, 0.0f),
-                        new Vector2(width, 0.0f),
-                        new Vector2(width, height),
-                        new Vector2(0.0f, 0.0f),
-                        new Vector2(width, height),
-                        new Vector2(0.0f, height)
-                    ],
+                    DrawablePaperDisc(width, height),
                     Vector3.One,
                     GpuPrimitive.Triangles));
             foreach (var channel in CmykSetContract.Channels)
@@ -248,6 +249,47 @@ public sealed class CmykWorkspacePreviewService
                 snapshot.PageWidthMm,
                 snapshot.PageHeightMm),
             paths);
+    }
+
+    private static Vector2[] DrawablePaperDisc(
+        float pageWidth,
+        float pageHeight)
+    {
+        const int segments = 240;
+        var center = new Vector2(
+            pageWidth / 2.0f,
+            pageHeight / 2.0f);
+        var radius =
+            (float)PlotterMachineGeometry.DrawAreaRadiusMm;
+        var triangles = new Vector2[segments * 3];
+        for (var index = 0;
+             index < segments;
+             index++)
+        {
+            var firstAngle =
+                index *
+                2.0 *
+                Math.PI /
+                segments;
+            var secondAngle =
+                (index + 1) *
+                2.0 *
+                Math.PI /
+                segments;
+            var offset = index * 3;
+            triangles[offset] = center;
+            triangles[offset + 1] = new Vector2(
+                center.X +
+                    ((float)Math.Cos(firstAngle) * radius),
+                center.Y +
+                    ((float)Math.Sin(firstAngle) * radius));
+            triangles[offset + 2] = new Vector2(
+                center.X +
+                    ((float)Math.Cos(secondAngle) * radius),
+                center.Y +
+                    ((float)Math.Sin(secondAngle) * radius));
+        }
+        return triangles;
     }
 
     private static Vector2[] CreateMotionLines(

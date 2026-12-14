@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
+- Amended by: ADR-081
 - Related: ADR-053, ADR-056, ADR-062, ADR-063, ADR-073
 
 ## Context
@@ -98,3 +99,10 @@ the effective scale and offsets there.
 - Interactive verification with the upright Golden Sunset CMYK preview
   confirmed fit-mode text, Manual scale enablement, visible 80% centering, and
   X/Y placement movement with fixed registration crosses.
+
+## Amendment
+
+ADR-081 replaces the page-rectangle placement clip with a centered planning
+circle inside the 14.5-inch drawable guide and keeps screen pitch as a final
+paper-space value under artwork scaling. The placement and registration
+ordering from this ADR remain unchanged.

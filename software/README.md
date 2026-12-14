@@ -77,8 +77,16 @@ image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
 10-1000%. Bounded X/Y artwork offsets move only the artwork and leave
 registration crosses fixed. Preview, fixed-angle export, and shared rotating-A
-export apply the same placement and page clipping, and presets retain these
-fields. Versioned `.cmyk-alignment.json` measurements
+export resolve the same safe planning circle from the workspace production
+profile: scaled artwork overflows its original PNG/page box, continues past
+the rectangular page, and is cut off inside the green 14.5-inch drawable guide
+after reserving maximum compensation and half the pen width. The default
+`368 mm` profile, `184.15 mm` reach, `1.141625 mm` reserve, and `0.95 mm`
+Tombow pen produce a shared `182.533 mm` artwork clip. **Screen pitch (paper
+mm)** remains a final paper-space value under Manual scale, so enlarging the
+image does not spread the sinusoids or line rows farther apart. Presets retain
+these fields.
+Versioned `.cmyk-alignment.json` measurements
 can be imported and converted to opposite-sign corrections. Export reports
 named preparation, per-ink screening/planning, scheduling, audit, and
 publication stages with an explicit **Cancel export** control; cancellation

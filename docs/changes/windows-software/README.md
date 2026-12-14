@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-025` | verified | [Clip scaled artwork inside the drawable area and keep pitch paper-space](2026/2026-12-14-converter-v2-drawable-circle-paper-pitch.md) | `converter-v2`, `cmyk`, `artwork-placement`, `scale`, `screen-spacing`, `drawable-area`, `clipping`, `tests` |
 | 2026-12-14 | `WSW-20261214-024` | verified | [Add Preview and Cancel preview controls to the shared viewport](2026/2026-12-14-converter-v2-preview-apply-cancel-controls.md) | `converter-v2`, `preview`, `cancel`, `single-artwork`, `cmyk`, `wpf`, `usability`, `tests` |
 | 2026-12-14 | `WSW-20261214-023` | verified | [Restore continuous CMYK sine rows and remove workspace Stipple](2026/2026-12-14-converter-v2-continuous-sine-stipple-removal.md) | `converter-v2`, `cmyk`, `sine`, `wave-screen`, `stipple-removal`, `reach-audit`, `presets`, `tests` |
 | 2026-12-14 | `WSW-20261214-022` | verified | [Add coverage-matched CMYK sine screening](2026/2026-12-14-converter-v2-cmyk-color-match-sine.md) | `converter-v2`, `cmyk`, `sine`, `wave-screen`, `color-reproduction`, `coverage`, `ordered-dither`, `preview`, `gcode`, `tests` |

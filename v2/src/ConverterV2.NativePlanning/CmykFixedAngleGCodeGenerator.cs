@@ -39,6 +39,9 @@ public sealed record CmykFixedAngleGCodeOptions
 
     public double PlacementOffsetYmm { get; init; }
 
+    public double ArtworkClipRadiusMm { get; init; } =
+        PlotterMachineGeometry.DrawAreaRadiusMm;
+
     public double ScreenSpacingMm { get; init; } = 3.0;
 
     public CmykFixedAngleScreenStyle ScreenStyle { get; init; } =
@@ -161,14 +164,13 @@ public static class CmykFixedAngleGCodeGenerator
         var compensation =
             BedCompensationProfile.LoadOptional(
                 settings.Compensation.ProfilePath);
-        var machineRadius = Math.Min(
-            (settings.Machine.BedDiameterMm / 2.0) -
-            settings.Machine.BedMarginMm,
-            settings.Machine.ReachRadiusMm);
+        var machineRadius =
+            CmykPlanningEnvelope.MachineRadiusMm(
+                settings.Machine);
         var planningRadius =
-            machineRadius -
-            (compensation?.ReachReserveMm ?? 0.0) -
-            (settings.Pen.DiameterMm / 2.0);
+            CmykPlanningEnvelope.ResolvePlanningRadiusMm(
+                settings,
+                compensation);
         if (planningRadius <= 0.0)
         {
             throw new InvalidDataException(
@@ -206,7 +208,8 @@ public static class CmykFixedAngleGCodeGenerator
                     options.ArtworkFitMode,
                     options.ArtworkScale,
                     options.PlacementOffsetXmm,
-                    options.PlacementOffsetYmm);
+                    options.PlacementOffsetYmm,
+                    planningRadius);
             screenStats[channel] =
                 CmykArtworkPlacement.DescribeTransformedStats(
                     stats,
@@ -240,6 +243,7 @@ public static class CmykFixedAngleGCodeGenerator
                 frameCenter,
                 offsets[channel],
                 bedAngles[channel],
+                machineRadius,
                 planningRadius,
                 compensation,
                 cancellationToken);
@@ -541,6 +545,7 @@ public static class CmykFixedAngleGCodeGenerator
         IReadOnlyList<double> frameCenter,
         IReadOnlyList<double> penOffset,
         double bedAngleDegrees,
+        double machineRadius,
         double planningRadius,
         BedCompensationProfile? compensation,
         CancellationToken cancellationToken)
@@ -604,7 +609,8 @@ public static class CmykFixedAngleGCodeGenerator
                 .ToArray();
             ValidateReach(
                 mapped,
-                planningRadius,
+                machineRadius,
+                penRadius,
                 channel);
             if (mark.Registration is not null)
             {
@@ -729,7 +735,8 @@ public static class CmykFixedAngleGCodeGenerator
 
     private static void ValidateReach(
         IReadOnlyList<MachinePosition> points,
-        double planningRadius,
+        double machineRadius,
+        double penRadius,
         CmykChannel channel)
     {
         foreach (var point in points)
@@ -737,12 +744,13 @@ public static class CmykFixedAngleGCodeGenerator
             var radius = Math.Sqrt(
                 (point.X * point.X) +
                 (point.Y * point.Y));
-            if (radius > planningRadius + 1e-6)
+            if (radius + penRadius >
+                machineRadius + 1e-6)
             {
                 throw new InvalidDataException(
                     $"{CmykSetContract.Label(channel)} point " +
                     $"{point.X:F3},{point.Y:F3} is {radius:F3} mm from " +
-                    $"bed center, beyond the {planningRadius:F3} mm " +
+                    $"bed center, beyond the {machineRadius:F3} mm " +
                     "native CMYK envelope.");
             }
         }
@@ -772,6 +780,13 @@ public static class CmykFixedAngleGCodeGenerator
             options.ArtworkScale,
             options.PlacementOffsetXmm,
             options.PlacementOffsetYmm);
+        if (!double.IsFinite(options.ArtworkClipRadiusMm) ||
+            options.ArtworkClipRadiusMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options.ArtworkClipRadiusMm),
+                "CMYK artwork clip radius must be finite and positive.");
+        }
         if (!double.IsFinite(options.ScreenSpacingMm) ||
             options.ScreenSpacingMm <= 0.0)
         {

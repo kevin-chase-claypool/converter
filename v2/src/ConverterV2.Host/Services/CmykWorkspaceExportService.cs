@@ -1,3 +1,5 @@
+using System.IO;
+using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 
@@ -56,7 +58,8 @@ public sealed record CmykWorkspaceExportRequest(
 public sealed record CmykWorkspacePreviewRequest(
     string ImagePath,
     CmykWorkspaceSettings Settings,
-    int ResolutionPixels = 256);
+    int ResolutionPixels = 256,
+    PlannerSettingsProfile? BaseProfile = null);
 
 public sealed record CmykWorkspaceExportProgress(
     string Stage,
@@ -74,6 +77,12 @@ public sealed record CmykWorkspaceExportResult(
 
 public sealed class CmykWorkspaceExportService
 {
+    private const string LegacyProductionCompensationFile =
+        "bed-error-compensation-2026-11-01-dense-v3-360mm-reach-extrapolated.json";
+
+    private const string DrawableProductionCompensationFile =
+        "bed-error-compensation-2026-11-26-dense-v3-368mm-stock-extrapolated.json";
+
     public CmykWorkspaceExportResult Export(
         CmykWorkspaceExportRequest request,
         PlannerSettingsProfile baseProfile,
@@ -85,6 +94,7 @@ public sealed class CmykWorkspaceExportService
         ArgumentException.ThrowIfNullOrWhiteSpace(
             request.BaseOutputPath);
         cancellationToken.ThrowIfCancellationRequested();
+        baseProfile = ResolveWorkspaceProfile(baseProfile);
         progress?.Report(
             new CmykWorkspaceExportProgress(
                 "Validating CMYK export settings",
@@ -116,6 +126,15 @@ public sealed class CmykWorkspaceExportService
         var compensation =
             BedCompensationProfile.LoadOptional(
                 profile.Settings.Compensation.ProfilePath);
+        var artworkClipRadius =
+            CmykPlanningEnvelope.ResolvePlanningRadiusMm(
+                profile.Settings,
+                compensation);
+        if (artworkClipRadius <= 0.0)
+        {
+            throw new InvalidDataException(
+                "Pen radius and compensation reserve leave no native CMYK planning radius.");
+        }
         const double generationStart = 0.25;
         const double generationEnd = 0.80;
         const double publicationStart = 0.82;
@@ -142,7 +161,10 @@ public sealed class CmykWorkspaceExportService
             var set = CmykFixedAngleGCodeGenerator.Generate(
                 prepared,
                 profile,
-                CreateFixedOptions(settings, frameCenter),
+                CreateFixedOptions(
+                    settings,
+                    frameCenter,
+                    artworkClipRadius),
                 cancellationToken,
                 generationProgress);
             cancellationToken.ThrowIfCancellationRequested();
@@ -186,7 +208,10 @@ public sealed class CmykWorkspaceExportService
         var shared = CmykSharedAGCodeGenerator.Generate(
             prepared,
             profile,
-            CreateSharedOptions(settings, frameCenter),
+            CreateSharedOptions(
+                settings,
+                frameCenter,
+                artworkClipRadius),
             cancellationToken,
             generationProgress);
         cancellationToken.ThrowIfCancellationRequested();
@@ -331,7 +356,9 @@ public sealed class CmykWorkspaceExportService
 
     internal static CmykFixedAngleGCodeOptions CreateFixedOptions(
         CmykWorkspaceSettings settings,
-        double[] frameCenter)
+        double[] frameCenter,
+        double artworkClipRadiusMm =
+            PlotterMachineGeometry.DrawAreaRadiusMm)
     {
         var effectiveScale =
             CmykArtworkPlacement.EffectiveScale(
@@ -346,7 +373,10 @@ public sealed class CmykWorkspaceExportService
             ArtworkScale = settings.ArtworkScalePercent / 100.0,
             PlacementOffsetXmm = settings.PlacementOffsetXmm,
             PlacementOffsetYmm = settings.PlacementOffsetYmm,
-            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ArtworkClipRadiusMm = artworkClipRadiusMm,
+            ScreenSpacingMm =
+                settings.ScreenSpacingMm /
+                effectiveScale,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,
             DotScale = settings.DotScale,
@@ -374,7 +404,9 @@ public sealed class CmykWorkspaceExportService
 
     private static CmykSharedAGCodeOptions CreateSharedOptions(
         CmykWorkspaceSettings settings,
-        double[] frameCenter)
+        double[] frameCenter,
+        double artworkClipRadiusMm =
+            PlotterMachineGeometry.DrawAreaRadiusMm)
     {
         var effectiveScale =
             CmykArtworkPlacement.EffectiveScale(
@@ -389,7 +421,10 @@ public sealed class CmykWorkspaceExportService
             ArtworkScale = settings.ArtworkScalePercent / 100.0,
             PlacementOffsetXmm = settings.PlacementOffsetXmm,
             PlacementOffsetYmm = settings.PlacementOffsetYmm,
-            ScreenSpacingMm = settings.ScreenSpacingMm,
+            ArtworkClipRadiusMm = artworkClipRadiusMm,
+            ScreenSpacingMm =
+                settings.ScreenSpacingMm /
+                effectiveScale,
             ScreenStyle = settings.ScreenStyle,
             CrosshatchLevels = settings.CrosshatchLevels,
             DotScale = settings.DotScale,
@@ -413,6 +448,88 @@ public sealed class CmykWorkspaceExportService
             PenOffsetsMm = CreatePenOffsets(settings),
             FrameCenterMm = frameCenter
         };
+    }
+
+    internal static PlannerSettingsProfile ResolveWorkspaceProfile(
+        PlannerSettingsProfile baseProfile)
+    {
+        ArgumentNullException.ThrowIfNull(baseProfile);
+        var configuredPath =
+            baseProfile.Settings.Compensation.ProfilePath;
+        if (string.IsNullOrWhiteSpace(configuredPath) ||
+            !string.Equals(
+                Path.GetFileName(configuredPath),
+                LegacyProductionCompensationFile,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return baseProfile;
+        }
+        var directory = Path.GetDirectoryName(
+            Path.GetFullPath(configuredPath));
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            throw new InvalidDataException(
+                "The default CMYK compensation profile path has no directory.");
+        }
+        var drawableProfile =
+            Path.Combine(
+                directory,
+                DrawableProductionCompensationFile);
+        if (!File.Exists(drawableProfile))
+        {
+            throw new FileNotFoundException(
+                "The 14.5-inch CMYK compensation profile is missing.",
+                drawableProfile);
+        }
+        return baseProfile with
+        {
+            Settings = baseProfile.Settings with
+            {
+                Machine = baseProfile.Settings.Machine with
+                {
+                    ReachRadiusMm =
+                        PlotterMachineGeometry.DrawAreaRadiusMm
+                },
+                Compensation =
+                    baseProfile.Settings.Compensation with
+                    {
+                        ProfilePath = drawableProfile
+                    }
+            }
+        };
+    }
+
+    internal static double ResolveArtworkClipRadius(
+        PlannerSettingsProfile baseProfile,
+        CmykWorkspaceSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(baseProfile);
+        ArgumentNullException.ThrowIfNull(settings);
+        var workspace =
+            ResolveWorkspaceProfile(baseProfile);
+        var selected = workspace with
+        {
+            Settings = workspace.Settings with
+            {
+                Pen = workspace.Settings.Pen with
+                {
+                    DiameterMm = settings.PenDiameterMm
+                }
+            }
+        };
+        var compensation =
+            BedCompensationProfile.LoadOptional(
+                selected.Settings.Compensation.ProfilePath);
+        var radius =
+            CmykPlanningEnvelope.ResolvePlanningRadiusMm(
+                selected.Settings,
+                compensation);
+        if (radius <= 0.0)
+        {
+            throw new InvalidDataException(
+                "Pen radius and compensation reserve leave no native CMYK planning radius.");
+        }
+        return radius;
     }
 
     internal static IReadOnlyDictionary<CmykChannel, double[]>

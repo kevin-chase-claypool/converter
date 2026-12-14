@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261214-cmyk-drawable-circle-paper-pitch"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Clip scaled CMYK artwork inside the drawable area and keep pitch paper-space
+
+- Operator inspection found scaled artwork stopped at the PNG/page square
+  instead of overflowing into the green 14.5-inch drawable boundary, and
+  Manual scale multiplied sinusoid pitch until rows were too far apart.
+- Moved the 18.1-inch bed and 14.5-inch drawable constants into Domain.
+- `CmykArtworkPlacement` now accepts a centered clip radius and removes the
+  untrimmed fast path. The workspace resolves the legacy 360 mm production
+  compensation path to the documented 368 mm profile and `184.15 mm` reach.
+  With its `1.141625 mm` maximum reserve and half the `0.95 mm` pen, preview
+  and export share a `182.533 mm` planning clip inside the drawable guide.
+  Subtractive preview renders white paper as a matching 240-segment
+  `184.15 mm` disc.
+- Native CMYK option mapping now passes `ScreenSpacingMm / effectiveScale` into
+  screening. Placement scaling restores the source pitch, so **Screen pitch
+  (paper mm)** stays constant when artwork is enlarged; 200% scale adds more
+  rows instead of doubling spacing.
+- Fixed-angle and shared-A reach checks now compare the final mapped centerline
+  plus pen radius with actual machine reach after compensation, instead of
+  comparing it with the already-reserved planning radius.
+- Verification: tests cover planning-circle clipping, outside-circle singleton
+  rejection, paper-disc radius/vertices, existing registration invariance,
+  approximately doubled candidate row count at 200% scale with unchanged 6 mm
+  pitch, and a full-bleed 200% four-program export whose artwork overflows all
+  four source edges before clipping. Complete Debug and Release suites pass
+  `348/348`.
+- Release inspection of the Golden Sunset preset at Manual 200% and `5 mm`
+  paper pitch showed 482 rows (up from 242), full-disc overflow without a
+  PNG-box edge, and four published programs (`482` marks / `233,600` points).
+  The largest emitted ink envelope was `183.448 mm`, inside the `184.15 mm`
+  reach; configured-reach Python motion analysis reported zero problems.
+- Registration crosses remain page-relative and physical four-pen overlay
+  validation remains open. The standalone Python motion-check CLI still uses
+  its legacy 180 mm default and needs an explicit V2 reach/profile option.
+- Evidence: `WSW-20261214-025`, `ADR-081`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, artwork,
+  scale, screen-spacing, drawable-area, preview, tests.
+
 <a id="elog-20261214-shared-preview-apply-cancel-controls"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Add shared Preview and Cancel preview controls
 

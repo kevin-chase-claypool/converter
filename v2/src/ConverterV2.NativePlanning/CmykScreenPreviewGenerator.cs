@@ -85,7 +85,8 @@ public static class CmykScreenPreviewGenerator
                     options.ArtworkFitMode,
                     options.ArtworkScale,
                     options.PlacementOffsetXmm,
-                    options.PlacementOffsetYmm);
+                    options.PlacementOffsetYmm,
+                    options.ArtworkClipRadiusMm);
             if (placedMarks.Length > options.MaximumMarks)
             {
                 placedMarks = placedMarks

@@ -95,6 +95,12 @@ Each program declares:
 - M3/M5 pen transitions and optional P115 completion handshakes;
 - end park through `G53 G1`.
 
+The planning radius reserves the profile's maximum compensation vector and
+half the pen width before artwork clipping. After compensation is mapped, the
+generator validates the final centerline plus pen radius against the actual
+machine reach, so the reserve remains protective without rejecting valid
+sub-reserve correction.
+
 P111/P100/P116 execution is not inserted. P100 remains the physical registration
 owner.
 

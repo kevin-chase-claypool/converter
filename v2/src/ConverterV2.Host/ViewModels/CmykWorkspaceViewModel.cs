@@ -296,7 +296,7 @@ public sealed partial class CmykWorkspaceViewModel :
             PlannerFitMode.Fill =>
                 "Fill page crops the image centrally to cover the page margins. Placement offsets still apply.",
             PlannerFitMode.Manual =>
-                "Manual scale multiplies the fitted image around the page centre; effective screen pitch scales with it. Pen offsets remain in paper millimetres.",
+                "Manual scale enlarges the fitted image past its page box. Screen pitch stays in paper millimetres and does not grow with the artwork. Ink clips at the safe edge inside the green drawable circle; pen offsets remain separate.",
             _ =>
                 "Fit inside page keeps the full image inside the margins at aspect ratio. Placement offsets still apply."
         };

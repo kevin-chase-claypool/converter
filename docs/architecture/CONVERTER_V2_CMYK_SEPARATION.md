@@ -112,13 +112,22 @@ before resampling and separation. `Manual` keeps the Inside-prepared tone
 field, screens it normally, then multiplies all resulting artwork around page
 center by the configured `10-1000%` factor. X/Y offsets shift artwork in paper
 millimetres (`+/-1000 mm`, positive Y down) and transformed segments are
-clipped to the page.
+clipped to a centered planning circle inside the 14.5-inch (`368.3 mm`
+diameter) drawable guide. Scaling therefore carries artwork beyond the
+original PNG/page box before cutting the excess. The live workspace resolves
+the known legacy 360 mm production compensation path to the documented 368 mm
+stock profile and uses its `184.15 mm` reach. With the profile's `1.141625 mm`
+maximum reserve and the `0.95 mm` Tombow pen radius, the default clip is
+`182.533 mm`; preview and export share that exact value.
 
 Registration crosses are generated after artwork placement and do not scale or
 move with it. Per-ink pen offsets still apply afterward. Effective path
 tolerance, sharpening radius, and k-only radius are divided by the effective
 scale before screening so their final paper-space values stay constant;
-physical pen width and offsets are never scaled. Wave row clearance is likewise
+physical pen width and offsets are never scaled. Screen spacing is likewise
+divided by artwork scale before screening and restored by the placement
+transform, so `Screen pitch (paper mm)` is unchanged when the image is
+enlarged. Wave row clearance is
 divided before screening, so shrinking artwork cannot reduce the final
 pen-plus-edge separation below its configured physical requirement.
 
@@ -327,8 +336,10 @@ plates reproduce source RGB.
   color tolerance, with radius derived from half the configured pen width.
 - Artwork fit mode must be `Inside`, `Fill`, or `Manual`; manual scale is
   bounded to `10..1000 %`, and X/Y placement offsets to `+/-1000 mm`. Placed
-  marks are clipped to finite positive page dimensions before paper-space pen
-  offsets are applied.
+  marks are clipped to the centered planning radius before paper-space pen
+  offsets are applied. The preview request receives the production profile so
+  preview and export resolve the same radius; standalone placement defaults to
+  the `184.15 mm` drawable radius.
 - Desktop live preview is capped at 256 pixels and 5,000 screen marks per ink
   (plus registration arms), with a `0.75 mm` minimum screen spacing. The
   color-matched sine screen uses a bounded 8,000-mark preview budget so its
@@ -440,4 +451,4 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 
-The complete .NET suite passes `346/346`.
+The complete .NET suite passes `348/348`.
