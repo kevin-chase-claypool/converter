@@ -349,7 +349,7 @@ public sealed partial class CmykWorkspaceViewModel :
         {
             if (!IsMotionModeEnabled)
             {
-                return "Production Wave screens use fixed parked bed angles: C45 / M67.5 / Y22.5 / K0 degrees.";
+                return "Wave color match starts every file at X0 Y0 A0, tilts once to C45 / M67.5 / Y22.5 / K0 degrees, then moves only X/Y. Machine Y travels along the rows; X carries sinusoid amplitude.";
             }
 
             return SelectedMotionChoice.Mode ==

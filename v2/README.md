@@ -253,17 +253,23 @@ rows share one seeded, smoothly frequency-modulated carrier. Frequency
 sampling stays at six points per shortest cycle. The default Tombow paper
 pitch is `4 mm`, the accepted production minimum for this recipe; `3 mm`
 remains rejected and `5-8 mm` remain available for lighter output. The
-production C45/M67.5/Y22.5/K0 Wave angles and Python-compatible Wave modes
-remain unchanged.
+`waves_color` initial bed tilts are C45/M67.5/Y22.5/K0. Its paper screen
+angles use the machine-Y complements C45/M22.5/Y67.5/K90 so that after the
+one-time tilt the rows travel along machine Y and X carries sinusoid
+amplitude. Other Wave angle maps and Python-compatible Wave modes remain
+unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared
-corner crosses, page-frame recentering, C22.5/M67.5/Y0/K45 parked-bed defaults
-for ordinary screens, C45/M67.5/Y22.5/K0 for production Wave screens, optional
-raw compensation, M3/M5, and end park. Every channel uses one constant A; the
-resulting programs pass native identity/registration audit, publish through
-`CmykSetPublisher`, and pass the strict saved-G-code motion guard. See
+corner crosses, page-frame recentering, C22.5/M67.5/Y0/K45 initial-tilt
+defaults for ordinary screens, and C45/M67.5/Y22.5/K0 for production Wave
+screens, optional raw compensation, M3/M5, and end park. Every program first
+commands the shared G54 origin `G1 X0 Y0 A0`, performs at most one initial A
+tilt at X0,Y0, and emits only X/Y for all later travel, drawing, and park
+motion. The resulting programs pass native identity/registration audit,
+publish through `CmykSetPublisher`, and pass the strict saved-G-code motion
+guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
 `CmykSharedAGCodeGenerator` adds native ordinary-screen shared rotating-A sets.
@@ -511,7 +517,8 @@ mask)** controls amount and radius before separation, and **Use black-only
 neutral shadows** moves dark locally neutral CMY overlap into K after
 separation using shadow-start and color-tolerance gates over half the
 configured pen width. Both filters default off. The four production Wave
-styles automatically force fixed parked angles.
+styles force fixed-angle motion: one common `X0 Y0 A0` start, one initial A
+tilt, then X/Y-only travel and drawing.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
 written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances

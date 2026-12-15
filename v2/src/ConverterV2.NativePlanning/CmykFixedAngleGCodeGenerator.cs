@@ -150,11 +150,11 @@ public static class CmykFixedAngleGCodeGenerator
         }
 
         var screenAngles =
-            CmykScreenAngles.ResolveFixed(
+            CmykScreenAngles.ResolveFixedScreen(
                 options.ScreenAnglesDegrees,
                 options.ScreenStyle);
         var bedAngles =
-            CmykScreenAngles.ResolveFixed(
+            CmykScreenAngles.ResolveFixedBed(
                 options.BedAnglesDegrees,
                 options.ScreenStyle);
         var offsets =
@@ -583,6 +583,9 @@ public static class CmykFixedAngleGCodeGenerator
         lines.Add(
             FormattableString.Invariant(
                 $"(frame center {frameCenter[0]:0.000},{frameCenter[1]:0.000} mm, bed motion XY only, ink {CmykSetContract.Label(channel)})"));
+        lines.Add(
+            FormattableString.Invariant(
+                $"(initial A tilt {bedAngleDegrees:0.000} deg, motor A {motorAngle:0.###} deg, common origin X0 Y0 A0)"));
         lines.AddRange(
         [
             "G21",
@@ -597,9 +600,20 @@ public static class CmykFixedAngleGCodeGenerator
             lines,
             settings,
             "G65 P115 Q0 A1 W2");
+        lines.Add("(common origin)");
+        lines.Add(
+            FormattableString.Invariant(
+                $"G1 X0 Y0 A0 F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
+        if (Math.Abs(motorAngle) > 1e-9)
+        {
+            lines.Add("(initial tilt)");
+            lines.Add(
+                FormattableString.Invariant(
+                    $"G1 X0 Y0 A{Number(motorAngle)} F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
+        }
 
         MachinePosition current =
-            new(0.0, 0.0, 0.0);
+            new(0.0, 0.0, motorAngle);
         var contourIndex = 0;
         foreach (var mark in marks)
         {
@@ -634,13 +648,16 @@ public static class CmykFixedAngleGCodeGenerator
             contourIndex++;
             var first = mapped[0];
             if (first.X != current.X ||
-                first.Y != current.Y ||
-                first.ADegrees != current.ADegrees)
+                first.Y != current.Y)
             {
                 lines.Add(
                     FormattableString.Invariant(
-                        $"G1 X{Number(first.X)} Y{Number(first.Y)} A{Number(first.ADegrees)} F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
-                current = first;
+                        $"G1 X{Number(first.X)} Y{Number(first.Y)} F{Number(settings.Motion.TravelRateMmPerMinute)} (travel)"));
+                current = current with
+                {
+                    X = first.X,
+                    Y = first.Y
+                };
             }
             lines.Add(settings.Pen.DownCommand);
             AddHandshake(
@@ -655,15 +672,18 @@ public static class CmykFixedAngleGCodeGenerator
             {
                 var end = mapped[index];
                 if (end.X == current.X &&
-                    end.Y == current.Y &&
-                    end.ADegrees == current.ADegrees)
+                    end.Y == current.Y)
                 {
                     continue;
                 }
                 lines.Add(
                     FormattableString.Invariant(
-                        $"G1 X{Number(end.X)} Y{Number(end.Y)} A{Number(end.ADegrees)} F{Number(settings.Motion.FeedRateMmPerMinute)} (draw)"));
-                current = end;
+                        $"G1 X{Number(end.X)} Y{Number(end.Y)} F{Number(settings.Motion.FeedRateMmPerMinute)} (draw)"));
+                current = current with
+                {
+                    X = end.X,
+                    Y = end.Y
+                };
             }
             lines.Add(settings.Pen.UpCommand);
             AddHandshake(

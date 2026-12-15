@@ -4,10 +4,11 @@
 
 Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
 `crosshatch`, `halftone`, `gyroid`, `contours`, `stipple`, `tsp`, or Wave
-channel programs using one fixed bed angle per ink. The generated set contains
-shared registration crosses, audit-compatible identity headers, raw
-compensation when configured, and can be passed directly to the native CMYK
-publisher.
+channel programs using one initial bed tilt per ink followed by X/Y-only
+motion. Every program explicitly establishes the same `X0 Y0 A0` G54 origin
+before its tilt. The generated set contains shared registration crosses,
+audit-compatible identity headers, raw compensation when configured, and can
+be passed directly to the native CMYK publisher.
 
 Ordinary screens that should rotate A through one set-wide schedule use the
 companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
@@ -20,7 +21,9 @@ prepared CMYK image
   -> four rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave screens
   -> absolute per-pen XY offsets
   -> shared page-frame recentering
-  -> per-ink fixed-bed pre-rotation
+  -> common X0 Y0 A0 origin
+  -> one per-ink fixed-bed tilt
+  -> X/Y-only travel, drawing, and G53 park
   -> optional raw bed compensation
   -> four corner registration crosses
   -> audit-compatible G-code
@@ -35,11 +38,14 @@ For page point `P`, frame center `C`, and pen offset `O`:
 ```text
 bed = P + O - C
 machine = R(bed angle) * bed + compensation
-A = bed angle * drive ratio
+A(initial tilt) = bed angle * drive ratio
 ```
 
-The A value stays constant for the complete channel. The bed angle therefore
-restores the page-space image while changing only the ink's screen direction.
+A is commanded only at the common origin and on the one initial tilt line
+(omitted when the bed angle is zero). The controller's modal A state holds
+that angle for the complete channel; no subsequent travel, draw, or park move
+contains an A word. The bed angle restores the page-space image while changing
+only the ink's screen direction.
 
 Default native angles are:
 
@@ -51,10 +57,21 @@ Default native angles are:
 | Black | 45 deg |
 
 Production Wave styles (`waves_even`, `waves_fixed`, `waves_fidelity`, and
-`waves_color`) use their own native angle map instead: C45, M67.5, Y22.5, K0
-degrees. The screen and bed maps default to that same map, and all four
-channels share one Wave seed. The legacy `waves` and `waves_zero` diagnostics
-retain the ordinary fixed-angle defaults and per-channel seed offsets.
+`waves_color`) use initial bed tilts C45, M67.5, Y22.5, K0 degrees, and all
+four channels share one Wave seed. For `waves_color`, default paper-space
+screen angles are the machine-Y complements `(90 - bed) mod 180`:
+
+| `waves_color` ink | Paper screen angle | Initial bed tilt | Mapped machine row |
+|---|---:|---:|---:|
+| Cyan | 45 deg | 45 deg | 90 deg (machine Y) |
+| Magenta | 22.5 deg | 67.5 deg | 90 deg |
+| Yellow | 67.5 deg | 22.5 deg | 90 deg |
+| Black | 90 deg | 0 deg | 90 deg |
+
+Thus machine Y advances along the sinusoid rows and machine X carries the
+sinusoidal amplitude. The other Wave fixed-angle styles retain equal screen
+and bed maps. The legacy `waves` and `waves_zero` diagnostics retain the
+ordinary fixed-angle defaults and per-channel seed offsets.
 
 `CmykScreenAngles` owns those default and explicit angle maps for fixed-angle
 generation, shared-A generation, and the desktop four-ink preview so the
@@ -92,6 +109,9 @@ Each program declares:
 - optional full bed-compensation fingerprint;
 - `program scale 1.000000000, A schedule fixed-bed-angle-per-layer`;
 - shared frame center;
+- explicit common-origin move `G1 X0 Y0 A0 F<travel> (travel)`;
+- one optional initial tilt `G1 X0 Y0 A<bed*ratio> F<travel> (travel)`;
+- no A word in any subsequent travel, draw, or `G53` park move;
 - M3/M5 pen transitions and optional P115 completion handshakes;
 - end park through `G53 G1`.
 
@@ -129,7 +149,11 @@ can be supplied unchanged to `CmykSetPublisher`.
 ## Verification
 
 - Four programs pass the internal identity/registration audit.
-- Every channel uses one constant A value for its configured bed angle.
+- Every program begins from the identical `G1 X0 Y0 A0 F3000 (travel)`,
+  performs one optional initial tilt for its configured bed angle, and emits
+  no A word in later travel, draw, or park moves.
+- All four `waves_color` programs place rows along machine Y and amplitude
+  along machine X while retaining four distinct paper-screen angles.
 - All programs declare shared frame/reach/planning/A-schedule identity.
 - Registration IDs and four-mark counts are present on every ink.
 - Generated programs publish through the native transaction.
@@ -141,11 +165,11 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Fixed-angle routing covers rectilinear, lines, crosshatch, halftone, gyroid,
   contours, stipple, TSP, and Wave styles, including crosshatch levels,
   halftone dot controls, field-contour cell caps, seeded stipple/TSP routing,
-  and the production Wave angle map.
+  and the complementary `waves_color` machine-Y angle map.
 - Workspace export propagation includes per-ink offsets in the emitted
   registration evidence.
 - Optional progress reporting names each ink's screening and planning stage,
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `357/357`.
+The complete .NET suite passes `361/361`.

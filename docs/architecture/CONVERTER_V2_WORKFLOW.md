@@ -149,7 +149,11 @@ Current implementation:
   Regeneration is debounced and stale work is cancelled. Source/ink/motion
   view toggles reuse the cached scene synchronously and do not leave a false
   building status or enable Cancel preview without active work.
-- Forces fixed parked angles for the four production Wave styles.
+- Uses one initial parked tilt for each Wave style. Every fixed-angle program
+  starts from the shared G54 `X0 Y0 A0` origin, performs its channel tilt once,
+  then emits only X/Y travel, drawing, and park motion. `waves_color` uses
+  machine-Y complementary screen angles so X carries amplitude and Y carries
+  rows after the tilt.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
   thread.

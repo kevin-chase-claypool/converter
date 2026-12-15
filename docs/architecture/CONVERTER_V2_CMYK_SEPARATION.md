@@ -312,10 +312,12 @@ amplitude, baseline, centerline, membership, or phase origin.
   source-white mask, enforce the configured minimum mark length, and check
   cancellation during sampling and row emission.
 
-The style keeps the production fixed-angle Wave map
-C45/M67.5/Y22.5/K0 and is rejected by shared rotating-A planning. It emits the
-same `CmykWaveRow` metadata contract and requires no occupancy dither or
-stipple mask.
+The style keeps the production initial bed tilts C45/M67.5/Y22.5/K0 and is
+rejected by shared rotating-A planning. Its paper-space screen angles are the
+machine-Y complements C45/M22.5/Y67.5/K90, so after each one-time tilt every
+program's machine rows run along Y and its sinusoid amplitude is carried by X.
+It emits the same `CmykWaveRow` metadata contract and requires no occupancy
+dither or stipple mask.
 
 The five Python-compatible styles use the prepared page frame and
 nearest-pixel sampling. Fixed-baseline modes smooth coverage and depth in the

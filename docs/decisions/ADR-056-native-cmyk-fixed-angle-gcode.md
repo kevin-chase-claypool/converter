@@ -1,5 +1,9 @@
 # ADR-056: Generate native fixed-angle CMYK program sets
 
+> Amended by ADR-091: every program now establishes a shared X0 Y0 A0 origin,
+> performs one initial A tilt, and emits only X/Y for subsequent travel,
+> drawing, and park motion.
+
 - Status: accepted
 - Date: 2026-12-13
 - Related: ADR-052, ADR-055

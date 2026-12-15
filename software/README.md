@@ -123,7 +123,9 @@ or necessity-skipped columns, so breaks never reset or shift a row.
 Equidistant color rows share one seeded, smoothly frequency-modulated carrier;
 there is no random phase offset or row-local phase warp. Floor compensation
 samples the placed planning region, and no separate dense-pitch gain is
-applied. The production Wave angle map is unchanged.
+applied. `waves_color` keeps initial bed tilts C45/M67.5/Y22.5/K0 and uses
+machine-Y complement screen angles C45/M22.5/Y67.5/K90 so X carries sinusoid
+amplitude and Y carries row travel after the one-time tilt.
 `4 mm` is the accepted production minimum for the Golden Sunset `0.95 mm`
 Tombow recipe; `3 mm` remains rejected after striation review, while `5 mm`
 through `8 mm` remain available for lighter output. Source, ink-visibility,
@@ -247,10 +249,12 @@ with identical mark and point counts. See
 `CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
 crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels into one
 audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults for ordinary screens
-and C45/M67.5/Y22.5/K0 for production Wave styles, absolute pen
-offsets, shared corner registration crosses, one constant A per ink, optional
-raw compensation, M3/M5, end park, and direct publisher handoff. The generated
-programs pass the existing strict motion guard. See
+and C45/M67.5/Y22.5/K0 for production Wave styles, absolute pen offsets,
+shared corner registration crosses, optional raw compensation, M3/M5, end
+park, and direct publisher handoff. Every file starts at the shared
+`G1 X0 Y0 A0 F3000 (travel)` origin, performs at most one initial A tilt, then
+emits only X/Y travel, drawing, and park moves. The generated programs pass
+the existing strict motion guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
 `CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four
@@ -260,7 +264,7 @@ four channels, samples it for every mark, applies raw or per-angle row-locked
 compensation, and subdivides by polar, compensation, and schedule-step limits.
 All four headers share one `shared-a-*` identity. Publication can record and
 cross-check the exact trajectory fingerprint, peak, travel, step, and angle.
-Production Wave screens stay on the fixed parked-angle generator. The physical
+Production Wave screens stay on the fixed-angle generator. The physical
 four-pen overlay remains pending. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 

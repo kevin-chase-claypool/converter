@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261215-common-origin-xy-only-wave-gcode"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Share fixed-angle origin and orient wave rows along machine Y
+
+- Operator requested all four programs to share `X0 Y0 A0`, perform one
+  per-color initial A tilt, then run X/Y only so the light X motor carries
+  sinusoidal amplitude and the heavy Y motor carries row progression.
+- Fixed-angle G-code now emits identical
+  `G1 X0 Y0 A0 F3000 (travel)` first in every program, followed by at most one
+  initial tilt `G1 X0 Y0 A<motor> F3000 (travel)` at X0,Y0. No later travel,
+  draw, or G53 park move contains an A word; modal A holds the tilt.
+- `waves_color` keeps initial bed tilts C45/M67.5/Y22.5/K0. Default paper
+  screen angles are complementary C45/M22.5/Y67.5/K90, so bed+screen maps to
+  90 degrees for every plate. Machine rows therefore travel along Y and X
+  carries amplitude; other fixed-angle and Wave styles retain prior maps.
+- Golden Sunset Manual 152% / 4 mm / 512 px preview coverage is
+  `0.078 / 0.507 / 0.588 / 0.402` against target
+  `0.132 / 0.507 / 0.589 / 0.366`; channel/global correlation and MAE are
+  `0.632/0.747/0.150`, `0.791/0.863/0.104`, `0.903/0.930/0.077`, and
+  `0.922/0.942/0.065` at 2/3/6/12 px.
+- Manual 152% export publishes four audited programs (`1,419` marks /
+  `417,637` points), manifest passes with zero errors, and configured-reach
+  checks report zero problems; maximum ink radii are K `177.022`,
+  C `176.991`, M `176.950`, Y `176.875 mm`.
+- Saved-file inspection confirms the shared A0 origin, initial tilts
+  C `A541.4958`, M `A812.2437`, Y `A270.7479`, K `A0`, zero later A words,
+  and longest machine-space row spans C `(1.04,174.62)`,
+  M `(3.30,352.37)`, Y `(3.05,351.78)`, K `(2.41,336.20) mm` in X/Y.
+- Evidence: `WSW-20261215-004`, `ADR-091`. Category: windows-software,
+  converter-v2, cmyk, fixed-angle, shared-origin, xy-only, machine-y,
+  amplitude, tests.
+
 <a id="elog-20261215-channel-necessity-sine-masks"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Gate fixed sine rows by channel necessity
 

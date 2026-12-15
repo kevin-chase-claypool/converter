@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-004` | verified | [Share the fixed-angle origin and make wave rows travel along machine Y](2026/2026-12-15-common-origin-xy-only-wave-gcode.md) | `converter-v2`, `cmyk`, `fixed-angle`, `shared-origin`, `xy-only`, `machine-y`, `amplitude`, `tests` |
 | 2026-12-15 | `WSW-20261215-003` | verified | [Gate fixed sine rows by channel necessity](2026/2026-12-15-gate-sine-rows-by-channel-necessity.md) | `converter-v2`, `cmyk`, `sine`, `color-reproduction`, `contrast`, `channel-mask`, `ink-floor`, `tests` |
 | 2026-12-15 | `WSW-20261215-002` | verified | [Make CMYK sine rows strictly stationary per channel](2026/2026-12-15-strict-fixed-cmyk-sine-row-lattices.md) | `converter-v2`, `cmyk`, `sine`, `fixed-rows`, `equidistant`, `cyan`, `global-phase`, `clearance`, `tests` |
 | 2026-12-15 | `WSW-20261215-001` | superseded | [Restore calibrated CMYK sine detail at the accepted 4 mm pitch](2026/2026-12-15-restore-cmyk-sine-detail.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `color-reproduction`, `shared-carrier`, `4mm`, `preview-state`, `tests` |

@@ -44,7 +44,7 @@ public static class CmykScreenPreviewGenerator
             ? CmykScreenAngles.ResolveShared(
                 options.ScreenAnglesDegrees,
                 options.ScreenStyle)
-            : CmykScreenAngles.ResolveFixed(
+            : CmykScreenAngles.ResolveFixedScreen(
                 options.ScreenAnglesDegrees,
                 options.ScreenStyle);
         var registration =

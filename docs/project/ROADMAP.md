@@ -1423,6 +1423,22 @@ coverage is `0.075 / 0.520 / 0.578 / 0.382` against
 (`1,499` marks / `416,098` points), manifest and configured-reach checks pass
 with maximum ink K/C/M/Y `177.028 / 176.974 / 176.943 / 176.875 mm`, and
 Debug/Release suites pass `360/360`. Evidence: `WSW-20261215-003`, ADR-090.
+Progress 2026-12-15 phase 3AY: the operator requested a common
+`X0 Y0 A0` origin for all four files, one channel-specific initial A tilt,
+then X/Y-only motion with machine Y carrying row progression and X carrying
+sinusoidal amplitude. Every fixed-angle program now emits identical
+`G1 X0 Y0 A0 F3000 (travel)`, at most one initial tilt at X0,Y0, and no A words
+afterward. `waves_color` initial tilts remain C45/M67.5/Y22.5/K0; paper screen
+angles use C45/M22.5/Y67.5/K90 so the combined map is 90 degrees in machine
+space. The Golden Sunset Manual 152% / 4 mm export publishes four audited
+programs (`1,419` marks / `417,637` points), manifest passes, zero
+configured-reach problems, and maximum ink K/C/M/Y
+`177.022 / 176.991 / 176.950 / 176.875 mm` inside `177.8 mm`. Saved-file
+inspection confirms common A0/X0Y0, initial motor A values
+C `541.4958`, M `812.2437`, Y `270.7479`, K `0`, no later A words, and longest
+machine rows spanning C `(1.04,174.62)`, M `(3.30,352.37)`,
+Y `(3.05,351.78)`, K `(2.41,336.20) mm` in X/Y. Evidence:
+`WSW-20261215-004`, ADR-091.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1462,8 +1478,9 @@ Debug/Release suites pass `360/360`. Evidence: `WSW-20261215-003`, ADR-090.
   background detail through band probes, scene-luminance detail, 512-pixel
   preview preparation, the accepted 4 mm default/minimum pitch, fixed
   cyan `8 mm` and M/Y/K `4 mm` lattices, global mask-independent phase, and
-  shared carrier modulation, and export uses the
-  fixed-angle audited set path without exposing Stipple in the workspace,
+  shared carrier modulation, and export uses the fixed-angle audited set path
+  with a shared X0 Y0 A0 origin, one initial A tilt, XY-only subsequent
+  motion, and machine-Y wave rows without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,
   scaled artwork overflows the page box and clips at the same safe planning

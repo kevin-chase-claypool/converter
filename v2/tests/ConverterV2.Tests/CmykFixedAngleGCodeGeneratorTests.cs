@@ -8,7 +8,7 @@ using ConverterV2.Planning;
 
 namespace ConverterV2.Tests;
 
-public sealed partial class CmykFixedAngleGCodeGeneratorTests
+public sealed class CmykFixedAngleGCodeGeneratorTests
 {
     [Fact]
     public void Generator_writes_an_audited_four_program_fixed_angle_set()
@@ -65,21 +65,54 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
                     pair.Value,
                     StringComparison.Ordinal);
 
-                var aValues = DrawAValues()
-                    .Matches(pair.Value)
-                    .Select(
-                        match => double.Parse(
-                            match.Groups["a"].Value,
-                            CultureInfo.InvariantCulture))
-                    .Distinct()
-                    .ToArray();
-                Assert.Single(aValues);
-                Assert.Equal(
+                var tilt =
                     set.BedAnglesDegrees[pair.Key] *
-                    profile.Settings.Theta.DriveRatio,
-                    aValues[0],
-                    4);
+                    profile.Settings.Theta.DriveRatio;
+                var g1Lines = pair.Value
+                    .Split('\n')
+                    .Where(line =>
+                        line.StartsWith(
+                            "G1 ",
+                            StringComparison.Ordinal))
+                    .ToArray();
+                var linesWithA = g1Lines
+                    .Where(line =>
+                        Regex.IsMatch(
+                            line,
+                            @"\sA-?[\d.]+"))
+                    .ToArray();
+                Assert.StartsWith(
+                    "G1 X0 Y0 A0 ",
+                    linesWithA[0],
+                    StringComparison.Ordinal);
+                if (Math.Abs(tilt) <= 1e-9)
+                {
+                    Assert.Single(linesWithA);
+                }
+                else
+                {
+                    Assert.Equal(2, linesWithA.Length);
+                    Assert.StartsWith(
+                        FormattableString.Invariant(
+                            $"G1 X0 Y0 A{tilt:0.#####} "),
+                        linesWithA[1],
+                        StringComparison.Ordinal);
+                }
+                Assert.All(
+                    g1Lines.Skip(linesWithA.Length),
+                    line => Assert.DoesNotContain(
+                        " A",
+                        line,
+                        StringComparison.Ordinal));
             });
+        Assert.Single(
+            set.Programs.Values
+                .Select(program =>
+                    program.Split('\n').Single(line =>
+                        line.StartsWith(
+                            "G1 X0 Y0 A0 ",
+                            StringComparison.Ordinal)))
+                .Distinct());
         Assert.All(
             set.Audit.Registration.Inks.Values,
             ink => Assert.Equal(4, ink.MarkCount));
@@ -371,9 +404,6 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
     [InlineData(
         CmykFixedAngleScreenStyle.WavesFidelity,
         "waves_fidelity")]
-    [InlineData(
-        CmykFixedAngleScreenStyle.WavesColor,
-        "waves_color")]
     public void Wave_generator_uses_the_production_angle_map(
         CmykFixedAngleScreenStyle style,
         string pattern)
@@ -406,6 +436,150 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         Assert.All(
             set.ScreenStats.Values,
             stats => Assert.Equal(pattern, stats.Pattern));
+    }
+
+    [Fact]
+    public void Color_match_wave_uses_machine_y_rows_and_initial_parked_tilts()
+    {
+        var profile = CreateProfile();
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            profile,
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor
+            },
+            TestContext.Current.CancellationToken);
+        var expectedScreen = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 22.5,
+            [CmykChannel.Yellow] = 67.5,
+            [CmykChannel.Black] = 90.0
+        };
+        var expectedBed = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 67.5,
+            [CmykChannel.Yellow] = 22.5,
+            [CmykChannel.Black] = 0.0
+        };
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            Assert.Equal(
+                expectedScreen[channel],
+                set.ScreenAnglesDegrees[channel]);
+            Assert.Equal(
+                expectedBed[channel],
+                set.BedAnglesDegrees[channel]);
+            Assert.Equal(
+                90.0,
+                (set.ScreenAnglesDegrees[channel] +
+                 set.BedAnglesDegrees[channel]) %
+                180.0);
+            var program = set.Programs[channel];
+            Assert.Contains(
+                "G1 X0 Y0 A0 ",
+                program,
+                StringComparison.Ordinal);
+            var motorAngle =
+                expectedBed[channel] *
+                profile.Settings.Theta.DriveRatio;
+            if (Math.Abs(motorAngle) > 1e-9)
+            {
+                Assert.Contains(
+                    FormattableString.Invariant(
+                        $"G1 X0 Y0 A{motorAngle:0.#####} "),
+                    program,
+                    StringComparison.Ordinal);
+            }
+            var afterOrigin = program
+                .Split('\n')
+                .Where(line => line.StartsWith(
+                    "G1 ",
+                    StringComparison.Ordinal))
+                .SkipWhile(line => !line.StartsWith(
+                    "G1 X0 Y0 A0 ",
+                    StringComparison.Ordinal))
+                .Skip(Math.Abs(motorAngle) > 1e-9 ? 2 : 1);
+            Assert.All(
+                afterOrigin,
+                line => Assert.DoesNotContain(
+                    " A",
+                    line,
+                    StringComparison.Ordinal));
+        }
+    }
+
+    [Fact]
+    public void Color_match_wave_rows_span_machine_y_not_machine_x()
+    {
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor
+            },
+            TestContext.Current.CancellationToken);
+        var coordinate = new Regex(
+            @"^G1\s+X(?<x>-?[\d.]+)\s+Y(?<y>-?[\d.]+)",
+            RegexOptions.Multiline);
+
+        foreach (var (channel, program) in set.Programs)
+        {
+            var longest = program
+                .Split("(contour ", StringSplitOptions.None)
+                .Skip(1)
+                .Select(section =>
+                {
+                    var penStart = section.IndexOf(
+                        "M3",
+                        StringComparison.Ordinal);
+                    var penEnd = section.IndexOf(
+                        "M5",
+                        penStart + 2,
+                        StringComparison.Ordinal);
+                    if (penStart < 0 || penEnd < 0)
+                    {
+                        return (X: 0.0, Y: 0.0);
+                    }
+                    var points = coordinate
+                        .Matches(
+                            section.Substring(
+                                penStart,
+                                penEnd - penStart))
+                        .Select(match => (
+                            X: double.Parse(
+                                match.Groups["x"].Value,
+                                CultureInfo.InvariantCulture),
+                            Y: double.Parse(
+                                match.Groups["y"].Value,
+                                CultureInfo.InvariantCulture)))
+                        .ToArray();
+                    if (points.Length < 2)
+                    {
+                        return (X: 0.0, Y: 0.0);
+                    }
+                    return (
+                        X: points.Max(point => point.X) -
+                           points.Min(point => point.X),
+                        Y: points.Max(point => point.Y) -
+                           points.Min(point => point.Y));
+                })
+                .OrderByDescending(span => span.Y)
+                .First();
+
+            Assert.True(
+                longest.Y > longest.X * 5.0,
+                $"{channel} longest row spans X={longest.X:0.###}, Y={longest.Y:0.###} mm.");
+        }
     }
 
     [Fact]
@@ -588,8 +762,4 @@ public sealed partial class CmykFixedAngleGCodeGeneratorTests
         }
     }
 
-    [GeneratedRegex(
-        @"^G1\s+X-?[\d.]+\s+Y-?[\d.]+\s+A(?<a>-?[\d.]+)",
-        RegexOptions.Multiline)]
-    private static partial Regex DrawAValues();
 }

@@ -22,8 +22,29 @@ internal static class CmykScreenAngles
                 [CmykChannel.Black] = 0.0
             };
 
+    private static readonly IReadOnlyDictionary<CmykChannel, double>
+        WaveMachineYScreenAngles =
+            WaveAngles.ToDictionary(
+                pair => pair.Key,
+                pair => MachineYComplement(
+                    pair.Value));
+
     public static IReadOnlyDictionary<CmykChannel, double>
-        ResolveFixed(
+        ResolveFixedScreen(
+            IReadOnlyDictionary<CmykChannel, double>? values,
+            CmykFixedAngleScreenStyle style)
+    {
+        return Resolve(
+            values,
+            style == CmykFixedAngleScreenStyle.WavesColor
+                ? WaveMachineYScreenAngles
+                : UsesWaveBedSpread(style)
+                    ? WaveAngles
+                    : FixedAngles);
+    }
+
+    public static IReadOnlyDictionary<CmykChannel, double>
+        ResolveFixedBed(
             IReadOnlyDictionary<CmykChannel, double>? values,
             CmykFixedAngleScreenStyle style)
     {
@@ -79,5 +100,11 @@ internal static class CmykScreenAngles
                 }
                 return value;
             });
+    }
+
+    private static double MachineYComplement(double bedAngleDegrees)
+    {
+        var angle = (90.0 - bedAngleDegrees) % 180.0;
+        return angle < 0.0 ? angle + 180.0 : angle;
     }
 }
