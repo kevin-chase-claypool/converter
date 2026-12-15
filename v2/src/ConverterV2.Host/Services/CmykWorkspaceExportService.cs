@@ -242,9 +242,7 @@ public sealed class CmykWorkspaceExportService
                     },
                     SourcePath: request.ImagePath,
                     SharedThetaTrajectory: shared.Schedule,
-                    InkProfileEvidence: inkProfile,
-                    SharedATrajectoryEvidence:
-                        shared.TrajectoryEvidence),
+                    InkProfileEvidence: inkProfile),
                 cancellationToken,
                 publicationProgress)
             .GetAwaiter()
@@ -636,6 +634,18 @@ public sealed class CmykWorkspaceExportService
         }
         ValidateImageSettings(settings.Image);
         ValidateRegistrationSettings(settings.Registration);
+        if (settings.MotionMode ==
+                CmykWorkspaceMotionMode.SharedRotatingA &&
+            settings.ScreenStyle is
+                CmykFixedAngleScreenStyle.WavesEven or
+                CmykFixedAngleScreenStyle.WavesFixed or
+                CmykFixedAngleScreenStyle.WavesFidelity or
+                CmykFixedAngleScreenStyle.WavesColor)
+        {
+            throw new ArgumentException(
+                "Production Wave screens require fixed parked bed angles.",
+                nameof(settings));
+        }
         if (settings.MotionMode ==
                 CmykWorkspaceMotionMode.FixedAngle &&
             settings.RowLockedCompensation)

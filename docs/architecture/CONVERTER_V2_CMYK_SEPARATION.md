@@ -350,11 +350,12 @@ to `100,000` and `2,000,000`, with cancellation checked during sampling,
 solving, and row emission.
 
 All current screen families are consumed by both native CMYK G-code
-generators. The desktop workspace always routes every production screen style,
-including Wave, through the shared rotating-A generator described in
+generators. The desktop workspace always routes every production screen style
+through the fixed-angle generator with cumulative bed angles C45/M67.5/Y22.5/K0
+and Black as the no-tilt program. Shared rotating-A remains only as a
+low-level native parity API described in
 [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
-so all four files follow one coordinate-addressable A schedule. The fixed
-cumulative-angle generator remains only as an internal/low-level parity API.
+and is not exposed by the CMYK workspace.
 
 `CmykScreenPreviewGenerator` also consumes the same native `ScreenChannel`
 implementation and appends the shared registration-cross geometry. The WPF
@@ -511,7 +512,7 @@ plates reproduce source RGB.
   `RGBA16F` target before presenting. Narrow high-frequency sine ribbons
   therefore preserve their areal color coverage at fit-to-bed zoom instead of
   disappearing between point samples.
-- The live preview, internal fixed-angle generator, and shared rotating-A generator
+- The live preview, fixed-angle generator, and shared rotating-A generator
   apply the same manual scale, offset, clipping, and transformed statistics;
   manual Wave downscaling rejects before screening when final clearance would
   become unsafe.
@@ -539,4 +540,4 @@ plates reproduce source RGB.
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The merged v2 suite passes `396/396`.
+The complete .NET suite passes `379/379`.

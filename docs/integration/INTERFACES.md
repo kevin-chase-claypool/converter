@@ -81,30 +81,19 @@ degrees), then X/Y-only travel and drawing moves. The paper-frame image is
 pre-rotated into the parked bed frame, so the bed restores the image position
 while keeping only the sinusoid direction rotated.
 
-The native Converter V2 desktop workspace always routes every screen family,
-including all four production Wave styles, through
-`CmykSharedAGCodeGenerator`. All four programs carry one
+The native Converter V2 cascade exposes the same two program-set modes.
+`CmykFixedAngleGCodeGenerator` emits the fixed-bed schedule for every screen
+family. `CmykSharedAGCodeGenerator` emits ordinary-screen sets with one
 `A schedule shared-a-<fingerprint>` identity and a `shared A trajectory` frame
-header. They sample one common paper-X bed-angle schedule before applying
-per-channel screen angles, pen offsets, and raw or row-locked compensation.
-Dense Wave schedule knots are stabilized on a coordinate grid of at least
-`0.25 mm`, and draw segments are split at schedule knots. Before publication,
-the generator validates every planned pen-down/draw paper point against the
-exact shared schedule within `0.01` bed degree and records SHA-256 hashes of
-the six-decimal motor-A sequence. The auditor parses every G1 movement made
-while pen-down and requires the actual sequence count/hash to match that plan.
-A failure blocks the set.
-
-`CmykFixedAngleGCodeGenerator` remains an internal/low-level parity API and is
-not a workspace route; its per-ink parked angles do not satisfy the common-A
-contract. Native publication includes
-`aTrajectoryMode: shared_paper_x_schedule`, `sharedAExactTrajectory`, and
-`auditScope` containing `shared_a_trajectory_pointwise`; native
-`sharedAProgramEvidence` records per-ink draw counts and A-sequence hashes
-alongside the fingerprint, peak, travel, maximum step, angle, and identity.
-This is native manifest version 1 evidence, separate from the Python version-7
-manifest fields described above. The desktop CMYK stage invokes this same publisher,
-producing `<stem>-cyan.gcode`, `<stem>-magenta.gcode`,
+header. Its four programs sample the same paper-X bed-angle schedule before
+applying per-channel screen angles, pen offsets, and raw or row-locked
+compensation. Production Wave styles are rejected by the shared-A generator and
+remain fixed-angle sets. Native publication may include
+`aTrajectoryMode: shared_paper_x_schedule` and `sharedAExactTrajectory` with the
+audited fingerprint, peak, travel, maximum step, angle, and identity; this is
+native manifest version 1 evidence, separate from the Python version-7
+manifest fields described above. The desktop CMYK stage invokes this same
+publisher, producing `<stem>-cyan.gcode`, `<stem>-magenta.gcode`,
 `<stem>-yellow.gcode`, `<stem>-black.gcode`, and `<stem>-set.json` through one
 transactional commit.
 

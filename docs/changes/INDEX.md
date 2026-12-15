@@ -5,7 +5,6 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-15 | `WSW-20261215-012` | windows-software | verified | [Restore one pointwise A trajectory for every CMYK workspace style](windows-software/2026/2026-12-15-shared-pointwise-a-trajectory-for-all-cmyk.md) |
 | 2026-12-15 | `WSW-20261215-011` | windows-software, rp23cnc-software | verified | [Add controller settings and job-scoped runtime controls](windows-software/2026/2026-12-15-controller-session-settings-and-runtime-controls.md) |
 | 2026-12-15 | `WSW-20261215-010` | windows-software | verified | [Align native CMYK image rows with the registered Y-up page frame](windows-software/2026/2026-12-15-cmyk-y-up-image-frame.md) |
 | 2026-12-15 | `WSW-20261215-009` | windows-software | verified | [Make cumulative fixed parked angles universal for CMYK](windows-software/2026/2026-12-15-universal-cmyk-fixed-parked-angles.md) |

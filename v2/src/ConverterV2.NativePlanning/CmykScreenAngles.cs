@@ -57,14 +57,11 @@ internal static class CmykScreenAngles
             IReadOnlyDictionary<CmykChannel, double>? values,
             CmykFixedAngleScreenStyle style)
     {
-        var defaults =
-            style == CmykFixedAngleScreenStyle.WavesColor
-                ? WaveMachineYScreenAngles
-                : UsesWaveBedSpread(style)
-                    ? CumulativeParkedAngles
-                    : CmykSetContract.Channels.ToDictionary(
-                        channel => channel,
-                        CmykSetContract.DefaultScreenAngleDegrees);
+        var defaults = UsesWaveBedSpread(style)
+            ? CumulativeParkedAngles
+            : CmykSetContract.Channels.ToDictionary(
+                channel => channel,
+                CmykSetContract.DefaultScreenAngleDegrees);
         return Resolve(values, defaults);
     }
 

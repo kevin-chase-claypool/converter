@@ -135,12 +135,6 @@ public sealed record CmykSetAuditReport(
     IReadOnlyList<string> Scope,
     string PhysicalOverlay);
 
-public sealed record CmykSharedATrajectoryEvidence(
-    string ScheduleIdentity,
-    int CoordinateDecimalPlaces,
-    IReadOnlyDictionary<CmykChannel, int> DrawMoveCounts,
-    IReadOnlyDictionary<CmykChannel, string> DrawASequenceHashes);
-
 public sealed record CmykSetAuditOptions
 {
     public double[]? ExpectedFrameCenterMm { get; init; }
@@ -160,13 +154,6 @@ public sealed record CmykSetAuditOptions
         get;
         init;
     }
-
-    public CmykSharedATrajectoryEvidence?
-        ExpectedSharedATrajectoryEvidence
-    {
-        get;
-        init;
-    }
 }
 
 public sealed record CmykSetPublicationRequest(
@@ -176,8 +163,7 @@ public sealed record CmykSetPublicationRequest(
     CmykSetAuditOptions? AuditOptions = null,
     string? SourcePath = null,
     SharedThetaSchedule? SharedThetaTrajectory = null,
-    CmykInkProfileEvidence? InkProfileEvidence = null,
-    CmykSharedATrajectoryEvidence? SharedATrajectoryEvidence = null);
+    CmykInkProfileEvidence? InkProfileEvidence = null);
 
 public sealed record CmykInkProfileEvidence(
     string Name,

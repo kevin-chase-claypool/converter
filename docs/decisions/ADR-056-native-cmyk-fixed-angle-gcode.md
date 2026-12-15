@@ -3,10 +3,6 @@
 > Amended by ADR-091: every program now establishes a shared X0 Y0 A0 origin,
 > performs one initial A tilt, and emits only X/Y for subsequent travel,
 > drawing, and park motion.
->
-> Workspace routing superseded by ADR-097: the fixed-angle generator remains
-> an internal/low-level parity path, while every CMYK workspace export uses
-> one shared rotating-A trajectory.
 
 - Status: accepted
 - Date: 2026-12-13

@@ -16,7 +16,7 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
             Prepared(),
             CreateProfile(),
             CreateOptions(),
-            cancellationToken: TestContext.Current.CancellationToken);
+            TestContext.Current.CancellationToken);
 
         Assert.Equal(4, set.Programs.Count);
         Assert.True(
@@ -32,9 +32,6 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
         Assert.Equal(
             set.Schedule.Identity,
             set.Audit.Identity.AScheduleIdentity);
-        Assert.Contains(
-            "shared_a_trajectory_pointwise",
-            set.Audit.Scope);
         Assert.All(
             set.Programs,
             pair =>
@@ -184,9 +181,7 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
                         ExpectedPenOffsetsMm = set.PenOffsetsMm
                     },
                     SourcePath: "synthetic-source.png",
-                    SharedThetaTrajectory: set.Schedule,
-                    SharedATrajectoryEvidence:
-                        set.TrajectoryEvidence),
+                    SharedThetaTrajectory: set.Schedule),
                 TestContext.Current.CancellationToken);
 
             Assert.True(result.Audit.Passed);
@@ -422,110 +417,24 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
     [InlineData(CmykFixedAngleScreenStyle.WavesFixed)]
     [InlineData(CmykFixedAngleScreenStyle.WavesFidelity)]
     [InlineData(CmykFixedAngleScreenStyle.WavesColor)]
-    public void Production_wave_screens_use_one_shared_rotating_a_schedule(
+    public void Production_wave_screens_keep_the_fixed_angle_contract(
         CmykFixedAngleScreenStyle style)
     {
-        var set = CmykSharedAGCodeGenerator.Generate(
-            Prepared(),
-            CreateProfile(),
-            CreateOptions() with
-            {
-                ScreenStyle = style
-            },
-            TestContext.Current.CancellationToken);
-
-        Assert.True(
-            set.Audit.Passed,
-            string.Join(Environment.NewLine, set.Audit.Errors));
-        Assert.StartsWith(
-            "shared-a-",
-            set.Schedule.Identity,
-            StringComparison.Ordinal);
-        Assert.Contains(
-            "shared_a_trajectory_pointwise",
-            set.Audit.Scope);
-        Assert.All(
-            set.Programs,
-            pair =>
-            {
-                Assert.Equal(
-                    set.Schedule.Identity,
-                    GCodeProgramIdentityReader
-                        .Read(pair.Value)
-                        .AScheduleIdentity);
-                Assert.Contains(
-                    "shared A trajectory",
-                    pair.Value,
-                    StringComparison.Ordinal);
-                Assert.DoesNotContain(
-                    "A schedule fixed-bed-angle",
-                    pair.Value,
-                    StringComparison.Ordinal);
-                Assert.DoesNotContain(
-                    "(initial A tilt",
-                    pair.Value,
-                    StringComparison.Ordinal);
-            });
-        Assert.Equal(
-            45.0,
-            set.ScreenAnglesDegrees[CmykChannel.Cyan]);
-        if (style == CmykFixedAngleScreenStyle.WavesColor)
-        {
-            Assert.Equal(
-                22.5,
-                set.ScreenAnglesDegrees[CmykChannel.Magenta]);
-            Assert.Equal(
-                67.5,
-                set.ScreenAnglesDegrees[CmykChannel.Yellow]);
-            Assert.Equal(
-                90.0,
-                set.ScreenAnglesDegrees[CmykChannel.Black]);
-        }
-    }
-
-    [Fact]
-    public void Pointwise_audit_rejects_an_emitted_draw_move_with_the_wrong_a_angle()
-    {
-        var profile = CreateProfile();
-        var set = CmykSharedAGCodeGenerator.Generate(
-            Prepared(),
-            profile,
-            CreateOptions(),
-            TestContext.Current.CancellationToken);
-        var altered = new Dictionary<CmykChannel, string>(
-            set.Programs);
-        altered[CmykChannel.Magenta] =
-            AlterFirstDrawA(
-                altered[CmykChannel.Magenta],
-                1.0);
-        var audit = CmykSetAuditor.Audit(
-            altered,
-            profile with
-            {
-                Settings = profile.Settings with
-                {
-                    Theta = profile.Settings.Theta with
+        var exception =
+            Assert.Throws<NativePlanningNotSupportedException>(
+                () => CmykSharedAGCodeGenerator.Generate(
+                    Prepared(),
+                    CreateProfile(),
+                    CreateOptions() with
                     {
-                        Wrap = false
-                    }
-                }
-            },
-            new CmykSetAuditOptions
-            {
-                ExpectedFrameCenterMm = set.FrameCenterMm,
-                ExpectedReachRadiusMm = 180.0,
-                ExpectedPenOffsetsMm = set.PenOffsetsMm,
-                ExpectedSharedATrajectoryEvidence =
-                    set.TrajectoryEvidence
-            },
-            cancellationToken: TestContext.Current.CancellationToken);
+                        ScreenStyle = style
+                    },
+                    TestContext.Current.CancellationToken));
 
-        Assert.False(audit.Passed);
         Assert.Contains(
-            audit.Errors,
-            error => error.Contains(
-                "m emitted draw A sequence hash",
-                StringComparison.Ordinal));
+            "fixed parked bed angles",
+            exception.Message,
+            StringComparison.OrdinalIgnoreCase);
     }
 
     private static PlannerSettingsProfile CreateProfile(
@@ -649,55 +558,8 @@ public sealed partial class CmykSharedAGCodeGeneratorTests
             new byte[size * size]);
     }
 
-    private static string AlterFirstDrawA(
-        string gcode,
-        double delta)
-    {
-        var lines = gcode.Split('\n');
-        var penDown = false;
-        for (var index = 0; index < lines.Length; index++)
-        {
-            var line = lines[index];
-            if (Regex.IsMatch(
-                    line,
-                    @"(?:^|\s)M3(?:\.\d+)?(?:\s|$)",
-                    RegexOptions.IgnoreCase))
-            {
-                penDown = true;
-                continue;
-            }
-            if (!penDown ||
-                !Regex.IsMatch(
-                    line,
-                    @"^(?:G0|G1)(?:\s|$)",
-                    RegexOptions.IgnoreCase) ||
-                !AWord().IsMatch(line))
-            {
-                continue;
-            }
-            lines[index] = AWord().Replace(
-                line,
-                match => (
-                        double.Parse(
-                            match.Groups["value"].Value,
-                            System.Globalization.CultureInfo.InvariantCulture) +
-                        delta).ToString(
-                        "0.#####",
-                        System.Globalization.CultureInfo.InvariantCulture),
-                1);
-            return string.Join('\n', lines);
-        }
-        throw new InvalidOperationException(
-            "Fixture G-code contained no pen-down move.");
-    }
-
     [GeneratedRegex(
         @"^G1\s+X-?[\d.]+\s+Y-?[\d.]+\s+A(?<a>-?[\d.]+)",
         RegexOptions.Multiline)]
     private static partial Regex DrawAValues();
-
-    [GeneratedRegex(
-        @"A(?<value>-?[\d.]+)",
-        RegexOptions.CultureInvariant)]
-    private static partial Regex AWord();
 }
