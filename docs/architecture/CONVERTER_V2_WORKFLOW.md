@@ -37,7 +37,7 @@ Current implementation:
   guides: an 18.1-inch (`459.74 mm`) gray bed boundary and a 14.0-inch
   (`355.6 mm`) green draw-area boundary, plus a matching legend. Initial view
   fitting includes the full bed circle while content path/vertex statistics
-  remain artwork-only. A `4 x 4` stratified temporal sequence accumulates 16
+  remain artwork-only. An `8 x 8` rotated-grid temporal sequence accumulates 64
   subpixel samples before presenting a settled frame, preserving the color
   coverage of thin high-frequency ink ribbons at fit zoom.
 - Lists the bounded migration map from the original converter.
@@ -68,7 +68,7 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
-- Defaults to native **Wave - photo color match** (`waves_color`) at `5 mm`
+- Defaults to native **Wave - equidistant color match** (`waves_color`) at `5 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
   tone-dependent amplitude, placement-aware floor compensation, and
   mean-preserving detail probes at each band's baseline and offsets reproduce
@@ -78,7 +78,9 @@ Current implementation:
   source pixels and image/clip bounds interrupt a drawn row.
   Dense paper pitches scale effective fidelity density by pen/pitch ratio so
   the configured 98% recipe maps to the measured 3 mm optimum while preserving
-  the 5 mm calibration.
+  the 5 mm calibration. Rows remain on the uniform baseline lattice and share
+  one phase-modulated carrier; calibrated image tone alters that carrier
+  without random per-row phase offsets.
   Stipple dots is removed from the workspace and rejected by workspace
   presets/export; Single-line TSP remains available. The original
   Python-compatible Wave screens remain unchanged.

@@ -99,6 +99,9 @@ public sealed class CmykWorkspaceViewModelTests
             CmykFixedAngleScreenStyle.WavesColor,
             cmyk.SelectedScreenChoice.Style);
         Assert.Equal(
+            "Wave - equidistant color match",
+            cmyk.SelectedScreenChoice.Label);
+        Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
             cmyk.SelectedMotionChoice.Mode);
         cmyk.SelectedScreenChoice =

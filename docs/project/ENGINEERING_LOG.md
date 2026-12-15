@@ -1,7 +1,49 @@
 # Engineering Log
 
+<a id="elog-20261214-equidistant-shared-carrier"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Keep calibrated color sine rows on the equidistant shared carrier
+
+- Operator review found the committed phase-decorrelated 3 mm preview still
+  striated. The operator pointed back to the existing equidistant Wave work
+  and required rows to stay on the uniform notebook-like baseline lattice.
+- Tracing `WSW-20261031-001` and `WSW-20261204-008` identified the proven
+  geometry: all rows share one seeded phase and one smoothly
+  frequency-modulated carrier, while row tone changes the waveform from that
+  coordinated start. Independent per-row phases and row-local warps were
+  rejected.
+- `CmykWaveColorScreen` now reuses `CmykWaveScreen.CommonWavePhases`. Every
+  row starts at the same phase and receives the same carrier delta at each X;
+  calibrated tone contributes only its departure from the base frequency and
+  amplitude. The uniform baseline lattice and production
+  C45/M67.5/Y22.5/K0 angles remain unchanged.
+- The workspace label is now **Wave - equidistant color match**. The static
+  OpenGL preview uses an `8 x 8` rotated subpixel grid (`64` samples) instead
+  of `4 x 4` (`16`) so preview quantization does not add another dense-line
+  artifact.
+- Golden Sunset at Manual 200% / 3 mm / 512 px renders effective C/M/Y/K
+  coverage `0.166 / 0.536 / 0.586 / 0.306` against target
+  `0.107 / 0.496 / 0.579 / 0.316`; RGB correlation/MAE is
+  `0.816/0.114`, `0.903/0.084`, and `0.935/0.070` at 3/6/12 px blur.
+- The fresh Manual 160% set publishes four audited programs with `776` marks /
+  `538,514` points. Configured-reach motion analysis reports zero problems;
+  maximum ink envelopes are K `177.028`, C `176.986`, M `176.950`, and
+  Y `176.875 mm`, all inside `177.8 mm`.
+- Complete Debug and Release suites pass `357/357`. The WPF/OpenGL runtime
+  probe passes on the AMD Radeon 880M with `64/64` samples, complete
+  framebuffer, and `NoError`. Interactive preview inspection verified the
+  renamed tool, 3 mm / Manual 160% controls, 14.0-inch guide, subtractive
+  display, and red motion lines off.
+- Evidence: `WSW-20261214-030`, `ADR-086`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  equidistant, shared-carrier, phase-locked, striation, preview, tests.
+
 <a id="elog-20261214-dense-3mm-sine-and-14-inch-envelope"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Calibrate 3 mm CMYK sine color and set the drawable area to 14 inches
+
+> The independent row phases, row-local phase warp, and angle-staggering
+> experiments recorded below were superseded by the shared-carrier result
+> above.
 
 - The operator requested the color-reproduction check at `3 mm` rather than
   `5 mm`, then corrected the drawable boundary from `14.5` to `14.0` inches.

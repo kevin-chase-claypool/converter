@@ -53,8 +53,8 @@ and a green 14.0-inch (`355.6 mm`) draw-area boundary with a legend. The
 initial view fits the full bed; source and CMYK scenes center on their content
 frame and playback centers on machine origin. The CMYK scene converts Y-down
 page coordinates into the Y-up OpenGL world so screened artwork matches the
-source photo's upright orientation. Static frames accumulate 16 stratified
-`4 x 4` subpixel samples before presentation, preserving the areal coverage of
+source photo's upright orientation. Static frames accumulate 64 rotated-grid
+`8 x 8` subpixel samples before presentation, preserving the areal coverage of
 narrow sine ribbons at fit zoom; projection or scene changes reset the
 accumulator and show the newest opaque sample until the view settles.
 
@@ -103,16 +103,16 @@ available, off by default, and persisted in presets; k-only smoothing follows
 half the configured pen width. Opaque RGB images with embedded ICC profiles
 are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
-profiles use a WIC fallback. CMYK now opens with the native **Wave - photo
+profiles use a WIC fallback. CMYK now opens with the native **Wave - equidistant
 color match** screen selected at `5 mm` paper pitch for the `0.95 mm` Tombow
 pen. Coverage-calibrated frequency and tone-dependent amplitude reproduce the
 separated C/M/Y/K density; probes at the baseline and within each band recover
 sub-row tone and luminance detail, and floor compensation samples the placed
 planning region. Dense pitches apply a pen/pitch density correction so the 98%
 recipe remains calibrated at 3 mm without changing the 5 mm response.
-Golden-ratio row phases and a per-row carrier phase warp keep adjacent rows
-from collapsing into aligned striations; the production Wave angle map is
-unchanged.
+Equidistant color rows share one seeded, smoothly frequency-modulated carrier;
+calibrated tone adds only the row-specific departure, with no random phase
+offset or row-local phase warp. The production Wave angle map is unchanged.
 Low-mean rows use deterministic whole-row gating without
 chopping any emitted row. Only pure-white source pixels, image bounds, and planning
 clipping interrupt a drawn row. **Stipple dots** is no longer

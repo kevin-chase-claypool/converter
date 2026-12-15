@@ -844,7 +844,7 @@ public static partial class CmykWaveScreen
         return values;
     }
 
-    private static double[] CommonWavePhases(
+    internal static double[] CommonWavePhases(
         IReadOnlyList<double> xValues,
         double minimumX,
         double maximumX,

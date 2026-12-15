@@ -1333,6 +1333,23 @@ task rather than treated as the active production path.
  `177.028 / 176.990 / 176.950 / 176.875 mm`, all inside `177.8 mm`, with zero
  configured-reach problems. Complete Debug and Release suites pass `357/357`;
  the WPF/OpenGL probe records `16/16` temporal samples and `NoError`.
+ Progress 2026-12-14 phase 3AT: operator preview review rejected the independent
+ row phases and row-local phase warp from phase 3AS as still striated. The
+ calibrated color sine screen now reuses the proven equidistant-wave shared
+ phase-modulated carrier: all rows share one seeded start and one common phase
+ delta at each X position, while calibrated tone adds only the per-row
+ departure. The baseline lattice remains uniform, angle staggering remains
+ rejected, and the UI label is **Wave - equidistant color match**. The static
+ OpenGL preview now uses an `8 x 8` rotated grid (`64` samples) instead of
+ `4 x 4` (`16`). Golden Sunset at Manual 200% / 3 mm / 512 px keeps effective
+ C/M/Y/K coverage `0.166 / 0.536 / 0.586 / 0.306` versus target
+ `0.107 / 0.496 / 0.579 / 0.316`, with RGB correlation/MAE
+ `0.816/0.114`, `0.903/0.084`, and `0.935/0.070` at 3/6/12 px blur. The
+ Manual 160% set publishes four programs (`776` marks / `538,514` points), zero
+ configured-reach problems, and maximum ink envelopes K/C/M/Y
+ `177.028 / 176.986 / 176.950 / 176.875 mm` inside `177.8 mm`. Debug and
+ Release suites pass `357/357`; the runtime probe records `64/64` samples,
+ complete framebuffer, and `NoError`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1369,8 +1386,8 @@ task rather than treated as the active production path.
   temporally averages subpixel coverage, preserves sub-row facial/clothing/
   background detail through band probes, scene-luminance detail, 512-pixel
   preview preparation, a crisp default pitch, dense-pitch color calibration,
-  decoupled row phases and per-row carrier warps that avoid aligned striations,
-  and export uses the
+  phase-locked equidistant baselines and shared carrier modulation, and export
+  uses the
   fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,

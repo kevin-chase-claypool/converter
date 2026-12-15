@@ -266,12 +266,13 @@ instead of changing Python parity behavior.
   paper pitch so dense low-tone rows remain visibly sinusoidal instead of
   flattening into ruled striations, while shadows still approach solid
   coverage.
-- Offset each row's starting phase by a golden-ratio fraction of a cycle and
-  use that row phase for carrier-frequency variation as well. Adjacent rows
-  therefore do not align crests into vertical bands. When frequency variation
-  is enabled, add a bounded zero-at-edge phase warp whose cycle count and phase
-  differ by row, bending adjacent sinusoids independently through the middle
-  of the artwork without changing baselines or cutting a row.
+- Keep every row on the uniform baseline lattice and give all rows the same
+  seeded starting phase. Reuse `CmykWaveScreen.CommonWavePhases` so all rows
+  share one smoothly frequency-modulated base carrier at each X position;
+  calibrated per-row tone supplies only the departure from that common
+  carrier. Uniform-tone rows therefore remain exactly parallel, while image
+  tone still changes local wave frequency and amplitude without random
+  row-phase decoration.
 - When a row's mean channel tone is below that single-row floor, use
   deterministic whole-row gating with probability `meanTone / penFloor` and
   boost the selected row by the inverse probability. This lets the screen
@@ -472,7 +473,7 @@ plates reproduce source RGB.
 - The preview scene converts Y-down page coordinates into the Y-up OpenGL
   world, keeping opaque screened paths, ink ribbons, registration geometry,
   and optional pen-motion lines in the source photo's upright orientation.
-- The shared renderer accumulates 16 `4 x 4` stratified subpixel samples in an
+- The shared renderer accumulates 64 `8 x 8` rotated-grid subpixel samples in an
   `RGBA16F` target before presenting. Narrow high-frequency sine ribbons
   therefore preserve their areal color coverage at fit-to-bed zoom instead of
   disappearing between point samples.

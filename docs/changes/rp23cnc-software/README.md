@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-030` | verified | [Keep calibrated color sine rows equidistant with a shared carrier](../windows-software/2026/2026-12-14-equidistant-color-sine-shared-carrier.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `shared-carrier`, `phase-locked`, `striation`, `color-calibration`, `preview`, `tests` |
 | 2026-12-14 | `WSW-20261214-029` | verified | [Set the drawable area to 14 inches and calibrate 3 mm CMYK sine color](../windows-software/2026/2026-12-14-14-inch-drawable-area-and-3mm-cmyk-calibration.md) | `converter-v2`, `cmyk`, `sine`, `3mm`, `dense-pitch`, `drawable-area`, `14-inch`, `color-calibration`, `striation`, `tests` |
 | 2026-12-14 | `WSW-20261214-028` | verified | [Sample within sine bands for closed-eye and image detail](../windows-software/2026/2026-12-14-cmyk-sine-subrow-detail-sampling.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `subrow-sampling`, `facial-detail`, `preview-resolution`, `tests` |
 | 2026-12-14 | `WSW-20261214-027` | verified | [Preserve local detail in calibrated CMYK sine screening](../windows-software/2026/2026-12-14-cmyk-sine-crispness-detail-contrast.md) | `converter-v2`, `cmyk`, `sine`, `crispness`, `detail-contrast`, `coverage-calibration`, `default-pitch`, `tests` |

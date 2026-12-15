@@ -9,8 +9,8 @@ public sealed class PreviewMachineGeometryTests
     [Fact]
     public void Preview_uses_stratified_temporal_samples_for_subpixel_ink_coverage()
     {
-        Assert.Equal(4, OpenGlSceneRenderer.TemporalSampleGridSize);
-        Assert.Equal(16, OpenGlSceneRenderer.TemporalSampleCount);
+        Assert.Equal(8, OpenGlSceneRenderer.TemporalSampleGridSize);
+        Assert.Equal(64, OpenGlSceneRenderer.TemporalSampleCount);
     }
 
     [Fact]

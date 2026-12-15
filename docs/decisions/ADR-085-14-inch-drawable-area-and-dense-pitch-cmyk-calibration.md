@@ -1,5 +1,10 @@
 # ADR-085: Use a 14-inch drawable envelope and calibrate dense-pitch CMYK sine density
 
+> Updated by ADR-086: the 14-inch envelope and dense-pitch calibration remain
+> accepted. The independent row phases, row-local phase warp, and angle
+> staggering described below were rejected in preview and replaced by the
+> phase-locked shared carrier in ADR-086.
+
 - Status: accepted
 - Date: 2026-12-14
 - Amends: ADR-081, ADR-084

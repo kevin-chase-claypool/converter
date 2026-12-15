@@ -230,7 +230,7 @@ shortest-segment clearance, and explicit per-row metadata. Marks match Python
 below `1e-7 mm`.
 
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
-the desktop workspace's **Wave - photo color match** default. It inverts
+the desktop workspace's **Wave - equidistant color match** default. It inverts
 measured ink-coverage curves over pen/pitch and amplitude ratios to select
 local angular frequency and uses tone-dependent excursion from `0.16` to
 `0.44` of pitch, probes channel and scene-luminance detail inside each band,
@@ -242,11 +242,11 @@ image bounds, and planning clipping are the only breaks. Frequency sampling
 stays at six points per shortest cycle. The default Tombow paper pitch is
 `5 mm`; dense pitches apply a measured pen/pitch density correction (about
 `0.816` at 3 mm for the Tombow pen, mapping the 98% recipe to the measured
-~80% optimum). Golden-ratio row phases keep adjacent crests from lining up,
-and a per-row, zero-at-edge carrier phase warp bends adjacent rows
-independently so dense pitches do not collapse into ruled striations. The
-production C45/M67.5/Y22.5/K0 Wave angles and Python-compatible Wave modes
-remain unchanged.
+~80% optimum). All rows stay on the uniform baseline lattice and share the
+same seeded, smoothly frequency-modulated carrier; calibrated tone adds only
+the per-row departure from that carrier. There is no random row phase or
+row-local phase warp. The production C45/M67.5/Y22.5/K0 Wave angles and
+Python-compatible Wave modes remain unchanged.
 
 `CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
@@ -300,8 +300,8 @@ preview has no sender, controller, WebView, file-upload, or motion authority.
 motion.
 
 The OpenGL renderer swaps scene buffers for playback while retaining its
-compiled shaders and GPU context. Static frames accumulate 16 `4 x 4`
-stratified subpixel samples in an `RGBA16F` target so narrow high-frequency
+compiled shaders and GPU context. Static frames accumulate 64 `8 x 8`
+rotated-grid subpixel samples in an `RGBA16F` target so narrow high-frequency
 ribbons retain their color coverage at fit zoom. Projection or scene changes
 reset accumulation and display the newest opaque sample until convergence.
 
@@ -470,7 +470,7 @@ seed controls. The editable CMYK pen width defaults to `0.95 mm` for the
 Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
-Wave path tolerance. The default `Wave - photo color match` screen uses
+Wave path tolerance. The default `Wave - equidistant color match` screen uses
 coverage-calibrated continuous sine tracks, tone-dependent amplitude, and
 mean-preserving baseline/offset detail probes to reproduce separated C/M/Y/K
 density with clearer sub-row features; low-mean rows use whole-row gating without

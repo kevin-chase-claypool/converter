@@ -91,7 +91,7 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Dense_rows_use_decorrelated_sine_phases_to_avoid_striation()
+    public void Dense_rows_share_equidistant_baselines_and_starting_phase()
     {
         var prepared = Prepared(
             cyan: static (_, _) => 0.65,
@@ -116,19 +116,22 @@ public sealed class CmykWaveColorScreenTests
                 row.Points[0].Y -
                 row.BaselineMm.Y)
             .ToArray();
+        var baselines = result.Rows
+            .OrderBy(row => row.RowIndex)
+            .Select(row => row.BaselineMm.Y)
+            .ToArray();
 
-        Assert.Contains(startOffsets, offset => offset > 0.0);
-        Assert.Contains(startOffsets, offset => offset < 0.0);
-        Assert.True(
-            startOffsets
-                .Select(offset => Math.Round(offset, 3))
-                .Distinct()
-                .Count() >= 8,
-            "Adjacent sine rows kept the same starting phase and could form visible striations.");
+        Assert.All(
+            baselines
+                .Zip(baselines.Skip(1), (first, second) => second - first),
+            spacing => Assert.Equal(3.0, spacing, 9));
+        Assert.All(
+            startOffsets,
+            offset => Assert.Equal(startOffsets[0], offset, 9));
     }
 
     [Fact]
-    public void Frequency_variation_adds_per_row_phase_warp_without_breaking_rows()
+    public void Phase_modulated_shared_carrier_preserves_every_row_gap()
     {
         var prepared = Prepared(
             cyan: static (_, _) => 0.65,
@@ -136,42 +139,56 @@ public sealed class CmykWaveColorScreenTests
             yellow: static (_, _) => 0.65,
             black: static (_, _) => 0.65,
             depth: static (_, _) => 0.65);
-        var baselineOptions = Options() with
+        var options = Options() with
         {
             SpacingMm = 3.0,
             AngleDegrees = 0.0,
             RowClearanceMm = 1.0,
-            WaveFrequencyVariation = 0.0,
+            WaveFrequencyVariation = 0.18,
             WavePeriodVariation = 0.0
         };
-        var baseline = CmykWaveColorScreen.Generate(
+        var result = CmykWaveColorScreen.Generate(
             prepared,
             CmykChannel.Black,
-            baselineOptions,
+            options,
             TestContext.Current.CancellationToken);
-        var warped = CmykWaveColorScreen.Generate(
-            prepared,
-            CmykChannel.Black,
-            baselineOptions with
-            {
-                WaveFrequencyVariation = 0.18
-            },
-            TestContext.Current.CancellationToken);
-        var baselinePoints = baseline.Rows[2].Points;
-        var warpedPoints = warped.Rows[2].Points;
+        var rows = result.Rows
+            .Select(row => row.Points)
+            .ToArray();
 
-        Assert.Equal(baselinePoints.Length, warpedPoints.Length);
-        Assert.Equal(baselinePoints[0], warpedPoints[0]);
-        var middleDifference = Enumerable
-            .Range(
-                baselinePoints.Length / 4,
-                baselinePoints.Length / 2)
-            .Max(index => Math.Abs(
-                baselinePoints[index].Y -
-                warpedPoints[index].Y));
+        foreach (var targetX in new[] { 18.0, 36.0, 64.0, 90.0, 108.0 })
+        {
+            var values = rows
+                .Select(points =>
+                    points.MinBy(point => Math.Abs(point.X - targetX)).Y)
+                .Order()
+                .ToArray();
+            var gaps = values
+                .Zip(
+                    values.Skip(1),
+                    (first, second) => second - first)
+                .ToArray();
+            Assert.Equal(3.0, gaps.Average(), 9);
+            Assert.True(
+                gaps.Max() - gaps.Min() < 1e-7,
+                $"Rows converged or spread at x={targetX:0}: gap range {gaps.Max() - gaps.Min():0.###} mm.");
+        }
+
+        var peakX = rows[2]
+            .Select((point, index) => (point, index))
+            .Where(item =>
+                item.index > 0 &&
+                item.index < rows[2].Length - 1 &&
+                item.point.Y >= rows[2][item.index - 1].Y &&
+                item.point.Y >= rows[2][item.index + 1].Y)
+            .Select(item => item.point.X)
+            .ToArray();
+        var peakSpacing = peakX
+            .Zip(peakX.Skip(1), (first, second) => second - first)
+            .ToArray();
         Assert.True(
-            middleDifference > 0.4,
-            $"Expected per-row phase warp to break parallel striation; maximum middle excursion was {middleDifference:0.###} mm.");
+            peakSpacing.Max() - peakSpacing.Min() > 0.1,
+            "Shared carrier must vary its crest spacing across the image.");
     }
 
     [Fact]

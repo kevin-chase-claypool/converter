@@ -76,7 +76,7 @@ public sealed partial class CmykWorkspaceViewModel :
                 true),
             new(
                 CmykFixedAngleScreenStyle.WavesColor,
-                "Wave - photo color match",
+                "Wave - equidistant color match",
                 true)
         ];
         MotionChoices =

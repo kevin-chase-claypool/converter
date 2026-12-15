@@ -21,7 +21,7 @@ public sealed record RenderProbeResult(
 public sealed class OpenGlSceneRenderer : IDisposable
 {
     private const int VertexStride = 5 * sizeof(float);
-    public const int TemporalSampleGridSize = 4;
+    public const int TemporalSampleGridSize = 8;
     public const int TemporalSampleCount =
         TemporalSampleGridSize *
         TemporalSampleGridSize;
@@ -143,8 +143,16 @@ public sealed class OpenGlSceneRenderer : IDisposable
                 var sampleIndex = _accumulatedSamples;
                 var gridX = sampleIndex % TemporalSampleGridSize;
                 var gridY = sampleIndex / TemporalSampleGridSize;
+                var rowOffset =
+                    (gridY & 1) == 0
+                        ? 0.0f
+                        : 0.5f;
+                var gridCellX =
+                    (gridX + 0.5f + rowOffset) %
+                    TemporalSampleGridSize;
                 var jitterX =
-                    ((((gridX + 0.5f) / TemporalSampleGridSize) -
+                    (((gridCellX /
+                       TemporalSampleGridSize) -
                       0.5f) *
                      (2.0f / framebufferWidth));
                 var jitterY =
