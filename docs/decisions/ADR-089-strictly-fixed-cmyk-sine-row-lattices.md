@@ -1,5 +1,9 @@
 # ADR-089: Make CMYK sine row positions strictly fixed per channel
 
+> Amended by ADR-090: row positions, envelopes, and phase remain strictly
+> fixed, but points are emitted only where the channel's separated ink clears
+> the 6% necessity floor. Unneeded regions may split rows into segments.
+
 - Status: accepted
 - Date: 2026-12-15
 - Supersedes: ADR-088
@@ -58,9 +62,11 @@ Changing amplitude alone did not solve these phase and lattice defects.
 
 ## Consequences
 
-- Cyan is no longer deleted, shifted, or phase-distorted by tone. Its isolated
-  layer is a uniformly spaced `8 mm` family of fixed-amplitude, fixed-baseline
-  rows; M/Y/K remain uniformly spaced at `4 mm`.
+- Cyan is no longer deleted at the row level, shifted, or phase-distorted by
+  tone. Its complete candidate lattice is a uniformly spaced `8 mm` family
+  of fixed-amplitude, fixed-baseline rows; M/Y/K remain uniformly spaced at
+  `4 mm`. ADR-090 may segment visible portions by channel necessity without
+  changing those rows.
 - Fine image structure is carried by frequency and phase along each fixed row
   instead of by moving the row envelope. This is necessarily lower contrast
   than the rejected variable-excursion experiment but satisfies the strict

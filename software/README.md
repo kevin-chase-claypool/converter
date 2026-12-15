@@ -114,8 +114,12 @@ band. Every channel gets one constant clearance-capped envelope and emits all
 lattice rows with no whole-row gating.
 Probes at the baseline and within each band recover sub-row tone and
 luminance as frequency detail, normalized from geometry pixels independent of
-paper mask/clipping. Phase integrates from one global local-frame origin
-across masked or clipped columns, so breaks never reset or shift a row.
+paper mask/clipping. A point is emitted only where that channel's raw separated
+coverage at the baseline or a band probe clears the `0.06` ink floor and lies
+inside non-white artwork/planning clipping. Inks unnecessary for the local
+subtractive mix are skipped, so a fixed row may contain selective segments.
+Phase integrates from one global local-frame origin across all masked, clipped,
+or necessity-skipped columns, so breaks never reset or shift a row.
 Equidistant color rows share one seeded, smoothly frequency-modulated carrier;
 there is no random phase offset or row-local phase warp. Floor compensation
 samples the placed planning region, and no separate dense-pitch gain is
@@ -125,8 +129,9 @@ Tombow recipe; `3 mm` remains rejected after striation review, while `5 mm`
 through `8 mm` remain available for lighter output. Source, ink-visibility,
 and motion-overlay toggles reuse the cached preview scene synchronously and
 preserve the completed preview summary.
-Only pure-white source pixels, image bounds, and planning clipping suppress
-points in a drawn row; they do not alter that row's geometry or phase.
+Pure-white source pixels, image bounds, planning clipping, and below-floor
+channel necessity suppress points; they do not alter that row's geometry,
+frequency history, or phase.
 **Stipple dots** is no longer
 offered in the CMYK workspace because it is unsuitable for this plotter;
 **Single-line TSP** remains available. The original Python-compatible Wave

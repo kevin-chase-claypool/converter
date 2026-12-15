@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-003` | windows-software | verified | [Gate fixed sine rows by channel necessity](windows-software/2026/2026-12-15-gate-sine-rows-by-channel-necessity.md) |
 | 2026-12-15 | `WSW-20261215-002` | windows-software | verified | [Make CMYK sine rows strictly stationary per channel](windows-software/2026/2026-12-15-strict-fixed-cmyk-sine-row-lattices.md) |
 | 2026-12-15 | `WSW-20261215-001` | windows-software | superseded | [Restore calibrated CMYK sine detail at the accepted 4 mm pitch](windows-software/2026/2026-12-15-restore-cmyk-sine-detail.md) |
 | 2026-12-14 | `WSW-20261214-031` | windows-software, rp23cnc-software | superseded | [Keep calibrated sine row amplitude fixed across image tone](windows-software/2026/2026-12-14-fix-color-sine-row-depth.md) |

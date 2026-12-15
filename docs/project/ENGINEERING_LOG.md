@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261215-channel-necessity-sine-masks"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Gate fixed sine rows by channel necessity
+
+- Operator approved the strict stationary lattices but noted that every ink
+  was still printed through regions where it contributed nothing to the
+  subtractive mix. This added overprint and reduced contrast.
+- `waves_color` now applies Converter V1's `0.06` ink floor to each channel's
+  raw separated coverage at the row baseline and both `0.32 * rowSpacing` band
+  probes. A point emits only when the maximum channel sample clears the floor
+  and lies inside non-white artwork/planning clipping.
+- Necessity masking can split a row into selective segments. It cannot move a
+  baseline, alter the fixed envelope, reset or scale phase/frequency history,
+  or reintroduce tone-driven row membership. Mean/detail normalization and
+  global phase remain computed from the full geometry row.
+- New regressions verify complete below-floor channel omission, blank-region
+  row splitting with unchanged baselines, fixed cyan `8 mm`/M/Y/K `4 mm`
+  lattices, clearance-capped envelopes, and mask-independent phase.
+- Golden Sunset Manual 160% / 4 mm / 512 px renders C/M/Y/K coverage
+  `0.075 / 0.520 / 0.578 / 0.382` against target
+  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
+  `0.621/0.744/0.151` at 2 px, `0.784/0.860/0.105` at 3 px,
+  `0.899/0.926/0.077` at 6 px, and `0.916/0.939/0.066` at 12 px; 6 px global
+  correlation improves `.900 -> .926` and MAE `.102 -> .077`.
+- Fresh export publishes four audited programs (`1,499` marks / `416,098`
+  points), manifest passes with zero errors, and Python configured-reach checks
+  report zero problems; maximum ink radii are K `177.028`, C `176.974`,
+  M `176.943`, Y `176.875 mm`.
+- Complete Debug and Release suites pass `360/360`; Release build has zero
+  warnings/errors; WPF/OpenGL probe reports `64/64`, complete framebuffer,
+  `NoError`. Evidence: `WSW-20261215-003`, `ADR-090`.
+- Category: windows-software, converter-v2, cmyk, sine, color-reproduction,
+  contrast, channel-mask, ink-floor, tests.
+
 <a id="elog-20261215-strict-fixed-sine-lattices"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make CMYK sine row positions strictly fixed
 

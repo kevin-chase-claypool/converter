@@ -290,7 +290,7 @@ public sealed class CmykWaveColorScreenTests
             RowClearanceMm = 1.0
         };
         var coverages = new List<double>();
-        foreach (var expected in new[] { 0.05, 0.50, 0.90 })
+        foreach (var expected in new[] { 0.10, 0.50, 0.90 })
         {
             var prepared = Prepared(
                 cyan: (_, _) => expected,
@@ -311,19 +311,19 @@ public sealed class CmykWaveColorScreenTests
             coverages.Add(covered);
         }
 
-        Assert.True(coverages[0] >= 0.15);
+        Assert.True(coverages[0] >= 0.08);
         Assert.True(coverages[1] > coverages[0] + 0.15);
         Assert.True(coverages[2] > coverages[1] + 0.08);
     }
 
     [Fact]
-    public void Low_tone_rows_remain_continuous_and_on_the_fixed_lattice()
+    public void Low_but_needed_rows_remain_continuous_and_on_the_fixed_lattice()
     {
         var prepared = Prepared(
-            cyan: static (_, _) => 0.05,
-            magenta: static (_, _) => 0.05,
-            yellow: static (_, _) => 0.05,
-            black: static (_, _) => 0.05,
+            cyan: static (_, _) => 0.20,
+            magenta: static (_, _) => 0.20,
+            yellow: static (_, _) => 0.20,
+            black: static (_, _) => 0.20,
             depth: static (_, _) => 0.5);
         var result = CmykWaveColorScreen.Generate(
             prepared,
@@ -348,13 +348,79 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Cyan_uses_a_fixed_two_band_lattice_without_tone_deletion()
+    public void Channel_below_ink_floor_is_not_drawn()
     {
         var prepared = Prepared(
             cyan: static (_, _) => 0.05,
             magenta: static (_, _) => 0.05,
             yellow: static (_, _) => 0.05,
             black: static (_, _) => 0.05,
+            depth: static (_, _) => 0.5);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            Options(),
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(result.Marks);
+        Assert.True(result.Stats.CandidateRows > 0);
+    }
+
+    [Fact]
+    public void Unneeded_channel_regions_split_rows_without_moving_them()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.40,
+            magenta: static (_, _) => 0.40,
+            yellow: static (_, _) => 0.40,
+            black: static (_, _) => 0.40,
+            depth: static (_, _) => 0.40);
+        var blanked = Prepared(
+            cyan: (x, _) => x is >= 32 and <= 47 ? 0.0 : 0.40,
+            magenta: (x, _) => x is >= 32 and <= 47 ? 0.0 : 0.40,
+            yellow: (x, _) => x is >= 32 and <= 47 ? 0.0 : 0.40,
+            black: (x, _) => x is >= 32 and <= 47 ? 0.0 : 0.40,
+            depth: static (_, _) => 0.40);
+        var options = Options() with
+        {
+            SpacingMm = 5.0,
+            AngleDegrees = 0.0,
+            RowClearanceMm = 1.0
+        };
+        var full = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            options,
+            TestContext.Current.CancellationToken);
+        var split = CmykWaveColorScreen.Generate(
+            blanked,
+            CmykChannel.Black,
+            options,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            split.Stats.CandidateRows * 2,
+            split.Marks.Count);
+        Assert.DoesNotContain(
+            split.Rows.SelectMany(row => row.Points),
+            point => point.X is > 68.0 and < 92.0);
+        foreach (var row in split.Rows)
+        {
+            var baseline = full.Rows
+                .Single(item => item.RowIndex == row.RowIndex)
+                .BaselineMm;
+            Assert.Equal(baseline, row.BaselineMm);
+        }
+    }
+
+    [Fact]
+    public void Cyan_uses_a_fixed_two_band_lattice_without_tone_deletion()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.20,
+            magenta: static (_, _) => 0.20,
+            yellow: static (_, _) => 0.20,
+            black: static (_, _) => 0.20,
             depth: static (_, _) => 0.5);
         var options = Options() with
         {

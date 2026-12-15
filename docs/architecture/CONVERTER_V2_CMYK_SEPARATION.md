@@ -262,10 +262,10 @@ amplitude, baseline, centerline, membership, or phase origin.
     area floor versus the portrait's `14.1%` cyan mean; the `8 mm` floor is
     `11.9%`;
   - magenta, yellow, and black use every band (`4 mm` at default).
-- Every lattice row is drawn across the non-white artwork. There is no
-  hashed, probabilistic, or tone-driven row gating. Pure-white source pixels,
-  image bounds, and planning clipping may split a mark but never move, remove,
-  or phase-shift a lattice row.
+- Keep every lattice row as a fixed candidate. There is no hashed,
+  probabilistic, or tone-driven row-membership gating. Visibility rules may
+  suppress points and split a mark into segments, but never move, remove a
+  candidate slot, or phase-shift its row.
 - Compute one constant envelope per channel from that channel's overall mean
   separated tone, scaled by `DotScale`/`WaveDepthIntensity` and capped by the
   Converter V1 clearance budget:
@@ -285,6 +285,12 @@ amplitude, baseline, centerline, membership, or phase origin.
   then renormalize over geometry pixels independent of paper mask/clipping.
   Between-baseline features therefore affect frequency/phase, never
   excursion.
+- Apply the Converter V1 `0.06` ink floor to each channel's raw separated
+  coverage. Track the maximum raw channel tone across the baseline and both
+  band probes; emit a point only when that value is at least `0.06` and the
+  point is inside the non-white artwork and planning clip. This removes
+  unnecessary ink from clean regions and may segment a row without changing
+  its baseline, envelope, frequency, or phase.
 - Estimate coverage-floor compensation from prepared non-white pixels mapped
   inside the final planning clip circle, including artwork scale and X/Y
   placement offsets, rather than averaging pixels that will be clipped away.
@@ -455,11 +461,11 @@ plates reproduce source RGB.
 - Color-match Wave tests verify deterministic shared phase, exact uniform
   baselines and parallel gaps for uniform tone, fixed clearance-bounded
   excursion, fixed cyan two-band and M/Y/K one-band lattices with no
-  tone-driven row deletion, mask-independent global phase, full-row
-  continuity across non-white artwork, white-only breaks, frequency-only
-  detail response, cancellation, fixed-angle routing, strict saved-G-code
-  motion, preset round-trip, and the calibrated preview budget. Workspace
-  tests require Stipple to be hidden
+  tone-driven row deletion, below-floor channel omission, need-based row
+  segmentation, mask-independent global phase, frequency-only detail response,
+  cancellation, fixed-angle routing, strict saved-G-code motion, preset
+  round-trip, and the calibrated preview budget. Workspace tests require
+  Stipple to be hidden
   from the feature selector and rejected by presets and export while TSP
   remains available.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
@@ -493,17 +499,17 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 - Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
-  C/M/Y/K coverage `0.139 / 0.520 / 0.578 / 0.404` against target
+  C/M/Y/K coverage `0.075 / 0.520 / 0.578 / 0.382` against target
   `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
-  `0.503/0.657/0.170` at 2 px, `0.685/0.800/0.127` at 3 px,
-  `0.868/0.900/0.102` at 6 px, and `0.890/0.913/0.091` at 12 px blur.
+  `0.621/0.744/0.151` at 2 px, `0.784/0.860/0.105` at 3 px,
+  `0.899/0.926/0.077` at 6 px, and `0.916/0.939/0.066` at 12 px blur.
 - The fresh Manual `160%` Golden Sunset export publishes four audited programs
-  (`755` marks / `449,657` points) with a passing manifest and zero errors.
+  (`1,499` marks / `416,098` points) with a passing manifest and zero errors.
   Python configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report
-  zero problems, with maximum ink radii K `177.028`, C `176.987`, M
+  zero problems, with maximum ink radii K `177.028`, C `176.974`, M
   `176.943`, and Y `176.875 mm`.
 - Non-geometry source/ink/motion preview toggles update the cached scene
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `358/358`.
+The complete .NET suite passes `360/360`.

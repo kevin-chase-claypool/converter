@@ -1592,6 +1592,7 @@ public sealed class CmykWorkspaceExportServiceTests
             token);
         const int registrationMarkCount = 8;
         var centre = settings.PageWidthMm / 2.0;
+        var artworkMarkCount = 0;
         foreach (var channel in CmykSetContract.Channels)
         {
             var artwork =
@@ -1602,8 +1603,13 @@ public sealed class CmykWorkspaceExportServiceTests
                     .SelectMany(mark => mark)
                     .ToArray();
             Assert.True(
-                artwork.Length > 0,
-                $"{channel} produced no artwork marks.");
+                preview.Marks[channel].Length >=
+                registrationMarkCount);
+            if (artwork.Length == 0)
+            {
+                continue;
+            }
+            artworkMarkCount += artwork.Length;
             Assert.All(
                 artwork,
                 point =>
@@ -1632,6 +1638,7 @@ public sealed class CmykWorkspaceExportServiceTests
                 artwork.Max(point => point.Y) >
                 settings.PageHeightMm - settings.MarginMm);
         }
+        Assert.True(artworkMarkCount > 0);
 
         var outputDirectory = CreateOutputDirectory();
         var exported = new CmykWorkspaceExportService().Export(

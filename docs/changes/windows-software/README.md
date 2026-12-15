@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-003` | verified | [Gate fixed sine rows by channel necessity](2026/2026-12-15-gate-sine-rows-by-channel-necessity.md) | `converter-v2`, `cmyk`, `sine`, `color-reproduction`, `contrast`, `channel-mask`, `ink-floor`, `tests` |
 | 2026-12-15 | `WSW-20261215-002` | verified | [Make CMYK sine rows strictly stationary per channel](2026/2026-12-15-strict-fixed-cmyk-sine-row-lattices.md) | `converter-v2`, `cmyk`, `sine`, `fixed-rows`, `equidistant`, `cyan`, `global-phase`, `clearance`, `tests` |
 | 2026-12-15 | `WSW-20261215-001` | superseded | [Restore calibrated CMYK sine detail at the accepted 4 mm pitch](2026/2026-12-15-restore-cmyk-sine-detail.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `color-reproduction`, `shared-carrier`, `4mm`, `preview-state`, `tests` |
 | 2026-12-14 | `WSW-20261214-031` | superseded | [Keep calibrated sine row amplitude fixed across image tone](2026/2026-12-14-fix-color-sine-row-depth.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `stationary`, `amplitude`, `striation`, `color-calibration`, `tests` |

@@ -1408,6 +1408,21 @@ renders coverage `0.139 / 0.520 / 0.578 / 0.404` against
 guard, and keeps maximum ink K/C/M/Y `177.028 / 176.987 / 176.943 / 176.875 mm`
 inside `177.8 mm`. Debug and Release suites pass `358/358`. Evidence:
 `WSW-20261215-002`, ADR-089.
+Progress 2026-12-15 phase 3AX: operator approved the stationary geometry and
+requested suppressing colors unnecessary for subtractive mixing. `waves_color`
+now applies the Converter V1 `0.06` ink floor to each channel's raw coverage at
+the baseline and both band probes. Points emit only where that channel clears
+the floor and lies inside non-white artwork/planning clipping; rows may split
+into selective segments while baselines, fixed envelopes, frequency history,
+and global phase remain unchanged. Golden Sunset Manual 160% / 4 mm / 512 px
+improves 6 px global correlation `.900 -> .926` and RGB MAE `.102 -> .077`;
+coverage is `0.075 / 0.520 / 0.578 / 0.382` against
+`0.129 / 0.508 / 0.586 / 0.358`, with channel/global correlation and MAE
+`0.621/0.744/0.151`, `0.784/0.860/0.105`, `0.899/0.926/0.077`, and
+`0.916/0.939/0.066` at 2/3/6/12 px. Export publishes four audited programs
+(`1,499` marks / `416,098` points), manifest and configured-reach checks pass
+with maximum ink K/C/M/Y `177.028 / 176.974 / 176.943 / 176.875 mm`, and
+Debug/Release suites pass `360/360`. Evidence: `WSW-20261215-003`, ADR-090.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1438,7 +1453,8 @@ inside `177.8 mm`. Debug and Release suites pass `358/358`. Evidence:
   artwork fit, manual scale, and placement match between preview and every
   native export path without moving registration crosses,
   every default sine row remains on one fixed per-channel lattice with a
-  constant clearance-bounded envelope and no tone-driven row deletion, the
+  constant clearance-bounded envelope, no tone-driven row deletion, and
+  per-channel `0.06` necessity masking for unnecessary-mix segments, the
   screen uses calibrated
   coverage and reproduces the separated photo closely enough to beat the
   Python-compatible fidelity Wave in software comparison, the preview

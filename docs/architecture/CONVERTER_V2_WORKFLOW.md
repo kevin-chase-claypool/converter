@@ -80,9 +80,15 @@ Current implementation:
   coverage floor is `11.9%` rather than the `23.75%` produced by a `0.95 mm`
   pen on every `4 mm` band. Every channel row uses a constant
   clearance-bounded envelope capped at `1.44 mm`.
+  A point is emitted only where that channel's raw separated coverage—at the
+  baseline or a band probe—is at least the `0.06` ink floor and lies inside
+  non-white artwork/planning clipping. Colors unnecessary for the local
+  subtractive mix are skipped, which may split a fixed row into segments but
+  never moves or phase-shifts it.
   Rows share one seeded carrier, and phase integrates from one global
-  local-frame origin across masks and clipping; white/clip breaks suppress
-  points but never reset phase. No random per-row offset or warp exists.
+  local-frame origin across masks, clipping, and channel-necessity breaks;
+  visibility suppresses points but never resets phase. No random per-row
+  offset or warp exists.
   The measured coverage curve supplies tone response directly; no additional
   dense-pitch gain is applied.
   `4 mm` is the accepted production minimum for this pen/photo recipe and
