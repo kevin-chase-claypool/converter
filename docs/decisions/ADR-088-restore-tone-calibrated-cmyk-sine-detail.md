@@ -1,8 +1,14 @@
 # ADR-088: Restore tone-calibrated CMYK sine detail and accept 4 mm as the production pitch
 
-- Status: accepted
+> Superseded by ADR-089 and `WSW-20261215-002`: tone-dependent excursion,
+> tone-driven row gating, and clipped-entry phase integration did not satisfy
+> the operator's strict stationary-row requirement. Row envelopes and
+> per-channel lattices are now fixed.
+
+- Status: superseded
 - Date: 2026-12-15
 - Supersedes: ADR-087
+- Superseded by: ADR-089
 - Amends: ADR-084, ADR-085
 - Related: ADR-086, ADR-080, ADR-082, ADR-083
 

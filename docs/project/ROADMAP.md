@@ -1386,6 +1386,28 @@ configured-reach guard, and keeps maximum ink radii K/C/M/Y
 `177.027 / 176.991 / 176.951 / 176.875 mm` inside `177.8 mm`. Debug and
 Release suites pass `355/355`; the WPF/OpenGL probe records `64/64` samples,
 complete framebuffer, and `NoError`. Evidence: `WSW-20261215-001`, ADR-088.
+Progress 2026-12-15 phase 3AW: operator made non-displacement of sine rows a
+strict requirement and found cyan still affected. Isolated-layer diagnosis
+traced it to tone-driven whole-row gating (mixed 4/8/16 mm gaps), phase
+restarting at each clipped entry point, and clearance-exceeding excursion.
+`waves_color` now uses fixed per-channel lattices selected once before tone:
+cyan every second nominal band (`8 mm` at the `4 mm` default) and M/Y/K every
+band (`4 mm`). Every channel gets one constant envelope capped at
+`(pitch - clearance) * 0.48` (`1.44 mm` at production settings), with no
+tone-driven amplitude or row deletion. Tone changes only frequency. Phase
+integrates from one global local-frame origin across all samples; masks/clips
+suppress points without resetting or scaling phase. The physical coverage
+floor explains the cyan lattice: continuous `0.95 mm` rows every `4 mm` floor
+at `23.75%`, far above the portrait's `14.1%` cyan mean, while the fixed
+`8 mm` lattice floors at `11.9%`. Golden Sunset Manual 160% / 4 mm / 512 px
+renders coverage `0.139 / 0.520 / 0.578 / 0.404` against
+`0.129 / 0.508 / 0.586 / 0.358`, with channel/global correlation and MAE
+`0.503/0.657/0.170`, `0.685/0.800/0.127`, `0.868/0.900/0.102`, and
+`0.890/0.913/0.091` at 2/3/6/12 px. Export publishes four audited programs
+(`755` marks / `449,657` points), passes the manifest and configured-reach
+guard, and keeps maximum ink K/C/M/Y `177.028 / 176.987 / 176.943 / 176.875 mm`
+inside `177.8 mm`. Debug and Release suites pass `358/358`. Evidence:
+`WSW-20261215-002`, ADR-089.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1415,15 +1437,16 @@ complete framebuffer, and `NoError`. Evidence: `WSW-20261215-001`, ADR-088.
   embedded RGB ICC profiles convert consistently with the legacy converter,
   artwork fit, manual scale, and placement match between preview and every
   native export path without moving registration crosses,
-  every emitted default sine row remains continuous across non-white artwork
-  while low-mean bands use whole-row gating, the screen uses calibrated
+  every default sine row remains on one fixed per-channel lattice with a
+  constant clearance-bounded envelope and no tone-driven row deletion, the
+  screen uses calibrated
   coverage and reproduces the separated photo closely enough to beat the
   Python-compatible fidelity Wave in software comparison, the preview
   temporally averages subpixel coverage, preserves sub-row facial/clothing/
   background detail through band probes, scene-luminance detail, 512-pixel
-  preview preparation, the accepted 4 mm default/minimum pitch, calibrated
-  tone-dependent excursion, phase-locked equidistant baselines, and shared
-  carrier modulation, and export uses the
+  preview preparation, the accepted 4 mm default/minimum pitch, fixed
+  cyan `8 mm` and M/Y/K `4 mm` lattices, global mask-independent phase, and
+  shared carrier modulation, and export uses the
   fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,

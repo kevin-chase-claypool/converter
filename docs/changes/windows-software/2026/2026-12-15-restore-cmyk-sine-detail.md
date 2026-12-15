@@ -4,7 +4,7 @@ date: 2026-12-15
 category: windows-software
 affected_categories:
   - windows-software
-status: verified
+status: superseded
 components:
   - converter-v2
   - native-cmyk
@@ -30,6 +30,10 @@ related:
 ---
 
 # Restore calibrated CMYK sine detail at the accepted 4 mm pitch
+
+> Superseded by `WSW-20261215-002` and ADR-089: strict row stationarity now
+> prohibits tone-dependent envelope changes, tone-driven row deletion, and
+> clipped-entry phase resets.
 
 ## Summary
 

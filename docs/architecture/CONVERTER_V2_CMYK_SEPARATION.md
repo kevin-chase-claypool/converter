@@ -251,47 +251,46 @@ CMYK channel:
 ### Color-matched sine screen
 
 The Python-compatible Wave modes above were tuned primarily for visible
-waveform geometry. In a dense 3 mm lattice with a 0.95 mm pen, shared
-scene-tone row retention can leave magenta/yellow far below their separated
-coverage and group retained rows into coarse blocks. `CmykWaveColorScreen`
-therefore adds a separate native-only `waves_color` style in the Wave family
-instead of changing Python parity behavior.
+waveform geometry. `CmykWaveColorScreen` therefore adds a separate
+native-only `waves_color` style in the Wave family instead of changing Python
+parity behavior. Its row geometry is strictly fixed: tone never changes row
+amplitude, baseline, centerline, membership, or phase origin.
 
-- Place one potential sine row per spacing band. Every emitted row runs from
-  one side of the non-white artwork to the other; pure-white source pixels,
-  image bounds, and planning clipping are the only breaks in a drawn row.
-- Invert measured stroke-coverage curves over normalized pen/pitch and
-  amplitude ratios to obtain local angular frequency and integrate phase
-  along the row. Calibrated tone also drives excursion from `0.06 * pitch` in
-  highlights toward `0.44 * pitch` in solid tone, scaled by `DotScale` and
-  `WaveDepthIntensity` and capped at `0.48`. Removing that depth response
-  washed out color and sub-row structure; keeping it is required for faithful
-  ink density.
-- Keep every row on the uniform baseline lattice and give all rows the same
-  seeded starting phase. Reuse `CmykWaveScreen.CommonWavePhases` so all rows
-  share one smoothly frequency-modulated base carrier at each X position;
-  calibrated per-row tone supplies only the departure from that common
-  carrier. Uniform-tone rows therefore remain exactly parallel, while image
-  tone still changes local wave frequency and amplitude without random
-  row-phase decoration.
-- When a row's mean channel tone is below that single-row floor, use
-  deterministic whole-row gating with probability `meanTone / penFloor` and
-  boost the selected row by the inverse probability. This lets the screen
-  average below the floor without chopping or partially disabling a drawn
-  row.
-- Probe channel tone and scene luminance at the row baseline and at both
-  `0.32 * pitch` offsets, taking the largest deviation from each row mean.
+- Select one fixed per-channel row lattice before inspecting tone:
+  - cyan uses every second nominal band (`2 * pitch`, `8 mm` at the `4 mm`
+    default) because continuous `0.95 mm` rows every `4 mm` have a `23.75%`
+    area floor versus the portrait's `14.1%` cyan mean; the `8 mm` floor is
+    `11.9%`;
+  - magenta, yellow, and black use every band (`4 mm` at default).
+- Every lattice row is drawn across the non-white artwork. There is no
+  hashed, probabilistic, or tone-driven row gating. Pure-white source pixels,
+  image bounds, and planning clipping may split a mark but never move, remove,
+  or phase-shift a lattice row.
+- Compute one constant envelope per channel from that channel's overall mean
+  separated tone, scaled by `DotScale`/`WaveDepthIntensity` and capped by the
+  Converter V1 clearance budget:
+  `min((pitch - clearance) * 0.48, 0.44 * pitch * scale)`. At `4 mm` pitch,
+  `0.95 mm` pen, and `0.05 mm` edge allowance this is `1.44 mm`.
+- Invert measured stroke-coverage curves over pen/pitch and the fixed
+  amplitude ratio to choose local angular frequency. Tone changes only
+  winding frequency. It cannot deepen, flatten, or delete a row.
+- Give all rows the same seeded start and reuse
+  `CmykWaveScreen.CommonWavePhases` for the smooth base carrier. Integrate
+  each row's extra frequency from the first local-frame X sample across all
+  samples. Invisible, source-white, and planning-clipped columns suppress
+  points only; they never reset phase or frequency history.
+- Sample channel tone and scene luminance at the baseline and both
+  `0.32 * rowSpacing` probes, taking the largest deviation from the row mean.
   Combine `1.4x` channel detail with `0.55x` signed scene-luminance detail,
-  then normalize visible samples back to the row's target mean. Sub-row
-  features such as closed eyelids therefore affect the wave even when they
-  fall between baselines.
+  then renormalize over geometry pixels independent of paper mask/clipping.
+  Between-baseline features therefore affect frequency/phase, never
+  excursion.
 - Estimate coverage-floor compensation from prepared non-white pixels mapped
   inside the final planning clip circle, including artwork scale and X/Y
   placement offsets, rather than averaging pixels that will be clipped away.
-- Whole-row gating uses the row's mean channel tone against the pen/pitch
-  stroke floor. No second dense-pitch gain is applied on top of the measured
-  coverage calibration because it suppressed calibrated cyan response. A
-  target at or below the floor returns zero compensation rather than being
+- No second dense-pitch gain is applied on top of the measured coverage
+  calibration because it suppressed calibrated cyan response. A target at
+  or below the coverage floor returns zero compensation rather than being
   clamped to a 10% density floor.
 - Sample the maximum paper frequency at six points per cycle so the polyline
   follows the calibrated oscillation. `Ink density gain`, `DotScale`, depth
@@ -301,7 +300,8 @@ instead of changing Python parity behavior.
   `4 mm` is the accepted production minimum for this pen/photo recipe; `3 mm`
   remains rejected after repeated striation review. `5 mm`, `6 mm`, and
   `8 mm` remain supported for smoother color and lighter exports. The pitch
-  control remains in paper millimetres under Manual artwork scaling.
+  control remains in paper millimetres under Manual artwork scaling, with
+  cyan at twice the nominal lattice pitch.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
   source-white mask, enforce the configured minimum mark length, and check
   cancellation during sampling and row emission.
@@ -452,14 +452,14 @@ plates reproduce source RGB.
   rejection, cancellation, and fixed-angle Wave routing are covered.
 - Focused Python Wave oracle tests pass `37/37`, including the complete
   `test_wave_rows_geometry` module.
-- Color-match Wave tests verify channel-specific density, deterministic seeded
-  shared phase, exact uniform baselines and parallel gaps for uniform tone,
-  tone-driven calibrated excursion, full-row continuity across non-white
-  artwork, white-only breaks, visible sine depth, cancellation,
-  synthetic-gradient coverage, fixed-angle routing, strict saved-G-code
-  motion, preset round-trip, and the calibrated preview budget. The synthetic
-  coverage comparison remains better than `waves_fidelity` (`0.1403` versus
-  `0.1859`). Workspace tests require Stipple to be hidden
+- Color-match Wave tests verify deterministic shared phase, exact uniform
+  baselines and parallel gaps for uniform tone, fixed clearance-bounded
+  excursion, fixed cyan two-band and M/Y/K one-band lattices with no
+  tone-driven row deletion, mask-independent global phase, full-row
+  continuity across non-white artwork, white-only breaks, frequency-only
+  detail response, cancellation, fixed-angle routing, strict saved-G-code
+  motion, preset round-trip, and the calibrated preview budget. Workspace
+  tests require Stipple to be hidden
   from the feature selector and rejected by presets and export while TSP
   remains available.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
@@ -493,17 +493,17 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 - Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
-  C/M/Y/K coverage `0.169 / 0.556 / 0.613 / 0.452` against target
+  C/M/Y/K coverage `0.139 / 0.520 / 0.578 / 0.404` against target
   `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
-  `0.700/0.769/0.148` at 2 px, `0.836/0.883/0.108` at 3 px,
-  `0.915/0.944/0.088` at 6 px, and `0.928/0.956/0.083` at 12 px blur.
+  `0.503/0.657/0.170` at 2 px, `0.685/0.800/0.127` at 3 px,
+  `0.868/0.900/0.102` at 6 px, and `0.890/0.913/0.091` at 12 px blur.
 - The fresh Manual `160%` Golden Sunset export publishes four audited programs
-  (`888` marks / `465,783` points) with a passing manifest and zero errors.
+  (`755` marks / `449,657` points) with a passing manifest and zero errors.
   Python configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report
-  zero problems, with maximum ink radii K `177.027`, C `176.991`, M
-  `176.951`, and Y `176.875 mm`.
+  zero problems, with maximum ink radii K `177.028`, C `176.987`, M
+  `176.943`, and Y `176.875 mm`.
 - Non-geometry source/ink/motion preview toggles update the cached scene
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `355/355`.
+The complete .NET suite passes `358/358`.

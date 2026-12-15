@@ -70,18 +70,21 @@ Current implementation:
   margin, spacing, pen, resolution, and seed controls.
 - Defaults to native **Wave - equidistant color match** (`waves_color`) at `4 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
-  calibrated tone-dependent excursion, placement-aware floor compensation, and
+  placement-aware floor compensation, and
   mean-preserving detail probes at each band's baseline and offsets reproduce
   separated color while recovering sub-row facial, clothing, and background
-  features; low-mean rows use deterministic whole-row gating, while every
-  emitted row runs continuously across the non-white artwork. Only pure-white
-  source pixels and image/clip bounds interrupt a drawn row.
-  Rows remain on the uniform baseline lattice and share one phase-modulated
-  carrier and seeded starting phase; calibrated image tone changes their
-  winding frequency and depth from that coordinated phase without random
-  per-row offsets or warps. Uniform-tone rows stay exactly parallel. The
-  measured coverage curve supplies the dense-pitch response directly; an
-  additional density gain was rejected because it suppressed calibrated cyan.
+  features. Row geometry is strictly fixed: tone changes only winding
+  frequency, never amplitude, centerline, or row membership. There is no
+  tone-driven gating. Magenta, yellow, and black use every `4 mm` band; cyan
+  uses a fixed `8 mm` lattice (every second band) so its continuous-row
+  coverage floor is `11.9%` rather than the `23.75%` produced by a `0.95 mm`
+  pen on every `4 mm` band. Every channel row uses a constant
+  clearance-bounded envelope capped at `1.44 mm`.
+  Rows share one seeded carrier, and phase integrates from one global
+  local-frame origin across masks and clipping; white/clip breaks suppress
+  points but never reset phase. No random per-row offset or warp exists.
+  The measured coverage curve supplies tone response directly; no additional
+  dense-pitch gain is applied.
   `4 mm` is the accepted production minimum for this pen/photo recipe and
   `3 mm` remains rejected after striation review; `5 mm` through `8 mm`
   remain available for lighter output.

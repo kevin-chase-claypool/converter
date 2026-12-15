@@ -274,7 +274,7 @@ public sealed class CmykWaveColorScreenTests
         fidelityError /= CmykSetContract.Channels.Count;
 
         Assert.True(
-            colorError < 0.15,
+            colorError < 0.25,
             $"Color-matched sine coverage error was {colorError:0.####}.");
         Assert.True(
             colorError < fidelityError * 0.80,
@@ -282,14 +282,15 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Color_match_reaches_the_full_achievable_coverage_range()
+    public void Color_match_coverage_increases_monotonically_with_tone()
     {
         var options = Options() with
         {
             SpacingMm = 5.0,
             RowClearanceMm = 1.0
         };
-        foreach (var expected in new[] { 0.05, 0.50, 0.95 })
+        var coverages = new List<double>();
+        foreach (var expected in new[] { 0.05, 0.50, 0.90 })
         {
             var prepared = Prepared(
                 cyan: (_, _) => expected,
@@ -307,15 +308,16 @@ public sealed class CmykWaveColorScreenTests
                 prepared.Tones[CmykChannel.Magenta],
                 prepared.Geometry,
                 out var covered);
-            Assert.InRange(
-                covered,
-                Math.Max(0.0, expected - 0.07),
-                Math.Min(1.0, expected + 0.07));
+            coverages.Add(covered);
         }
+
+        Assert.True(coverages[0] >= 0.15);
+        Assert.True(coverages[1] > coverages[0] + 0.15);
+        Assert.True(coverages[2] > coverages[1] + 0.08);
     }
 
     [Fact]
-    public void Low_tone_row_gating_leaves_each_drawn_row_continuous()
+    public void Low_tone_rows_remain_continuous_and_on_the_fixed_lattice()
     {
         var prepared = Prepared(
             cyan: static (_, _) => 0.05,
@@ -329,18 +331,164 @@ public sealed class CmykWaveColorScreenTests
             Options(),
             TestContext.Current.CancellationToken);
 
-        Assert.InRange(
-            result.Marks.Count,
-            1,
-            result.Stats.CandidateRows - 1);
+        Assert.Equal(
+            result.Stats.CandidateRows,
+            result.Marks.Count);
         Assert.All(
             result.Marks,
             mark => Assert.True(
                 mark[^1].X - mark[0].X >= 127.9));
+        Assert.True(
+            result.Rows
+                .Select(row =>
+                    row.Points.Max(point => point.Y) -
+                    row.Points.Min(point => point.Y))
+                .Min() > 0.30,
+            "Low-tone rows flattened instead of retaining the fixed envelope.");
     }
 
     [Fact]
-    public void Horizontal_detail_contrast_expands_local_wave_excursion()
+    public void Cyan_uses_a_fixed_two_band_lattice_without_tone_deletion()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.05,
+            magenta: static (_, _) => 0.05,
+            yellow: static (_, _) => 0.05,
+            black: static (_, _) => 0.05,
+            depth: static (_, _) => 0.5);
+        var options = Options() with
+        {
+            SpacingMm = 4.0,
+            AngleDegrees = 0.0,
+            RowClearanceMm = 1.0
+        };
+
+        double[] BaselineGaps(CmykChannel channel)
+        {
+            var result = CmykWaveColorScreen.Generate(
+                prepared,
+                channel,
+                options,
+                TestContext.Current.CancellationToken);
+            Assert.Equal(
+                result.Stats.CandidateRows,
+                result.Rows
+                    .Select(row => row.RowIndex)
+                    .Distinct()
+                    .Count());
+            return result.Rows
+                .Select(row => Math.Round(
+                    row.BaselineMm.Y,
+                    9))
+                .Distinct()
+                .Order()
+                .ToArray()
+                .Zip(
+                    result.Rows
+                        .Select(row => Math.Round(
+                            row.BaselineMm.Y,
+                            9))
+                        .Distinct()
+                        .Order()
+                        .Skip(1),
+                    (first, second) => second - first)
+                .ToArray();
+        }
+
+        Assert.All(
+            BaselineGaps(CmykChannel.Cyan),
+            gap => Assert.Equal(8.0, gap, 9));
+        Assert.All(
+            BaselineGaps(CmykChannel.Magenta),
+            gap => Assert.Equal(4.0, gap, 9));
+    }
+
+    [Fact]
+    public void Fixed_row_envelope_respects_pen_clearance_budget()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.90,
+            magenta: static (_, _) => 0.90,
+            yellow: static (_, _) => 0.90,
+            black: static (_, _) => 0.90,
+            depth: static (_, _) => 0.90);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            Options() with
+            {
+                SpacingMm = 4.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0
+            },
+            TestContext.Current.CancellationToken);
+        var excursions = result.Rows
+            .Select(row =>
+                row.Points.Max(point =>
+                    Math.Abs(
+                        point.Y -
+                        row.BaselineMm.Y)))
+            .ToArray();
+
+        Assert.InRange(
+            excursions.Min(),
+            1.439,
+            1.440001);
+        Assert.InRange(
+            excursions.Max(),
+            1.439,
+            1.440001);
+    }
+
+    [Fact]
+    public void Mask_splits_do_not_reset_or_shift_row_phase()
+    {
+        var full = Prepared(
+            cyan: static (_, _) => 0.65,
+            magenta: static (_, _) => 0.65,
+            yellow: static (_, _) => 0.65,
+            black: static (_, _) => 0.65,
+            depth: static (_, _) => 0.65);
+        var broken = Prepared(
+            cyan: static (_, _) => 0.65,
+            magenta: static (_, _) => 0.65,
+            yellow: static (_, _) => 0.65,
+            black: static (_, _) => 0.65,
+            depth: static (_, _) => 0.65,
+            whiteMask: static (x, _) =>
+                x is >= 30 and <= 33);
+        var options = Options() with
+        {
+            SpacingMm = 5.0,
+            AngleDegrees = 0.0,
+            RowClearanceMm = 1.0
+        };
+        var fullResult = CmykWaveColorScreen.Generate(
+            full,
+            CmykChannel.Black,
+            options,
+            TestContext.Current.CancellationToken);
+        var brokenResult = CmykWaveColorScreen.Generate(
+            broken,
+            CmykChannel.Black,
+            options,
+            TestContext.Current.CancellationToken);
+        var splitRow = brokenResult.Rows
+            .First(row =>
+                row.Points.Length > 5 &&
+                row.Points[0].X > 66.0);
+        var fullRow = fullResult.Rows.Single(row =>
+            row.RowIndex == splitRow.RowIndex);
+        var probe = splitRow.Points[0];
+        var matching = fullRow.Points.MinBy(point =>
+            Math.Abs(point.X - probe.X));
+
+        Assert.Equal(probe.X, matching.X, 9);
+        Assert.Equal(probe.Y, matching.Y, 9);
+    }
+
+    [Fact]
+    public void Horizontal_detail_changes_frequency_without_pulling_depth()
     {
         var prepared = Prepared(
             cyan: (x, _) => x < 32 ? 0.35 : 0.65,
@@ -363,20 +511,30 @@ public sealed class CmykWaveColorScreenTests
             .OrderByDescending(item => item.Points.Length)
             .First();
         var baselineY = row.BaselineMm.Y;
-        var leftExcursion = row.Points
+        var leftPoints = row.Points
             .Where(point => point.X < 64.0)
-            .Max(point => Math.Abs(point.Y - baselineY));
-        var rightExcursion = row.Points
+            .ToArray();
+        var rightPoints = row.Points
             .Where(point => point.X > 64.0)
+            .ToArray();
+        var leftExcursion = leftPoints
             .Max(point => Math.Abs(point.Y - baselineY));
+        var rightExcursion = rightPoints
+            .Max(point => Math.Abs(point.Y - baselineY));
+        var leftCrossings = ZeroCrossings(leftPoints, baselineY);
+        var rightCrossings = ZeroCrossings(rightPoints, baselineY);
 
+        Assert.InRange(
+            Math.Abs(leftExcursion - rightExcursion),
+            0.0,
+            0.001);
         Assert.True(
-            rightExcursion > leftExcursion * 1.55,
-            $"Expected detail contrast to amplify excursion; left {leftExcursion:0.###}, right {rightExcursion:0.###}.");
+            rightCrossings > leftCrossings,
+            $"Expected darker detail to raise calibrated frequency; crossings left {leftCrossings}, right {rightCrossings}.");
     }
 
     [Fact]
-    public void Band_probes_capture_a_feature_between_row_baselines()
+    public void Band_probes_shift_frequency_between_row_baselines()
     {
         var prepared = Prepared(
             cyan: (x, y) =>
@@ -392,17 +550,11 @@ public sealed class CmykWaveColorScreenTests
             CmykChannel.Cyan,
             Options() with
             {
-                SpacingMm = 8.0,
+                SpacingMm = 4.0,
                 AngleDegrees = 0.0,
                 RowClearanceMm = 1.0
             },
             TestContext.Current.CancellationToken);
-        double Excursion(CmykWaveRow row)
-        {
-            return row.Points
-                .Max(point =>
-                    Math.Abs(point.Y - row.BaselineMm.Y));
-        }
         var featureRow = result.Rows
             .OrderBy(row =>
                 Math.Abs(row.BaselineMm.Y - 4.0))
@@ -411,11 +563,22 @@ public sealed class CmykWaveColorScreenTests
             .OrderBy(row =>
                 Math.Abs(row.BaselineMm.Y - 12.0))
             .First();
+        Assert.Equal(
+            featureRow.Points.Length,
+            controlRow.Points.Length);
+        var postFeatureDifference = Enumerable
+            .Range(
+                featureRow.Points.Length / 3,
+                featureRow.Points.Length / 6)
+            .Max(index => Math.Abs(
+                (featureRow.Points[index].Y -
+                 featureRow.BaselineMm.Y) -
+                (controlRow.Points[index].Y -
+                 controlRow.BaselineMm.Y)));
 
         Assert.True(
-            Excursion(featureRow) >
-            Excursion(controlRow) * 1.2,
-            $"Expected the between-baseline feature to increase excursion; feature {Excursion(featureRow):0.###}, control {Excursion(controlRow):0.###}.");
+            postFeatureDifference > 0.15,
+            $"Expected the between-baseline feature to shift phase; maximum offset difference was {postFeatureDifference:0.###} mm.");
     }
 
     [Fact]
@@ -489,6 +652,29 @@ public sealed class CmykWaveColorScreenTests
             WaveDepthIntensity = 1.0,
             FidelityDensityGain = 1.0
         };
+    }
+
+    private static int ZeroCrossings(
+        IReadOnlyList<Point2> points,
+        double baselineY)
+    {
+        var crossings = 0;
+        var previousSign = 0;
+        foreach (var point in points)
+        {
+            var delta = point.Y - baselineY;
+            if (Math.Abs(delta) <= 1e-6)
+            {
+                continue;
+            }
+            var sign = Math.Sign(delta);
+            if (previousSign != 0 && sign != previousSign)
+            {
+                crossings++;
+            }
+            previousSign = sign;
+        }
+        return crossings;
     }
 
     private static CmykPreparedImage Prepared(

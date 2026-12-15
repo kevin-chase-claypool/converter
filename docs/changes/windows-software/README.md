@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-15 | `WSW-20261215-001` | verified | [Restore calibrated CMYK sine detail at the accepted 4 mm pitch](2026/2026-12-15-restore-cmyk-sine-detail.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `color-reproduction`, `shared-carrier`, `4mm`, `preview-state`, `tests` |
+| 2026-12-15 | `WSW-20261215-002` | verified | [Make CMYK sine rows strictly stationary per channel](2026/2026-12-15-strict-fixed-cmyk-sine-row-lattices.md) | `converter-v2`, `cmyk`, `sine`, `fixed-rows`, `equidistant`, `cyan`, `global-phase`, `clearance`, `tests` |
+| 2026-12-15 | `WSW-20261215-001` | superseded | [Restore calibrated CMYK sine detail at the accepted 4 mm pitch](2026/2026-12-15-restore-cmyk-sine-detail.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `color-reproduction`, `shared-carrier`, `4mm`, `preview-state`, `tests` |
 | 2026-12-14 | `WSW-20261214-031` | superseded | [Keep calibrated sine row amplitude fixed across image tone](2026/2026-12-14-fix-color-sine-row-depth.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `stationary`, `amplitude`, `striation`, `color-calibration`, `tests` |
 | 2026-12-14 | `WSW-20261214-030` | verified | [Keep calibrated color sine rows equidistant with a shared carrier](2026/2026-12-14-equidistant-color-sine-shared-carrier.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `shared-carrier`, `phase-locked`, `striation`, `color-calibration`, `preview`, `tests` |
 | 2026-12-14 | `WSW-20261214-029` | verified | [Set the drawable area to 14 inches and calibrate 3 mm CMYK sine color](2026/2026-12-14-14-inch-drawable-area-and-3mm-cmyk-calibration.md) | `converter-v2`, `cmyk`, `sine`, `3mm`, `dense-pitch`, `drawable-area`, `14-inch`, `color-calibration`, `striation`, `tests` |

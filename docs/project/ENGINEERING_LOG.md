@@ -1,5 +1,46 @@
 # Engineering Log
 
+<a id="elog-20261215-strict-fixed-sine-lattices"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make CMYK sine row positions strictly fixed
+
+- The operator made non-displacement of sine rows a strict requirement and
+  reported that cyan remained affected. A focused code/geometry audit plus
+  legacy Converter V1 comparison ruled out tone-dependent amplitude for cyan:
+  cyan's mean was below the single-row floor, so its actual defects were
+  tone-driven whole-row gating, phase restarts at clipped entry points, and
+  clearance-exceeding excursion on other channels.
+- `waves_color` now has no tone-driven amplitude or row deletion. Each channel
+  gets one fixed envelope from its overall mean tone, capped at Converter V1's
+  clearance budget `(pitch - clearance) * 0.48` (`1.44 mm` at 4 mm / 0.95 mm
+  pen). Cyan uses a fixed two-band lattice (`8 mm` at the 4 mm default) because
+  a continuous 0.95 mm pen every 4 mm has a `23.75%` area floor versus the
+  photo's `14.1%` cyan mean; the 8 mm floor is `11.9%`. M/Y/K use every 4 mm
+  band.
+- Every lattice row is emitted; masks/clips suppress points only. Phase and
+  extra-frequency history integrate from the first local-frame X sample across
+  all columns, so clipped/masked entry never restarts or shifts phase. Row
+  mean/detail normalization uses geometry pixels independent of paper mask and
+  planning clip. Tone changes only horizontal frequency, never amplitude,
+  centerline, membership, or phase origin.
+- New regressions verify fixed cyan `8 mm` / magenta `4 mm` lattices with no
+  low-tone deletion, exact `1.44 mm` envelope cap, mask-split phase identity,
+  fixed excursion with frequency-only detail response, and between-baseline
+  phase effect.
+- Golden Sunset Manual 160% / 4 mm / 512 px renders C/M/Y/K coverage
+  `0.139 / 0.520 / 0.578 / 0.404` against target
+  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
+  `0.503/0.657/0.170` at 2 px, `0.685/0.800/0.127` at 3 px,
+  `0.868/0.900/0.102` at 6 px, and `0.890/0.913/0.091` at 12 px blur.
+- Fresh export publishes four audited programs (`755` marks / `449,657`
+  points), manifest passes with zero errors, and Python configured-reach checks
+  at 0.95 mm pen / 177.8 mm reach report zero problems; maximum ink radii are
+  K `177.028`, C `176.987`, M `176.943`, Y `176.875 mm`.
+- Complete Debug and Release suites pass `358/358`; Release build has zero
+  warnings/errors. Evidence: `WSW-20261215-002`, `ADR-089`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, converter-v2, cmyk, sine, fixed-rows,
+  equidistant, cyan, global-phase, clearance, tests.
+
 <a id="elog-20261215-cmyk-sine-detail-restoration"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Restore calibrated CMYK sine detail at 4 mm
 

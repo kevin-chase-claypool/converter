@@ -105,23 +105,29 @@ are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - equidistant
 color match** screen selected at `4 mm` paper pitch for the `0.95 mm` Tombow
-pen. Coverage-calibrated frequency, tone-dependent calibrated depth, and
-whole-row gating reproduce the
-separated C/M/Y/K density; probes at the baseline and within each band recover
-sub-row tone and luminance detail, and floor compensation samples the placed
-planning region. The measured curve supplies the dense-pitch response directly;
-a separate dense-pitch gain was rejected because it suppressed calibrated cyan.
+pen. Rows are strictly stationary: tone changes only horizontal frequency,
+never amplitude, centerline, or row membership. Cyan uses a fixed `8 mm`
+lattice (every second nominal `4 mm` band) because its `11.9%` continuous-row
+floor is compatible with the photo's cyan mean; a `0.95 mm` pen on every
+`4 mm` band has a `23.75%` floor. Magenta, yellow, and black use every `4 mm`
+band. Every channel gets one constant clearance-capped envelope and emits all
+lattice rows with no whole-row gating.
+Probes at the baseline and within each band recover sub-row tone and
+luminance as frequency detail, normalized from geometry pixels independent of
+paper mask/clipping. Phase integrates from one global local-frame origin
+across masked or clipped columns, so breaks never reset or shift a row.
 Equidistant color rows share one seeded, smoothly frequency-modulated carrier;
-calibrated tone adds only the row-specific departure, with no random phase
-offset or row-local phase warp. The production Wave angle map is unchanged.
+there is no random phase offset or row-local phase warp. Floor compensation
+samples the placed planning region, and no separate dense-pitch gain is
+applied. The production Wave angle map is unchanged.
 `4 mm` is the accepted production minimum for the Golden Sunset `0.95 mm`
 Tombow recipe; `3 mm` remains rejected after striation review, while `5 mm`
 through `8 mm` remain available for lighter output. Source, ink-visibility,
 and motion-overlay toggles reuse the cached preview scene synchronously and
 preserve the completed preview summary.
-Low-mean rows use deterministic whole-row gating without
-chopping any emitted row. Only pure-white source pixels, image bounds, and planning
-clipping interrupt a drawn row. **Stipple dots** is no longer
+Only pure-white source pixels, image bounds, and planning clipping suppress
+points in a drawn row; they do not alter that row's geometry or phase.
+**Stipple dots** is no longer
 offered in the CMYK workspace because it is unsuitable for this plotter;
 **Single-line TSP** remains available. The original Python-compatible Wave
 styles remain selectable.

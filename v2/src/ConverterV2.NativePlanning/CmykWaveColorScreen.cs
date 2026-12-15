@@ -13,6 +13,7 @@ public static class CmykWaveColorScreen
 
     private const double Epsilon = 1e-9;
     private const double GoldenRatioFraction = 0.6180339887498949;
+    private const double AvailableExcursionFraction = 0.48;
     private const string Policy =
         "continuous_tone_frequency_sine_rows";
     private const double ReferencePenRatio = 0.19;
@@ -96,6 +97,10 @@ public static class CmykWaveColorScreen
         var spacing = Math.Max(
             CmykWaveScreen.MinimumSpacingMm,
             options.SpacingMm);
+        var rowStride = channel == CmykChannel.Cyan
+            ? 2
+            : 1;
+        var rowSpacing = spacing * rowStride;
         var clearance = Math.Max(
             TrackClearanceAllowanceMm,
             CmykWaveScreen.Clearance(options));
@@ -115,11 +120,6 @@ public static class CmykWaveColorScreen
                 options.WaveDepthIntensity,
                 0.25,
                 1.5);
-        var maximumAmplitude = Math.Min(
-            spacing * 0.48,
-            spacing *
-            AmplitudeFraction *
-            amplitudeScale);
         var effectiveScale = Math.Max(
             Epsilon,
             options.PenDiameterMm /
@@ -146,7 +146,7 @@ public static class CmykWaveColorScreen
         var rowYs = BuildRows(
             minimumY,
             maximumY,
-            spacing);
+            rowSpacing);
         var xValues = BuildSamples(
             minimumX,
             maximumX,
@@ -183,12 +183,34 @@ public static class CmykWaveColorScreen
         var penScale = Math.Pow(
             penRatio / ReferencePenRatio,
             2.0 / 3.0);
+        var rowCoverageFloor = effectivePenDiameter /
+            Math.Max(rowSpacing, Epsilon);
         var floorCompensation = SolveCoverageGain(
             tone,
             geometry,
             paperMask,
             options,
-            penRatio);
+            rowCoverageFloor,
+            out var channelMeanTone);
+        var normalizedMeanTone = channelMeanTone <= penRatio
+            ? 0.0
+            : (channelMeanTone - penRatio) /
+              Math.Max(1.0 - penRatio, 1e-4);
+        var clearanceAmplitudeRatio = Math.Max(
+            0.0,
+            spacing - clearance) *
+            AvailableExcursionFraction /
+            Math.Max(spacing, Epsilon);
+        var maximumAmplitudeRatio = Math.Min(
+            clearanceAmplitudeRatio,
+            Math.Min(
+                AmplitudeFraction * amplitudeScale,
+                (MinimumCalibratedAmplitudeRatio +
+                 ((MaximumCalibratedAmplitudeRatio -
+                   MinimumCalibratedAmplitudeRatio) *
+                  Math.Sqrt(normalizedMeanTone))) *
+                Math.Max(amplitudeScale, 0.05)));
+        var maximumAmplitude = spacing * maximumAmplitudeRatio;
         var densityGain = Math.Max(
             0.1,
             options.FidelityDensityGain *
@@ -198,6 +220,7 @@ public static class CmykWaveColorScreen
         var rows = new List<CmykWaveRow>();
         var phases = new double[xValues.Count];
         var visible = new bool[xValues.Count];
+        var insideSamples = new bool[xValues.Count];
         var amplitudes = new double[xValues.Count];
         var sampledTones = new double[xValues.Count];
         var sampledDepths = new double[xValues.Count];
@@ -208,9 +231,9 @@ public static class CmykWaveColorScreen
             cancellationToken.ThrowIfCancellationRequested();
             var rowY = rowYs[rowIndex];
             var visibleCount = 0;
+            var insideCount = 0;
             var toneSum = 0.0;
             var depthSum = 0.0;
-            var previousExtraFrequency = 0.0;
             for (var column = 0;
                  column < xValues.Count;
                  column++)
@@ -235,57 +258,44 @@ public static class CmykWaveColorScreen
                          worldX,
                          worldY) < 0.5);
                 visible[column] = keep;
+                insideSamples[column] = inside;
                 if (keep)
                 {
-                    sampledTones[column] =
-                        CmykWaveMath.SampleTone(
-                            tone,
-                            geometry,
-                            worldX,
-                            worldY);
-                    sampledDepths[column] =
-                        CmykWaveMath.SampleTone(
-                            sceneDepth,
-                            geometry,
-                            worldX,
-                            worldY);
-                    toneSum += sampledTones[column];
-                    depthSum += sampledDepths[column];
                     visibleCount++;
                 }
-                else
+                sampledTones[column] =
+                    CmykWaveMath.SampleTone(
+                        tone,
+                        geometry,
+                        worldX,
+                        worldY);
+                sampledDepths[column] =
+                    CmykWaveMath.SampleTone(
+                        sceneDepth,
+                        geometry,
+                        worldX,
+                        worldY);
+                if (inside)
                 {
-                    sampledTones[column] = 0.0;
-                    sampledDepths[column] = 0.0;
+                    toneSum += sampledTones[column];
+                    depthSum += sampledDepths[column];
+                    insideCount++;
                 }
             }
-            if (visibleCount == 0)
+            if (visibleCount == 0 || insideCount == 0)
             {
                 continue;
             }
-            var meanTone = toneSum / visibleCount;
-            var meanDepth = depthSum / visibleCount;
-            var rowProbability = Math.Clamp(
-                meanTone / Math.Max(penRatio, Epsilon),
-                0.0,
-                1.0);
-            if (rowProbability <= 0.0 ||
-                (rowProbability < 1.0 &&
-                 CmykWaveMath.OrderedCellThreshold(
-                     options.Seed,
-                     rowIndex,
-                     0) >= rowProbability))
-            {
-                continue;
-            }
-            var rowBoost = 1.0 / Math.Max(rowProbability, Epsilon);
+            var meanTone = toneSum / insideCount;
+            var meanDepth = depthSum / insideCount;
             var adjustedSum = 0.0;
             for (var column = 0;
                  column < xValues.Count;
                  column++)
             {
-                if (!visible[column])
+                if (!insideSamples[column])
                 {
+                    sampledTones[column] = 0.0;
                     continue;
                 }
                 var rawTone =
@@ -308,7 +318,7 @@ public static class CmykWaveColorScreen
                         rowY +
                         (probe *
                          DetailProbeFraction *
-                         spacing);
+                         rowSpacing);
                     var probeWorldX =
                         (xValues[column] * cosine) -
                         (probeY * sine);
@@ -367,9 +377,9 @@ public static class CmykWaveColorScreen
             }
             var targetMean = Math.Min(
                 1.0,
-                meanTone * rowBoost);
+                meanTone);
             var adjustedMean =
-                adjustedSum / visibleCount;
+                adjustedSum / insideCount;
             var toneScale = adjustedMean > Epsilon
                 ? targetMean / adjustedMean
                 : 0.0;
@@ -377,47 +387,32 @@ public static class CmykWaveColorScreen
                  column < xValues.Count;
                  column++)
             {
-                if (visible[column])
+                if (insideSamples[column])
                 {
                     sampledTones[column] *= toneScale;
                 }
             }
+            var previousExtraFrequency = 0.0;
             for (var column = 0;
                  column < xValues.Count;
                  column++)
             {
-                if (!visible[column])
-                {
-                    amplitudes[column] = 0.0;
-                    phases[column] =
-                        phaseOffset +
-                        sharedCarrierPhases[column];
-                    previousExtraFrequency = 0.0;
-                    continue;
-                }
                 var toneValue = Math.Clamp(
                     sampledTones[column] *
                     densityGain,
                     0.0,
                     1.0);
-                var calibrated =
-                    CalibratedToneShape(
+                var toneFrequency =
+                    CalibratedToneFrequencyPitch(
                         toneValue,
                         penRatio,
                         penScale,
-                        amplitudeScale);
-                var toneFrequency =
-                    calibrated.FrequencyPitch /
-                    Math.Max(spacing, Epsilon);
+                        maximumAmplitudeRatio) /
+                    Math.Max(rowSpacing, Epsilon);
                 var frequency = Math.Max(
                     baseFrequency,
                     toneFrequency);
-                amplitudes[column] = Math.Min(
-                    spacing * 0.48,
-                    Math.Min(
-                        maximumAmplitude,
-                        spacing *
-                        calibrated.AmplitudeRatio));
+                amplitudes[column] = maximumAmplitude;
                 frequency *=
                     1.0 +
                     (options.WavePeriodVariation *
@@ -605,13 +600,11 @@ public static class CmykWaveColorScreen
         return samples;
     }
 
-    private static (
-        double FrequencyPitch,
-        double AmplitudeRatio) CalibratedToneShape(
+    private static double CalibratedToneFrequencyPitch(
         double tone,
         double penRatio,
         double penScale,
-        double amplitudeMultiplier)
+        double maximumAmplitudeRatio)
     {
         tone = Math.Clamp(
             tone,
@@ -627,11 +620,7 @@ public static class CmykWaveColorScreen
               Math.Max(1.0 - penRatio, 1e-4);
         var amplitudeRatio = Math.Min(
             0.48,
-            (MinimumCalibratedAmplitudeRatio +
-             ((MaximumCalibratedAmplitudeRatio -
-               MinimumCalibratedAmplitudeRatio) *
-              Math.Sqrt(normalized))) *
-            Math.Max(amplitudeMultiplier, 0.05));
+            maximumAmplitudeRatio);
         var targetCoverage =
             ReferencePenRatio +
             (normalized *
@@ -691,10 +680,8 @@ public static class CmykWaveColorScreen
             ((ReferenceFrequencyPitch[upperFrequency] -
               ReferenceFrequencyPitch[lowerFrequency]) *
              coverageFraction);
-        return (
-            referenceFrequencyPitch /
-                Math.Max(penScale, 1e-4),
-            amplitudeRatio);
+        return referenceFrequencyPitch /
+            Math.Max(penScale, 1e-4);
     }
 
     private static double SolveCoverageGain(
@@ -702,8 +689,10 @@ public static class CmykWaveColorScreen
         CmykImageGeometry geometry,
         ReadOnlySpan<byte> paperMask,
         CmykWaveOptions options,
-        double coverageFloor)
+        double coverageFloor,
+        out double targetMean)
     {
+        targetMean = 0.0;
         Span<int> histogram = stackalloc int[256];
         var centreX =
             geometry.OffsetXmm +
@@ -761,6 +750,7 @@ public static class CmykWaveColorScreen
             return 1.0;
         }
         var target = total / count;
+        targetMean = target;
         coverageFloor = Math.Clamp(coverageFloor, 0.0, 1.0);
         if (target <= coverageFloor + Epsilon)
         {

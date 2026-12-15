@@ -5,6 +5,10 @@
 > detail and color coverage and was superseded; calibrated tone-dependent
 > amplitude is restored from the coordinated starting phase.
 
+> Further updated by ADR-089: tone no longer changes row amplitude or row
+> membership. Every row uses a fixed per-channel envelope and lattice, with
+> phase integrated from one global origin across masks and clipping.
+
 - Status: accepted
 - Date: 2026-12-14
 - Amends: ADR-085
