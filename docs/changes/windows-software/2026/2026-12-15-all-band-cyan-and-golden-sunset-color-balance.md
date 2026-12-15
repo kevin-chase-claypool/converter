@@ -104,7 +104,10 @@ needed to protect clean highlights.
 - The denser cyan lattice increases mark count, pen cycles, file size, and
   physical ink demand. Software scores do not measure drying, bleeding, or
   overprint saturation.
-- Physical four-pen overlay validation remains open.
+- The operator stated on 2026-12-15 that they do not plan to test physical
+  four-pen overlay or drying behavior. Those checks are waived/deferred rather
+  than blocking; no claim is made that they passed, and the residual physical
+  risk is accepted by the operator.
 
 ## Files
 

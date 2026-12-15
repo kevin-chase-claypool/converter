@@ -43,7 +43,10 @@ more cyan and supported a more balanced separation.
 - More cyan rows and marks increase pen cycles, file size, and physical ink
   demand. Workspaces that previously depended on sparse cyan now draw more
   cyan, so the added load must be observed on paper.
-- Physical four-pen overlay, drying, and felt-tip spread remain unverified.
+- The operator stated on 2026-12-15 that they do not plan to test physical
+  four-pen overlay, drying, or felt-tip spread. Those effects remain
+  unverified, but testing is waived/deferred and the residual physical risk is
+  accepted rather than treated as a blocking acceptance item.
 
 ## Verification
 

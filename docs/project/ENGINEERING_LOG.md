@@ -1,5 +1,20 @@
 # Engineering Log
 
+<a id="elog-20261215-physical-cmyk-validation-waived"></a>
+### 🟨 2026-12-15 - WINDOWS SOFTWARE/DECISION - Waive physical CMYK overlay and drying validation
+
+- Operator explicitly stated that they do not plan to test physical four-pen
+  overlay or drying behavior.
+- Reclassify physical overlay, drying, felt-tip spread, and related paper
+  evidence from "open/pending next step" to **not planned / waived** for the
+  current delivery. Do not present them as blockers or claim they passed.
+- The software acceptance basis remains the audited Golden Sunset G-code,
+  manifest/registration checks, shared-origin and tilt checks, compensated
+  equidistant-lattice recovery, reach guards, and automated tests. Residual
+  physical print risk is accepted by the operator.
+- Category: windows-software, converter-v2, cmyk, physical-validation,
+  not-planned, accepted-risk, decision.
+
 <a id="elog-20261215-all-band-cyan-color-balance"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Use the all-band cyan lattice and rebalance CMYK color
 

@@ -1491,7 +1491,9 @@ changed. Evidence: `elog-20261215-yellow-channel-equity-investigation`.
   yellow `0.589 -> 0.514`, and improves every source-image correlation/MAE
   metric at 2/3/6/12 px. Risk: total preview rows increase `393 -> 458`,
   exported marks `1,350 -> 1,924`, and points `417,452 -> 445,346`; physical
-  drying/overprint validation remains open. Completed 2026-12-15 phase 3BD:
+  drying/overprint validation is waived/deferred because the operator stated
+  they do not plan to test it, accepting the residual physical risk.
+  Completed 2026-12-15 phase 3BD:
   `FidelityDensityGain 82%`, `WaveDepthIntensity 112%`, ink gamma `0.95`, and
   weights `100/100/95/90%` regenerated four audited programs with manifest,
   registration, shared origin, and reach checks passing; Debug/Release pass
