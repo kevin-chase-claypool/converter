@@ -352,7 +352,10 @@ solving, and row emission.
 All current screen families are consumed by both native CMYK G-code
 generators. The desktop workspace always routes every production screen style
 through the fixed-angle generator with cumulative bed angles C45/M67.5/Y22.5/K0
-and Black as the no-tilt program. Shared rotating-A remains only as a
+and Black as the no-tilt program. Production Wave screens default to a
+row-locked compensation projection for each screen/fixed-bed angle pair; common
+translation is removed so P100 owns centering, while the fixed tilt preserves
+machine-X amplitude and machine-Y row travel. Shared rotating-A remains only as a
 low-level native parity API described in
 [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
 and is not exposed by the CMYK workspace.
@@ -452,6 +455,8 @@ plates reproduce source RGB.
 - Fixed-angle generation adds shared corner crosses, applies one constant A per
   ink, passes the native identity/registration audit, hands off to the native
   publisher, and passes the strict saved-G-code motion guard.
+- Row-locked Wave generation reconstructs the exact one-angle projection for
+  each channel during registration audit and records zero shared translation.
 - Native `lines` and `crosshatch` marks match Python `screen_channel`
   point-for-point at eight-decimal precision; zero tone produces no marks, and
   four-level crosshatch adds directions/marks over two levels.
@@ -540,4 +545,4 @@ plates reproduce source RGB.
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `379/379`.
+The complete .NET suite passes `396/396`.

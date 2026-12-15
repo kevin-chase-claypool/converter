@@ -1539,6 +1539,17 @@ into one physical controller session, implement real `Ov:` feed-override
 sequencing, and validate paper-safe pause/resume. Clean-scope verification
 passes Release build with zero warnings/errors, .NET `394/394`, HMI Python
 proxy `23/23`, and Node HMI smoke. Evidence: `WSW-20261215-011`, ADR-096.
+Progress 2026-12-15 phase 3BH: fixed-angle Wave registration now uses
+row-locked compensation instead of the raw spatial field. The fixed tilts
+remain mandatory so each ink's paper row travel maps to machine Y and sinusoid
+amplitude maps to machine X. One projection is built per channel from its
+paper screen angle and fixed bed angle; the common XY translation is removed
+for P100 center ownership, and the auditor reconstructs the same projection
+for registration inversion. The production-profile fam3 replacement in
+`samples/gcode/fam3-fixed-rowlocked/` passes set audit and strict motion checks
+with row-locked headers and zero shared translation. The complete scoped V2
+suite passes `396/396`; physical four-pass confirmation remains required.
+Evidence: `WSW-20261215-013`, ADR-098.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

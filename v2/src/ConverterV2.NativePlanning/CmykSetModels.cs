@@ -154,6 +154,13 @@ public sealed record CmykSetAuditOptions
         get;
         init;
     }
+
+    public IReadOnlyDictionary<CmykChannel, double>?
+        ExpectedFixedBedAnglesDeg
+    {
+        get;
+        init;
+    }
 }
 
 public sealed record CmykSetPublicationRequest(

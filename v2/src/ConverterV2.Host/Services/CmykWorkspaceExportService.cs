@@ -184,7 +184,15 @@ public sealed class CmykWorkspaceExportService
                                 profile.Settings.Machine
                                     .ReachRadiusMm,
                             ExpectedPenOffsetsMm =
-                                set.PenOffsetsMm
+                                set.PenOffsetsMm,
+                            ExpectedRowAnglesDeg =
+                                set.RowLockedCompensation
+                                    ? set.ScreenAnglesDegrees
+                                    : null,
+                            ExpectedFixedBedAnglesDeg =
+                                set.RowLockedCompensation
+                                    ? set.BedAnglesDegrees
+                                    : null
                         },
                         SourcePath: request.ImagePath,
                         InkProfileEvidence: inkProfile),
@@ -602,8 +610,7 @@ public sealed class CmykWorkspaceExportService
                 Compensation = settings.Compensation with
                 {
                     RowLocked =
-                        selected.RowLockedCompensation &&
-                        !fixedAngle
+                        selected.RowLockedCompensation
                 }
             }
         };
@@ -644,14 +651,6 @@ public sealed class CmykWorkspaceExportService
         {
             throw new ArgumentException(
                 "Production Wave screens require fixed parked bed angles.",
-                nameof(settings));
-        }
-        if (settings.MotionMode ==
-                CmykWorkspaceMotionMode.FixedAngle &&
-            settings.RowLockedCompensation)
-        {
-            throw new ArgumentException(
-                "Fixed-angle CMYK export does not support row-locked compensation.",
                 nameof(settings));
         }
         RequirePositive(

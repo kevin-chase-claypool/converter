@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-013` | windows-software | verified | [Row-lock compensation for fixed-angle CMYK Wave sets](windows-software/2026/2026-12-15-fixed-wave-row-locked-compensation.md) |
 | 2026-12-15 | `WSW-20261215-011` | windows-software, rp23cnc-software | verified | [Add controller settings and job-scoped runtime controls](windows-software/2026/2026-12-15-controller-session-settings-and-runtime-controls.md) |
 | 2026-12-15 | `WSW-20261215-010` | windows-software | verified | [Align native CMYK image rows with the registered Y-up page frame](windows-software/2026/2026-12-15-cmyk-y-up-image-frame.md) |
 | 2026-12-15 | `WSW-20261215-009` | windows-software | verified | [Make cumulative fixed parked angles universal for CMYK](windows-software/2026/2026-12-15-universal-cmyk-fixed-parked-angles.md) |

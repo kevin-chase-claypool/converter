@@ -263,11 +263,14 @@ with identical mark and point counts. See
 crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels into one
 audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults for ordinary screens
 and C45/M67.5/Y22.5/K0 for production Wave styles, absolute pen offsets,
-shared corner registration crosses, optional raw compensation, M3/M5, end
-park, and direct publisher handoff. Every file starts at the shared
+shared corner registration crosses, raw compensation or per-channel row-locked
+Wave compensation with zero shared translation, M3/M5, end park, and direct
+publisher handoff. Every file starts at the shared
 `G1 X0 Y0 A0 F3000 (travel)` origin, performs at most one initial A tilt, then
 emits only X/Y travel, drawing, and park moves. The generated programs pass
-the existing strict motion guard. See
+the existing strict motion guard. Fixed Wave tilts keep paper row travel on
+machine Y and sinusoid amplitude on machine X; row locking keeps compensation
+from independently translating the four parked images. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
 `CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four

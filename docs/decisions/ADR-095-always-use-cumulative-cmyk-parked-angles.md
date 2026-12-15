@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-15
 - Amends: ADR-062, ADR-091
+- Amended by: ADR-098 for row-locked Wave compensation
 - Related: ADR-056, ADR-085, ADR-094
 
 ## Context

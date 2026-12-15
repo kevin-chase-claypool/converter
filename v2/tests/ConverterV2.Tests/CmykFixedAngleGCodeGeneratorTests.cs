@@ -403,6 +403,62 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
                 TestContext.Current.CancellationToken));
     }
 
+    [Fact]
+    public void Fixed_color_wave_uses_per_angle_row_locked_compensation()
+    {
+        var profile = CreateProfile(
+            Path.Combine(
+                FixturePaths.Directory,
+                "compensation-fixture.json"),
+            rowLocked: true);
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            profile,
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        Assert.True(set.RowLockedCompensation);
+        var expectedRowAngles = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 22.5,
+            [CmykChannel.Yellow] = 67.5,
+            [CmykChannel.Black] = 90.0
+        };
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var gcode = set.Programs[channel];
+            Assert.Contains(
+                "row-locked projection max",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                FormattableString.Invariant(
+                    $"at row angle {expectedRowAngles[channel]:0.000} deg"),
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "shared translation 0.000,0.000 mm",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Equal(
+                expectedRowAngles[channel],
+                set.ScreenAnglesDegrees[channel]);
+        }
+        Assert.Equal(
+            [45.0, 67.5, 22.5, 0.0],
+            CmykSetContract.Channels
+                .Select(channel => set.BedAnglesDegrees[channel])
+                .ToArray());
+    }
+
     [Theory]
     [InlineData(CmykFixedAngleScreenStyle.Lines, "lines")]
     [InlineData(
@@ -592,12 +648,21 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
         }
     }
 
-    [Fact]
-    public void Color_match_wave_rows_span_machine_y_not_machine_x()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Color_match_wave_rows_span_machine_y_not_machine_x(
+        bool rowLocked)
     {
         var set = CmykFixedAngleGCodeGenerator.Generate(
             Prepared(),
-            CreateProfile(),
+            CreateProfile(
+                rowLocked
+                    ? Path.Combine(
+                        FixturePaths.Directory,
+                        "compensation-fixture.json")
+                    : "",
+                rowLocked),
             CreateOptions() with
             {
                 ScreenStyle =
@@ -766,7 +831,8 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
     }
 
     private static PlannerSettingsProfile CreateProfile(
-        string compensationPath = "")
+        string compensationPath = "",
+        bool rowLocked = false)
     {
         var profile = PlannerSettingsProfiles.CreateDefault(
             compensationPath);
@@ -789,7 +855,12 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
                     Mode = PlannerBedMotionMode.Fixed,
                     OffsetDegrees = 0.0,
                     ParkedARotatesXY = true
-                }
+                },
+                Compensation =
+                    profile.Settings.Compensation with
+                    {
+                        RowLocked = rowLocked
+                    }
             }
         };
     }

@@ -66,8 +66,9 @@ Current implementation:
 
 - Accepts one common raster image and shows an in-memory source preview.
 - Exposes eleven production screen styles, always using fixed cumulative
-  parked-angle motion and raw compensation, plus the core page, margin,
-  spacing, pen, resolution, and seed controls.
+  parked-angle motion, plus the core page, margin, spacing, pen, resolution,
+  and seed controls. Production Wave styles default to row-locked
+  compensation; ordinary patterns use the raw field.
 - Defaults to native **Wave - equidistant color match** (`waves_color`) at `4 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
   placement-aware floor compensation, and
@@ -158,7 +159,9 @@ Current implementation:
   channel tilt once (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then
   emits only X/Y travel, drawing, and park motion. `waves_color` uses
   machine-Y complementary screen angles so X carries amplitude and Y carries
-  rows after the tilt. Legacy shared rotating-A presets normalize to this
+  rows after the tilt. Wave row locking removes common compensation
+  translations so P100 remains the center owner; removing that guard leaves a
+  diagnostic raw field. Legacy shared rotating-A presets normalize to this
   fixed contract; shared-A remains an internal native parity API.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI

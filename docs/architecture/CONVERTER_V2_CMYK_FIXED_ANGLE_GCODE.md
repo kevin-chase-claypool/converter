@@ -7,8 +7,8 @@ Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
 channel programs using one initial bed tilt per ink followed by X/Y-only
 motion. Every program explicitly establishes the same `X0 Y0 A0` G54 origin
 before its tilt. The generated set contains shared registration crosses,
-audit-compatible identity headers, raw compensation when configured, and can
-be passed directly to the native CMYK publisher.
+audit-compatible identity headers, raw or per-channel row-locked compensation,
+and can be passed directly to the native CMYK publisher.
 
 All eleven production CMYK workspace styles use this fixed-angle generator.
 The companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
@@ -25,7 +25,7 @@ prepared CMYK image
   -> common X0 Y0 A0 origin
   -> one per-ink fixed-bed tilt
   -> X/Y-only travel, drawing, and G53 park
-  -> optional raw bed compensation
+  -> optional raw or per-channel row-locked bed compensation
   -> four corner registration crosses
   -> audit-compatible G-code
   -> native set identity/registration audit
@@ -135,6 +135,15 @@ compensation/scale/A schedule, four non-collinear crosses, one pen-offset
 application, and registration residuals below the existing `0.10 mm` maximum /
 `0.05 mm` RMS gates.
 
+For Wave compensation with row locking enabled, each channel gets the
+projection for its own paper screen angle at its own fixed bed angle. The
+projection removes the common XY translation and retains only correction along
+the row coordinate. P100 therefore owns the centered registration and the raw
+profile cannot translate the four parked images independently. The maximum
+projection reach reserve is shared by all four planning headers, and the
+auditor reconstructs the same one-angle projection from the expected screen
+and bed angle maps.
+
 An audit failure is terminal and no program set is returned. A successful set
 can be supplied unchanged to `CmykSetPublisher`.
 
@@ -142,7 +151,8 @@ can be supplied unchanged to `CmykSetPublisher`.
 
 - Manual artwork placement is required.
 - `parked_a_rotates_xy` must be true.
-- Row-locked compensation is rejected for the fixed-angle generator.
+- Wave styles default to per-angle row-locked compensation. Disabling it is a
+  diagnostic raw-field mode; ordinary fixed patterns use raw compensation.
 - Wave generation uses the profile pen diameter, source-white mask, exact
   segment clearance, and the `100,000`-row / `2,000,000`-sample bounds.
 - Every emitted artwork and cross point is checked against the compensation- and
@@ -164,6 +174,8 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Registration IDs and four-mark counts are present on every ink.
 - Generated programs publish through the native transaction.
 - Raw compensation produces audit-clean recovered crosses.
+- Row-locked Wave compensation produces four audit-clean per-angle programs
+  with zero shared translation and the expected machine X/Y roles.
 - Oversized pages fail the reach guard.
 - Pre-cancelled generation creates no programs.
 - All four saved programs pass `tools/check_gcode_motion.py --strict`.
@@ -178,4 +190,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `379/379`.
+The complete .NET suite passes `396/396`.

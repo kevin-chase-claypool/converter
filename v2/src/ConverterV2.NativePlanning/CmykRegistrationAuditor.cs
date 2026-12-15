@@ -54,10 +54,18 @@ public static class CmykRegistrationAuditor
             {
                 try
                 {
+                    double? fixedBedAngle =
+                        options.ExpectedFixedBedAnglesDeg is not null &&
+                        options.ExpectedFixedBedAnglesDeg.TryGetValue(
+                            channel,
+                            out var expectedBedAngle)
+                            ? expectedBedAngle
+                            : null;
                     channelCompensation =
                         RowLockedBedCompensation.FromProfile(
                             compensation,
-                            rowAngle);
+                            rowAngle,
+                            bedAngleDegrees: fixedBedAngle);
                 }
                 catch (Exception exception)
                     when (exception is InvalidDataException or ArgumentException)

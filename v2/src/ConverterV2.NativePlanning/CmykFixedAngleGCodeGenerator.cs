@@ -115,6 +115,7 @@ public sealed record CmykFixedAngleProgramSet(
     IReadOnlyDictionary<CmykChannel, double> BedAnglesDegrees,
     IReadOnlyDictionary<CmykChannel, double[]> PenOffsetsMm,
     double[] FrameCenterMm,
+    bool RowLockedCompensation,
     CmykSetAuditReport Audit);
 
 public static class CmykFixedAngleGCodeGenerator
@@ -143,12 +144,6 @@ public static class CmykFixedAngleGCodeGenerator
             throw new NativePlanningNotSupportedException(
                 "Native fixed-angle CMYK generation requires parked_a_rotates_xy.");
         }
-        if (settings.Compensation.RowLocked)
-        {
-            throw new NativePlanningNotSupportedException(
-                "Native fixed-angle CMYK generation does not use row-locked compensation.");
-        }
-
         var screenAngles =
             CmykScreenAngles.ResolveFixedScreen(
                 options.ScreenAnglesDegrees,
@@ -164,13 +159,41 @@ public static class CmykFixedAngleGCodeGenerator
         var compensation =
             BedCompensationProfile.LoadOptional(
                 settings.Compensation.ProfilePath);
+        if (settings.Compensation.RowLocked &&
+            compensation is null)
+        {
+            throw new InvalidDataException(
+                "Row-locked CMYK compensation requires a profile path.");
+        }
+        var rowLocked =
+            settings.Compensation.RowLocked &&
+            compensation is not null &&
+            !compensation.Identity;
+        var compensationByChannel =
+            CmykSetContract.Channels.ToDictionary(
+                channel => channel,
+                channel =>
+                    rowLocked
+                        ? (IBedCompensationMap)
+                          RowLockedBedCompensation.FromProfile(
+                              compensation!,
+                              screenAngles[channel],
+                              bedAngleDegrees:
+                                  bedAngles[channel])
+                        : compensation);
+        var compensationReserve = compensationByChannel
+            .Values
+            .Where(map => map is not null)
+            .Select(map => map!.ReachReserveMm)
+            .DefaultIfEmpty(0.0)
+            .Max();
         var machineRadius =
             CmykPlanningEnvelope.MachineRadiusMm(
                 settings.Machine);
         var planningRadius =
-            CmykPlanningEnvelope.ResolvePlanningRadiusMm(
+            CmykPlanningEnvelope.PlanningRadiusMm(
                 settings,
-                compensation);
+                compensationReserve);
         if (planningRadius <= 0.0)
         {
             throw new InvalidDataException(
@@ -245,7 +268,8 @@ public static class CmykFixedAngleGCodeGenerator
                 bedAngles[channel],
                 machineRadius,
                 planningRadius,
-                compensation,
+                compensationReserve,
+                compensationByChannel[channel],
                 cancellationToken);
             progressCompleted++;
         }
@@ -265,7 +289,15 @@ public static class CmykFixedAngleGCodeGenerator
                     compensation?.Fingerprint,
                 ExpectedReachRadiusMm =
                     settings.Machine.ReachRadiusMm,
-                ExpectedPenOffsetsMm = offsets
+                ExpectedPenOffsetsMm = offsets,
+                ExpectedRowAnglesDeg =
+                    rowLocked
+                        ? screenAngles
+                        : null,
+                ExpectedFixedBedAnglesDeg =
+                    rowLocked
+                        ? bedAngles
+                        : null
             },
             compensation,
             cancellationToken);
@@ -288,6 +320,7 @@ public static class CmykFixedAngleGCodeGenerator
             bedAngles,
             offsets,
             frameCenter,
+            rowLocked,
             audit);
     }
 
@@ -554,15 +587,14 @@ public static class CmykFixedAngleGCodeGenerator
         double bedAngleDegrees,
         double machineRadius,
         double planningRadius,
-        BedCompensationProfile? compensation,
+        double compensationReserve,
+        IBedCompensationMap? compensation,
         CancellationToken cancellationToken)
     {
         var settings = profile.Settings;
         var motorAngle =
             bedAngleDegrees *
             settings.Theta.DriveRatio;
-        var compensationReserve =
-            compensation?.ReachReserveMm ?? 0.0;
         var penRadius =
             settings.Pen.DiameterMm / 2.0;
         var lines = new List<string>
@@ -573,7 +605,13 @@ public static class CmykFixedAngleGCodeGenerator
             FormattableString.Invariant(
                 $"(reach guard {settings.Machine.ReachRadiusMm:0.000} mm, compensation reserve {compensationReserve:0.000} mm, pen radius {penRadius:0.000} mm, planning radius {planningRadius:0.000} mm)")
         };
-        if (compensation is not null)
+        if (compensation is RowLockedBedCompensation rowLocked)
+        {
+            lines.Add(
+                FormattableString.Invariant(
+                    $"(bed compensation {rowLocked.FullProfileFingerprint}, coverage {rowLocked.CoverageRadiusMm:0.000} mm, row-locked projection max {rowLocked.MaxCorrectionMm:0.000} mm from full max {rowLocked.FullMaxCorrectionMm:0.000} mm at row angle {rowLocked.ScreenAngleDegrees:0.000} deg, shared translation {rowLocked.CommonTranslationMm.X:0.000},{rowLocked.CommonTranslationMm.Y:0.000} mm on a {rowLocked.CoverageRadiusMm:0.000} mm common disk, angular interpolation bed-frame)"));
+        }
+        else if (compensation is not null)
         {
             lines.Add(
                 FormattableString.Invariant(
@@ -729,7 +767,7 @@ public static class CmykFixedAngleGCodeGenerator
         IReadOnlyList<double> frameCenter,
         double bedAngleDegrees,
         PlannerSettings settings,
-        BedCompensationProfile? compensation)
+        IBedCompensationMap? compensation)
     {
         var bedPoint = new Point2(
             paperPoint.X +

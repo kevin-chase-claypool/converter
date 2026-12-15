@@ -274,10 +274,13 @@ halftone, gyroid, contour, stipple, TSP, or Wave screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared
 corner crosses, page-frame recentering, C22.5/M67.5/Y0/K45 initial-tilt
 defaults for ordinary screens, and C45/M67.5/Y22.5/K0 for production Wave
-screens, optional raw compensation, M3/M5, and end park. Every program first
+screens, raw compensation or per-channel row-locked Wave compensation, M3/M5,
+and end park. Every program first
 commands the shared G54 origin `G1 X0 Y0 A0`, performs at most one initial A
 tilt at X0,Y0, and emits only X/Y for all later travel, drawing, and park
-motion. The resulting programs pass native identity/registration audit,
+motion. Wave row-locked projections remove the common XY translation so P100
+remains the registration center owner; only row-coordinate distortion remains.
+The resulting programs pass native identity/registration audit,
 publish through `CmykSetPublisher`, and pass the strict saved-G-code motion
 guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
@@ -506,8 +509,9 @@ the native four-plate desktop export. The top workflow bar remains **Prepare**,
 one raster image, review the live four-ink screen preview or switch back to
 the source raster, toggle individual inks, and select one of eleven production
 screen styles plus the page, margin, spacing, pen, resolution, and seed
-controls. CMYK always uses fixed cumulative parked-angle motion and raw
-compensation. The editable CMYK pen width defaults to `0.95 mm` for the
+controls. CMYK always uses fixed cumulative parked-angle motion. Production
+Wave styles default to row-locked compensation; ordinary patterns use the raw
+field. The editable CMYK pen width defaults to `0.95 mm` for the
 Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
@@ -546,7 +550,9 @@ separation using shadow-start and color-tolerance gates over half the
 configured pen width. Both filters default off. All eleven production screen
 styles force fixed-angle motion: one common `X0 Y0 A0` start, one cumulative
 initial A tilt (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then X/Y-only
-travel and drawing.
+travel and drawing. Wave styles default to row-locked compensation so the
+fixed tilt keeps machine X as amplitude and machine Y as row travel while
+compensation cannot translate each parked color independently.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
 written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances
@@ -764,6 +770,11 @@ with the explicit Python 3.13 executable:
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,
   publication trajectory evidence, cancellation, and four strict motion guards.
+- Fixed-tilt regressions require machine-Y row travel and machine-X amplitude.
+  A non-identity compensation fixture publishes four row-locked `waves_color`
+  programs with per-channel screen/bed projections, zero shared translation,
+  common reach reserve, successful registration inversion, and unique row
+  angles.
 - CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
   selection, numeric validation, command gating, context-specific advanced
   controls, image/separation mapping, fit-mode crop behavior, manual

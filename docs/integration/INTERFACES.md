@@ -81,14 +81,24 @@ degrees), then X/Y-only travel and drawing moves. The paper-frame image is
 pre-rotated into the parked bed frame, so the bed restores the image position
 while keeping only the sinusoid direction rotated.
 
-The native Converter V2 cascade exposes the same two program-set modes.
-`CmykFixedAngleGCodeGenerator` emits the fixed-bed schedule for every screen
-family. `CmykSharedAGCodeGenerator` emits ordinary-screen sets with one
+The native Converter V2 workspace uses
+`CmykFixedAngleGCodeGenerator`: each file establishes `X0 Y0 A0`, tilts once
+to its fixed bed angle, then emits X/Y-only motion. Fixed Wave tilts pair with
+machine-Y-complement paper screen angles so rows map to machine Y and
+amplitude maps to machine X. Wave styles default to a per-channel row-locked
+projection at the channel's screen and fixed-bed angles; the common XY
+translation is removed so P100 owns centering, and each row-locked header
+records row angle, projection maximum, full profile fingerprint, and zero
+shared translation. Raw compensation remains an ordinary-pattern field and a
+diagnostic Wave opt-out.
+
+`CmykSharedAGCodeGenerator` remains a low-level rotating-A parity API for
+ordinary screens, with one
 `A schedule shared-a-<fingerprint>` identity and a `shared A trajectory` frame
 header. Its four programs sample the same paper-X bed-angle schedule before
 applying per-channel screen angles, pen offsets, and raw or row-locked
-compensation. Production Wave styles are rejected by the shared-A generator and
-remain fixed-angle sets. Native publication may include
+compensation. Production Wave styles are rejected by that low-level generator
+and use the fixed-angle workspace contract above. Native publication may include
 `aTrajectoryMode: shared_paper_x_schedule` and `sharedAExactTrajectory` with the
 audited fingerprint, peak, travel, maximum step, angle, and identity; this is
 native manifest version 1 evidence, separate from the Python version-7

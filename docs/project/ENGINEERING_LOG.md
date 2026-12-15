@@ -1,5 +1,40 @@
 # Engineering Log
 
+<a id="elog-20261215-fixed-wave-row-locked-compensation"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Row-lock fixed-angle Wave compensation without changing machine-axis roles
+
+- Three independent audits confirmed that the fam3 fixed tilts are
+  mathematically correct: for every `waves_color` ink, paper screen angle plus
+  bed tilt is `90°`, so row progression maps to machine Y and sinusoid
+  amplitude maps to machine X. Longest actual fam3 contours span
+  `171-224 mm` in Y versus only `1-3 mm` in X.
+- The audits found that V2's fixed-angle generator used the **raw** full spatial
+  compensation field, unlike the Python Wave path. Raw corrections contain
+  angle-dependent common translations; at the NW corner the four fam3 inks
+  received corrections differing by roughly `0.7 mm`, which can translate each
+  parked image differently even when software registration crosses agree.
+- Fixed-angle Wave now defaults to one row-locked projection per channel at
+  that channel's paper screen angle and fixed bed angle. Common translation is
+  removed for P100 center ownership, leaving only along-row correction. The
+  maximum projection reserve is shared across the four headers, and
+  registration audit reconstructs the exact one-angle projection.
+- The fixed-axis and row/Y-versus-amplitude/X regressions remain in force. A
+  non-identity compensation-fixture test verifies four row-locked programs,
+  common reach identity, zero shared translation, and successful registration
+  inversion. Ordinary fixed patterns keep raw compensation; Wave row locking
+  remains an explicit diagnostic opt-out.
+- A production-profile fam3 replacement in
+  `samples/gcode/fam3-fixed-rowlocked/` contains fixed tilts C45/M67.5/Y22.5/K0
+  and row angles C45/M22.5/Y67.5/K90. Its manifest passes fixed set identity
+  and registration, all four row-locked headers record
+  `shared translation 0.000,0.000 mm`, and all four pass
+  `tools/check_gcode_motion.py --strict`. Debug and Release builds have zero
+  warnings/errors and both suites pass `396/396`. Physical four-pass
+  confirmation remains required.
+- Evidence: `WSW-20261215-013`, ADR-098. Category: windows-software,
+  converter-v2, cmyk, wave, fixed-angle, row-locked-compensation,
+  registration, machine-axis-roles.
+
 <a id="elog-20261215-controller-session-settings-runtime"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Add controller settings and job-scoped runtime controls
 

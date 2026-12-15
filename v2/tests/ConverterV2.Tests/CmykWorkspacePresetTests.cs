@@ -256,6 +256,8 @@ public sealed class CmykWorkspacePresetTests
         Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
             target.SelectedMotionChoice.Mode);
+        Assert.True(target.CanSelectRowLocked);
+        Assert.True(target.RowLockedCompensation);
         Assert.Equal("180", target.PageWidthText);
         Assert.Equal("220", target.PageHeightText);
         Assert.Equal(

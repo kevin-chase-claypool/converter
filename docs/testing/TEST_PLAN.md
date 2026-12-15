@@ -350,12 +350,12 @@ paper-space images share the same frame. Run
 after one HOME + REGISTER remains required to judge ink spread and
 registration.
 
-### Converter V2 shared rotating-A physical overlay acceptance
+### Converter V2 fixed-angle Wave physical overlay acceptance
 
 Open Converter V2 **Prepare**, select the **CMYK** tool from **Converter
-feature**, choose one source image, an ordinary screen, and
-**Shared rotating A**. Review page, margin, spacing, pen, and
-resolution, and choose the intended raw or row-locked compensation profile.
+feature**, choose one source image and a production Wave screen. Keep the
+fixed parked angles and the default row-locked compensation checked. Review
+page, margin, spacing, pen, resolution, and the compensation profile.
 Use the gray 18.1-inch bed and green 14.5-inch draw-area reference circles to
 verify that the page and corner crosses fit the intended physical envelope.
 Use the live four-ink preview (toggling inks and comparing with the source
@@ -400,23 +400,30 @@ export** during a long export to confirm the control becomes **Cancelling...**,
 the final state reports cancellation, no partial program appears, and any
 pre-existing program set remains unchanged. Confirm before motion:
 
-- all four headers contain the same `A schedule shared-a-<fingerprint>`;
-- every file says `shared A trajectory` and contains dynamic A words;
+- no file may contain a `shared-a-*` schedule; all four use
+  `A schedule fixed-bed-angle-per-layer`;
+- every file starts at `X0 Y0 A0`, has one fixed tilt at X0,Y0, and has no
+  later A word;
+- bed tilts are C45 / M67.5 / Y22.5 / K0 and Wave paper screen angles are the
+  machine-Y complements C45 / M22.5 / Y67.5 / K90;
+- longest Wave rows span machine Y and only a small/zero amplitude span appears
+  on machine X;
+- each Wave header says `row-locked projection max`, the expected `row angle`,
+  and `shared translation 0.000,0.000 mm`;
 - identity, compensation reserve, planning radius, pen offsets, and applicable
   per-channel row angles match the audit;
-- the publication manifest, when supplied the schedule, contains
-  `aTrajectoryMode: shared_paper_x_schedule` and matching
-  `sharedAExactTrajectory` evidence;
+- the publication manifest passes fixed-angle set identity and registration;
 - all four files pass `tools/check_gcode_motion.py --strict`.
 
 Physical procedure:
 
 1. Tape one flat sheet, place a known paper-span or ruler reference in the same
    overhead frame, and run one `G65 P113` HOME + REGISTER.
-2. Confirm the intended G54 frame and pen set, record the active compensation
-   profile, feed override, `$113`, `$123`, and `$701`, and take a pre-run
-   overhead photo.
-3. Run the four programs back-to-back in C/M/Y/K order at 100 % override.
+2. Confirm the intended G54 frame and pen set, record the deployed P100
+   `axis_center_correction_x/y`, active compensation profile, feed override,
+   `$113`, `$123`, and `$701`, and take a pre-run overhead photo.
+3. Keep the P100 registration fixed. Run the four programs back-to-back in
+   C/M/Y/K order at 100 % override.
    Do not sheet-shift, re-tape, re-register, or change G54 between inks.
 4. Photograph the complete sheet and each corner cross from directly overhead.
 5. Record ink order, elapsed times, drag, visible overprint, and whether a

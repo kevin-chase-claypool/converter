@@ -106,7 +106,8 @@ public sealed class CmykWorkspaceViewModelTests
             CmykWorkspaceMotionMode.FixedAngle,
             cmyk.SelectedMotionChoice.Mode);
         Assert.False(cmyk.IsMotionModeEnabled);
-        Assert.False(cmyk.CanSelectRowLocked);
+        Assert.True(cmyk.CanSelectRowLocked);
+        Assert.True(cmyk.RowLockedCompensation);
 
         foreach (var style in new[]
                  {
@@ -119,13 +120,27 @@ public sealed class CmykWorkspaceViewModelTests
             cmyk.SelectedScreenChoice =
                 cmyk.ScreenChoices.Single(
                     choice => choice.Style == style);
+            var wave =
+                style is
+                    CmykFixedAngleScreenStyle.WavesFixed or
+                    CmykFixedAngleScreenStyle.WavesColor;
             Assert.False(cmyk.IsMotionModeEnabled);
-            Assert.False(cmyk.CanSelectRowLocked);
+            Assert.Equal(
+                wave,
+                cmyk.CanSelectRowLocked);
+            Assert.Equal(
+                wave,
+                cmyk.RowLockedCompensation);
             Assert.Equal(
                 CmykWorkspaceMotionMode.FixedAngle,
                 cmyk.SelectedMotionChoice.Mode);
-            cmyk.RowLockedCompensation = true;
+            cmyk.RowLockedCompensation =
+                !wave;
             Assert.False(cmyk.RowLockedCompensation);
+            cmyk.RowLockedCompensation = wave;
+            Assert.Equal(
+                wave,
+                cmyk.RowLockedCompensation);
         }
 
         cmyk.SelectedMotionChoice =
@@ -147,7 +162,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
             waveRequest.Settings.MotionMode);
-        Assert.False(
+        Assert.True(
             waveRequest.Settings.RowLockedCompensation);
     }
 
@@ -967,12 +982,23 @@ public sealed class CmykWorkspaceExportServiceTests
             var progress =
                 new RecordingProgress<
                     CmykWorkspaceExportProgress>();
+            var request = CreateRequest(
+                directory,
+                CmykWorkspaceMotionMode.FixedAngle,
+                CmykFixedAngleScreenStyle.WavesFixed);
+            request = request with
+            {
+                Settings = request.Settings with
+                {
+                    RowLockedCompensation = true
+                }
+            };
             var result = new CmykWorkspaceExportService().Export(
-                CreateRequest(
-                    directory,
-                    CmykWorkspaceMotionMode.FixedAngle,
-                    CmykFixedAngleScreenStyle.WavesFixed),
-                PlannerSettingsProfiles.CreateDefault(""),
+                request,
+                PlannerSettingsProfiles.CreateDefault(
+                    Path.Combine(
+                        FixturePaths.Directory,
+                        "compensation-fixture.json")),
                 TestContext.Current.CancellationToken,
                 progress);
 
@@ -983,6 +1009,10 @@ public sealed class CmykWorkspaceExportServiceTests
             var gcode = File.ReadAllText(result.ProgramPaths[0]);
             Assert.Contains(
                 "A schedule fixed-bed-angle-per-layer",
+                gcode,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "row-locked projection max",
                 gcode,
                 StringComparison.Ordinal);
             Assert.Equal(

@@ -109,6 +109,7 @@ public sealed partial class CmykWorkspaceViewModel :
                     choice.Mode ==
                     CmykWorkspaceMotionMode.FixedAngle);
         _selectedFitModeChoice = FitModeChoices[0];
+        RowLockedCompensation = true;
     }
 
     public event EventHandler? ChooseImageRequested;
@@ -275,7 +276,8 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public bool IsMotionModeEnabled => false;
 
-    public bool CanSelectRowLocked => false;
+    public bool CanSelectRowLocked =>
+        IsWaveStyleSelected;
 
     public bool IsArtworkScaleEnabled =>
         SelectedFitModeChoice.UsesScale;
@@ -334,7 +336,7 @@ public sealed partial class CmykWorkspaceViewModel :
              CmykFixedAngleScreenStyle.Lines);
 
     public string MotionHint
-        => "Every CMYK program starts at X0 Y0 A0, tilts once in place to C45 / M67.5 / Y22.5 / K0, then moves only X/Y. Machine Y carries wave travel and X carries sinusoid amplitude.";
+        => "Every CMYK program starts at X0 Y0 A0, tilts once in place to C45 / M67.5 / Y22.5 / K0, then moves only X/Y. Machine Y carries wave travel and X carries sinusoid amplitude. Wave styles use row-locked compensation so P100 keeps ownership of centering.";
 
     public bool CanChooseImage => !IsBusy;
 
@@ -697,7 +699,8 @@ public sealed partial class CmykWorkspaceViewModel :
             penWidth,
             resolution,
             seed,
-            false,
+            IsWaveStyleSelected &&
+                RowLockedCompensation,
             crosshatchLevels,
             dotScale,
             SolidDots,
@@ -759,7 +762,8 @@ public sealed partial class CmykWorkspaceViewModel :
                         choice.Mode ==
                         CmykWorkspaceMotionMode.FixedAngle);
         }
-        RowLockedCompensation = false;
+        RowLockedCompensation =
+            value.RequiresFixedAngle;
         NotifyMotionState();
         NotifyAdvancedControlState();
         RequestPreview(regenerateGeometry: true);
@@ -865,7 +869,7 @@ public sealed partial class CmykWorkspaceViewModel :
 
     partial void OnRowLockedCompensationChanged(bool value)
     {
-        if (value && !CanSelectRowLocked)
+        if (value && !IsWaveStyleSelected)
         {
             RowLockedCompensation = false;
         }
