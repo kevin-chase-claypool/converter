@@ -160,12 +160,18 @@ scene-depth samples, a final-adjusted white-paper mask (computed after auto
 levels, sharpening, saturation, contrast, and brightness), and page geometry.
 The white-paper luminance threshold is adjustable from `0.50` to `1.00` and
 defaults to `0.98`; preview, export, and presets share that setting.
+Prepared tone arrays retain source top-to-bottom row order. The shared
+`CmykImageSampling` accessor maps those rows into the registered page frame,
+where `+X` is right/east and `+Y` is up/north: source top rows therefore map
+to high page Y for every native screen and G-code program. Registration names
+follow the same convention: NW/NE are on the high-Y edge and SW/SE on the
+low-Y edge.
 
 `CmykArtworkPlacement` applies the workspace's paper-space placement to every
 native screen. Fit inside preserves the full image inside the margins, Fill
 centrally crops it to the margin aspect, and Manual scales the fitted screened
 artwork around page center from 10% to 1000%. X/Y offsets are bounded to
-`+/-1000 mm` and positive Y moves down the page. Transformed polylines are
+`+/-1000 mm` and positive Y moves up the page. Transformed polylines are
 clipped to a centered safe planning circle inside the 14.0-inch drawable guide;
 registration crosses are appended afterward and remain fixed. Pen offsets
 apply separately after placement. The workspace resolves the known legacy
@@ -578,9 +584,11 @@ selects the manifest in Explorer. The stage has no upload or machine authority.
 Opaque RGB images with embedded ICC profiles are converted automatically to
 sRGB before tone preparation and separation; the preview status notes when a
 profile converted. Alpha-bearing RGB images retain the legacy unmanaged
-paper-composite branch. The GPU preview converts Y-down page coordinates into
-the Y-up OpenGL scene so screened artwork matches the source photo's upright
-orientation. The live preview remains page-space screen guidance, not
+paper-composite branch. Native CMYK screens are emitted in the Y-up OpenGL
+page frame, so the GPU preview passes marks, ink ribbons, registration
+geometry, and optional motion lines through without a render-time vertical
+flip. Preview and export therefore share one upright page orientation. The
+live preview remains page-space screen guidance, not
 saved-G-code playback or machine authority.
 
 The bottom-center of the shared preview box has **Preview** and **Cancel
@@ -658,12 +666,12 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 378 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 379 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, fixed-angle
   workspace routing, low-level shared-A parity, artwork fit/scale/placement,
-  color-matched sine
+  upright Y-up image sampling and exported-wave overlay, color-matched sine
   screening, coverage calibration, strictly fixed row lattices and global
   phase integration, temporal preview averaging, Prepare-tool navigation,
   preview-boundary coverage, and synchronous view-toggle status.
@@ -746,7 +754,7 @@ with the explicit Python 3.13 executable:
   controls, image/separation mapping, fit-mode crop behavior, manual
   scale/offset transformation and page clipping, registration invariance,
   preview scene/visibility behavior,
-  page-to-OpenGL orientation preservation,
+  Y-up page-to-OpenGL coordinate preservation,
   measured ink-profile import/reset/persistence, physical-width subtractive
   multiply ribbons, sharpening and k-only range/mapping, optional red motion
   ordering, per-ink offset translation, measured-alignment import/sign

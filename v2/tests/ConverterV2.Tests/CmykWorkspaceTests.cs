@@ -1314,7 +1314,7 @@ public sealed class CmykWorkspaceExportServiceTests
     }
 
     [Fact]
-    public void Preview_scene_flips_page_y_to_match_source_orientation()
+    public void Preview_scene_preserves_y_up_page_coordinates()
     {
         var settings = CreateSettings(
             CmykWorkspaceMotionMode.SharedRotatingA,
@@ -1353,9 +1353,7 @@ public sealed class CmykWorkspaceExportServiceTests
                 cyanPath.Vertices[index].X,
                 4);
             Assert.Equal(
-                (float)(
-                    snapshot.PageHeightMm -
-                    sourceMark[index].Y),
+                (float)sourceMark[index].Y,
                 cyanPath.Vertices[index].Y,
                 4);
         }
@@ -1375,9 +1373,7 @@ public sealed class CmykWorkspaceExportServiceTests
             motion.Vertices[0].X,
             4);
         Assert.Equal(
-            (float)(
-                snapshot.PageHeightMm -
-                sourceMark[0].Y),
+            (float)sourceMark[0].Y,
             motion.Vertices[0].Y,
             4);
         Assert.Equal(
@@ -1385,9 +1381,7 @@ public sealed class CmykWorkspaceExportServiceTests
             motion.Vertices[1].X,
             4);
         Assert.Equal(
-            (float)(
-                snapshot.PageHeightMm -
-                sourceMark[1].Y),
+            (float)sourceMark[1].Y,
             motion.Vertices[1].Y,
             4);
     }
@@ -2155,7 +2149,20 @@ public sealed class CmykWorkspaceExportServiceTests
                  index < expected.Count;
                  index++)
             {
-                Assert.Equal(expected[index], actual[index]);
+                Assert.Equal(expected[index].Length, actual[index].Length);
+                for (var pointIndex = 0;
+                     pointIndex < expected[index].Length;
+                     pointIndex++)
+                {
+                    Assert.Equal(
+                        expected[index][pointIndex].X,
+                        actual[index][pointIndex].X,
+                        9);
+                    Assert.Equal(
+                        expected[index][pointIndex].Y,
+                        actual[index][pointIndex].Y,
+                        9);
+                }
             }
             for (var index = 0;
                  index < registration.Count;

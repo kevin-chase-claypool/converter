@@ -24,19 +24,19 @@ internal static class CmykRegistrationGeometry
         var crosses = new List<CmykRegistrationCross>();
         foreach (var (corner, cx, cy) in new[]
                  {
-                     ("NW", inset, inset),
+                     ("NW", inset, pageHeightMm - inset),
                      (
                          "NE",
                          pageWidthMm - inset,
-                         inset),
+                         pageHeightMm - inset),
                      (
                          "SW",
                          inset,
-                         pageHeightMm - inset),
+                         inset),
                      (
                          "SE",
                          pageWidthMm - inset,
-                         pageHeightMm - inset)
+                         inset)
                  })
         {
             var markId = $"CORNER-{corner}";

@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: verified
+status: superseded
 components:
   - converter-v2
   - wpf-host
@@ -23,9 +23,15 @@ related:
   - ADR-063
   - ADR-065
   - WSW-20261214-019
+  - WSW-20261215-010
 ---
 
 # Preserve CMYK photo orientation in the GPU preview
+
+> Superseded by `WSW-20261215-010`: the render-only Y flip masked a
+> Y inversion in the native sampler/export frame. Native CMYK screens now emit
+> registered Y-up page coordinates directly and the preview passes them
+> through unchanged.
 
 ## Summary
 

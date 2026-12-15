@@ -1508,6 +1508,17 @@ remain style-specific. Each program emits one shared `G1 X0 Y0 A0`, at most
 one in-place initial tilt, and no later A word. Debug and Release suites pass
 `378/378`; Release build has zero warnings/errors. Evidence:
 `WSW-20261215-009`, ADR-095.
+Progress 2026-12-15 phase 3BF: native CMYK image screens now map top-down
+source rows into the registered Y-up page frame through one shared
+`CmykImageSampling` accessor. The prior preview-only Y flip had masked a
+vertical inversion in exported G-code; preview now passes native Y-up marks
+directly to OpenGL, and registration NW/NE lie on the physical high-Y edge.
+The fixed-angle Wave regression parses all four exported programs, undoes
+each channel's parked A tilt, and confirms that C/M/Y/K remain upright and
+congruent. The existing `samples/gcode/fam3` files were left untouched at the
+operator's request and remain mutually congruent but vertically inverted
+relative to newly generated output. Release build has zero warnings/errors;
+Release suite passes `379/379`. Evidence: `WSW-20261215-010`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

@@ -793,30 +793,11 @@ public static class CmykFieldContourScreen
         double x,
         double y)
     {
-        var right =
-            geometry.OffsetXmm + geometry.WidthMm;
-        var bottom =
-            geometry.OffsetYmm + geometry.HeightMm;
-        if (x < geometry.OffsetXmm ||
-            x > right ||
-            y < geometry.OffsetYmm ||
-            y > bottom)
-        {
-            return 0.0;
-        }
-        var column = Math.Clamp(
-            (int)((x - geometry.OffsetXmm) /
-                  geometry.WidthMm *
-                  geometry.PixelWidth),
-            0,
-            geometry.PixelWidth - 1);
-        var row = Math.Clamp(
-            (int)((y - geometry.OffsetYmm) /
-                  geometry.HeightMm *
-                  geometry.PixelHeight),
-            0,
-            geometry.PixelHeight - 1);
-        return tone[(row * geometry.PixelWidth) + column];
+        return CmykImageSampling.SampleTone(
+            tone,
+            geometry,
+            x,
+            y);
     }
 
     private static CmykFieldContourResult Empty(

@@ -42,6 +42,14 @@ machine = R(bed angle) * bed + compensation
 A(initial tilt) = bed angle * drive ratio
 ```
 
+`P` is in the registered Y-up paper/page frame: `+X` is right/east and `+Y`
+is up/north. The shared `CmykImageSampling` accessor maps top-down source
+bitmap rows into that frame, so the same source feature produces the same
+page point for all four channel screen angles. Undoing each channel's parked
+bed rotation therefore overlays all four programs without mirroring or
+channel-specific rotation. Registration names match this frame: NW/NE are at
+high Y and SW/SE at low Y.
+
 A is commanded only at the common origin and on the one initial tilt line
 (omitted when the bed angle is zero). The controller's modal A state holds
 that angle for the complete channel; no subsequent travel, draw, or park move
@@ -140,6 +148,9 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Every emitted artwork and cross point is checked against the compensation- and
   pen-aware native CMYK envelope.
 - The generator has no controller, sender, or motion authority.
+- Wave programs are checked with an asymmetric top-left source region: after
+  undoing each channel's bed rotation, all four channels land in the same
+  upright page quadrant, and NW/NE registration crosses remain on high Y.
 
 ## Verification
 
@@ -167,4 +178,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `378/378`.
+The complete .NET suite passes `379/379`.

@@ -163,6 +163,82 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
     }
 
     [Fact]
+    public void Waves_color_programs_overlay_upright_in_the_paper_frame()
+    {
+        var options = CreateOptions() with
+        {
+            ScreenStyle = CmykFixedAngleScreenStyle.WavesColor,
+            ScreenSpacingMm = 4.0,
+            RespectPaperMask = false,
+            PenOffsetsMm = CmykSetContract.Channels.ToDictionary(
+                channel => channel,
+                _ => new[] { 0.0, 0.0 })
+        };
+
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            TopLeftPrepared(),
+            CreateProfile(),
+            options,
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        var registration =
+            CmykRegistrationGeometry.Crosses(
+                options.PageWidthMm,
+                options.PageHeightMm,
+                options.MarginMm);
+        Assert.All(
+            registration.Where(
+                cross => cross.MarkId is
+                    "CORNER-NW" or
+                    "CORNER-NE"),
+            cross => Assert.True(
+                cross.CenterMm[1] >
+                (options.PageHeightMm / 2.0)));
+        Assert.All(
+            registration.Where(
+                cross => cross.MarkId is
+                    "CORNER-SW" or
+                    "CORNER-SE"),
+            cross => Assert.True(
+                cross.CenterMm[1] <
+                (options.PageHeightMm / 2.0)));
+        var centers = new Dictionary<CmykChannel, Point2>();
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var points = DrawPointsInPaperFrame(
+                set.Programs[channel],
+                set.BedAnglesDegrees[channel],
+                set.FrameCenterMm);
+            Assert.NotEmpty(points);
+            var center = new Point2(
+                points.Average(point => point.X),
+                points.Average(point => point.Y));
+            centers[channel] = center;
+
+            Assert.InRange(center.X, 15.0, 40.0);
+            Assert.InRange(center.Y, 60.0, 85.0);
+        }
+
+        var reference = centers[CmykChannel.Black];
+        Assert.All(
+            centers.Values,
+            center =>
+            {
+                Assert.InRange(
+                    Math.Abs(center.X - reference.X),
+                    0.0,
+                    3.0);
+                Assert.InRange(
+                    Math.Abs(center.Y - reference.Y),
+                    0.0,
+                    3.0);
+            });
+    }
+
+    [Fact]
     public void Manual_downscale_enforces_wave_clearance_after_scaling()
     {
         var exception =
@@ -775,6 +851,83 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
                     size * size)
                 .ToArray(),
             new byte[size * size]);
+    }
+
+    private static CmykPreparedImage TopLeftPrepared()
+    {
+        const int size = 32;
+        var tone = new float[size * size];
+        for (var row = 0; row < 16; row++)
+        {
+            for (var column = 0; column < 16; column++)
+            {
+                tone[(row * size) + column] = 0.85f;
+            }
+        }
+        var depth = (float[])tone.Clone();
+        var channels =
+            CmykSetContract.Channels.ToDictionary(
+                channel => channel,
+                _ => (float[])tone.Clone());
+        return new CmykPreparedImage(
+            new CmykImageGeometry(
+                5.0,
+                5.0,
+                90.0,
+                90.0,
+                size,
+                size,
+                90.0 / size),
+            new CmykRgbImage(
+                size,
+                size,
+                Enumerable.Repeat(1.0f, size * size * 3).ToArray()),
+            new CmykToneSet(size, size, channels),
+            depth,
+            new byte[size * size]);
+    }
+
+    private static Point2[] DrawPointsInPaperFrame(
+        string program,
+        double bedAngleDegrees,
+        double[] frameCenterMm)
+    {
+        var radians = bedAngleDegrees * Math.PI / 180.0;
+        var cosine = Math.Cos(radians);
+        var sine = Math.Sin(radians);
+        var points = new List<Point2>();
+        foreach (var line in program.Split('\n'))
+        {
+            if (line.StartsWith("(registration mark", StringComparison.Ordinal))
+            {
+                break;
+            }
+            if (!line.Contains("(draw)", StringComparison.Ordinal))
+            {
+                continue;
+            }
+            var match = Regex.Match(
+                line,
+                @"\bX(-?\d+(?:\.\d+)?)\s+Y(-?\d+(?:\.\d+)?)");
+            Assert.True(
+                match.Success,
+                $"Draw line does not contain fixed X/Y coordinates: {line}");
+            var machineX = double.Parse(
+                match.Groups[1].Value,
+                CultureInfo.InvariantCulture);
+            var machineY = double.Parse(
+                match.Groups[2].Value,
+                CultureInfo.InvariantCulture);
+            points.Add(
+                new Point2(
+                    (machineX * cosine) +
+                    (machineY * sine) +
+                    frameCenterMm[0],
+                    (-machineX * sine) +
+                    (machineY * cosine) +
+                    frameCenterMm[1]));
+        }
+        return points.ToArray();
     }
 
     private static async Task AssertProgramsPassMotionGuardAsync(

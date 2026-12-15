@@ -26,7 +26,11 @@ tracks and is the CMYK workspace default.
 
 `CmykRgbImage` stores finite normalized RGB samples as a row-major float array.
 `CmykToneSet` returns one float coverage array per C/M/Y/K channel at the same
-dimensions.
+dimensions. Arrays retain source top-to-bottom row order. `CmykImageSampling`
+is the shared page-frame accessor: page coordinates are right-handed with
+`+X` east/right and `+Y` north/up, so source top rows map to high page Y and
+source left columns map to low page X. All native screen families use that
+conversion before emitting paper-space marks.
 
 `CmykImagePreparationOptions` controls the final adjusted luminance cutoff for
 bare paper with `WhitePaperThreshold`. The default is `0.98`; valid values are
@@ -119,7 +123,7 @@ default. `Fill` crops the source centrally to the margin rectangle's aspect
 before resampling and separation. `Manual` keeps the Inside-prepared tone
 field, screens it normally, then multiplies all resulting artwork around page
 center by the configured `10-1000%` factor. X/Y offsets shift artwork in paper
-millimetres (`+/-1000 mm`, positive Y down) and transformed segments are
+millimetres (`+/-1000 mm`, positive Y north/up) and transformed segments are
 clipped to a centered planning circle inside the 14.0-inch (`355.6 mm`
 diameter) drawable guide. Scaling therefore carries artwork beyond the
 original PNG/page box before cutting the excess. The live workspace resolves
@@ -131,7 +135,9 @@ reserve and the `0.95 mm` Tombow pen radius, the default clip is `176.183 mm`;
 preview and export share that exact value.
 
 Registration crosses are generated after artwork placement and do not scale or
-move with it. Per-ink pen offsets still apply afterward. Effective path
+move with it. Their names follow the registered Y-up frame: NW/NE lie on the
+high-Y edge and SW/SE on the low-Y edge. Per-ink pen offsets still apply
+afterward. Effective path
 tolerance, sharpening radius, and k-only radius are divided by the effective
 scale before screening so their final paper-space values stay constant;
 physical pen width and offsets are never scaled. Screen spacing is likewise
@@ -495,9 +501,13 @@ plates reproduce source RGB.
   options; out-of-range gamma and other bounded inputs reject before work.
 - Preview per-ink offsets translate every screened mark and registration-cross
   point by the configured paper-space correction.
-- The preview scene converts Y-down page coordinates into the Y-up OpenGL
-  world, keeping opaque screened paths, ink ribbons, registration geometry,
-  and optional pen-motion lines in the source photo's upright orientation.
+- Fixed-angle Wave G-code tests use an asymmetric top-left source region,
+  undo each channel's parked bed rotation, and verify that C/M/Y/K all remain
+  in the same upright page quadrant. The sampler also keeps NW/NE
+  registrations on the physical high-Y edge.
+- The preview scene passes already-Y-up page marks, ink ribbons,
+  registration geometry, and optional pen-motion lines directly into OpenGL,
+  so display and exported G-code share the same upright orientation.
 - The shared renderer accumulates 64 `8 x 8` rotated-grid subpixel samples in an
   `RGBA16F` target before presenting. Narrow high-frequency sine ribbons
   therefore preserve their areal color coverage at fit-to-bed zoom instead of
@@ -530,4 +540,4 @@ plates reproduce source RGB.
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `366/366`.
+The complete .NET suite passes `379/379`.

@@ -206,6 +206,8 @@ public sealed class CmykRectilinearScreenTests
                 payload["tone"],
                 dtype=np.float32,
             ).reshape(payload["height"], payload["width"])
+            # Native prepared rows are top-down; Python samples row zero at low Y.
+            tone = np.flipud(tone)
             marks = screen_channel(
                 tone,
                 payload["geometry"],

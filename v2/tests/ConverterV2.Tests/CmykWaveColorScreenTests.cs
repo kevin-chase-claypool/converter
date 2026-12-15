@@ -623,11 +623,15 @@ public sealed class CmykWaveColorScreenTests
             TestContext.Current.CancellationToken);
         var featureRow = result.Rows
             .OrderBy(row =>
-                Math.Abs(row.BaselineMm.Y - 6.0))
+                Math.Abs(
+                    row.BaselineMm.Y -
+                    (prepared.Geometry.HeightMm - 6.0)))
             .First();
         var controlRow = result.Rows
             .OrderBy(row =>
-                Math.Abs(row.BaselineMm.Y - 14.0))
+                Math.Abs(
+                    row.BaselineMm.Y -
+                    (prepared.Geometry.HeightMm - 14.0)))
             .First();
         Assert.Equal(
             featureRow.Points.Length,

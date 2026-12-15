@@ -119,6 +119,10 @@ public sealed class CmykWaveScreenTests
                 payload["blank"],
                 dtype=np.float32,
             ).reshape(payload["height"], payload["width"])
+            # Native prepared rows are top-down; Python samples row zero at low Y.
+            tone = np.flipud(tone)
+            depth = np.flipud(depth)
+            blank = np.flipud(blank)
             marks = screen_channel(
                 tone,
                 payload["geometry"],

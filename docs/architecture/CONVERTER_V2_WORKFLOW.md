@@ -101,8 +101,8 @@ Current implementation:
   **Fill page (center crop)** crops centrally to the margin aspect, and
   **Manual scale** multiplies the fitted screened artwork around page center
   from 10% to 1000%. Bounded `+/-1000 mm` placement offsets move the artwork,
-  with positive Y down the page; registration crosses and physical pen offsets
-  remain separate. Scaled artwork may extend beyond the original PNG/page box
+  with positive Y north/up the page; registration crosses and physical pen
+  offsets remain separate. Scaled artwork may extend beyond the original PNG/page box
   onto the white drawable paper disc and is clipped at the safe planning circle
   just inside the 14.0-inch drawable guide, not the page rectangle. Screen
   pitch is applied in final paper millimetres and does not stretch when artwork
@@ -179,9 +179,10 @@ machine authority. It enforces a `0.75 mm` minimum spacing, may reduce
 resolution/mark count, and includes per-channel paper-space pen offsets and
 registration crosses. It does not include the final bed rotation or
 compensation transform. Export always uses the exact typed settings and
-remains subject to the registration audit. The preview scene converts
-Y-down CMYK page coordinates into the Y-up OpenGL world so screened images
-match the source photo orientation.
+remains subject to the registration audit. Native CMYK screens map source
+rows into the registered Y-up page frame, and the preview scene passes those
+coordinates directly to OpenGL so screened images match the source photo and
+exported G-code orientation.
 
 ### Preview
 
@@ -353,9 +354,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   scene and visibility behavior, per-ink offset mapping/translation, strict
   preset round-trip and apply, backward-compatible preset defaults,
   measured-offset import and sign inversion, preview/native geometry parity,
+  upright Y-up image sampling and fixed-angle G-code overlay,
   subtractive multiply simulation, measured ink profiles, luminance sharpening,
   k-only neutral cleanup, embedded ICC conversion/status, physical ribbon
-  width, optional red motion overlay, preview orientation regression, preview
+  width, optional red motion overlay, preview coordinate preservation, preview
   cancellation and spacing bounds, fixed/shared option propagation, ordered
   export progress, Cancel command gating, publication, mid-publication
   cancellation with existing-file preservation, and output files.

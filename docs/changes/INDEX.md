@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-010` | windows-software | verified | [Align native CMYK image rows with the registered Y-up page frame](windows-software/2026/2026-12-15-cmyk-y-up-image-frame.md) |
 | 2026-12-15 | `WSW-20261215-009` | windows-software | verified | [Make cumulative fixed parked angles universal for CMYK](windows-software/2026/2026-12-15-universal-cmyk-fixed-parked-angles.md) |
 | 2026-12-15 | `WSW-20261215-008` | windows-software | verified | [Use the all-band cyan lattice and rebalance Golden Sunset CMYK color](windows-software/2026/2026-12-15-all-band-cyan-and-golden-sunset-color-balance.md) |
 | 2026-12-15 | `WSW-20261215-007` | windows-software | verified | [Retune Golden Sunset CMYK sine color at the 0.98 white threshold](windows-software/2026/2026-12-15-retune-golden-sunset-cmyk-sine-color.md) |
@@ -25,7 +26,7 @@ Newest changes appear first.
 | 2026-12-14 | `WSW-20261214-023` | windows-software, rp23cnc-software | verified | [Restore continuous CMYK sine rows and remove workspace Stipple](windows-software/2026/2026-12-14-converter-v2-continuous-sine-stipple-removal.md) |
 | 2026-12-14 | `WSW-20261214-022` | windows-software, rp23cnc-software | verified | [Add coverage-matched CMYK sine screening](windows-software/2026/2026-12-14-converter-v2-cmyk-color-match-sine.md) |
 | 2026-12-14 | `WSW-20261214-021` | windows-software, rp23cnc-software | verified | [Add native CMYK artwork fit, scale, and placement](windows-software/2026/2026-12-14-converter-v2-cmyk-artwork-placement.md) |
-| 2026-12-14 | `WSW-20261214-020` | windows-software, rp23cnc-software | verified | [Preserve CMYK photo orientation in the GPU preview](windows-software/2026/2026-12-14-converter-v2-cmyk-preview-orientation.md) |
+| 2026-12-14 | `WSW-20261214-020` | windows-software, rp23cnc-software | superseded | [Preserve CMYK photo orientation in the GPU preview](windows-software/2026/2026-12-14-converter-v2-cmyk-preview-orientation.md) |
 | 2026-12-14 | `WSW-20261214-019` | windows-software, rp23cnc-software | verified | [Apply embedded ICC profiles in native CMYK preparation](windows-software/2026/2026-12-14-converter-v2-embedded-icc-color-management.md) |
 | 2026-12-14 | `WSW-20261214-018` | windows-software, rp23cnc-software | verified | [Port native CMYK sharpening and k-only neutral cleanup](windows-software/2026/2026-12-14-converter-v2-sharpening-k-only-cleanup.md) |
 | 2026-12-14 | `WSW-20261214-017` | windows-software, rp23cnc-software | verified | [Import measured CMYK ink transmittance profiles](windows-software/2026/2026-12-14-converter-v2-measured-ink-transmittance-profiles.md) |

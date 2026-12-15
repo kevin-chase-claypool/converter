@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261215-cmyk-y-up-image-frame"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Align native CMYK image rows with the Y-up page frame
+
+- Operator reported the fam3 yellow G-code looked upside down and flipped and
+  asked whether all four programs remained congruent. Read-only recovery of
+  the existing fam3 paths through their parked A angles and compensation showed
+  that the four plates overlay at the same orientation, but V2's native
+  sampler mapped top-down bitmap rows directly into low-to-high page Y while
+  the physical G54 frame uses +Y north/up.
+- The previous preview-only Y flip masked that sampler inversion. Native CMYK
+  image screens now emit registered Y-up page coordinates for tone, depth,
+  paper masks, and registration crosses; preview passes those coordinates
+  directly to OpenGL, so preview and future exports share the same upright
+  orientation.
+- Consolidated the duplicated screen samplers into `CmykImageSampling`, kept
+  prepared tone arrays in source row order, and updated Python screen-oracle
+  adapters to flip their input buffers into the Python oracle's row-at-low-Y
+  convention.
+- New fixed-angle Wave regression uses an asymmetric top-left source region,
+  parses all four exported programs, undoes each channel's parked bed turn,
+  and verifies that C/M/Y/K remain in the same upright page quadrant within
+  3 mm. Preview and registration tests cover the matching coordinate contract.
+- Release build has zero warnings/errors and the Release xUnit v3/MTP suite
+  passes `379/379`. The operator explicitly chose to leave
+  `samples/gcode/fam3` untouched and use those existing files; they remain
+  congruent but are vertically inverted relative to the corrected future
+  exports. Evidence: `WSW-20261215-010`, ADR-095.
+- Category: windows-software, converter-v2, cmyk, image-orientation, y-up,
+  preview, fixed-angle, registration, tests.
+
 <a id="elog-20261215-universal-cmyk-parked-angles"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make cumulative fixed parked angles universal for CMYK
 

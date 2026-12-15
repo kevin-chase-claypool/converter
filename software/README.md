@@ -51,9 +51,11 @@ SVG -> typed domain geometry -> one-time GPU scene upload
 The shared viewport draws a gray 18.1-inch (`459.74 mm`) physical bed boundary
 and a green 14.0-inch (`355.6 mm`) draw-area boundary with a legend. The
 initial view fits the full bed; source and CMYK scenes center on their content
-frame and playback centers on machine origin. The CMYK scene converts Y-down
-page coordinates into the Y-up OpenGL world so screened artwork matches the
-source photo's upright orientation. Static frames accumulate 64 rotated-grid
+frame and playback centers on machine origin. Native CMYK screening maps
+source bitmap rows into the registered Y-up page frame, so the GPU preview
+passes screened artwork, registration geometry, and motion lines directly
+without a render-time vertical flip. Preview and export therefore share one
+upright orientation. Static frames accumulate 64 rotated-grid
 `8 x 8` subpixel samples before presentation, preserving the areal coverage of
 narrow sine ribbons at fit zoom; projection or scene changes reset the
 accumulator and show the newest opaque sample until the view settles.
@@ -78,7 +80,8 @@ preview cancellation is separate from export cancellation. Artwork placement
 defaults to fitting the full
 image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
-10-1000%. Bounded X/Y artwork offsets move only the artwork and leave
+10-1000%. Bounded X/Y artwork offsets move only the artwork in the Y-up page
+frame (`+Y` north/up), and leave
 registration crosses fixed. Preview and fixed-angle export resolve the same
 safe planning circle from the workspace production profile: scaled artwork
 overflows its original PNG/page box, continues past
@@ -239,7 +242,10 @@ and RGB recomposition are native. Native arrays match Python separation within
 `2e-5`, and an exact-size prepared image matches Python preparation. ICC
 conversion for opaque RGB images uses a bounded matrix/TRC path for common
 profiles and a WIC `Rgba64` fallback; parametric, gamma, and table-curve
-Display P3-style fixtures match Python within two 8-bit levels. Native
+Display P3-style fixtures match Python within two 8-bit levels. The shared
+`CmykImageSampling` accessor keeps source-row storage while mapping page `+Y`
+north/up for every screen, so G-code and preview are upright without a
+screen-specific flip. Native
 `rectilinear`, `lines`, and `crosshatch` share
 one row-run/connector engine in page millimetres, while native `halftone`
 supports hollow/solid dots and deterministic overdraw. Native `gyroid` and

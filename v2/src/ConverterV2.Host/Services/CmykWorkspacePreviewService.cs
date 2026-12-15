@@ -156,13 +156,9 @@ public sealed class CmykWorkspacePreviewService
                 {
                     continue;
                 }
-                var displayMarks =
-                    ToPreviewMarks(
-                        snapshot.Marks[channel],
-                        height);
                 var triangles =
                     InkStrokeGeometry.CreateTriangleRibbons(
-                        displayMarks,
+                        snapshot.Marks[channel],
                         (float)(snapshot.PenDiameterMm / 2.0));
                 if (triangles.Length == 0)
                 {
@@ -217,9 +213,9 @@ public sealed class CmykWorkspacePreviewService
                             marks[index]
                                 .Select(
                                     point =>
-                                        ToPreviewPoint(
-                                            point,
-                                            height))
+                                        new Vector2(
+                                            (float)point.X,
+                                            (float)point.Y))
                                 .ToArray(),
                             color));
                 }
@@ -229,8 +225,7 @@ public sealed class CmykWorkspacePreviewService
         {
             var motion = CreateMotionLines(
                 snapshot,
-                visible,
-                height);
+                visible);
             if (motion.Length > 0)
             {
                 paths.Add(
@@ -294,8 +289,7 @@ public sealed class CmykWorkspacePreviewService
 
     private static Vector2[] CreateMotionLines(
         CmykWorkspacePreviewSnapshot snapshot,
-        IReadOnlyDictionary<CmykChannel, bool> visible,
-        float pageHeight)
+        IReadOnlyDictionary<CmykChannel, bool> visible)
     {
         var lines = new List<Vector2>();
         foreach (var channel in CmykSetContract.Channels)
@@ -320,42 +314,17 @@ public sealed class CmykWorkspacePreviewService
                         continue;
                     }
                     lines.Add(
-                        ToPreviewPoint(
-                            start,
-                            pageHeight));
+                        new Vector2(
+                            (float)start.X,
+                            (float)start.Y));
                     lines.Add(
-                        ToPreviewPoint(
-                            end,
-                            pageHeight));
+                        new Vector2(
+                            (float)end.X,
+                            (float)end.Y));
                 }
             }
         }
         return lines.ToArray();
-    }
-
-    private static Point2[][] ToPreviewMarks(
-        Point2[][] marks,
-        float pageHeight)
-    {
-        return marks
-            .Select(
-                mark => mark
-                    .Select(
-                        point =>
-                            new Point2(
-                                point.X,
-                                pageHeight - point.Y))
-                    .ToArray())
-            .ToArray();
-    }
-
-    private static Vector2 ToPreviewPoint(
-        Point2 point,
-        float pageHeight)
-    {
-        return new Vector2(
-            (float)point.X,
-            pageHeight - (float)point.Y);
     }
 
     private static Vector3 PreviewColor(

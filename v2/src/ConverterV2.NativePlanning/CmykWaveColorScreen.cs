@@ -740,8 +740,9 @@ public static class CmykWaveColorScreen
                      geometry.WidthMm);
                 var pixelY =
                     geometry.OffsetYmm +
-                    (((row + 0.5) /
-                      geometry.PixelHeight) *
+                    ((1.0 -
+                      ((row + 0.5) /
+                       geometry.PixelHeight)) *
                      geometry.HeightMm);
                 var dx =
                     ((pixelX - centreX) *
