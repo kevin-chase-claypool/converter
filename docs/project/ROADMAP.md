@@ -1474,6 +1474,25 @@ at 2 px, `0.792/0.863/0.104` to `0.812/0.876/0.097` at 3 px,
 four audited programs (`1,350` marks / `417,452` points), manifest pass, zero
 later A words, common `X0 Y0 A0`, and maximum ink `177.024 mm < 177.8 mm`.
 Evidence: `WSW-20261215-007`.
+Progress 2026-12-15 phase 3BC: operator asked whether the `0.589` yellow share
+could be redistributed without losing reproduction. Source blue deficit
+(`0.558`) makes yellow dominant for this warm image; a 4,500-candidate
+separation search found lower-yellow continuous mixes, but clearance-limited
+sine rendering could not deliver the required extra cyan without losing
+fidelity. However, a temporary test giving cyan all `4 mm` bands improved
+source-image correlation at 2/3/6/12 px while increasing cyan coverage
+`0.078 -> 0.146`. The experiment was reverted; no production behavior
+changed. Evidence: `elog-20261215-yellow-channel-equity-investigation`.
+- [ ] **Evaluate an all-band cyan Wave lattice as an opt-in fidelity
+  improvement.** Problem: cyan currently uses every second `4 mm` band, which
+  limits rendered cyan coverage and detail even when separation calls for
+  more cyan. Benefit: matching M/Y/K's fixed `4 mm` lattice nearly doubled
+  rendered cyan and improved color-reproduction correlations in the
+  experiment. Risk: more rows, marks, pen motion, and possible physical
+  overprint/drying demand; it reverses the current cyan two-band choice and
+  needs visual and paper validation. Acceptance: add/validate the fixed
+  lattice policy, preserve stationary rows and clearance, compare source
+  metrics and runtime, and confirm physical four-pen registration and color.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261215-yellow-channel-equity-investigation"></a>
+### 🟨 2026-12-15 - WINDOWS SOFTWARE/INVESTIGATED - Test whether CMYK yellow load can be redistributed without losing color
+
+- Operator observed that the tuned Golden Sunset preview had a large yellow
+  share (mean coverage `0.589`) and asked whether color could be distributed
+  more equitably while retaining color reproduction.
+- The adjusted source inside the artwork has mean RGB
+  `[0.657, 0.511, 0.442]`, corresponding to channel deficits
+  C/M/Y `0.343 / 0.489 / 0.558`. Yellow dominates because the photograph is
+  warm (skin, sunset sky, beige knit, wood); equal plate percentages would not
+  be a neutral color target.
+- A 4,500-candidate continuous-separation search found lower-yellow mixes. The
+  best accuracy-preserving sample reduced continuous yellow from `0.594` to
+  `0.544` while raising cyan from `0.162` to `0.261`, but the sine renderer's
+  clearance-limited lattice could not deliver that cyan load. With a
+  temporary all-band cyan lattice the result was mixed and had higher RGB MAE
+  at every blur versus the current recipe: 6 px channel/global correlation and
+  MAE were `0.921/0.943/0.079` versus `0.918/0.927/0.076`; 3 px global
+  correlation/MAE were `0.873/0.103` versus `0.865/0.102`.
+- Separately, letting cyan use the same `4 mm` lattice as M/Y/K while keeping
+  the separation unchanged raised rendered cyan `0.078 -> 0.146` and improved
+  source-image reproduction at every scale: 2 px `0.673/0.762/0.144` became
+  `0.709/0.783/0.140`; 3 px `0.815/0.865/0.102` became `0.844/0.887/0.099`;
+  6 px `0.918/0.927/0.076` became `0.929/0.945/0.075`; 12 px
+  `0.933/0.937/0.069` became `0.940/0.954/0.070`.
+- The temporary row-stride experiment was reverted; the committed preset and
+  screen behavior remain `WSW-20261215-007` / `ADR-090`. Recommendation:
+  yellow load is physically necessary for this warm image; evaluate an
+  all-band cyan lattice as an opt-in fidelity improvement rather than
+  reducing yellow and accepting worse color.
+- Category: windows-software, converter-v2, cmyk, sine, color-reproduction,
+  color-equity, yellow, cyan, experimental, no-production-change.
+
 <a id="elog-20261215-golden-sunset-color-recompute"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Retune Golden Sunset CMYK sine color at the 0.98 threshold
 
