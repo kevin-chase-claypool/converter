@@ -90,8 +90,11 @@ o005 endif
 (move 1.000 mm east and 0.300 mm south from the 1.30 / 1.51 frame. Increasing)
 (X moves the registered origin east; decreasing Y moves it south, so X becomes)
 (2.30 and Y becomes 1.21.)
-#<axis_center_correction_x> = 2.30
-#<axis_center_correction_y> = 1.21
+(2026-12-15 follow-up: the operator requested another 0.200 mm west and)
+(0.200 mm south from the 2.30 / 1.21 frame. Decreasing both corrections moves)
+(the registered center west and south, so X becomes 2.10 and Y becomes 1.01.)
+#<axis_center_correction_x> = 2.10
+#<axis_center_correction_y> = 1.01
 (Candidate Q3 rectangle: measured by jog in G54, converted to G53 MPos.)
 (Q0 uses this verified rectangle; Q3 remains separately locked.)
 #<scan_min_x> = -280.0
