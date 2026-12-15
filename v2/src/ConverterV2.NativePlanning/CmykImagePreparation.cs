@@ -31,6 +31,9 @@ public sealed record CmykImagePreparationOptions
 
     public double BrightnessPercent { get; init; } = 100.0;
 
+    public double WhitePaperThreshold { get; init; } =
+        CmykImagePreparer.DefaultWhitePaperThreshold;
+
     public double SharpenAmountPercent { get; init; }
 
     public double SharpenRadiusMm { get; init; } = 1.5;
@@ -107,7 +110,10 @@ public static class CmykImagePreparer
 {
     public const int MaximumResolutionPixels = 4096;
     public const int MaximumPreparedPixels = 16_777_216;
-    public const double WhitePaperThreshold = 0.995;
+    public const double MinimumWhitePaperThreshold = 0.50;
+    public const double MaximumWhitePaperThreshold = 1.00;
+    public const double DefaultWhitePaperThreshold = 0.98;
+    public const double WhitePaperThreshold = DefaultWhitePaperThreshold;
 
     private static readonly double[] LuminanceWeights =
         [0.299, 0.587, 0.114];
@@ -291,7 +297,7 @@ public static class CmykImagePreparer
         {
             paperMask[pixel] =
                 finalLuminance[pixel] >=
-                WhitePaperThreshold
+                options.WhitePaperThreshold - 1e-7
                     ? (byte)1
                     : (byte)0;
         }
@@ -377,6 +383,16 @@ public static class CmykImagePreparer
             throw new ArgumentOutOfRangeException(
                 nameof(options),
                 "Image tone controls must be finite and brightness must be positive.");
+        }
+        if (!double.IsFinite(options.WhitePaperThreshold) ||
+            options.WhitePaperThreshold <
+                MinimumWhitePaperThreshold ||
+            options.WhitePaperThreshold >
+                MaximumWhitePaperThreshold)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options.WhitePaperThreshold),
+                $"White threshold must be between {MinimumWhitePaperThreshold:0.00} and {MaximumWhitePaperThreshold:0.00}.");
         }
         if (!double.IsFinite(options.SharpenAmountPercent) ||
             options.SharpenAmountPercent is < 0.0 or > 200.0)

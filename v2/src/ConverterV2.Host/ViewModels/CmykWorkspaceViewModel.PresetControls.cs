@@ -118,6 +118,8 @@ public sealed partial class CmykWorkspaceViewModel
                 Number(image.Contrast * 100.0);
             BrightnessPercentText =
                 Number(image.BrightnessPercent);
+            WhitePaperThresholdText =
+                Number(image.WhitePaperThreshold);
             Sharpen = image.Sharpen;
             SharpenAmountPercentText =
                 Number(image.SharpenAmountPercent);

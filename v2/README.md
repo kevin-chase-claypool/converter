@@ -158,6 +158,8 @@ resamples within a 4096-pixel/16.7-million-pixel native bound, and applies auto
 levels, saturation, soft contrast, and brightness. It emits prepared RGB,
 scene-depth samples, a final-adjusted white-paper mask (computed after auto
 levels, sharpening, saturation, contrast, and brightness), and page geometry.
+The white-paper luminance threshold is adjustable from `0.50` to `1.00` and
+defaults to `0.98`; preview, export, and presets share that setting.
 
 `CmykArtworkPlacement` applies the workspace's paper-space placement to every
 native screen. Fit inside preserves the full image inside the margins, Fill

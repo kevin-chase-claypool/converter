@@ -1451,6 +1451,17 @@ pass, zero configured-reach problems. Interactive previews at 100%, 150%, and
 200% brightness visually confirmed that newly white areas suppress ink.
 Debug and Release suites pass `362/362`. Evidence: `WSW-20261215-005`,
 ADR-092.
+Progress 2026-12-15 phase 3BA: operator clarified that the white-paper rule
+should not be strict `#FFFFFF` and requested an adjustable cutoff with a
+`0.98` default. `WhitePaperThreshold` is now a persisted native/workspace
+setting validated from `0.50` through `1.00`, exposed in the CMYK image
+preparation panel, and mapped identically into preview and export. Existing
+presets without the field load at `0.98`. The Golden Sunset 152% set
+regenerated as four audited programs (`1,433` marks / `417,452` points), with
+manifest, shared-origin, and configured-reach checks passing; the 512 px
+preview at `0.98` has `1,414` marks and the live field was verified at `0.90`
+and restored to `0.98`. Debug and Release suites pass `366/366`. Evidence:
+`WSW-20261215-006`, ADR-093.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

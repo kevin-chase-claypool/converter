@@ -28,6 +28,11 @@ tracks and is the CMYK workspace default.
 `CmykToneSet` returns one float coverage array per C/M/Y/K channel at the same
 dimensions.
 
+`CmykImagePreparationOptions` controls the final adjusted luminance cutoff for
+bare paper with `WhitePaperThreshold`. The default is `0.98`; valid values are
+`0.50` through `1.00`. The workspace exposes the same setting as `White
+threshold (0-1)` in preview, export, and presets.
+
 `CmykSeparationOptions` controls:
 
 - gray-component replacement;
@@ -55,7 +60,8 @@ The default channel weights are `1,1,1,0.8`; total ink is limited to `3.2`.
 - normalized prepared RGB;
 - C/M/Y/K coverage arrays;
 - common scene-depth values;
-- a final-adjusted white-paper mask (`>= 0.995` luminance after tone controls);
+- a final-adjusted white-paper mask using the configured threshold (default
+  `0.98` luminance after tone controls);
 - page offsets and rendered millimetre size;
 - prepared pixel dimensions and millimetres per prepared pixel.
 
@@ -77,8 +83,8 @@ Pipeline:
 10. record scene depth from the level-adjusted/sharpened luminance;
 11. apply saturation, soft contrast, and shadow-weighted brightness;
 12. record the white-paper mask from the final adjusted luminance, so pixels
-    pushed to `#FFFFFF` by levels, contrast, or brightness are bare paper for
-    Wave screening;
+    at or above `WhitePaperThreshold` are bare paper for Wave screening; the
+    default is `0.98`, and the operator can adjust it from `0.50` to `1.00`;
 13. run composite-aware CMYK separation;
 14. optionally move dark locally neutral C/M/Y coverage into K while
     preserving composite luminance.

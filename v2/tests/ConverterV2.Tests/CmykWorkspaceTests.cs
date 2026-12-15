@@ -382,6 +382,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(1.0, settings.Image.Saturation);
         Assert.Equal(1.0, settings.Image.Contrast);
         Assert.Equal(100.0, settings.Image.BrightnessPercent);
+        Assert.Equal(0.98, settings.Image.WhitePaperThreshold);
         Assert.Equal(1.0, settings.Image.Separation.Gcr);
         Assert.Equal(1.0, settings.Image.Separation.Gamma);
         Assert.Equal(1.0, settings.Image.Separation.CyanWeight);
@@ -436,6 +437,29 @@ public sealed class CmykWorkspaceViewModelTests
             StringComparison.Ordinal);
 
         cmyk.WavePeriodPitchesText = "2.0";
+        cmyk.WhitePaperThresholdText = "0.49";
+        Assert.False(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out _,
+                out error));
+        Assert.Contains(
+            "White threshold",
+            error,
+            StringComparison.Ordinal);
+
+        cmyk.WhitePaperThresholdText = "0.975";
+        Assert.True(
+            cmyk.TryCreateRequest(
+                @"C:\out\portrait-cmyk.gcode",
+                out request,
+                out error),
+            error);
+        Assert.NotNull(request);
+        Assert.Equal(
+            0.975,
+            request.Settings.Image.WhitePaperThreshold);
+
         cmyk.GammaText = "0.1";
         Assert.False(
             cmyk.TryCreateRequest(
@@ -726,6 +750,7 @@ public sealed class CmykWorkspaceViewModelTests
         cmyk.SaturationPercentText = "125";
         cmyk.ContrastPercentText = "140";
         cmyk.BrightnessPercentText = "115";
+        cmyk.WhitePaperThresholdText = "0.975";
         cmyk.GcrPercentText = "75";
         cmyk.GammaText = "1.35";
         cmyk.CyanWeightPercentText = "110";
@@ -766,6 +791,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(1.25, settings.Image.Saturation);
         Assert.Equal(1.40, settings.Image.Contrast);
         Assert.Equal(115.0, settings.Image.BrightnessPercent);
+        Assert.Equal(0.975, settings.Image.WhitePaperThreshold);
         Assert.Equal(0.75, settings.Image.Separation.Gcr);
         Assert.Equal(1.35, settings.Image.Separation.Gamma);
         Assert.Equal(1.10, settings.Image.Separation.CyanWeight);
@@ -2606,6 +2632,7 @@ public sealed class CmykWorkspaceExportServiceTests
             Saturation = image.Saturation,
             Contrast = image.Contrast,
             BrightnessPercent = image.BrightnessPercent,
+            WhitePaperThreshold = image.WhitePaperThreshold,
             Separation = new CmykSeparationOptions
             {
                 Gcr = separation.Gcr,

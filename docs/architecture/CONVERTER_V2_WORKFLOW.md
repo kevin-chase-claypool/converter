@@ -109,12 +109,14 @@ Current implementation:
   pitch is applied in final paper millimetres and does not stretch when artwork
   scale increases.
 - Exposes native image-preparation controls for auto levels, percentile clip,
-  saturation, contrast, and brightness, plus GCR, ink gamma, C/M/Y/K weights,
-  total ink limit, and solver iterations. Preview and export share one typed
-  mapping into the native preparation and separation pipeline. The
-  white-paper mask is evaluated from the final adjusted RGB luminance after
-  those tone controls, so Wave screening treats pixels made `#FFFFFF` as bare
-  paper in every ink channel.
+  saturation, contrast, brightness, and the paper-white cutoff (`0.50` to
+  `1.00`, default `0.98`), plus GCR, ink gamma, C/M/Y/K weights, total ink
+  limit, and solver iterations. Preview and export share one typed mapping into
+  the native preparation and separation pipeline. The white-paper mask is
+  evaluated from the final adjusted RGB luminance after those tone controls, so
+  Wave screening treats pixels at or above the configured cutoff as bare paper
+  in every ink channel. The cutoff persists in workspace presets; existing
+  presets without the field load with the `0.98` default.
 - Exposes optional luminance unsharp masking before separation and optional
   k-only neutral-shadow cleanup after separation. Both are off by default,
   persist in presets, and use the same native implementation for preview and

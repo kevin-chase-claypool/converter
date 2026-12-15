@@ -65,6 +65,10 @@ public sealed class CmykWorkspacePresetTests
                 "\"artworkFitMode\": \"manual\"",
                 json,
                 StringComparison.Ordinal);
+            Assert.Contains(
+                "\"whitePaperThreshold\": 0.975",
+                json,
+                StringComparison.Ordinal);
             Assert.Equal(
                 "leaf-production",
                 CmykWorkspacePresetService.NameFromPath(path));
@@ -131,6 +135,21 @@ public sealed class CmykWorkspacePresetTests
                 () => CmykWorkspacePresetService.Save(
                     badOffset,
                     path));
+            var badWhiteThreshold =
+                new CmykWorkspacePreset(
+                    "Bad white threshold",
+                    settings with
+                    {
+                        Image =
+                            settings.Image with
+                            {
+                                WhitePaperThreshold = 0.49
+                            }
+                    });
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => CmykWorkspacePresetService.Save(
+                    badWhiteThreshold,
+                    path));
 
             CmykWorkspacePresetService.Save(
                 new CmykWorkspacePreset("Valid", settings),
@@ -182,6 +201,7 @@ public sealed class CmykWorkspacePresetTests
         source.AutoLevels = false;
         source.LevelClipPercentText = "2.25";
         source.SaturationPercentText = "120";
+        source.WhitePaperThresholdText = "0.975";
         source.Sharpen = true;
         source.SharpenAmountPercentText = "85";
         source.SharpenRadiusText = "1.2";
@@ -250,6 +270,7 @@ public sealed class CmykWorkspacePresetTests
         Assert.False(target.AutoLevels);
         Assert.Equal("2.25", target.LevelClipPercentText);
         Assert.Equal("120", target.SaturationPercentText);
+        Assert.Equal("0.975", target.WhitePaperThresholdText);
         Assert.True(target.Sharpen);
         Assert.Equal("85", target.SharpenAmountPercentText);
         Assert.Equal("1.2", target.SharpenRadiusText);
@@ -307,6 +328,10 @@ public sealed class CmykWorkspacePresetTests
                 settings.Remove("placementOffsetXmm"));
             Assert.True(
                 settings.Remove("placementOffsetYmm"));
+            var image =
+                settings["image"]!.AsObject();
+            Assert.True(
+                image.Remove("whitePaperThreshold"));
             File.WriteAllText(
                 path,
                 root.ToJsonString());
@@ -326,6 +351,9 @@ public sealed class CmykWorkspacePresetTests
             Assert.Equal(
                 0.0,
                 loaded.Settings.PlacementOffsetYmm);
+            Assert.Equal(
+                0.98,
+                loaded.Settings.Image.WhitePaperThreshold);
         }
         finally
         {
@@ -516,6 +544,7 @@ public sealed class CmykWorkspacePresetTests
                 Saturation = 1.2,
                 Contrast = 1.35,
                 BrightnessPercent = 112.0,
+                WhitePaperThreshold = 0.975,
                 Sharpen = true,
                 SharpenAmountPercent = 85.0,
                 SharpenRadiusMm = 1.2,

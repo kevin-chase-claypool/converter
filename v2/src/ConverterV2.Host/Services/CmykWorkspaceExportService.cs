@@ -318,6 +318,7 @@ public sealed class CmykWorkspaceExportService
             Saturation = image.Saturation,
             Contrast = image.Contrast,
             BrightnessPercent = image.BrightnessPercent,
+            WhitePaperThreshold = image.WhitePaperThreshold,
             SharpenAmountPercent =
                 image.Sharpen
                     ? image.SharpenAmountPercent
@@ -791,6 +792,16 @@ public sealed class CmykWorkspaceExportService
             throw new ArgumentOutOfRangeException(
                 nameof(image.BrightnessPercent),
                 "Brightness must be between 20 and 200 percent.");
+        }
+        if (!double.IsFinite(image.WhitePaperThreshold) ||
+            image.WhitePaperThreshold <
+                CmykImagePreparer.MinimumWhitePaperThreshold ||
+            image.WhitePaperThreshold >
+                CmykImagePreparer.MaximumWhitePaperThreshold)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(image.WhitePaperThreshold),
+                $"White threshold must be between {CmykImagePreparer.MinimumWhitePaperThreshold:0.00} and {CmykImagePreparer.MaximumWhitePaperThreshold:0.00}.");
         }
         if (!double.IsFinite(image.SharpenAmountPercent) ||
             image.SharpenAmountPercent is < 0.0 or > 200.0 ||

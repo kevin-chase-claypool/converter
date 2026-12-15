@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261215-adjustable-cmyk-white-threshold"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make the CMYK Wave white threshold adjustable at 0.98
+
+- Operator rejected a strict `#FFFFFF` interpretation and requested the
+  paper-white cutoff be adjustable with a `0.98` default.
+- `WhitePaperThreshold` is now a native preparation option and a typed
+  workspace image setting, validated from `0.50` through `1.00`. Preview and
+  export map the same value, the UI exposes **White threshold (0-1)**, and
+  presets round-trip it. Existing presets without the property load at `0.98`.
+- Regressions cover final-adjusted masking at `0.98`, adjustable cutoffs,
+  range rejection, UI validation/request mapping, preset persistence, and
+  legacy-preset defaulting. Debug and Release suites pass `366/366`; Release
+  build has zero warnings/errors.
+- The Golden Sunset 152% set regenerated at the default cutoff: four programs,
+  `1,433` marks / `417,452` points, manifest and registration pass, common
+  `X0 Y0 A0`, zero later A words, and maximum ink K `177.023`, C `176.991`,
+  M `176.950`, Y `176.875 mm` inside `177.8 mm`. The 512 px preview reports
+  `1,414` marks and masks `63,369 / 262,144` pixels (`24.17%`).
+- The rebuilt app exposed `0.98` by default. Editing the live field to `0.90`
+  completed a preview with `1,588` marks; restoring `0.98` returned to `1,414`
+  marks. Evidence: `WSW-20261215-006`, `ADR-093`.
+- Category: windows-software, converter-v2, cmyk, white-mask, white-threshold,
+  brightness, presets, ui, tests.
+
 <a id="elog-20261215-final-adjusted-white-mask"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Derive CMYK paper mask after brightness and image controls
 

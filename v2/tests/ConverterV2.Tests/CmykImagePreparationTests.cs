@@ -201,7 +201,7 @@ public sealed class CmykImagePreparationTests
                 8,
                 8,
                 static (_, _) =>
-                    Color.FromArgb(253, 253, 253));
+                    Color.FromArgb(245, 245, 245));
             CmykPreparedImage Prepare(double brightnessPercent)
             {
                 return CmykImagePreparer.PrepareFile(
@@ -231,6 +231,102 @@ public sealed class CmykImagePreparationTests
             Assert.All(
                 bright.PaperMask.ToArray(),
                 value => Assert.Equal(1, value));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void White_paper_threshold_defaults_to_098_and_is_adjustable()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(directory, "threshold.png");
+            SaveImage(
+                path,
+                8,
+                8,
+                static (_, _) =>
+                    Color.FromArgb(249, 249, 249));
+            CmykPreparedImage Prepare(double? threshold)
+            {
+                return CmykImagePreparer.PrepareFile(
+                    path,
+                    new CmykImagePreparationOptions
+                    {
+                        PageWidthMm = 40.0,
+                        PageHeightMm = 40.0,
+                        MarginMm = 0.0,
+                        ResolutionPixels = 16,
+                        AutoLevels = false,
+                        WhitePaperThreshold =
+                            threshold ??
+                            new CmykImagePreparationOptions()
+                                .WhitePaperThreshold,
+                        Separation = new CmykSeparationOptions
+                        {
+                            Gcr = 0.6,
+                            Weights = EqualWeights()
+                        }
+                    },
+                    TestContext.Current.CancellationToken);
+            }
+
+            var baseline = Prepare(null);
+            var relaxed = Prepare(0.97);
+
+            Assert.Equal(0.98, CmykImagePreparer.DefaultWhitePaperThreshold);
+            Assert.Equal(0.98, CmykImagePreparer.WhitePaperThreshold);
+            Assert.Equal(0, baseline.PaperMask.Span[0]);
+            Assert.Equal(1, relaxed.PaperMask.Span[0]);
+            Assert.All(
+                relaxed.PaperMask.ToArray(),
+                value => Assert.Equal(1, value));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(0.49)]
+    [InlineData(1.01)]
+    [InlineData(double.NaN)]
+    public void White_paper_threshold_rejects_values_outside_its_range(
+        double threshold)
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(directory, "invalid-threshold.png");
+            SaveImage(
+                path,
+                8,
+                8,
+                static (_, _) => Color.FromArgb(249, 249, 249));
+
+            var exception =
+                Assert.Throws<ArgumentOutOfRangeException>(
+                    () => CmykImagePreparer.PrepareFile(
+                        path,
+                        new CmykImagePreparationOptions
+                        {
+                            PageWidthMm = 40.0,
+                            PageHeightMm = 40.0,
+                            MarginMm = 0.0,
+                            ResolutionPixels = 16,
+                            WhitePaperThreshold = threshold
+                        },
+                        TestContext.Current.CancellationToken));
+
+            Assert.Contains(
+                "White threshold",
+                exception.Message,
+                StringComparison.Ordinal);
         }
         finally
         {

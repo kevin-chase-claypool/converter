@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ConverterV2.Host.Services;
+using ConverterV2.NativePlanning;
 
 namespace ConverterV2.Host.ViewModels;
 
@@ -21,6 +22,9 @@ public sealed partial class CmykWorkspaceViewModel
 
     [ObservableProperty]
     private string _brightnessPercentText = "100";
+
+    [ObservableProperty]
+    private string _whitePaperThresholdText = "0.98";
 
     [ObservableProperty]
     private bool _sharpen;
@@ -69,6 +73,18 @@ public sealed partial class CmykWorkspaceViewModel
         out string error)
     {
         image = null;
+        if (!TryNumber(
+                WhitePaperThresholdText,
+                out var whitePaperThreshold) ||
+            whitePaperThreshold <
+                CmykImagePreparer.MinimumWhitePaperThreshold ||
+            whitePaperThreshold >
+                CmykImagePreparer.MaximumWhitePaperThreshold)
+        {
+            error =
+                $"White threshold must be between {CmykImagePreparer.MinimumWhitePaperThreshold:0.00} and {CmykImagePreparer.MaximumWhitePaperThreshold:0.00}.";
+            return false;
+        }
         var levelClipPercent = 1.0;
         if (!TryNumber(
                 LevelClipPercentText,
@@ -260,6 +276,7 @@ public sealed partial class CmykWorkspaceViewModel
             Saturation = saturationPercent / 100.0,
             Contrast = contrastPercent / 100.0,
             BrightnessPercent = brightnessPercent,
+            WhitePaperThreshold = whitePaperThreshold,
             Sharpen = Sharpen,
             SharpenAmountPercent = sharpenAmountPercent,
             SharpenRadiusMm = sharpenRadiusMm,
@@ -300,6 +317,9 @@ public sealed partial class CmykWorkspaceViewModel
         RequestPreview(regenerateGeometry: true);
 
     partial void OnBrightnessPercentTextChanged(string value) =>
+        RequestPreview(regenerateGeometry: true);
+
+    partial void OnWhitePaperThresholdTextChanged(string value) =>
         RequestPreview(regenerateGeometry: true);
 
     partial void OnSharpenChanged(bool value) =>

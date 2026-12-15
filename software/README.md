@@ -114,7 +114,9 @@ band. Every channel gets one constant clearance-capped envelope and emits all
 lattice rows with no whole-row gating.
 The white-paper mask is derived from the final adjusted image luminance after
 auto levels, sharpening, saturation, contrast, and brightness; pixels pushed
-to white (`#FFFFFF`, luminance `>= 0.995`) suppress Wave ink in every channel.
+at or above the adjustable **White threshold (0-1)** suppress Wave ink in
+every channel. The default is `0.98`; values from `0.50` through `1.00` are
+accepted, and preview, export, and presets share the setting.
 Probes at the baseline and within each band recover sub-row tone and
 luminance as frequency detail, normalized from geometry pixels independent of
 paper mask/clipping. A point is emitted only where that channel's raw separated

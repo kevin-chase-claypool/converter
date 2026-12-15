@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-15
+- Amended by: ADR-093
 - Amends: ADR-053, ADR-075, ADR-076
 - Related: ADR-090, ADR-091
 

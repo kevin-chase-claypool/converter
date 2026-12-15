@@ -1164,6 +1164,22 @@
                                                          Text="{Binding Cmyk.LevelClipPercentText, UpdateSourceTrigger=PropertyChanged}" />
                                             </StackPanel>
                                         </Grid>
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="10" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="10"
+                                                           Foreground="#9FB1C2"
+                                                           Text="White threshold (0-1)" />
+                                                <TextBox Margin="0,4,0,0"
+                                                         Style="{StaticResource FieldTextBoxStyle}"
+                                                         ToolTip="Final adjusted luminance at or above this value is bare paper. Default 0.98; allowed range 0.50 to 1.00."
+                                                         Text="{Binding Cmyk.WhitePaperThresholdText, UpdateSourceTrigger=PropertyChanged}" />
+                                            </StackPanel>
+                                        </Grid>
                                         <TextBlock Margin="0,12,0,0"
                                                    FontSize="10"
                                                    Foreground="#7DD5E2"

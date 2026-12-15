@@ -14,6 +14,9 @@ public sealed record CmykWorkspaceImageSettings
 
     public double BrightnessPercent { get; init; } = 100.0;
 
+    public double WhitePaperThreshold { get; init; } =
+        CmykImagePreparer.DefaultWhitePaperThreshold;
+
     public bool Sharpen { get; init; }
 
     public double SharpenAmountPercent { get; init; } = 70.0;
