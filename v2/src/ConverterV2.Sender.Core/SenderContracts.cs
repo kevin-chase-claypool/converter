@@ -56,7 +56,9 @@ public sealed record SenderStatusSnapshot(
     bool HasHardwareAuthority,
     SenderControllerState ControllerState,
     string? ActiveJobId,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    SenderControllerCapabilities? Capabilities = null,
+    SenderRuntimeControlSnapshot? RuntimeControls = null);
 
 public sealed record SenderMonitorSnapshot(
     string StreamId,

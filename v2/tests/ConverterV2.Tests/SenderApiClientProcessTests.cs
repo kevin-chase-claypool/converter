@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Net.Sockets;
 using ConverterV2.Sender.Client;
 using ConverterV2.Workflow;
@@ -57,6 +58,61 @@ public sealed class SenderApiClientProcessTests
             Assert.Equal(
                 ConverterV2.Sender.Core.SenderControllerState.Idle,
                 status.ControllerState);
+            Assert.NotNull(status.Capabilities);
+            Assert.True(status.Capabilities.CanReadSettings);
+            Assert.False(status.Capabilities.CanWriteSettings);
+            Assert.True(status.Capabilities.CanUseRuntimeControls);
+            Assert.False(status.Capabilities.CanStartMotion);
+            Assert.NotNull(status.RuntimeControls);
+            Assert.Equal(100, status.RuntimeControls.FeedOverridePercent);
+
+            var controllerSettings = await client.GetControllerSettingsAsync(
+                TestContext.Current.CancellationToken);
+            Assert.Equal("mock", controllerSettings.Mode);
+            Assert.NotEmpty(controllerSettings.Settings);
+            Assert.All(
+                controllerSettings.Settings,
+                setting => Assert.True(setting.IsReadOnly));
+            var runtime = await client.GetRuntimeControlsAsync(
+                TestContext.Current.CancellationToken);
+            Assert.False(runtime.CanAdjustFeedOverride);
+            Assert.False(runtime.IsPersistent);
+
+            var idleOverride = await Assert.ThrowsAsync<SenderApiException>(() =>
+                client.SetFeedOverrideAsync(
+                    80,
+                    TestContext.Current.CancellationToken));
+            Assert.Equal(HttpStatusCode.Conflict, idleOverride.StatusCode);
+
+            using (var raw = new HttpClient())
+            {
+                using var hold = new HttpRequestMessage(
+                    HttpMethod.Post,
+                    $"{baseUrl}/api/v1/controller/runtime/hold");
+                hold.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", Token);
+                using var holdResponse = await raw.SendAsync(
+                    hold,
+                    TestContext.Current.CancellationToken);
+                Assert.Equal(
+                    HttpStatusCode.Conflict,
+                    holdResponse.StatusCode);
+            }
+
+            using (var raw = new HttpClient())
+            using (var writeSettings = new HttpRequestMessage(
+                       HttpMethod.Post,
+                       $"{baseUrl}/api/v1/controller/settings"))
+            {
+                writeSettings.Headers.Authorization =
+                    new AuthenticationHeaderValue("Bearer", Token);
+                using var writeResponse = await raw.SendAsync(
+                    writeSettings,
+                    TestContext.Current.CancellationToken);
+                Assert.Equal(
+                    HttpStatusCode.MethodNotAllowed,
+                    writeResponse.StatusCode);
+            }
 
             var actions = new SenderWorkflowActions(client);
             var gate = WorkflowGateEvaluator.Evaluate(

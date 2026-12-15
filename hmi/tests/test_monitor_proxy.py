@@ -33,6 +33,13 @@ SENDER_DIAGNOSTICS_BODY = (
     b'{"serviceMode":"mock","hasHardwareAuthority":false,'
     b'"runtime":{"buildId":"test-build"},"jobs":[]}'
 )
+CONTROLLER_SETTINGS_BODY = (
+    b'{"mode":"mock","identity":"RP23CNC mock","settings":[]}'
+)
+RUNTIME_CONTROL_BODY = (
+    b'{"feedOverridePercent":85,"canAdjustFeedOverride":true,'
+    b'"canPause":true,"canResume":false,"canStop":true,"isPersistent":false}'
+)
 CAMERA_STATUS_BODY = (
     b'{"enabled":true,"connectionState":"Ready","endpoint":"127.0.0.1:80",'
     b'"sources":[],"updatedAt":"2026-12-13T14:00:00Z",'
@@ -47,6 +54,7 @@ CAMERA_STREAM_BODY = (
 
 class FakeSenderHandler(BaseHTTPRequestHandler):
     requests: list[tuple[str, str]] = []
+    post_requests: list[tuple[str, str, str, bytes]] = []
 
     def do_GET(self) -> None:
         type(self).requests.append(
@@ -77,7 +85,45 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(SENDER_DIAGNOSTICS_BODY)
             return
+        if self.path == "/api/v1/controller/settings":
+            self.send_json(200, CONTROLLER_SETTINGS_BODY)
+            return
+        if self.path == "/api/v1/controller/runtime":
+            self.send_json(200, RUNTIME_CONTROL_BODY)
+            return
         self.send_error(404)
+
+    def do_POST(self) -> None:
+        content_length = int(self.headers.get("Content-Length", "0") or "0")
+        body = self.rfile.read(content_length) if content_length else b""
+        authorization = self.headers.get("Authorization", "")
+        type(self).post_requests.append(
+            (
+                self.path,
+                authorization,
+                self.headers.get("Content-Type", ""),
+                body,
+            )
+        )
+        if authorization != f"Bearer {TEST_TOKEN}":
+            self.send_error(401)
+            return
+        if self.path in {
+            "/api/v1/controller/runtime/feed-override",
+            "/api/v1/controller/runtime/hold",
+            "/api/v1/controller/runtime/resume",
+            "/api/v1/controller/runtime/stop",
+        }:
+            self.send_json(200, RUNTIME_CONTROL_BODY)
+            return
+        self.send_error(404)
+
+    def send_json(self, status: int, content: bytes) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
 
     def log_message(self, *_args) -> None:
         return
@@ -205,6 +251,7 @@ class LocalServer:
 class MonitorProxyTests(unittest.TestCase):
     def setUp(self) -> None:
         FakeSenderHandler.requests = []
+        FakeSenderHandler.post_requests = []
         FakeSettingsHandler.requests = []
         FakeCameraHandler.requests = []
         self.sender = LocalServer(FakeSenderHandler).__enter__()
@@ -217,6 +264,26 @@ class MonitorProxyTests(unittest.TestCase):
             settings_url=f"http://127.0.0.1:{self.settings.port}",
             camera_url=f"http://127.0.0.1:{self.camera.port}",
             sender_token=TEST_TOKEN,
+        )
+        self.hmi_thread = threading.Thread(
+            target=self.hmi.serve_forever,
+            kwargs={"poll_interval": 0.05},
+            daemon=True,
+        )
+        self.hmi_thread.start()
+
+    def configure_runtime_controls(self, enabled: bool) -> None:
+        self.hmi.shutdown()
+        self.hmi.server_close()
+        self.hmi_thread.join(timeout=5)
+        self.hmi = hmi_server.create_server(
+            HMI_ROOT,
+            port=0,
+            sender_url=f"http://127.0.0.1:{self.sender.port}",
+            settings_url=f"http://127.0.0.1:{self.settings.port}",
+            camera_url=f"http://127.0.0.1:{self.camera.port}",
+            sender_token=TEST_TOKEN,
+            allow_runtime_controls=enabled,
         )
         self.hmi_thread = threading.Thread(
             target=self.hmi.serve_forever,
@@ -282,6 +349,185 @@ class MonitorProxyTests(unittest.TestCase):
             ("/api/v1/diagnostics", "Bearer " + TEST_TOKEN),
             FakeSenderHandler.requests[-1],
         )
+
+    def test_controller_settings_and_runtime_are_read_through_fixed_routes(self):
+        for proxy_path, upstream_path, expected in (
+            (
+                "/api/sender/controller/settings",
+                "/api/v1/controller/settings",
+                CONTROLLER_SETTINGS_BODY,
+            ),
+            (
+                "/api/sender/controller/runtime",
+                "/api/v1/controller/runtime",
+                RUNTIME_CONTROL_BODY,
+            ),
+        ):
+            with self.subTest(proxy_path=proxy_path):
+                with urlopen(self.proxy_url(proxy_path), timeout=5) as response:
+                    body = response.read()
+                self.assertEqual(expected, body)
+                self.assertNotIn(TEST_TOKEN.encode(), body)
+                self.assertEqual(
+                    (upstream_path, "Bearer " + TEST_TOKEN),
+                    FakeSenderHandler.requests[-1],
+                )
+
+    def test_runtime_control_posts_are_disabled_by_default(self):
+        with urlopen(
+            self.proxy_url("/api/sender/runtime-policy"),
+            timeout=5,
+        ) as response:
+            policy = response.read()
+        self.assertEqual(b'{"runtimeControlsEnabled":false}', policy)
+
+        request = Request(
+            self.proxy_url(
+                "/api/sender/controller/runtime/feed-override"
+            ),
+            data=b'{"percent":85}',
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=5)
+        self.assertEqual(403, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+    def test_enabled_runtime_proxy_forwards_only_typed_control_routes(self):
+        self.configure_runtime_controls(True)
+        with urlopen(
+            self.proxy_url("/api/sender/runtime-policy"),
+            timeout=5,
+        ) as response:
+            policy = response.read()
+        self.assertEqual(b'{"runtimeControlsEnabled":true}', policy)
+
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        feed_request = Request(
+            self.proxy_url(
+                "/api/sender/controller/runtime/feed-override"
+            ),
+            data=b'{"percent": 85}',
+            headers={
+                "Content-Type": "application/json",
+                "Origin": origin,
+            },
+            method="POST",
+        )
+        with urlopen(feed_request, timeout=5) as response:
+            self.assertEqual(RUNTIME_CONTROL_BODY, response.read())
+        self.assertEqual(
+            (
+                "/api/v1/controller/runtime/feed-override",
+                "Bearer " + TEST_TOKEN,
+                "application/json",
+                b'{"percent":85}',
+            ),
+            FakeSenderHandler.post_requests[-1],
+        )
+
+        for action in ("hold", "resume", "stop"):
+            with self.subTest(action=action):
+                request = Request(
+                    self.proxy_url(
+                        f"/api/sender/controller/runtime/{action}"
+                    ),
+                    headers={"Origin": origin},
+                    method="POST",
+                )
+                with urlopen(request, timeout=5) as response:
+                    self.assertEqual(RUNTIME_CONTROL_BODY, response.read())
+                self.assertEqual(
+                    (
+                        f"/api/v1/controller/runtime/{action}",
+                        "Bearer " + TEST_TOKEN,
+                        "",
+                        b"",
+                    ),
+                    FakeSenderHandler.post_requests[-1],
+                )
+
+    def test_runtime_proxy_rejects_invalid_cross_origin_and_unlisted_requests(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        invalid_cases = (
+            (
+                b'{"percent":85}',
+                {"Content-Type": "application/json", "Origin": "https://evil.example"},
+                403,
+            ),
+            (
+                b'{"percent":9}',
+                {"Content-Type": "application/json", "Origin": origin},
+                400,
+            ),
+            (
+                b'{"percent":201}',
+                {"Content-Type": "application/json", "Origin": origin},
+                400,
+            ),
+            (
+                b'{"percent":85,"command":"$X"}',
+                {"Content-Type": "application/json", "Origin": origin},
+                400,
+            ),
+            (
+                b'not json',
+                {"Content-Type": "application/json", "Origin": origin},
+                400,
+            ),
+            (
+                b'{"percent":85}',
+                {"Content-Type": "text/plain", "Origin": origin},
+                415,
+            ),
+        )
+        for body, headers, expected_status in invalid_cases:
+            with self.subTest(body=body, status=expected_status):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(
+                        Request(
+                            self.proxy_url(
+                                "/api/sender/controller/runtime/feed-override"
+                            ),
+                            data=body,
+                            headers=headers,
+                            method="POST",
+                        ),
+                        timeout=5,
+                    )
+                self.assertEqual(expected_status, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url("/api/sender/controller/runtime/hold"),
+                    data=b"unexpected",
+                    headers={
+                        "Content-Type": "text/plain",
+                        "Origin": origin,
+                    },
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(400, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url("/api/sender/controller/settings"),
+                    data=b'{"$100":"80"}',
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(404, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
 
     def test_camera_status_is_proxied_through_a_fixed_route(self):
         with urlopen(

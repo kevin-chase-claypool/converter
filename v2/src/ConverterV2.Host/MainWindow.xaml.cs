@@ -94,6 +94,12 @@ public partial class MainWindow : Window
         _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
         _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
         _viewModel.CheckSenderRequested += ViewModel_CheckSenderRequested;
+        _viewModel.ControllerSettings.RefreshRequested +=
+            ViewModel_RefreshControllerSettingsRequested;
+        _viewModel.ControllerSettings.FeedOverrideRequested +=
+            ViewModel_FeedOverrideRequested;
+        _viewModel.ControllerSettings.RuntimeJobActionRequested +=
+            ViewModel_RuntimeJobActionRequested;
         _viewModel.UploadGcodeRequested += ViewModel_UploadGcodeRequested;
         _viewModel.UploadAndStartRequested += ViewModel_UploadAndStartRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
@@ -1022,6 +1028,7 @@ public partial class MainWindow : Window
             var client = GetOrCreateSenderClient();
             var status = await client.GetStatusAsync(_senderLifetime.Token);
             _viewModel.SetSenderConnection(status);
+            await RefreshControllerSettingsAsync(client);
             var diagnostics = await client.GetDiagnosticsAsync(
                 _senderLifetime.Token);
             _viewModel.SetSenderDiagnosticsStatus(
@@ -1043,6 +1050,148 @@ public partial class MainWindow : Window
         finally
         {
             _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_RefreshControllerSettingsRequested(
+        object? sender,
+        EventArgs e)
+    {
+        try
+        {
+            await RefreshControllerSettingsAsync(
+                GetOrCreateSenderClient());
+        }
+        catch (Exception exception)
+        {
+            _viewModel.ControllerSettings.SetError(
+                "Controller settings unavailable: " +
+                FormatSenderError(exception));
+        }
+    }
+
+    private async Task RefreshControllerSettingsAsync(
+        ISenderApiClient client)
+    {
+        _viewModel.ControllerSettings.SetLoading();
+        try
+        {
+            var configuration =
+                await client.GetControllerSettingsAsync(
+                    _senderLifetime.Token);
+            _viewModel.ControllerSettings.SetConfiguration(
+                configuration);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.ControllerSettings.SetError(
+                "Controller settings unavailable: " +
+                FormatSenderError(exception));
+            return;
+        }
+
+        try
+        {
+            var runtime =
+                await client.GetRuntimeControlsAsync(
+                    _senderLifetime.Token);
+            _viewModel.ControllerSettings.SetRuntime(runtime);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.ControllerSettings.SetRuntimeError(
+                "Runtime controls unavailable: " +
+                FormatSenderError(exception));
+        }
+    }
+
+    private async void ViewModel_FeedOverrideRequested(
+        object? sender,
+        FeedOverrideRequestedEventArgs e)
+    {
+        try
+        {
+            var runtime = await GetOrCreateSenderClient()
+                .SetFeedOverrideAsync(
+                    e.Percent,
+                    _senderLifetime.Token);
+            _viewModel.ControllerSettings.SetRuntime(runtime);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.ControllerSettings.SetRuntimeError(
+                "Feed override rejected: " +
+                FormatSenderError(exception));
+        }
+    }
+
+    private async void ViewModel_RuntimeJobActionRequested(
+        object? sender,
+        RuntimeJobActionRequestedEventArgs e)
+    {
+        if (e.Action == RuntimeJobControlAction.Stop &&
+            MessageBox.Show(
+                this,
+                "Request a controlled software stop of the active job?\n\n" +
+                "This is not the physical emergency stop. The sender will " +
+                "acknowledge the stop and the job will be marked Stopped, " +
+                "not Completed.",
+                "Stop current job",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes)
+        {
+            _viewModel.ControllerSettings.CancelRuntimeUpdate();
+            return;
+        }
+
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var runtime = e.Action switch
+            {
+                RuntimeJobControlAction.Pause =>
+                    await client.PauseActiveJobAsync(
+                        _senderLifetime.Token),
+                RuntimeJobControlAction.Resume =>
+                    await client.ResumeActiveJobAsync(
+                        _senderLifetime.Token),
+                RuntimeJobControlAction.Stop =>
+                    await client.StopActiveJobAsync(
+                        _senderLifetime.Token),
+                _ => throw new ArgumentOutOfRangeException(
+                    nameof(e),
+                    e.Action,
+                    "Unsupported runtime job control.")
+            };
+            _viewModel.ControllerSettings.SetRuntime(runtime);
+            _viewModel.SetSenderOperationStatus(
+                e.Action switch
+                {
+                    RuntimeJobControlAction.Pause =>
+                        "Sender acknowledged job-scoped feed hold.",
+                    RuntimeJobControlAction.Resume =>
+                        "Sender acknowledged job-scoped resume.",
+                    RuntimeJobControlAction.Stop =>
+                        "Sender acknowledged controlled stop; the job is not marked complete.",
+                    _ => "Sender acknowledged runtime action."
+                });
+            try
+            {
+                var status = await client.GetStatusAsync(
+                    _senderLifetime.Token);
+                _viewModel.SetSenderConnection(status);
+            }
+            catch
+            {
+                // The runtime action already succeeded; leave its returned
+                // state visible until the next explicit sender check.
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.ControllerSettings.SetRuntimeError(
+                $"{e.Action} rejected: " +
+                FormatSenderError(exception));
         }
     }
 
@@ -1215,6 +1364,7 @@ public partial class MainWindow : Window
             _viewModel.SetSenderJob(job, preflightPassed: true);
             _viewModel.SetSenderOperationStatus(
                 $"Sender accepted {job.Id}; revision {job.Revision} is {job.State}.");
+            await RefreshControllerSettingsAsync(client);
         }
         catch (Exception exception)
         {
@@ -1247,6 +1397,7 @@ public partial class MainWindow : Window
             _viewModel.SetSenderJob(job, preflightPassed: true);
             _viewModel.SetSenderOperationStatus(
                 $"Sender accepted {job.Id}; revision {job.Revision} is {job.State}.");
+            await RefreshControllerSettingsAsync(client);
         }
         catch (Exception exception)
         {

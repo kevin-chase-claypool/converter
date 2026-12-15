@@ -246,11 +246,62 @@ public sealed class SenderSupervisorTests
 
         public SenderJob? StartedJob { get; private set; }
 
+        public SenderControllerCapabilities Capabilities { get; } =
+            new(
+                CanObserveController: true,
+                CanReadSettings: true,
+                CanWriteSettings: false,
+                CanUseRuntimeControls: true,
+                CanStartMotion: false);
+
         public Task ConnectAsync(CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
             State = SenderControllerState.Idle;
             return Task.CompletedTask;
+        }
+
+        public ControllerConfigurationSnapshot GetControllerConfiguration()
+        {
+            return GrblSettingsParser.CreateSnapshot(
+                Mode,
+                "Recording transport",
+                null,
+                ["$100=80.000"],
+                DateTimeOffset.UtcNow);
+        }
+
+        public Task<ControllerConfigurationSnapshot>
+            RefreshControllerConfigurationAsync(
+                CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(GetControllerConfiguration());
+        }
+
+        public SenderRuntimeControlSnapshot GetRuntimeControls()
+        {
+            return new SenderRuntimeControlSnapshot(
+                100,
+                CanAdjustFeedOverride: State is SenderControllerState.Run or SenderControllerState.Hold,
+                CanPause: State == SenderControllerState.Run,
+                CanResume: State == SenderControllerState.Hold,
+                CanStop: State is SenderControllerState.Run or SenderControllerState.Hold,
+                IsPersistent: false,
+                DateTimeOffset.UtcNow);
+        }
+
+        public Task<SenderRuntimeControlSnapshot> SetFeedOverrideAsync(
+            int percent,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(
+                GetRuntimeControls() with
+                {
+                    FeedOverridePercent = percent,
+                    UpdatedAt = DateTimeOffset.UtcNow
+                });
         }
 
         public Task StartAsync(SenderJob job, CancellationToken cancellationToken)

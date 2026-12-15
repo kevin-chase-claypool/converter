@@ -217,18 +217,26 @@ Current implementation:
 - Loads a configurable HTTP/HTTPS HMI URL.
 - Disables host objects, web messages, DevTools, and pop-up creation.
 - Shows the real HMI in review-only mode.
-- Provides a typed Windows sender client with bearer authentication, owner
-  lease, upload, validation, preflight, and lifecycle routes.
+- Provides a typed Windows sender client with bearer authentication, read-only
+  controller settings, job-scoped runtime controls, owner-lease upload,
+  validation, preflight, and lifecycle routes.
 - Enables disk-only Upload after one authenticated sender and a matching planned
   job/profile are present.
 - Disables Start Print until hardware authority and fresh safe state exist.
 - Parses sender safety rejection reasons without enabling motion.
+- Shows grouped read-only controller settings, unknown IDs, freshness and
+  fingerprint, and feed-override plus pause/resume/stop controls gated by the
+  sender-reported runtime capabilities.
+- Keeps HMI runtime mutations behind an explicit default-off proxy flag; the
+  physical/local-vs-Tailscale authority split remains a deployment decision.
 
 Future implementation:
 
 - Add the authenticated persistent Windows-to-Pi transport.
-- Surface Pause, Resume, Stop, cancellation, recovery, and completed-park state
-  through the same supervisor.
+- Surface Start, cancellation, recovery, and completed-park state through the
+  same supervisor.
+- Add persistent controller-setting writes as separate desktop-only Idle
+  transactions with validation, readback, and rollback.
 
 ## Project boundary
 
@@ -239,7 +247,7 @@ Future implementation:
 | Workflow | Stage concepts, feature migration map, action-gate evaluation |
 | Planning | Planner contract and Python process bridge |
 | NativePlanning | Capability-routed native motion events and G-code, with Python fallback |
-| Sender.Client | Authenticated sender HTTP client, owner lease, upload/preflight/start sequencing |
+| Sender.Client | Authenticated sender HTTP client for read-only settings, job-scoped runtime controls, owner-lease upload/preflight/start, and diagnostics |
 | Preview | GPU scene, camera, render, and readback |
 | Host | WPF composition, file dialogs, stage views, WebView2, planner command |
 | Camera.Abstractions | Separate ESP32-P4 status, full-resolution still, and live-preview contract; no motion authority |

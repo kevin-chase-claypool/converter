@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import json
 import os
 import re
 import sys
@@ -34,10 +35,22 @@ SETTINGS_POST_PATHS = {
 SENDER_READ_PATHS = {
     "/api/sender/status": "/api/v1/status",
     "/api/sender/controller": "/api/v1/controller",
+    "/api/sender/controller/settings": "/api/v1/controller/settings",
+    "/api/sender/controller/runtime": "/api/v1/controller/runtime",
     "/api/sender/monitor": "/api/v1/monitor",
     "/api/sender/diagnostics": "/api/v1/diagnostics",
     "/api/sender/storage": "/api/v1/storage",
     "/api/sender/storage/integrity": "/api/v1/storage/integrity",
+}
+SENDER_RUNTIME_POST_PATHS = {
+    "/api/sender/controller/runtime/feed-override":
+        "/api/v1/controller/runtime/feed-override",
+    "/api/sender/controller/runtime/hold":
+        "/api/v1/controller/runtime/hold",
+    "/api/sender/controller/runtime/resume":
+        "/api/v1/controller/runtime/resume",
+    "/api/sender/controller/runtime/stop":
+        "/api/v1/controller/runtime/stop",
 }
 PREVIEW_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/preview\.svg$"
@@ -63,6 +76,8 @@ STATIC_ASSET = re.compile(
 )
 MAX_PREVIEW_BYTES = 5 * 1024 * 1024
 MAX_SENDER_READ_BYTES = 2 * 1024 * 1024
+MAX_SENDER_RUNTIME_REQUEST_BYTES = 4096
+MAX_SENDER_RUNTIME_RESPONSE_BYTES = 128 * 1024
 MAX_SETTINGS_REQUEST_BYTES = 4096
 MAX_SETTINGS_RESPONSE_BYTES = 128 * 1024
 MAX_CAMERA_STATUS_BYTES = 512 * 1024
@@ -171,12 +186,14 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         settings_url: str,
         camera_url: str,
         sender_token: str,
+        allow_runtime_controls: bool = False,
         **kwargs,
     ) -> None:
         self.sender_url = sender_url
         self.settings_url = settings_url
         self.camera_url = camera_url
         self.sender_token = sender_token
+        self.allow_runtime_controls = bool(allow_runtime_controls)
         super().__init__(*args, directory=directory, **kwargs)
 
     def do_HEAD(self) -> None:
@@ -196,6 +213,21 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         sender_path = SENDER_READ_PATHS.get(path)
         if sender_path:
             self.proxy_sender_read(sender_path)
+            return
+        if path == "/api/sender/runtime-policy":
+            self.relay_json_response(
+                200,
+                "application/json",
+                json.dumps(
+                    {
+                        "runtimeControlsEnabled":
+                            self.allow_runtime_controls,
+                    },
+                    separators=(",", ":"),
+                ).encode("utf-8"),
+                maximum_bytes=MAX_SETTINGS_RESPONSE_BYTES,
+                service_label="Sender runtime policy",
+            )
             return
 
         settings_path = SETTINGS_GET_PATHS.get(path)
@@ -226,6 +258,28 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = unquote(urlsplit(self.path).path)
+        sender_runtime_path = SENDER_RUNTIME_POST_PATHS.get(path)
+        if sender_runtime_path is not None:
+            if not self.allow_runtime_controls:
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Runtime controls are disabled by the HMI proxy"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender runtime control",
+                )
+                return
+            if not self.has_same_origin():
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Cross-origin runtime control rejected"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender runtime control",
+                )
+                return
+            self.proxy_sender_runtime(sender_runtime_path)
+            return
         settings_path = SETTINGS_POST_PATHS.get(path)
         if settings_path is None:
             self.send_error(404)
@@ -349,6 +403,103 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             )
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Sender monitor data unavailable")
+
+    def proxy_sender_runtime(self, upstream_path: str) -> None:
+        payload: bytes | None = None
+        if upstream_path.endswith("/feed-override"):
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.casefold().startswith("application/json"):
+                self.send_error(415, "Runtime requests must use JSON")
+                return
+            try:
+                content_length = int(
+                    self.headers.get("Content-Length", "")
+                )
+            except ValueError:
+                self.send_error(411, "Content-Length is required")
+                return
+            if (
+                content_length < 1
+                or content_length > MAX_SENDER_RUNTIME_REQUEST_BYTES
+            ):
+                self.send_error(
+                    413,
+                    "Runtime request body is too large",
+                )
+                return
+            raw_payload = self.rfile.read(content_length)
+            try:
+                document = json.loads(raw_payload.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                self.send_error(400, "Runtime request must be valid JSON")
+                return
+            if (
+                not isinstance(document, dict)
+                or set(document) != {"percent"}
+                or type(document.get("percent")) is not int
+                or not 10 <= document["percent"] <= 200
+            ):
+                self.send_error(
+                    400,
+                    "Feed override must contain only an integer percent from 10 to 200",
+                )
+                return
+            payload = json.dumps(
+                {"percent": document["percent"]},
+                separators=(",", ":"),
+            ).encode("utf-8")
+        else:
+            try:
+                content_length = int(
+                    self.headers.get("Content-Length", "0") or "0"
+                )
+            except ValueError:
+                self.send_error(400, "Invalid Content-Length")
+                return
+            if content_length != 0:
+                self.send_error(
+                    400,
+                    "This runtime action does not accept a request body",
+                )
+                return
+
+        headers = {
+            "Authorization": f"Bearer {self.sender_token}",
+            "Accept": "application/json",
+        }
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        request = Request(
+            f"{self.sender_url}{upstream_path}",
+            data=payload,
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with urlopen(request, timeout=10) as upstream:
+                self.relay_json_response(
+                    upstream.status,
+                    upstream.headers.get(
+                        "Content-Type",
+                        "application/json",
+                    ),
+                    upstream.read(MAX_SENDER_RUNTIME_RESPONSE_BYTES + 1),
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender runtime control",
+                )
+        except HTTPError as error:
+            self.relay_json_response(
+                error.code,
+                error.headers.get(
+                    "Content-Type",
+                    "application/json",
+                ),
+                error.read(MAX_SENDER_RUNTIME_RESPONSE_BYTES + 1),
+                maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                service_label="Sender runtime control",
+            )
+        except (URLError, OSError, TimeoutError):
+            self.send_error(503, "Sender runtime control unavailable")
 
     def proxy_camera_read(self, upstream_path: str) -> None:
         request = Request(
@@ -562,6 +713,7 @@ def create_server(
     sender_url: str = "http://127.0.0.1:8767",
     settings_url: str = "http://127.0.0.1:8765",
     camera_url: str = "http://127.0.0.1:8768",
+    allow_runtime_controls: bool = False,
 ) -> HmiHttpServer:
     if not root.is_dir():
         raise ValueError(f"HMI root does not exist: {root}")
@@ -575,6 +727,7 @@ def create_server(
         settings_url=normalized_settings_url,
         camera_url=normalized_camera_url,
         sender_token=require_valid_token(sender_token),
+        allow_runtime_controls=allow_runtime_controls,
     )
     return HmiHttpServer((bind, port), handler)
 
@@ -592,6 +745,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--settings-url", default="http://127.0.0.1:8765")
     parser.add_argument("--camera-url", default="http://127.0.0.1:8768")
     parser.add_argument("--token-file")
+    parser.add_argument(
+        "--allow-runtime-controls",
+        action="store_true",
+        help=(
+            "Expose the fixed feed-override and active-job hold/resume/stop "
+            "proxy routes. Disabled by default."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -607,6 +768,7 @@ def main(argv: list[str] | None = None) -> int:
             sender_url=args.sender_url,
             settings_url=args.settings_url,
             camera_url=args.camera_url,
+            allow_runtime_controls=args.allow_runtime_controls,
         )
     except (RuntimeError, ValueError, OSError) as error:
         print(f"HMI monitor proxy startup failed: {error}", file=sys.stderr)
@@ -615,6 +777,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"XY-Theta HMI listening on http://{args.bind}:{server.server_port}/ "
         f"with read-only sender proxy {args.sender_url} "
+        f"(runtime controls "
+        f"{'enabled' if args.allow_runtime_controls else 'disabled'}) "
         f"same-origin settings proxy {args.settings_url} "
         f"and loopback camera proxy {args.camera_url}",
         flush=True,

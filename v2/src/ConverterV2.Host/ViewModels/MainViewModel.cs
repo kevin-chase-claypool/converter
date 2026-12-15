@@ -72,6 +72,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public CmykWorkspaceViewModel Cmyk { get; } = new();
 
+    public DeviceControllerSettingsViewModel ControllerSettings { get; } =
+        new();
+
     public PreparationToolChoice SelectedPreparationTool
     {
         get => _selectedPreparationTool;
@@ -570,6 +573,7 @@ public sealed partial class MainViewModel : ObservableObject
             : $"active job {status.ActiveJobId}";
         SenderConnectionStatus =
             $"{status.ServiceMode} | {status.ControllerState} | {authority} | {activeJob}";
+        ControllerSettings.ApplyServiceStatus(status);
         UpdateGate();
     }
 
@@ -579,6 +583,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasHardwareAuthority = false;
         HasFreshSafeState = false;
         SenderConnectionStatus = message;
+        ControllerSettings.SetUnavailable(message);
         UpdateGate();
     }
 

@@ -33,9 +33,9 @@ authority.
 | `migration/` | Machine-readable migration scope, parity profiles, generator inventory, and corpus scenarios |
 | `ConverterV2.Planning` | `IPlannerBackend`, typed settings/profiles, plan records, and the authoritative Python process bridge |
 | `ConverterV2.NativePlanning` | Capability-routed native geometry, fill, fixed/rTheta/tangent motion, bed compensation, and Python fallback |
-| `ConverterV2.Sender.Core` | Future single Pi sender state, job identity, transport contract, and mock lifecycle |
-| `ConverterV2.Sender.Client` | Windows bearer/owner-lease client, exact upload identity, preflight, diagnostics, support bundle, and gated lifecycle sequencing |
-| `ConverterV2.Sender.Service` | Loopback-only ASP.NET Core staging host with job lifecycle, SSE/preview, storage integrity, diagnostics, and redacted support bundle |
+| `ConverterV2.Sender.Core` | Sender state, job identity, controller-session contract, read-only settings parser, mock runtime controls, and lifecycle |
+| `ConverterV2.Sender.Client` | Windows bearer client for settings/runtime reads, job-scoped feed/hold/resume/stop, owner-lease upload/preflight, diagnostics, and support bundle |
+| `ConverterV2.Sender.Service` | Loopback-only staging host with job lifecycle, controller settings/runtime routes, SSE/preview, storage integrity, diagnostics, and support bundle |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
@@ -362,6 +362,13 @@ the probe captures the banner, sends only the real-time status query `?`, and
 reports state, alarm, machine position, freshness, and reconnect status. It
 cannot stream G-code, issue macros, or change the HMI transport controls.
 
+The mock controller session also exposes an authenticated read-only settings
+snapshot and nonpersistent runtime controls. Feed override is adjustable only
+while Running or Held; typed hold/resume/stop actions resolve the active job
+without requiring the owner lease. Capabilities separate controller
+observation, runtime controls, persistent writes, and motion authority;
+persistent `$` writes remain disabled.
+
 The service also exposes authenticated `/api/v1/events`, `/api/v1/monitor`, and
 `/api/v1/jobs/{id}/preview.svg`. Event IDs combine a process stream ID with a
 monotonic sequence. Each new connection receives the current full monitor
@@ -415,6 +422,9 @@ The client:
 - uploads with exact profile and idempotency identity;
 - validates the stored program;
 - evaluates Preflight and surfaces `reasons`.
+- reads controller identity/settings and current runtime capabilities;
+- changes feed override and requests active-job hold/resume/stop without taking
+  the owner lease.
 
 Disk-only Upload becomes available with an authenticated sender and matching
 planned profile. Start remains disabled until `hasHardwareAuthority=true` and a
@@ -431,6 +441,11 @@ with Idle/no-active-job checks, sender/HMI health verification, and rollback:
   -User rpi `
   -IdentityFile <ssh-key>
 ```
+
+The Device sidebar also shows grouped read-only controller settings, unknown
+IDs, fingerprint/freshness, and live feed-override plus pause/resume/stop
+controls gated by the sender-reported runtime capabilities. Persistent
+controller-setting writes remain desktop-only future work.
 
 ## Build and test
 
@@ -809,6 +824,13 @@ with the explicit Python 3.13 executable:
 - Sender ownership gate: one expiring owner lease controls all mutations;
   Uploaded -> Validated -> Ready -> Starting is enforced; Start rechecks current
   safety evidence; Interrupted jobs require reviewed-safe recovery.
+- Controller-session slice: settings parsing/fingerprint/unknown-ID retention,
+  explicit capabilities, state-scoped feed override, job-scoped hold/resume/stop
+  without an owner lease, process routes, and Device-stage controls are covered.
+  No persistent settings-write route exists.
+- HMI runtime proxy: fixed feed/hold/resume/stop routes are disabled by default,
+  require explicit `--allow-runtime-controls`, validate exact payloads, keep the
+  bearer token server-side, and expose only a small read-only settings subset.
 - Sender monitor: process stream IDs, monotonic sequences, active/latest job
   snapshots, persisted start/finish timestamps, optional duration, parsed
   `XYOnly`/`XThetaYTheta` motion mode, and authenticated SSE are covered.
@@ -871,7 +893,8 @@ Evidence:
 - The live CMYK preview is bounded page-space screen guidance. It is not a
   full-fidelity render, machine-motion projection, or substitute for export
   audit and physical overlay validation.
-- No full ioSender migration or real controller transport.
+- No full ioSender migration, persistent controller-setting writes, or real
+  controller transport.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.
 - No controller connection, streaming, homing, calibration, or physical motion.

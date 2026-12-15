@@ -9,11 +9,12 @@ const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(source, {filename:"app.js"});
 
-function boot(search, hash, cameraStatus) {
+function boot(search, hash, cameraStatus, runtimeOptions) {
   const events = {};
   const nodes = {};
   const timers = [];
   const intervals = [];
+  const requests = [];
   let eventSource = null;
   class FakeEventSource {
     constructor(url, options) {
@@ -60,10 +61,58 @@ function boot(search, hash, cameraStatus) {
     addEventListener(name,callback){events["document:"+name]=callback;},
     querySelectorAll(){return [];}
   };
+  const runtime = runtimeOptions || {};
+  let runtimeState = Object.assign({
+    feedOverridePercent:100,
+    canAdjustFeedOverride:true,
+    canPause:true,
+    canResume:false,
+    canStop:true,
+    isPersistent:false
+  }, runtime.initialRuntime || {});
+  function jsonResponse(status, data) {
+    const text=JSON.stringify(data);
+    return Promise.resolve({
+      ok:status>=200&&status<300,
+      status,
+      text(){return Promise.resolve(text);},
+      json(){return Promise.resolve(JSON.parse(text));}
+    });
+  }
   const context=vm.createContext({
     window,document,URLSearchParams,
-    fetch:cameraStatus?function(url){
-      if(url==="/api/camera/status")return Promise.resolve({ok:true,text(){return Promise.resolve(JSON.stringify(cameraStatus));}});
+    fetch:(cameraStatus||runtimeOptions)?function(url, options){
+      options=options||{};
+      requests.push({url,method:options.method||"GET",body:options.body||"",headers:options.headers||{}});
+      if(url==="/api/camera/status"){
+        return cameraStatus?jsonResponse(200,cameraStatus):jsonResponse(404,{error:"No camera"});
+      }
+      if(url==="/api/sender/runtime-policy"){
+        return jsonResponse(200,{runtimeControlsEnabled:runtime.runtimeControlsEnabled===true});
+      }
+      if(url==="/api/sender/controller/settings"){
+        if(runtime.controllerSettingsError){
+          return jsonResponse(503,{error:runtime.controllerSettingsError});
+        }
+        return jsonResponse(200,runtime.controllerSettings||controllerSettingsSnapshot());
+      }
+      const prefix="/api/sender/controller/runtime/";
+      if(url.startsWith(prefix)){
+        if(runtime.failStatus){
+          return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Runtime control rejected"});
+        }
+        const action=url.slice(prefix.length);
+        if(action==="feed-override"){
+          runtimeState=Object.assign({},runtimeState,{feedOverridePercent:JSON.parse(options.body).percent});
+        }else if(action==="hold"){
+          runtimeState=Object.assign({},runtimeState,{canPause:false,canResume:true,canStop:true});
+        }else if(action==="resume"){
+          runtimeState=Object.assign({},runtimeState,{canPause:true,canResume:false,canStop:true});
+        }else if(action==="stop"){
+          runtimeState=Object.assign({},runtimeState,{feedOverridePercent:100,canAdjustFeedOverride:false,canPause:false,canResume:false,canStop:false});
+        }
+        return jsonResponse(200,runtimeState);
+      }
       return Promise.reject(new Error("Unexpected fetch "+url));
     }:undefined,
     setTimeout(callback, milliseconds){timers.push({callback,milliseconds});return timers.length;},
@@ -89,7 +138,7 @@ function boot(search, hash, cameraStatus) {
       lastEventId:snapshot.streamId+":"+snapshot.sequence
     });
   }
-  return {nodes,window,page,action,timers,intervals,events,emitSnapshot,eventSource:()=>eventSource};
+  return {nodes,window,page,action,timers,intervals,events,emitSnapshot,requests,eventSource:()=>eventSource};
 }
 function senderSnapshot(options) {
   options=options||{};
@@ -112,6 +161,15 @@ function senderSnapshot(options) {
     estimatedDurationSeconds:options.estimatedDurationSeconds===undefined?125:options.estimatedDurationSeconds,
     progressPercent:options.progressPercent===undefined?null:options.progressPercent
   };
+  const runtimeControls=options.runtimeControls||{
+    feedOverridePercent:options.feedOverridePercent===undefined?100:options.feedOverridePercent,
+    canAdjustFeedOverride:state==="Running"||state==="Held",
+    canPause:state==="Running",
+    canResume:state==="Held",
+    canStop:state==="Running"||state==="Held",
+    isPersistent:false,
+    updatedAt:"2026-12-12T10:01:00Z"
+  };
   return {
     streamId:"stream-a",
     sequence:options.sequence||10,
@@ -122,10 +180,55 @@ function senderSnapshot(options) {
       hasHardwareAuthority:false,
       controllerState:state==="Running"?"Run":state==="Held"?"Hold":"Idle",
       activeJobId:active?job.id:null,
-      updatedAt:"2026-12-12T10:01:00Z"
+      updatedAt:"2026-12-12T10:01:00Z",
+      capabilities:{
+        canObserveController:true,
+        canReadSettings:true,
+        canWriteSettings:false,
+        canUseRuntimeControls:true,
+        canStartMotion:false
+      },
+      runtimeControls
     },
     activeJob:active?job:null,
     latestJob:job
+  };
+}
+function controllerSettingsSnapshot(options) {
+  options=options||{};
+  const values={
+    20:options.homingEnable||"3",
+    22:options.homingCycle||"1",
+    100:options.xSteps||"80.000",
+    101:options.ySteps||"80.000",
+    110:options.xRate||"1000.000",
+    111:options.yRate||"1000.000",
+    120:options.xAccel||"500.000",
+    121:options.yAccel||"500.000"
+  };
+  const labels={
+    20:"Homing enable mask",22:"Homing cycle enable",
+    100:"X-axis steps/mm",101:"Y-axis steps/mm",
+    110:"X-axis max rate",111:"Y-axis max rate",
+    120:"X-axis acceleration",121:"Y-axis acceleration"
+  };
+  const units={
+    100:"steps/mm",101:"steps/mm",110:"mm/min",111:"mm/min",
+    120:"mm/s²",121:"mm/s²"
+  };
+  return {
+    mode:"mock",
+    identity:options.identity||"RP23CNC mock controller",
+    firmware:options.firmware||"grblHAL simulation",
+    capturedAt:options.capturedAt||"2026-12-15T09:00:00Z",
+    revision:options.revision===undefined?1:options.revision,
+    fingerprint:options.fingerprint||"abcdef123456",
+    isFresh:options.isFresh===undefined?true:options.isFresh,
+    error:options.error||null,
+    settings:Object.keys(values).map(function(key){
+      const id=Number(key);
+      return {id,label:labels[id],rawValue:values[id],group:"Test",unit:units[id]||null,decodedValue:null,isReadOnly:true};
+    })
   };
 }
 {
@@ -328,7 +431,124 @@ function senderSnapshot(options) {
   assert.match(unreachable.nodes.view.innerHTML,/Connection refused/);
   assert.doesNotMatch(unreachable.nodes.view.innerHTML,/data-camera-stream/);
 
-  console.log("HMI smoke checks passed: read-only sender monitor, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
+  const live=boot("","#/home",null,{
+    runtimeControlsEnabled:true,
+    initialRuntime:{
+      feedOverridePercent:75,
+      canAdjustFeedOverride:true,
+      canPause:true,
+      canResume:false,
+      canStop:true,
+      isPersistent:false
+    }
+  });
+  await new Promise(setImmediate);
+  live.emitSnapshot(senderSnapshot({state:"Running",sequence:21,feedOverridePercent:75}));
+  assert.match(live.nodes["app-bar"].innerHTML,/RUNTIME \+ MONITOR/);
+  assert.match(live.nodes["app-bar"].innerHTML,/RUNTIME CONTROL/);
+  assert.match(live.nodes.transport.innerHTML,/75%/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="stop"[^>]+disabled/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
+  assert.match(live.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
+
+  live.action("feed-up","transport");
+  await new Promise(setImmediate);
+  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/feed-override");
+  assert.equal(live.requests.at(-1).method,"POST");
+  assert.equal(live.requests.at(-1).body,'{"percent":85}');
+  assert.match(live.nodes.transport.innerHTML,/85%/);
+
+  live.action("hold","transport");
+  await new Promise(setImmediate);
+  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/hold");
+  assert.equal(live.requests.at(-1).body,"");
+  assert.match(live.nodes.transport.innerHTML,/data-action="resume"[^>]*>Resume</);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="resume"[^>]+disabled/);
+
+  live.action("resume","transport");
+  await new Promise(setImmediate);
+  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/resume");
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+
+  const beforeStop=live.requests.length;
+  live.action("stop","transport");
+  assert.match(live.nodes["dialog-root"].innerHTML,/Stop the current job/);
+  assert.equal(live.requests.length,beforeStop);
+  live.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/stop");
+  assert.equal(live.requests.at(-1).method,"POST");
+
+  const policyOff=boot("","#/home",null,{runtimeControlsEnabled:false});
+  await new Promise(setImmediate);
+  policyOff.emitSnapshot(senderSnapshot({state:"Running",sequence:22,feedOverridePercent:65}));
+  assert.match(policyOff.nodes["app-bar"].innerHTML,/READ-ONLY MONITOR/);
+  assert.match(policyOff.nodes.transport.innerHTML,/65%/);
+  assert.match(policyOff.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.match(policyOff.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
+
+  const rejected=boot("","#/home",null,{
+    runtimeControlsEnabled:true,
+    failStatus:403,
+    failMessage:"Runtime controls are disabled by the HMI proxy"
+  });
+  await new Promise(setImmediate);
+  rejected.emitSnapshot(senderSnapshot({state:"Running",sequence:23}));
+  rejected.action("feed-up","transport");
+  await new Promise(setImmediate);
+  assert.equal(rejected.requests.at(-1).url,"/api/sender/controller/runtime/feed-override");
+  assert.equal(rejected.nodes.toast.textContent,"Runtime controls are disabled by the HMI proxy");
+
+  const settingsView=boot("","#/system",null,{
+    controllerSettings:controllerSettingsSnapshot({
+      identity:"RP23CNC live controller",
+      firmware:"grblHAL test build",
+      fingerprint:"987654abcdef",
+      homingEnable:"7"
+    })
+  });
+  await new Promise(setImmediate);
+  settingsView.emitSnapshot(senderSnapshot({state:"Uploaded",sequence:24}));
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.ok(settingsView.requests.some((item)=>item.url==="/api/sender/controller/settings"));
+  assert.match(settingsView.nodes.view.innerHTML,/Controller settings · read only/);
+  assert.match(settingsView.nodes.view.innerHTML,/RP23CNC live controller/);
+  assert.match(settingsView.nodes.view.innerHTML,/grblHAL test build/);
+  assert.match(settingsView.nodes.view.innerHTML,/987654abcdef/);
+  assert.match(settingsView.nodes.view.innerHTML,/Homing enable mask/);
+  assert.match(settingsView.nodes.view.innerHTML,/80\.000 steps\/mm/);
+  assert.match(settingsView.nodes.view.innerHTML,/Read-only subset/);
+  const settingsRequestsBeforeRefresh=settingsView.requests.filter((item)=>item.url==="/api/sender/controller/settings").length;
+  settingsView.action("refresh-controller-settings","view");
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(
+    settingsView.requests.filter((item)=>item.url==="/api/sender/controller/settings").length,
+    settingsRequestsBeforeRefresh+1
+  );
+
+  const staleSettings=boot("","#/system",null,{
+    controllerSettings:controllerSettingsSnapshot({isFresh:false})
+  });
+  await new Promise(setImmediate);
+  staleSettings.emitSnapshot(senderSnapshot({state:"Uploaded",sequence:25}));
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.match(staleSettings.nodes.view.innerHTML,/STALE/);
+
+  const failedSettings=boot("","#/system",null,{
+    controllerSettingsError:"Controller settings proxy unavailable"
+  });
+  await new Promise(setImmediate);
+  failedSettings.emitSnapshot(senderSnapshot({state:"Uploaded",sequence:26}));
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.match(failedSettings.nodes.view.innerHTML,/Controller settings unavailable/);
+  assert.match(failedSettings.nodes.view.innerHTML,/Controller settings proxy unavailable/);
+
+  console.log("HMI smoke checks passed: read-only sender monitor, gated live runtime controls, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, read-only controller settings subset, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){
   console.error(error);
   process.exitCode=1;

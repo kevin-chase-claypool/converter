@@ -50,6 +50,75 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             cancellationToken);
     }
 
+    public async Task<ControllerConfigurationSnapshot> GetControllerSettingsAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Get,
+            "api/v1/controller/settings");
+        return await SendJsonAsync<ControllerConfigurationSnapshot>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderRuntimeControlSnapshot> GetRuntimeControlsAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Get,
+            "api/v1/controller/runtime");
+        return await SendJsonAsync<SenderRuntimeControlSnapshot>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderRuntimeControlSnapshot> SetFeedOverrideAsync(
+        int percent,
+        CancellationToken cancellationToken)
+    {
+        if (percent is < 10 or > 200)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(percent),
+                percent,
+                "Feed override must be between 10 and 200 percent.");
+        }
+
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            "api/v1/controller/runtime/feed-override");
+        request.Content = JsonContent.Create(
+            new RuntimeFeedOverrideRequest(percent),
+            options: JsonOptions);
+        return await SendJsonAsync<SenderRuntimeControlSnapshot>(
+            request,
+            cancellationToken);
+    }
+
+    public Task<SenderRuntimeControlSnapshot> PauseActiveJobAsync(
+        CancellationToken cancellationToken)
+    {
+        return SendRuntimeActionAsync(
+            "hold",
+            cancellationToken);
+    }
+
+    public Task<SenderRuntimeControlSnapshot> ResumeActiveJobAsync(
+        CancellationToken cancellationToken)
+    {
+        return SendRuntimeActionAsync(
+            "resume",
+            cancellationToken);
+    }
+
+    public Task<SenderRuntimeControlSnapshot> StopActiveJobAsync(
+        CancellationToken cancellationToken)
+    {
+        return SendRuntimeActionAsync(
+            "stop",
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SenderJobSummary>> ListJobsAsync(
         CancellationToken cancellationToken)
     {
@@ -293,6 +362,19 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             $"api/v1/jobs/{RequireJobId(jobId)}/{action}",
             includeLease: true);
         return await SendJsonAsync<SenderJobSummary>(
+            request,
+            cancellationToken);
+    }
+
+    private async Task<SenderRuntimeControlSnapshot>
+        SendRuntimeActionAsync(
+            string action,
+            CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            $"api/v1/controller/runtime/{action}");
+        return await SendJsonAsync<SenderRuntimeControlSnapshot>(
             request,
             cancellationToken);
     }

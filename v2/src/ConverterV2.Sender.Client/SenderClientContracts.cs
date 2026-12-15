@@ -21,7 +21,9 @@ public sealed record SenderServiceStatus(
     string? ActiveJobId,
     DateTimeOffset UpdatedAt,
     SenderControllerProbeStatus? ControllerProbe,
-    OwnerLeaseSnapshot? OwnerLease);
+    OwnerLeaseSnapshot? OwnerLease,
+    SenderControllerCapabilities? Capabilities = null,
+    SenderRuntimeControlSnapshot? RuntimeControls = null);
 
 public sealed record SenderJobUploadPlan(
     string Name,
@@ -121,6 +123,25 @@ public interface ISenderApiClient : IDisposable
     Task<SenderServiceStatus> GetStatusAsync(CancellationToken cancellationToken);
 
     Task<SenderMonitorSnapshot> GetMonitorAsync(CancellationToken cancellationToken);
+
+    Task<ControllerConfigurationSnapshot> GetControllerSettingsAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> GetRuntimeControlsAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> SetFeedOverrideAsync(
+        int percent,
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> PauseActiveJobAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> ResumeActiveJobAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> StopActiveJobAsync(
+        CancellationToken cancellationToken);
 
     Task<IReadOnlyList<SenderJobSummary>> ListJobsAsync(CancellationToken cancellationToken);
 

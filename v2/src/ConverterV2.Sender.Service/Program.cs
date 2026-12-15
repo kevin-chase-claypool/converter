@@ -125,6 +125,8 @@ app.MapGet("/healthz", (
         status.HasHardwareAuthority,
         status.ControllerState,
         status.UpdatedAt,
+        Capabilities = status.Capabilities,
+        RuntimeControls = status.RuntimeControls,
         ControllerProbe = controllerProbe.GetSnapshot(),
         OwnerLease = ownershipLease.GetStatus()
     });
@@ -143,6 +145,8 @@ app.MapGet("/api/v1/status", (
         status.ControllerState,
         status.ActiveJobId,
         status.UpdatedAt,
+        Capabilities = status.Capabilities,
+        RuntimeControls = status.RuntimeControls,
         ControllerProbe = controllerProbe.GetSnapshot(),
         OwnerLease = ownershipLease.GetStatus()
     });
@@ -160,6 +164,90 @@ app.MapGet("/api/v1/events", async (
 
 app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
     Results.Ok(controllerProbe.GetSnapshot()));
+
+app.MapGet(
+    "/api/v1/controller/settings",
+    (SenderSupervisor supervisor) =>
+        Results.Ok(supervisor.GetControllerConfiguration()));
+
+app.MapGet(
+    "/api/v1/controller/runtime",
+    (SenderSupervisor supervisor) =>
+        Results.Ok(supervisor.GetRuntimeControls()));
+
+app.MapPost(
+    "/api/v1/controller/runtime/feed-override",
+    async (
+        RuntimeFeedOverrideRequest request,
+        SenderSupervisor supervisor,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            return Results.Ok(
+                await supervisor.SetFeedOverrideAsync(
+                    request.Percent,
+                    cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
+    "/api/v1/controller/runtime/hold",
+    async (
+        SenderSupervisor supervisor,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            return Results.Ok(
+                await supervisor.PauseActiveJobAsync(
+                    cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
+    "/api/v1/controller/runtime/resume",
+    async (
+        SenderSupervisor supervisor,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            return Results.Ok(
+                await supervisor.ResumeActiveJobAsync(
+                    cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
+    "/api/v1/controller/runtime/stop",
+    async (
+        SenderSupervisor supervisor,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            return Results.Ok(
+                await supervisor.StopActiveJobAsync(
+                    cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
 
 app.MapGet(
     "/api/v1/diagnostics",

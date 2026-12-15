@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261215-controller-session-settings-runtime"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Add controller settings and job-scoped runtime controls
+
+- Operator clarified that the HMI must retain live operator controls while
+  persistent controller settings remain desktop-only. Feed percentage must be
+  adjustable while a job is Running or Held, alongside hold/resume/stop.
+- Extended the sender controller-session contract with explicit capabilities,
+  read-only grblHAL settings snapshots, nonpersistent feed override, and typed
+  active-job hold/resume/stop. Runtime operations are job-scoped and do not
+  acquire the owner lease used by upload/preflight/persistent mutations.
+- Added a pure `$id=value` parser/catalog with unknown-ID retention, malformed
+  and duplicate rejection, and stable fingerprinting. The mock session exposes
+  representative read-only settings; persistent `$` writes remain disabled.
+- Added authenticated service/client routes and a dedicated WPF Device panel
+  with grouped/filterable read-only settings and capability-gated feed,
+  pause, resume, and confirmed software stop controls. Stop is not presented
+  as the physical E-stop.
+- Added HMI proxy routes for feed/hold/resume/stop behind the explicit
+  default-off `--allow-runtime-controls` flag, plus a compact read-only
+  controller-settings subset on System status. Tailscale Serve shares the HMI
+  origin, so enabling runtime mutation remains a deliberate deployment choice.
+- Verification in a clean isolated worktree containing only this milestone:
+  Release build zero warnings/errors, .NET suite `394/394`, HMI Python proxy
+  tests `23/23`, and Node HMI smoke passed. Evidence: `WSW-20261215-011`,
+  ADR-096.
+- Risks retained explicitly: the read-only Telnet probe is still a separate
+  observation path; real hardware must consolidate it with the runtime session,
+  implement actual `Ov:` override sequencing and paper-safe pause/resume, and
+  keep persistent writes disabled until a separate transactional slice.
+- Category: windows-software, rp23cnc-software, converter-v2, iosender,
+  controller-session, settings, runtime-controls, feed-override, hmi, tests.
+
 <a id="elog-20261215-cmyk-y-up-image-frame"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Align native CMYK image rows with the Y-up page frame
 

@@ -1864,6 +1864,10 @@
                                 </StackPanel>
                             </Border>
 
+                            <views:DeviceControllerSettingsPanel
+                                Margin="0,0,0,10"
+                                DataContext="{Binding ControllerSettings}" />
+
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"

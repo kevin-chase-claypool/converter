@@ -8,7 +8,20 @@ public interface IControllerTransport
 
     SenderControllerState State { get; }
 
+    SenderControllerCapabilities Capabilities { get; }
+
     Task ConnectAsync(CancellationToken cancellationToken);
+
+    ControllerConfigurationSnapshot GetControllerConfiguration();
+
+    Task<ControllerConfigurationSnapshot> RefreshControllerConfigurationAsync(
+        CancellationToken cancellationToken);
+
+    SenderRuntimeControlSnapshot GetRuntimeControls();
+
+    Task<SenderRuntimeControlSnapshot> SetFeedOverrideAsync(
+        int percent,
+        CancellationToken cancellationToken);
 
     Task StartAsync(SenderJob job, CancellationToken cancellationToken);
 

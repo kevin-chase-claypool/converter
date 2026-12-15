@@ -1,5 +1,5 @@
-/* XY-Theta portrait HMI — standalone navigation/UI preview.
- * Deliberately no RP23CNC or camera commands: see README.md for adapter contract.
+/* XY-Theta portrait HMI — navigation/UI with a typed job-runtime proxy.
+ * Live controls are limited to feed override and active-job hold/resume/stop.
  * Any simulation is visibly labeled and never calls a hardware endpoint.
  */
 (function () {
@@ -62,7 +62,16 @@
       status: null,
       activeJob: null,
       latestJob: null,
-      autoOpenedJobId: ""
+      autoOpenedJobId: "",
+      runtimeControlsEnabled: false,
+      runtimeBusy: false,
+      runtimeError: "",
+      controllerSettings: {
+        data: null,
+        loading: false,
+        attempted: false,
+        error: ""
+      }
     }
   };
   if (!app.demo) app.loaded = false;
@@ -90,6 +99,50 @@
   function senderConnected() { return app.sender.connection === "connected"; }
   function senderJob() { return app.sender.activeJob || app.sender.latestJob; }
   function senderActiveJob() { return app.sender.activeJob; }
+  function senderRuntimeControls() {
+    return app.sender.status && app.sender.status.runtimeControls || null;
+  }
+  function refreshControllerSettings(force) {
+    if(app.demo||typeof fetch!=="function")return;
+    var state=app.sender.controllerSettings;
+    if(state.loading||(state.attempted&&!force))return;
+    state.loading=true;
+    state.attempted=true;
+    state.error="";
+    if(app.page==="system")render();
+    fetch("/api/sender/controller/settings",{
+      method:"GET",
+      cache:"no-store",
+      headers:{Accept:"application/json"}
+    }).then(function(response){
+      return response.json().catch(function(){return {};}).then(function(data){
+        if(!response.ok)throw new Error(data.error||("Controller settings unavailable ("+response.status+")"));
+        return data;
+      });
+    }).then(function(data){
+      if(!data||!Array.isArray(data.settings))throw new Error("Malformed controller settings snapshot");
+      state.data=data;
+      state.error="";
+      state.loading=false;
+      if(app.page==="system")render();
+    }).catch(function(error){
+      state.error=error.message||"Controller settings unavailable";
+      state.loading=false;
+      if(app.page==="system")render();
+    });
+  }
+  function runtimeChannelAvailable() {
+    if(app.demo || !senderConnected() || !app.sender.runtimeControlsEnabled) return false;
+    var capabilities = app.sender.status && app.sender.status.capabilities;
+    if(capabilities && capabilities.canUseRuntimeControls === false) return false;
+    return !!senderRuntimeControls();
+  }
+  function canFeedOverride() {
+    if(app.demo) return true;
+    var runtime = senderRuntimeControls();
+    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
+      !!runtime && runtime.canAdjustFeedOverride === true;
+  }
   function isAutoRunState(job) {
     return !!job && ["Starting","Running","Held"].indexOf(job.state) >= 0;
   }
@@ -144,9 +197,24 @@
   }
   function canJog() { return app.demo && app.machine === "idle" && app.stage === "ready"; }
   function canStart() { return app.demo && app.loaded && app.stage === "ready" && app.machine === "idle"; }
-  function canHold() { return app.demo && app.machine === "run"; }
-  function canResume() { return app.demo && app.machine === "hold"; }
-  function canStop() { return app.demo && (app.machine === "run" || app.machine === "hold"); }
+  function canHold() {
+    if(app.demo) return app.machine === "run";
+    var runtime = senderRuntimeControls();
+    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
+      !!runtime && runtime.canPause === true;
+  }
+  function canResume() {
+    if(app.demo) return app.machine === "hold";
+    var runtime = senderRuntimeControls();
+    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
+      !!runtime && runtime.canResume === true;
+  }
+  function canStop() {
+    if(app.demo) return app.machine === "run" || app.machine === "hold";
+    var runtime = senderRuntimeControls();
+    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
+      !!runtime && runtime.canStop === true;
+  }
   function escapeHtml(value) {
     return String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g,function(c) {
       return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
@@ -225,6 +293,7 @@
   }
   function motionBanner() {
     if(app.demo)return strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn");
+    if(runtimeChannelAvailable())return strip("<b>LIVE MONITOR + JOB RUNTIME CONTROLS.</b> Feed override and hold/resume/stop use the single Pi sender. Start, persistent controller settings, jog, homing, registration and system-motion controls remain locked.","");
     if(senderConnected())return strip("<b>LIVE READ-ONLY MONITOR.</b> Job state is coming from the Pi sender. Hardware authority remains false, so print, jog, registration and system-motion controls stay disabled.","warn");
     if(app.sender.connection==="connecting"||app.sender.connection==="reconnecting")return strip("<b>CONNECTING TO PI SENDER.</b> No machine command is available while the monitor is reconnecting.","warn");
     return strip("<b>Sender monitor unavailable.</b> The HMI is not receiving a verified job snapshot. Motion, homing, scanning and approval actions are disabled.","danger");
@@ -490,7 +559,7 @@
     var elapsed=elapsedSeconds(job);
     var registration=registrationPlan(job);
     var stateNotice="";
-    if(job.state==="Held")stateNotice=strip("<b>Feed hold.</b> The job is active but paused. Resume remains locked until the real sender/safety authority is integrated.","warn");
+    if(job.state==="Held")stateNotice=strip("<b>Feed hold.</b> "+(runtimeChannelAvailable()?"Resume becomes available when the sender reports a resumable job.":"The job is active but paused. Resume remains locked until the sender reports runtime-control availability."),"warn");
     else if(job.state==="Faulted")stateNotice=strip("<b>Faulted job.</b> Inspect the sender and controller state before recovery. This screen cannot clear or restart it.","danger");
     else if(job.state==="Interrupted")stateNotice=strip("<b>Interrupted job.</b> Review the physical machine before the explicit reviewed-safe recovery flow. The sender never auto-resumes.","danger");
     else if(job.state==="Stopped")stateNotice=strip("<b>Job stopped.</b> The active-job pointer is clear. Validate and preflight are required before another start.","warn");
@@ -514,7 +583,7 @@
         button("Open registration requirements","open-register","ghost",true),false)+
       card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
         button("Open camera views","camera-page","ghost",true),true)+
-      strip("Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
+      strip(runtimeChannelAvailable()?"Feed override and hold/resume/stop follow sender-reported runtime state. Start, registration, jog and recovery actions remain disabled.":"Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
       '</div>';
   }
   function renderJog(){
@@ -736,12 +805,64 @@
       strip("Keep exactly three approved generations: current, N−1, N−2. Failed or canceled candidates do not consume a generation.")+
       '<p class="small muted">Windows fits and validates candidates. The Pi stores only committed approvals and enforces profile/hash checks before accepting new G-code.</p>',false)+'</div>';
   }
+  function controllerSettingValue(snapshot,id) {
+    if(!snapshot||!Array.isArray(snapshot.settings))return "Unavailable";
+    var setting=snapshot.settings.find(function(item){return item&&item.id===id;});
+    if(!setting)return "Unavailable";
+    if(setting.decodedValue)return setting.decodedValue;
+    return String(setting.rawValue)+(setting.unit?" "+setting.unit:"");
+  }
+  function controllerSettingRows(snapshot) {
+    var ids=[20,22,100,101,110,111,120,121];
+    var pairs=[];
+    ids.forEach(function(id){
+      var setting=snapshot&&Array.isArray(snapshot.settings)?
+        snapshot.settings.find(function(item){return item&&item.id===id;}):null;
+      var label=setting&&setting.label?setting.label:("$"+id);
+      pairs.push(["$"+id+" · "+escapeHtml(label),escapeHtml(controllerSettingValue(snapshot,id))]);
+    });
+    return pairs;
+  }
+  function renderControllerSettingsCard(){
+    if(app.demo){
+      return card('<div class="split"><h2>Controller settings · read only</h2>'+badge("DEMO","blue")+'</div>'+
+        '<p class="small muted">Live controller settings are not fabricated in demo mode. The live sender exposes a small read-only subset here; full read-only settings remain in Converter V2.</p>',false);
+    }
+    var state=app.sender.controllerSettings;
+    var snapshot=state.data;
+    var kind=state.error?"warn":snapshot&&snapshot.isFresh?"good":"warn";
+    var label=state.loading?"LOADING":state.error?"ERROR":snapshot?(snapshot.isFresh?"FRESH":"STALE"):"NOT LOADED";
+    var body="";
+    if(state.loading&&!snapshot){
+      body='<p class="small muted">Reading controller settings…</p>';
+    }else if(state.error&&!snapshot){
+      body=strip('<b>Controller settings unavailable.</b> '+escapeHtml(state.error),"warn");
+    }else if(snapshot){
+      var captured=snapshot.capturedAt?String(snapshot.capturedAt):"Unavailable";
+      body=meta([
+        ["Controller",escapeHtml(snapshot.identity||"Unidentified controller")],
+        ["Firmware",escapeHtml(snapshot.firmware||"Unknown")],
+        ["Snapshot",badge(label,kind)],
+        ["Captured",escapeHtml(captured)],
+        ["Fingerprint",escapeHtml(snapshot.fingerprint||"Unavailable")]
+      ])+
+      meta(controllerSettingRows(snapshot))+
+      (state.error?strip('<b>Refresh failed.</b> '+escapeHtml(state.error),"warn"):"")+
+      '<p class="small muted">Read-only subset. Full controller settings remain read-only in Converter V2; persistent edits and raw controller commands are unavailable in this HMI.</p>';
+    }else{
+      body='<p class="small muted">Refresh after the sender connection is verified to read the controller snapshot.</p>';
+    }
+    return card('<div class="split"><h2>Controller settings · read only</h2>'+badge(label,kind)+'</div>'+
+      body+
+      button("Refresh controller settings","refresh-controller-settings","ghost",!state.loading),false);
+  }
   function renderSystem(){
     var senderState=app.demo?"Simulation":app.sender.connection;
     var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
       meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Sender transport",app.demo?"Simulated":app.sender.status?app.sender.status.controllerState:"Unknown"],["RP23CNC probe",app.demo?"Simulated Idle":"Independent probe not included in monitor snapshot"],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",app.demo?"None (simulation)":app.sender.status&&app.sender.status.hasHardwareAuthority?"Reported true":"Locked / false"],["Emergency stop","External physical circuit"]])+
       (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
+      renderControllerSettingsCard()+
       card('<h2>Preview controls</h2>'+
         (app.demo?
           button("Exit demo","exit-demo","ghost",true)+
@@ -756,6 +877,78 @@
     frames:renderFrames,settings:renderPiSettings,inspect:renderInspect,scan:renderScan,sync:renderSync,
     results:renderResults,profiles:renderProfiles,system:renderSystem
   };
+  function clampFeedOverride(value) {
+    return Math.max(10,Math.min(200,Math.round(Number(value)||100)));
+  }
+  function applyRuntimeSnapshot(runtime) {
+    if(!runtime||typeof runtime!=="object")return;
+    if(app.sender.status)app.sender.status.runtimeControls=runtime;
+    if(typeof runtime.feedOverridePercent==="number")
+      app.override=clampFeedOverride(runtime.feedOverridePercent);
+  }
+  function refreshSenderRuntimePolicy() {
+    if(app.demo||typeof fetch!=="function")return;
+    fetch("/api/sender/runtime-policy",{cache:"no-store"}).then(function(response){
+      if(!response.ok)throw new Error("Runtime policy unavailable");
+      return response.json();
+    }).then(function(policy){
+      app.sender.runtimeControlsEnabled=!!(policy&&policy.runtimeControlsEnabled===true);
+      if(senderConnected())render();
+    }).catch(function(){
+      app.sender.runtimeControlsEnabled=false;
+      if(senderConnected())renderTransport();
+    });
+  }
+  function senderRuntimeRequest(action,payload,successMessage) {
+    if(!runtimeChannelAvailable()||app.sender.runtimeBusy)return Promise.resolve(null);
+    if(typeof fetch!=="function")return Promise.resolve(null);
+    app.sender.runtimeBusy=true;
+    app.sender.runtimeError="";
+    renderTransport();
+    var options={
+      method:"POST",
+      cache:"no-store",
+      headers:{Accept:"application/json"}
+    };
+    if(payload){
+      options.headers["Content-Type"]="application/json";
+      options.body=JSON.stringify(payload);
+    }
+    return fetch("/api/sender/controller/runtime/"+action,options).then(function(response){
+      return response.text().then(function(text){
+        var data={};
+        try{data=text?JSON.parse(text):{};}catch(_error){data={};}
+        if(!response.ok){
+          throw new Error(data.error||data.message||("Runtime control failed ("+response.status+")"));
+        }
+        return data;
+      });
+    }).then(function(data){
+      applyRuntimeSnapshot(data);
+      app.sender.runtimeBusy=false;
+      if(successMessage)toast(successMessage);
+      render();
+      return data;
+    }).catch(function(error){
+      app.sender.runtimeBusy=false;
+      app.sender.runtimeError=error.message||"Runtime control unavailable";
+      toast(app.sender.runtimeError);
+      renderTransport();
+      return null;
+    });
+  }
+  function requestFeedOverride(percent) {
+    if(!canFeedOverride())return Promise.resolve(null);
+    var target=clampFeedOverride(percent);
+    return senderRuntimeRequest(
+      "feed-override",
+      {percent:target},
+      "Feed override set to "+target+"%."
+    );
+  }
+  function requestActiveJobAction(action,successMessage) {
+    return senderRuntimeRequest(action,null,successMessage);
+  }
   function applySenderConnection(state,error){
     if(app.demo)return;
     var previous=app.sender.connection;
@@ -777,8 +970,12 @@
     app.sender.status=snapshot.status||null;
     app.sender.activeJob=snapshot.activeJob||null;
     app.sender.latestJob=snapshot.latestJob||null;
+    var runtime=snapshot.status&&snapshot.status.runtimeControls;
+    if(runtime)applyRuntimeSnapshot(runtime);
+    app.sender.runtimeError="";
     app.sender.connection="connected";
     app.sender.connectionError="";
+    refreshControllerSettings(false);
     var active=senderActiveJob();
     if(isAutoRunState(active)&&app.sender.autoOpenedJobId!==active.id){
       app.sender.autoOpenedJobId=active.id;
@@ -806,12 +1003,13 @@
     for(var i=0;i<labels.length;i++)labels[i].textContent=text;
   }
   function renderTransport(){
-    var feedEnabled=app.demo;
+    var feedEnabled=canFeedOverride();
+    var feedTitle=app.sender.runtimeError?' title="'+escapeHtml(app.sender.runtimeError)+'"':"";
     document.getElementById("transport").innerHTML=
-      '<div class="transport-feed">'+
+      '<div class="transport-feed"'+feedTitle+'>'+
         '<span class="transport-feed-copy"><small>FEED</small><b id="override-label">'+app.override+'%</b></span>'+
         '<button type="button" class="transport-step" data-action="feed-down"'+(feedEnabled?'':' disabled')+' aria-label="Decrease feed override by 10 percent">−10</button>'+
-        '<input type="range" class="transport-slider" min="10" max="200" step="10" value="'+app.override+'" data-input="override" aria-label="Commanded feed override"'+(feedEnabled?'':' disabled')+'>'+
+        '<input type="range" class="transport-slider" min="10" max="200" step="'+(app.demo?'10':'1')+'" value="'+app.override+'" data-input="override" aria-label="Reported feed override"'+(feedEnabled?'':' disabled')+'>'+
         '<button type="button" class="transport-step" data-action="feed-up"'+(feedEnabled?'':' disabled')+' aria-label="Increase feed override by 10 percent">+10</button>'+
         '<button type="button" class="transport-reset" data-action="feed-reset"'+(feedEnabled?'':' disabled')+' aria-label="Reset feed override to 100 percent">100%</button>'+
       '</div>'+
@@ -825,11 +1023,12 @@
     var page=pages[app.page]?app.page:"home";
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
     if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
-    var monitorMode=app.demo?"SIMULATION":senderConnected()?"READ-ONLY MONITOR":
+    var runtimeMode=!app.demo&&runtimeChannelAvailable();
+    var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     document.getElementById("app-bar").innerHTML=bar+
       '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
-      badge(app.demo?"DEMO":senderConnected()?"READ ONLY":"OFFLINE",app.demo||senderConnected()?"blue":"warn");
+      badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn");
     var ax=app.positions;
     document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
       return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(app.demo?ax[a].toFixed(a==="A"?1:2):"—")+'</strong></div>';
@@ -962,6 +1161,7 @@
     if(name==="back"){back();return;}
     if(name==="camera-page"){go("camera");return;}
     if(name==="refresh-camera"){refreshCameraStatus(true);return;}
+    if(name==="refresh-controller-settings"){refreshControllerSettings(true);return;}
     if(name==="capture-camera"){
       if(!cameraCanCapture()){toast("Camera still capture is unavailable.");return;}
       app.camera.error="";
@@ -985,9 +1185,36 @@
       ask("Power off the Raspberry Pi?","The HMI and all local services will stop, and the Touch Display will go dark. Ensure any plot or inspection is stopped and the pen is safely parked.",function(){requestSystemAction("poweroff");},"Power off");
       return;
     }
-    if(!app.demo){toast("Unavailable: no motion supervisor is connected.");return;}
     if(name==="dialog-cancel"){app.dialog=null;drawDialog();return;}
     if(name==="dialog-confirm"){var f=app.dialog&&app.dialog.proceed;app.dialog=null;drawDialog();if(f)f();render();return;}
+    if(!app.demo){
+      if(name==="feed-down"||name==="feed-up"||name==="feed-reset"){
+        if(!canFeedOverride()){toast("Feed override is unavailable until the job is Running or Held.");return;}
+        var feedTarget=name==="feed-reset"?100:clampFeedOverride(app.override+(name==="feed-down"?-10:10));
+        requestFeedOverride(feedTarget);
+        return;
+      }
+      if(name==="hold"){
+        if(!canHold()){toast("Pause is not available from the current sender state.");return;}
+        requestActiveJobAction("hold","Feed hold acknowledged by sender.");
+        return;
+      }
+      if(name==="resume"){
+        if(!canResume()){toast("Resume is not available from the current sender state.");return;}
+        requestActiveJobAction("resume","Resume acknowledged by sender.");
+        return;
+      }
+      if(name==="stop"){
+        if(!canStop()){toast("Stop is not available from the current sender state.");return;}
+        ask("Stop the current job?","The Pi sender will request a controlled stop. This is separate from the physical emergency stop and does not mark the job complete.",function(){
+          requestActiveJobAction("stop","Stop acknowledged by sender.");
+        },"Stop job");
+        return;
+      }
+      if(name==="start"){toast("Start remains locked until the full motion/safety gate is implemented.");return;}
+      toast("Unavailable: this action is not exposed through the HMI runtime channel.");
+      return;
+    }
     if(name==="start"&&canStart()){
       app.machine="run";app.stage="drawing";app.done=false;toast("Simulated drawing started.");
     }else if(name==="hold"&&canHold()){
@@ -1068,7 +1295,9 @@
     }
   });
   document.getElementById("transport").addEventListener("change",function(e){
-    if(e.target.dataset.input==="override"&&app.demo)toast("Override preview: "+app.override+"% (not sent)");
+    if(e.target.dataset.input!=="override")return;
+    if(app.demo){toast("Override preview: "+app.override+"% (not sent)");return;}
+    if(canFeedOverride())requestFeedOverride(Number(e.target.value));
   });
   document.getElementById("dialog-root").addEventListener("click",function(e){
     var b=e.target.closest("[data-action]");
@@ -1088,6 +1317,7 @@
   app.page=normalizePage(initial);
   window.history.replaceState({page:app.page,depth:0},"","#/"+app.page);
   render();
+  refreshSenderRuntimePolicy();
   connectSenderMonitor();
   refreshCameraStatus(false);
   if(typeof setInterval==="function")setInterval(function(){refreshCameraStatus(false);},5000);

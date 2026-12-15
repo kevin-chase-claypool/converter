@@ -18,15 +18,19 @@ Tailscale Serve URL may be configured once that route exists.
 
 - `HttpSenderApiClient` owns authentication, the owner lease, typed responses,
   exact UTF-8 upload identity, Preflight, lifecycle, diagnostics, storage
-  integrity, and support-bundle calls.
+  integrity, and support-bundle calls. It also reads controller settings and
+  runtime capabilities and sends job-scoped feed override, pause, resume, and
+  stop without an owner lease.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
 - Disk-only Upload requires a planned job, authenticated sender, and matching
   profile.
 - Start requires sender hardware authority and fresh Ready safety.
 - Combined Upload + Start always performs a new upload, validation, and
   Preflight before calling Start.
+- Persistent controller-setting writes are not implemented.
 
-The client never opens the RP23CNC connection and cannot create motion authority.
+The client never opens the RP23CNC connection and cannot create motion
+authority. The current sender transport is mock-only.
 
 Diagnostics and support bundles are authenticated read-only calls. Support
 bundles exclude raw G-code and bearer/lease secrets. Token rotation remains a

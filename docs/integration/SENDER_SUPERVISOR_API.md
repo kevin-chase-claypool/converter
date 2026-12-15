@@ -4,7 +4,8 @@
 
 This is the staged loopback contract for the future single Pi-local sender and
 motion supervisor. The current implementation uses
-`ConverterV2.Sender.Core.MockControllerTransport` and always reports:
+`ConverterV2.Sender.Core.MockControllerTransport` for job state, read-only
+controller settings, and job-scoped runtime controls, and always reports:
 
 ```json
 {
@@ -15,8 +16,9 @@ motion supervisor. The current implementation uses
 
 It has an optional, disabled-by-default, read-only grblHAL Telnet probe. The
 probe can connect to RP23CNC, capture the banner, send only `?`, and parse
-status/alarm information. It cannot stream G-code, issue macros/jogs, or unlock
-HMI controls.
+status/alarm information. It remains a separate observation path until a real
+runtime-capable controller session is enabled; it cannot stream G-code, issue
+macros/jogs, or unlock controls.
 The mock service was deployed to the Pi4 under
 `converter-v2-sender.service` on 2026-12-12. It is enabled, listens only on the
 Pi loopback interface, and remained mock/no-authority after the OTA restart.
@@ -39,9 +41,12 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
-| Mutation ownership | one short-lived owner lease; 60 s default |
+| Persistent mutation ownership | one short-lived owner lease; 60 s default |
+| Runtime controls | job-scoped feed override and hold/resume/stop; no owner lease |
+| Persistent settings | read-only snapshot; writes disabled |
 | Production safety gate | fail-closed until real safe-state authority exists |
-| HMI monitor | authenticated SSE through `127.0.0.1:8766`; read-only |
+| HMI monitor | authenticated SSE through `127.0.0.1:8766` |
+| HMI runtime proxy | typed feed/hold/resume/stop routes; disabled by default |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
 | Diagnostics | authenticated read-only status/storage/integrity/support bundle |
 | Token rotation | explicit root maintenance transaction with rollback |
@@ -61,7 +66,8 @@ The Windows OTA command, checksum, rollback, and verification boundary are in
 ### GET `/healthz`
 
 Unauthenticated local readiness check. It reports mock job/controller state,
-hardware-authority status, and the separate `controllerProbe` observation.
+hardware-authority status, explicit controller capabilities, runtime-control
+state, and the separate `controllerProbe` observation.
 
 ### GET `/api/v1/status`
 
@@ -72,6 +78,22 @@ hardware-authority status, and the separate `controllerProbe` observation.
   "controllerState": "Idle",
   "activeJobId": null,
   "updatedAt": "2026-12-12T...",
+  "capabilities": {
+    "canObserveController": true,
+    "canReadSettings": true,
+    "canWriteSettings": false,
+    "canUseRuntimeControls": true,
+    "canStartMotion": false
+  },
+  "runtimeControls": {
+    "feedOverridePercent": 100,
+    "canAdjustFeedOverride": false,
+    "canPause": false,
+    "canResume": false,
+    "canStop": false,
+    "isPersistent": false,
+    "updatedAt": "2026-12-12T..."
+  },
   "controllerProbe": {
     "mode": "grblhal-telnet-readonly",
     "enabled": false,
@@ -99,6 +121,35 @@ does not grant motion authority by itself.
 
 Returns the latest `ControllerProbeSnapshot`. The endpoint is authenticated and
 read-only.
+
+### GET `/api/v1/controller/settings`
+
+Returns the authenticated read-only `ControllerConfigurationSnapshot` from the
+controller session: mode, identity, firmware, capture time, revision,
+fingerprint, freshness, error, and ordered setting rows. Unknown numeric IDs
+remain visible. All rows are currently read-only; there is no persistent
+settings-write route.
+
+### GET `/api/v1/controller/runtime`
+
+Returns the current `SenderRuntimeControlSnapshot`. Feed override is
+nonpersistent and adjustable only while Running or Held. `canPause`,
+`canResume`, and `canStop` reflect the active job and controller state.
+
+### POST `/api/v1/controller/runtime/feed-override`
+
+Accepts `{"percent": 10..200}` and returns the resulting runtime snapshot.
+This job-scoped runtime control does not require `X-Owner-Lease` and is
+rejected unless the controller is Running or Held.
+
+### POST `/api/v1/controller/runtime/hold`
+### POST `/api/v1/controller/runtime/resume`
+### POST `/api/v1/controller/runtime/stop`
+
+Typed job-scoped runtime actions with no request body and no owner-lease
+requirement. They resolve the active job and delegate to the existing
+supervisor hold/resume/stop state machine. They remain mock/no-hardware-
+authority in this build.
 
 ### Diagnostics and support routes
 
@@ -128,7 +179,9 @@ Returns the current `SenderMonitorSnapshot`:
     "hasHardwareAuthority": false,
     "controllerState": "Run",
     "activeJobId": "job-id",
-    "updatedAt": "2026-12-12T..."
+    "updatedAt": "2026-12-12T...",
+    "capabilities": {},
+    "runtimeControls": {}
   },
   "activeJob": {},
   "latestJob": {}
@@ -175,7 +228,9 @@ The client:
 - uploads exact file content and the job/profile headers;
 - validates the immutable stored hash;
 - maps server `error`/`reasons` into typed client errors;
-- supports Pause, Resume, and Stop methods for later UI wiring.
+- reads controller settings and runtime-control state;
+- sends job-scoped feed override and hold/resume/stop without an owner lease;
+- supports owner-leased Pause, Resume, and Stop job methods.
 
 The desktop motion gate separates capabilities:
 
@@ -309,6 +364,10 @@ Running -> Held
 Run     -> Hold
 ```
 
+These `/jobs/{id}` pause/resume/stop routes require the owner lease. The
+separate `/api/v1/controller/runtime/hold|resume|stop` routes are job-scoped
+operator controls and do not require it.
+
 ### POST `/api/v1/jobs/{id}/resume`
 
 ```text
@@ -373,7 +432,9 @@ Before replacing the mock transport:
 6. Distinguish sender-drained completion from confirmed controller completion.
 7. Require pen-clear/retract/park acknowledgements and the P100 frame.
 8. Test with the grblHAL simulator and mock transport before real hardware.
-9. Keep the service loopback-only behind authenticated Tailscale Serve or an
+9. Consolidate status observation and runtime commands into one physical
+   controller-session instance before enabling a real transport.
+10. Keep the service loopback-only behind authenticated Tailscale Serve or an
    equivalent proxy for Windows access.
 
 The API must never expose raw shell commands, arbitrary macros, direct G-code
@@ -398,6 +459,9 @@ Tailscale Serve publishes only HMI port `8766` and sender port `8767` as
 tailnet-only HTTPS targets. Funnel and Tailscale SSH remain disabled. The local
 HMI proxy returned `event: sender-state` from loopback port `8766`; its web unit
 loads the sender credential through systemd.
+The HMI runtime proxy flag remains off by default because Tailscale Serve uses
+the same HMI origin. Enabling it exposes only the typed job-runtime POST routes
+to every client that can reach that server.
 
 ## Integration test fixture
 

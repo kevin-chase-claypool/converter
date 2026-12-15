@@ -337,6 +337,17 @@ fail-closed safety preflight before Start; the production safety source remains
 unavailable until real controller/home/registration/pen-clear/profile evidence
 is integrated.
 
+The controller-session slice now adds authenticated read-only grblHAL settings
+and job-scoped runtime controls. The mock session reports separate observation,
+runtime-control, persistent-write, and motion capabilities. Feed override is
+nonpersistent and adjustable only while Running or Held; typed hold/resume/stop
+actions use the active job without requiring the owner lease. Converter V2's
+Device sidebar displays grouped read-only settings, unknown IDs,
+fingerprint/freshness, and the live runtime controls. Persistent `$` writes are
+not exposed. The HMI proxy has allowlisted feed/hold/resume/stop routes behind
+an explicit default-off `--allow-runtime-controls` flag because Tailscale Serve
+uses the same origin, plus a small read-only settings subset on System status.
+
 ```powershell
 .\v2\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi
 ```

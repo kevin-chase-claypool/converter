@@ -110,12 +110,7 @@ public sealed partial class SenderSupervisor
     {
         lock (_gate)
         {
-            return new SenderStatusSnapshot(
-                _transport.Mode,
-                _transport.HasHardwareAuthority,
-                _transport.State,
-                _activeJobId,
-                _updatedAt);
+            return CreateStatusLocked();
         }
     }
 
@@ -152,21 +147,27 @@ public sealed partial class SenderSupervisor
                 .OrderByDescending(job => job.UpdatedAt)
                 .ThenByDescending(job => job.CreatedAt)
                 .FirstOrDefault();
-            var status = new SenderStatusSnapshot(
-                _transport.Mode,
-                _transport.HasHardwareAuthority,
-                _transport.State,
-                _activeJobId,
-                _updatedAt);
             return new SenderMonitorSnapshot(
                 _eventStreamId,
                 _eventSequence,
                 _lastEventKind,
                 _lastEventAt,
-                status,
+                CreateStatusLocked(),
                 activeJob,
                 latestJob);
         }
+    }
+
+    private SenderStatusSnapshot CreateStatusLocked()
+    {
+        return new SenderStatusSnapshot(
+            _transport.Mode,
+            _transport.HasHardwareAuthority,
+            _transport.State,
+            _activeJobId,
+            _updatedAt,
+            _transport.Capabilities,
+            _transport.GetRuntimeControls());
     }
 
     public async Task<SenderJobSummary> UploadAsync(

@@ -36,7 +36,23 @@ public sealed class SenderApiClientTests
                     "isFresh": false,
                     "lastError": null
                   },
-                  "ownerLease": null
+                  "ownerLease": null,
+                  "capabilities": {
+                    "canObserveController": true,
+                    "canReadSettings": true,
+                    "canWriteSettings": false,
+                    "canUseRuntimeControls": true,
+                    "canStartMotion": false
+                  },
+                  "runtimeControls": {
+                    "feedOverridePercent": 100,
+                    "canAdjustFeedOverride": false,
+                    "canPause": false,
+                    "canResume": false,
+                    "canStop": false,
+                    "isPersistent": false,
+                    "updatedAt": "2026-12-12T12:00:00Z"
+                  }
                 }
                 """));
         using var client = CreateClient(handler);
@@ -48,6 +64,12 @@ public sealed class SenderApiClientTests
         Assert.False(status.HasHardwareAuthority);
         Assert.Equal(SenderControllerState.Idle, status.ControllerState);
         Assert.False(status.ControllerProbe?.Enabled);
+        Assert.NotNull(status.Capabilities);
+        Assert.True(status.Capabilities.CanReadSettings);
+        Assert.False(status.Capabilities.CanWriteSettings);
+        Assert.NotNull(status.RuntimeControls);
+        Assert.Equal(100, status.RuntimeControls.FeedOverridePercent);
+        Assert.False(status.RuntimeControls.IsPersistent);
         var request = Assert.Single(handler.Requests);
         Assert.Equal(HttpMethod.Get, request.Method);
         Assert.Equal("/api/v1/status", request.Path);
@@ -229,6 +251,167 @@ public sealed class SenderApiClientTests
     }
 
     [Fact]
+    public async Task Controller_settings_and_feed_override_need_no_owner_lease()
+    {
+        var handler = new RecordingHandler(
+            JsonResponse(
+                HttpStatusCode.OK,
+                """
+                {
+                  "mode": "mock",
+                  "identity": "Mock grblHAL controller",
+                  "firmware": "simulated-1.0",
+                  "capturedAt": "2026-12-15T12:00:00Z",
+                  "revision": 1,
+                  "fingerprint": "0123456789ab",
+                  "isFresh": true,
+                  "error": null,
+                  "settings": [
+                    {
+                      "id": 100,
+                      "label": "X travel resolution",
+                      "rawValue": "80.000",
+                      "group": "Axes and geometry",
+                      "unit": "steps/mm",
+                      "decodedValue": null,
+                      "isReadOnly": true
+                    }
+                  ]
+                }
+                """),
+            JsonResponse(
+                HttpStatusCode.OK,
+                """
+                {
+                  "feedOverridePercent": 100,
+                  "canAdjustFeedOverride": false,
+                  "canPause": false,
+                  "canResume": false,
+                  "canStop": false,
+                  "isPersistent": false,
+                  "updatedAt": "2026-12-15T12:00:00Z"
+                }
+                """),
+            JsonResponse(
+                HttpStatusCode.OK,
+                """
+                {
+                  "feedOverridePercent": 80,
+                  "canAdjustFeedOverride": true,
+                  "canPause": true,
+                  "canResume": false,
+                  "canStop": true,
+                  "isPersistent": false,
+                  "updatedAt": "2026-12-15T12:00:01Z"
+                }
+                """));
+        using var client = CreateClient(handler);
+
+        var settings = await client.GetControllerSettingsAsync(
+            TestContext.Current.CancellationToken);
+        var runtime = await client.GetRuntimeControlsAsync(
+            TestContext.Current.CancellationToken);
+        var changed = await client.SetFeedOverrideAsync(
+            80,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("mock", settings.Mode);
+        Assert.Equal("0123456789ab", settings.Fingerprint);
+        var setting = Assert.Single(settings.Settings);
+        Assert.Equal(100, setting.Id);
+        Assert.True(setting.IsReadOnly);
+        Assert.False(runtime.CanAdjustFeedOverride);
+        Assert.Equal(80, changed.FeedOverridePercent);
+        Assert.False(changed.IsPersistent);
+        Assert.Equal(
+            [
+                "/api/v1/controller/settings",
+                "/api/v1/controller/runtime",
+                "/api/v1/controller/runtime/feed-override"
+            ],
+            handler.Requests.Select(request => request.Path));
+        Assert.All(
+            handler.Requests,
+            request =>
+            {
+                Assert.Equal($"Bearer {Token}", request.Authorization);
+                Assert.Null(request.OwnerLease);
+            });
+        Assert.Equal(HttpMethod.Post, handler.Requests[2].Method);
+        Assert.Contains(
+            "\"percent\":80",
+            handler.Requests[2].Body ?? string.Empty,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Feed_override_bounds_reject_before_http()
+    {
+        var handler = new RecordingHandler();
+        using var client = CreateClient(handler);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            client.SetFeedOverrideAsync(
+                9,
+                TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            client.SetFeedOverrideAsync(
+                201,
+                TestContext.Current.CancellationToken));
+
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task Active_runtime_actions_need_no_owner_lease()
+    {
+        var handler = new RecordingHandler(
+            RuntimeResponse(
+                percent: 75,
+                canPause: false,
+                canResume: true,
+                canStop: true),
+            RuntimeResponse(
+                percent: 75,
+                canPause: true,
+                canResume: false,
+                canStop: true),
+            RuntimeResponse(
+                percent: 100,
+                canPause: false,
+                canResume: false,
+                canStop: false));
+        using var client = CreateClient(handler);
+
+        var held = await client.PauseActiveJobAsync(
+            TestContext.Current.CancellationToken);
+        var resumed = await client.ResumeActiveJobAsync(
+            TestContext.Current.CancellationToken);
+        var stopped = await client.StopActiveJobAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.True(held.CanResume);
+        Assert.True(resumed.CanPause);
+        Assert.False(stopped.CanStop);
+        Assert.Equal(
+            [
+                "/api/v1/controller/runtime/hold",
+                "/api/v1/controller/runtime/resume",
+                "/api/v1/controller/runtime/stop"
+            ],
+            handler.Requests.Select(request => request.Path));
+        Assert.All(
+            handler.Requests,
+            request =>
+            {
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal($"Bearer {Token}", request.Authorization);
+                Assert.Null(request.OwnerLease);
+                Assert.Null(request.Body);
+            });
+    }
+
+    [Fact]
     public async Task Upload_plan_hashes_the_exact_utf8_file()
     {
         var directory = Path.Combine(
@@ -315,6 +498,27 @@ public sealed class SenderApiClientTests
               "updatedAt": "2026-12-12T12:00:00Z",
               "controllerProbe": null,
               "ownerLease": null
+            }
+            """);
+    }
+
+    private static HttpResponseMessage RuntimeResponse(
+        int percent,
+        bool canPause,
+        bool canResume,
+        bool canStop)
+    {
+        return JsonResponse(
+            HttpStatusCode.OK,
+            $$"""
+            {
+              "feedOverridePercent": {{percent}},
+              "canAdjustFeedOverride": {{(canPause || canResume).ToString().ToLowerInvariant()}},
+              "canPause": {{canPause.ToString().ToLowerInvariant()}},
+              "canResume": {{canResume.ToString().ToLowerInvariant()}},
+              "canStop": {{canStop.ToString().ToLowerInvariant()}},
+              "isPersistent": false,
+              "updatedAt": "2026-12-15T12:00:01Z"
             }
             """);
     }

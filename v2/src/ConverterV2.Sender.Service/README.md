@@ -12,6 +12,12 @@ command channel.
 Do not treat a connected probe as permission to print. Job start/stop and HMI
 transport controls remain mock-only until the separate sender/safety gates pass.
 
+The mock controller session exposes an authenticated read-only grblHAL settings
+snapshot and job-scoped runtime controls. Feed override is nonpersistent and
+available only while Running or Held; hold, resume, and stop use the same active
+job state machine without requiring the desktop owner lease. Persistent `$`
+settings writes and raw commands are not exposed.
+
 Jobs are now persisted atomically on disk. A restart reloads uploaded jobs and
 idempotency keys. Any job persisted in `Starting`, `Running`, or `Held` becomes
 `Interrupted`; it is never made active or resumed automatically.
@@ -49,6 +55,28 @@ The local HMI server on `127.0.0.1:8766` proxies the authenticated SSE stream
 and fixed G-code preview route. Systemd passes the sender environment file as a
 credential, so the proxy can add the bearer header upstream while browser
 JavaScript never receives the token.
+The HMI proxy may additionally expose fixed job-runtime routes only when
+started with `--allow-runtime-controls`; the flag defaults off because the same
+HMI origin is reachable through Tailscale Serve.
+
+## Controller session routes
+
+All routes require the sender bearer token unless noted otherwise:
+
+| Route | Behavior |
+|---|---|
+| `GET /healthz` | Unauthenticated mode, authority, capabilities, runtime state, probe, lease |
+| `GET /api/v1/status` | Same status with active job identity |
+| `GET /api/v1/controller/settings` | Read-only `ControllerConfigurationSnapshot` |
+| `GET /api/v1/controller/runtime` | Current feed percentage and action capabilities |
+| `POST /api/v1/controller/runtime/feed-override` | Job-scoped target percent `10..200`, no owner lease |
+| `POST /api/v1/controller/runtime/hold` | Job-scoped active-job hold, no owner lease |
+| `POST /api/v1/controller/runtime/resume` | Job-scoped active-job resume, no owner lease |
+| `POST /api/v1/controller/runtime/stop` | Job-scoped active-job stop, no owner lease |
+
+There is intentionally no `POST /api/v1/controller/settings` route in this
+milestone. `hasHardwareAuthority` remains false and runtime controls exercise
+the mock transport only.
 
 ## Read-only grblHAL probe
 

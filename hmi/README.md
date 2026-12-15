@@ -16,15 +16,21 @@ is a separate CSS layer over the existing production layouts, so all routes,
 safety gates, controls, confirmations, and data panels remain intact. It does
 not bundle Diablo artwork, textures, logos, or the proprietary Exocet font.
 
-The frontend deliberately never sends motor commands, G-code, machine macros,
-or synthetic calibration approvals. Its connected controls remain limited to
-the allowlisted local Pi display, timeout, and system-power settings described
-below. Sender job state and G-code path previews are read-only.
+By default the frontend never sends controller commands, G-code, machine
+macros, or synthetic calibration approvals. Its always-connected controls
+remain limited to the allowlisted local Pi display, timeout, and system-power
+settings described below. The HMI server has an explicitly enabled,
+allowlisted job-runtime proxy for feed override and active-job hold/resume/stop
+(`--allow-runtime-controls`); it is **off by default**, never exposes a generic
+sender passthrough or bearer token, and does not enable Start, jogging,
+registration, macros, or persistent `$` controller-setting writes.
 
 A mock-only .NET 10 sender service contract is now staged in the repository at
 `127.0.0.1:8767`. It reports `hasHardwareAuthority=false` and cannot move
-hardware. The HMI transport deck, registration execution, jog, and other
-motion-related controls remain disabled or simulation-only.
+hardware. When the HMI runtime proxy is explicitly enabled, its typed
+feed-override and hold/resume/stop routes exercise that mock sender contract.
+Start, registration execution, jog, and other motion-related controls remain
+disabled or simulation-only.
 
 The camera baseline is a stationary west-side ESP32-P4-ETH over the left radial
 half of the bed. The legacy Camera ZB/CoreZB jog and axis placeholders remain
@@ -63,19 +69,28 @@ The browser console monitors:
   immutable identity, line count, size, and timestamps;
 - persisted job history;
 - read-only controller-probe health;
+- a compact read-only controller-settings subset on **System status**,
+  including controller identity, firmware, freshness, configuration
+  fingerprint, homing enable/cycle flags, and X/Y steps, max rates, and
+  accelerations;
 - sender runtime and release metadata;
 - storage capacity, quota, quarantine, and integrity;
 - detailed Wi-Fi/Ethernet addresses, profiles, modes, gateways, and carrier;
 - camera adapter/device health, MJPEG preview, bounded stills, and explicit
   disabled/unreachable/stale states.
 
-Start, Pause, and Stop are displayed but remain disabled with the sender
-authority lock reason. The browser receives no raw G-code or bearer token.
+Start remains disabled with the sender authority lock reason. Pause, Resume,
+Stop, and the feed controls become available only when the HMI runtime proxy
+is explicitly enabled and the sender reports the matching job-scoped runtime
+capability. The browser receives no raw G-code or bearer token.
+The System status settings card is strictly read-only; full controller
+settings remain read-only in Converter V2, and persistent `$` edits and raw
+controller commands are not exposed by the HMI.
 
 The production `server.py` requires a valid sender token because it owns the
 fixed sender proxy as well as the static files.
 
-**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the page shows the live read-only sender monitor when available and keeps all hardware actions unavailable.
+**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the page shows the live sender monitor; job-runtime controls work only when the proxy flag and sender capabilities both allow them, while all other hardware actions remain unavailable.
 
 ## Deployed RPI4-HMI configuration
 
@@ -110,6 +125,9 @@ the allowlisted HMI files plus:
 /api/sender/jobs/{id}/preview.svg
 /api/sender/status
 /api/sender/controller
+/api/sender/controller/settings
+/api/sender/controller/runtime
+/api/sender/runtime-policy
 /api/sender/monitor
 /api/sender/diagnostics
 /api/sender/storage
@@ -123,6 +141,33 @@ the allowlisted HMI files plus:
 /api/camera/still
 /api/camera/stream
 ```
+
+With `--allow-runtime-controls`, the HMI server additionally exposes only:
+
+```text
+POST /api/sender/controller/runtime/feed-override
+POST /api/sender/controller/runtime/hold
+POST /api/sender/controller/runtime/resume
+POST /api/sender/controller/runtime/stop
+```
+
+The feed endpoint accepts only JSON with one integer `percent` from `10` to
+`200`; the hold/resume/stop routes accept no request body. These are job-scoped
+runtime actions, not persistent controller settings. They do not require the
+desktop owner lease, so the physical HMI can adjust or pause an active job.
+The sender service owns the controller boundary and final action gate; these
+runtime routes currently exercise its mock transport.
+
+### Runtime-control deployment boundary
+
+`--allow-runtime-controls` is intentionally a separate startup decision because
+the same HMI origin is published through Tailscale Serve. Do not enable it on a
+deployment that must remain remotely monitor-only. A future dedicated local
+operator channel may distinguish the physical kiosk from remote clients; until
+then, enabling this flag enables the typed job-runtime routes for every HMI
+client that can reach that server. Persistent `$` settings, arbitrary G-code or
+macros, jogging, homing, registration, and Start remain unavailable through
+this proxy.
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.

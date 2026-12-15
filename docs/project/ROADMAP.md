@@ -1519,6 +1519,26 @@ congruent. The existing `samples/gcode/fam3` files were left untouched at the
 operator's request and remain mutually congruent but vertically inverted
 relative to newly generated output. Release build has zero warnings/errors;
 Release suite passes `379/379`. Evidence: `WSW-20261215-010`.
+Progress 2026-12-15 phase 3BG: implemented the first ioSender controller-session
+slice for Converter V2 and the Pi sender. The controller contract now reports
+explicit observation, read-only settings, runtime-control, persistent-write,
+and motion capability flags. A pure grblHAL settings parser retains unknown
+IDs, rejects malformed/duplicate numeric entries, and computes a stable
+configuration fingerprint. The mock controller session exposes read-only
+settings and nonpersistent feed override while Running or Held. Authenticated
+service/client routes and a dedicated Device-stage panel expose read-only
+settings plus job-scoped feed override and hold/resume/stop; runtime controls do
+not require the desktop owner lease. HMI runtime mutation routes are
+allowlisted behind the explicit default-off `--allow-runtime-controls` flag,
+and System status shows a small read-only settings subset.
+
+No persistent controller-setting write route, real controller transport, or
+motion authority was enabled. The parked requirement before real transport is
+to consolidate the separate read-only Telnet probe and live runtime transport
+into one physical controller session, implement real `Ov:` feed-override
+sequencing, and validate paper-safe pause/resume. Clean-scope verification
+passes Release build with zero warnings/errors, .NET `394/394`, HMI Python
+proxy `23/23`, and Node HMI smoke. Evidence: `WSW-20261215-011`, ADR-096.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
