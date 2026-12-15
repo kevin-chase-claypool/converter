@@ -353,8 +353,9 @@ registration.
 ### Converter V2 shared rotating-A physical overlay acceptance
 
 Open Converter V2 **Prepare**, select the **CMYK** tool from **Converter
-feature**, choose one source image, an ordinary screen, and
-**Shared rotating A**. Review page, margin, spacing, pen, and
+feature**, choose one source image and the intended screen, including any
+production Wave style. The workspace has one motion contract, **Shared rotating
+A**. Review page, margin, spacing, pen, and
 resolution, and choose the intended raw or row-locked compensation profile.
 Use the gray 18.1-inch bed and green 14.5-inch draw-area reference circles to
 verify that the page and corner crosses fit the intended physical envelope.
@@ -402,11 +403,16 @@ pre-existing program set remains unchanged. Confirm before motion:
 
 - all four headers contain the same `A schedule shared-a-<fingerprint>`;
 - every file says `shared A trajectory` and contains dynamic A words;
+- no file contains `A schedule fixed-bed-angle` or a per-ink initial tilt;
 - identity, compensation reserve, planning radius, pen offsets, and applicable
   per-channel row angles match the audit;
 - the publication manifest, when supplied the schedule, contains
   `aTrajectoryMode: shared_paper_x_schedule` and matching
-  `sharedAExactTrajectory` evidence;
+  `sharedAExactTrajectory` evidence, plus
+  `shared_a_trajectory_pointwise` in `auditScope`;
+- `sharedAProgramEvidence` contains the four expected draw counts and
+  six-decimal motor-A sequence hashes and matches an independent parse of the
+  files;
 - all four files pass `tools/check_gcode_motion.py --strict`.
 
 Physical procedure:

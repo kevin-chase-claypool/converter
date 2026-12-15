@@ -8,13 +8,10 @@ natively, adds the shared corner registration crosses and pen offsets, selects
 one coordinate-addressable bed-angle schedule across the complete set, and
 emits four G-code programs with the same `shared-a-*` identity.
 
-The CMYK desktop workspace no longer exposes or routes to shared rotating-A
-motion. Every workspace screen style uses the fixed cumulative parked-angle
-contract in
-[`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
-`CmykSharedAGCodeGenerator` remains in `NativePlanning` for Python parity and
-low-level tests only. Its direct API still rejects the four production Wave
-styles.
+Every CMYK workspace screen style routes here, including `waves_even`,
+`waves_fixed`, `waves_fidelity`, and `waves_color`. The cumulative fixed-angle
+generator remains in `NativePlanning` as an internal/low-level parity path;
+the desktop workspace does not expose it.
 
 ## Pipeline
 
@@ -47,6 +44,9 @@ relative to the shared frame center. Its guide selection mirrors
 - the guide is planned with the selected native theta policy and normalized by
   whole bed turns;
 - duplicate along-paper coordinates collapse to their last angle;
+- when raw knots are closer than `0.25 mm`, the selected schedule is resampled
+  onto a stable coordinate grid. Dense Wave knots otherwise create a steep,
+  numerically ill-conditioned A curve;
 - a moving candidate (`peak > 1e-6 deg`) wins over a stationary one, then the
   lowest peak and lowest total travel win;
 - the 12-hex fingerprint is the first 12 hex characters of SHA-256
@@ -65,7 +65,10 @@ call.
 ## Motion and compensation
 
 `RThetaMotionSolver.PlanDrawContourWithThetas` consumes the sampled angles
-without replacing them with a per-contour solve. Each source segment:
+without replacing them with a per-contour solve. The solver splits every source
+segment at shared-schedule knots, then linearly interpolates A only inside one
+schedule interval. This keeps long Wave moves on the same A(X) function instead
+of connecting only their vertex angles. Each resulting segment:
 
 1. computes a radius-aware feed from the nominal start, compensated end, and
    A delta;
@@ -107,6 +110,9 @@ Every program records:
   declared pen offsets;
 - M3/M5, optional P115 handshake, and the standard end park.
 
+Shared-A movement coordinates and motor A use six decimal places. Other
+native writers retain their four-decimal default.
+
 The planning radius reserves the largest active compensation vector and half
 the pen width before artwork clipping. The final mapped trajectory plus pen
 radius is then checked against the actual machine reach rather than the
@@ -117,11 +123,31 @@ the final machine X/Y/A points, reversing rotation and the applicable
 compensation map. Settlement must still meet the existing `0.10 mm` maximum /
 `0.05 mm` RMS software gates.
 
-`CmykSetPublisher` can record `sharedAExactTrajectory` evidence when given the
-same `SharedThetaSchedule`. It rejects mismatch between that evidence and the
-audited G-code identity before writing files. The manifest then includes
-`aTrajectoryMode: shared_paper_x_schedule` plus fingerprint, peak, travel,
-maximum step, angle, and identity.
+The shared-A pointwise audit has two linked stages. First, the generator
+checks every planned pen-down point and draw endpoint in paper coordinates
+against the exact `SharedThetaSchedule`; disagreement above `0.01` bed degree
+blocks generation. It also records each program's expected draw count and
+SHA-256 over the six-decimal motor-A sequence.
+
+After G-code emission, `CmykSetAuditor` parses every G1 movement made while
+pen-down, hashes the actual modal A sequence, and requires both the count and
+hash to equal the planned evidence. A mutated A word blocks publication even
+when headers and the schedule identity still match. The audit records
+`shared_a_trajectory_pointwise`; the manifest records the evidence as
+`sharedAProgramEvidence`.
+
+The shared-A audit deliberately does not recover paper coordinates by
+inverting bed compensation. The measured field uses local-neighbour spatial
+fits whose inverse is not guaranteed to be unique, especially where its
+gradient is steep or discontinuous. Compensation inversion remains the
+separate registration-center audit, not the A-sequence proof.
+
+`CmykSetPublisher` records `sharedAExactTrajectory` when given the same
+`SharedThetaSchedule`, and records `sharedAProgramEvidence` when given the
+generator's planned A-sequence hashes. It rejects mismatch between either
+piece of evidence and the audited G-code before writing files. The manifest
+includes `aTrajectoryMode: shared_paper_x_schedule`, fingerprint, peak, travel,
+maximum step, angle, identity, per-program draw counts, and A-sequence hashes.
 
 ## Safety and bounds
 
@@ -135,8 +161,9 @@ maximum step, angle, and identity.
   projection for every channel screen angle.
 - The shared generator has no controller, sender, homing, or registration
   execution authority.
-- Production Wave styles are rejected because their fixed parked angles are a
-  separate accepted contract.
+- Production Wave styles use the same moving schedule as every other workspace
+  style; their ink orientation still comes from the style-specific screen
+  angles. `waves_color` uses its machine-Y-complement defaults.
 - `CmykScreenAngles` centralizes the shared-A defaults and rejection rules
   used by generation and the desktop four-ink preview.
 - The desktop workspace maps its per-ink paper-space corrections through
@@ -153,22 +180,32 @@ maximum step, angle, and identity.
 - Ordinary shared-A defaults use C15/M75/Y0/K45 screen angles.
 - Raw and row-locked compensation produce audit-clean rotating programs.
 - All four programs pass `tools/check_gcode_motion.py --strict`.
+- Fixed, Wave, raw-compensation, and row-locked outputs pass the pointwise
+  shared-A audit; a one-degree mutation of one emitted Magenta draw A value is
+  rejected.
+- A full native `waves_color` export publishes four shared-A programs with the
+  common identity, exact trajectory evidence, and pointwise audit scope.
+- A Golden Sunset/fam3 regeneration with the production `177.8 mm` reach,
+  `745e3d264cc5` compensation profile, `4 mm` lattice, and `0.95 mm` pen
+  publishes four `shared-a-bf803e9d560f` programs. Independent parsing
+  reproduces all four manifest A-sequence hashes, and every file passes
+  `tools/check_gcode_motion.py --strict`.
 - Publication writes the set manifest and shared trajectory evidence.
-- Oversized production Wave use of this generator is rejected in favor of the
-  fixed-angle generator.
+- Oversized production artwork is rejected by the common shared-A envelope;
+  Wave styles use the same generator.
 - Cancellation stops generation.
 - Optional progress reporting names four ink screenings, shared trajectory
   scheduling, four ink plans, internal audit, and completion without changing
   generated programs.
 - Workspace export propagation verifies the mapped per-ink offset in shared-A
   registration evidence.
-- The complete .NET suite passes `317/317`.
+- The merged v2 suite passes `396/396`.
 
 ## Remaining validation
 
-Software parity and registration audit cannot establish physical overlay.
-One four-pen sheet must be generated through the Prepare-stage **CMYK** tool,
-run after one `G65 P113`, and kept under the same G54, sheet position, and
-registration for all four programs. Record the physical corner-cross residuals
-and whether they behave as translation, rotation, scale, or local bed error.
-The procedure is in [`../testing/TEST_PLAN.md`](../testing/TEST_PLAN.md).
+Software parity and registration audit cannot establish physical overlay. A
+four-pen sheet generated through the Prepare-stage **CMYK** tool should be run
+after one `G65 P113`, with the same G54, sheet position, and registration for
+all four programs. Record the physical corner-cross residuals and whether they
+behave as translation, rotation, scale, or local bed error. The procedure is
+in [`../testing/TEST_PLAN.md`](../testing/TEST_PLAN.md).

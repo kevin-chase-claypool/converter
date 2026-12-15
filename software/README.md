@@ -70,8 +70,8 @@ gesture.
 `Plan G-code...` runs through `HybridPlannerBackend`: supported profiles use
 the native C# planner and unsupported profiles invoke the unchanged Python
 planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK tool calls
-the native preparation, screening, fixed-angle G-code generator, and publisher
-directly and exposes native screen-specific tuning. Its live
+the native preparation, screening, shared rotating-A G-code generator, and
+publisher directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
 bounded and non-authoritative. The shared preview box has bottom-center
@@ -82,7 +82,7 @@ image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
 10-1000%. Bounded X/Y artwork offsets move only the artwork in the Y-up page
 frame (`+Y` north/up), and leave
-registration crosses fixed. Preview and fixed-angle export resolve the same
+registration crosses fixed. Preview and shared-A export resolve the same
 safe planning circle from the workspace production profile: scaled artwork
 overflows its original PNG/page box, continues past
 the rectangular page, and is cut off inside the green 14.0-inch drawable guide
@@ -186,10 +186,10 @@ identity, registration recovery, manifest generation, and rollback-safe
 four-file publication are native. CMYK image preparation/separation and the
 rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, and
 all Wave screens are native. Fixed-angle and ordinary shared rotating-A CMYK
-set generation are native, but the CMYK workspace always uses fixed cumulative
-parked angles and does not expose shared rotating-A; full theta-aware contour
-scheduling and remaining image-tone patterns explicitly route to the
-authoritative Python fallback.
+set generation are native. The CMYK workspace always uses the shared rotating-A
+generator, including every Wave style; the fixed-angle generator remains an
+internal parity path. Full theta-aware contour scheduling and remaining
+image-tone patterns explicitly route to the authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -225,10 +225,14 @@ blank-safe row joining. Other image-tone patterns, multi-level shading,
 and keep-down bridges remain Python fallback.
 See [`../docs/architecture/CONVERTER_V2_FILL_HATCH.md`](../docs/architecture/CONVERTER_V2_FILL_HATCH.md).
 
-The native CMYK release gate requires one C/M/Y/K program with shared G54,
+The native CMYK release gate requires one program per C/M/Y/K channel with
+shared G54,
 frame, reach, compensation, scale, and A-schedule identity. It recovers
 registration crosses from final G-code, inverts raw or row-locked
 compensation, checks configured pen offsets and registration residuals, and
+for shared-A sets checks every planned pen-down/draw point against the exact
+common schedule within `0.01` bed degree, then requires the actual G-code A
+sequence hash and draw count to match that plan, and
 publishes the four programs plus a manifest through a staged
 backup/install/rollback transaction. P100 remains the physical registration
 owner, and the four-pen overlay still requires physical verification. See
@@ -259,7 +263,8 @@ point-for-point in the current oracle; Wave coordinates are within `1e-7 mm`
 with identical mark and point counts. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`](../docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md).
 
-`CmykFixedAngleGCodeGenerator` now converts all four rectilinear, lines,
+`CmykFixedAngleGCodeGenerator` is an internal/low-level parity path that
+converts rectilinear, lines,
 crosshatch, halftone, gyroid, contour, stipple, TSP, or Wave channels into one
 audited fixed-angle set with C22.5/M67.5/Y0/K45 defaults for ordinary screens
 and C45/M67.5/Y22.5/K0 for production Wave styles, absolute pen offsets,
@@ -267,19 +272,23 @@ shared corner registration crosses, optional raw compensation, M3/M5, end
 park, and direct publisher handoff. Every file starts at the shared
 `G1 X0 Y0 A0 F3000 (travel)` origin, performs at most one initial A tilt, then
 emits only X/Y travel, drawing, and park moves. The generated programs pass
-the existing strict motion guard. See
+the existing strict motion guard, but the workspace does not route to this
+contract because its per-ink parked angles are not a common A trajectory. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
-`CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four
-audited rotating-A programs as a low-level native parity API. It is not
-selectable in the CMYK workspace. It adds shared registration crosses and pen
+`CmykSharedAGCodeGenerator` owns every CMYK workspace export, including all
+four production Wave styles. It adds shared registration crosses and pen
 offsets, selects one least-demanding `theta(paper X)` trajectory across all
-four channels, samples it for every mark, applies raw or per-angle row-locked
-compensation, and subdivides by polar, compensation, and schedule-step limits.
-All four headers share one `shared-a-*` identity. Publication can record and
-cross-check the exact trajectory fingerprint, peak, travel, step, and angle.
-Production Wave screens stay on the fixed-angle generator. The physical
-four-pen overlay remains pending. See
+four channels, resamples dense Wave knots to a stable grid of at least
+`0.25 mm`, splits draw segments at schedule knots, applies raw or per-angle
+row-locked compensation, and subdivides by polar, compensation, and
+schedule-step limits. All four headers share one `shared-a-*` identity.
+The pointwise auditor verifies every planned pen-down/draw point against the
+exact common schedule within `0.01` bed degree, then parses the final G-code
+and blocks any change in the expected draw count or six-decimal A sequence
+hash. Publication records the pointwise audit scope, exact trajectory
+fingerprint/peak/travel/step/angle, and per-program sequence hashes. The
+physical four-pen overlay remains pending. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 
 The Device stage displays the operator-served HMI and uses a separate typed

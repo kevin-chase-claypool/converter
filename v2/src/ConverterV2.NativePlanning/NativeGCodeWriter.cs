@@ -31,6 +31,12 @@ internal static class NativeGCodeWriter
         NativeGCodeWriteContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (context.CoordinateDecimalPlaces is < 4 or > 6)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(context),
+                "Native G-code coordinate precision must be four through six decimal places.");
+        }
         var settings = profile.Settings;
         var compensationReserve =
             context.CompensationReserveMm ??
@@ -65,7 +71,7 @@ internal static class NativeGCodeWriter
             "G94",
             "G17",
             "G54",
-            $"G0 F{Number(settings.Motion.TravelRateMmPerMinute)}",
+            $"G0 F{FormatNumber(settings.Motion.TravelRateMmPerMinute)}",
             settings.Pen.UpCommand
         };
         if (program.BedCompensation is not null)
@@ -106,18 +112,18 @@ internal static class NativeGCodeWriter
                 case MotionEventKind.Travel:
                     lines.Add(
                         FormattableString.Invariant(
-                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
+                            $"G1 X{FormatNumber(motion.End.X, context.CoordinateDecimalPlaces)} Y{FormatNumber(motion.End.Y, context.CoordinateDecimalPlaces)} A{FormatNumber(motion.End.ADegrees, context.CoordinateDecimalPlaces)} F{FormatNumber(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
                     break;
                 case MotionEventKind.PenDown:
                     lines.Add(settings.Pen.DownCommand);
                     AddHandshake(lines, settings, "G65 P115 Q1 B12 A1 W2");
-                    lines.Add($"G1 F{Number(settings.Motion.FeedRateMmPerMinute)}");
+                    lines.Add($"G1 F{FormatNumber(settings.Motion.FeedRateMmPerMinute)}");
                     lastPenWasDown = true;
                     break;
                 case MotionEventKind.Draw:
                     lines.Add(
                         FormattableString.Invariant(
-                            $"G1 X{Number(motion.End.X)} Y{Number(motion.End.Y)} A{Number(motion.End.ADegrees)} F{Number(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
+                            $"G1 X{FormatNumber(motion.End.X, context.CoordinateDecimalPlaces)} Y{FormatNumber(motion.End.Y, context.CoordinateDecimalPlaces)} A{FormatNumber(motion.End.ADegrees, context.CoordinateDecimalPlaces)} F{FormatNumber(motion.FeedRateMmPerMinute)} ({motion.Comment})"));
                     break;
                 case MotionEventKind.PenUp:
                     lines.Add(settings.Pen.UpCommand);
@@ -145,7 +151,7 @@ internal static class NativeGCodeWriter
 
         lines.Add(
             FormattableString.Invariant(
-                $"G53 G1 X{Number(settings.Machine.ParkXMachineMm)} Y{Number(settings.Machine.ParkYMachineMm)} F{Number(settings.Motion.TravelRateMmPerMinute)} (park home)"));
+                $"G53 G1 X{FormatNumber(settings.Machine.ParkXMachineMm)} Y{FormatNumber(settings.Machine.ParkYMachineMm)} F{FormatNumber(settings.Motion.TravelRateMmPerMinute)} (park home)"));
         lines.Add("M2");
         return string.Join('\n', lines) + "\n";
     }
@@ -161,13 +167,22 @@ internal static class NativeGCodeWriter
         }
     }
 
-    private static string Number(double value)
+    internal static string FormatNumber(
+        double value,
+        int decimalPlaces = 4)
     {
-        if (Math.Abs(value) < 0.00005)
+        if (Math.Abs(value) <
+            0.5 * Math.Pow(10.0, -decimalPlaces))
         {
             value = 0.0;
         }
-        return value.ToString("0.####", CultureInfo.InvariantCulture);
+        var format = decimalPlaces switch
+        {
+            5 => "0.#####",
+            6 => "0.######",
+            _ => "0.####"
+        };
+        return value.ToString(format, CultureInfo.InvariantCulture);
     }
 }
 
@@ -178,4 +193,5 @@ internal sealed record NativeGCodeWriteContext(
     double FinalScale,
     double? PlanningRadiusMm = null,
     IReadOnlyDictionary<int, string>? ContourHeaders = null,
-    double? CompensationReserveMm = null);
+    double? CompensationReserveMm = null,
+    int CoordinateDecimalPlaces = 4);

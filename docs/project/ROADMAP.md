@@ -1539,6 +1539,24 @@ into one physical controller session, implement real `Ov:` feed-override
 sequencing, and validate paper-safe pause/resume. Clean-scope verification
 passes Release build with zero warnings/errors, .NET `394/394`, HMI Python
 proxy `23/23`, and Node HMI smoke. Evidence: `WSW-20261215-011`, ADR-096.
+Progress 2026-12-15 phase 3BH: the physical fam3 print exposed why per-ink
+cumulative parked angles are not an overlay-safe substitute for shared A.
+Those four files held A at `0/270.7479/541.4958/812.2437` motor degrees, and
+the operator observed Yellow -> Cyan -> Magenta registration drifting before
+stopping the multihour run. The CMYK workspace now routes every style,
+including all four Wave styles, through one shared rotating-A schedule.
+Dense Wave schedule knots are stabilized at no less than `0.25 mm`, draw
+segments split at schedule knots, and shared-A G-code uses six decimal places.
+The generator validates every planned pen-down/draw paper point against the
+common schedule within `0.01` bed degree; the publisher parses actual
+pen-down G1 A words and requires the draw count and SHA-256 A-sequence hash to
+match the planned evidence. Publication records
+`shared_a_trajectory_pointwise` in `auditScope` and per-program hashes in
+`sharedAProgramEvidence`. A production-profile Golden Sunset replacement set
+in `samples/gcode/fam3-shared-a/` passes independent sequence-hash and strict
+motion checks. Complete Debug and Release suites pass `381/381` with zero
+build warnings/errors.
+Evidence: `WSW-20261215-012`, ADR-097.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

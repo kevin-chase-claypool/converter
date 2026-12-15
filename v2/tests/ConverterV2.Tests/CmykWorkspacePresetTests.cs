@@ -254,7 +254,7 @@ public sealed class CmykWorkspacePresetTests
             CmykFixedAngleScreenStyle.WavesFidelity,
             target.SelectedScreenChoice.Style);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             target.SelectedMotionChoice.Mode);
         Assert.Equal("180", target.PageWidthText);
         Assert.Equal("220", target.PageHeightText);

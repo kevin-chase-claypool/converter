@@ -65,9 +65,9 @@ independently screened, auditable machine programs?
 Current implementation:
 
 - Accepts one common raster image and shows an in-memory source preview.
-- Exposes eleven production screen styles, always using fixed cumulative
-  parked-angle motion and raw compensation, plus the core page, margin,
-  spacing, pen, resolution, and seed controls.
+- Exposes eleven production screen styles, always using one shared rotating-A
+  trajectory and raw compensation, plus the core page, margin, spacing, pen,
+  resolution, and seed controls.
 - Defaults to native **Wave - equidistant color match** (`waves_color`) at `4 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
   placement-aware floor compensation, and
@@ -131,7 +131,7 @@ Current implementation:
   evidence; missing channels keep nominal values. **Use nominal inks** resets
   the overrides.
 - Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
-  offsets flow into fixed-angle G-code and translate preview marks and
+  offsets flow into shared-A G-code and translate preview marks and
   registration crosses.
 - Imports versioned `*.cmyk-alignment.json` measurements relative to cyan,
   validates the complete file before mutation, negates magenta/yellow/black
@@ -153,19 +153,22 @@ Current implementation:
   Regeneration is debounced and stale work is cancelled. Source/ink/motion
   view toggles reuse the cached scene synchronously and do not leave a false
   building status or enable Cancel preview without active work.
-- Uses one initial parked tilt for every CMYK style. Every workspace program
-  starts from the shared G54 `X0 Y0 A0` origin, performs its cumulative
-  channel tilt once (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then
-  emits only X/Y travel, drawing, and park motion. `waves_color` uses
-  machine-Y complementary screen angles so X carries amplitude and Y carries
-  rows after the tilt. Legacy shared rotating-A presets normalize to this
-  fixed contract; shared-A remains an internal native parity API.
-- Runs image preparation, native screening/planning, internal registration
-  audit, and transactional four-file plus manifest publication off the UI
-  thread.
+- Uses one pointwise `A(paper X)` schedule for every CMYK style, including all
+  four Wave styles. All four files declare the same `shared-a-*` identity,
+  split long draw segments at shared-schedule knots, and are written with six
+  coordinate/A decimal places. Every planned pen-down/draw paper point is
+  checked against that schedule within `0.01` bed degree, and the actual
+  pen-down G1 A sequence must reproduce the planned count and SHA-256 hash.
+  Legacy
+  fixed-angle presets normalize to this shared contract; the fixed-angle
+  generator remains internal/low-level only.
+- Runs image preparation, native screening/planning, internal pointwise-A and
+  registration audits, and transactional four-file plus manifest publication
+  off the UI thread.
 - Reports named export stages with a monotonic progress bar: validation and
-  image separation, per-ink screening and fixed-angle planning, internal and
-  publication audits, staged writes, commit, and completion.
+  image separation, per-ink screening, shared trajectory scheduling and
+  planning, internal pointwise/registration audits, staged writes, commit, and
+  completion.
 - Exposes **Cancel export** while work is active. Cancellation is honored by
   image preparation, native generation, audits, and staged publication before
   the atomic commit; existing output files remain unchanged and transaction
@@ -291,10 +294,11 @@ Future implementation:
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave CMYK
-  screens, sharpening/k-only cleanup, and a low-level shared rotating-A parity
-  generator that is not exposed by the fixed-angle CMYK workspace; other
-  image-tone fill and full theta-aware contour scheduling route to Python.
-  Those screens can generate and audit a fixed-angle four-program set. See
+  screens, sharpening/k-only cleanup, and the shared rotating-A CMYK generator
+  used by every workspace style. A fixed-angle generator remains as an
+  internal parity path. Other image-tone fill and full theta-aware contour
+  scheduling route to Python. The shared path can generate, pointwise-audit,
+  and publish a four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.
 - Compare path count, vertices, bounds, ordering, and final G-code digests with
@@ -355,14 +359,14 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork
   statistics.
-- Native CMYK workspace tests cover stage navigation, Wave fixed-angle
+- Native CMYK workspace tests cover stage navigation, universal shared-A
   enforcement, settings validation, command gating, context-specific advanced
   controls, image/separation option propagation, Inside/Fill image prep,
   manual scale and placement clipping, fixed registration crosses, four-ink
   scene and visibility behavior, per-ink offset mapping/translation, strict
   preset round-trip and apply, backward-compatible preset defaults,
   measured-offset import and sign inversion, preview/native geometry parity,
-  upright Y-up image sampling and fixed-angle G-code overlay,
+  upright Y-up image sampling and shared-A G-code overlay,
   subtractive multiply simulation, measured ink profiles, luminance sharpening,
   k-only neutral cleanup, embedded ICC conversion/status, physical ribbon
   width, optional red motion overlay, preview coordinate preservation, preview
@@ -372,8 +376,9 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   Production-default and editable pen-width tests cover typed profile
   propagation through native and Python paths. Color-match tests compare the
   new sine coverage screen with the prior fidelity Wave, verify seeded
-  phase, full-row continuity with white-only breaks, strict fixed-angle
-  G-code, removal of Stipple, and its 8,000-mark preview budget. View-model
+  phase, full-row continuity with white-only breaks, strict shared-A G-code,
+  removal of Stipple, and its 8,000-mark preview budget. Pointwise audit tests
+  reject a single altered draw A word. View-model
   tests cover explicit Preview/Cancel preview state for both Convert and CMYK.
 
 ## Related authorities

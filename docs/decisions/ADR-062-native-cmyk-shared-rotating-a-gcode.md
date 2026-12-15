@@ -2,7 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
-- Workspace superseded by: ADR-095 (low-level native parity retained)
+- Workspace route restored and extended by: ADR-097
 - Related: ADR-013, ADR-016, ADR-043, ADR-044, ADR-052, ADR-056, ADR-061
 
 ## Context

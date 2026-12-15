@@ -29,12 +29,6 @@ public static class CmykScreenPreviewGenerator
                 nameof(penDiameterMm),
                 "CMYK preview pen diameter must be finite and positive.");
         }
-        if (sharedRotatingA &&
-            CmykScreenAngles.UsesWaveBedSpread(options.ScreenStyle))
-        {
-            throw new NativePlanningNotSupportedException(
-                "Production Wave screens use fixed parked bed angles.");
-        }
         CmykFixedAngleGCodeGenerator.ValidateOptions(
             options);
         CmykFixedAngleGCodeGenerator.ValidatePreparedPage(
