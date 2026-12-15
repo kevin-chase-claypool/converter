@@ -75,11 +75,10 @@ Current implementation:
   separated color while recovering sub-row facial, clothing, and background
   features. Row geometry is strictly fixed: tone changes only winding
   frequency, never amplitude, centerline, or row membership. There is no
-  tone-driven gating. Magenta, yellow, and black use every `4 mm` band; cyan
-  uses a fixed `8 mm` lattice (every second band) so its continuous-row
-  coverage floor is `11.9%` rather than the `23.75%` produced by a `0.95 mm`
-  pen on every `4 mm` band. Every channel row uses a constant
-  clearance-bounded envelope capped at `1.44 mm`.
+  tone-driven gating. C, M, Y, and K all use every fixed `4 mm` band; the
+  former cyan `8 mm` two-band lattice was removed after color-reproduction
+  tests showed it capped cyan and blocked a more balanced mix. Every channel
+  row uses a constant clearance-bounded envelope capped at `1.44 mm`.
   A point is emitted only where that channel's raw separated coverage—at the
   baseline or a band probe—is at least the `0.06` ink floor and lies inside
   non-white artwork/planning clipping. Colors unnecessary for the local

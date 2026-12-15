@@ -98,10 +98,7 @@ public static class CmykWaveColorScreen
         var spacing = Math.Max(
             CmykWaveScreen.MinimumSpacingMm,
             options.SpacingMm);
-        var rowStride = channel == CmykChannel.Cyan
-            ? 2
-            : 1;
-        var rowSpacing = spacing * rowStride;
+        var rowSpacing = spacing;
         var clearance = Math.Max(
             TrackClearanceAllowanceMm,
             CmykWaveScreen.Clearance(options));

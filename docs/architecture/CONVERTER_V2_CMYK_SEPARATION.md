@@ -264,12 +264,13 @@ native-only `waves_color` style in the Wave family instead of changing Python
 parity behavior. Its row geometry is strictly fixed: tone never changes row
 amplitude, baseline, centerline, membership, or phase origin.
 
-- Select one fixed per-channel row lattice before inspecting tone:
-  - cyan uses every second nominal band (`2 * pitch`, `8 mm` at the `4 mm`
-    default) because continuous `0.95 mm` rows every `4 mm` have a `23.75%`
-    area floor versus the portrait's `14.1%` cyan mean; the `8 mm` floor is
-    `11.9%`;
-  - magenta, yellow, and black use every band (`4 mm` at default).
+- Select one fixed per-channel row lattice before inspecting tone. All four
+  channels use every nominal band (`4 mm` at the default). The earlier cyan
+  two-band (`8 mm`) lattice was removed after color-reproduction tests showed
+  that it capped rendered cyan near `8%` and prevented a more balanced
+  separation from matching the source. Necessity masking still suppresses
+  unnecessary cyan points, so the full lattice does not force cyan into warm
+  highlights.
 - Keep every lattice row as a fixed candidate. There is no hashed,
   probabilistic, or tone-driven row-membership gating. Visibility rules may
   suppress points and split a mark into segments, but never move, remove a
@@ -314,8 +315,8 @@ amplitude, baseline, centerline, membership, or phase origin.
   `4 mm` is the accepted production minimum for this pen/photo recipe; `3 mm`
   remains rejected after repeated striation review. `5 mm`, `6 mm`, and
   `8 mm` remain supported for smoother color and lighter exports. The pitch
-  control remains in paper millimetres under Manual artwork scaling, with
-  cyan at twice the nominal lattice pitch.
+  control remains in paper millimetres under Manual artwork scaling and is the
+  fixed lattice pitch for every channel.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
   final-adjusted paper mask, enforce the configured minimum mark length, and
   check cancellation during sampling and row emission.
@@ -470,7 +471,7 @@ plates reproduce source RGB.
   `test_wave_rows_geometry` module.
 - Color-match Wave tests verify deterministic shared phase, exact uniform
   baselines and parallel gaps for uniform tone, fixed clearance-bounded
-  excursion, fixed cyan two-band and M/Y/K one-band lattices with no
+  excursion, fixed one-band lattices for C/M/Y/K with no
   tone-driven row deletion, below-floor channel omission, need-based row
   segmentation, mask-independent global phase, frequency-only detail response,
   cancellation, fixed-angle routing, strict saved-G-code motion, preset
@@ -509,16 +510,17 @@ plates reproduce source RGB.
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
 - Golden Sunset at Manual `152%`, `4 mm`, `0.98` white threshold, and
-  `512 px` renders effective C/M/Y/K coverage `0.078 / 0.505 / 0.589 / 0.406`
-  against target `0.132 / 0.507 / 0.589 / 0.366` with the tuned
-  `FidelityDensityGain 84%` / `WaveDepthIntensity 112%` recipe. Channel/global
-  RGB correlation and MAE are `0.669/0.772/0.140` at 2 px,
-  `0.812/0.876/0.097` at 3 px, `0.916/0.941/0.067` at 6 px, and
-  `0.934/0.953/0.056` at 12 px blur.
+  `512 px` renders effective C/M/Y/K coverage `0.136 / 0.460 / 0.514 / 0.378`
+  against target `0.108 / 0.458 / 0.509 / 0.348` with the tuned
+  `FidelityDensityGain 82%` / `WaveDepthIntensity 112%`, ink gamma `0.95`,
+  weights `100/100/95/90%` recipe. Against the adjusted source image,
+  channel/global RGB correlation and MAE are `0.700/0.770/0.139` at 2 px,
+  `0.840/0.884/0.092` at 3 px, `0.926/0.946/0.061` at 6 px, and
+  `0.937/0.957/0.052` at 12 px blur.
 - The fresh Manual `152%` Golden Sunset export publishes four audited programs
-  (`1,350` marks / `417,452` points) with a passing manifest and zero errors.
+  (`1,924` marks / `445,346` points) with a passing manifest and zero errors.
   Python configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report
-  zero problems, with maximum ink radii K `177.024`, C `176.991`, M
+  zero problems, with maximum ink radii K `177.024`, C `176.989`, M
   `176.948`, and Y `176.875 mm`.
 - Non-geometry source/ink/motion preview toggles update the cached scene
   synchronously without setting the workspace into a false building state or

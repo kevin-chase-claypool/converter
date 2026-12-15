@@ -106,12 +106,12 @@ common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - equidistant
 color match** screen selected at `4 mm` paper pitch for the `0.95 mm` Tombow
 pen. Rows are strictly stationary: tone changes only horizontal frequency,
-never amplitude, centerline, or row membership. Cyan uses a fixed `8 mm`
-lattice (every second nominal `4 mm` band) because its `11.9%` continuous-row
-floor is compatible with the photo's cyan mean; a `0.95 mm` pen on every
-`4 mm` band has a `23.75%` floor. Magenta, yellow, and black use every `4 mm`
-band. Every channel gets one constant clearance-capped envelope and emits all
-lattice rows with no whole-row gating.
+never amplitude, centerline, or row membership. C, M, Y, and K all use every
+fixed `4 mm` paper band. The earlier cyan `8 mm` two-band lattice capped
+rendered cyan near `8%` and was removed after color-reproduction testing.
+Necessity masking keeps cyan off warm regions where it contributes no mixing
+coverage. Every channel gets one constant clearance-capped envelope and emits
+all lattice rows with no whole-row gating.
 The white-paper mask is derived from the final adjusted image luminance after
 auto levels, sharpening, saturation, contrast, and brightness; pixels pushed
 at or above the adjustable **White threshold (0-1)** suppress Wave ink in

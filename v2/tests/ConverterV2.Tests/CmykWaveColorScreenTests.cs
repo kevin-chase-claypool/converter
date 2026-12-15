@@ -414,7 +414,7 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Cyan_uses_a_fixed_two_band_lattice_without_tone_deletion()
+    public void All_channels_use_fixed_single_band_lattices_without_tone_deletion()
     {
         var prepared = Prepared(
             cyan: static (_, _) => 0.20,
@@ -461,12 +461,12 @@ public sealed class CmykWaveColorScreenTests
                 .ToArray();
         }
 
-        Assert.All(
-            BaselineGaps(CmykChannel.Cyan),
-            gap => Assert.Equal(8.0, gap, 9));
-        Assert.All(
-            BaselineGaps(CmykChannel.Magenta),
-            gap => Assert.Equal(4.0, gap, 9));
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            Assert.All(
+                BaselineGaps(channel),
+                gap => Assert.Equal(4.0, gap, 9));
+        }
     }
 
     [Fact]
@@ -604,7 +604,7 @@ public sealed class CmykWaveColorScreenTests
     {
         var prepared = Prepared(
             cyan: (x, y) =>
-                y == 3 && x is >= 24 and <= 40
+                y == 2 && x is >= 24 and <= 40
                     ? 0.90
                     : 0.30,
             magenta: static (_, _) => 0.5,
@@ -623,11 +623,11 @@ public sealed class CmykWaveColorScreenTests
             TestContext.Current.CancellationToken);
         var featureRow = result.Rows
             .OrderBy(row =>
-                Math.Abs(row.BaselineMm.Y - 4.0))
+                Math.Abs(row.BaselineMm.Y - 6.0))
             .First();
         var controlRow = result.Rows
             .OrderBy(row =>
-                Math.Abs(row.BaselineMm.Y - 12.0))
+                Math.Abs(row.BaselineMm.Y - 14.0))
             .First();
         Assert.Equal(
             featureRow.Points.Length,

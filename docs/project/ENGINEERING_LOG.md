@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261215-all-band-cyan-color-balance"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Use the all-band cyan lattice and rebalance CMYK color
+
+- Operator asked to rerun the color-reproduction attempt after the yellow
+  share raised a color-equity concern.
+- `CmykWaveColorScreen` now uses the same fixed nominal-band lattice for every
+  channel. At the `4 mm` default, cyan no longer selects every second band;
+  C/M/Y/K all use every `4 mm` band while necessity gating keeps cyan points
+  out of warm regions where cyan contributes no subtractive mixing.
+- The Golden Sunset recipe was retuned to `FidelityDensityGain 82%`,
+  `WaveDepthIntensity 112%`, ink gamma `0.95`, and C/M/Y/K weights
+  `100/100/95/90%`, keeping GCR `100%`, ink limit `3.2`, and white threshold
+  `0.98`.
+- Against the adjusted source image, rendered coverage changed from
+  `0.078/0.505/0.589/0.406` to `0.136/0.460/0.514/0.378` C/M/Y/K. Yellow
+  share fell `7.5` percentage points and cyan rose `5.8` points.
+- Color reproduction improved at every measured scale versus the previous
+  committed recipe: channel/global correlation and MAE changed from
+  `0.673/0.762/0.144` to `0.700/0.770/0.139` at 2 px,
+  `0.815/0.865/0.102` to `0.840/0.884/0.092` at 3 px,
+  `0.918/0.927/0.076` to `0.926/0.946/0.061` at 6 px, and
+  `0.933/0.937/0.069` to `0.937/0.957/0.052` at 12 px.
+- The 512 px preview reports `458` rows / `1,906` marks. The regenerated
+  Manual 152% export publishes four audited programs (`1,924` marks /
+  `445,346` points), passes manifest and registration checks, shares
+  `X0 Y0 A0` with zero later A words, and stays inside `177.8 mm` reach
+  (maximum ink K `177.024`, C `176.989`, M `176.948`, Y `176.875 mm`).
+- Debug and Release suites pass `366/366`; Release build has zero warnings and
+  errors. Extra cyan rows increase marks and pen cycles; physical overprint
+  and drying validation remain open. Evidence: `WSW-20261215-008`, ADR-094.
+- Category: windows-software, converter-v2, cmyk, sine, color-reproduction,
+  color-equity, cyan, yellow, tests.
+
 <a id="elog-20261215-yellow-channel-equity-investigation"></a>
 ### 🟨 2026-12-15 - WINDOWS SOFTWARE/INVESTIGATED - Test whether CMYK yellow load can be redistributed without losing color
 

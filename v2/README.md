@@ -240,12 +240,13 @@ one constant envelope computed from its overall mean tone and capped by the
 clearance budget `(pitch - clearance) * 0.48` (`1.44 mm` at the `4 mm`,
 `0.95 mm`-pen default). Tone changes only frequency, never amplitude,
 centerline, or row membership. There is no tone-driven row-membership gating.
-Cyan selects every second nominal band as a fixed `8 mm` lattice at the `4 mm`
-default; its `11.9%` continuous-row coverage floor matches the portrait better
-than the `23.75%` floor from a `0.95 mm` pen every `4 mm`. M/Y/K use every
-`4 mm` band. Row normals include `1.4x` channel and `0.55x` scene-luminance
-detail probes at the baseline and both `0.32 * rowSpacing` offsets, normalized
-from geometry pixels independent of mask/clipping.
+All four channels use one fixed lattice at the configured paper pitch: every
+`4 mm` band at the default. The former cyan `8 mm` two-band lattice was removed
+after color-reproduction testing showed it limited cyan and prevented a more
+balanced mix from matching the source. Row normals include `1.4x` channel and
+`0.55x` scene-luminance detail probes at the baseline and both
+`0.32 * rowSpacing` offsets, normalized from geometry pixels independent of
+mask/clipping.
 Points emit only where that channel's raw separated coverage at the baseline
 or a band probe is at least the `0.06` ink floor and lies inside non-white
 artwork/planning clipping. This skips colors unnecessary for local
@@ -495,7 +496,7 @@ or masking. Each channel emits points only where its separated coverage clears
 the `0.06` necessity floor, so unneeded inks do not overprint clean regions.
 `Ink density gain (%)` scales that frequency response.
 **Screen pitch (paper mm)** defaults to `4` for the `0.95 mm` Tombow pen;
-cyan uses every second band as a fixed `8 mm` lattice while M/Y/K use `4 mm`.
+C/M/Y/K all use the same fixed `4 mm` band lattice.
 **Wave - equidistant rows**, **Wave - fixed baselines**, and
 **Wave - fidelity density** remain available for the Python-compatible Wave
 geometry. **Stipple dots** is deliberately not exposed in the CMYK workspace
@@ -705,7 +706,7 @@ with the explicit Python 3.13 executable:
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
 - Color-match Wave tests cover channel-tone frequency response, deterministic
-  shared phase, exact fixed cyan `8 mm` and M/Y/K `4 mm` lattices with no
+  shared phase, exact fixed one-band `4 mm` lattices for C/M/Y/K with no
   low-tone row deletion, parallel uniform-tone gaps, constant clearance-capped
   excursion, mask-split phase identity, continuous rows across non-white
   artwork, frequency-only detail response, cancellation, fixed-angle strict
@@ -716,16 +717,17 @@ with the explicit Python 3.13 executable:
   circle, the paper disc, and four-program export, and confirm Manual scale
   keeps row pitch in paper millimetres.
 - Golden Sunset at Manual `152%`, `4 mm`, `0.98` white threshold, and
-  `512 px` renders effective C/M/Y/K coverage `0.078 / 0.505 / 0.589 / 0.406`
-  against target `0.132 / 0.507 / 0.589 / 0.366` with the tuned
-  `FidelityDensityGain 84%` / `WaveDepthIntensity 112%` recipe. Channel/global
-  RGB correlation and MAE are `0.669/0.772/0.140` at 2 px,
-  `0.812/0.876/0.097` at 3 px, `0.916/0.941/0.067` at 6 px, and
-  `0.934/0.953/0.056` at 12 px blur.
-- The fresh Manual `152%` export publishes four audited programs (`1,350` marks
-  / `417,452` points) with a passing manifest and zero errors. Python
+  `512 px` renders effective C/M/Y/K coverage `0.136 / 0.460 / 0.514 / 0.378`
+  against target `0.108 / 0.458 / 0.509 / 0.348` with the tuned
+  `FidelityDensityGain 82%` / `WaveDepthIntensity 112%`, ink gamma `0.95`,
+  weights `100/100/95/90%` recipe. Against the adjusted source image,
+  channel/global RGB correlation and MAE are `0.700/0.770/0.139` at 2 px,
+  `0.840/0.884/0.092` at 3 px, `0.926/0.946/0.061` at 6 px, and
+  `0.937/0.957/0.052` at 12 px blur.
+- The fresh Manual `152%` export publishes four audited programs (`1,924` marks
+  / `445,346` points) with a passing manifest and zero errors. Python
   configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report zero
-  problems, and maximum ink envelopes are K `177.024`, C `176.991`, M
+  problems, and maximum ink envelopes are K `177.024`, C `176.989`, M
   `176.948`, and Y `176.875 mm`, all inside `177.8 mm`.
 - Interactive preview inspection confirms restored faces, glasses, closed
   eyelids, clothing, and background detail at `4 mm`. Switching between source

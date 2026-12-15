@@ -1483,16 +1483,19 @@ fidelity. However, a temporary test giving cyan all `4 mm` bands improved
 source-image correlation at 2/3/6/12 px while increasing cyan coverage
 `0.078 -> 0.146`. The experiment was reverted; no production behavior
 changed. Evidence: `elog-20261215-yellow-channel-equity-investigation`.
-- [ ] **Evaluate an all-band cyan Wave lattice as an opt-in fidelity
-  improvement.** Problem: cyan currently uses every second `4 mm` band, which
-  limits rendered cyan coverage and detail even when separation calls for
-  more cyan. Benefit: matching M/Y/K's fixed `4 mm` lattice nearly doubled
-  rendered cyan and improved color-reproduction correlations in the
-  experiment. Risk: more rows, marks, pen motion, and possible physical
-  overprint/drying demand; it reverses the current cyan two-band choice and
-  needs visual and paper validation. Acceptance: add/validate the fixed
-  lattice policy, preserve stationary rows and clearance, compare source
-  metrics and runtime, and confirm physical four-pen registration and color.
+- [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
+  Problem: cyan previously used every second `4 mm` band, limiting rendered
+  cyan coverage and preventing a more balanced separation from matching the
+  source. Benefit: all four channels now use the same fixed `4 mm` lattice;
+  the Golden Sunset recipe raises rendered cyan `0.078 -> 0.136`, lowers
+  yellow `0.589 -> 0.514`, and improves every source-image correlation/MAE
+  metric at 2/3/6/12 px. Risk: total preview rows increase `393 -> 458`,
+  exported marks `1,350 -> 1,924`, and points `417,452 -> 445,346`; physical
+  drying/overprint validation remains open. Completed 2026-12-15 phase 3BD:
+  `FidelityDensityGain 82%`, `WaveDepthIntensity 112%`, ink gamma `0.95`, and
+  weights `100/100/95/90%` regenerated four audited programs with manifest,
+  registration, shared origin, and reach checks passing; Debug/Release pass
+  `366/366`. Evidence: `WSW-20261215-008`, ADR-094.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
