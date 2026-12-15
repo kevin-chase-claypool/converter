@@ -13,7 +13,7 @@ internal static class CmykScreenAngles
             };
 
     private static readonly IReadOnlyDictionary<CmykChannel, double>
-        WaveAngles =
+        CumulativeParkedAngles =
             new Dictionary<CmykChannel, double>
             {
                 [CmykChannel.Cyan] = 45.0,
@@ -24,7 +24,7 @@ internal static class CmykScreenAngles
 
     private static readonly IReadOnlyDictionary<CmykChannel, double>
         WaveMachineYScreenAngles =
-            WaveAngles.ToDictionary(
+            CumulativeParkedAngles.ToDictionary(
                 pair => pair.Key,
                 pair => MachineYComplement(
                     pair.Value));
@@ -39,7 +39,7 @@ internal static class CmykScreenAngles
             style == CmykFixedAngleScreenStyle.WavesColor
                 ? WaveMachineYScreenAngles
                 : UsesWaveBedSpread(style)
-                    ? WaveAngles
+                    ? CumulativeParkedAngles
                     : FixedAngles);
     }
 
@@ -48,11 +48,8 @@ internal static class CmykScreenAngles
             IReadOnlyDictionary<CmykChannel, double>? values,
             CmykFixedAngleScreenStyle style)
     {
-        return Resolve(
-            values,
-            UsesWaveBedSpread(style)
-                ? WaveAngles
-                : FixedAngles);
+        _ = style;
+        return Resolve(values, CumulativeParkedAngles);
     }
 
     public static IReadOnlyDictionary<CmykChannel, double>
@@ -61,7 +58,7 @@ internal static class CmykScreenAngles
             CmykFixedAngleScreenStyle style)
     {
         var defaults = UsesWaveBedSpread(style)
-            ? WaveAngles
+            ? CumulativeParkedAngles
             : CmykSetContract.Channels.ToDictionary(
                 channel => channel,
                 CmykSetContract.DefaultScreenAngleDegrees);

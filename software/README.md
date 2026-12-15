@@ -68,8 +68,8 @@ gesture.
 `Plan G-code...` runs through `HybridPlannerBackend`: supported profiles use
 the native C# planner and unsupported profiles invoke the unchanged Python
 planner through `IPlannerBackend`/`PythonPlannerBridge`. The CMYK tool calls
-the native preparation, screening, fixed-angle/shared-A G-code generators, and
-publisher directly and exposes native screen-specific tuning. Its live
+the native preparation, screening, fixed-angle G-code generator, and publisher
+directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
 bounded and non-authoritative. The shared preview box has bottom-center
@@ -79,9 +79,9 @@ defaults to fitting the full
 image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
 10-1000%. Bounded X/Y artwork offsets move only the artwork and leave
-registration crosses fixed. Preview, fixed-angle export, and shared rotating-A
-export resolve the same safe planning circle from the workspace production
-profile: scaled artwork overflows its original PNG/page box, continues past
+registration crosses fixed. Preview and fixed-angle export resolve the same
+safe planning circle from the workspace production profile: scaled artwork
+overflows its original PNG/page box, continues past
 the rectangular page, and is cut off inside the green 14.0-inch drawable guide
 after reserving maximum compensation and half the pen width. The `368 mm`
 profile supplies the compensation field, while the active `177.8 mm` reach,
@@ -183,8 +183,10 @@ identity, registration recovery, manifest generation, and rollback-safe
 four-file publication are native. CMYK image preparation/separation and the
 rectilinear, lines, crosshatch, halftone, gyroid, contour, stipple, TSP, and
 all Wave screens are native. Fixed-angle and ordinary shared rotating-A CMYK
-set generation are native; full theta-aware contour scheduling and remaining
-image-tone patterns explicitly route to the authoritative Python fallback.
+set generation are native, but the CMYK workspace always uses fixed cumulative
+parked angles and does not expose shared rotating-A; full theta-aware contour
+scheduling and remaining image-tone patterns explicitly route to the
+authoritative Python fallback.
 See
 [`../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](../docs/architecture/CONVERTER_V2_NATIVE_CONVERT_SLICE.md).
 The native rotating-motion contract, guard behavior, and remaining parity gaps
@@ -263,7 +265,8 @@ the existing strict motion guard. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
 `CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four
-audited rotating-A programs. It adds shared registration crosses and pen
+audited rotating-A programs as a low-level native parity API. It is not
+selectable in the CMYK workspace. It adds shared registration crosses and pen
 offsets, selects one least-demanding `theta(paper X)` trajectory across all
 four channels, samples it for every mark, applies raw or per-angle row-locked
 compensation, and subdivides by polar, compensation, and schedule-step limits.

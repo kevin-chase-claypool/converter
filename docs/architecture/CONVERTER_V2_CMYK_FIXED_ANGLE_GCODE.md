@@ -10,9 +10,10 @@ before its tilt. The generated set contains shared registration crosses,
 audit-compatible identity headers, raw compensation when configured, and can
 be passed directly to the native CMYK publisher.
 
-Ordinary screens that should rotate A through one set-wide schedule use the
-companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
-The four production Wave styles stay on this fixed-angle generator.
+All eleven production CMYK workspace styles use this fixed-angle generator.
+The companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
+remains available only as an internal native parity generator and is no longer
+selectable in the desktop workspace.
 
 ## Pipeline
 
@@ -47,19 +48,12 @@ that angle for the complete channel; no subsequent travel, draw, or park move
 contains an A word. The bed angle restores the page-space image while changing
 only the ink's screen direction.
 
-Default native angles are:
-
-| Ink | Screen / bed angle |
-|---|---:|
-| Cyan | 22.5 deg |
-| Magenta | 67.5 deg |
-| Yellow | 0 deg |
-| Black | 45 deg |
-
-Production Wave styles (`waves_even`, `waves_fixed`, `waves_fidelity`, and
-`waves_color`) use initial bed tilts C45, M67.5, Y22.5, K0 degrees, and all
-four channels share one Wave seed. For `waves_color`, default paper-space
-screen angles are the machine-Y complements `(90 - bed) mod 180`:
+Every production fixed-angle style uses the same cumulative parked bed
+angles—Black `0`, Yellow `22.5`, Cyan `45`, and Magenta `67.5` degrees—so
+successive layers step by `22.5` degrees with Black as the no-tilt program.
+Screen orientation angles remain style-specific. Ordinary patterns use C22.5,
+M67.5, Y0, and K45 degrees; the Wave styles share one seed, and `waves_color`
+uses the machine-Y complements `(90 - bed) mod 180`:
 
 | `waves_color` ink | Paper screen angle | Initial bed tilt | Mapped machine row |
 |---|---:|---:|---:|
@@ -69,12 +63,13 @@ screen angles are the machine-Y complements `(90 - bed) mod 180`:
 | Black | 90 deg | 0 deg | 90 deg |
 
 Thus machine Y advances along the sinusoid rows and machine X carries the
-sinusoidal amplitude. The other Wave fixed-angle styles retain equal screen
-and bed maps. The legacy `waves` and `waves_zero` diagnostics retain the
-ordinary fixed-angle defaults and per-channel seed offsets.
+sinusoidal amplitude. The other Wave styles retain equal screen and bed maps.
+The legacy `waves` and `waves_zero` diagnostics retain their ordinary screen
+orientation map and per-channel seed offsets while still using the cumulative
+fixed bed schedule.
 
 `CmykScreenAngles` owns those default and explicit angle maps for fixed-angle
-generation, shared-A generation, and the desktop four-ink preview so the
+generation, low-level shared-A parity, and the desktop four-ink preview so the
 screen, bed, and preview contracts cannot diverge.
 
 The desktop workspace maps its four per-ink X/Y corrections to absolute pen
@@ -172,4 +167,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `361/361`.
+The complete .NET suite passes `378/378`.

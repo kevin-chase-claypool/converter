@@ -48,16 +48,16 @@ public sealed partial class CmykWorkspaceViewModel
             choice =>
                 choice.Style == settings.ScreenStyle);
         var motion =
-            MotionChoices.SingleOrDefault(
+            MotionChoices.Single(
                 choice =>
-                    choice.Mode == settings.MotionMode);
+                    choice.Mode ==
+                    CmykWorkspaceMotionMode.FixedAngle);
         var fitMode =
             FitModeChoices.SingleOrDefault(
                 choice =>
                     choice.Mode ==
                     settings.ArtworkFitMode);
         if (screen is null ||
-            motion is null ||
             fitMode is null)
         {
             error =
@@ -71,8 +71,7 @@ public sealed partial class CmykWorkspaceViewModel
             SelectedScreenChoice = screen;
             SelectedMotionChoice = motion;
             SelectedFitModeChoice = fitMode;
-            RowLockedCompensation =
-                settings.RowLockedCompensation;
+            RowLockedCompensation = false;
             PageWidthText = Number(settings.PageWidthMm);
             PageHeightText = Number(settings.PageHeightMm);
             MarginText = Number(settings.MarginMm);

@@ -65,9 +65,9 @@ independently screened, auditable machine programs?
 Current implementation:
 
 - Accepts one common raster image and shows an in-memory source preview.
-- Exposes eleven production screen styles, shared rotating-A or fixed
-  parked-angle motion, raw or row-locked compensation, and the core page,
-  margin, spacing, pen, resolution, and seed controls.
+- Exposes eleven production screen styles, always using fixed cumulative
+  parked-angle motion and raw compensation, plus the core page, margin,
+  spacing, pen, resolution, and seed controls.
 - Defaults to native **Wave - equidistant color match** (`waves_color`) at `4 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
   placement-aware floor compensation, and
@@ -131,7 +131,7 @@ Current implementation:
   evidence; missing channels keep nominal values. **Use nominal inks** resets
   the overrides.
 - Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
-  offsets flow into fixed/shared-A G-code and translate preview marks and
+  offsets flow into fixed-angle G-code and translate preview marks and
   registration crosses.
 - Imports versioned `*.cmyk-alignment.json` measurements relative to cyan,
   validates the complete file before mutation, negates magenta/yellow/black
@@ -153,17 +153,19 @@ Current implementation:
   Regeneration is debounced and stale work is cancelled. Source/ink/motion
   view toggles reuse the cached scene synchronously and do not leave a false
   building status or enable Cancel preview without active work.
-- Uses one initial parked tilt for each Wave style. Every fixed-angle program
-  starts from the shared G54 `X0 Y0 A0` origin, performs its channel tilt once,
-  then emits only X/Y travel, drawing, and park motion. `waves_color` uses
+- Uses one initial parked tilt for every CMYK style. Every workspace program
+  starts from the shared G54 `X0 Y0 A0` origin, performs its cumulative
+  channel tilt once (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then
+  emits only X/Y travel, drawing, and park motion. `waves_color` uses
   machine-Y complementary screen angles so X carries amplitude and Y carries
-  rows after the tilt.
+  rows after the tilt. Legacy shared rotating-A presets normalize to this
+  fixed contract; shared-A remains an internal native parity API.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI
   thread.
 - Reports named export stages with a monotonic progress bar: validation and
-  image separation, per-ink screening and planning, shared-A scheduling,
-  internal and publication audits, staged writes, commit, and completion.
+  image separation, per-ink screening and fixed-angle planning, internal and
+  publication audits, staged writes, commit, and completion.
 - Exposes **Cancel export** while work is active. Cancellation is honored by
   image preparation, native generation, audits, and staged publication before
   the atomic commit; existing output files remain unchanged and transaction
@@ -280,9 +282,9 @@ Future implementation:
   manifests, rollback publication, raster preparation, and composite-aware CMYK
   separation are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave CMYK
-  screens, sharpening/k-only cleanup, and ordinary shared rotating-A CMYK
-  sets; other image-tone fill and full theta-aware contour scheduling route to
-  Python.
+  screens, sharpening/k-only cleanup, and a low-level shared rotating-A parity
+  generator that is not exposed by the fixed-angle CMYK workspace; other
+  image-tone fill and full theta-aware contour scheduling route to Python.
   Those screens can generate and audit a fixed-angle four-program set. See
   [`CONVERTER_V2_NATIVE_CONVERT_SLICE.md`](CONVERTER_V2_NATIVE_CONVERT_SLICE.md)
   and ADR-037.

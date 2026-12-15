@@ -8,12 +8,13 @@ natively, adds the shared corner registration crosses and pen offsets, selects
 one coordinate-addressable bed-angle schedule across the complete set, and
 emits four G-code programs with the same `shared-a-*` identity.
 
-Production `waves_even`, `waves_fixed`, `waves_fidelity`, and `waves_color`
-screens remain on the stationary per-ink contract in
+The CMYK desktop workspace no longer exposes or routes to shared rotating-A
+motion. Every workspace screen style uses the fixed cumulative parked-angle
+contract in
 [`CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
-The shared rotating-A generator rejects those four styles. Legacy `waves` and
-`waves_zero` diagnostics can still use the ordinary shared schedule when
-explicitly requested.
+`CmykSharedAGCodeGenerator` remains in `NativePlanning` for Python parity and
+low-level tests only. Its direct API still rejects the four production Wave
+styles.
 
 ## Pipeline
 

@@ -1498,6 +1498,16 @@ changed. Evidence: `elog-20261215-yellow-channel-equity-investigation`.
   weights `100/100/95/90%` regenerated four audited programs with manifest,
   registration, shared origin, and reach checks passing; Debug/Release pass
   `366/366`. Evidence: `WSW-20261215-008`, ADR-094.
+Progress 2026-12-15 phase 3BE: operator established that the common-origin,
+single-tilt, cumulative-22.5-degree parked-angle methodology is mandatory for
+CMYK. The workspace now exposes only fixed parked angles, disables shared
+rotating-A and row-locked compensation, and normalizes legacy shared-A presets
+to fixed motion. Every production screen style uses bed tilts
+C45/M67.5/Y22.5/K0 with Black as the no-tilt program; screen orientations
+remain style-specific. Each program emits one shared `G1 X0 Y0 A0`, at most
+one in-place initial tilt, and no later A word. Debug and Release suites pass
+`378/378`; Release build has zero warnings/errors. Evidence:
+`WSW-20261215-009`, ADR-095.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid

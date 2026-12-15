@@ -582,6 +582,79 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
         }
     }
 
+    [Theory]
+    [InlineData(CmykFixedAngleScreenStyle.Rectilinear)]
+    [InlineData(CmykFixedAngleScreenStyle.Lines)]
+    [InlineData(CmykFixedAngleScreenStyle.Crosshatch)]
+    [InlineData(CmykFixedAngleScreenStyle.Halftone)]
+    [InlineData(CmykFixedAngleScreenStyle.Gyroid)]
+    [InlineData(CmykFixedAngleScreenStyle.Contours)]
+    [InlineData(CmykFixedAngleScreenStyle.Tsp)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesEven)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesFixed)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesFidelity)]
+    [InlineData(CmykFixedAngleScreenStyle.WavesColor)]
+    public void Every_production_screen_uses_cumulative_parked_angles(
+        CmykFixedAngleScreenStyle style)
+    {
+        var profile = CreateProfile();
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            profile,
+            CreateOptions() with
+            {
+                ScreenStyle = style
+            },
+            TestContext.Current.CancellationToken);
+        var expected = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 67.5,
+            [CmykChannel.Yellow] = 22.5,
+            [CmykChannel.Black] = 0.0
+        };
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            Assert.Equal(
+                expected[channel],
+                set.BedAnglesDegrees[channel]);
+            var linesWithA = set.Programs[channel]
+                .Split('\n')
+                .Where(line =>
+                    line.StartsWith(
+                        "G1 ",
+                        StringComparison.Ordinal) &&
+                    Regex.IsMatch(
+                        line,
+                        @"\sA-?[\d.]+"))
+                .ToArray();
+            Assert.StartsWith(
+                "G1 X0 Y0 A0 ",
+                linesWithA[0],
+                StringComparison.Ordinal);
+            var motorAngle =
+                expected[channel] *
+                profile.Settings.Theta.DriveRatio;
+            if (Math.Abs(motorAngle) <= 1e-9)
+            {
+                Assert.Single(linesWithA);
+            }
+            else
+            {
+                Assert.Equal(2, linesWithA.Length);
+                Assert.StartsWith(
+                    FormattableString.Invariant(
+                        $"G1 X0 Y0 A{motorAngle:0.#####} "),
+                    linesWithA[1],
+                    StringComparison.Ordinal);
+            }
+        }
+    }
+
     [Fact]
     public void Legacy_wave_diagnostics_keep_the_ordinary_angle_map()
     {
@@ -607,6 +680,10 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
             0.0,
             set.ScreenAnglesDegrees[CmykChannel.Yellow]);
         Assert.Equal(45.0, set.ScreenAnglesDegrees[CmykChannel.Black]);
+        Assert.Equal(45.0, set.BedAnglesDegrees[CmykChannel.Cyan]);
+        Assert.Equal(67.5, set.BedAnglesDegrees[CmykChannel.Magenta]);
+        Assert.Equal(22.5, set.BedAnglesDegrees[CmykChannel.Yellow]);
+        Assert.Equal(0.0, set.BedAnglesDegrees[CmykChannel.Black]);
         Assert.All(
             set.ScreenStats.Values,
             stats => Assert.Equal("waves_zero", stats.Pattern));

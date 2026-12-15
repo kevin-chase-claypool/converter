@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261215-universal-cmyk-parked-angles"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make cumulative fixed parked angles universal for CMYK
+
+- Operator stated that the common `X0 Y0 A0` origin, one in-place initial
+  bed tilt, cumulative `22.5`-degree color angles, and Black no-tilt program
+  must always be used for CMYK.
+- The CMYK workspace now exposes only **Fixed parked angles** and forces the
+  fixed-angle generator for every production screen style. Shared rotating-A
+  and row-locked compensation remain unavailable in the workspace; legacy
+  shared-A presets normalize to fixed motion on apply.
+- `CmykScreenAngles.ResolveFixedBed` now returns C45/M67.5/Y22.5/K0 for every
+  fixed-angle screen style. Pattern screen orientations remain style-specific:
+  ordinary patterns retain C22.5/M67.5/Y0/K45, other Wave styles retain
+  matching orientations, and `waves_color` retains machine-Y complements.
+- Every CMYK program still starts with one shared `G1 X0 Y0 A0`, performs at
+  most one initial tilt at `X0,Y0`, and emits no further A word in travel,
+  drawing, or `G53` park motion.
+- Regressions cover all eleven production screen styles, enforce the single
+  fixed motion choice, reject UI attempts to select shared-A or row-locked
+  compensation, and normalize legacy shared-A presets. Debug and Release
+  suites pass `378/378`; Release build has zero warnings/errors.
+- `CmykSharedAGCodeGenerator` remains as a low-level native parity API for
+  existing Python-parity tests, but it is not reachable from the CMYK
+  workspace. Physical testing remains waived/not planned per the prior
+  operator decision. Evidence: `WSW-20261215-009`, ADR-095.
+- Category: windows-software, converter-v2, cmyk, fixed-angle, cumulative,
+  shared-origin, parked-a, preset-normalization, tests.
+
 <a id="elog-20261215-physical-cmyk-validation-waived"></a>
 ### 🟨 2026-12-15 - WINDOWS SOFTWARE/DECISION - Waive physical CMYK overlay and drying validation
 

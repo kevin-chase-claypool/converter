@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-009` | windows-software | verified | [Make cumulative fixed parked angles universal for CMYK](windows-software/2026/2026-12-15-universal-cmyk-fixed-parked-angles.md) |
 | 2026-12-15 | `WSW-20261215-008` | windows-software | verified | [Use the all-band cyan lattice and rebalance Golden Sunset CMYK color](windows-software/2026/2026-12-15-all-band-cyan-and-golden-sunset-color-balance.md) |
 | 2026-12-15 | `WSW-20261215-007` | windows-software | verified | [Retune Golden Sunset CMYK sine color at the 0.98 white threshold](windows-software/2026/2026-12-15-retune-golden-sunset-cmyk-sine-color.md) |
 | 2026-12-15 | `WSW-20261215-006` | windows-software | verified | [Make the CMYK Wave white-paper threshold adjustable at 0.98](windows-software/2026/2026-12-15-make-cmyk-white-threshold-adjustable.md) |

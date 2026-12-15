@@ -344,16 +344,20 @@ to `100,000` and `2,000,000`, with cancellation checked during sampling,
 solving, and row emission.
 
 All current screen families are consumed by both native CMYK G-code
-generators. Ordinary screens can use the shared rotating-A set described in
-[`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md);
-the four production Wave styles retain their fixed parked-angle contract.
+generators. The desktop workspace always routes every production screen style
+through the fixed-angle generator with cumulative bed angles C45/M67.5/Y22.5/K0
+and Black as the no-tilt program. Shared rotating-A remains only as a
+low-level native parity API described in
+[`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
+and is not exposed by the CMYK workspace.
 
 `CmykScreenPreviewGenerator` also consumes the same native `ScreenChannel`
 implementation and appends the shared registration-cross geometry. The WPF
 workspace wraps that output in a bounded, non-authoritative `GpuScene` so
 operators can inspect and toggle all four inks without a preview-only screen
-algorithm. Default ordinary, Wave, and shared-A angles are resolved through
-one `CmykScreenAngles` implementation used by preview and both generators.
+algorithm. Fixed bed tilts, Wave machine-Y complements, ordinary screen
+orientations, and low-level shared-A defaults are resolved through one
+`CmykScreenAngles` implementation used by preview and both generators.
 
 ## Algorithm
 

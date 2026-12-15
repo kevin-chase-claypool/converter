@@ -92,9 +92,10 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
-    public void Wave_screens_force_fixed_angles_and_restore_shared_a()
+    public void All_screens_force_fixed_parked_angles()
     {
         var cmyk = new CmykWorkspaceViewModel();
+        Assert.Single(cmyk.MotionChoices);
         Assert.Equal(
             CmykFixedAngleScreenStyle.WavesColor,
             cmyk.SelectedScreenChoice.Style);
@@ -104,29 +105,37 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
             cmyk.SelectedMotionChoice.Mode);
-        cmyk.SelectedScreenChoice =
-            cmyk.ScreenChoices.Single(
-                choice =>
-                    choice.Style ==
-                    CmykFixedAngleScreenStyle.Rectilinear);
-        var shared = cmyk.SelectedMotionChoice;
-        Assert.Equal(
-            CmykWorkspaceMotionMode.SharedRotatingA,
-            shared.Mode);
-
-        cmyk.SelectedScreenChoice =
-            cmyk.ScreenChoices.Single(
-                choice =>
-                    choice.Style ==
-                    CmykFixedAngleScreenStyle.WavesFixed);
-
         Assert.False(cmyk.IsMotionModeEnabled);
+        Assert.False(cmyk.CanSelectRowLocked);
+
+        foreach (var style in new[]
+                 {
+                     CmykFixedAngleScreenStyle.Rectilinear,
+                     CmykFixedAngleScreenStyle.Crosshatch,
+                     CmykFixedAngleScreenStyle.WavesFixed,
+                     CmykFixedAngleScreenStyle.WavesColor
+                 })
+        {
+            cmyk.SelectedScreenChoice =
+                cmyk.ScreenChoices.Single(
+                    choice => choice.Style == style);
+            Assert.False(cmyk.IsMotionModeEnabled);
+            Assert.False(cmyk.CanSelectRowLocked);
+            Assert.Equal(
+                CmykWorkspaceMotionMode.FixedAngle,
+                cmyk.SelectedMotionChoice.Mode);
+            cmyk.RowLockedCompensation = true;
+            Assert.False(cmyk.RowLockedCompensation);
+        }
+
+        cmyk.SelectedMotionChoice =
+            new CmykMotionChoice(
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                "Shared rotating A");
         Assert.Equal(
             CmykWorkspaceMotionMode.FixedAngle,
             cmyk.SelectedMotionChoice.Mode);
-        Assert.False(cmyk.CanSelectRowLocked);
-        cmyk.RowLockedCompensation = true;
-        Assert.False(cmyk.RowLockedCompensation);
+
         cmyk.SetImage(@"C:\art\portrait.png");
         Assert.True(
             cmyk.TryCreateRequest(
@@ -140,21 +149,56 @@ public sealed class CmykWorkspaceViewModelTests
             waveRequest.Settings.MotionMode);
         Assert.False(
             waveRequest.Settings.RowLockedCompensation);
+    }
 
-        cmyk.SelectedScreenChoice =
-            cmyk.ScreenChoices.Single(
+    [Fact]
+    public void Legacy_shared_a_presets_normalize_to_fixed_parked_angles()
+    {
+        var source = new CmykWorkspaceViewModel();
+        source.SelectedScreenChoice =
+            source.ScreenChoices.Single(
                 choice =>
                     choice.Style ==
                     CmykFixedAngleScreenStyle.Rectilinear);
+        source.SetImage(@"C:\art\portrait.png");
+        Assert.True(
+            source.TryCreatePresetSettings(
+                out var settings,
+                out var error),
+            error);
+        Assert.NotNull(settings);
+        settings = settings with
+        {
+            MotionMode =
+                CmykWorkspaceMotionMode.SharedRotatingA,
+            RowLockedCompensation = true
+        };
 
-        Assert.True(cmyk.IsMotionModeEnabled);
+        var target = new CmykWorkspaceViewModel();
+        target.SetImage(@"C:\art\portrait.png");
+        Assert.True(
+            target.TryApplyPreset(
+                new CmykWorkspacePreset(
+                    "Legacy shared A",
+                    settings),
+                out error),
+            error);
         Assert.Equal(
-            CmykWorkspaceMotionMode.SharedRotatingA,
-            cmyk.SelectedMotionChoice.Mode);
-        Assert.True(cmyk.CanSelectRowLocked);
+            CmykWorkspaceMotionMode.FixedAngle,
+            target.SelectedMotionChoice.Mode);
+        Assert.False(target.IsMotionModeEnabled);
+        Assert.False(target.CanSelectRowLocked);
+        Assert.False(target.RowLockedCompensation);
+        Assert.True(
+            target.TryCreatePresetSettings(
+                out var normalized,
+                out error),
+            error);
+        Assert.NotNull(normalized);
         Assert.Equal(
-            shared,
-            cmyk.SelectedMotionChoice);
+            CmykWorkspaceMotionMode.FixedAngle,
+            normalized.MotionMode);
+        Assert.False(normalized.RowLockedCompensation);
     }
 
     [Fact]
@@ -332,11 +376,6 @@ public sealed class CmykWorkspaceViewModelTests
                 choice =>
                     choice.Style ==
                     CmykFixedAngleScreenStyle.Rectilinear);
-        cmyk.SelectedMotionChoice =
-            cmyk.MotionChoices.Single(
-                choice =>
-                    choice.Mode ==
-                    CmykWorkspaceMotionMode.SharedRotatingA);
         cmyk.SetImage(@"C:\art\portrait.png");
         cmyk.PageWidthText = "200";
         cmyk.PageHeightText = "220";
@@ -361,9 +400,9 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(0.8, settings.PenDiameterMm);
         Assert.Equal(900, settings.ResolutionPixels);
         Assert.Equal(42, settings.Seed);
-        Assert.True(settings.RowLockedCompensation);
+        Assert.False(settings.RowLockedCompensation);
         Assert.Equal(
-            CmykWorkspaceMotionMode.SharedRotatingA,
+            CmykWorkspaceMotionMode.FixedAngle,
             settings.MotionMode);
         Assert.Equal(4, settings.CrosshatchLevels);
         Assert.Equal(1.0, settings.DotScale);
