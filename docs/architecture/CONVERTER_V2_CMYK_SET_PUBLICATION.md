@@ -47,6 +47,11 @@ file is replaced.
 
 ## Registration audit
 
+Registration audit is enabled when corner fiducials are emitted. When the
+workspace checkbox is off, the parser is skipped and the report records
+`Evaluated=false`, status `not_evaluated`, and physical registration
+unverified; identity and motion checks remain active.
+
 The parser reads `(registration mark id=... arm=... center=... offset=...)`
 comments and reconstructs the first and last pen-down machine points for each
 arm. It supports machine shapes with `parked_a_rotates_xy` enabled or disabled.
@@ -102,7 +107,8 @@ treat the set as finalized until `PublishAsync` returns successfully.
 - profile identity and settings fingerprint;
 - shared frame/reach/compensation/A-schedule identity;
 - per-ink identity;
-- registration audit metrics and mark geometry;
+- registration `evaluated`/`status` and, when enabled, audit metrics and mark
+  geometry;
 - optional `sharedAExactTrajectory` fingerprint, peak, travel, maximum step,
   angle, and identity when supplied by the shared-A generator;
 - exact output paths, SHA-256 hashes, and byte counts;

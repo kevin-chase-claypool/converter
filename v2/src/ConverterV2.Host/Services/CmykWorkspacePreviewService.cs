@@ -94,7 +94,9 @@ public sealed class CmykWorkspacePreviewService
             settings.PenDiameterMm,
             settings.MotionMode ==
                 CmykWorkspaceMotionMode.SharedRotatingA,
-            cancellationToken);
+            cancellationToken,
+            includeRegistrationMarks:
+                settings.RegistrationMarksEnabled);
         var marks = result.Marks.Values.Sum(channel => channel.Length);
         var rows = result.Stats.Values.Sum(stats => stats.Rows);
         var capStatus = result.MarkCapApplied

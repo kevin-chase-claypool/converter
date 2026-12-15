@@ -22,16 +22,51 @@ public static class CmykSetAuditor
             profile,
             options,
             compensation);
-        var registration = CmykRegistrationAuditor.Audit(
-            programs,
-            profile,
-            options,
-            compensation,
-            cancellationToken);
+        var registration = options.VerifyRegistrationMarks
+            ? CmykRegistrationAuditor.Audit(
+                programs,
+                profile,
+                options,
+                compensation,
+                cancellationToken)
+            : new CmykRegistrationAudit(
+                true,
+                [],
+                null,
+                [],
+                CmykRegistrationAuditor.RegistrationToleranceMm,
+                CmykRegistrationAuditor.RegistrationRmsToleranceMm,
+                new Dictionary<CmykChannel, CmykInkRegistrationAudit>(),
+                "registration fiducials disabled; physical registration unverified",
+                Evaluated: false);
         var errors = identity.Errors
             .Concat(registration.Errors)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+        var scope = new List<string>
+        {
+            "set_identity",
+            "emitted_machine_geometry"
+        };
+        if (registration.Evaluated)
+        {
+            scope.AddRange(
+            [
+                "registration_marks",
+                "a_rotation_reversal",
+                "compensation_inversion",
+                "pen_offset_single_application",
+                "translation_rotation_scale"
+            ]);
+        }
+        else
+        {
+            scope.AddRange(
+            [
+                "registration_fiducials_disabled",
+                "physical_registration_unverified"
+            ]);
+        }
         return new CmykSetAuditReport(
             "cmyk-gcode-set-audit",
             1,
@@ -39,16 +74,8 @@ public static class CmykSetAuditor
             errors,
             identity,
             registration,
-            [
-                "set_identity",
-                "emitted_machine_geometry",
-                "registration_marks",
-                "a_rotation_reversal",
-                "compensation_inversion",
-                "pen_offset_single_application",
-                "translation_rotation_scale"
-            ],
-            "pending physical four-pen test");
+            scope,
+            registration.PhysicalOverlay);
     }
 
     private static BedCompensationProfile? LoadCompensation(

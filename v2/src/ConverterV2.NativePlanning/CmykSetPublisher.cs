@@ -476,6 +476,12 @@ public sealed class CmykSetPublisher
             registration = new
             {
                 audit.Registration.Passed,
+                audit.Registration.Evaluated,
+                status = !audit.Registration.Evaluated
+                    ? "not_evaluated"
+                    : audit.Registration.Passed
+                        ? "passed"
+                        : "failed",
                 referenceChannel =
                     audit.Registration.ReferenceChannel is null
                         ? null

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-014` | verified | [Allow disabling CMYK corner registration fiducials](2026/2026-12-15-optional-cmyk-registration-fiducials.md) | `converter-v2`, `cmyk`, `registration`, `fiducials`, `preview`, `export`, `presets` |
 | 2026-12-15 | `WSW-20261215-013` | verified | [Row-lock compensation for fixed-angle CMYK Wave sets](2026/2026-12-15-fixed-wave-row-locked-compensation.md) | `converter-v2`, `cmyk`, `wave`, `fixed-angle`, `row-locked-compensation`, `registration`, `machine-axis-roles` |
 | 2026-12-15 | `WSW-20261215-011` | verified | [Add controller settings and job-scoped runtime controls](2026/2026-12-15-controller-session-settings-and-runtime-controls.md) | `converter-v2`, `iosender`, `controller-session`, `settings`, `runtime-controls`, `feed-override`, `hmi`, `tests` |
 | 2026-12-15 | `WSW-20261215-010` | verified | [Align native CMYK image rows with the registered Y-up page frame](2026/2026-12-15-cmyk-y-up-image-frame.md) | `converter-v2`, `cmyk`, `image-orientation`, `y-up`, `preview`, `fixed-angle`, `registration`, `tests` |

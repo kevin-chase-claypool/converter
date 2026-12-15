@@ -92,6 +92,11 @@ records row angle, projection maximum, full profile fingerprint, and zero
 shared translation. Raw compensation remains an ordinary-pattern field and a
 diagnostic Wave opt-out.
 
+Four corner registration fiducials are emitted by default. The workspace may
+disable them; such G-code contains no `(registration mark ...)` comments and
+its manifest records `registration.evaluated: false`,
+`registration.status: not_evaluated`, and physical registration unverified.
+
 `CmykSharedAGCodeGenerator` remains a low-level rotating-A parity API for
 ordinary screens, with one
 `A schedule shared-a-<fingerprint>` identity and a `shared A trajectory` frame

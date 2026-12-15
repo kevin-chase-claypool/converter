@@ -77,6 +77,8 @@ public sealed record CmykFixedAngleGCodeOptions
 
     public bool RespectPaperMask { get; init; } = true;
 
+    public bool IncludeRegistrationMarks { get; init; } = true;
+
     public double[]? FrameCenterMm { get; init; }
 
     public IReadOnlyDictionary<CmykChannel, double>? ScreenAnglesDegrees
@@ -116,6 +118,7 @@ public sealed record CmykFixedAngleProgramSet(
     IReadOnlyDictionary<CmykChannel, double[]> PenOffsetsMm,
     double[] FrameCenterMm,
     bool RowLockedCompensation,
+    bool RegistrationMarksIncluded,
     CmykSetAuditReport Audit);
 
 public static class CmykFixedAngleGCodeGenerator
@@ -253,10 +256,13 @@ public static class CmykFixedAngleGCodeGenerator
                         mark,
                         Registration: null));
             }
-            foreach (var registration in RegistrationCrosses(
-                         options))
+            if (options.IncludeRegistrationMarks)
             {
-                marks.Add(registration);
+                foreach (var registration in RegistrationCrosses(
+                             options))
+                {
+                    marks.Add(registration);
+                }
             }
 
             programs[channel] = WriteProgram(
@@ -297,7 +303,9 @@ public static class CmykFixedAngleGCodeGenerator
                 ExpectedFixedBedAnglesDeg =
                     rowLocked
                         ? bedAngles
-                        : null
+                        : null,
+                VerifyRegistrationMarks =
+                    options.IncludeRegistrationMarks
             },
             compensation,
             cancellationToken);
@@ -321,6 +329,7 @@ public static class CmykFixedAngleGCodeGenerator
             offsets,
             frameCenter,
             rowLocked,
+            options.IncludeRegistrationMarks,
             audit);
     }
 

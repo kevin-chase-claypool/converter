@@ -18,7 +18,8 @@ public static class CmykScreenPreviewGenerator
         CmykFixedAngleGCodeOptions options,
         double penDiameterMm,
         bool sharedRotatingA,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool includeRegistrationMarks = true)
     {
         ArgumentNullException.ThrowIfNull(prepared);
         ArgumentNullException.ThrowIfNull(options);
@@ -98,13 +99,15 @@ public static class CmykScreenPreviewGenerator
                 CmykArtworkPlacement.DescribeTransformedStats(
                     screened.Stats,
                     placedMarks);
-            var pageMarks = placedMarks
-                .Concat(
-                    registration.Select(cross => cross.Points))
-                .ToArray();
+            var pageMarks = placedMarks.ToList();
+            if (includeRegistrationMarks)
+            {
+                pageMarks.AddRange(
+                    registration.Select(cross => cross.Points));
+            }
             var offset = offsets[channel];
             marks[channel] = Translate(
-                pageMarks,
+                pageMarks.ToArray(),
                 offset[0],
                 offset[1]);
         }

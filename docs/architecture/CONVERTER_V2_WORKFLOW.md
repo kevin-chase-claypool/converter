@@ -161,7 +161,10 @@ Current implementation:
   machine-Y complementary screen angles so X carries amplitude and Y carries
   rows after the tilt. Wave row locking removes common compensation
   translations so P100 remains the center owner; removing that guard leaves a
-  diagnostic raw field. Legacy shared rotating-A presets normalize to this
+  diagnostic raw field. **Corner registration fiducials (all inks)** defaults
+  on; disabling it removes the corner crosses from preview and output and
+  records registration as not evaluated/unverified. Legacy shared rotating-A
+  presets normalize to this
   fixed contract; shared-A remains an internal native parity API.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI

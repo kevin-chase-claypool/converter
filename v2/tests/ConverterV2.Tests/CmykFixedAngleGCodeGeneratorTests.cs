@@ -459,6 +459,54 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
                 .ToArray());
     }
 
+    [Fact]
+    public void Fixed_wave_can_omit_registration_fiducials_and_marks_audit_unverified()
+    {
+        var profile = CreateProfile(
+            Path.Combine(
+                FixturePaths.Directory,
+                "compensation-fixture.json"),
+            rowLocked: true);
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            profile,
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor,
+                IncludeRegistrationMarks = false
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.True(
+            set.Audit.Passed,
+            string.Join(Environment.NewLine, set.Audit.Errors));
+        Assert.False(set.RegistrationMarksIncluded);
+        Assert.False(set.Audit.Registration.Evaluated);
+        Assert.Equal(
+            "registration fiducials disabled; physical registration unverified",
+            set.Audit.Registration.PhysicalOverlay);
+        Assert.Contains(
+            "physical_registration_unverified",
+            set.Audit.Scope);
+        Assert.DoesNotContain(
+            "registration_marks",
+            set.Audit.Scope);
+        Assert.All(
+            set.Programs.Values,
+            gcode =>
+            {
+                Assert.DoesNotContain(
+                    "(registration mark id=",
+                    gcode,
+                    StringComparison.Ordinal);
+                Assert.Contains(
+                    "A schedule fixed-bed-angle-per-layer",
+                    gcode,
+                    StringComparison.Ordinal);
+            });
+    }
+
     [Theory]
     [InlineData(CmykFixedAngleScreenStyle.Lines, "lines")]
     [InlineData(

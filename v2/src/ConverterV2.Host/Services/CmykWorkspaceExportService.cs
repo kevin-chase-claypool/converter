@@ -40,6 +40,8 @@ public sealed record CmykWorkspaceSettings(
     public CmykWorkspaceRegistrationSettings Registration { get; init; } =
         new();
 
+    public bool RegistrationMarksEnabled { get; init; } = true;
+
     public PlannerFitMode ArtworkFitMode { get; init; } =
         PlannerFitMode.Inside;
 
@@ -192,7 +194,9 @@ public sealed class CmykWorkspaceExportService
                             ExpectedFixedBedAnglesDeg =
                                 set.RowLockedCompensation
                                     ? set.BedAnglesDegrees
-                                    : null
+                                    : null,
+                            VerifyRegistrationMarks =
+                                set.RegistrationMarksIncluded
                         },
                         SourcePath: request.ImagePath,
                         InkProfileEvidence: inkProfile),
@@ -406,6 +410,8 @@ public sealed class CmykWorkspaceExportService
             FidelityDensityGain =
                 settings.FidelityDensityGain,
             RespectPaperMask = true,
+            IncludeRegistrationMarks =
+                settings.RegistrationMarksEnabled,
             PenOffsetsMm = CreatePenOffsets(settings),
             FrameCenterMm = frameCenter
         };

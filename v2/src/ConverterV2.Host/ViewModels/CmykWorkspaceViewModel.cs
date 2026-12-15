@@ -239,6 +239,9 @@ public sealed partial class CmykWorkspaceViewModel :
     private bool _rowLockedCompensation;
 
     [ObservableProperty]
+    private bool _registrationMarksEnabled = true;
+
+    [ObservableProperty]
     private string _crosshatchLevelsText = "4";
 
     [ObservableProperty]
@@ -716,6 +719,7 @@ public sealed partial class CmykWorkspaceViewModel :
         {
             Image = image,
             Registration = registration,
+            RegistrationMarksEnabled = RegistrationMarksEnabled,
             ArtworkFitMode = SelectedFitModeChoice.Mode,
             ArtworkScalePercent = artworkScalePercent,
             PlacementOffsetXmm = placementOffsetX,
@@ -873,6 +877,11 @@ public sealed partial class CmykWorkspaceViewModel :
         {
             RowLockedCompensation = false;
         }
+    }
+
+    partial void OnRegistrationMarksEnabledChanged(bool value)
+    {
+        RequestPreview(regenerateGeometry: true);
     }
 
     partial void OnPageWidthTextChanged(string value) =>

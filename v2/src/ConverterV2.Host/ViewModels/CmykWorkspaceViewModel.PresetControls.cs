@@ -73,6 +73,8 @@ public sealed partial class CmykWorkspaceViewModel
             SelectedFitModeChoice = fitMode;
             RowLockedCompensation =
                 screen.RequiresFixedAngle;
+            RegistrationMarksEnabled =
+                settings.RegistrationMarksEnabled;
             PageWidthText = Number(settings.PageWidthMm);
             PageHeightText = Number(settings.PageHeightMm);
             MarginText = Number(settings.MarginMm);

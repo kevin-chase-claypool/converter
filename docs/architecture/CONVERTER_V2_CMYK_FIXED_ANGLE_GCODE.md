@@ -96,6 +96,8 @@ in C/M/Y/K order.
 
 Each channel receives four page-corner crosses named `CORNER-NW`, `CORNER-NE`,
 `CORNER-SW`, and `CORNER-SE`. Every mark has horizontal and vertical arms.
+`IncludeRegistrationMarks` defaults on; when disabled, no crosses are emitted
+or shown in preview.
 
 The cross inset is `max(2, min(margin, 8) / 2)` and the half-arm is
 `max(0.5, min(2.5, inset - 0.4))` millimetres. The declared center is the page
@@ -133,7 +135,9 @@ After writing the four programs, the generator immediately runs
 `CmykSetAuditor`. It requires exactly four channels, a shared frame/reach/
 compensation/scale/A schedule, four non-collinear crosses, one pen-offset
 application, and registration residuals below the existing `0.10 mm` maximum /
-`0.05 mm` RMS gates.
+`0.05 mm` RMS gates when fiducials are enabled. With fiducials disabled,
+identity and motion checks still run, while registration is reported as
+`Evaluated=false`, `not_evaluated`, and physically unverified.
 
 For Wave compensation with row locking enabled, each channel gets the
 projection for its own paper screen angle at its own fixed bed angle. The
@@ -190,4 +194,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `396/396`.
+The complete .NET suite passes `400/400`.

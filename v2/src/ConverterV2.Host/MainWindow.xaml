@@ -949,6 +949,12 @@
                                         <TextBlock Text="Preserve row pitch (row-locked compensation)"
                                                    TextWrapping="Wrap" />
                                     </CheckBox>
+                                    <CheckBox Margin="0,9,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.RegistrationMarksEnabled}">
+                                        <TextBlock Text="Corner registration fiducials (all inks)"
+                                                   TextWrapping="Wrap" />
+                                    </CheckBox>
                                 </StackPanel>
                             </Border>
 

@@ -415,6 +415,14 @@ pre-existing program set remains unchanged. Confirm before motion:
 - the publication manifest passes fixed-angle set identity and registration;
 - all four files pass `tools/check_gcode_motion.py --strict`.
 
+To produce a clean plot without fiducials, clear **Corner registration
+fiducials (all inks)** and confirm the live preview loses all corner crosses.
+The resulting four files must contain no `(registration mark id=` comments;
+the manifest must record `registration.evaluated: false` and
+`registration.status: not_evaluated`, while fixed-tilt, row-lock, reach, and
+motion checks still pass. Re-enable the checkbox to restore the full
+registration gate.
+
 Physical procedure:
 
 1. Tape one flat sheet, place a known paper-span or ruler reference in the same

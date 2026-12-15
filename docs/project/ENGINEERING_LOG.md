@@ -1,5 +1,22 @@
 # Engineering Log
 
+<a id="elog-20261215-optional-cmyk-registration-fiducials"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make CMYK corner registration fiducials optional
+
+- Added **Corner registration fiducials (all inks)** to the Converter V2 CMYK
+  workspace, default on. It propagates through preview, G-code export, and
+  presets.
+- Disabling it removes all four crosses/eight arms per ink from preview and
+  output without changing the screened artwork.
+- Identity, fixed-tilt, row-lock, reach, and motion audits remain active. The
+  registration audit is explicitly recorded as `evaluated: false`, status
+  `not_evaluated`, and `registration fiducials disabled; physical registration
+  unverified` instead of claiming a pass without geometry.
+- Tests cover preview count delta (32 arms), no-fiducial G-code, workspace
+  request propagation, preset round-trip, and full publication/manifest status.
+  Evidence: `WSW-20261215-014`, ADR-099. Category: windows-software,
+  converter-v2, cmyk, registration, fiducials, preview, export, presets.
+
 <a id="elog-20261215-fixed-wave-row-locked-compensation"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Row-lock fixed-angle Wave compensation without changing machine-axis roles
 

@@ -123,7 +123,8 @@ public sealed record CmykRegistrationAudit(
     double ToleranceMm,
     double RmsToleranceMm,
     IReadOnlyDictionary<CmykChannel, CmykInkRegistrationAudit> Inks,
-    string PhysicalOverlay);
+    string PhysicalOverlay,
+    bool Evaluated = true);
 
 public sealed record CmykSetAuditReport(
     string Kind,
@@ -161,6 +162,8 @@ public sealed record CmykSetAuditOptions
         get;
         init;
     }
+
+    public bool VerifyRegistrationMarks { get; init; } = true;
 }
 
 public sealed record CmykSetPublicationRequest(

@@ -248,6 +248,24 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Registration_fiducials_can_be_disabled_in_workspace_requests()
+    {
+        var cmyk = new CmykWorkspaceViewModel();
+        Assert.True(cmyk.RegistrationMarksEnabled);
+        cmyk.SetImage(@"C:\art\portrait.png");
+        cmyk.RegistrationMarksEnabled = false;
+
+        Assert.True(
+            cmyk.TryCreateRequest(
+                @"C:\out\no-fiducials.gcode",
+                out var request,
+                out var error),
+            error);
+        Assert.NotNull(request);
+        Assert.False(request.Settings.RegistrationMarksEnabled);
+    }
+
+    [Fact]
     public void Measured_ink_profile_applies_to_workspace_and_can_reset()
     {
         var profile = CmykInkProfileService.Load(
@@ -1025,6 +1043,59 @@ public sealed class CmykWorkspaceExportServiceTests
                 progress.Updates,
                 update => update.Stage ==
                     "Scheduling shared A trajectory");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Wave_export_without_fiducials_publishes_with_registration_unverified()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var request = CreateRequest(
+                directory,
+                CmykWorkspaceMotionMode.FixedAngle,
+                CmykFixedAngleScreenStyle.WavesColor);
+            request = request with
+            {
+                Settings = request.Settings with
+                {
+                    RowLockedCompensation = true,
+                    RegistrationMarksEnabled = false
+                }
+            };
+            var result = new CmykWorkspaceExportService().Export(
+                request,
+                PlannerSettingsProfiles.CreateDefault(
+                    Path.Combine(
+                        FixturePaths.Directory,
+                        "compensation-fixture.json")),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(4, result.ProgramCount);
+            Assert.All(
+                result.ProgramPaths,
+                path => Assert.DoesNotContain(
+                    "(registration mark id=",
+                    File.ReadAllText(path),
+                    StringComparison.Ordinal));
+            var manifest = File.ReadAllText(result.ManifestPath);
+            Assert.Contains(
+                "\"evaluated\": false",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"status\": \"not_evaluated\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "physical registration unverified",
+                manifest,
+                StringComparison.Ordinal);
         }
         finally
         {
@@ -2102,6 +2173,42 @@ public sealed class CmykWorkspaceExportServiceTests
             CmykWorkspacePreviewService
                 .MaximumColorMatchPreviewMarks,
             snapshot.PreviewMarkCap);
+    }
+
+    [Fact]
+    public void Registration_fiducials_toggle_removes_only_the_four_corner_crosses()
+    {
+        var enabledSettings = CreateSettings(
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesColor);
+        var service = new CmykWorkspacePreviewService();
+        var request = new CmykWorkspacePreviewRequest(
+            LeafImagePath,
+            enabledSettings,
+            ResolutionPixels: 64);
+        var enabled = service.Generate(
+            request,
+            TestContext.Current.CancellationToken);
+        var disabled = service.Generate(
+            request with
+            {
+                Settings = enabledSettings with
+                {
+                    RegistrationMarksEnabled = false
+                }
+            },
+            TestContext.Current.CancellationToken);
+
+        var enabledMarks =
+            enabled.Marks.Values.Sum(marks => marks.Length);
+        var disabledMarks =
+            disabled.Marks.Values.Sum(marks => marks.Length);
+        Assert.Equal(32, enabledMarks - disabledMarks);
+        Assert.All(
+            disabled.Stats,
+            pair => Assert.Equal(
+                enabled.Stats[pair.Key].Marks,
+                pair.Value.Marks));
     }
 
     [Fact]

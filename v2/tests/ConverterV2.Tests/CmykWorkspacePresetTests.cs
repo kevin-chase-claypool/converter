@@ -394,7 +394,8 @@ public sealed class CmykWorkspacePresetTests
                     CmykWorkspaceMotionMode.FixedAngle,
                 ScreenStyle =
                     CmykFixedAngleScreenStyle.WavesColor,
-                RowLockedCompensation = false
+                RowLockedCompensation = false,
+                RegistrationMarksEnabled = false
             };
             CmykWorkspacePresetService.Save(
                 new CmykWorkspacePreset(
@@ -409,6 +410,7 @@ public sealed class CmykWorkspacePresetTests
                 CmykFixedAngleScreenStyle.WavesColor,
                 loaded.Settings.ScreenStyle);
             Assert.Equal(settings, loaded.Settings);
+            Assert.False(loaded.Settings.RegistrationMarksEnabled);
             Assert.Contains(
                 "\"waves_color\"",
                 File.ReadAllText(path),

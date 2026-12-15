@@ -280,6 +280,8 @@ commands the shared G54 origin `G1 X0 Y0 A0`, performs at most one initial A
 tilt at X0,Y0, and emits only X/Y for all later travel, drawing, and park
 motion. Wave row-locked projections remove the common XY translation so P100
 remains the registration center owner; only row-coordinate distortion remains.
+Registration fiducials default on and can be disabled; without them the set is
+still identity/motion audited but registration is explicitly unverified.
 The resulting programs pass native identity/registration audit,
 publish through `CmykSetPublisher`, and pass the strict saved-G-code motion
 guard. See
@@ -552,7 +554,10 @@ styles force fixed-angle motion: one common `X0 Y0 A0` start, one cumulative
 initial A tilt (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then X/Y-only
 travel and drawing. Wave styles default to row-locked compensation so the
 fixed tilt keeps machine X as amplitude and machine Y as row travel while
-compensation cannot translate each parked color independently.
+compensation cannot translate each parked color independently. **Corner
+registration fiducials (all inks)** defaults on; turning it off removes the
+four corner crosses from preview and output and records registration as
+`not_evaluated` rather than claiming it passed.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
 written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances
