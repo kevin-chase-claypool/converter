@@ -243,15 +243,6 @@ public static class CmykImagePreparer
         var adjusted = (float[])rgb.Pixels.ToArray().Clone();
         var sourceLuminance =
             Luminance(adjusted);
-        var paperMask = new byte[pixelCount];
-        for (var pixel = 0; pixel < pixelCount; pixel++)
-        {
-            paperMask[pixel] =
-                sourceLuminance[pixel] >=
-                WhitePaperThreshold
-                    ? (byte)1
-                    : (byte)0;
-        }
 
         if (options.AutoLevels)
         {
@@ -294,6 +285,16 @@ public static class CmykImagePreparer
             adjusted,
             options.BrightnessPercent,
             cancellationToken);
+        var finalLuminance = Luminance(adjusted);
+        var paperMask = new byte[pixelCount];
+        for (var pixel = 0; pixel < pixelCount; pixel++)
+        {
+            paperMask[pixel] =
+                finalLuminance[pixel] >=
+                WhitePaperThreshold
+                    ? (byte)1
+                    : (byte)0;
+        }
         var adjustedImage = new CmykRgbImage(
             pixelWidth,
             pixelHeight,

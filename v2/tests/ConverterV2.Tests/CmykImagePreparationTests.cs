@@ -190,6 +190,55 @@ public sealed class CmykImagePreparationTests
     }
 
     [Fact]
+    public void Brightness_that_creates_white_updates_the_paper_mask()
+    {
+        var directory = NewTemporaryDirectory();
+        try
+        {
+            var path = Path.Combine(directory, "brightness.png");
+            SaveImage(
+                path,
+                8,
+                8,
+                static (_, _) =>
+                    Color.FromArgb(253, 253, 253));
+            CmykPreparedImage Prepare(double brightnessPercent)
+            {
+                return CmykImagePreparer.PrepareFile(
+                    path,
+                    new CmykImagePreparationOptions
+                    {
+                        PageWidthMm = 40.0,
+                        PageHeightMm = 40.0,
+                        MarginMm = 0.0,
+                        ResolutionPixels = 16,
+                        AutoLevels = false,
+                        BrightnessPercent = brightnessPercent,
+                        Separation = new CmykSeparationOptions
+                        {
+                            Gcr = 0.6,
+                            Weights = EqualWeights()
+                        }
+                    },
+                    TestContext.Current.CancellationToken);
+            }
+
+            var baseline = Prepare(100.0);
+            var bright = Prepare(200.0);
+
+            Assert.Equal(0, baseline.PaperMask.Span[0]);
+            Assert.Equal(1, bright.PaperMask.Span[0]);
+            Assert.All(
+                bright.PaperMask.ToArray(),
+                value => Assert.Equal(1, value));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Auto_levels_expands_a_low_key_gradient()
     {
         var directory = NewTemporaryDirectory();

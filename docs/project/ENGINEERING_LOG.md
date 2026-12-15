@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261215-final-adjusted-white-mask"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Derive CMYK paper mask after brightness and image controls
+
+- Operator reported that the `#FFFFFF` no-ink rule appeared ineffective and
+  that raising brightness did not make newly white pixels bare paper.
+- Root cause: `CmykImagePreparer` built `PaperMask` from source luminance
+  before auto levels, sharpening, saturation, contrast, and brightness.
+  Pixels pushed to white by the final controls remained eligible for Wave ink.
+- The native paper mask is now computed immediately before separation from
+  final adjusted RGB luminance using the existing `0.995` threshold. Scene
+  depth remains its prior pre-ink-control field, and the legacy Python
+  converter path is unchanged.
+- New regression: RGB `(253,253,253)` has mask 0 at brightness 100% and mask 1
+  for every pixel at brightness 200%.
+- Golden Sunset 152% remains four audited programs (`1,419` marks /
+  `417,637` points), manifest pass, zero configured-reach problems, maximum
+  ink K `177.022`, C `176.991`, M `176.950`, Y `176.875 mm`.
+- Interactive verification in the rebuilt Release app completed the Golden
+  Sunset 152% preview at brightness 100%, 150%, and 200%. The white cutouts
+  visibly expanded as brightness increased; preview mark counts were 1,405,
+  1,503, and 1,591 because rows split at the newly blank paper.
+- Complete Debug and Release suites pass `362/362`; Release build has zero
+  warnings/errors. Evidence: `WSW-20261215-005`, `ADR-092`.
+- Category: windows-software, converter-v2, cmyk, white-mask, brightness,
+  ffffff, color-reproduction, tests.
+
 <a id="elog-20261215-common-origin-xy-only-wave-gcode"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Share fixed-angle origin and orient wave rows along machine Y
 

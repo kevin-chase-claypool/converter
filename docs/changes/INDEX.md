@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-005` | windows-software | verified | [Derive the CMYK white-paper mask after image adjustments](windows-software/2026/2026-12-15-update-cmyk-paper-mask-after-brightness.md) |
 | 2026-12-15 | `WSW-20261215-004` | windows-software | verified | [Share the fixed-angle origin and make wave rows travel along machine Y](windows-software/2026/2026-12-15-common-origin-xy-only-wave-gcode.md) |
 | 2026-12-15 | `WSW-20261215-003` | windows-software | verified | [Gate fixed sine rows by channel necessity](windows-software/2026/2026-12-15-gate-sine-rows-by-channel-necessity.md) |
 | 2026-12-15 | `WSW-20261215-002` | windows-software | verified | [Make CMYK sine rows strictly stationary per channel](windows-software/2026/2026-12-15-strict-fixed-cmyk-sine-row-lattices.md) |

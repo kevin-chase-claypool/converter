@@ -55,7 +55,7 @@ The default channel weights are `1,1,1,0.8`; total ink is limited to `3.2`.
 - normalized prepared RGB;
 - C/M/Y/K coverage arrays;
 - common scene-depth values;
-- a source-white paper mask;
+- a final-adjusted white-paper mask (`>= 0.995` luminance after tone controls);
 - page offsets and rendered millimetre size;
 - prepared pixel dimensions and millimetres per prepared pixel.
 
@@ -72,11 +72,13 @@ Pipeline:
    Fill mode;
 6. resample to the prepared longest side;
 7. composite transparent pixels over paper white;
-8. record the source-luminance paper mask;
-9. optionally stretch luminance between the configured low/high percentiles;
-10. optionally sharpen luminance with Pillow-compatible 8-bit unsharp masking;
-11. record scene depth from the level-adjusted/sharpened luminance;
-12. apply saturation, soft contrast, and shadow-weighted brightness;
+8. optionally stretch luminance between the configured low/high percentiles;
+9. optionally sharpen luminance with Pillow-compatible 8-bit unsharp masking;
+10. record scene depth from the level-adjusted/sharpened luminance;
+11. apply saturation, soft contrast, and shadow-weighted brightness;
+12. record the white-paper mask from the final adjusted luminance, so pixels
+    pushed to `#FFFFFF` by levels, contrast, or brightness are bare paper for
+    Wave screening;
 13. run composite-aware CMYK separation;
 14. optionally move dark locally neutral C/M/Y coverage into K while
     preserving composite luminance.
@@ -277,8 +279,8 @@ amplitude, baseline, centerline, membership, or phase origin.
 - Give all rows the same seeded start and reuse
   `CmykWaveScreen.CommonWavePhases` for the smooth base carrier. Integrate
   each row's extra frequency from the first local-frame X sample across all
-  samples. Invisible, source-white, and planning-clipped columns suppress
-  points only; they never reset phase or frequency history.
+  samples. Invisible, final-adjusted paper-mask, and planning-clipped columns
+  suppress points only; they never reset phase or frequency history.
 - Sample channel tone and scene luminance at the baseline and both
   `0.32 * rowSpacing` probes, taking the largest deviation from the row mean.
   Combine `1.4x` channel detail with `0.55x` signed scene-luminance detail,
@@ -309,8 +311,8 @@ amplitude, baseline, centerline, membership, or phase origin.
   control remains in paper millimetres under Manual artwork scaling, with
   cyan at twice the nominal lattice pitch.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
-  source-white mask, enforce the configured minimum mark length, and check
-  cancellation during sampling and row emission.
+  final-adjusted paper mask, enforce the configured minimum mark length, and
+  check cancellation during sampling and row emission.
 
 The style keeps the production initial bed tilts C45/M67.5/Y22.5/K0 and is
 rejected by shared rotating-A planning. Its paper-space screen angles are the
@@ -321,12 +323,12 @@ dither or stipple mask.
 
 The five Python-compatible styles use the prepared page frame and
 nearest-pixel sampling. Fixed-baseline modes smooth coverage and depth in the
-local row frame, zero masked source-white paper, and validate emitted rows
-with the same exact shortest-segment clearance check as Python. Local conflict
-scaling damps only affected columns first; a whole-row reduction or
-flat-baseline fallback is used only when the local pass cannot prove
-clearance. Legacy `waves_zero` binary-searches one common depth scale for the
-same guarantee.
+local row frame, zero masked final-adjusted paper pixels, and validate
+emitted rows with the same exact shortest-segment clearance check as Python.
+Local conflict scaling damps only affected columns first; a whole-row
+reduction or flat-baseline fallback is used only when the local pass cannot
+prove clearance. Legacy `waves_zero` binary-searches one common depth scale
+for the same guarantee.
 
 `CmykWaveScreen.Generate` returns both `Point2[]` marks and `CmykWaveRow`
 records containing the row index, baseline, policy, clearance scale, period,
@@ -391,7 +393,7 @@ plates reproduce source RGB.
   values.
 - Wave screens preserve the configured pen-plus-edge clearance through exact
   segment checks, cap candidate rows at 100,000 and samples at 2,000,000, and
-  honor the source-white paper mask.
+  honor the final-adjusted paper mask.
 - The operation is CPU-only and has no file, controller, sender, or motion
   authority.
 

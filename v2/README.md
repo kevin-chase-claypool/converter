@@ -156,7 +156,8 @@ converts embedded ICC profiles on opaque RGB images to sRGB, composites
 transparency over paper white, fits or centrally crops to page millimetres,
 resamples within a 4096-pixel/16.7-million-pixel native bound, and applies auto
 levels, saturation, soft contrast, and brightness. It emits prepared RGB,
-scene-depth samples, a source-white paper mask, and page geometry.
+scene-depth samples, a final-adjusted white-paper mask (computed after auto
+levels, sharpening, saturation, contrast, and brightness), and page geometry.
 
 `CmykArtworkPlacement` applies the workspace's paper-space placement to every
 native screen. Fit inside preserves the full image inside the margins, Fill

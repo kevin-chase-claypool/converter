@@ -1439,6 +1439,18 @@ C `541.4958`, M `812.2437`, Y `270.7479`, K `0`, no later A words, and longest
 machine rows spanning C `(1.04,174.62)`, M `(3.30,352.37)`,
 Y `(3.05,351.78)`, K `(2.41,336.20) mm` in X/Y. Evidence:
 `WSW-20261215-004`, ADR-091.
+Progress 2026-12-15 phase 3AZ: operator reported that the `#FFFFFF` rule did
+not suppress ink, especially after raising brightness. Native preparation
+was building `PaperMask` from source luminance before auto levels,
+sharpening, saturation, contrast, and brightness. The mask now derives from
+final adjusted RGB luminance immediately before separation, retaining the
+`0.995` threshold. A regression confirms RGB `(253,253,253)` moves from mask
+0 at brightness 100% to mask 1 at brightness 200%. The Golden Sunset 152%
+set remains four audited programs (`1,419` marks / `417,637` points), manifest
+pass, zero configured-reach problems. Interactive previews at 100%, 150%, and
+200% brightness visually confirmed that newly white areas suppress ink.
+Debug and Release suites pass `362/362`. Evidence: `WSW-20261215-005`,
+ADR-092.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
