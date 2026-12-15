@@ -80,10 +80,29 @@ public sealed class CmykSetPublisher
                 nameof(request));
         }
 
+        var auditOptions = request.AuditOptions;
+        if (request.SharedATrajectoryEvidence is { } trajectoryEvidence)
+        {
+            if (request.SharedThetaTrajectory is not null &&
+                !string.Equals(
+                    trajectoryEvidence.ScheduleIdentity,
+                    request.SharedThetaTrajectory.Identity,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    "Shared A program evidence does not match the supplied shared trajectory.");
+            }
+            auditOptions =
+                (auditOptions ?? new CmykSetAuditOptions()) with
+                {
+                    ExpectedSharedATrajectoryEvidence =
+                        trajectoryEvidence
+                };
+        }
         var audit = CmykSetAuditor.Audit(
             request.Programs,
             request.Profile,
-            request.AuditOptions,
+            auditOptions,
             cancellationToken: cancellationToken);
         if (!audit.Passed)
         {
@@ -415,11 +434,30 @@ public sealed class CmykSetPublisher
             settingsFingerprint = profile.Fingerprint,
             physicalOverlay = audit.PhysicalOverlay,
             passed = audit.Passed,
+            auditScope = audit.Scope,
             aTrajectoryMode =
                 sharedTrajectory is null
                     ? null
                     : "shared_paper_x_schedule",
             sharedAExactTrajectory = sharedTrajectory,
+            sharedAProgramEvidence =
+                request.SharedATrajectoryEvidence is { } trajectoryEvidence
+                    ? new
+                    {
+                        trajectoryEvidence.ScheduleIdentity,
+                        trajectoryEvidence.CoordinateDecimalPlaces,
+                        drawMoveCounts =
+                            trajectoryEvidence.DrawMoveCounts.ToDictionary(
+                                pair =>
+                                    CmykSetContract.ShortName(pair.Key),
+                                pair => pair.Value),
+                        drawASequenceHashes =
+                            trajectoryEvidence.DrawASequenceHashes.ToDictionary(
+                                pair =>
+                                    CmykSetContract.ShortName(pair.Key),
+                                pair => pair.Value)
+                    }
+                    : null,
             inkProfile =
                 request.InkProfileEvidence is { } inkProfile
                     ? new

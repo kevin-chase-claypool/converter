@@ -2,18 +2,17 @@
 
 ## Status
 
-Converter V2 now turns a prepared CMYK image into four `rectilinear`, `lines`,
-`crosshatch`, `halftone`, `gyroid`, `contours`, `stipple`, `tsp`, or Wave
-channel programs using one initial bed tilt per ink followed by X/Y-only
-motion. Every program explicitly establishes the same `X0 Y0 A0` G54 origin
-before its tilt. The generated set contains shared registration crosses,
-audit-compatible identity headers, raw compensation when configured, and can
-be passed directly to the native CMYK publisher.
+Converter V2 can still turn a prepared CMYK image into four
+`rectilinear`, `lines`, `crosshatch`, `halftone`, `gyroid`, `contours`,
+`stipple`, `tsp`, or Wave channel programs using one initial bed tilt per ink
+followed by X/Y-only motion. This is now an internal/low-level native parity
+API, not a CMYK workspace route: per-ink parked angles gave the fam3 files
+different A trajectories and produced physical registration drift.
 
-All eleven production CMYK workspace styles use this fixed-angle generator.
-The companion [`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
-remains available only as an internal native parity generator and is no longer
-selectable in the desktop workspace.
+The desktop workspace and normal CMYK publication path use
+[`CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](CONVERTER_V2_CMYK_SHARED_A_GCODE.md)
+for all eleven production styles. The contract below remains authoritative
+only for direct callers and isolated fixed-angle generator tests.
 
 ## Pipeline
 
@@ -56,7 +55,7 @@ that angle for the complete channel; no subsequent travel, draw, or park move
 contains an A word. The bed angle restores the page-space image while changing
 only the ink's screen direction.
 
-Every production fixed-angle style uses the same cumulative parked bed
+Every direct fixed-angle style uses the same cumulative parked bed
 angles—Black `0`, Yellow `22.5`, Cyan `45`, and Magenta `67.5` degrees—so
 successive layers step by `22.5` degrees with Black as the no-tilt program.
 Screen orientation angles remain style-specific. Ordinary patterns use C22.5,
@@ -148,6 +147,9 @@ can be supplied unchanged to `CmykSetPublisher`.
 - Every emitted artwork and cross point is checked against the compensation- and
   pen-aware native CMYK envelope.
 - The generator has no controller, sender, or motion authority.
+- The CMYK workspace and normal export service route to the shared-A generator
+  instead; fixed parked angles must not be reintroduced as a workspace option
+  without a pointwise common-A replacement.
 - Wave programs are checked with an asymmetric top-left source region: after
   undoing each channel's bed rotation, all four channels land in the same
   upright page quadrant, and NW/NE registration crosses remain on high Y.

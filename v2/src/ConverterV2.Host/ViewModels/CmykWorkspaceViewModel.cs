@@ -80,8 +80,8 @@ public sealed partial class CmykWorkspaceViewModel :
         MotionChoices =
         [
             new(
-                CmykWorkspaceMotionMode.FixedAngle,
-                "Fixed parked angles")
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                "Shared rotating A")
         ];
         FitModeChoices =
         [
@@ -107,7 +107,7 @@ public sealed partial class CmykWorkspaceViewModel :
             MotionChoices.Single(
                 choice =>
                     choice.Mode ==
-                    CmykWorkspaceMotionMode.FixedAngle);
+                    CmykWorkspaceMotionMode.SharedRotatingA);
         _selectedFitModeChoice = FitModeChoices[0];
     }
 
@@ -334,7 +334,7 @@ public sealed partial class CmykWorkspaceViewModel :
              CmykFixedAngleScreenStyle.Lines);
 
     public string MotionHint
-        => "Every CMYK program starts at X0 Y0 A0, tilts once in place to C45 / M67.5 / Y22.5 / K0, then moves only X/Y. Machine Y carries wave travel and X carries sinusoid amplitude.";
+        => "All four files sample one A(paper X) trajectory at the same page coordinates. The shared trajectory is checked against every emitted drawing move before publication.";
 
     public bool CanChooseImage => !IsBusy;
 
@@ -686,7 +686,7 @@ public sealed partial class CmykWorkspaceViewModel :
             return false;
         }
         var motionMode =
-            CmykWorkspaceMotionMode.FixedAngle;
+            CmykWorkspaceMotionMode.SharedRotatingA;
         settings = new CmykWorkspaceSettings(
             motionMode,
             SelectedScreenChoice.Style,
@@ -751,13 +751,13 @@ public sealed partial class CmykWorkspaceViewModel :
         CmykScreenChoice value)
     {
         if (SelectedMotionChoice.Mode !=
-            CmykWorkspaceMotionMode.FixedAngle)
+            CmykWorkspaceMotionMode.SharedRotatingA)
         {
             SelectedMotionChoice =
                 MotionChoices.Single(
                     choice =>
                         choice.Mode ==
-                        CmykWorkspaceMotionMode.FixedAngle);
+                        CmykWorkspaceMotionMode.SharedRotatingA);
         }
         RowLockedCompensation = false;
         NotifyMotionState();
@@ -769,13 +769,13 @@ public sealed partial class CmykWorkspaceViewModel :
         CmykMotionChoice value)
     {
         if (value.Mode !=
-            CmykWorkspaceMotionMode.FixedAngle)
+            CmykWorkspaceMotionMode.SharedRotatingA)
         {
             SelectedMotionChoice =
                 MotionChoices.Single(
                     choice =>
                         choice.Mode ==
-                        CmykWorkspaceMotionMode.FixedAngle);
+                        CmykWorkspaceMotionMode.SharedRotatingA);
             return;
         }
         if (!CanSelectRowLocked)

@@ -80,6 +80,7 @@ public sealed record CmykSharedAProgramSet(
     IReadOnlyDictionary<CmykChannel, double[]> PenOffsetsMm,
     double[] FrameCenterMm,
     SharedThetaSchedule Schedule,
+    CmykSharedATrajectoryEvidence TrajectoryEvidence,
     CmykSetAuditReport Audit);
 
 public static class CmykSharedAGCodeGenerator
@@ -97,12 +98,6 @@ public static class CmykSharedAGCodeGenerator
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(options);
         PlannerSettingsProfiles.Validate(profile);
-        if (CmykScreenAngles.UsesWaveBedSpread(
-                options.ScreenStyle))
-        {
-            throw new NativePlanningNotSupportedException(
-                "Production Wave CMYK screens use fixed parked bed angles; use CmykFixedAngleGCodeGenerator.");
-        }
         var screenOptions = ScreenOptions(options);
         CmykFixedAngleGCodeGenerator.ValidateOptions(screenOptions);
         CmykFixedAngleGCodeGenerator.ValidatePreparedPage(
@@ -273,6 +268,10 @@ public static class CmykSharedAGCodeGenerator
         PlannerSettingsProfiles.Validate(planningProfile);
         var programs =
             new Dictionary<CmykChannel, string>();
+        var drawMoveCounts =
+            new Dictionary<CmykChannel, int>();
+        var drawASequenceHashes =
+            new Dictionary<CmykChannel, string>();
         foreach (var channel in CmykSetContract.Channels)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -297,6 +296,23 @@ public static class CmykSharedAGCodeGenerator
                 machineRadius,
                 settings.Pen.DiameterMm / 2.0,
                 channel);
+            var plannedA =
+                CmykSharedATrajectoryAuditor.ValidatePlanned(
+                    channel,
+                    program,
+                    schedule,
+                    settings.Theta.DriveRatio);
+            if (plannedA.Errors.Count > 0)
+            {
+                throw new InvalidDataException(
+                    "Native shared-A CMYK planned motion failed its internal " +
+                    "audit: " +
+                    string.Join("; ", plannedA.Errors));
+            }
+            drawMoveCounts[channel] =
+                plannedA.DrawMoveCount;
+            drawASequenceHashes[channel] =
+                plannedA.DrawASequenceHash;
             programs[channel] = NativeGCodeWriter.Write(
                 program,
                 planningProfile,
@@ -311,9 +327,19 @@ public static class CmykSharedAGCodeGenerator
                         pageMarks[channel],
                         offsets[channel],
                         frameCenter),
-                    compensationReserve));
+                    compensationReserve,
+                    CoordinateDecimalPlaces:
+                        CmykSharedATrajectoryAuditor
+                            .CoordinateDecimalPlaces));
             progressCompleted++;
         }
+        var trajectoryEvidence =
+            new CmykSharedATrajectoryEvidence(
+                schedule.Identity,
+                CmykSharedATrajectoryAuditor
+                    .CoordinateDecimalPlaces,
+                drawMoveCounts,
+                drawASequenceHashes);
         cancellationToken.ThrowIfCancellationRequested();
         progress?.Report(
             new PlanningProgress(
@@ -334,7 +360,9 @@ public static class CmykSharedAGCodeGenerator
                 ExpectedRowAnglesDeg =
                     rowLocked
                         ? angles
-                        : null
+                        : null,
+                ExpectedSharedATrajectoryEvidence =
+                    trajectoryEvidence
             },
             baseCompensation,
             cancellationToken);
@@ -357,6 +385,7 @@ public static class CmykSharedAGCodeGenerator
             offsets,
             frameCenter,
             schedule,
+            trajectoryEvidence,
             audit);
     }
 
@@ -446,7 +475,8 @@ public static class CmykSharedAGCodeGenerator
                          localPoints,
                          thetas,
                          schedule.MaximumStepDegrees,
-                         cancellationToken))
+                         cancellationToken,
+                         schedule))
             {
                 drawLength += Distance(
                     draw.Start,

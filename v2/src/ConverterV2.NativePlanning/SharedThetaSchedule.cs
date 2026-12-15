@@ -61,6 +61,11 @@ public sealed record SharedThetaSchedule(
 public static class CmykSharedThetaScheduleBuilder
 {
     private const double Epsilon = 1e-9;
+    // Wave paths can contain knots only micrometres apart. Sampling those raw
+    // knots after G-code's four-decimal coordinate rounding turns tiny X errors
+    // into large apparent A errors. A stable coordinate grid keeps every file
+    // on one numerically reproducible A(X) curve.
+    private const double MinimumScheduleSpacingMm = 0.25;
 
     public static SharedThetaSchedule Build(
         IReadOnlyList<IReadOnlyList<Point2[]>> layers,
@@ -183,6 +188,10 @@ public static class CmykSharedThetaScheduleBuilder
             {
                 continue;
             }
+            (positions, deduplicated) =
+                StabilizeScheduleSpacing(
+                    positions,
+                    deduplicated);
             var peak = deduplicated
                 .Select(Math.Abs)
                 .DefaultIfEmpty(0.0)
@@ -321,6 +330,65 @@ public static class CmykSharedThetaScheduleBuilder
             }
         }
         return (positions.ToArray(), values.ToArray());
+    }
+
+    private static (double[] Positions, double[] Thetas)
+        StabilizeScheduleSpacing(
+            double[] positions,
+            double[] thetas)
+    {
+        var hasDenseInterval = false;
+        for (var index = 1; index < positions.Length; index++)
+        {
+            if (positions[index] - positions[index - 1] <
+                MinimumScheduleSpacingMm)
+            {
+                hasDenseInterval = true;
+                break;
+            }
+        }
+        if (!hasDenseInterval)
+        {
+            return (positions, thetas);
+        }
+        var start = positions[0];
+        var end = positions[^1];
+        var span = end - start;
+        if (span < MinimumScheduleSpacingMm)
+        {
+            var theta = 0.5 * (thetas[0] + thetas[^1]);
+            return (
+                [start, end],
+                [theta, theta]);
+        }
+        var intervals = Math.Max(
+            1,
+            (int)Math.Ceiling(
+                span / MinimumScheduleSpacingMm));
+        var stablePositions = new double[intervals + 1];
+        var stableThetas = new double[intervals + 1];
+        var right = 1;
+        for (var index = 0; index <= intervals; index++)
+        {
+            var position =
+                start + (span * index / intervals);
+            while (right < positions.Length - 1 &&
+                   positions[right] < position)
+            {
+                right++;
+            }
+            var left = right - 1;
+            var interval =
+                positions[right] - positions[left];
+            var fraction = interval <= Epsilon
+                ? 0.0
+                : (position - positions[left]) / interval;
+            stablePositions[index] = position;
+            stableThetas[index] =
+                thetas[left] +
+                (fraction * (thetas[right] - thetas[left]));
+        }
+        return (stablePositions, stableThetas);
     }
 
     private static void ExtendGuide(

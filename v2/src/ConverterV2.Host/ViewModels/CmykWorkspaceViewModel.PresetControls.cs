@@ -51,7 +51,7 @@ public sealed partial class CmykWorkspaceViewModel
             MotionChoices.Single(
                 choice =>
                     choice.Mode ==
-                    CmykWorkspaceMotionMode.FixedAngle);
+                    CmykWorkspaceMotionMode.SharedRotatingA);
         var fitMode =
             FitModeChoices.SingleOrDefault(
                 choice =>

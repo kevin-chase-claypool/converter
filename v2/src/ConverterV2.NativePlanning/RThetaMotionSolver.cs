@@ -216,7 +216,8 @@ public sealed class RThetaMotionSolver
         IReadOnlyList<Point2> contour,
         IReadOnlyList<double> thetas,
         double maximumScheduleStepDegrees,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SharedThetaSchedule? thetaSchedule = null)
     {
         ArgumentNullException.ThrowIfNull(contour);
         ArgumentNullException.ThrowIfNull(thetas);
@@ -245,104 +246,186 @@ public sealed class RThetaMotionSolver
              segmentIndex++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var startBed = contour[segmentIndex];
-            var endBed = contour[segmentIndex + 1];
-            if (startBed.DistanceTo(endBed) <= Epsilon)
+            var sourceStart = contour[segmentIndex];
+            var sourceEnd = contour[segmentIndex + 1];
+            if (sourceStart.DistanceTo(sourceEnd) <= Epsilon)
             {
                 continue;
             }
-            var startTheta = thetas[segmentIndex];
-            var endTheta = thetas[segmentIndex + 1];
-            var nominalStart = NominalMachine(
-                startBed,
-                startTheta);
-            var nominalEnd = NominalMachine(
-                endBed,
-                endTheta);
-            var endMachine = MachinePoint(
-                endBed,
-                endTheta);
-            var feed = PlanDrawFeed(
-                startBed,
-                endBed,
-                MachinePoint(startBed, startTheta),
-                endMachine,
-                endMachine.ADegrees -
-                (startTheta * _settings.Theta.DriveRatio),
-                _settings);
-            var strategy =
-                Math.Abs(endTheta - startTheta) <= Epsilon
-                    ? "hold"
-                    : Math.Abs(
-                        nominalEnd.X - nominalStart.X) >=
-                      Math.Abs(
-                          nominalEnd.Y - nominalStart.Y)
-                        ? "x_theta"
-                        : "y_theta";
-            var polarSteps = PolarSubdivisionSteps(
-                startBed,
-                endBed,
-                nominalStart,
-                nominalEnd,
-                startTheta,
-                endTheta,
-                _settings.Artwork.ToleranceMm);
-            var compensationSteps =
-                _compensation?.SubdivisionSteps(
+            var slices = thetaSchedule is null
+                ? new[]
+                {
+                    (Point: sourceStart, Theta: thetas[segmentIndex]),
+                    (Point: sourceEnd, Theta: thetas[segmentIndex + 1])
+                }
+                : SplitAtScheduleKnots(
+                    sourceStart,
+                    thetas[segmentIndex],
+                    sourceEnd,
+                    thetas[segmentIndex + 1],
+                    thetaSchedule);
+            for (var sliceIndex = 0;
+                 sliceIndex < slices.Count - 1;
+                 sliceIndex++)
+            {
+                var startBed = slices[sliceIndex].Point;
+                var endBed = slices[sliceIndex + 1].Point;
+                var startTheta = slices[sliceIndex].Theta;
+                var endTheta = slices[sliceIndex + 1].Theta;
+                var nominalStart = NominalMachine(
+                    startBed,
+                    startTheta);
+                var nominalEnd = NominalMachine(
+                    endBed,
+                    endTheta);
+                var endMachine = MachinePoint(
+                    endBed,
+                    endTheta);
+                var feed = PlanDrawFeed(
                     startBed,
                     endBed,
+                    MachinePoint(startBed, startTheta),
+                    endMachine,
+                    endMachine.ADegrees -
+                    (startTheta * _settings.Theta.DriveRatio),
+                    _settings);
+                var strategy =
+                    Math.Abs(endTheta - startTheta) <= Epsilon
+                        ? "hold"
+                        : Math.Abs(
+                            nominalEnd.X - nominalStart.X) >=
+                          Math.Abs(
+                              nominalEnd.Y - nominalStart.Y)
+                            ? "x_theta"
+                            : "y_theta";
+                var polarSteps = PolarSubdivisionSteps(
+                    startBed,
+                    endBed,
+                    nominalStart,
+                    nominalEnd,
                     startTheta,
                     endTheta,
-                    true,
-                    _settings.Theta.DriveRatio,
-                    _settings.Artwork.ToleranceMm) ?? 1;
-            var scheduleSteps = Math.Max(
-                1,
-                (int)Math.Ceiling(
-                    Math.Abs(endTheta - startTheta) /
-                    scheduleStep -
-                    1e-12));
-            var steps = Math.Max(
-                polarSteps,
-                Math.Max(
-                    compensationSteps,
-                    scheduleSteps));
-            var stepDuration = feed.DurationMilliseconds / steps;
-            var moveStart = _currentMachine;
-            for (var step = 1; step <= steps; step++)
-            {
-                var fraction = (double)step / steps;
-                var subBed = step == steps
-                    ? endBed
-                    : Interpolate(
+                    _settings.Artwork.ToleranceMm);
+                var compensationSteps =
+                    _compensation?.SubdivisionSteps(
                         startBed,
                         endBed,
-                        fraction);
-                var subTheta = step == steps
-                    ? endTheta
-                    : startTheta +
-                      ((endTheta - startTheta) * fraction);
-                var subMachine = MachinePoint(
-                    subBed,
-                    subTheta);
-                moves.Add(new RThetaMove(
-                    moveStart,
-                    subMachine,
-                    subBed,
-                    subTheta,
-                    feed.FeedRate,
-                    stepDuration,
-                    strategy,
-                    moveStart.ADegrees /
-                    _settings.Theta.DriveRatio));
-                moveStart = subMachine;
+                        startTheta,
+                        endTheta,
+                        true,
+                        _settings.Theta.DriveRatio,
+                        _settings.Artwork.ToleranceMm) ?? 1;
+                var scheduleSteps = Math.Max(
+                    1,
+                    (int)Math.Ceiling(
+                        Math.Abs(endTheta - startTheta) /
+                        scheduleStep -
+                        1e-12));
+                var steps = Math.Max(
+                    polarSteps,
+                    Math.Max(
+                        compensationSteps,
+                        scheduleSteps));
+                var stepDuration = feed.DurationMilliseconds / steps;
+                var moveStart = _currentMachine;
+                for (var step = 1; step <= steps; step++)
+                {
+                    var fraction = (double)step / steps;
+                    var subBed = step == steps
+                        ? endBed
+                        : Interpolate(
+                            startBed,
+                            endBed,
+                            fraction);
+                    var subTheta = step == steps
+                        ? endTheta
+                        : startTheta +
+                          ((endTheta - startTheta) * fraction);
+                    var subMachine = MachinePoint(
+                        subBed,
+                        subTheta);
+                    moves.Add(new RThetaMove(
+                        moveStart,
+                        subMachine,
+                        subBed,
+                        subTheta,
+                        feed.FeedRate,
+                        stepDuration,
+                        strategy,
+                        moveStart.ADegrees /
+                        _settings.Theta.DriveRatio));
+                    moveStart = subMachine;
+                }
+                _currentMachine = endMachine;
+                _currentNominalMachine = nominalEnd;
+                _currentTheta = endTheta;
+                _currentBedPoint = endBed;
             }
-            _currentMachine = endMachine;
-            _currentNominalMachine = nominalEnd;
-            _currentTheta = endTheta;
-            _currentBedPoint = endBed;
         }
         return moves;
+    }
+
+    private static IReadOnlyList<(Point2 Point, double Theta)>
+        SplitAtScheduleKnots(
+            Point2 start,
+            double startTheta,
+            Point2 end,
+            double endTheta,
+            SharedThetaSchedule schedule)
+    {
+        var slices =
+            new List<(Point2 Point, double Theta)>
+            {
+                (start, startTheta)
+            };
+        var angle = schedule.AngleDegrees * Math.PI / 180.0;
+        var axisX = Math.Cos(angle);
+        var axisY = Math.Sin(angle);
+        var startAlong = (start.X * axisX) + (start.Y * axisY);
+        var endAlong = (end.X * axisX) + (end.Y * axisY);
+        var deltaAlong = endAlong - startAlong;
+        if (Math.Abs(deltaAlong) > Epsilon)
+        {
+            var low = Math.Min(startAlong, endAlong);
+            var high = Math.Max(startAlong, endAlong);
+            var index = Array.BinarySearch(
+                schedule.Positions,
+                low);
+            if (index < 0)
+            {
+                index = ~index;
+            }
+            while (index < schedule.Positions.Length &&
+                   schedule.Positions[index] <= low + Epsilon)
+            {
+                index++;
+            }
+            var indices = new List<int>();
+            while (index < schedule.Positions.Length &&
+                   schedule.Positions[index] < high - Epsilon)
+            {
+                indices.Add(index);
+                index++;
+            }
+            if (deltaAlong < 0.0)
+            {
+                indices.Reverse();
+            }
+            foreach (var knotIndex in indices)
+            {
+                var fraction =
+                    (schedule.Positions[knotIndex] - startAlong) /
+                    deltaAlong;
+                var point = Interpolate(
+                    start,
+                    end,
+                    fraction);
+                slices.Add(
+                    (point, schedule.Sample(point.X, point.Y)));
+            }
+        }
+        slices.Add((end, endTheta));
+        return slices;
     }
 
     internal ThetaResolution ResolveDrawThetaSequence(

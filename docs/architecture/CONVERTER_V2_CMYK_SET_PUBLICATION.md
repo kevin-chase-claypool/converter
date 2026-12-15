@@ -10,8 +10,9 @@ manifest with rollback on commit failure.
 Native image preparation and composite-aware CMYK separation are available as
 the color-processing input, and the
 rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave
-fixed-angle generator and the ordinary-screen shared rotating-A generator are
-native. The final physical four-pen overlay test remains open.
+native generator set routes every workspace style through the shared rotating-A
+generator. The fixed-angle generator remains an internal/low-level parity path.
+The final physical four-pen overlay test remains open.
 
 ## Boundary
 
@@ -19,6 +20,7 @@ native. The final physical four-pen overlay test remains open.
 four final channel programs
   -> exact C/M/Y/K set validation
   -> shared G54/frame/reach/profile/A-schedule identity
+  -> planned pointwise A check plus emitted A-sequence hash verification
   -> registration-mark recovery and compensation inversion
   -> translation/rotation/scale/residual audit
   -> staged durable writes
@@ -44,6 +46,22 @@ Every program must declare:
 Expected frame center, profile fingerprint, reach, row angles, and per-ink pen
 offsets can be supplied explicitly. A mismatch blocks the set before any output
 file is replaced.
+
+For workspace shared-A sets, the publisher receives the exact
+`SharedThetaSchedule` through `SharedThetaTrajectory` and the planned
+per-program draw counts/A-sequence hashes through
+`SharedATrajectoryEvidence`. The generator already checked every planned
+pen-down/draw paper point against that schedule within `0.01` bed degree. The
+publisher now parses every G1 movement made while pen-down and requires the
+actual modal A sequence and length to reproduce the planned hash exactly.
+Header identity alone is not accepted as proof that the four G-code streams
+share the commanded A axis.
+
+Hash evidence is used instead of recovering paper X by inverting bed
+compensation. The measured compensation field is a local-neighbour spatial
+fit whose inverse can be non-unique near steep or discontinuous regions.
+Registration recovery retains compensation inversion for its physically
+tolerant cross check; it is not reused as the exact A-sequence proof.
 
 ## Registration audit
 
@@ -105,6 +123,9 @@ treat the set as finalized until `PublishAsync` returns successfully.
 - registration audit metrics and mark geometry;
 - optional `sharedAExactTrajectory` fingerprint, peak, travel, maximum step,
   angle, and identity when supplied by the shared-A generator;
+- `sharedAProgramEvidence` with six-decimal precision, per-program draw counts,
+  and SHA-256 hashes of the planned/emitted motor-A sequences;
+- `auditScope`, including `shared_a_trajectory_pointwise` for shared-A sets;
 - exact output paths, SHA-256 hashes, and byte counts;
 - `pending physical four-pen test`.
 
@@ -122,5 +143,12 @@ commands, or motion authority.
 - successful publication writes four programs and a manifest;
 - blocked audit leaves the prior set untouched;
 - an injected third-move failure restores every prior file.
+- a one-motor-degree A-word mutation changes the emitted sequence hash and is
+  blocked even though its headers and schedule identity still match;
+- the production-profile Golden Sunset/fam3 regeneration publishes four
+  `shared-a-bf803e9d560f` files; independent parsing reproduces every
+  `sharedAProgramEvidence` hash and all four files pass the strict motion
+  checker.
 
-The complete .NET suite passes `235/235`.
+The complete .NET suite passes `381/381`, including pointwise shared-A
+rejection of one altered drawing A value.

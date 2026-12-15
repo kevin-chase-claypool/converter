@@ -269,7 +269,8 @@ one-time tilt the rows travel along machine Y and X carries sinusoid
 amplitude. Other Wave angle maps and Python-compatible Wave modes remain
 unchanged.
 
-`CmykFixedAngleGCodeGenerator` converts four rectilinear, lines, crosshatch,
+`CmykFixedAngleGCodeGenerator` is an internal/low-level parity generator that
+converts four rectilinear, lines, crosshatch,
 halftone, gyroid, contour, stipple, TSP, or Wave screens into an
 audit-compatible fixed-angle set. It applies absolute pen offsets, shared
 corner crosses, page-frame recentering, C22.5/M67.5/Y0/K45 initial-tilt
@@ -279,20 +280,29 @@ commands the shared G54 origin `G1 X0 Y0 A0`, performs at most one initial A
 tilt at X0,Y0, and emits only X/Y for all later travel, drawing, and park
 motion. The resulting programs pass native identity/registration audit,
 publish through `CmykSetPublisher`, and pass the strict saved-G-code motion
-guard. See
+guard. The CMYK workspace does not route to it because per-ink parked angles
+do not share one A trajectory. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
-`CmykSharedAGCodeGenerator` adds native ordinary-screen shared rotating-A
-sets as a low-level parity API; the CMYK workspace does not expose or route
-to it.
+`CmykSharedAGCodeGenerator` owns every native CMYK workspace export, including
+all four production Wave styles.
 `CmykSharedThetaScheduleBuilder` selects one longest-scanline-guided trajectory
 across all four screened channels and matches Python fingerprints for rTheta,
 DP, greedy, tangent, and fixed guide modes. Every mark samples the schedule by
 paper X before its channel rotation and raw or row-locked compensation map.
+Dense Wave knots are resampled to a stable coordinate grid with at least
+`0.25 mm` spacing so nearby knots cannot create a steep, ill-conditioned A
+curve. Shared-A motion is written with six decimal places for physical X/Y/A.
 `RThetaMotionSolver` applies prescribed theta values with polar,
-compensation-variation, and schedule-step subdivision. All four programs share
-one `shared-a-*` identity, registration audit, and publisher path; publication
-can record exact trajectory evidence. Production Wave styles remain fixed-angle.
+compensation-variation, schedule-step subdivision, and shared-schedule knot
+splits. All four programs share one `shared-a-*` identity, registration audit,
+and publisher path. The pointwise auditor checks every planned pen-down/draw
+paper point against the exact common schedule within `0.01` bed degree,
+records the expected draw count and SHA-256 of each motor-A sequence, then
+parses the final G-code A words and requires an exact sequence match.
+Publication records `shared_a_trajectory_pointwise` in `auditScope`, exact
+trajectory evidence, and `sharedAProgramEvidence` with the four sequence
+hashes.
 See
 [`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 
@@ -491,7 +501,7 @@ the native four-plate desktop export. The top workflow bar remains **Prepare**,
 one raster image, review the live four-ink screen preview or switch back to
 the source raster, toggle individual inks, and select one of eleven production
 screen styles plus the page, margin, spacing, pen, resolution, and seed
-controls. CMYK always uses fixed cumulative parked-angle motion and raw
+controls. CMYK always uses one shared rotating-A trajectory and raw
 compensation. The editable CMYK pen width defaults to `0.95 mm` for the
 Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
@@ -529,9 +539,10 @@ mask)** controls amount and radius before separation, and **Use black-only
 neutral shadows** moves dark locally neutral CMY overlap into K after
 separation using shadow-start and color-tolerance gates over half the
 configured pen width. Both filters default off. All eleven production screen
-styles force fixed-angle motion: one common `X0 Y0 A0` start, one cumulative
-initial A tilt (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then X/Y-only
-travel and drawing.
+styles force shared rotating-A motion. Every planned pen-down/draw point is
+checked against the exact common schedule within `0.01` bed degree, and the
+final G-code must contain the exact planned draw-A sequence; fixed-angle
+schedules are not selectable.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON
 written by `tools/cmyk_calibrate.py`. Present C/M/Y/K RGB transmittances
@@ -542,7 +553,7 @@ published set manifest.
 
 A second expander exposes paper-space X/Y pen offsets for C/M/Y/K. The same
 corrections translate preview marks and registration crosses and are written
-into fixed-angle registration evidence.
+into shared-A registration evidence.
 
 **Import measured offsets...** loads a strict versioned
 `*.cmyk-alignment.json` document containing X/Y landing displacements relative
@@ -669,8 +680,8 @@ with the explicit Python 3.13 executable:
 - xUnit v3/MTP: 379 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
-  registration/import, presets, export progress/cancellation, fixed-angle
-  workspace routing, low-level shared-A parity, artwork fit/scale/placement,
+  registration/import, presets, export progress/cancellation, universal
+  shared-A workspace routing, pointwise A auditing, artwork fit/scale/placement,
   upright Y-up image sampling and exported-wave overlay, color-matched sine
   screening, coverage calibration, strictly fixed row lattices and global
   phase integration, temporal preview averaging, Prepare-tool navigation,
@@ -747,10 +758,12 @@ with the explicit Python 3.13 executable:
   summary, and leaves Cancel preview disabled.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
-  rotating output, raw and row-locked compensation, production Wave rejection,
-  publication trajectory evidence, cancellation, and four strict motion guards.
-- CMYK workspace tests cover stage navigation, Wave-driven fixed-angle
-  selection, numeric validation, command gating, context-specific advanced
+  rotating output, raw and row-locked compensation, all four production Wave
+  styles, pointwise A mutation rejection, publication trajectory evidence,
+  cancellation, and four strict motion guards.
+- CMYK workspace tests cover stage navigation, universal shared-A selection,
+  legacy fixed-preset normalization, numeric validation, command gating,
+  context-specific advanced
   controls, image/separation mapping, fit-mode crop behavior, manual
   scale/offset transformation and page clipping, registration invariance,
   preview scene/visibility behavior,
@@ -761,8 +774,9 @@ with the explicit Python 3.13 executable:
   inversion, strict preset round-trip/apply, preview cancellation and caps,
   preview/native
   geometry parity, ordered export progress, Cancel command gating,
-  fixed/shared export option propagation, mid-publication cancellation with
-  existing-file preservation, and shared-A and fixed-angle publication.
+  shared export option propagation, a full WavesColor shared-A publication,
+  mid-publication cancellation with existing-file preservation, and the
+  isolated internal fixed-angle generator.
 - The internal MT19937 stream is checked against Python `random.Random` for
   zero, small, negative, and above-32-bit seeds.
 - G-code readback tests cover native/Python-compatible motion reconstruction,
@@ -864,8 +878,8 @@ Evidence:
   coordinated four-angle projection sets, CMYK composite separation, CMYK image
   preparation/separation, and set audit/publication are native, together with
   rectilinear/lines/crosshatch/halftone/gyroid/contour/stipple/TSP/Wave
-  screens. A low-level native shared rotating-A parity generator remains, but
-  the CMYK workspace always uses fixed cumulative parked angles. Image-tone
+  screens. The native shared rotating-A generator is the only CMYK workspace
+  route; the fixed-angle generator remains an internal parity path. Image-tone
   patterns other than `sine_gradient` and theta-aware contour scheduling still
   use Python.
 - The live CMYK preview is bounded page-space screen guidance. It is not a

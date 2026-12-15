@@ -1,9 +1,13 @@
 # ADR-095: Always use cumulative fixed parked angles in the CMYK workspace
 
-- Status: accepted
+- Status: superseded by ADR-097
 - Date: 2026-12-15
 - Amends: ADR-062, ADR-091
 - Related: ADR-056, ADR-085, ADR-094
+
+> Superseded 2026-12-15 by ADR-097 after the physical fam3 print showed
+> registration drift between Yellow, Cyan, and Magenta. Per-ink parked angles
+> did not satisfy the required common A trajectory.
 
 ## Context
 

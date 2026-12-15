@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-012` | verified | [Restore one pointwise A trajectory for every CMYK workspace style](2026/2026-12-15-shared-pointwise-a-trajectory-for-all-cmyk.md) | `converter-v2`, `cmyk`, `shared-a`, `registration`, `wave`, `pointwise-audit`, `physical-evidence` |
 | 2026-12-15 | `WSW-20261215-010` | verified | [Align native CMYK image rows with the registered Y-up page frame](2026/2026-12-15-cmyk-y-up-image-frame.md) | `converter-v2`, `cmyk`, `image-orientation`, `y-up`, `preview`, `fixed-angle`, `registration`, `tests` |
 | 2026-12-15 | `WSW-20261215-009` | verified | [Make cumulative fixed parked angles universal for CMYK](2026/2026-12-15-universal-cmyk-fixed-parked-angles.md) | `converter-v2`, `cmyk`, `fixed-angle`, `cumulative-angles`, `shared-origin`, `parked-a`, `presets`, `tests` |
 | 2026-12-15 | `WSW-20261215-008` | verified | [Use the all-band cyan lattice and rebalance Golden Sunset CMYK color](2026/2026-12-15-all-band-cyan-and-golden-sunset-color-balance.md) | `converter-v2`, `cmyk`, `sine`, `color-reproduction`, `color-equity`, `cyan`, `yellow`, `wave-lattice`, `preset`, `tests` |

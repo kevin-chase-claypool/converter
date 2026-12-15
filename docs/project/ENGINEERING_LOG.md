@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261215-shared-pointwise-a-trajectory"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Restore one pointwise A trajectory for every CMYK workspace style
+
+- The owner printed the fam3 set Yellow -> Cyan -> Magenta and reported each
+  image appearing less centered, with drift, before stopping the multihour
+  print. Direct parsing of the saved files found real A starts Black `0`,
+  Yellow `270.7479`, Cyan `541.4958`, and Magenta `812.2437` motor degrees:
+  the cumulative fixed-angle path did not share one A trajectory.
+- The CMYK workspace now routes all eleven styles, including all four Wave
+  styles, through one shared rotating-A schedule. Fixed-angle generation remains
+  an internal/low-level parity path only; legacy fixed presets normalize to
+  shared motion.
+- A first pointwise audit of the existing shared generator found a second
+  defect: A was sampled only at contour vertices and linearly interpolated
+  across long Wave moves. Intermediate emitted moves could deviate from the
+  set-wide A(X) function by about `25` degrees. Splitting at schedule knots
+  removed that error, but exposed knots as close as `0.000883 mm`, which made
+  the schedule steep and ill-conditioned.
+- A full production-profile Golden Sunset probe then showed that exact paper-X
+  recovery by inverting bed compensation was itself invalid as an A audit:
+  the local-neighbour spatial fit can have a non-unique inverse near steep or
+  discontinuous regions and produced false mismatches. The final scheduler
+  resamples dense Wave schedules to a stable grid of at least `0.25 mm` and
+  splits draw moves at schedule knots. The generator checks every planned
+  pen-down/draw paper point against the common A schedule within `0.01` bed
+  degree and records each expected six-decimal motor-A sequence hash. The
+  publisher parses the actual pen-down G1 A sequence and requires count and
+  SHA-256 hash to match exactly. A deliberately mutated Magenta draw A value
+  is rejected. Publication records `shared_a_trajectory_pointwise` and
+  `sharedAProgramEvidence`.
+- The production-profile Golden Sunset/fam3 replacement generated four
+  `shared-a-bf803e9d560f` programs under `samples/gcode/fam3-shared-a/`.
+  Independent parsing reproduced all four manifest draw counts/hashes, and
+  all four files passed `tools/check_gcode_motion.py --strict`.
+- Debug and Release builds have zero warnings/errors and the xUnit v3/MTP
+  suite passes `381/381` in Debug and `381/381` in Release. Evidence:
+  `WSW-20261215-012`, ADR-097.
+- Category: windows-software, converter-v2, cmyk, shared-a, wave, registration,
+  pointwise-audit, physical-evidence, failed-fix.
+
 <a id="elog-20261215-cmyk-y-up-image-frame"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Align native CMYK image rows with the Y-up page frame
 

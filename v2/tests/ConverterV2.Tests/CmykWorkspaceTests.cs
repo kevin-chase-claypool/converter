@@ -92,7 +92,7 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
-    public void All_screens_force_fixed_parked_angles()
+    public void All_screens_force_shared_rotating_a()
     {
         var cmyk = new CmykWorkspaceViewModel();
         Assert.Single(cmyk.MotionChoices);
@@ -103,7 +103,7 @@ public sealed class CmykWorkspaceViewModelTests
             "Wave - equidistant color match",
             cmyk.SelectedScreenChoice.Label);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             cmyk.SelectedMotionChoice.Mode);
         Assert.False(cmyk.IsMotionModeEnabled);
         Assert.False(cmyk.CanSelectRowLocked);
@@ -122,7 +122,7 @@ public sealed class CmykWorkspaceViewModelTests
             Assert.False(cmyk.IsMotionModeEnabled);
             Assert.False(cmyk.CanSelectRowLocked);
             Assert.Equal(
-                CmykWorkspaceMotionMode.FixedAngle,
+                CmykWorkspaceMotionMode.SharedRotatingA,
                 cmyk.SelectedMotionChoice.Mode);
             cmyk.RowLockedCompensation = true;
             Assert.False(cmyk.RowLockedCompensation);
@@ -130,10 +130,10 @@ public sealed class CmykWorkspaceViewModelTests
 
         cmyk.SelectedMotionChoice =
             new CmykMotionChoice(
-                CmykWorkspaceMotionMode.SharedRotatingA,
-                "Shared rotating A");
+                CmykWorkspaceMotionMode.FixedAngle,
+                "Fixed parked angles");
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             cmyk.SelectedMotionChoice.Mode);
 
         cmyk.SetImage(@"C:\art\portrait.png");
@@ -145,14 +145,14 @@ public sealed class CmykWorkspaceViewModelTests
             error);
         Assert.NotNull(waveRequest);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             waveRequest.Settings.MotionMode);
         Assert.False(
             waveRequest.Settings.RowLockedCompensation);
     }
 
     [Fact]
-    public void Legacy_shared_a_presets_normalize_to_fixed_parked_angles()
+    public void Legacy_fixed_angle_presets_normalize_to_shared_rotating_a()
     {
         var source = new CmykWorkspaceViewModel();
         source.SelectedScreenChoice =
@@ -170,8 +170,8 @@ public sealed class CmykWorkspaceViewModelTests
         settings = settings with
         {
             MotionMode =
-                CmykWorkspaceMotionMode.SharedRotatingA,
-            RowLockedCompensation = true
+                CmykWorkspaceMotionMode.FixedAngle,
+            RowLockedCompensation = false
         };
 
         var target = new CmykWorkspaceViewModel();
@@ -179,12 +179,12 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.True(
             target.TryApplyPreset(
                 new CmykWorkspacePreset(
-                    "Legacy shared A",
+                    "Legacy fixed angle",
                     settings),
                 out error),
             error);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             target.SelectedMotionChoice.Mode);
         Assert.False(target.IsMotionModeEnabled);
         Assert.False(target.CanSelectRowLocked);
@@ -196,7 +196,7 @@ public sealed class CmykWorkspaceViewModelTests
             error);
         Assert.NotNull(normalized);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             normalized.MotionMode);
         Assert.False(normalized.RowLockedCompensation);
     }
@@ -217,7 +217,7 @@ public sealed class CmykWorkspaceViewModelTests
             CmykFixedAngleScreenStyle.WavesColor,
             cmyk.SelectedScreenChoice.Style);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             cmyk.SelectedMotionChoice.Mode);
         Assert.False(cmyk.IsMotionModeEnabled);
         Assert.True(cmyk.InkSimulationEnabled);
@@ -402,7 +402,7 @@ public sealed class CmykWorkspaceViewModelTests
         Assert.Equal(42, settings.Seed);
         Assert.False(settings.RowLockedCompensation);
         Assert.Equal(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             settings.MotionMode);
         Assert.Equal(4, settings.CrosshatchLevels);
         Assert.Equal(1.0, settings.DotScale);
@@ -995,6 +995,69 @@ public sealed class CmykWorkspaceExportServiceTests
                 progress.Updates,
                 update => update.Stage ==
                     "Scheduling shared A trajectory");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Workspace_wave_export_uses_one_pointwise_audited_shared_a_schedule()
+    {
+        var directory = CreateOutputDirectory();
+        try
+        {
+            var result = new CmykWorkspaceExportService().Export(
+                CreateRequest(
+                    directory,
+                    CmykWorkspaceMotionMode.SharedRotatingA,
+                    CmykFixedAngleScreenStyle.WavesColor),
+                PlannerSettingsProfiles.CreateDefault(""),
+                TestContext.Current.CancellationToken);
+
+            Assert.Equal(4, result.ProgramCount);
+            Assert.Equal(
+                CmykWorkspaceMotionMode.SharedRotatingA,
+                result.MotionMode);
+            Assert.StartsWith(
+                "shared-a-",
+                result.AScheduleIdentity,
+                StringComparison.Ordinal);
+            foreach (var path in result.ProgramPaths)
+            {
+                var gcode = File.ReadAllText(path);
+                Assert.Equal(
+                    result.AScheduleIdentity,
+                    GCodeProgramIdentityReader
+                        .Read(gcode)
+                        .AScheduleIdentity);
+                Assert.Contains(
+                    "shared A trajectory",
+                    gcode,
+                    StringComparison.Ordinal);
+                Assert.DoesNotContain(
+                    "A schedule fixed-bed-angle",
+                    gcode,
+                    StringComparison.Ordinal);
+            }
+            var manifest = File.ReadAllText(result.ManifestPath);
+            Assert.Contains(
+                "\"aTrajectoryMode\": \"shared_paper_x_schedule\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"sharedAExactTrajectory\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"sharedAProgramEvidence\"",
+                manifest,
+                StringComparison.Ordinal);
+            Assert.Contains(
+                "\"shared_a_trajectory_pointwise\"",
+                manifest,
+                StringComparison.Ordinal);
         }
         finally
         {
@@ -2057,7 +2120,7 @@ public sealed class CmykWorkspaceExportServiceTests
     public void Color_match_preview_uses_its_calibrated_mark_budget()
     {
         var settings = CreateSettings(
-            CmykWorkspaceMotionMode.FixedAngle,
+            CmykWorkspaceMotionMode.SharedRotatingA,
             CmykFixedAngleScreenStyle.WavesColor);
 
         var snapshot =
@@ -2072,6 +2135,7 @@ public sealed class CmykWorkspaceExportServiceTests
             CmykWorkspacePreviewService
                 .MaximumColorMatchPreviewMarks,
             snapshot.PreviewMarkCap);
+        Assert.True(snapshot.SharedRotatingA);
     }
 
     [Fact]
