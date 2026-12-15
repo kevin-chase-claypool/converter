@@ -33,6 +33,9 @@ related:
 
 # Keep calibrated color sine rows equidistant with a shared carrier
 
+> Updated by `WSW-20261214-031`: the shared carrier remains current, but the
+> calibrated per-row amplitude variation described below was removed.
+
 ## Summary
 
 The calibrated CMYK sine screen now uses the same proven phase-locked,

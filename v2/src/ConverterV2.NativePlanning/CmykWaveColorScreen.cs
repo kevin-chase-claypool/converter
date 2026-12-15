@@ -17,8 +17,7 @@ public static class CmykWaveColorScreen
         "continuous_tone_frequency_sine_rows";
     private const double ReferencePenRatio = 0.19;
     private const double DensePitchGainSlope = 1.45;
-    private const double MinimumCalibratedAmplitudeRatio = 0.16;
-    private const double MaximumCalibratedAmplitudeRatio = 0.44;
+    private const double FixedCalibratedAmplitudeRatio = 0.3;
     private const double LocalDetailContrast = 1.4;
     private const double DetailProbeFraction = 0.32;
     private const double SceneDetailInfluence = 0.55;
@@ -645,10 +644,7 @@ public static class CmykWaveColorScreen
               Math.Max(1.0 - penRatio, 1e-4);
         var amplitudeRatio = Math.Min(
             0.48,
-            (MinimumCalibratedAmplitudeRatio +
-             ((MaximumCalibratedAmplitudeRatio -
-               MinimumCalibratedAmplitudeRatio) *
-              Math.Sqrt(normalized))) *
+            FixedCalibratedAmplitudeRatio *
             Math.Max(amplitudeMultiplier, 0.05));
         var targetCoverage =
             ReferencePenRatio +

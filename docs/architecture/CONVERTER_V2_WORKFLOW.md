@@ -70,7 +70,7 @@ Current implementation:
   margin, spacing, pen, resolution, and seed controls.
 - Defaults to native **Wave - equidistant color match** (`waves_color`) at `5 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
-  tone-dependent amplitude, placement-aware floor compensation, and
+  fixed-amplitude row excursion, placement-aware floor compensation, and
   mean-preserving detail probes at each band's baseline and offsets reproduce
   separated color while recovering sub-row facial, clothing, and background
   features; low-mean rows use deterministic whole-row gating, while every

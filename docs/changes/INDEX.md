@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-031` | windows-software, rp23cnc-software | verified | [Keep calibrated sine row amplitude fixed across image tone](windows-software/2026/2026-12-14-fix-color-sine-row-depth.md) |
 | 2026-12-14 | `WSW-20261214-030` | windows-software, rp23cnc-software | verified | [Keep calibrated color sine rows equidistant with a shared carrier](windows-software/2026/2026-12-14-equidistant-color-sine-shared-carrier.md) |
 | 2026-12-14 | `WSW-20261214-029` | windows-software, rp23cnc-software | verified | [Set the drawable area to 14 inches and calibrate 3 mm CMYK sine color](windows-software/2026/2026-12-14-14-inch-drawable-area-and-3mm-cmyk-calibration.md) |
 | 2026-12-14 | `WSW-20261214-028` | windows-software, rp23cnc-software | verified | [Sample within sine bands for closed-eye and image detail](windows-software/2026/2026-12-14-cmyk-sine-subrow-detail-sampling.md) |

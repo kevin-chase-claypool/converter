@@ -1350,6 +1350,21 @@ task rather than treated as the active production path.
  `177.028 / 176.986 / 176.950 / 176.875 mm` inside `177.8 mm`. Debug and
  Release suites pass `357/357`; the runtime probe records `64/64` samples,
  complete framebuffer, and `NoError`.
+ Progress 2026-12-14 phase 3AU: operator review identified the remaining
+ striation source: row amplitude still followed local tone, so dark regions
+ pulled rows farther from their baselines. `waves_color` now uses one fixed
+ `0.30 * pitch` excursion on every row (scaled by dot size/depth and capped at
+ `0.48`); tone changes only calibrated carrier frequency and deterministic
+ whole-row gating. The shared phase-modulated carrier, uniform 3 mm baselines,
+ parked angles, dense-pitch gain, and 64-sample preview remain. Golden Sunset
+ at Manual 200% / 3 mm / 512 px renders effective C/M/Y/K coverage
+ `0.159 / 0.526 / 0.556 / 0.328` against target
+ `0.107 / 0.496 / 0.579 / 0.316`; RGB correlation/MAE is
+ `0.760/0.133`, `0.874/0.103`, and `0.912/0.089` at 3/6/12 px blur. The
+ Manual 160% set publishes four programs (`727` marks / `538,358` points),
+ passes the manifest and configured-reach guard, and keeps maximum ink inside
+ `177.8 mm`. Debug and Release suites pass `358/358`; the runtime probe
+ records `64/64` samples and `NoError`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1386,8 +1401,8 @@ task rather than treated as the active production path.
   temporally averages subpixel coverage, preserves sub-row facial/clothing/
   background detail through band probes, scene-luminance detail, 512-pixel
   preview preparation, a crisp default pitch, dense-pitch color calibration,
-  phase-locked equidistant baselines and shared carrier modulation, and export
-  uses the
+  phase-locked equidistant baselines, fixed row excursion, and shared carrier
+  modulation, and export uses the
   fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,

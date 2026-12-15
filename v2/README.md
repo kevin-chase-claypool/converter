@@ -232,10 +232,11 @@ below `1e-7 mm`.
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
 the desktop workspace's **Wave - equidistant color match** default. It inverts
 measured ink-coverage curves over pen/pitch and amplitude ratios to select
-local angular frequency and uses tone-dependent excursion from `0.16` to
-`0.44` of pitch, probes channel and scene-luminance detail inside each band,
-and uses pixels inside the final planning clip to calibrate coverage-floor
-gain.
+local angular frequency and uses a fixed `0.30` excursion of pitch (scaled by
+dot size/depth controls and capped at `0.48`), probes channel and
+scene-luminance detail inside each band, and uses pixels inside the final
+planning clip to calibrate coverage-floor gain. Tone changes frequency and
+row gating, never vertical amplitude.
 Low-mean rows are gated deterministically as whole rows, while each emitted row
 runs unbroken across prepared non-white artwork; pure-white source pixels,
 image bounds, and planning clipping are the only breaks. Frequency sampling
@@ -471,7 +472,7 @@ Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
 Wave path tolerance. The default `Wave - equidistant color match` screen uses
-coverage-calibrated continuous sine tracks, tone-dependent amplitude, and
+coverage-calibrated continuous sine tracks, fixed row amplitude, and
 mean-preserving baseline/offset detail probes to reproduce separated C/M/Y/K
 density with clearer sub-row features; low-mean rows use whole-row gating without
 chopping a drawn row. `Ink density gain (%)` scales that response.

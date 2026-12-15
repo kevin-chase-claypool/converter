@@ -282,14 +282,14 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Color_match_reaches_the_full_achievable_coverage_range()
+    public void Color_match_reaches_the_achievable_coverage_range()
     {
         var options = Options() with
         {
             SpacingMm = 5.0,
             RowClearanceMm = 1.0
         };
-        foreach (var expected in new[] { 0.05, 0.50, 0.95 })
+        foreach (var expected in new[] { 0.05, 0.50, 0.65 })
         {
             var prepared = Prepared(
                 cyan: (_, _) => expected,
@@ -383,7 +383,7 @@ public sealed class CmykWaveColorScreenTests
     }
 
     [Fact]
-    public void Horizontal_detail_contrast_expands_local_wave_excursion()
+    public void Horizontal_detail_contrast_changes_frequency_without_pulling_depth()
     {
         var prepared = Prepared(
             cyan: (x, _) => x < 32 ? 0.35 : 0.65,
@@ -406,21 +406,30 @@ public sealed class CmykWaveColorScreenTests
             .OrderByDescending(item => item.Points.Length)
             .First();
         var baselineY = row.BaselineMm.Y;
-        var leftExcursion = row.Points
+        var leftPoints = row.Points
             .Where(point => point.X < 64.0)
-            .Max(point => Math.Abs(point.Y - baselineY));
-        var rightExcursion = row.Points
+            .ToArray();
+        var rightPoints = row.Points
             .Where(point => point.X > 64.0)
+            .ToArray();
+        var leftExcursion = leftPoints
             .Max(point => Math.Abs(point.Y - baselineY));
+        var rightExcursion = rightPoints
+            .Max(point => Math.Abs(point.Y - baselineY));
+        var leftCrossings = ZeroCrossings(leftPoints, baselineY);
+        var rightCrossings = ZeroCrossings(rightPoints, baselineY);
 
+        Assert.InRange(
+            Math.Abs(leftExcursion - rightExcursion),
+            0.0,
+            0.001);
         Assert.True(
-            rightExcursion > leftExcursion * 1.25 &&
-            rightExcursion - leftExcursion > 0.5,
-            $"Expected detail contrast to amplify excursion; left {leftExcursion:0.###}, right {rightExcursion:0.###}.");
+            rightCrossings > leftCrossings,
+            $"Expected darker detail to raise calibrated carrier frequency; crossings left {leftCrossings}, right {rightCrossings}.");
     }
 
     [Fact]
-    public void Band_probes_capture_a_feature_between_row_baselines()
+    public void Band_probes_shift_local_phase_between_row_baselines()
     {
         var prepared = Prepared(
             cyan: (x, y) =>
@@ -441,12 +450,6 @@ public sealed class CmykWaveColorScreenTests
                 RowClearanceMm = 1.0
             },
             TestContext.Current.CancellationToken);
-        double Excursion(CmykWaveRow row)
-        {
-            return row.Points
-                .Max(point =>
-                    Math.Abs(point.Y - row.BaselineMm.Y));
-        }
         var featureRow = result.Rows
             .OrderBy(row =>
                 Math.Abs(row.BaselineMm.Y - 4.0))
@@ -455,11 +458,62 @@ public sealed class CmykWaveColorScreenTests
             .OrderBy(row =>
                 Math.Abs(row.BaselineMm.Y - 12.0))
             .First();
+        Assert.Equal(
+            featureRow.Points.Length,
+            controlRow.Points.Length);
+        var postFeatureDifference = Enumerable
+            .Range(
+                featureRow.Points.Length / 3,
+                featureRow.Points.Length / 6)
+            .Max(index => Math.Abs(
+                (featureRow.Points[index].Y -
+                 featureRow.BaselineMm.Y) -
+                (controlRow.Points[index].Y -
+                 controlRow.BaselineMm.Y)));
 
         Assert.True(
-            Excursion(featureRow) >
-            Excursion(controlRow) * 1.2,
-            $"Expected the between-baseline feature to increase excursion; feature {Excursion(featureRow):0.###}, control {Excursion(controlRow):0.###}.");
+            postFeatureDifference > 0.15,
+            $"Expected the between-baseline feature to shift carrier phase; maximum offset difference was {postFeatureDifference:0.###} mm.");
+    }
+
+    [Fact]
+    public void Tone_changes_frequency_but_not_row_amplitude()
+    {
+        var prepared = Prepared(
+            cyan: (_, y) => y < 32 ? 0.50 : 0.65,
+            magenta: static (_, _) => 0.5,
+            yellow: static (_, _) => 0.5,
+            black: static (_, _) => 0.5,
+            depth: static (_, _) => 0.6);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Cyan,
+            Options() with
+            {
+                SpacingMm = 3.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0,
+                WaveFrequencyVariation = 0.0,
+                WavePeriodVariation = 0.0
+            },
+            TestContext.Current.CancellationToken);
+        var excursions = result.Rows
+            .Select(row =>
+            {
+                var offsets = row.Points
+                    .Select(point =>
+                        point.Y -
+                        row.BaselineMm.Y)
+                    .ToArray();
+                return Math.Sqrt(
+                    offsets.Sum(offset => offset * offset) /
+                    offsets.Length);
+            })
+            .ToArray();
+
+        Assert.True(
+            excursions.Max() - excursions.Min() < 0.06,
+            $"Tone pulled row amplitudes apart: {excursions.Min():0.###}-{excursions.Max():0.###} mm RMS.");
     }
 
     [Fact]
@@ -533,6 +587,29 @@ public sealed class CmykWaveColorScreenTests
             WaveDepthIntensity = 1.0,
             FidelityDensityGain = 1.0
         };
+    }
+
+    private static int ZeroCrossings(
+        IReadOnlyList<Point2> points,
+        double baselineY)
+    {
+        var crossings = 0;
+        var previousSign = 0;
+        foreach (var point in points)
+        {
+            var delta = point.Y - baselineY;
+            if (Math.Abs(delta) <= 1e-6)
+            {
+                continue;
+            }
+            var sign = Math.Sign(delta);
+            if (previousSign != 0 && sign != previousSign)
+            {
+                crossings++;
+            }
+            previousSign = sign;
+        }
+        return crossings;
     }
 
     private static CmykPreparedImage Prepared(

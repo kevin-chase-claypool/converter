@@ -1,5 +1,9 @@
 # ADR-086: Keep calibrated CMYK sine rows equidistant with a phase-locked shared carrier
 
+> Amended by ADR-087: the shared carrier, uniform baselines, and operator
+> label remain current. Per-row tone-dependent amplitude was removed because
+> it pulled dark rows farther from their baselines.
+
 - Status: accepted
 - Date: 2026-12-14
 - Amends: ADR-085

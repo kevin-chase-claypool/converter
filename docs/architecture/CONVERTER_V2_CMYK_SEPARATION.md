@@ -262,10 +262,10 @@ instead of changing Python parity behavior.
   image bounds, and planning clipping are the only breaks in a drawn row.
 - Invert measured stroke-coverage curves over normalized pen/pitch and
   amplitude ratios to obtain local angular frequency and integrate phase
-  along the row. Tone-dependent excursion ranges from `0.16` to `0.44` of the
-  paper pitch so dense low-tone rows remain visibly sinusoidal instead of
-  flattening into ruled striations, while shadows still approach solid
-  coverage.
+  along the row. Every row uses the same `0.30` excursion of the paper pitch
+  (scaled by dot size/depth controls and capped at `0.48`) so dark regions
+  cannot pull a row farther from its baseline; tone changes the calibrated
+  carrier frequency and whole-row gating instead.
 - Keep every row on the uniform baseline lattice and give all rows the same
   seeded starting phase. Reuse `CmykWaveScreen.CommonWavePhases` so all rows
   share one smoothly frequency-modulated base carrier at each X position;

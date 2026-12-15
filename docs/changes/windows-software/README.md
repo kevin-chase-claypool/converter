@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-14 | `WSW-20261214-031` | verified | [Keep calibrated sine row amplitude fixed across image tone](2026/2026-12-14-fix-color-sine-row-depth.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `stationary`, `amplitude`, `striation`, `color-calibration`, `tests` |
 | 2026-12-14 | `WSW-20261214-030` | verified | [Keep calibrated color sine rows equidistant with a shared carrier](2026/2026-12-14-equidistant-color-sine-shared-carrier.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `shared-carrier`, `phase-locked`, `striation`, `color-calibration`, `preview`, `tests` |
 | 2026-12-14 | `WSW-20261214-029` | verified | [Set the drawable area to 14 inches and calibrate 3 mm CMYK sine color](2026/2026-12-14-14-inch-drawable-area-and-3mm-cmyk-calibration.md) | `converter-v2`, `cmyk`, `sine`, `3mm`, `dense-pitch`, `drawable-area`, `14-inch`, `color-calibration`, `striation`, `tests` |
 | 2026-12-14 | `WSW-20261214-028` | verified | [Sample within sine bands for closed-eye and image detail](2026/2026-12-14-cmyk-sine-subrow-detail-sampling.md) | `converter-v2`, `cmyk`, `sine`, `detail`, `subrow-sampling`, `facial-detail`, `preview-resolution`, `tests` |

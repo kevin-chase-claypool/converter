@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261214-color-sine-fixed-excursion"></a>
+### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Fix sine row excursion across image tone
+
+- Operator review identified the remaining striation mechanism: calibrated
+  amplitude still increased inside darker image regions, pulling those rows
+  farther from their baselines. Uniform baselines alone did not make the
+  drawn curves stationary.
+- `CmykWaveColorScreen` now gives every row the same `0.30 * pitch` excursion
+  (scaled by dot size/depth and capped at `0.48`). Tone drives only calibrated
+  carrier frequency and deterministic whole-row gating; it no longer changes
+  vertical amplitude.
+- The shared phase-modulated carrier, exact equidistant baseline lattice,
+  production C45/M67.5/Y22.5/K0 angles, dense-pitch calibration, sub-row
+  probes, and `64`-sample rotated-grid preview remain in place.
+- Regressions verify equal RMS excursion across light/dark rows, equal
+  left/right excursion under horizontal detail contrast, detail-driven
+  frequency change, between-baseline phase shift, and unchanged row spacing.
+- Golden Sunset at Manual 200% / 3 mm / 512 px renders effective C/M/Y/K
+  coverage `0.159 / 0.526 / 0.556 / 0.328` against target
+  `0.107 / 0.496 / 0.579 / 0.316`; RGB correlation/MAE is
+  `0.760/0.133`, `0.874/0.103`, and `0.912/0.089` at 3/6/12 px blur.
+- The fresh Manual 160% set publishes four audited programs with `727` marks /
+  `538,358` points. Configured-reach motion analysis reports zero problems;
+  maximum ink radii are K `177.027`, C `176.990`, M `176.950`, and Y
+  `176.875 mm`, all inside `177.8 mm`.
+- Complete Debug and Release suites pass `358/358`. The WPF/OpenGL runtime
+  probe passes on the AMD Radeon 880M with `64/64` samples, complete
+  framebuffer, and `NoError`. Interactive preview inspection verified uniform
+  row excursions and the 3 mm / Manual 160% / 14-inch settings.
+- Evidence: `WSW-20261214-031`, `ADR-087`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, and `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, cmyk, sine,
+  equidistant, stationary, amplitude, striation, tests.
+
 <a id="elog-20261214-equidistant-shared-carrier"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Keep calibrated color sine rows on the equidistant shared carrier
 

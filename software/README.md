@@ -105,7 +105,8 @@ are converted to sRGB automatically before tone preparation and separation;
 common RGB matrix/TRC profiles use a bounded native transform and other RGB
 profiles use a WIC fallback. CMYK now opens with the native **Wave - equidistant
 color match** screen selected at `5 mm` paper pitch for the `0.95 mm` Tombow
-pen. Coverage-calibrated frequency and tone-dependent amplitude reproduce the
+pen. Coverage-calibrated frequency, fixed row amplitude, and whole-row gating
+reproduce the
 separated C/M/Y/K density; probes at the baseline and within each band recover
 sub-row tone and luminance detail, and floor compensation samples the placed
 planning region. Dense pitches apply a pen/pitch density correction so the 98%
