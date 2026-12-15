@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: verified
+status: superseded
 components:
   - converter-v2
   - native-cmyk
@@ -29,6 +29,10 @@ related:
 ---
 
 # Keep calibrated sine row amplitude fixed across image tone
+
+> Superseded by `WSW-20261215-001` and ADR-088: keeping the shared carrier
+> while restoring tone-dependent calibrated amplitude recovered facial/color
+> detail. The fixed excursion described below is no longer the active screen.
 
 ## Summary
 

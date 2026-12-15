@@ -1365,6 +1365,27 @@ task rather than treated as the active production path.
  passes the manifest and configured-reach guard, and keeps maximum ink inside
  `177.8 mm`. Debug and Release suites pass `358/358`; the runtime probe
  records `64/64` samples and `NoError`.
+Progress 2026-12-15 phase 3AV: operator review rejected phase 3AU because the
+fixed `0.30 * pitch` excursion erased facial and background detail and made
+color reproduction unacceptable. `waves_color` restores the measured
+tone-dependent excursion (`0.06..0.44 * pitch`, capped at `0.48`) and
+mean-tone whole-row gating while retaining the shared phase-locked carrier,
+uniform baseline lattice, sub-row probes, parked angles, and 64-sample
+preview. The extra dense-pitch gain was removed because it suppressed
+calibrated cyan. The Tombow workspace default is now `4 mm`; `4 mm` is the
+accepted production minimum for the Golden Sunset `0.95 mm` recipe and `3 mm`
+remains rejected. Source/ink/motion view toggles now update the cached scene
+without leaving a false building status or enabling Cancel preview.
+Golden Sunset at Manual 160% / 4 mm / 512 px renders effective C/M/Y/K
+coverage `0.169 / 0.556 / 0.613 / 0.452` against target
+`0.129 / 0.508 / 0.586 / 0.358`, with channel/global correlation and MAE
+`0.700/0.769/0.148`, `0.836/0.883/0.108`, `0.915/0.944/0.088`, and
+`0.928/0.956/0.083` at 2/3/6/12 px. The fresh export publishes four audited
+programs (`888` marks / `465,783` points), passes the manifest and
+configured-reach guard, and keeps maximum ink radii K/C/M/Y
+`177.027 / 176.991 / 176.951 / 176.875 mm` inside `177.8 mm`. Debug and
+Release suites pass `355/355`; the WPF/OpenGL probe records `64/64` samples,
+complete framebuffer, and `NoError`. Evidence: `WSW-20261215-001`, ADR-088.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1400,9 +1421,9 @@ task rather than treated as the active production path.
   Python-compatible fidelity Wave in software comparison, the preview
   temporally averages subpixel coverage, preserves sub-row facial/clothing/
   background detail through band probes, scene-luminance detail, 512-pixel
-  preview preparation, a crisp default pitch, dense-pitch color calibration,
-  phase-locked equidistant baselines, fixed row excursion, and shared carrier
-  modulation, and export uses the
+  preview preparation, the accepted 4 mm default/minimum pitch, calibrated
+  tone-dependent excursion, phase-locked equidistant baselines, and shared
+  carrier modulation, and export uses the
   fixed-angle audited set path without exposing Stipple in the workspace,
   both single-pen and CMYK previews expose working Preview and Cancel preview
   actions in the shared viewport,

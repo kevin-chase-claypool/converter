@@ -232,18 +232,21 @@ below `1e-7 mm`.
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
 the desktop workspace's **Wave - equidistant color match** default. It inverts
 measured ink-coverage curves over pen/pitch and amplitude ratios to select
-local angular frequency and uses a fixed `0.30` excursion of pitch (scaled by
-dot size/depth controls and capped at `0.48`), probes channel and
-scene-luminance detail inside each band, and uses pixels inside the final
-planning clip to calibrate coverage-floor gain. Tone changes frequency and
-row gating, never vertical amplitude.
+local angular frequency and calibrated tone-dependent excursion (`0.06` in
+highlights toward `0.44` in solid tone, scaled by dot size/depth controls and
+capped at `0.48`). It probes channel and scene-luminance detail inside each
+band and uses pixels inside the final planning clip to calibrate
+coverage-floor gain. Tone changes frequency and depth; a fixed amplitude was
+rejected after it erased facial detail and degraded color.
 Low-mean rows are gated deterministically as whole rows, while each emitted row
 runs unbroken across prepared non-white artwork; pure-white source pixels,
 image bounds, and planning clipping are the only breaks. Frequency sampling
 stays at six points per shortest cycle. The default Tombow paper pitch is
-`5 mm`; dense pitches apply a measured pen/pitch density correction (about
-`0.816` at 3 mm for the Tombow pen, mapping the 98% recipe to the measured
-~80% optimum). All rows stay on the uniform baseline lattice and share the
+`4 mm`; that is also the accepted production minimum for the Golden Sunset
+`0.95 mm` pen recipe. `3 mm` remains rejected after striation review, while
+`5-8 mm` remain available for lighter output. The measured curve supplies the
+dense-pitch response directly; an extra gain was removed because it suppressed
+calibrated cyan. All rows stay on the uniform baseline lattice and share the
 same seeded, smoothly frequency-modulated carrier; calibrated tone adds only
 the per-row departure from that carrier. There is no random row phase or
 row-local phase warp. The production C45/M67.5/Y22.5/K0 Wave angles and
@@ -472,11 +475,11 @@ Tombow watercolor pen set. Context-specific advanced controls expose
 crosshatch levels, dot/Wave scale, solid halftone dots, overdraw, maximum
 marks, field cells, Wave carrier/period/variation/depth/fidelity density, and
 Wave path tolerance. The default `Wave - equidistant color match` screen uses
-coverage-calibrated continuous sine tracks, fixed row amplitude, and
+coverage-calibrated continuous sine tracks, tone-calibrated depth, and
 mean-preserving baseline/offset detail probes to reproduce separated C/M/Y/K
 density with clearer sub-row features; low-mean rows use whole-row gating without
 chopping a drawn row. `Ink density gain (%)` scales that response.
-**Screen pitch (paper mm)** defaults to `5` for the `0.95 mm` Tombow pen.
+**Screen pitch (paper mm)** defaults to `4` for the `0.95 mm` Tombow pen.
 **Wave - equidistant rows**, **Wave - fixed baselines**, and
 **Wave - fidelity density** remain available for the Python-compatible Wave
 geometry. **Stipple dots** is deliberately not exposed in the CMYK workspace
@@ -529,9 +532,12 @@ and loading validates every nested value before replacing the current recipe
 while keeping the selected image.
 
 Preview geometry comes from the same native screen path and registration
-crosses as export. Interactive work is bounded to 256 pixels, 5,000 screen
+crosses as export. Interactive work is bounded to 512 pixels, 5,000 screen
 marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale
-work is cancelled. **Subtractive ink simulation** is enabled by default: it
+work is cancelled. Source/ink/motion view toggles reuse the cached scene
+synchronously and do not replace a completed summary with a false building
+status or enable Cancel preview when no work is running. **Subtractive ink
+simulation** is enabled by default: it
 draws white paper followed by C/M/Y/K triangle ribbons at physical pen width,
 using nominal or measured process transmittances and multiply blending in plot
 order. Turning it off restores opaque per-channel lines. **Red pen-motion
@@ -631,13 +637,14 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 357 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: 355 passed, zero failed or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, shared
   rotating-A, fixed-angle, artwork fit/scale/placement, color-matched sine
-  screening, coverage calibration, temporal preview averaging, Prepare-tool
-  navigation, and preview-boundary coverage.
+  screening, coverage calibration, shared-carrier detail recovery, temporal
+  preview averaging, Prepare-tool navigation, preview-boundary coverage, and
+  synchronous view-toggle status.
 - Python parity baseline freshness is enforced from the .NET suite; it covers
   twenty-six planner scenarios, one shared-A layer set, two images, 20 generator
   modules, and both embedded web asset trees.
@@ -680,28 +687,31 @@ with the explicit Python 3.13 executable:
   against Python, then cover legacy promotion, masked white paper, baseline
   metadata, clearance rejection, cancellation, production angles, audit, and
   strict saved-G-code motion.
-- Color-match Wave tests cover channel-tone response, deterministic seeded
-  phase, continuous rows across non-white artwork, white-only breaks, sine
-  depth, cancellation, synthetic-gradient coverage, the production angle map,
-  fixed-angle strict motion, preset round-trip, the calibrated preview mark
-  budget, and comparison against the Python-compatible fidelity screen.
+- Color-match Wave tests cover channel-tone response, deterministic shared
+  phase, exact base-row spacing and parallel uniform-tone gaps, calibrated
+  tone-dependent depth, continuous rows across non-white artwork, white-only
+  breaks, sine depth, cancellation, synthetic-gradient coverage, the
+  production angle map, fixed-angle strict motion, preset round-trip, the
+  calibrated preview mark budget, and comparison against the
+  Python-compatible fidelity screen.
   Workspace tests also require Stipple to be unavailable and rejected while
   TSP remains, verify 200% artwork overflow and clipping at the safe planning
   circle, the paper disc, and four-program export, and confirm Manual scale
   keeps row pitch in paper millimetres.
-- The calibrated crisp Release Golden Sunset recipe was verified at Manual
-  200% and `5 mm` pitch: mean blurred RGB error is `0.076` versus `0.154`
-  before coverage calibration, while 3-pixel detail correlation improved from
-  `0.716` to `0.854` and 2-pixel correlation from `0.654` to `0.742`. Four
-  audited programs published (`967` marks / `414,039` points; maximum ink
-  envelope `183.448 mm` inside `184.15 mm`).
-- The dense 3 mm color-sine pass at Manual 200% keeps separated coverage
-  C/M/Y/K `0.166 / 0.535 / 0.585 / 0.305` against target
-  `0.107 / 0.496 / 0.579 / 0.316`, with RGB correlation/MAE
-  `0.814/0.115`, `0.902/0.085`, and `0.933/0.070` at 3/6/12 px blur.
-  The Manual 160% export publishes four programs (`777` marks / `538,599`
-  points) with zero configured-reach motion problems and maximum ink envelopes
-  K/C/M/Y `177.028 / 176.990 / 176.950 / 176.875 mm`, all inside `177.8 mm`.
+- Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
+  C/M/Y/K coverage `0.169 / 0.556 / 0.613 / 0.452` against target
+  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
+  `0.700/0.769/0.148` at 2 px, `0.836/0.883/0.108` at 3 px,
+  `0.915/0.944/0.088` at 6 px, and `0.928/0.956/0.083` at 12 px blur.
+- The fresh Manual `160%` export publishes four audited programs (`888` marks /
+  `465,783` points) with a passing manifest and zero errors. Python
+  configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report zero
+  problems, and maximum ink envelopes are K `177.027`, C `176.991`, M
+  `176.951`, and Y `176.875 mm`, all inside `177.8 mm`.
+- Interactive preview inspection confirms restored faces, glasses, closed
+  eyelids, clothing, and background detail at `4 mm`. Switching between source
+  and screened views updates immediately, preserves the completed row/mark
+  summary, and leaves Cancel preview disabled.
 - Shared-A schedule tests match Python fingerprints and coordinates for rTheta,
   DP, greedy, tangent, and fixed guide modes. Generator tests cover audit-clean
   rotating output, raw and row-locked compensation, production Wave rejection,

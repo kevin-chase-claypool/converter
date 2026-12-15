@@ -262,10 +262,11 @@ instead of changing Python parity behavior.
   image bounds, and planning clipping are the only breaks in a drawn row.
 - Invert measured stroke-coverage curves over normalized pen/pitch and
   amplitude ratios to obtain local angular frequency and integrate phase
-  along the row. Every row uses the same `0.30` excursion of the paper pitch
-  (scaled by dot size/depth controls and capped at `0.48`) so dark regions
-  cannot pull a row farther from its baseline; tone changes the calibrated
-  carrier frequency and whole-row gating instead.
+  along the row. Calibrated tone also drives excursion from `0.06 * pitch` in
+  highlights toward `0.44 * pitch` in solid tone, scaled by `DotScale` and
+  `WaveDepthIntensity` and capped at `0.48`. Removing that depth response
+  washed out color and sub-row structure; keeping it is required for faithful
+  ink density.
 - Keep every row on the uniform baseline lattice and give all rows the same
   seeded starting phase. Reuse `CmykWaveScreen.CommonWavePhases` so all rows
   share one smoothly frequency-modulated base carrier at each X position;
@@ -287,19 +288,20 @@ instead of changing Python parity behavior.
 - Estimate coverage-floor compensation from prepared non-white pixels mapped
   inside the final planning clip circle, including artwork scale and X/Y
   placement offsets, rather than averaging pixels that will be clipped away.
-- Reduce nominal fidelity density above the measured 0.19 pen/pitch ratio.
-  At 3 mm with the 0.95 mm Tombow pen, the dense-pitch factor is about `0.816`,
-  mapping the configured 98% recipe to the measured ~80% optimum and leaving
-  the 5 mm calibration unchanged. Effective density also drives whole-row
-  gating; targets at or below the stroke floor use neutral `1.0` coverage gain
-  so they are not clamped to 10% density.
+- Whole-row gating uses the row's mean channel tone against the pen/pitch
+  stroke floor. No second dense-pitch gain is applied on top of the measured
+  coverage calibration because it suppressed calibrated cyan response. A
+  target at or below the floor returns zero compensation rather than being
+  clamped to a 10% density floor.
 - Sample the maximum paper frequency at six points per cycle so the polyline
   follows the calibrated oscillation. `Ink density gain`, `DotScale`, depth
   intensity, `WavePeriodPitches`, seed, and bounded frequency retain their
   tuning roles.
-- Use a `5 mm` default paper pitch for the `0.95 mm` Tombow workspace.
-  `6 mm` and `8 mm` remain supported for smoother color and lighter exports.
-  The pitch control remains in paper millimetres under Manual artwork scaling.
+- Use a `4 mm` default paper pitch for the `0.95 mm` Tombow workspace.
+  `4 mm` is the accepted production minimum for this pen/photo recipe; `3 mm`
+  remains rejected after repeated striation review. `5 mm`, `6 mm`, and
+  `8 mm` remain supported for smoother color and lighter exports. The pitch
+  control remains in paper millimetres under Manual artwork scaling.
 - Bound rows and samples to `100,000` and `2,000,000`, honor geometry and the
   source-white mask, enforce the configured minimum mark length, and check
   cancellation during sampling and row emission.
@@ -451,11 +453,13 @@ plates reproduce source RGB.
 - Focused Python Wave oracle tests pass `37/37`, including the complete
   `test_wave_rows_geometry` module.
 - Color-match Wave tests verify channel-specific density, deterministic seeded
-  phase, full-row continuity across non-white artwork, white-only breaks,
-  visible sine depth, cancellation, synthetic-gradient coverage, fixed-angle
-  routing, strict saved-G-code motion, preset round-trip, and the calibrated
-  preview budget. The synthetic coverage comparison remains better than
-  `waves_fidelity` (`0.1403` versus `0.1859`). Workspace tests require Stipple to be hidden
+  shared phase, exact uniform baselines and parallel gaps for uniform tone,
+  tone-driven calibrated excursion, full-row continuity across non-white
+  artwork, white-only breaks, visible sine depth, cancellation,
+  synthetic-gradient coverage, fixed-angle routing, strict saved-G-code
+  motion, preset round-trip, and the calibrated preview budget. The synthetic
+  coverage comparison remains better than `waves_fidelity` (`0.1403` versus
+  `0.1859`). Workspace tests require Stipple to be hidden
   from the feature selector and rejected by presets and export while TSP
   remains available.
 - Focused Python preparation/depth/transparency tests pass `4/4`.
@@ -488,5 +492,18 @@ plates reproduce source RGB.
   transmittance range, reject malformed or out-of-range data, drive both
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
+- Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
+  C/M/Y/K coverage `0.169 / 0.556 / 0.613 / 0.452` against target
+  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
+  `0.700/0.769/0.148` at 2 px, `0.836/0.883/0.108` at 3 px,
+  `0.915/0.944/0.088` at 6 px, and `0.928/0.956/0.083` at 12 px blur.
+- The fresh Manual `160%` Golden Sunset export publishes four audited programs
+  (`888` marks / `465,783` points) with a passing manifest and zero errors.
+  Python configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report
+  zero problems, with maximum ink radii K `177.027`, C `176.991`, M
+  `176.951`, and Y `176.875 mm`.
+- Non-geometry source/ink/motion preview toggles update the cached scene
+  synchronously without setting the workspace into a false building state or
+  enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `357/357`.
+The complete .NET suite passes `355/355`.

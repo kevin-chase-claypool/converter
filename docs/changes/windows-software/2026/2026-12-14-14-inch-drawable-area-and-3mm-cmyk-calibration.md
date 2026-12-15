@@ -32,6 +32,11 @@ related:
 
 # Set the drawable area to 14 inches and calibrate 3 mm CMYK sine color
 
+> Updated by `WSW-20261215-001`: the 14-inch envelope remains current. The
+> extra dense-pitch density gain and 3 mm acceptance were superseded; 4 mm is
+> now the default and minimum accepted pitch for the Tombow Golden Sunset
+> recipe.
+
 ## Summary
 
 Converter V2 now shows and enforces a 14.0-inch (`355.6 mm`) drawable

@@ -68,19 +68,23 @@ Current implementation:
 - Exposes eleven production screen styles, shared rotating-A or fixed
   parked-angle motion, raw or row-locked compensation, and the core page,
   margin, spacing, pen, resolution, and seed controls.
-- Defaults to native **Wave - equidistant color match** (`waves_color`) at `5 mm`
+- Defaults to native **Wave - equidistant color match** (`waves_color`) at `4 mm`
   paper pitch for the `0.95 mm` Tombow pen. Coverage-calibrated frequency,
-  fixed-amplitude row excursion, placement-aware floor compensation, and
+  calibrated tone-dependent excursion, placement-aware floor compensation, and
   mean-preserving detail probes at each band's baseline and offsets reproduce
   separated color while recovering sub-row facial, clothing, and background
   features; low-mean rows use deterministic whole-row gating, while every
   emitted row runs continuously across the non-white artwork. Only pure-white
   source pixels and image/clip bounds interrupt a drawn row.
-  Dense paper pitches scale effective fidelity density by pen/pitch ratio so
-  the configured 98% recipe maps to the measured 3 mm optimum while preserving
-  the 5 mm calibration. Rows remain on the uniform baseline lattice and share
-  one phase-modulated carrier; calibrated image tone alters that carrier
-  without random per-row phase offsets.
+  Rows remain on the uniform baseline lattice and share one phase-modulated
+  carrier and seeded starting phase; calibrated image tone changes their
+  winding frequency and depth from that coordinated phase without random
+  per-row offsets or warps. Uniform-tone rows stay exactly parallel. The
+  measured coverage curve supplies the dense-pitch response directly; an
+  additional density gain was rejected because it suppressed calibrated cyan.
+  `4 mm` is the accepted production minimum for this pen/photo recipe and
+  `3 mm` remains rejected after striation review; `5 mm` through `8 mm`
+  remain available for lighter output.
   Stipple dots is removed from the workspace and rejected by workspace
   presets/export; Single-line TSP remains available. The original
   Python-compatible Wave screens remain unchanged.
@@ -127,13 +131,15 @@ Current implementation:
   scale, solid halftone dots, overdraw, maximum marks, field cells, Wave
   carrier/period/variation/depth/fidelity density, and Wave path tolerance.
 - Generates a live four-ink preview from the same native screen path and
-  registration-cross geometry as export, using a bounded 256-pixel and
+  registration-cross geometry as export, using a bounded 512-pixel and
   5,000-screen-mark-per-ink interactive budget. Subtractive multiply ink
   simulation over white paper is the default view, drawing physical-width
   triangle ribbons with nominal or measured process transmittances; opaque
   channel lines remain available. Operators can toggle each ink or switch back
   to the source raster; optional red pen-down draw lines are off by default.
-  Regeneration is debounced and stale work is cancelled.
+  Regeneration is debounced and stale work is cancelled. Source/ink/motion
+  view toggles reuse the cached scene synchronously and do not leave a false
+  building status or enable Cancel preview without active work.
 - Forces fixed parked angles for the four production Wave styles.
 - Runs image preparation, native screening/planning, internal registration
   audit, and transactional four-file plus manifest publication off the UI

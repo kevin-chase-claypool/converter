@@ -33,8 +33,10 @@ related:
 
 # Keep calibrated color sine rows equidistant with a shared carrier
 
-> Updated by `WSW-20261214-031`: the shared carrier remains current, but the
-> calibrated per-row amplitude variation described below was removed.
+> Updated by `WSW-20261215-001`: the shared carrier and coordinated starting
+> phase remain current. The fixed excursion introduced by
+> `WSW-20261214-031` was superseded because it erased calibrated detail and
+> color coverage; tone-dependent amplitude is restored.
 
 ## Summary
 

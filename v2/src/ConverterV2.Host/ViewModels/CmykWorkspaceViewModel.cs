@@ -220,7 +220,7 @@ public sealed partial class CmykWorkspaceViewModel :
     private string _marginText = "6";
 
     [ObservableProperty]
-    private string _screenSpacingText = "5.0";
+    private string _screenSpacingText = "4.0";
 
     [ObservableProperty]
     private string _penWidthText = "0.95";
@@ -1045,8 +1045,11 @@ public sealed partial class CmykWorkspaceViewModel :
     {
         if (HasImage && !_suppressPreview)
         {
-            IsPreviewing = true;
-            PreviewStatus = "Building four-ink screen preview...";
+            if (regenerateGeometry)
+            {
+                IsPreviewing = true;
+                PreviewStatus = "Building four-ink screen preview...";
+            }
             PreviewRequested?.Invoke(
                 this,
                 new CmykPreviewRequestedEventArgs(

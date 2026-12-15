@@ -1,5 +1,50 @@
 # Engineering Log
 
+<a id="elog-20261215-cmyk-sine-detail-restoration"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Restore calibrated CMYK sine detail at 4 mm
+
+- Operator review rejected the fixed-excursion result from 2026-12-14:
+  facial, clothing, and background detail had disappeared and color
+  reproduction was unacceptable. The root cause was removing the
+  tone-dependent amplitude response that the coverage-calibration curves were
+  measured against.
+- `CmykWaveColorScreen` now restores calibrated excursion from `0.06 * pitch`
+  in highlights toward `0.44 * pitch` in solid tone, scaled by dot/depth
+  controls and capped at `0.48`. It retains the shared phase-modulated carrier
+  and seeded starting phase, so uniform-tone rows remain exactly parallel on
+  the fixed equidistant baseline lattice. Tone changes frequency and
+  calibrated depth from that coordinated start; there is no random row phase,
+  row-local warp, or angle change.
+- The extra dense-pitch gain was removed because it suppressed calibrated
+  cyan response. Whole-row gating uses mean tone against the pen/pitch floor,
+  and the measured coverage curve supplies the dense-pitch response directly.
+  The Tombow workspace default is `4 mm`; `4 mm` is the accepted production
+  minimum for the Golden Sunset `0.95 mm` pen recipe, while `3 mm` remains
+  rejected after striation review.
+- Non-geometry preview view toggles now reuse the cached scene without marking
+  preview work active. Source/screened and ink-visibility switches keep the
+  completed row/mark summary and leave Cancel preview disabled.
+- Golden Sunset at Manual 160% / `4 mm` / 512 px renders effective C/M/Y/K
+  coverage `0.169 / 0.556 / 0.613 / 0.452` against target
+  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
+  `0.700/0.769/0.148` at 2 px, `0.836/0.883/0.108` at 3 px,
+  `0.915/0.944/0.088` at 6 px, and `0.928/0.956/0.083` at 12 px blur.
+- The fresh Manual 160% export publishes four audited programs (`888` marks /
+  `465,783` points) with a passing manifest and zero errors. Python
+  configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report zero
+  problems; maximum ink radii are K `177.027`, C `176.991`, M `176.951`, and
+  Y `176.875 mm`, all inside `177.8 mm`.
+- Debug and Release suites pass `355/355`. The Release solution build has zero
+  warnings/errors. The WPF/OpenGL probe reports `64/64` samples, a complete
+  framebuffer, and `NoError` on the AMD Radeon 880M. Interactive inspection
+  confirms restored faces/glasses/closed eyelids/clothing/background and
+  correct source/screened toggle state at `4 mm`.
+- Evidence: `WSW-20261215-001`, `ADR-088`,
+  `docs/architecture/CONVERTER_V2_CMYK_SEPARATION.md`, `v2/README.md`, and
+  `software/README.md`.
+- Category: windows-software, converter-v2, cmyk, sine, detail,
+  color-reproduction, shared-carrier, 4mm, preview-state, tests.
+
 <a id="elog-20261214-color-sine-fixed-excursion"></a>
 ### 🟩 2026-12-14 - WINDOWS/RP23CNC SOFTWARE/VERIFIED - Fix sine row excursion across image tone
 

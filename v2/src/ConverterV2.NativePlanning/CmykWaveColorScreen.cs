@@ -16,8 +16,8 @@ public static class CmykWaveColorScreen
     private const string Policy =
         "continuous_tone_frequency_sine_rows";
     private const double ReferencePenRatio = 0.19;
-    private const double DensePitchGainSlope = 1.45;
-    private const double FixedCalibratedAmplitudeRatio = 0.3;
+    private const double MinimumCalibratedAmplitudeRatio = 0.06;
+    private const double MaximumCalibratedAmplitudeRatio = 0.44;
     private const double LocalDetailContrast = 1.4;
     private const double DetailProbeFraction = 0.32;
     private const double SceneDetailInfluence = 0.55;
@@ -189,24 +189,10 @@ public static class CmykWaveColorScreen
             paperMask,
             options,
             penRatio);
-        // Dense pitches make the same pen cover more of each pitch. Reduce
-        // the nominal density so the added overlap does not wash out the
-        // photograph; at 3 mm this maps the 98% recipe to the measured
-        // optimum without changing the 5 mm calibration.
-        var densePitchGain = Math.Clamp(
-            1.0 -
-            (DensePitchGainSlope *
-             Math.Max(
-                 0.0,
-                 penRatio -
-                 ReferencePenRatio)),
-            0.65,
-            1.0);
         var densityGain = Math.Max(
             0.1,
             options.FidelityDensityGain *
-            floorCompensation *
-            densePitchGain);
+            floorCompensation);
         var minimumLength =
             Math.Max(0.0, options.MinimumLengthMm);
         var rows = new List<CmykWaveRow>();
@@ -279,11 +265,8 @@ public static class CmykWaveColorScreen
             }
             var meanTone = toneSum / visibleCount;
             var meanDepth = depthSum / visibleCount;
-            var effectiveMeanTone =
-                meanTone * densityGain;
             var rowProbability = Math.Clamp(
-                effectiveMeanTone /
-                    Math.Max(penRatio, Epsilon),
+                meanTone / Math.Max(penRatio, Epsilon),
                 0.0,
                 1.0);
             if (rowProbability <= 0.0 ||
@@ -644,7 +627,10 @@ public static class CmykWaveColorScreen
               Math.Max(1.0 - penRatio, 1e-4);
         var amplitudeRatio = Math.Min(
             0.48,
-            FixedCalibratedAmplitudeRatio *
+            (MinimumCalibratedAmplitudeRatio +
+             ((MaximumCalibratedAmplitudeRatio -
+               MinimumCalibratedAmplitudeRatio) *
+              Math.Sqrt(normalized))) *
             Math.Max(amplitudeMultiplier, 0.05));
         var targetCoverage =
             ReferencePenRatio +
@@ -778,7 +764,7 @@ public static class CmykWaveColorScreen
         coverageFloor = Math.Clamp(coverageFloor, 0.0, 1.0);
         if (target <= coverageFloor + Epsilon)
         {
-            return 1.0;
+            return 0.0;
         }
         var low = 0.0;
         var high = 1.0;

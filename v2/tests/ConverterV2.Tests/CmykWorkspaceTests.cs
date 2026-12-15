@@ -168,6 +168,7 @@ public sealed class CmykWorkspaceViewModelTests
             previewEvents.Add(args);
 
         Assert.Equal("0.95", cmyk.PenWidthText);
+        Assert.Equal("4.0", cmyk.ScreenSpacingText);
         Assert.Equal(
             CmykFixedAngleScreenStyle.WavesColor,
             cmyk.SelectedScreenChoice.Style);
@@ -810,9 +811,13 @@ public sealed class CmykWorkspaceViewModelTests
         cmyk.ShowSourceImage = true;
         Assert.True(cmyk.ShowImagePreview);
         Assert.False(cmyk.ShowScreenedGpuPreview);
+        Assert.False(cmyk.IsPreviewing);
+        Assert.Equal("Preview ready", cmyk.PreviewStatus);
         cmyk.ShowSourceImage = false;
         Assert.False(cmyk.ShowImagePreview);
         Assert.True(cmyk.ShowScreenedGpuPreview);
+        Assert.False(cmyk.IsPreviewing);
+        Assert.Equal("Preview ready", cmyk.PreviewStatus);
     }
 
     private static MainViewModel CreateMainViewModel()

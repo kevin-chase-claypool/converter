@@ -1,7 +1,12 @@
 # ADR-087: Fix calibrated CMYK sine excursion so tone cannot pull rows
 
-- Status: accepted
+> Superseded by ADR-088 and `WSW-20261215-001`: the fixed excursion removed
+> calibrated tone response and unacceptable facial/color detail. The shared
+> carrier remains, while tone-dependent calibrated amplitude is restored.
+
+- Status: superseded
 - Date: 2026-12-14
+- Superseded by: ADR-088
 - Amends: ADR-086
 - Related: ADR-078, ADR-079, ADR-082, ADR-084
 
