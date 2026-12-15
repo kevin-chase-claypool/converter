@@ -228,8 +228,8 @@ installed pen/TMAG offset. Two constants sit between those values and the
 `G10 L20` write:
 
 ```text
-#<axis_center_correction_x> = 1.30
-#<axis_center_correction_y> = 1.51
+#<axis_center_correction_x> = 2.30
+#<axis_center_correction_y> = 1.21
 ...
 G10 L20 P1 X[[#<sensor_to_pen_x> - #<axis_center_correction_x>]] Y[[#<sensor_to_pen_y> - #<axis_center_correction_y>]]
 ```
@@ -298,8 +298,20 @@ required the parked pen to move 1.20 mm north and 1.000 mm west from the
 registered pen east/north, the new constants are X `+1.30`, Y `+1.51`. The
 registration write becomes `G10 L20 P1 X-1.30 Y-30.9992`. Macro validation
 passed. Ports 21 and 23 on `10.10.10.2` were unreachable during that edit, but
-the direct Ethernet link was restored on 2026-11-26. Controller upload and the
-repeat center-magnet check still remain pending.
+the direct Ethernet link was restored on 2026-11-26. That pending upload was
+confirmed present in the controller listing on 2026-12-15 before the update
+below; the repeat center-magnet check remained pending.
+
+**2026-12-15 registered-offset adjustment.** Another P100 centerpoint
+calibration required the registered center to move 1.000 mm east and 0.300 mm
+south from the `1.30 / 1.51` frame. Increasing the correction moves the
+registered pen east/north; decreasing it moves the pen west/south. The new
+constants are therefore X `+2.30`, Y `+1.21`, and the registration write
+becomes `G10 L20 P1 X-2.30 Y-30.6992`. The pre-upload controller listing showed
+the 15,819-byte November 24 macro matching the prior source. Macro validation
+passed; binary FTP returned `226`, and the post-upload listing reported
+16,051 bytes, matching local. The repeat center-magnet rotation check remains
+pending.
 
 `P103.macro` declares the same variable names with inert zero values for its
 non-motion initialization diagnostic; it is not a deployed calibration copy.

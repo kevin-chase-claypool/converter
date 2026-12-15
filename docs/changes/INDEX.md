@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `RPSW-20261215-001` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 1 mm east and 0.3 mm south](rp23cnc-software/2026/2026-12-15-p100-east-1-south-0-3.md) |
 | 2026-12-14 | `RPSW-20261214-002` | rp23cnc-software, hardware | implemented | [Add adjustable two-stage display inactivity power](rp23cnc-software/2026/2026-12-14-rpi4-hmi-two-stage-display-power.md) |
 | 2026-12-14 | `RPSW-20261214-001` | rp23cnc-software, hardware | verified | [Cap the RPI4-HMI X728 battery at 80%](rp23cnc-software/2026/2026-12-14-pi4-hmi-battery-80-percent-cap.md) |
 | 2026-12-11 | `WSW-20261211-003` | windows-software | implemented | [Pass the intersection-router checkbox into settings](windows-software/2026/2026-12-11-route-checkbox-handoff.md) |

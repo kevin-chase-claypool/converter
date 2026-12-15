@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261215-p100-east-south-offset"></a>
+### 🟨 2026-12-15 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Adjust the P100 registered center east and south
+
+- Another P100 centerpoint calibration required the registered center to move
+  1.0 mm east and 0.3 mm south. Increasing the X correction moves the
+  registered pen east, while decreasing Y moves it south.
+- `P100.macro` moves from X `1.30`, Y `1.51` to X `2.30`, Y `1.21`. The
+  unchanged `sensor_to_pen` vector produces
+  `G10 L20 P1 X-2.30 Y-30.6992`.
+- The P100/P115 safety validator and all 17 macro parsers pass. The
+  16,051-byte local macro has SHA-256
+  `b8e2ca8051d2ff670e8d50692d3c4ff1e8062c6f17daa7b21d97224e30c08bfa`.
+- The controller was reachable at `10.10.10.2:21`. Its pre-upload listing
+  reported the 15,819-byte November 24 P100 matching the prior source, which
+  resolved the stale deployment-pending record. Binary FTP upload returned
+  `226`, and the post-upload listing reported 16,051 bytes matching local.
+- Physical acceptance remains pending: run `G65 P113`, confirm the registered
+  center, and rotate the bed under the lifted pen.
+- Evidence: `RPSW-20261215-001`;
+  `docs/report/lab-notes/2026-12-15-p100-east-south-offset.md`.
+- Category: rp23cnc-software, hardware, p100, registration, pen-center, offset,
+  ftp, verification-pending.
+
 <a id="elog-20261214172920"></a>
 ### 🟨 2026-12-14 17:29:20 -0600 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add two-stage HMI display power
 

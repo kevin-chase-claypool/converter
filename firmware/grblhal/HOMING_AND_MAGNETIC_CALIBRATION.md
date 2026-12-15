@@ -33,14 +33,14 @@ The controller macro is [`macros/P100.macro`](macros/P100.macro). It is invoked
 from ioSender with `G65 P100 Q<mode>` after the file is copied to the RP23CNC
 filesystem and the candidate build passes F-08.
 
-The current axis-center correction is X `+1.30 mm`, Y `+1.51 mm`. It was
-updated on 2026-11-24 after another `HOME + REGISTER` result required the
-registered pen to move 1.0 mm west and 1.2 mm north from the prior
-`2.30 / 0.31` source frame. Macro validation passed, but controller deployment
-could not be performed because ports 21 and 23 on `10.10.10.2` were
-unreachable on 2026-11-24. The direct Ethernet link was restored on
-2026-11-26; the updated macro still requires upload, and a repeat `G65 P113`
-center-magnet check remains pending.
+The current axis-center correction is X `+2.30 mm`, Y `+1.21 mm`. It was
+updated on 2026-12-15 after another P100 centerpoint calibration required the
+registered center to move 1.0 mm east and 0.3 mm south from the prior
+`1.30 / 1.51` frame. Macro validation passed. The controller listing before
+upload reported the 15,819-byte November 24 macro matching that prior source;
+the validated 16,051-byte revision was uploaded over binary FTP (`226`), and
+the post-upload listing matched the local size. A repeat `G65 P113`
+center-magnet rotation check remains pending.
 
 | Mode | Purpose | Current availability |
 |---:|---|---|

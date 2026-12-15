@@ -92,16 +92,15 @@ host .gcode -> grblHAL on RP23CNC: X/Y/A motion, spindle/tool output state
   Two named constants, `#<axis_center_correction_x>` and `_y`, move the
   registered origin onto the bed's true rotation axis before the G54 write:
   the centre magnet is not guaranteed to sit exactly on that axis, and a
-  constant error there displaces every drawing. As of 2026-11-24 the
-  correction is `+1.30` mm X and `+1.51` mm Y. From the prior `2.30 / 0.31`
-  source frame, this moves the parked pen 1.0 mm west and 1.2 mm north. The
-  operator requested this correction after another `HOME + REGISTER` result.
-  Macro validation passed. Controller deployment could not be performed on
-  2026-11-24 because ports 21 and 23 on `10.10.10.2` were unreachable. Direct
-  Ethernet connectivity was restored on 2026-11-26 with host
-  `10.10.10.100/24` and controller `10.10.10.2`; the updated macro still needs
-  upload, and the physical repeat check remains pending. The
-  quantitative calibration is
+  constant error there displaces every drawing. As of 2026-12-15 the
+  correction is `+2.30` mm X and `+1.21` mm Y. From the prior
+  `1.30 / 1.51` frame, this moves the registered center 1.0 mm east and
+  0.3 mm south as requested after another P100 centerpoint calibration.
+  Macro validation passed. Before the update, the controller listing reported
+  the 15,819-byte November 24 P100 matching the prior source; the validated
+  16,051-byte revision was then uploaded over binary FTP (`226`), and the
+  post-upload listing matched the local size. A repeat `G65 P113`
+  center-magnet rotation check remains pending. The quantitative calibration is
    `samples/gcode/rotation-center-calibration.gcode` after `G65 P113`: its
    12-station balanced lattice repeats controls and 90/180/270 pairs across
    the bed, and `tools/fit_rotation_center.py` reads the companion CSV,
