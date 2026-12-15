@@ -11,16 +11,16 @@
 - The P100/P115 safety validator and all 17 macro parsers pass. The
   16,281-byte local macro has SHA-256
   `3f173a876dbb9f544eb43f573273344a15f30b32024c3283ceaf2b20c6c8f9d0`.
-- Controller upload is pending. `Ethernet 3` is disconnected, its
-  `10.10.10.100/24` address is deprecated, ping to `10.10.10.2` times out,
-  and FTP/Telnet are unreachable. The last verified controller upload remains
-  the earlier 16,051-byte `2.30 / 1.21` revision.
-- When the link returns, upload the validated `P100.macro`, run `G65 P113`,
-  confirm the center, and rotate the bed under the lifted pen.
+- Direct FTP upload could not be performed while `Ethernet 3` was disconnected.
+  The operator copied the validated 16,281-byte `P100.macro` to the controller
+  microSD card, so `2.10 / 1.01` is the active controller revision.
+- The operator then ran `G65 P113` and reported that registration completed
+  fine. The quantitative rotation residual and four-color overlap print remain
+  the next physical checks.
 - Evidence: `RPSW-20261215-002`;
   `docs/report/lab-notes/2026-12-15-p100-west-south-offset.md`.
 - Category: rp23cnc-software, hardware, p100, registration, pen-center, offset,
-  ethernet-offline, deployment-pending.
+  microsd-deployment.
 
 <a id="elog-20261215-p100-east-south-offset"></a>
 ### 🟨 2026-12-15 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Adjust the P100 registered center east and south

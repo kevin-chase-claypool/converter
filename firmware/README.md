@@ -97,10 +97,11 @@ host .gcode -> grblHAL on RP23CNC: X/Y/A motion, spindle/tool output state
   prior `2.30 / 1.21` frame, this moves the registered center 0.2 mm west and
   0.2 mm south as requested after the earlier east/south adjustment. Macro
   validation passed. The 16,051-byte `2.30 / 1.21` revision was uploaded
-  earlier on 2026-12-15, but the follow-up 16,281-byte `2.10 / 1.01` revision
-  is not yet deployed: Windows adapter `Ethernet 3` is disconnected and
-  `10.10.10.2` is unreachable. Upload the validated revision and repeat
-  `G65 P113` when the link returns. The quantitative calibration is
+  earlier on 2026-12-15. The operator then copied the validated 16,281-byte
+  `2.10 / 1.01` revision to the controller microSD card, so that revision is
+  active on the controller. The operator ran `G65 P113` and reported that
+  registration completed fine; the quantitative rotation-center check remains
+  pending. The quantitative calibration is
    `samples/gcode/rotation-center-calibration.gcode` after `G65 P113`: its
    12-station balanced lattice repeats controls and 90/180/270 pairs across
    the bed, and `tools/fit_rotation_center.py` reads the companion CSV,

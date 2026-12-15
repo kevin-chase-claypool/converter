@@ -37,10 +37,11 @@ The current source axis-center correction is X `+2.10 mm`, Y `+1.01 mm`. It
 was updated on 2026-12-15 after a follow-up P100 centerpoint adjustment
 required the registered center to move 0.2 mm west and 0.2 mm south from the
 `2.30 / 1.21` frame. Macro validation passed. The earlier `2.30 / 1.21`
-16,051-byte revision was uploaded on 2026-12-15, but this 16,281-byte
-follow-up is not yet on the controller because `Ethernet 3` is disconnected
-and `10.10.10.2` is unreachable. Upload it when the link returns, then repeat
-`G65 P113` and the center-magnet rotation check.
+16,051-byte revision was uploaded on 2026-12-15. The operator then copied this
+16,281-byte follow-up to the controller microSD card, so `X +2.10 / Y +1.01`
+is the active controller revision. The operator ran `G65 P113` and reported
+that registration completed fine; a quantitative rotation-center check
+remains the next physical measurement.
 
 | Mode | Purpose | Current availability |
 |---:|---|---|

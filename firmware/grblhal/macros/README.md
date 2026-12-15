@@ -319,10 +319,10 @@ Decreasing both corrections moves the registered center west and south, so
 the new constants are X `+2.10`, Y `+1.01`. At the surveyed center centroid
 the registration write becomes `G10 L20 P1 X-2.10 Y-30.4992`. Macro
 validation passed and all 17 repository macros remain parse-safe. The
-controller upload is pending: Windows adapter `Ethernet 3` was disconnected,
-its `10.10.10.100/24` address was deprecated, ping timed out, and FTP/Telnet
-were unreachable. Upload the validated 16,281-byte revision when the direct
-link returns, then repeat `G65 P113`.
+operator copied the validated 16,281-byte revision to the controller microSD
+card, so these constants are active on the controller. The operator ran
+`G65 P113` and reported registration completed fine; rotation under the lifted
+pen or a short calibration coupon remains the quantitative residual check.
 
 `P103.macro` declares the same variable names with inert zero values for its
 non-motion initialization diagnostic; it is not a deployed calibration copy.

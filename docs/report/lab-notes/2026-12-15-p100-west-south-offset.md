@@ -82,15 +82,20 @@ ftp.connect("10.10.10.2", 21, timeout=15)
 - `Ethernet 3` reported `Disconnected`; `10.10.10.100/24` was `Deprecated`;
   ping to `10.10.10.2` lost both packets; FTP port 21 and Telnet port 23 both
   failed.
-- The FTP connect timed out, so the validated revision was not uploaded.
+- The FTP connect timed out. The operator then copied the validated
+  16,281-byte `2.10 / 1.01` macro to the controller microSD card, making it
+  the active controller revision. The operator subsequently ran `G65 P113`
+  and reported that registration completed fine.
 
 ## Difficulties and corrective actions
 
 The preceding 16,051-byte `2.30 / 1.21` revision was uploaded successfully
 earlier on 2026-12-15. The subsequent FTP connection for this revision timed
-out because the direct Ethernet adapter is now physically disconnected at the
+out because the direct Ethernet adapter was physically disconnected at the
 Windows host. The host retained its prior address in `Deprecated` state, so
-the failure is the link state rather than a recoverable route.
+the failure was the link state rather than a recoverable route. The operator
+deployed the validated macro to the controller manually through its microSD
+card and then ran the registration macro.
 
 No host address or controller-network setting was changed while the media was
 disconnected. The corrective action is to restore the physical controller link
@@ -99,19 +104,18 @@ and confirm the adapter is up before uploading.
 ## Interpretation
 
 The repository source encodes the requested 0.2 mm west and 0.2 mm south
-adjustment and passes the established P100 safety checks. It is not yet active
-on the controller; the last verified controller upload remains the
-`2.30 / 1.21` revision. Physical registration cannot be accepted until the new
-revision is deployed and exercised.
+adjustment and passes the established P100 safety checks. The operator copied
+the validated 16,281-byte `P100.macro` to the controller microSD card, so
+`2.10 / 1.01` is the active controller revision. The operator then ran the
+registration macro and reported that it completed fine. A quantitative
+rotation-center sheet or full four-color print remains the next overlap
+acceptance check.
 
 ## Decisions and next action
 
-1. Reconnect `Ethernet 3` and confirm `10.10.10.100/24` is `Preferred`.
-2. Confirm ping and TCP ports 21/23 reach `10.10.10.2`.
-3. Upload the validated 16,281-byte `P100.macro` over binary FTP and verify
-   the remote listing size.
-4. Run `G65 P113`, confirm the parked pen center, and rotate the bed under the
-   lifted pen.
+1. Keep P100 `2.10 / 1.01` fixed while checking the row-locked four-color set.
+2. If any residual remains, measure it with a short rotation-center coupon
+   before changing P100 or the compensation profile.
 
 Evidence links:
 
