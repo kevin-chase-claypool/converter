@@ -239,7 +239,7 @@ public sealed partial class CmykWorkspaceViewModel :
     private bool _rowLockedCompensation;
 
     [ObservableProperty]
-    private bool _registrationMarksEnabled = true;
+    private bool _registrationMarksEnabled;
 
     [ObservableProperty]
     private string _crosshatchLevelsText = "4";

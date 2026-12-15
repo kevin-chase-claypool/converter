@@ -47,8 +47,9 @@ file is replaced.
 
 ## Registration audit
 
-Registration audit is enabled when corner fiducials are emitted. When the
-workspace checkbox is off, the parser is skipped and the report records
+Registration audit is enabled when corner fiducials are emitted. The workspace
+checkbox starts unchecked. While it is off, the parser is skipped and the
+report records
 `Evaluated=false`, status `not_evaluated`, and physical registration
 unverified; identity and motion checks remain active.
 

@@ -20,7 +20,11 @@ be recovered without identifiable geometry.
 ## Decision
 
 - Add a **Corner registration fiducials (all inks)** checkbox to the Converter
-  V2 CMYK workspace, default on.
+  V2 CMYK workspace, starting unchecked.
+- Change only that workspace checkbox's initial state. Keep the existing
+  `CmykWorkspaceSettings` property, native generator, preview API, and audit
+  option defaults unchanged; the workspace passes its explicit checkbox state
+  to them.
 - Propagate the setting into live preview and both the exported program layout
   and preset files.
 - When disabled, omit all four registration crosses from every ink preview and
@@ -33,12 +37,13 @@ be recovered without identifiable geometry.
 
 ## Consequences
 
-- Operators can produce clean plots without unwanted corner ink.
-- No-fiducial sets are identifiable and motion-audited, but their alignment
-  must be trusted from P100 and the unchanged physical setup rather than
-  measured from emitted crosses.
-- Re-enabling the checkbox restores the existing registration gate and
-  manifest evidence.
+- Workspace exports produce clean plots without unwanted corner ink by default,
+  or can opt in to the existing registration-cross evidence.
+- Default no-fiducial sets are identifiable and motion-audited, but their
+  alignment must be trusted from P100 and the unchanged physical setup rather
+  than measured from emitted crosses.
+- Checking the checkbox restores the existing registration gate and manifest
+  evidence.
 
 ## Verification
 
@@ -46,8 +51,9 @@ be recovered without identifiable geometry.
   passes identity and motion checks, and reports registration `Evaluated=false`.
 - Preview comparison verifies that disabling removes exactly 32 corner marks
   across four inks (eight arms per ink) and does not change screen marks.
-- Workspace, export, and preset tests verify propagation, unverified manifest
-  status, and round-trip behavior.
+- Workspace request tests verify that the checkbox starts unchecked and
+  propagates its state explicitly. Export and preset tests verify unverified
+  manifest status and round-trip behavior.
 - Debug and Release suites pass `400/400` with zero build warnings or errors.
 
 ## Related records

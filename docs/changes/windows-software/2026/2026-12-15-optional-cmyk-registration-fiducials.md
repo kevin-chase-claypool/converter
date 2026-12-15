@@ -33,26 +33,32 @@ related:
   - ADR-099
 ---
 
-# Allow disabling CMYK corner registration fiducials
+# Make CMYK corner registration fiducials opt-in in the workspace
 
 ## Summary
 
 Converter V2 now has a **Corner registration fiducials (all inks)** checkbox.
-It defaults on. Turning it off removes the four corner crosses from preview and
-from every emitted G-code program while explicitly marking registration as not
-evaluated and physically unverified.
+It starts unchecked. Leaving it unchecked removes the four corner crosses from
+preview and from every workspace-emitted G-code program while explicitly
+marking registration as not evaluated and physically unverified. Checking it
+restores the crosses and registration gate. The lower-level settings and
+native planning defaults are unchanged; the workspace passes the checkbox
+state explicitly.
 
 ## Reason
 
-The operator requested a way to omit unwanted fiducials for production plots.
-The existing V2 pipeline always appended four crosses per ink and required
-their recovery to publish.
+The operator requested a way to omit unwanted fiducials for production plots,
+then requested that this workspace option start unchecked. The existing V2
+pipeline always appended four crosses per ink and required their recovery to
+publish.
 
 ## Implementation
 
 - Add `RegistrationMarksEnabled` to CMYK workspace settings, presets, preview,
   fixed-angle generation, and export.
 - Add the UI checkbox beside row-locked compensation.
+- Initialize only `CmykWorkspaceViewModel.RegistrationMarksEnabled` to false;
+  keep all other option defaults and the native API defaults unchanged.
 - Skip the eight cross-arm marks per channel when disabled in preview and
   G-code.
 - Keep identity, fixed-tilt role, row compensation, reach, and motion audits.
@@ -66,7 +72,9 @@ their recovery to publish.
   identity/motion checks, and reports registration as not evaluated.
 - Preview with fiducials disabled contains exactly 32 fewer corner marks while
   every channel's screen mark count stays unchanged.
-- Workspace requests and presets round-trip the setting.
+- The workspace request test verifies the checkbox starts unchecked, the
+  default request disables fiducials, and checking it enables them in the
+  request. Presets round-trip both states.
 - A full Wave export without fiducials publishes four files and records the
   unverified registration status.
 - Debug and Release builds pass `400/400` with zero warnings or errors.
@@ -79,12 +87,16 @@ their recovery to publish.
   geometry to measure.
 - Keeping the gate mandatory was rejected after the operator explicitly
   requested an opt-out.
+- Changing the lower-level settings or native generator defaults was rejected
+  after the operator clarified that only the workspace checkbox should start
+  unchecked.
 
 ## Risks and follow-up
 
-- No-fiducial files cannot self-verify pen offsets, image center, rotation, or
-  scale and should only be used when P100 and the physical setup are trusted.
-- Re-enable the checkbox whenever registration-cross evidence is wanted.
+- Workspace exports omit fiducials unless the checkbox is checked. Such files
+  cannot self-verify pen offsets, image center, rotation, or scale and should
+  only be used when P100 and the physical setup are trusted.
+- Check the option whenever registration-cross evidence is wanted.
 
 ## Files
 

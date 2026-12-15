@@ -271,9 +271,11 @@ emits only X/Y travel, drawing, and park moves. The generated programs pass
 the existing strict motion guard. Fixed Wave tilts keep paper row travel on
 machine Y and sinusoid amplitude on machine X; row locking keeps compensation
 from independently translating the four parked images. The workspace exposes
-**Corner registration fiducials (all inks)** (default on); disabling it omits
-the four crosses from preview and G-code and records registration as not
-evaluated/physical unverified while retaining identity and motion audits. See
+**Corner registration fiducials (all inks)**, which starts unchecked. Leaving
+it unchecked omits the four crosses from preview and G-code and records
+registration as not evaluated/physical unverified while retaining identity and
+motion audits; checking it includes the crosses and restores the registration
+gate. See
 [`../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_FIXED_ANGLE_GCODE.md).
 
 `CmykSharedAGCodeGenerator` converts ordinary CMYK screen sets into four

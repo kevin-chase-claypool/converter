@@ -358,6 +358,8 @@ fixed parked angles and the default row-locked compensation checked. Review
 page, margin, spacing, pen, resolution, and the compensation profile.
 Use the gray 18.1-inch bed and green 14.5-inch draw-area reference circles to
 verify that the page and corner crosses fit the intended physical envelope.
+**Corner registration fiducials (all inks)** starts unchecked; check it for
+the registration overlay and cross-bearing export.
 Use the live four-ink preview (toggling inks and comparing with the source
 raster) to check screen orientation and the shared corner crosses; this is
 bounded page-space guidance, not robot-motion or saved-G-code evidence.
@@ -386,15 +388,17 @@ saturated dark regions keep their color plates; the blur radius follows half
 the configured pen width. Save and reload a preset to confirm both settings
 round-trip.
 Enter any known per-ink X/Y corrections in the registration expander and use
-the live preview to confirm the corrected artwork and corner crosses before
+the live preview to confirm the corrected artwork, then check **Corner
+registration fiducials (all inks)** and confirm the corner crosses before
 export.
 For an alignment-sheet measurement, import a `*.cmyk-alignment.json` file
 containing measured landing displacement relative to cyan; verify the displayed
 corrections have the opposite sign before saving.
 Save a `*.cmyk-preset.json` recipe after review, and reload it before repeated
 runs so page, screen, separation, and registration values are reproducible.
-Registration crosses are included automatically. Generate the four-program
-set. Observe the publication card advance through tone preparation, per-ink
+With the checkbox checked, registration crosses are included automatically.
+Generate the four-program set. Observe the publication card advance through
+tone preparation, per-ink
 screening and planning, audit, staged publication, and commit. Use **Cancel
 export** during a long export to confirm the control becomes **Cancelling...**,
 the final state reports cancellation, no partial program appears, and any
@@ -415,13 +419,12 @@ pre-existing program set remains unchanged. Confirm before motion:
 - the publication manifest passes fixed-angle set identity and registration;
 - all four files pass `tools/check_gcode_motion.py --strict`.
 
-To produce a clean plot without fiducials, clear **Corner registration
-fiducials (all inks)** and confirm the live preview loses all corner crosses.
-The resulting four files must contain no `(registration mark id=` comments;
-the manifest must record `registration.evaluated: false` and
-`registration.status: not_evaluated`, while fixed-tilt, row-lock, reach, and
-motion checks still pass. Re-enable the checkbox to restore the full
-registration gate.
+With **Corner registration fiducials (all inks)** left in its default unchecked
+state, confirm the live preview has no corner crosses. The exported four files
+must contain no `(registration mark id=` comments; the manifest must record
+`registration.evaluated: false` and `registration.status: not_evaluated`, while
+fixed-tilt, row-lock, reach, and motion checks still pass. Check the option to
+include registration crosses and restore the full registration gate.
 
 Physical procedure:
 
@@ -438,8 +441,9 @@ Physical procedure:
    color shift behaves as a common translation, rotation, scale, or local
    radial/angular bed error.
 
-Acceptance is a physical four-pen sheet with all four programs run under the one
-registered frame and all four corner crosses measured. Passing the native
+Acceptance is a physical four-pen sheet generated with fiducials enabled, with
+all four programs run under the one registered frame and all four corner
+crosses measured. Passing the native
 audit or motion guard is a prerequisite, not paper evidence. This validation
 has not yet been performed.
 

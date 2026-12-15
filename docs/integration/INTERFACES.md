@@ -92,10 +92,12 @@ records row angle, projection maximum, full profile fingerprint, and zero
 shared translation. Raw compensation remains an ordinary-pattern field and a
 diagnostic Wave opt-out.
 
-Four corner registration fiducials are emitted by default. The workspace may
-disable them; such G-code contains no `(registration mark ...)` comments and
-its manifest records `registration.evaluated: false`,
+The desktop workspace's corner-fiducial checkbox starts unchecked. While it is
+off, emitted G-code contains no `(registration mark ...)` comments and its
+manifest records `registration.evaluated: false`,
 `registration.status: not_evaluated`, and physical registration unverified.
+Checking it emits four corner registration fiducials per ink and enables the
+registration audit.
 
 `CmykSharedAGCodeGenerator` remains a low-level rotating-A parity API for
 ordinary screens, with one

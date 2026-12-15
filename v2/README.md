@@ -555,8 +555,9 @@ initial A tilt (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then X/Y-only
 travel and drawing. Wave styles default to row-locked compensation so the
 fixed tilt keeps machine X as amplitude and machine Y as row travel while
 compensation cannot translate each parked color independently. **Corner
-registration fiducials (all inks)** defaults on; turning it off removes the
-four corner crosses from preview and output and records registration as
+registration fiducials (all inks)** starts unchecked; checking it includes the
+four corner crosses in preview and output and restores the registration gate.
+Leaving it unchecked removes those crosses and records registration as
 `not_evaluated` rather than claiming it passed.
 
 **Load ink profile...** accepts the Converter V1 `cmyk-ink-profile` JSON

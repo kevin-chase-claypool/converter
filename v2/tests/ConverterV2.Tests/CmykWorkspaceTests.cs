@@ -248,21 +248,33 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
-    public void Registration_fiducials_can_be_disabled_in_workspace_requests()
+    public void Registration_fiducials_checkbox_starts_off_and_can_be_enabled()
     {
         var cmyk = new CmykWorkspaceViewModel();
-        Assert.True(cmyk.RegistrationMarksEnabled);
+        Assert.False(cmyk.RegistrationMarksEnabled);
         cmyk.SetImage(@"C:\art\portrait.png");
-        cmyk.RegistrationMarksEnabled = false;
 
         Assert.True(
             cmyk.TryCreateRequest(
                 @"C:\out\no-fiducials.gcode",
-                out var request,
+                out var defaultRequest,
                 out var error),
             error);
-        Assert.NotNull(request);
-        Assert.False(request.Settings.RegistrationMarksEnabled);
+        Assert.NotNull(defaultRequest);
+        Assert.False(
+            defaultRequest.Settings.RegistrationMarksEnabled);
+
+        cmyk.RegistrationMarksEnabled = true;
+
+        Assert.True(
+            cmyk.TryCreateRequest(
+                @"C:\out\with-fiducials.gcode",
+                out var enabledRequest,
+                out error),
+            error);
+        Assert.NotNull(enabledRequest);
+        Assert.True(
+            enabledRequest.Settings.RegistrationMarksEnabled);
     }
 
     [Fact]

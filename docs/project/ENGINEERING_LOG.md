@@ -1,5 +1,16 @@
 # Engineering Log
 
+<a id="elog-20261215-fiducial-checkbox-starts-off"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Start the CMYK fiducial checkbox unchecked
+
+- At operator request, changed only the Converter V2 workspace checkbox initial
+  state for **Corner registration fiducials (all inks)** from checked to
+  unchecked. The workspace passes that state explicitly into requests.
+- The lower-level `CmykWorkspaceSettings` property, native generator, preview,
+  and audit defaults are unchanged.
+- The workspace request test confirms the unchecked default omits fiducials
+  and checking the box opts back in. Evidence: `WSW-20261215-014`, ADR-099.
+
 <a id="elog-20261215-optional-cmyk-registration-fiducials"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make CMYK corner registration fiducials optional
 

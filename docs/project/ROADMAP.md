@@ -1551,11 +1551,13 @@ with row-locked headers and zero shared translation. The complete scoped V2
 suite passes `396/396`; physical four-pass confirmation remains required.
 Evidence: `WSW-20261215-013`, ADR-098.
 Progress 2026-12-15 phase 3BI: the CMYK workspace now includes **Corner
-registration fiducials (all inks)**, default on. Disabling it removes the four
-corner crosses from live preview and all four G-code programs while preserving
-fixed-tilt, row-lock, reach, and motion audits. Because no cross geometry then
-exists, the manifest records registration `evaluated: false`, status
-`not_evaluated`, and physical registration unverified. Evidence:
+registration fiducials (all inks)**, which starts unchecked. Leaving it
+unchecked removes the four corner crosses from live preview and all four
+G-code programs while preserving fixed-tilt, row-lock, reach, and motion
+audits. Because no cross geometry then exists, the manifest records
+registration `evaluated: false`, status `not_evaluated`, and physical
+registration unverified. Checking the option includes the crosses and restores
+the registration gate. Evidence:
 `WSW-20261215-014`, ADR-099.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
