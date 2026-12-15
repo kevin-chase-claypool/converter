@@ -508,18 +508,20 @@ plates reproduce source RGB.
   transmittance range, reject malformed or out-of-range data, drive both
   separation and subtractive preview, round-trip through presets, and appear
   in published manifest evidence.
-- Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
-  C/M/Y/K coverage `0.075 / 0.520 / 0.578 / 0.382` against target
-  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
-  `0.621/0.744/0.151` at 2 px, `0.784/0.860/0.105` at 3 px,
-  `0.899/0.926/0.077` at 6 px, and `0.916/0.939/0.066` at 12 px blur.
-- The fresh Manual `160%` Golden Sunset export publishes four audited programs
-  (`1,499` marks / `416,098` points) with a passing manifest and zero errors.
+- Golden Sunset at Manual `152%`, `4 mm`, `0.98` white threshold, and
+  `512 px` renders effective C/M/Y/K coverage `0.078 / 0.505 / 0.589 / 0.406`
+  against target `0.132 / 0.507 / 0.589 / 0.366` with the tuned
+  `FidelityDensityGain 84%` / `WaveDepthIntensity 112%` recipe. Channel/global
+  RGB correlation and MAE are `0.669/0.772/0.140` at 2 px,
+  `0.812/0.876/0.097` at 3 px, `0.916/0.941/0.067` at 6 px, and
+  `0.934/0.953/0.056` at 12 px blur.
+- The fresh Manual `152%` Golden Sunset export publishes four audited programs
+  (`1,350` marks / `417,452` points) with a passing manifest and zero errors.
   Python configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report
-  zero problems, with maximum ink radii K `177.028`, C `176.974`, M
-  `176.943`, and Y `176.875 mm`.
+  zero problems, with maximum ink radii K `177.024`, C `176.991`, M
+  `176.948`, and Y `176.875 mm`.
 - Non-geometry source/ink/motion preview toggles update the cached scene
   synchronously without setting the workspace into a false building state or
   enabling Cancel preview for work that is not running.
 
-The complete .NET suite passes `360/360`.
+The complete .NET suite passes `366/366`.

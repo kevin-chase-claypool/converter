@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261215-golden-sunset-color-recompute"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Retune Golden Sunset CMYK sine color at the 0.98 threshold
+
+- Operator requested rerunning color reproduction after making the CMYK
+  paper-white threshold adjustable at `0.98`.
+- Four sweeps evaluated `118` configurations across density gain, wave depth,
+  period/variation, GCR, ink weights, brightness, contrast, saturation, and
+  gamma. The final refinement held separation, image tone controls, weights,
+  and threshold fixed so screen changes were measured against the same target.
+- The selected screen-only recipe changes `FidelityDensityGain` from `98%` to
+  `84%` and `WaveDepthIntensity` from `100%` to `112%`. It dominates the
+  previous recipe at every measured scale: channel/global RGB correlation and
+  MAE improve from `0.633/0.748/0.150` to `0.669/0.772/0.140` at 2 px,
+  `0.792/0.863/0.104` to `0.812/0.876/0.097` at 3 px,
+  `0.903/0.930/0.077` to `0.916/0.941/0.067` at 6 px, and
+  `0.922/0.942/0.065` to `0.934/0.953/0.056` at 12 px blur.
+- At `512 px` the tuned preview reports `1,315` marks. Coverage is
+  C/M/Y/K `0.078 / 0.505 / 0.589 / 0.406` against
+  `0.132 / 0.507 / 0.589 / 0.366`; mean coverage L1 is essentially unchanged
+  (`0.092 -> 0.095`) while composite color metrics improve throughout.
+- The regenerated Golden Sunset 152% set publishes four audited programs
+  (`1,350` marks / `417,452` points), passes manifest and registration checks,
+  shares `X0 Y0 A0` with zero later A words, and stays within reach at maximum
+  ink K `177.024`, C `176.991`, M `176.948`, Y `176.875 mm`.
+- Evidence: `WSW-20261215-007`; the owner preset is outside repository content.
+  Category: windows-software, converter-v2, cmyk, sine, color-reproduction,
+  color-match, tuning, preset, verification.
+
 <a id="elog-20261215-adjustable-cmyk-white-threshold"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Make the CMYK Wave white threshold adjustable at 0.98
 

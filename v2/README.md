@@ -715,16 +715,18 @@ with the explicit Python 3.13 executable:
   TSP remains, verify 200% artwork overflow and clipping at the safe planning
   circle, the paper disc, and four-program export, and confirm Manual scale
   keeps row pitch in paper millimetres.
-- Golden Sunset at Manual `160%`, `4 mm`, and `512 px` renders effective
-  C/M/Y/K coverage `0.075 / 0.520 / 0.578 / 0.382` against target
-  `0.129 / 0.508 / 0.586 / 0.358`. Channel/global RGB correlation and MAE are
-  `0.621/0.744/0.151` at 2 px, `0.784/0.860/0.105` at 3 px,
-  `0.899/0.926/0.077` at 6 px, and `0.916/0.939/0.066` at 12 px blur.
-- The fresh Manual `160%` export publishes four audited programs (`1,499` marks /
-  `416,098` points) with a passing manifest and zero errors. Python
+- Golden Sunset at Manual `152%`, `4 mm`, `0.98` white threshold, and
+  `512 px` renders effective C/M/Y/K coverage `0.078 / 0.505 / 0.589 / 0.406`
+  against target `0.132 / 0.507 / 0.589 / 0.366` with the tuned
+  `FidelityDensityGain 84%` / `WaveDepthIntensity 112%` recipe. Channel/global
+  RGB correlation and MAE are `0.669/0.772/0.140` at 2 px,
+  `0.812/0.876/0.097` at 3 px, `0.916/0.941/0.067` at 6 px, and
+  `0.934/0.953/0.056` at 12 px blur.
+- The fresh Manual `152%` export publishes four audited programs (`1,350` marks
+  / `417,452` points) with a passing manifest and zero errors. Python
   configured-reach checks at `0.95 mm` pen and `177.8 mm` reach report zero
-  problems, and maximum ink envelopes are K `177.028`, C `176.974`, M
-  `176.943`, and Y `176.875 mm`, all inside `177.8 mm`.
+  problems, and maximum ink envelopes are K `177.024`, C `176.991`, M
+  `176.948`, and Y `176.875 mm`, all inside `177.8 mm`.
 - Interactive preview inspection confirms restored faces, glasses, closed
   eyelids, clothing, and background detail at `4 mm`. Switching between source
   and screened views updates immediately, preserves the completed row/mark

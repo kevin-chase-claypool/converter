@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-007` | verified | [Retune Golden Sunset CMYK sine color at the 0.98 white threshold](2026/2026-12-15-retune-golden-sunset-cmyk-sine-color.md) | `converter-v2`, `cmyk`, `sine`, `color-reproduction`, `color-match`, `fidelity-density-gain`, `wave-depth`, `preset`, `verification` |
 | 2026-12-15 | `WSW-20261215-006` | verified | [Make the CMYK Wave white-paper threshold adjustable at 0.98](2026/2026-12-15-make-cmyk-white-threshold-adjustable.md) | `converter-v2`, `cmyk`, `white-mask`, `white-threshold`, `brightness`, `presets`, `ui`, `tests` |
 | 2026-12-15 | `WSW-20261215-005` | verified | [Derive the CMYK white-paper mask after image adjustments](2026/2026-12-15-update-cmyk-paper-mask-after-brightness.md) | `converter-v2`, `cmyk`, `white-mask`, `brightness`, `ffffff`, `color-reproduction`, `tests` |
 | 2026-12-15 | `WSW-20261215-004` | verified | [Share the fixed-angle origin and make wave rows travel along machine Y](2026/2026-12-15-common-origin-xy-only-wave-gcode.md) | `converter-v2`, `cmyk`, `fixed-angle`, `shared-origin`, `xy-only`, `machine-y`, `amplitude`, `tests` |

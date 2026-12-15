@@ -1462,6 +1462,18 @@ manifest, shared-origin, and configured-reach checks passing; the 512 px
 preview at `0.98` has `1,414` marks and the live field was verified at `0.90`
 and restored to `0.98`. Debug and Release suites pass `366/366`. Evidence:
 `WSW-20261215-006`, ADR-093.
+Progress 2026-12-15 phase 3BB: operator requested rerunning color reproduction
+after the `0.98` threshold change. Four sweeps evaluated `118` configurations
+while holding the separation target, tone controls, weights, and threshold
+fixed. The Golden Sunset 152% preset now uses `FidelityDensityGain 84%` and
+`WaveDepthIntensity 112%`. Against the unchanged target, channel/global RGB
+correlation and MAE improve from `0.633/0.748/0.150` to `0.669/0.772/0.140`
+at 2 px, `0.792/0.863/0.104` to `0.812/0.876/0.097` at 3 px,
+`0.903/0.930/0.077` to `0.916/0.941/0.067` at 6 px, and
+`0.922/0.942/0.065` to `0.934/0.953/0.056` at 12 px. The set regenerated as
+four audited programs (`1,350` marks / `417,452` points), manifest pass, zero
+later A words, common `X0 Y0 A0`, and maximum ink `177.024 mm < 177.8 mm`.
+Evidence: `WSW-20261215-007`.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
