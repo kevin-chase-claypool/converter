@@ -1,7 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261216-cmyk-inter-file-park-geometry-check"></a>
+### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Reproduce per-file park in fixed-angle diagnostic
+
+- The operator identified the missing lifecycle in the first diagnostic:
+  production runs four independent G-codes and parks the pen after every
+  file. The continuous test never executed M65/M64 full retract or
+  `G53 X-10 Y-436 (park home)` between rings, so it could not rule out a
+  park-and-return drift in `fam5`.
+- Replaced the continuous artifact with four ordered files in
+  `samples/gcode/cmyk-fixed-angle-same-pen-park-check/`. Every file now copies
+  the production G54/A0 preamble, per-M3 P115 B12 handshake, M5 proof, full
+  retract request, G53 park, and M2. The next file re-enters G54 at origin.
+- To reuse the already-mounted sheet without retaping, the new files draw
+  4 mm hollow squares at station angles 22.5, 67.5, ..., 337.5 degrees, halfway
+  between the existing plus-cross rays at the same four radii. Old and new
+  markers are about 100-130 mm apart and have different shapes.
+- Maximum new ink radius is `172.092 mm`, inside the 177.8 mm 14-inch radius.
+  All four files pass strict motion preflight and the updated `4/4` unit
+  tests. Physical rerun pending; evidence `WSW-20261216-002`.
+
 <a id="elog-20261216-cmyk-fixed-angle-same-pen-check"></a>
-### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - One-pen fixed-angle geometry check is sub-millimetre
+### 🟨 2026-12-16 - WINDOWS SOFTWARE/SUPERSEDED - Continuous-job fixed-angle geometry check
 
 - The operator reported the generated `fam5` set still missed by about
   `3-4 mm` at the NE and SE rim after the corrected `405e85df` pipeline. The
@@ -23,16 +43,20 @@
 - The diagnostic stays inside the 14-inch circle: maximum centerline radius
   `171.5 mm`, maximum ink radius `171.975 mm`, limit `177.8 mm`. Strict G-code
   motion preflight passes and the new `3/3` unit tests pass.
-- The operator printed the file with one 0.95 mm black pen after `G65 P113`.
+- The operator printed the single file with one 0.95 mm black pen after `G65 P113`.
   All 32 crosses were resolved from the overhead photo. After one common
   planar homography, fitted radii are within `0.033 mm`, pairwise ring
   rotations within `0.093 deg`, Y-vs-C centers within `0.125 mm`, and the
-  largest pairwise center gap is M-vs-K `0.602 mm`. Raw fixed-angle mechanics
-  therefore cannot explain a `3-4 mm` cyan-vs-yellow error.
-- Next action: measure the four colored pen tips with the small A0 alignment
-  coupon, import yellow-reference offsets, and only then regenerate the
-  portrait; if offsets are sub-millimetre, validate channel content rather
-  than treating the rim fringe as registration. Evidence:
+  largest pairwise center gap is M-vs-K `0.602 mm`.
+- **Scope correction:** The operator identified that production parks the pen
+  after every color G-code. The single diagnostic stayed near the origin and
+  unwound A0 without the production full retract, G53 X-10/Y-436 park, and
+  next-file G54 return. Its sub-millimetre result is valid only for one
+  continuous job and cannot exclude park/return drift in `fam5`.
+- Superseded by `WSW-20261216-002`: four separate files reproduce the exact
+  preamble, full retract, G53 park, and M2 after every pass. They draw 4 mm
+  hollow squares at station angles offset 22.5 degrees from the existing plus
+  crosses, so the same mounted sheet can be reused without retaping. Evidence:
   `WSW-20261216-001`; lab note
   `2026-12-16-cmyk-fixed-angle-same-pen-check.md`. Category:
   windows-software, cmyk, fixed-angle, registration, diagnostic, pen-offset,

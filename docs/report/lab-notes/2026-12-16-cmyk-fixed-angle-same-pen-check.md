@@ -1,4 +1,11 @@
-# Lab Note: 2026-12-16 - CMYK fixed-angle same-pen geometry check
+# Lab Note: 2026-12-16 - CMYK fixed-angle same-pen continuous-job geometry check
+
+> **Scope correction:** This was one continuous job. It returned to the origin
+> and unwound A0 between rings but did **not** execute the production
+> per-file full retract and `G53 X-10 Y-436 (park home)`. The operator
+> identified that omission. The measurements below remain valid for the
+> continuous job, but they do not reproduce `fam5`'s multi-file lifecycle and
+> therefore do not clear the park-and-return path.
 
 ## Objective
 
@@ -102,31 +109,26 @@ calibration, but they are an order of magnitude below `3-4 mm`.
 
 ## Interpretation
 
-The raw fixed-angle mechanics and registered A0 frame are not producing a
-`3-4 mm` cyan-versus-yellow error. Y and C, the pair reported in `fam5`, agree
-in centre within about `0.13 mm`, radius within about `0.03 mm`, and rotation
-within about `0.04 deg`. Even the largest pairwise ring-centre difference
-(M versus K) is about `0.60 mm`, with a noticeable but sub-millimetre K-return
-offset that merits a repeat if black registration becomes limiting.
+Within one continuous job, the raw fixed-angle mapping is sub-millimetre. Y
+and C agree in centre within about `0.13 mm`, radius within about `0.03 mm`,
+and rotation within about `0.04 deg`. Even the largest pairwise ring-centre
+difference (M versus K) is about `0.60 mm`.
 
-The diagnostic intentionally used identity compensation and one pen.
-Therefore the `3-4 mm` portrait symptom must come from a term that differs
-between the production files: actual pen-tip offsets for the four colored
-pens (the `fam5` manifest records all offsets as zero), the different
-row-locked compensation projections (about `0.42 mm` maximum relative for
-cyan minus yellow), or expected per-channel Wave coverage/content rather than
-rigid layer registration.
+This does **not** establish the production multi-file result. The production
+CMYK set executes a full retract and machine-home G53 park at the end of every
+file, then re-enters G54 from park in the next file. Those park/return motions
+were absent here and can move or stress X/Y/A differently.
+
+The diagnostic also used identity compensation and one pen. It must be
+superseded by the four-file check that preserves the exact per-file park
+before eliminating pen offsets, row-lock projection, or channel coverage.
 
 ## Decisions and next action
 
-Do not change P100 or the converter fixed-angle transform from this evidence;
-both passed the raw same-pen geometry check at sub-millimetre scale. Next,
-measure the four colored pen tips with the existing small A0
-`cmyk-pen-alignment.gcode` coupon and a yellow reference, import the corrected
-per-angle offsets, and require nonzero offsets where the measured tips differ
-before regenerating `fam5`. If those offsets are also sub-millimetre, stop
-treating the rim fringe as a registration failure and validate the separated
-channel content against the composite preview.
+Do not change P100 or converter geometry from this continuous-job evidence.
+The next test is the four-file inter-file-park diagnostic on the same mounted
+sheet. Its new 4 mm hollow squares are interleaved at 22.5, 67.5, ..., 337.5
+degrees, leaving the existing plus crosses untouched and avoiding retaping.
 
 Related records: `WSW-20261216-001`,
 `docs/changes/windows-software/2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md`,

@@ -5,10 +5,9 @@ category: windows-software
 affected_categories:
   - windows-software
   - hardware
-status: verified
+status: superseded
 components:
   - tools/make_cmyk_fixed_angle_same_pen_check.py
-  - samples/gcode/cmyk-fixed-angle-same-pen-check.gcode
   - software/tests/test_cmyk_fixed_angle_same_pen_check.py
 tags:
   - cmyk
@@ -20,9 +19,15 @@ tags:
 related:
   - ADR-100
   - WSW-20261215-015
+  - WSW-20261216-002
 ---
 
-# Add a one-pen fixed-angle geometry diagnostic
+# Add a one-pen fixed-angle geometry diagnostic (continuous-job control)
+
+> Superseded for production diagnosis by `WSW-20261216-002`. The single file
+> below measured a continuous job only; it did not execute a full retract and
+> G53 park between angle passes, so it did not reproduce the production
+> multi-file lifecycle.
 
 ## Summary
 
@@ -71,11 +76,12 @@ reach margin.
   samples\gcode\cmyk-fixed-angle-same-pen-check.gcode --strict` passes.
 - The new `unittest` module passes `3/3`.
 - This is software geometry verification only, not the physical result below.
-- Physical result: the operator printed all 32 crosses with one black pen after
+- Physical result for the continuous job: the operator printed all 32 crosses with one black pen after
   `G65 P113`. Photo analysis found fitted radii within `0.033 mm`, pairwise
   rotations within `0.093 deg`, Y-vs-C centre difference `0.125 mm`, and
-  largest pairwise centre difference M-vs-K `0.602 mm`. Raw fixed-angle
-  mechanics therefore cannot explain `3-4 mm`. See
+  largest pairwise centre difference M-vs-K `0.602 mm`. This clears the
+  continuous-job angle mapping only; it does not include the per-file park.
+  See
   `docs/report/lab-notes/2026-12-16-cmyk-fixed-angle-same-pen-check.md`.
 
 ## Struggles and rejected approaches
@@ -89,15 +95,17 @@ reach margin.
 
 ## Risks and follow-up
 
-The same-pen result clears raw fixed-angle mechanics as the primary `fam5`
-cause. Next measure the four colored pen tips with the small A0 alignment
-coupon and import yellow-reference offsets before regenerating the portrait.
-Do not change P100 or the fixed-angle transform from this evidence.
+The operator identified the missing production lifecycle: every color file
+ends with full retract and `G53 X-10 Y-436 (park home)` before the next file
+re-enters G54. This continuous test stayed near the origin and unwound A0, so
+it cannot clear the park/return path. Use `WSW-20261216-002` and the four-file
+inter-file-park set on the same sheet.
 
 ## Files
 
 - `tools/make_cmyk_fixed_angle_same_pen_check.py`: generator.
-- `samples/gcode/cmyk-fixed-angle-same-pen-check.gcode`: ready-to-run file.
+- `samples/gcode/cmyk-fixed-angle-same-pen-check.gcode`: historical
+  continuous-job file, removed when superseded by `WSW-20261216-002`.
 - `software/tests/test_cmyk_fixed_angle_same_pen_check.py`: geometry tests.
 - `software/README.md`: diagnostic index entry.
 - `docs/project/ENGINEERING_LOG.md`: session record.

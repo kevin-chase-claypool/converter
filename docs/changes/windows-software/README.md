@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-16 | `WSW-20261216-001` | verified | [Add a one-pen fixed-angle geometry diagnostic](2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
+| 2026-12-16 | `WSW-20261216-002` | implemented | [Reproduce the inter-file park in the fixed-angle geometry check](2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
+| 2026-12-16 | `WSW-20261216-001` | superseded | [Add a one-pen fixed-angle geometry diagnostic (continuous-job control)](2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
 | 2026-12-15 | `WSW-20261215-015` | verified | [Correct row-lock projection and fixed-angle pen alignment](2026/2026-12-15-correct-row-lock-and-yellow-reference-alignment.md) | `converter-v2`, `cmyk`, `row-lock`, `bed-compensation`, `pen-offset`, `alignment`, `fixed-angle`, `yellow-reference`, `physical-validation-pending` |
 | 2026-12-15 | `WSW-20261215-014` | verified | [Make CMYK corner registration fiducials opt-in in the workspace](2026/2026-12-15-optional-cmyk-registration-fiducials.md) | `converter-v2`, `cmyk`, `registration`, `fiducials`, `preview`, `export`, `presets` |
 | 2026-12-15 | `WSW-20261215-013` | verified | [Row-lock compensation for fixed-angle CMYK Wave sets](2026/2026-12-15-fixed-wave-row-locked-compensation.md) | `converter-v2`, `cmyk`, `wave`, `fixed-angle`, `row-locked-compensation`, `registration`, `machine-axis-roles` |

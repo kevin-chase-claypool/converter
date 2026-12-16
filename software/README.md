@@ -886,17 +886,19 @@ Cycle Start with the pen loaded:
   Any per-pen gap is that pen's XY tip offset relative to the first pen,
   which the single stored P100 pen offset cannot correct. Regenerate with
   `..\tools\make_cmyk_pen_alignment.py`.
-- `..\samples\gcode\cmyk-fixed-angle-same-pen-check.gcode` - one 0.95 mm
-  black-pen geometry diagnostic for an already-mounted 15-inch sheet. Register
-  once with that pen installed, then run the single file unchanged. It prints
-  eight 5 mm crosses in each of four concentric rings at the production fixed
-  angles: Y 22.5 degrees at r `169 mm`, C 45 degrees at r `156 mm`, M 67.5
-  degrees at r `143 mm`, and K 0 degrees at r `130 mm`, with identity bed
-  compensation so the raw fixed-angle mapping is measured. The outermost ink
-  radius is `171.975 mm`, inside the `177.8 mm` radius of the 14-inch
-  printable circle. One overhead photo of the whole sheet shows whether the
-  same pen produces concentric rings or angle-dependent center/radius/rotation
-  error. Regenerate with
+- `..\samples\gcode\cmyk-fixed-angle-same-pen-park-check\` - four independent
+  0.95 mm black-pen files in numeric order (`01-yellow-22p5` through
+  `04-black-0`) that reproduce the production multi-file lifecycle. Register
+  once with that pen installed, then run all four without re-registering or
+  retaping. Every file ends with the production full retract, G53
+  `X-10 Y-436 (park home)`, and M2; the next file re-enters G54 at origin.
+  The files print 4 mm hollow squares at paper station angles
+  `22.5 + 45 k` degrees on radii Y `169 mm`, C `156 mm`, M `143 mm`, and K
+  `130 mm` with identity compensation. The squares interleave between the
+  existing plus-cross rays on the same mounted sheet and never collide with
+  them. Maximum new ink radius is `172.092 mm`, inside the `177.8 mm` radius
+  of the 14-inch circle. The single continuous diagnostic was removed because
+  it did not park between passes. Regenerate the set with
   `..\tools\make_cmyk_fixed_angle_same_pen_check.py`.
 - `..\samples\gcode\cmyk-wave-coupon.gcode` - single-run black-pen diagnostic
   for an already-mounted 15-inch sheet. It prints sixteen `54 x 28 mm` patches

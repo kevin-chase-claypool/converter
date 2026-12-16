@@ -1,4 +1,4 @@
-"""The single-pen fixed-angle geometry diagnostic."""
+"""The four-file single-pen fixed-angle inter-file-park diagnostic."""
 
 import importlib.util
 import math
@@ -26,88 +26,161 @@ class CmykFixedAngleSamePenCheckTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.module = load_generator()
-        cls.lines, cls.statistics = cls.module.build_program()
-        cls.text = "\n".join(cls.lines)
+        cls.programs, cls.statistics = cls.module.build_programs()
 
-    def test_uses_production_fixed_angles_and_stays_in_14_inch_area(self):
+    def test_emits_four_independent_production_angle_files(self):
+        self.assertEqual(
+            list(self.programs),
+            [
+                "01-yellow-22p5.gcode",
+                "02-cyan-45.gcode",
+                "03-magenta-67p5.gcode",
+                "04-black-0.gcode",
+            ],
+        )
+        self.assertEqual(self.statistics["files"], 4.0)
         self.assertEqual(self.statistics["rings"], 4.0)
         self.assertEqual(self.statistics["stations"], 32.0)
-        self.assertEqual(self.statistics["strokes"], 64.0)
-        self.assertAlmostEqual(
-            self.statistics["maximum_centerline_radius_mm"],
-            171.5,
-            places=6,
-        )
-        self.assertAlmostEqual(
-            self.statistics["maximum_ink_radius_mm"],
-            171.975,
-            places=6,
-        )
+        self.assertEqual(self.statistics["strokes"], 32.0)
         self.assertLess(self.statistics["maximum_ink_radius_mm"], 177.8)
-
-        self.assertIn(
-            "(ring Y: bed 22.5 deg, motor A 270.7479 deg, paper radius 169.0 mm)",
-            self.text,
-        )
-        self.assertIn(
-            "(ring C: bed 45.0 deg, motor A 541.4958 deg, paper radius 156.0 mm)",
-            self.text,
-        )
-        self.assertIn(
-            "(ring M: bed 67.5 deg, motor A 812.2437 deg, paper radius 143.0 mm)",
-            self.text,
-        )
-        self.assertIn(
-            "(ring K: bed 0.0 deg, motor A 0.0000 deg, paper radius 130.0 mm)",
-            self.text,
+        self.assertGreater(
+            self.statistics["maximum_ink_radius_mm"],
+            171.9,
         )
 
-    def test_a_axis_returns_to_a0_between_rings_and_never_moves_while_drawing(self):
-        a_moves = [
-            float(match.group(1))
-            for line in self.lines
-            if (match := re.match(r"^G1 X0 Y0 A(-?[\d.]+) F", line))
-        ]
-        self.assertEqual(
-            a_moves,
-            [0.0, 270.7479, 0.0, 541.4958, 0.0, 812.2437, 0.0],
-        )
-
-        draw_moves = [line for line in self.lines if "(draw)" in line]
-        self.assertEqual(len(draw_moves), 64)
-        self.assertTrue(all(" A" not in line for line in draw_moves))
-        self.assertTrue(all(" F1000 " in line for line in draw_moves))
-
-    def test_each_station_is_a_five_millimetre_cross(self):
-        by_ring = {}
-        current_ring = None
-        last_travel = None
-        checked_arms = 0
-        for line in self.lines:
-            if line.startswith("(ring ") and "station" not in line:
-                current_ring = line.split()[1].rstrip(":")
-                by_ring[current_ring] = []
-            elif line.startswith("G1 X") and "(travel)" in line:
-                match = re.match(r"^G1 X(-?[\d.]+) Y(-?[\d.]+)", line)
-                self.assertIsNotNone(match)
-                last_travel = (float(match.group(1)), float(match.group(2)))
-            elif "(draw)" in line:
-                self.assertIsNotNone(last_travel)
-                match = re.match(r"^G1 X(-?[\d.]+) Y(-?[\d.]+) F", line)
-                self.assertIsNotNone(match)
-                end = (float(match.group(1)), float(match.group(2)))
-                length = math.hypot(
-                    end[0] - last_travel[0],
-                    end[1] - last_travel[1],
+        expected_angles = {
+            "01-yellow-22p5.gcode": (22.5, 270.7479, 169.0),
+            "02-cyan-45.gcode": (45.0, 541.4958, 156.0),
+            "03-magenta-67p5.gcode": (67.5, 812.2437, 143.0),
+            "04-black-0.gcode": (0.0, None, 130.0),
+        }
+        for filename, (bed, motor, radius) in expected_angles.items():
+            with self.subTest(filename=filename):
+                text = "\n".join(self.programs[filename])
+                self.assertIn(
+                    "paper radius %.1f mm" % radius,
+                    text,
                 )
-                self.assertAlmostEqual(length, 5.0, places=3)
-                by_ring[current_ring].append(end[0])
-                checked_arms += 1
-                last_travel = None
+                self.assertIn(
+                    "bed %.1f deg" % bed,
+                    text,
+                )
+                if motor is None:
+                    self.assertNotIn(
+                        "G1 X0 Y0 A812",
+                        text,
+                    )
+                else:
+                    self.assertIn(
+                        "G1 X0 Y0 A%s F3000" % motor,
+                        text,
+                    )
 
-        for ring in ("Y", "C", "M", "K"):
-            self.assertEqual(len(by_ring[ring]), 16)
-        self.assertEqual(checked_arms, 64)
+    def test_every_file_uses_exact_production_preamble_and_park_epilogue(self):
+        for filename, lines in self.programs.items():
+            with self.subTest(filename=filename):
+                protocol_start = lines.index("G21")
+                self.assertEqual(
+                    lines[protocol_start:protocol_start + 8],
+                    [
+                        "G21",
+                        "G90",
+                        "G94",
+                        "G17",
+                        "G54",
+                        "G0 F3000",
+                        "M5",
+                        "G65 P115 Q0 A1 W2",
+                    ],
+                )
+                self.assertEqual(lines.count("M2"), 1)
+                self.assertEqual(
+                    lines[-5:],
+                    [
+                        "M65 P0",
+                        "G65 P115 Q0 A3 W1",
+                        "M64 P0",
+                        "G53 G1 X-10 Y-436 F3000 (park home)",
+                        "M2",
+                    ],
+                )
+
+    def test_each_file_has_eight_interleaved_squares_and_no_drawing_rotation(self):
+        for filename, lines in self.programs.items():
+            with self.subTest(filename=filename):
+                protocol = lines[lines.index("(common origin)"):]
+                self.assertEqual(protocol.count("M3"), 8)
+                self.assertEqual(protocol.count("M5"), 8)
+                self.assertEqual(
+                    lines.count("G65 P115 Q1 B12 A1 W2"),
+                    8,
+                )
+                self.assertEqual(
+                    lines.count("G65 P115 Q1 A1 W2"),
+                    8,
+                )
+                draw_moves = [line for line in lines if "(draw)" in line]
+                self.assertEqual(len(draw_moves), 32)
+                self.assertTrue(
+                    all(" A" not in line for line in draw_moves)
+                )
+                for station in range(8):
+                    angle = 22.5 + station * 45.0
+                    self.assertIn(
+                        "station %d at %.1f deg"
+                        % (station + 1, angle),
+                        "\n".join(lines),
+                    )
+
+    def test_each_square_is_closed_with_four_millimetre_edges(self):
+        for filename, lines in self.programs.items():
+            with self.subTest(filename=filename):
+                contours = []
+                current = None
+                travel = None
+                for line in lines:
+                    if line.startswith("G1 X") and "(travel)" in line:
+                        match = re.match(
+                            r"^G1 X(-?[\d.]+) Y(-?[\d.]+)",
+                            line,
+                        )
+                        self.assertIsNotNone(match)
+                        travel = (
+                            float(match.group(1)),
+                            float(match.group(2)),
+                        )
+                    elif line == "M3":
+                        self.assertIsNotNone(travel)
+                        current = [travel]
+                    elif "(draw)" in line:
+                        match = re.match(
+                            r"^G1 X(-?[\d.]+) Y(-?[\d.]+) F",
+                            line,
+                        )
+                        self.assertIsNotNone(match)
+                        current.append(
+                            (
+                                float(match.group(1)),
+                                float(match.group(2)),
+                            )
+                        )
+                    elif line == "M5" and current is not None:
+                        self.assertIsNotNone(current)
+                        self.assertEqual(len(current), 5)
+                        self.assertEqual(current[0], current[-1])
+                        contours.append(current)
+                        current = None
+                self.assertEqual(len(contours), 8)
+                for contour in contours:
+                    for first, second in zip(contour, contour[1:]):
+                        self.assertAlmostEqual(
+                            math.hypot(
+                                second[0] - first[0],
+                                second[1] - first[1],
+                            ),
+                            4.0,
+                            places=3,
+                        )
 
 
 if __name__ == "__main__":

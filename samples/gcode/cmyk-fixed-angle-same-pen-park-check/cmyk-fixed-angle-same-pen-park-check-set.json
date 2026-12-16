@@ -1,0 +1,64 @@
+{
+  "kind": "cmyk-fixed-angle-same-pen-inter-file-park-check",
+  "version": 1,
+  "runOrder": [
+    "01-yellow-22p5.gcode",
+    "02-cyan-45.gcode",
+    "03-magenta-67p5.gcode",
+    "04-black-0.gcode"
+  ],
+  "rings": [
+    {
+      "file": "01-yellow-22p5.gcode",
+      "ink": "Y",
+      "bedAngleDegrees": 22.5,
+      "paperRadiusMm": 169.0,
+      "squareCount": 8
+    },
+    {
+      "file": "02-cyan-45.gcode",
+      "ink": "C",
+      "bedAngleDegrees": 45.0,
+      "paperRadiusMm": 156.0,
+      "squareCount": 8
+    },
+    {
+      "file": "03-magenta-67p5.gcode",
+      "ink": "M",
+      "bedAngleDegrees": 67.5,
+      "paperRadiusMm": 143.0,
+      "squareCount": 8
+    },
+    {
+      "file": "04-black-0.gcode",
+      "ink": "K",
+      "bedAngleDegrees": 0.0,
+      "paperRadiusMm": 130.0,
+      "squareCount": 8
+    }
+  ],
+  "files": [
+    {
+      "file": "01-yellow-22p5.gcode",
+      "bytes": 3142,
+      "sha256": "399008da1f5d6eaef1a29bed113e33cd88acba0cc3ae26967edba364733dbb05"
+    },
+    {
+      "file": "02-cyan-45.gcode",
+      "bytes": 3130,
+      "sha256": "bab49932436a20e5de0a52c2e03f845e0099bb173d4cb29dd3b9fbcd3336054d"
+    },
+    {
+      "file": "03-magenta-67p5.gcode",
+      "bytes": 3130,
+      "sha256": "f0d364052c2f034295751dbac770769d2e85c5da8bd552669797f5b54c24be1d"
+    },
+    {
+      "file": "04-black-0.gcode",
+      "bytes": 3088,
+      "sha256": "80c8ce2bd4b222fd15ff0f1e589cd9357577a0f3cc1f97146a93c458c1713935"
+    }
+  ],
+  "maximumCenterlineRadiusMm": 171.6165393085889,
+  "maximumInkRadiusMm": 172.0915393085889
+}
