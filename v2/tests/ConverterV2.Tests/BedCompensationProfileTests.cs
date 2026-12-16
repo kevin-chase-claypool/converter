@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
@@ -78,17 +79,109 @@ public sealed class BedCompensationProfileTests
         Assert.Equal(0.5, projected.MaxCorrectionMm, 9);
         Assert.Equal(3209, projected.TranslationSampleCount);
         Assert.Equal(
-            0.07071067811865502,
+            0.21213203435596442,
             projected.RawTranslationMeansMm[0].X,
             9);
         Assert.Equal(
-            0.21213203435596442,
+            -0.07071067811865148,
             projected.RawTranslationMeansMm[0].Y,
             9);
         var correction = projected.Correction(0.0, 10.0, 20.0);
-        Assert.Equal(-0.0353553390593276, correction.X, 9);
-        Assert.Equal(-1.4160710377563194e-16, correction.Y, 9);
-        Assert.Equal("db56be777720", projected.Fingerprint);
+        Assert.Equal(0.07500000000000238, correction.X, 9);
+        Assert.Equal(0.07499999999999755, correction.Y, 9);
+        Assert.Equal("1e890401e81b", projected.Fingerprint);
+    }
+
+    [Fact]
+    public void Row_locked_projection_round_trips_the_declared_screen_basis()
+    {
+        var samples = (
+            from y in new[]
+            {
+                -10.0,
+                0.0,
+                10.0
+            }
+            from x in new[]
+            {
+                -10.0,
+                0.0,
+                10.0
+            }
+            select new Point2(x, y)).ToArray();
+        var corrections = samples
+            .Select(
+                point => new Point2(
+                    0.3 + (0.02 * point.X) + (0.01 * point.Y),
+                    -0.2 + (0.015 * point.X) - (0.008 * point.Y)))
+            .ToArray();
+        var angle30Corrections = corrections
+            .Select(point => Rotate(point, 30.0))
+            .ToArray();
+        var profile = BedCompensationProfile.FromJson(
+            $$"""
+            {
+              "schema": "theta-bed-compensation-v2",
+              "units": "mm",
+              "source": "row-lock basis unit test",
+              "coverage_radius_mm": 20,
+              "angle_values_deg": [0, 30],
+              "samples_mm": [
+                {{JsonSerializer.Serialize(samples.Select(point => new[] { point.X, point.Y }))}},
+                {{JsonSerializer.Serialize(samples.Select(point => new[] { point.X, point.Y }))}}
+              ],
+              "corrections_mm": [
+                {{JsonSerializer.Serialize(corrections.Select(point => new[] { point.X, point.Y }))}},
+                {{JsonSerializer.Serialize(angle30Corrections.Select(point => new[] { point.X, point.Y }))}}
+              ]
+            }
+            """);
+        var probePoints = new[]
+        {
+            new Point2(0.0, 0.0),
+            new Point2(5.0, 4.0),
+            new Point2(-6.0, 3.0),
+            new Point2(7.0, -4.0)
+        };
+        foreach (var screenAngle in new[]
+                 {
+                     22.5,
+                     45.0,
+                     67.5,
+                     90.0
+                 })
+        {
+            const double bedAngle = 30.0;
+            var projected = RowLockedBedCompensation.FromProfile(
+                profile,
+                screenAngle,
+                alongSamples: 41,
+                acrossSamples: 21,
+                bedAngleDegrees: bedAngle);
+            var radians = screenAngle * Math.PI / 180.0;
+            var rowX = Math.Cos(radians);
+            var rowY = Math.Sin(radians);
+            foreach (var point in probePoints)
+            {
+                var along =
+                    (point.X * rowX) +
+                    (point.Y * rowY);
+                var expectedBed = new Point2(
+                    (0.02 * along * rowX) +
+                    (0.01 * along * rowY),
+                    (0.015 * along * rowX) -
+                    (0.008 * along * rowY));
+                var expectedMachine = Rotate(
+                    expectedBed,
+                    bedAngle);
+                var machine = projected.Correction(
+                    bedAngle,
+                    point.X,
+                    point.Y);
+                Assert.Equal(expectedMachine.X, machine.X, 9);
+                Assert.Equal(expectedMachine.Y, machine.Y, 9);
+            }
+        }
     }
 
     [Fact]
@@ -106,7 +199,7 @@ public sealed class BedCompensationProfileTests
             bedAngleDegrees: 0.0);
 
         Assert.NotNull(set);
-        Assert.Equal("6fcb5a1e5737", set.Fingerprint);
+        Assert.Equal("671267b0e6b1", set.Fingerprint);
         Assert.Equal(
             [0.0, 22.5, 45.0, 67.5],
             set.ScreenAnglesDegrees);
@@ -117,15 +210,27 @@ public sealed class BedCompensationProfileTests
         Assert.Equal(
             [
                 "c28df024ae34",
-                "e41427129204",
-                "db56be777720",
-                "ed278ccb3e4c"
+                "7122d7139d74",
+                "1e890401e81b",
+                "2a60f522f7e0"
             ],
             set.Projections.Select(projection => projection.Fingerprint));
         Assert.Equal(
-            "e41427129204",
+            "7122d7139d74",
             set.ForScreenAngle(202.5).Fingerprint);
         Assert.Throws<InvalidDataException>(
             () => set.ForScreenAngle(30.0));
+    }
+
+    private static Point2 Rotate(
+        Point2 point,
+        double degrees)
+    {
+        var radians = degrees * Math.PI / 180.0;
+        var cosine = Math.Cos(radians);
+        var sine = Math.Sin(radians);
+        return new Point2(
+            (point.X * cosine) - (point.Y * sine),
+            (point.X * sine) + (point.Y * cosine));
     }
 }

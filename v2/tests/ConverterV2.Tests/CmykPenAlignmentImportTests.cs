@@ -1,4 +1,5 @@
 using System.IO;
+using ConverterV2.Domain.Primitives;
 using ConverterV2.Host.Services;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
@@ -8,7 +9,7 @@ namespace ConverterV2.Tests;
 public sealed class CmykPenAlignmentImportTests
 {
     [Fact]
-    public void Measurement_import_converts_displacement_to_opposite_correction()
+    public void Measurement_import_rotates_displacement_into_each_fixed_bed_frame()
     {
         var measurement =
             CmykPenAlignmentMeasurementService.Load(
@@ -30,12 +31,165 @@ public sealed class CmykPenAlignmentImportTests
 
         Assert.Equal(0.0, corrections.Cyan.Xmm);
         Assert.Equal(0.0, corrections.Cyan.Ymm);
-        Assert.Equal(-0.42, corrections.Magenta.Xmm);
-        Assert.Equal(0.18, corrections.Magenta.Ymm);
-        Assert.Equal(0.25, corrections.Yellow.Xmm);
-        Assert.Equal(-0.10, corrections.Yellow.Ymm);
+        Assert.Equal(
+            0.005571274258693887,
+            corrections.Magenta.Xmm,
+            12);
+        Assert.Equal(
+            0.4569124214804566,
+            corrections.Magenta.Ymm,
+            12);
+        Assert.Equal(
+            0.1927015398913127,
+            corrections.Yellow.Xmm,
+            12);
+        Assert.Equal(
+            -0.18805881134240113,
+            corrections.Yellow.Ymm,
+            12);
         Assert.Equal(-0.50, corrections.Black.Xmm);
         Assert.Equal(-0.75, corrections.Black.Ymm);
+    }
+
+    [Fact]
+    public void Fixed_angle_import_cancels_a_machine_frame_pen_tip_displacement()
+    {
+        var measurement =
+            CmykPenAlignmentMeasurementService.Load(
+                MeasurementPath);
+        var corrections =
+            CmykPenAlignmentMeasurementService.ToCorrections(
+                measurement);
+        var bedAngles = new Dictionary<CmykChannel, double>
+        {
+            [CmykChannel.Cyan] = 45.0,
+            [CmykChannel.Magenta] = 67.5,
+            [CmykChannel.Yellow] = 22.5,
+            [CmykChannel.Black] = 0.0
+        };
+        var physicalDisplacements = new Dictionary<
+            CmykChannel,
+            (double X, double Y)>
+        {
+            [CmykChannel.Cyan] = (0.0, 0.0),
+            [CmykChannel.Magenta] = (0.42, -0.18),
+            [CmykChannel.Yellow] = (-0.25, 0.10),
+            [CmykChannel.Black] = (0.50, 0.75)
+        };
+        var applied = new Dictionary<
+            CmykChannel,
+            CmykWorkspacePenOffset>
+        {
+            [CmykChannel.Cyan] = corrections.Cyan,
+            [CmykChannel.Magenta] = corrections.Magenta,
+            [CmykChannel.Yellow] = corrections.Yellow,
+            [CmykChannel.Black] = corrections.Black
+        };
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            var radians = bedAngles[channel] * Math.PI / 180.0;
+            var cosine = Math.Cos(radians);
+            var sine = Math.Sin(radians);
+            var displacement = physicalDisplacements[channel];
+            var paperTipError = new Point2(
+                (cosine * displacement.X) +
+                (sine * displacement.Y),
+                (-sine * displacement.X) +
+                (cosine * displacement.Y));
+            var paperCorrection = new Point2(
+                applied[channel].Xmm,
+                applied[channel].Ymm);
+            Assert.Equal(0.0, paperTipError.X + paperCorrection.X, 12);
+            Assert.Equal(0.0, paperTipError.Y + paperCorrection.Y, 12);
+        }
+    }
+
+    [Fact]
+    public void Yellow_reference_keeps_yellow_zero_and_corrects_cyan()
+    {
+        var source =
+            CmykPenAlignmentMeasurementService.Load(
+                MeasurementPath);
+        var measurement = source with
+        {
+            ReferenceChannel = "yellow",
+            MeasuredDisplacementsMm =
+                source.MeasuredDisplacementsMm with
+                {
+                    Cyan =
+                        new CmykPenAlignmentDisplacement(
+                            0.2,
+                            -0.1),
+                    Yellow =
+                        new CmykPenAlignmentDisplacement(
+                            0.0,
+                            0.0)
+                }
+        };
+
+        var corrections =
+            CmykPenAlignmentMeasurementService.ToCorrections(
+                measurement);
+
+        Assert.Equal(-0.07071067811865477, corrections.Cyan.Xmm, 12);
+        Assert.Equal(0.21213203435596428, corrections.Cyan.Ymm, 12);
+        Assert.Equal(
+            0.005571274258693887,
+            corrections.Magenta.Xmm,
+            12);
+        Assert.Equal(
+            0.4569124214804566,
+            corrections.Magenta.Ymm,
+            12);
+        Assert.Equal(0.0, corrections.Yellow.Xmm);
+        Assert.Equal(0.0, corrections.Yellow.Ymm);
+        Assert.Equal(-0.50, corrections.Black.Xmm);
+        Assert.Equal(-0.75, corrections.Black.Ymm);
+    }
+
+    [Fact]
+    public void Yellow_reference_import_updates_cyan_and_reports_its_reference()
+    {
+        var source =
+            CmykPenAlignmentMeasurementService.Load(
+                MeasurementPath);
+        var measurement = source with
+        {
+            ReferenceChannel = "yellow",
+            MeasuredDisplacementsMm =
+                source.MeasuredDisplacementsMm with
+                {
+                    Cyan =
+                        new CmykPenAlignmentDisplacement(
+                            0.2,
+                            -0.1),
+                    Yellow =
+                        new CmykPenAlignmentDisplacement(
+                            0.0,
+                            0.0)
+                }
+        };
+        var cmyk = new CmykWorkspaceViewModel();
+        cmyk.SetImage(@"C:\art\portrait.png");
+
+        Assert.True(
+            cmyk.TryApplyMeasuredAlignment(
+                measurement,
+                out var error),
+            error);
+
+        Assert.Equal(
+            "-0.0707106781",
+            cmyk.CyanOffsetXText);
+        Assert.Equal(
+            "0.2121320344",
+            cmyk.CyanOffsetYText);
+        Assert.Equal("0", cmyk.YellowOffsetXText);
+        Assert.Equal("0", cmyk.YellowOffsetYText);
+        Assert.Contains(
+            "relative to yellow",
+            cmyk.StatusText,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -211,16 +365,24 @@ public sealed class CmykPenAlignmentImportTests
 
         Assert.Equal("0", cmyk.CyanOffsetXText);
         Assert.Equal("0", cmyk.CyanOffsetYText);
-        Assert.Equal("-0.42", cmyk.MagentaOffsetXText);
-        Assert.Equal("0.18", cmyk.MagentaOffsetYText);
-        Assert.Equal("0.25", cmyk.YellowOffsetXText);
-        Assert.Equal("-0.1", cmyk.YellowOffsetYText);
+        Assert.Equal(
+            "0.0055712743",
+            cmyk.MagentaOffsetXText);
+        Assert.Equal(
+            "0.4569124215",
+            cmyk.MagentaOffsetYText);
+        Assert.Equal(
+            "0.1927015399",
+            cmyk.YellowOffsetXText);
+        Assert.Equal(
+            "-0.1880588113",
+            cmyk.YellowOffsetYText);
         Assert.Equal("-0.5", cmyk.BlackOffsetXText);
         Assert.Equal("-0.75", cmyk.BlackOffsetYText);
         Assert.Equal("180", cmyk.PageWidthText);
         Assert.False(cmyk.HasResult);
         Assert.Contains(
-            "opposite-sign XY corrections",
+            "fixed-angle",
             cmyk.StatusText,
             StringComparison.Ordinal);
         Assert.Single(previewEvents);

@@ -271,7 +271,10 @@ class BedCompensationProfileTests(unittest.TestCase):
             angle_values_deg=(0.0,),
             samples_mm=(samples,),
             corrections_mm=(
-                tuple((0.5, 0.02 * y_mm) for _x_mm, y_mm in samples),
+                tuple(
+                    (0.5 + (0.03 * x_mm), 0.02 * y_mm)
+                    for x_mm, y_mm in samples
+                ),
             ),
             coverage_radius_mm=20.0,
             source="row-lock unit test",
@@ -306,6 +309,66 @@ class BedCompensationProfileTests(unittest.TestCase):
         )
         self.assertRegex(projected.fingerprint, r"^[0-9a-f]{12}$")
         self.assertNotEqual(projected.fingerprint, profile.fingerprint)
+
+    def test_row_locked_projection_round_trips_the_declared_screen_basis(self):
+        samples = tuple(
+            (x_mm, y_mm)
+            for y_mm in (-10.0, 0.0, 10.0)
+            for x_mm in (-10.0, 0.0, 10.0)
+        )
+        corrections = tuple(
+            (
+                0.3 + (0.02 * x_mm) + (0.01 * y_mm),
+                -0.2 + (0.015 * x_mm) - (0.008 * y_mm),
+            )
+            for x_mm, y_mm in samples
+        )
+        angle_30 = math.radians(30.0)
+        angle_30_corrections = tuple(
+            (
+                (dx * math.cos(angle_30)) - (dy * math.sin(angle_30)),
+                (dx * math.sin(angle_30)) + (dy * math.cos(angle_30)),
+            )
+            for dx, dy in corrections
+        )
+        profile = BedCompensationProfile(
+            angle_values_deg=(0.0, 30.0),
+            samples_mm=(samples, samples),
+            corrections_mm=(corrections, angle_30_corrections),
+            coverage_radius_mm=20.0,
+            source="row-lock direction unit test",
+        )
+        for screen_angle in (22.5, 45.0, 67.5, 90.0):
+            projected = row_locked_bed_compensation(
+                profile,
+                screen_angle_deg=screen_angle,
+                along_samples=41,
+                across_samples=21,
+                bed_angle_deg=30.0,
+            )
+            radians = math.radians(-screen_angle)
+            row_x = math.cos(radians)
+            row_y = math.sin(radians)
+            for x_mm, y_mm in (
+                (0.0, 0.0),
+                (4.0, 3.0),
+                (-3.0, 5.0),
+                (5.0, -3.0),
+            ):
+                along = (x_mm * row_x) + (y_mm * row_y)
+                bed_x = (0.02 * along * row_x) + (0.01 * along * row_y)
+                bed_y = (0.015 * along * row_x) - (0.008 * along * row_y)
+                expected_x = (
+                    (bed_x * math.cos(angle_30))
+                    - (bed_y * math.sin(angle_30))
+                )
+                expected_y = (
+                    (bed_x * math.sin(angle_30))
+                    + (bed_y * math.cos(angle_30))
+                )
+                machine = projected.correction(30.0, x_mm, y_mm)
+                self.assertAlmostEqual(machine[0], expected_x, places=9)
+                self.assertAlmostEqual(machine[1], expected_y, places=9)
 
     def test_cmyk_row_lock_set_is_order_independent_and_zero_mean(self):
         angles = (15.0, 75.0, 0.0, 45.0)

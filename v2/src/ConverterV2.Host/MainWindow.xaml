@@ -1494,13 +1494,13 @@
                                         <Button Margin="0,8,0,0"
                                                 Style="{StaticResource SecondaryButtonStyle}"
                                                 Command="{Binding Cmyk.ImportMeasuredOffsetsCommand}"
-                                                ToolTip="Load measured pen displacements relative to cyan and apply their opposite-sign corrections."
+                                                ToolTip="Load measured pen displacements relative to yellow or cyan and rotate the corrections into each fixed parked bed angle."
                                                 Content="Import measured offsets..." />
                                         <TextBlock Margin="0,8,0,0"
                                                    FontSize="10"
                                                    Foreground="#8FA4B5"
                                                    TextWrapping="Wrap"
-                                                   Text="Measured files record where each ink landed relative to cyan; import applies the opposite correction. Positive correction values move that ink toward +X/+Y in paper space and affect both preview and exported programs." />
+                                                   Text="Measured files record where each pen landed relative to the chosen reference (yellow for the Y-C-M-K print order; cyan remains supported). Import rotates the opposite machine-frame correction into each ink's fixed parked bed frame. Positive values move that ink toward +X/+Y in paper space and affect preview and export." />
                                     </StackPanel>
                                 </Border>
                             </Expander>

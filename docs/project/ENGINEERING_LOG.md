@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261215-correct-row-lock-yellow-reference-alignment"></a>
+### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Correct row-lock projection and fixed-angle pen alignment
+
+- The operator's physical order is **Yellow -> Cyan -> Magenta -> Black**, with
+  yellow as the first pass and P100 reference. Direct recovery of the saved
+  Golden Sunset cyan/yellow programs showed their fixed tilts, page frame,
+  theta ratio, and corner crosses were internally correct. A photo-to-G-code
+  fit found yellow at correlation `0.781`/IoU `0.695`; cyan at the same
+  transform was `0.424`/`0.292` and matched best after a `4.97 mm` shift that
+  maps to approximately machine `(0.09,-4.97) mm` relative to yellow.
+- The `~5 mm` physical cyan-vs-yellow shift is a pen-tip/seat offset, not
+  shared rotating A. The operator was burning full yellow passes to discover
+  it; the next measurement is the tiny five-cross A0 alignment coupon, not
+  another portrait print.
+- Two converter defects were fixed alongside that finding. Row-lock had used
+  V1's screen handedness in V2 and never reconstructed interpolated screen
+  components back to bed XY before rotating by the bed angle. Both V2 C# and
+  V1 Python now average the full bed-frame correction across the
+  perpendicular, interpolate in the correct screen basis, reconstruct to bed
+  XY, remove the common mean, and rotate by the bed angle. Corrected fixture
+  fingerprints are `1e890401e81b` and `671267b0e6b1`; production row-common
+  maxima are C `0.695`, M `0.900`, Y `0.435`, K `0.531 mm`.
+- A0 alignment import now computes `O = -R(-theta)D` for each fixed parked
+  angle instead of merely negating `D`. Version-1 measurements accept yellow
+  or legacy cyan references; yellow-reference import keeps yellow zero and
+  applies a nonzero cyan correction. The old importer left a `0.4256 mm`
+  fixture residual at magenta's parked angle.
+- Red-before-fix regressions cover affine-field screen-basis round-trip, A0
+  tip cancelation at every channel angle, and yellow-reference cyan import.
+  V2 Debug and Release suites
+  pass `404/404`; `245` affected V1 Python tests pass and the Python parity
+  baseline is regenerated.
+- The saved Golden Sunset files are pre-fix and use a 3.0 mm pitch rather than
+  the loaded 4 mm / 152% preset. Regenerate after importing calibrated
+  yellow-reference offsets; do not print the old set.
+- Evidence: `WSW-20261215-015`, ADR-100,
+  `docs/report/lab-notes/2026-12-15-cmyk-yellow-cyan-drift-photo-audit.md`.
+  Category: windows-software, converter-v2, cmyk, row-lock, bed-compensation,
+  pen-offset, alignment, fixed-angle, yellow-reference, physical-validation.
+
 <a id="elog-20261215-fiducial-checkbox-starts-off"></a>
 ### 🟩 2026-12-15 - WINDOWS SOFTWARE/VERIFIED - Start the CMYK fiducial checkbox unchecked
 

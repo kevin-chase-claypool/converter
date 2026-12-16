@@ -278,8 +278,12 @@ screens, raw compensation or per-channel row-locked Wave compensation, M3/M5,
 and end park. Every program first
 commands the shared G54 origin `G1 X0 Y0 A0`, performs at most one initial A
 tilt at X0,Y0, and emits only X/Y for all later travel, drawing, and park
-motion. Wave row-locked projections remove the common XY translation so P100
-remains the registration center owner; only row-coordinate distortion remains.
+motion. Wave row-locked projections convert corrections to bed coordinates,
+average the full row-common bed vector across the perpendicular at each
+along-row position, reconstruct that vector back to bed coordinates after
+along-row interpolation, and remove the common XY translation. P100 remains
+the registration center owner while all parallel rows receive the same
+row-common displacement.
 Registration fiducials default on and can be disabled; without them the set is
 still identity/motion audited but registration is explicitly unverified.
 The resulting programs pass native identity/registration audit,
@@ -573,11 +577,19 @@ into fixed-angle registration evidence.
 
 **Import measured offsets...** loads a strict versioned
 `*.cmyk-alignment.json` document containing X/Y landing displacements relative
-to cyan. Schema version `1` requires `name`, `referenceChannel` set to
-`"cyan"`, and `measuredDisplacementsMm` with `cyan`, `magenta`, `yellow`, and
-`black` entries; every entry requires `xmm` and `ymm`. Cyan must be `0,0 mm`;
-magenta, yellow, and black displacements are validated and negated into
-corrections before one preview refresh.
+to yellow or legacy cyan. Schema version `1` requires `name`,
+`referenceChannel` set to `"yellow"` or `"cyan"`, and
+`measuredDisplacementsMm` with `cyan`, `magenta`, `yellow`, and `black`
+entries; every entry requires `xmm` and `ymm`. The selected reference must be
+`0,0 mm`. An A0 measurement is a machine-frame tip displacement `D`; for each
+non-reference ink at fixed bed angle `theta`, import applies the paper-frame
+correction `O = -R(-theta) D` using C45 / M67.5 / Y22.5 / K0. Yellow is the
+production reference for Yellow -> Cyan -> Magenta -> Black, so cyan can be
+nonzero and legacy cyan-reference files still work.
+
+The row-locked projection regressions use corrected fixture fingerprints
+`1e890401e81b` and `671267b0e6b1`. Production row-common maxima from profile
+`745e3d264cc5` are C `0.695`, M `0.900`, Y `0.435`, and K `0.531 mm`.
 
 **Save preset...** and **Load preset...** store the complete page, screen,
 motion, image/separation, measured ink profile, and registration recipe as

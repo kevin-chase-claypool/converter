@@ -180,7 +180,11 @@ polar subdivision to the configured tolerance, center hold, maximum bed-step
 hold, reverse-direction parking, reach validation, progress/cancellation, and
 the standard setup/toolhead/park contract. Raw spatial bed compensation is also
 native in both fixed-bed and rotating motion, including row-locked Wave
-projection and coordinated four-angle cross-ink projection sets. Rendered-tone
+projection and coordinated four-angle cross-ink projection sets. Row-lock now
+averages the full measured correction in bed coordinates across the
+perpendicular, stores it in the declared screen basis for along-row
+interpolation, reconstructs the bed vector, and then rotates by the bed angle.
+Rendered-tone
 `sine_gradient` is native for SVG and supported raster inputs. CMYK set
 identity, registration recovery, manifest generation, and rollback-safe
 four-file publication are native. CMYK image preparation/separation and the
@@ -270,7 +274,12 @@ publisher handoff. Every file starts at the shared
 emits only X/Y travel, drawing, and park moves. The generated programs pass
 the existing strict motion guard. Fixed Wave tilts keep paper row travel on
 machine Y and sinusoid amplitude on machine X; row locking keeps compensation
-from independently translating the four parked images. The workspace exposes
+from independently translating the four parked images while retaining the
+full row-common vector at each along-row coordinate. An imported A0 pen-alignment
+measurement is converted with `O = -R(-theta)D` for each parked angle; yellow
+and legacy cyan references are supported, with yellow used as the production
+reference for the Yellow -> Cyan -> Magenta -> Black print order. The
+workspace exposes
 **Corner registration fiducials (all inks)**, which starts unchecked. Leaving
 it unchecked omits the four crosses from preview and G-code and records
 registration as not evaluated/physical unverified while retaining identity and
@@ -1512,10 +1521,11 @@ Current tools:
   **Preserve exact row pitch** changes to **Preserve fixed row baselines** for
   the variable-depth mode. Both are enabled by default. The guard keeps the
   selected Machine-tab profile active but projects its complete measured field
-  into displacement common to every parallel row. The row-normal component is
-  averaged out because it would otherwise change the baseline or instantaneous
-  gap; the retained field still applies the profile's along-row and common
-  positional correction as the final machine-XY transform.
+  into displacement common to every parallel row. Across-row normal variation
+  is averaged out because it would otherwise change the baseline or
+  instantaneous gap; the retained row-common vector still applies the
+  profile's along-row and common positional correction as the final
+  machine-XY transform.
   Mixed screen angles can otherwise produce different spatial mean vectors
   from the same profile. The CMYK worker therefore prepares every required
   angle projection once on a deterministic common bed-frame sampling disk,

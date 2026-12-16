@@ -391,9 +391,17 @@ Enter any known per-ink X/Y corrections in the registration expander and use
 the live preview to confirm the corrected artwork, then check **Corner
 registration fiducials (all inks)** and confirm the corner crosses before
 export.
-For an alignment-sheet measurement, import a `*.cmyk-alignment.json` file
-containing measured landing displacement relative to cyan; verify the displayed
-corrections have the opposite sign before saving.
+For an alignment-sheet measurement, use the production order Yellow -> Cyan
+-> Magenta -> Black and register P100 with the yellow pen. Run
+`samples/gcode/cmyk-pen-alignment.gcode` once per pen on one unchanged sheet
+without re-registering between pens. Record each non-yellow pen's A0
+machine-frame displacement relative to yellow, create a version-1
+`*.cmyk-alignment.json` with `referenceChannel: "yellow"` and yellow at
+`0,0`, then import it. Confirm yellow remains zero, cyan/magenta/black are
+rotated into their C45/M67.5/Y22.5/K0 parked frames. Confirm the regenerated
+row-locked headers match the corrected projection and that the exact saved
+files are new rather than the stale 3 mm Golden Sunset set. Legacy
+cyan-reference files remain valid.
 Save a `*.cmyk-preset.json` recipe after review, and reload it before repeated
 runs so page, screen, separation, and registration values are reproducible.
 With the checkbox checked, registration crosses are included automatically.
@@ -434,7 +442,7 @@ Physical procedure:
    `axis_center_correction_x/y`, active compensation profile, feed override,
    `$113`, `$123`, and `$701`, and take a pre-run overhead photo.
 3. Keep the P100 registration fixed. Run the four programs back-to-back in
-   C/M/Y/K order at 100 % override.
+   Y/C/M/K order at 100 % override.
    Do not sheet-shift, re-tape, re-register, or change G54 between inks.
 4. Photograph the complete sheet and each corner cross from directly overhead.
 5. Record ink order, elapsed times, drag, visible overprint, and whether a

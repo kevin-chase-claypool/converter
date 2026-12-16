@@ -80,6 +80,10 @@ vertical arms. The audit requires:
 
 The report records per-ink translation, rotation, scale, RMS, maximum residual,
 pen-offset error, arm endpoints, and per-mark residuals.
+The audit proves self-consistency between emitted G-code, the declared
+compensation reconstruction, and declared offsets. It cannot prove that a
+physical pen's tip is offset relative to the machine frame; that requires the
+five-cross A0 alignment coupon and the per-angle conversion in ADR-100.
 
 ## Transactional publication
 
@@ -130,4 +134,4 @@ commands, or motion authority.
 - blocked audit leaves the prior set untouched;
 - an injected third-move failure restores every prior file.
 
-The complete .NET suite passes `235/235`.
+The complete .NET suite passes `404/404`.

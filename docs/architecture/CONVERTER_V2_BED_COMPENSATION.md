@@ -72,20 +72,33 @@ if artwork leaves the profile's declared coverage radius.
 ## Row-locked Wave projection
 
 When `row_locked_compensation` is enabled, the selected raw profile is converted
-to a one-dimensional projection in the Wave screen frame:
+to a one-dimensional projection along the declared paper rows:
 
 - 129 samples run along the row direction across the profile diameter;
-- 33 samples are averaged across the perpendicular row direction at each
-  position;
-- the resulting bed-frame vector is rotated back into the screen frame;
-- row-normal variation is discarded because it would change parallel-row pitch;
+- each measured correction is converted to bed coordinates;
+- the full bed-frame correction vector is averaged over 33 samples across the
+  perpendicular direction at each along-row coordinate;
+- the averaged bed vector is represented as `R(-screenAngle) * correction`
+  for interpolation by along-row position;
 - each angle's arithmetic mean over a deterministic 65 x 65 disk domain is
   subtracted;
 - the common cross-ink translation remains `(0,0)` because P100 still owns
   registration translation.
 
-The deterministic fixture's projected fingerprint is `db56be777720` from source
+When returning machine coordinates, the interpolated screen components are
+first reconstructed to bed XY with `R(screenAngle)`, then rotated by the fixed
+or instantaneous bed angle. V1 Python screening occurs before its Y flip, so
+the row basis uses `-screen_angle` there. Changing only the final basis
+rotation is not valid: the inverse rotation must occur before the bed-angle
+rotation.
+
+The deterministic fixture's projected fingerprint is `1e890401e81b` from source
 profile `4356859929ab`, matching Python numerically.
+For the production profile `745e3d264cc5`, the corrected maxima are
+`0.695 mm` for cyan, `0.900 mm` for magenta, `0.435 mm` for yellow, and
+`0.531 mm` for black. These are magnitudes of the full row-common vectors
+averaged along the correct paper-row handedness; they are not offsets of the
+image center.
 
 For a fixed bed, only the selected bed angle is projected. Rotating motion keeps
 the source profile's angular grid.
@@ -108,7 +121,7 @@ The set records:
 
 The combined fingerprint is calculated from the profile fingerprint, nine-digit
 angle list, and ordered projection fingerprints. For the deterministic fixture
-with angles `0, 22.5, 45, 67.5`, it is `6fcb5a1e5737`.
+with angles `0, 22.5, 45, 67.5`, it is `671267b0e6b1`.
 
 The set can resolve a projection by requested screen angle and rejects angles
 that were not prepared. `CmykSharedAGCodeGenerator` consumes the set for native

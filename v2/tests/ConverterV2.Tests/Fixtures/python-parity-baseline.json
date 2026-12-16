@@ -4766,7 +4766,7 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 12784,
+        "bytes": 12821,
         "commands": {
           "G0": 1,
           "G1": 327,
@@ -4796,9 +4796,9 @@
           "fed_rotations": 0,
           "hold": 0,
           "machine_reach_radius_mm": 180.0,
-          "max_ink_radius_mm": 40.5802770525351,
+          "max_ink_radius_mm": 40.59892359680687,
           "max_xy_radius_line": 18,
-          "max_xy_radius_mm": 40.4802770525351,
+          "max_xy_radius_mm": 40.49892359680687,
           "over_tolerance": 0,
           "pen_radius_mm": 0.1,
           "planning_radius_mm": 179.453,
@@ -4837,7 +4837,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "313a8c2824622f147aac939a583824f5113d5551b1da8015a9e222cda52b3773"
+        "sha256": "837ee3fb88f5b01cffce7794f6de52528603b5d1f67a4629cac39dbf4813a9da"
       },
       "id": "native-row-locked-fixed-sample",
       "profile": "native-row-locked-fixed",
@@ -5522,9 +5522,9 @@
   ],
   "sourceFingerprints": {
     "core": {
-      "bytes": 757001,
+      "bytes": 757241,
       "fileCount": 22,
-      "sha256": "a146160e754a4004b93710a3dec72506d84c3afb1bbfee1a58f29ba08256bd8e"
+      "sha256": "b882fe4206f3eca0b728439b44f7310be88aa1ceb2069210733fa12688c5a6b2"
     },
     "embeddedWebAssets": [
       {

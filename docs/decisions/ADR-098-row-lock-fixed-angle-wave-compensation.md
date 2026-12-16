@@ -2,6 +2,7 @@
 
 - Status: accepted and implemented
 - Date: 2026-12-15
+- Amended by: ADR-100
 - Amends: ADR-016, ADR-091, ADR-095
 - Related: ADR-013, ADR-085, ADR-094
 
@@ -87,3 +88,16 @@ and software registration crosses were internally consistent.
 - ADR-016
 - ADR-091
 - ADR-095
+
+## Amendment
+
+ADR-100 corrects the row-lock projection implementation. The initial
+implementation averaged the full bed-frame correction but stored
+`R(-screenAngle)` components and then rotated them by only the bed angle,
+without reconstructing bed XY first. V2 also used V1's `-screenAngle` row
+handedness. The corrected contract averages the full row-common vector with
+the coordinate-correct handedness, interpolates its screen components,
+reconstructs them to bed XY, subtracts the common-domain mean, and then
+rotates by the bed angle. The V2 fixture fingerprints are now
+`1e890401e81b` (single projection) and `671267b0e6b1` (four-angle set), and
+old generated files must be regenerated.

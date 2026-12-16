@@ -20,6 +20,16 @@ public static class CmykSetContract
         CmykChannel.Black
     ];
 
+    public static IReadOnlyDictionary<CmykChannel, double>
+        FixedParkedBedAnglesDegrees { get; } =
+            new Dictionary<CmykChannel, double>
+            {
+                [CmykChannel.Cyan] = 45.0,
+                [CmykChannel.Magenta] = 67.5,
+                [CmykChannel.Yellow] = 22.5,
+                [CmykChannel.Black] = 0.0
+            };
+
     public static string ShortName(CmykChannel channel)
     {
         return channel switch

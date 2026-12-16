@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-15 | `WSW-20261215-015` | windows-software | verified | [Correct row-lock projection and fixed-angle pen alignment](windows-software/2026/2026-12-15-correct-row-lock-and-yellow-reference-alignment.md) |
 | 2026-12-15 | `WSW-20261215-014` | windows-software | verified | [Make CMYK corner registration fiducials opt-in in the workspace](windows-software/2026/2026-12-15-optional-cmyk-registration-fiducials.md) |
 | 2026-12-15 | `WSW-20261215-013` | windows-software | verified | [Row-lock compensation for fixed-angle CMYK Wave sets](windows-software/2026/2026-12-15-fixed-wave-row-locked-compensation.md) |
 | 2026-12-15 | `WSW-20261215-011` | windows-software, rp23cnc-software | verified | [Add controller settings and job-scoped runtime controls](windows-software/2026/2026-12-15-controller-session-settings-and-runtime-controls.md) |

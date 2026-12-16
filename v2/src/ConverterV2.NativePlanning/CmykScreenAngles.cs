@@ -14,13 +14,7 @@ internal static class CmykScreenAngles
 
     private static readonly IReadOnlyDictionary<CmykChannel, double>
         CumulativeParkedAngles =
-            new Dictionary<CmykChannel, double>
-            {
-                [CmykChannel.Cyan] = 45.0,
-                [CmykChannel.Magenta] = 67.5,
-                [CmykChannel.Yellow] = 22.5,
-                [CmykChannel.Black] = 0.0
-            };
+            CmykSetContract.FixedParkedBedAnglesDegrees;
 
     private static readonly IReadOnlyDictionary<CmykChannel, double>
         WaveMachineYScreenAngles =

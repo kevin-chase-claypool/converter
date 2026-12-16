@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ConverterV2.NativePlanning;
 
 namespace ConverterV2.Host.Services;
 
@@ -25,9 +26,10 @@ public static class CmykPenAlignmentMeasurementService
     public const int CurrentSchemaVersion = 1;
     public const string FileExtension = ".cmyk-alignment.json";
     public const string CyanReference = "cyan";
+    public const string YellowReference = "yellow";
 
     private const long MaximumFileBytes = 65_536;
-    private const double CyanReferenceToleranceMm = 1e-6;
+    private const double ReferenceToleranceMm = 1e-6;
 
     private static readonly JsonSerializerOptions JsonOptions =
         CreateJsonOptions();
@@ -76,15 +78,55 @@ public static class CmykPenAlignmentMeasurementService
         ToCorrections(
             CmykPenAlignmentMeasurement measurement)
     {
+        return ToFixedAngleCorrections(
+            measurement,
+            CmykSetContract.FixedParkedBedAnglesDegrees);
+    }
+
+    public static CmykWorkspaceRegistrationSettings
+        ToFixedAngleCorrections(
+            CmykPenAlignmentMeasurement measurement,
+            IReadOnlyDictionary<CmykChannel, double>
+                bedAnglesDegrees)
+    {
         Validate(measurement);
+        ArgumentNullException.ThrowIfNull(bedAnglesDegrees);
+        foreach (var channel in CmykSetContract.Channels)
+        {
+            if (!bedAnglesDegrees.TryGetValue(
+                    channel,
+                    out var angle) ||
+                !double.IsFinite(angle))
+            {
+                throw new InvalidDataException(
+                    $"The fixed bed angle for {CmykSetContract.Label(channel)} is missing or invalid.");
+            }
+        }
         var measured =
             measurement.MeasuredDisplacementsMm;
+        var reference = ReferenceChannel(measurement);
         return new CmykWorkspaceRegistrationSettings
         {
-            Cyan = new CmykWorkspacePenOffset(0.0, 0.0),
-            Magenta = Opposite(measured.Magenta),
-            Yellow = Opposite(measured.Yellow),
-            Black = Opposite(measured.Black)
+            Cyan = reference == CmykChannel.Cyan
+                ? new CmykWorkspacePenOffset(0.0, 0.0)
+                : FixedAngleOpposite(
+                    measured.Cyan,
+                    bedAnglesDegrees[CmykChannel.Cyan]),
+            Magenta = reference == CmykChannel.Magenta
+                ? new CmykWorkspacePenOffset(0.0, 0.0)
+                : FixedAngleOpposite(
+                    measured.Magenta,
+                    bedAnglesDegrees[CmykChannel.Magenta]),
+            Yellow = reference == CmykChannel.Yellow
+                ? new CmykWorkspacePenOffset(0.0, 0.0)
+                : FixedAngleOpposite(
+                    measured.Yellow,
+                    bedAnglesDegrees[CmykChannel.Yellow]),
+            Black = reference == CmykChannel.Black
+                ? new CmykWorkspacePenOffset(0.0, 0.0)
+                : FixedAngleOpposite(
+                    measured.Black,
+                    bedAnglesDegrees[CmykChannel.Black])
         };
     }
 
@@ -105,14 +147,7 @@ public static class CmykPenAlignmentMeasurementService
             throw new InvalidDataException(
                 "CMYK pen-alignment name must contain 1-120 printable characters.");
         }
-        if (!string.Equals(
-                measurement.ReferenceChannel,
-                CyanReference,
-                StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidDataException(
-                "CMYK pen-alignment referenceChannel must be \"cyan\".");
-        }
+        var reference = ReferenceChannel(measurement);
         var measured =
             measurement.MeasuredDisplacementsMm ??
             throw new InvalidDataException(
@@ -137,14 +172,44 @@ public static class CmykPenAlignmentMeasurementService
         ValidateDisplacement(
             measured.Black,
             "black");
-        if (Math.Abs(measured.Cyan.Xmm) >
-                CyanReferenceToleranceMm ||
-            Math.Abs(measured.Cyan.Ymm) >
-                CyanReferenceToleranceMm)
+        var referenceDisplacement = reference switch
+        {
+            CmykChannel.Cyan => measured.Cyan,
+            CmykChannel.Magenta => measured.Magenta,
+            CmykChannel.Yellow => measured.Yellow,
+            CmykChannel.Black => measured.Black,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(measurement))
+        };
+        if (Math.Abs(referenceDisplacement.Xmm) >
+                ReferenceToleranceMm ||
+            Math.Abs(referenceDisplacement.Ymm) >
+                ReferenceToleranceMm)
         {
             throw new InvalidDataException(
-                "Cyan is the alignment reference and must measure 0,0 mm.");
+                "The alignment reference channel must measure 0,0 mm.");
         }
+    }
+
+    private static CmykChannel ReferenceChannel(
+        CmykPenAlignmentMeasurement measurement)
+    {
+        if (string.Equals(
+                measurement.ReferenceChannel,
+                CyanReference,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return CmykChannel.Cyan;
+        }
+        if (string.Equals(
+                measurement.ReferenceChannel,
+                YellowReference,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return CmykChannel.Yellow;
+        }
+        throw new InvalidDataException(
+            "CMYK pen-alignment referenceChannel must be \"cyan\" or \"yellow\".");
     }
 
     private static void ValidateDisplacement(
@@ -166,12 +231,18 @@ public static class CmykPenAlignmentMeasurementService
         }
     }
 
-    private static CmykWorkspacePenOffset Opposite(
-        CmykPenAlignmentDisplacement measured)
+    private static CmykWorkspacePenOffset FixedAngleOpposite(
+        CmykPenAlignmentDisplacement measured,
+        double bedAngleDegrees)
     {
+        var radians = bedAngleDegrees * Math.PI / 180.0;
+        var cosine = Math.Cos(radians);
+        var sine = Math.Sin(radians);
         return new CmykWorkspacePenOffset(
-            -measured.Xmm,
-            -measured.Ymm);
+            (-cosine * measured.Xmm) -
+                (sine * measured.Ymm),
+            (sine * measured.Xmm) -
+                (cosine * measured.Ymm));
     }
 
     private static JsonSerializerOptions CreateJsonOptions()

@@ -89,7 +89,10 @@ amplitude maps to machine X. Wave styles default to a per-channel row-locked
 projection at the channel's screen and fixed-bed angles; the common XY
 translation is removed so P100 owns centering, and each row-locked header
 records row angle, projection maximum, full profile fingerprint, and zero
-shared translation. Raw compensation remains an ordinary-pattern field and a
+shared translation. The projection averages the full bed-frame correction
+across the perpendicular at each along-row position, stores it in the declared
+screen basis, reconstructs the bed vector, and then applies the fixed bed
+rotation. Raw compensation remains an ordinary-pattern field and a
 diagnostic Wave opt-out.
 
 The desktop workspace's corner-fiducial checkbox starts unchecked. While it is
@@ -98,6 +101,14 @@ manifest records `registration.evaluated: false`,
 `registration.status: not_evaluated`, and physical registration unverified.
 Checking it emits four corner registration fiducials per ink and enables the
 registration audit.
+
+The version-1 `*.cmyk-alignment.json` contract accepts `"yellow"` or legacy
+`"cyan"` as `referenceChannel`; that channel's measured displacement must be
+zero. An A0 measurement is a machine-frame tip displacement `D`. For fixed
+parked angle `theta`, Converter V2 applies paper-space correction
+`O = -R(-theta)D` using C45 / M67.5 / Y22.5 / K0. Yellow is the production
+reference for the Y-C-M-K order; importing a yellow-reference file may therefore
+make cyan's correction nonzero.
 
 `CmykSharedAGCodeGenerator` remains a low-level rotating-A parity API for
 ordinary screens, with one
@@ -340,9 +351,11 @@ rows**,
 **Variable-depth Wave - fixed baselines**, and **Variable-depth Wave -
 fidelity (tone density)**) keep this profile by default through their spacing
 guard, but evaluate it as a **row-locked projection**. For each
-screen-frame along-row coordinate, the complete measured field is averaged
-across the perpendicular coordinate; that one displacement is applied to
-every parallel row. The raw row-normal variation is incompatible with a fixed
+along-row coordinate, the full measured field is converted to bed
+coordinates and averaged across the perpendicular coordinate. The averaged
+bed vector is interpolated in the declared screen basis and reconstructed to
+bed XY before the bed-angle rotation, so every parallel row receives the same
+row-common displacement. The raw across-row variation is incompatible with a fixed
 row lattice and is not applied. Equidistant rows also require constant
 instantaneous spacing. Fixed-baseline variable depth preserves only the equal
 baseline pitch, so visible row gaps may vary while rows remain ordered and

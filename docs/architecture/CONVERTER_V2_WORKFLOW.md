@@ -134,9 +134,10 @@ Current implementation:
 - Exposes bounded paper-space X/Y pen offsets for each CMYK ink. The same
   offsets flow into fixed-angle G-code and translate preview marks and
   registration crosses.
-- Imports versioned `*.cmyk-alignment.json` measurements relative to cyan,
-  validates the complete file before mutation, negates magenta/yellow/black
-  displacement into correction vectors, and refreshes the preview once.
+- Imports versioned `*.cmyk-alignment.json` measurements relative to yellow
+  (production Y-C-M-K reference) or legacy cyan, validates the complete file
+  before mutation, rotates the opposite A0 machine-frame tip displacement into
+  each fixed parked bed frame, and refreshes the preview once.
 - Saves and loads complete CMYK settings as strict versioned
   `*.cmyk-preset.json` documents. Presets can be captured without an image,
   validate every nested group before applying, and preserve the current image
@@ -159,9 +160,10 @@ Current implementation:
   channel tilt once (`C45 / M67.5 / Y22.5 / K0`; Black has no tilt), then
   emits only X/Y travel, drawing, and park motion. `waves_color` uses
   machine-Y complementary screen angles so X carries amplitude and Y carries
-  rows after the tilt. Wave row locking removes common compensation
-  translations so P100 remains the center owner; removing that guard leaves a
-  diagnostic raw field. **Corner registration fiducials (all inks)** starts
+  rows after the tilt. Wave row locking averages the full compensation vector
+  across the perpendicular at each along-row position, reconstructs it to bed
+  coordinates, and removes its common translation so P100 remains the center
+  owner; removing that guard leaves a diagnostic raw field. **Corner registration fiducials (all inks)** starts
   unchecked; checking it includes the corner crosses in preview and output and
   enables the registration audit. Leaving it unchecked removes the crosses and
   records registration as not evaluated/unverified. Legacy shared rotating-A

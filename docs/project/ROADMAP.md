@@ -1559,6 +1559,19 @@ registration `evaluated: false`, status `not_evaluated`, and physical
 registration unverified. Checking the option includes the crosses and restores
 the registration gate. Evidence:
 `WSW-20261215-014`, ADR-099.
+Progress 2026-12-15 phase 3BJ: corrected row-lock compensation to average the
+full bed-frame correction along the declared paper row, restore the correct
+screen handedness in V2, and reconstruct interpolated screen components to
+bed XY before rotating by the bed angle in both V2 C# and V1 Python. Corrected fixed-angle pen
+alignment import now applies `O = -R(-theta)D`; version-1 measurements accept
+yellow as the production reference for Yellow -> Cyan -> Magenta -> Black
+while retaining legacy cyan-reference files. Photo-to-G-code fitting of the
+saved Golden Sunset cyan/yellow set found its rigid transforms correct but a
+dominant physical cyan displacement of about `-5 mm` along machine Y relative
+to yellow, consistent with unmeasured pen seating/tip offset. V2 suites pass
+`404/404`; physical calibration remains required through the A0 five-cross
+coupon before regenerating the portrait. Evidence: `WSW-20261215-015`,
+ADR-100, and the dated yellow/cyan drift photo audit.
 - [ ] **Align standalone motion preflight with the typed V2 reach envelope.**
   Problem: `tools/check_gcode_motion.py --strict` constructs the legacy Python
   `180 mm` default unless passed custom settings, so it falsely rejects valid
@@ -1886,7 +1899,9 @@ the registration gate. Evidence:
 - [ ] Bench-verify the CMYK per-pen offsets and set preflight.
   Problem: per-ink X/Y offsets, measured-cross conversion and save preflight
   are implemented (`WSW-20261023-001`), but no four-pen bench measurement
-  has validated the workflow yet.
+  has validated the workflow yet. Converter V2 now supports yellow as the
+  first-pass/P100 reference and rotates A0 machine displacements into each
+  parked fixed-angle frame (`WSW-20261215-015`, ADR-100).
   Benefit: separates a constant pen-tip translation from frame/A/bed error
   and records a reproducible set manifest with every save.
   Risk: an offset cannot correct a fan/rotation or a moving sheet; measuring

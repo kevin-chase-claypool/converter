@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-13
+- Amended by: ADR-100
 - Related: ADR-009, ADR-015, ADR-042
 
 ## Context
@@ -55,3 +56,12 @@ raw translation means, and correction lookup. Native fixed output matches the
 Python reference radius within the existing path tolerance. Capability routing
 rejects row-lock without a profile and retains Python fallback for unsupported
 coordinated cross-ink set preparation.
+
+## Amendment
+
+ADR-100 completes the transform implied by "converts the resulting bed-frame
+displacement into the screen frame": after interpolation, the screen components
+must be reconstructed with `R(screenAngle)` back to bed XY before the bed-angle
+rotation. The decision to average the full row-common vector across the
+perpendicular is unchanged. ADR-100 also corrects V2's screen handedness to
+match its Y-up row frame.

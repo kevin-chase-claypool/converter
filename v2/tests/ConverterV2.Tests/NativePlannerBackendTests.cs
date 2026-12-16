@@ -905,7 +905,7 @@ public sealed partial class NativePlannerBackendTests
             Assert.NotNull(artifact.Program.BedCompensation);
             Assert.True(artifact.Program.BedCompensation.RowLocked);
             Assert.Equal(
-                "db56be777720",
+                "1e890401e81b",
                 artifact.Program.BedCompensation.Fingerprint);
             Assert.Equal(
                 "4356859929ab",

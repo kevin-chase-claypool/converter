@@ -137,8 +137,10 @@ public sealed partial class CmykWorkspaceViewModel
         _suppressPreview = true;
         try
         {
-            CyanOffsetXText = "0";
-            CyanOffsetYText = "0";
+            CyanOffsetXText =
+                Number(corrections.Cyan.Xmm);
+            CyanOffsetYText =
+                Number(corrections.Cyan.Ymm);
             MagentaOffsetXText =
                 Number(corrections.Magenta.Xmm);
             MagentaOffsetYText =
@@ -157,7 +159,7 @@ public sealed partial class CmykWorkspaceViewModel
             _suppressPreview = false;
         }
         ClearResult(
-            $"Imported pen alignment '{measurement.Name}'. Applied opposite-sign XY corrections relative to cyan.");
+            $"Imported pen alignment '{measurement.Name}'. Applied fixed-angle paper corrections rotated into each ink's parked bed frame relative to {measurement.ReferenceChannel}.");
         RequestPreview(regenerateGeometry: true);
         error = string.Empty;
         return true;

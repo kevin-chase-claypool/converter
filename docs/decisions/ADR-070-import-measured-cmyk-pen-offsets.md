@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-14
+- Amended by: ADR-100
 - Related: ADR-052, ADR-056, ADR-062, ADR-066, ADR-069
 - Refines: ADR-066 follow-up for measured-offset import
 
@@ -68,3 +69,17 @@ Interactive WPF inspection loaded
 cyan `0,0`, magenta `-0.42,0.18`, yellow `0.25,-0.1`, black `-0.5,-0.75`,
 and the imported-alignment status. The runtime render probe passed on AMD
 Radeon 880M / OpenGL 4.6 with a complete framebuffer and `NoError`.
+
+## Amendment
+
+ADR-100 corrects two assumptions in the original decision:
+
+- The version-1 document now accepts either `"yellow"` or legacy `"cyan"` as
+  `referenceChannel`; the referenced vector must be `0,0 mm`. Yellow is the
+  documented production reference for the operator's Yellow -> Cyan ->
+  Magenta -> Black print order.
+- `cmyk-pen-alignment.gcode` measures machine-frame tip displacement at A0.
+  Fixed-angle passes rotate their paper offsets by the parked bed angle, so
+  the paper-space correction is `O = -R(-theta) D`, not `O = -D`. The import
+  uses C45 / M67.5 / Y22.5 / K0 and populates cyan as well when yellow is the
+  reference.

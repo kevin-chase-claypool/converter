@@ -630,11 +630,19 @@ class RowLockedBedCompensation:
         i0, i1, fraction = self._angle_position(angle_deg)
         correction_0 = self._sample(i0, along)
         if i0 == i1:
-            bed_x, bed_y = correction_0
+            screen_x, screen_y = correction_0
         else:
             correction_1 = self._sample(i1, along)
-            bed_x = correction_0[0] * (1.0 - fraction) + correction_1[0] * fraction
-            bed_y = correction_0[1] * (1.0 - fraction) + correction_1[1] * fraction
+            screen_x = (
+                correction_0[0] * (1.0 - fraction)
+                + correction_1[0] * fraction
+            )
+            screen_y = (
+                correction_0[1] * (1.0 - fraction)
+                + correction_1[1] * fraction
+            )
+        bed_x = screen_x * screen_cosine - screen_y * screen_sine
+        bed_y = screen_x * screen_sine + screen_y * screen_cosine
         angle = math.radians(angle_deg)
         cosine = math.cos(angle)
         sine = math.sin(angle)

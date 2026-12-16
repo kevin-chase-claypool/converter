@@ -83,6 +83,12 @@ screen, bed, and preview contracts cannot diverge.
 The desktop workspace maps its four per-ink X/Y corrections to absolute pen
 offsets. `CmykPenOffsets` supplies the same validated copies to the live
 preview, which translates both marks and registration crosses before display.
+An imported A0 alignment measurement stores a machine-frame pen-tip
+displacement `D`; for a fixed parked bed angle `theta`, the workspace applies
+the paper correction `O = -R(-theta) D`. Yellow and legacy cyan reference
+files are both valid; Yellow is the production reference for the Y-C-M-K
+print order, so its offset is zero and cyan/magenta/black are rotated into
+their own parked frames.
 
 Callers may supply separate screen and bed angle maps, absolute pen offsets,
 page dimensions, margin, frame center, screen style, crosshatch levels, and
@@ -141,12 +147,15 @@ identity and motion checks still run, while registration is reported as
 
 For Wave compensation with row locking enabled, each channel gets the
 projection for its own paper screen angle at its own fixed bed angle. The
-projection removes the common XY translation and retains only correction along
-the row coordinate. P100 therefore owns the centered registration and the raw
-profile cannot translate the four parked images independently. The maximum
-projection reach reserve is shared by all four planning headers, and the
-auditor reconstructs the same one-angle projection from the expected screen
-and bed angle maps.
+projection averages the full bed-frame correction across the perpendicular at
+each along-row coordinate, represents that vector in the declared screen basis
+for interpolation, reconstructs it back to bed coordinates, subtracts its
+common-domain mean, and rotates it by the parked angle. Every parallel row
+therefore receives the same displacement at that row coordinate. P100 owns
+centered registration and the raw profile cannot translate the four parked
+row sets independently. The maximum projection reach reserve is shared by all
+four planning headers, and the auditor reconstructs the same one-angle
+projection from the expected screen and bed angle maps.
 
 An audit failure is terminal and no program set is returned. A successful set
 can be supplied unchanged to `CmykSetPublisher`.
@@ -194,4 +203,4 @@ can be supplied unchanged to `CmykSetPublisher`.
   followed by internal audit and completion, without changing generated
   programs.
 
-The complete .NET suite passes `400/400`.
+The complete .NET suite passes `404/404`.

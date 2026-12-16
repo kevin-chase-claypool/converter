@@ -95,7 +95,7 @@ public sealed class RowLockedBedCompensation : IBedCompensationMap
             NormalizeHalfTurn(screenAngleDegrees);
         alongSamples = Math.Max(3, alongSamples);
         acrossSamples = Math.Max(2, acrossSamples);
-        var screenRadians = -screenAngle * Math.PI / 180.0;
+        var screenRadians = screenAngle * Math.PI / 180.0;
         var screenCosine = Math.Cos(screenRadians);
         var screenSine = Math.Sin(screenRadians);
         var radius = profile.CoverageRadiusMm;
@@ -226,7 +226,7 @@ public sealed class RowLockedBedCompensation : IBedCompensationMap
     {
         ValidatePoint(xMm, yMm);
         var screenRadians =
-            -ScreenAngleDegrees * Math.PI / 180.0;
+            ScreenAngleDegrees * Math.PI / 180.0;
         var screenCosine = Math.Cos(screenRadians);
         var screenSine = Math.Sin(screenRadians);
         var along =
@@ -238,19 +238,24 @@ public sealed class RowLockedBedCompensation : IBedCompensationMap
             _correctionsBed[first],
             _rowCoordinates,
             along);
-        var bedCorrection = firstCorrection;
+        var screenCorrection = firstCorrection;
         if (first != second)
         {
             var secondCorrection = InterpolateRow(
                 _correctionsBed[second],
                 _rowCoordinates,
                 along);
-            bedCorrection = new Point2(
+            screenCorrection = new Point2(
                 (firstCorrection.X * (1.0 - fraction)) +
                 (secondCorrection.X * fraction),
                 (firstCorrection.Y * (1.0 - fraction)) +
                 (secondCorrection.Y * fraction));
         }
+        var bedCorrection = new Point2(
+            (screenCorrection.X * screenCosine) -
+            (screenCorrection.Y * screenSine),
+            (screenCorrection.X * screenSine) +
+            (screenCorrection.Y * screenCosine));
         var angleRadians = angleDegrees * Math.PI / 180.0;
         var angleCosine = Math.Cos(angleRadians);
         var angleSine = Math.Sin(angleRadians);
