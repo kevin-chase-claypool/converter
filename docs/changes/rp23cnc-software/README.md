@@ -9,7 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-16 | `WSW-20261216-002` | implemented | [Reproduce the inter-file park in the fixed-angle geometry check](../windows-software/2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
+| 2026-12-16 | `WSW-20261216-002` | verified | [Reproduce the inter-file park in the fixed-angle geometry check](../windows-software/2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
 | 2026-12-15 | `WSW-20261215-011` | verified | [Add controller settings and job-scoped runtime controls](../windows-software/2026/2026-12-15-controller-session-settings-and-runtime-controls.md) | `converter-v2`, `iosender`, `controller-session`, `settings`, `runtime-controls`, `feed-override`, `hmi`, `tests` |
 | 2026-12-14 | `WSW-20261214-031` | superseded | [Keep calibrated sine row amplitude fixed across image tone](../windows-software/2026/2026-12-14-fix-color-sine-row-depth.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `stationary`, `amplitude`, `striation`, `color-calibration`, `tests` |
 | 2026-12-14 | `WSW-20261214-030` | verified | [Keep calibrated color sine rows equidistant with a shared carrier](../windows-software/2026/2026-12-14-equidistant-color-sine-shared-carrier.md) | `converter-v2`, `cmyk`, `sine`, `equidistant`, `shared-carrier`, `phase-locked`, `striation`, `color-calibration`, `preview`, `tests` |

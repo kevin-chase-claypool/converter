@@ -6,7 +6,7 @@ affected_categories:
   - windows-software
   - rp23cnc-software
   - hardware
-status: implemented
+status: verified
 components:
   - tools/make_cmyk_fixed_angle_same_pen_check.py
   - samples/gcode/cmyk-fixed-angle-same-pen-park-check/
@@ -70,7 +70,13 @@ the park-and-return path that the operator identified in the real CMYK set.
 - Strict `check_gcode_motion.py` passes each file: 32 drawing moves, no A word
   while drawing, only one fed pen-up tilt per non-K file.
 - The updated unit-test module passes `4/4`.
-- Physical rerun is pending on the already-mounted sheet.
+- Physical result: all 64 old/new markers were resolved. New separately
+  parked rings minus old continuous rings shifted centres by only
+  `0.082/0.128/0.119/0.164 mm` for Y/C/M/K; radius deltas were at most
+  `0.036 mm` and rotation deltas at most `0.041 deg` (`0.093 mm` tangential).
+  No cumulative drift appeared. Per-file retract/park/G54 return is cleared
+  as the `3-4 mm` cause. See
+  `docs/report/lab-notes/2026-12-16-cmyk-inter-file-park-geometry-check.md`.
 
 ## Struggles and rejected approaches
 
@@ -84,12 +90,11 @@ the park-and-return path that the operator identified in the real CMYK set.
 
 ## Risks and follow-up
 
-Run `01` through `04` in order with the same black pen and sheet already
-registered. Do not retape or re-register. Photograph the complete sheet again
-and fit the 32 new square centres by ring. If the four new rings now separate,
-the fault is tied to the per-file full retract/park/G54 return. If they remain
-overlaid as precisely as the continuous job, the park path is cleared and
-colored pen-tip offsets or channel content become the remaining candidates.
+The physical rerun kept the park-path effect below about `0.16 mm`, so it is
+not the colored failure. Next measure the four colored pen tips with the A0
+alignment coupon and yellow reference; `fam5` currently records zero offsets
+for every pen. Only after applying measured tip offsets should the portrait be
+regenerated.
 
 ## Files
 

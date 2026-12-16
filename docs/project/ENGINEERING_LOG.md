@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261216-cmyk-inter-file-park-geometry-check"></a>
-### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Reproduce per-file park in fixed-angle diagnostic
+### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Per-file park adds less than 0.16 mm
 
 - The operator identified the missing lifecycle in the first diagnostic:
   production runs four independent G-codes and parks the pen after every
@@ -18,7 +18,20 @@
   markers are about 100-130 mm apart and have different shapes.
 - Maximum new ink radius is `172.092 mm`, inside the 177.8 mm 14-inch radius.
   All four files pass strict motion preflight and the updated `4/4` unit
-  tests. Physical rerun pending; evidence `WSW-20261216-002`.
+  tests.
+- The operator ran the four files in order on the same mounted sheet with the
+  same registered black pen. All 32 new squares and 32 old plus crosses were
+  resolved. New-minus-old ring-centre shifts are `0.082`, `0.128`, `0.119`,
+  and `0.164 mm` for Y/C/M/K; radius differences are at most `0.036 mm` and
+  rotation differences at most `0.041 deg` (`0.093 mm` tangential). No
+  cumulative drift appears. The per-file full retract/G53 park/G54 return path
+  is cleared as the `3-4 mm` cause.
+- Next action: measure the four colored pen tips with the A0 alignment coupon
+  and import yellow-reference offsets; `fam5` has zero offsets for all pens.
+  Evidence `WSW-20261216-002`; lab note
+  `2026-12-16-cmyk-inter-file-park-geometry-check.md`. Category:
+  windows-software, cmyk, fixed-angle, registration, diagnostic,
+  inter-file-park, hardware.
 
 <a id="elog-20261216-cmyk-fixed-angle-same-pen-check"></a>
 ### 🟨 2026-12-16 - WINDOWS SOFTWARE/SUPERSEDED - Continuous-job fixed-angle geometry check
