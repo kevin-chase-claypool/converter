@@ -6,7 +6,7 @@ affected_categories:
   - windows-software
   - rp23cnc-software
   - hardware
-status: implemented
+status: verified
 components:
   - tools/make_cmyk_fixed_angle_same_pen_check.py
   - samples/gcode/cmyk-fixed-angle-color-pen-park-check/
@@ -78,7 +78,11 @@ for every pen.
 - Updated unit tests pass `7/7`, including actual pen identity per file,
   triangle closure/equilateral edges, interleaved phases, and exact park
   epilogue.
-- Physical color-pen run is pending on the already-mounted sheet.
+- Physical result: all 96 markers resolved. Actual Y/C/M/K triangle rings
+  differed from same-angle black references by `0.249/0.214/0.138/0.210 mm`;
+  relative cyan-minus-yellow paper shift was `0.101 mm`. Actual production
+  pen changes and reinsertion are cleared as a static 3–4 mm registration
+  cause. See `docs/report/lab-notes/2026-12-16-cmyk-color-pen-park-check.md`.
 
 ## Struggles and rejected approaches
 
@@ -91,13 +95,11 @@ for every pen.
 
 ## Risks and follow-up
 
-With the sheet still taped and registered, install the yellow pen and run
-`01`, swap to cyan at the parked state and run `02`, then magenta `03`, then
-black `04`. Do not rerun `G65 P113` or move the sheet. Compare each colored
-triangle ring against both existing black-pen rings at the same angle and
-radius. A nonzero fitted center shift is the actual paper-space effect of that
-pen at its parked angle; it can then be converted/imported as the
-yellow-reference pen offset before regenerating the portrait.
+The measured shifts are sub-millimetre and below/around the single-photo
+reference uncertainty, so do not import them as offsets yet. The remaining
+test must cover the multi-hour job elapsed time or directly inspect the
+registration crosses printed at the end of each real `fam5` pass. If those
+agree, validate channel content/appearance rather than static registration.
 
 ## Files
 

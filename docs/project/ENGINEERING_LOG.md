@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261216-cmyk-color-pen-park-check"></a>
-### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Measure real color-pen changes with the sheet kept mounted
+### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Real color-pen changes add at most about 0.25 mm
 
 - The inter-file same-pen rerun cleared full retract, G53 park, and G54 return
   as the `3-4 mm` cause: new parked rings differed from the continuous rings
@@ -20,8 +20,23 @@
   14-inch radius.
 - The generalized generator keeps the verified square-set files
   byte-identical. All four new files pass strict motion preflight and the
-  combined unit suite passes `7/7`. Physical color-pen run pending; evidence
-  `WSW-20261216-003`.
+  combined unit suite passes `7/7`.
+- The operator ran the actual Y -> C -> M -> K pen order on the same sheet.
+  All 96 markers were resolved. Colored triangle rings differed from the
+  same-angle/radius black reference averages by `0.249`, `0.214`, `0.138`, and
+  `0.210 mm`; actual cyan-minus-yellow paper shift was `0.101 mm`. The
+  equivalent yellow-reference machine-frame differences were C `0.174 mm`,
+  M `0.127 mm`, and K `0.086 mm`. These are sub-millimetre and within the
+  single-photo/reference uncertainty.
+- Static fixed-angle geometry, full retract/G53 park/G54 return, and actual
+  colored pen/reinsertion changes are all cleared. Nominal row-lock projection
+  differences remain about `0.42 mm` maximum. Only multi-hour time-dependent
+  drift or intentional per-channel coverage/screen appearance can explain the
+  reported `3-4 mm` rim appearance. Next inspect real `fam5` end-of-pass
+  registration crosses or run a long-duration witness. Evidence
+  `WSW-20261216-003`; lab note
+  `2026-12-16-cmyk-color-pen-park-check.md`. Category: windows-software, cmyk,
+  fixed-angle, registration, diagnostic, pen-offset, color-change, hardware.
 
 <a id="elog-20261216-cmyk-inter-file-park-geometry-check"></a>
 ### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Per-file park adds less than 0.16 mm
