@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261216-cmyk-color-pen-park-check"></a>
+### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Measure real color-pen changes with the sheet kept mounted
+
+- The inter-file same-pen rerun cleared full retract, G53 park, and G54 return
+  as the `3-4 mm` cause: new parked rings differed from the continuous rings
+  by only `0.082-0.164 mm` in centre. The operator requested one more check
+  that includes the actual physical pen change without moving or retaping the
+  existing sheet.
+- Added `samples/gcode/cmyk-fixed-angle-color-pen-park-check/`: four files in
+  Y -> C -> M -> K order, each explicitly using its real color pen and the
+  exact production epilogue. The G54 registration remains from the black pen,
+  so shifting results measure actual tip offsets rather than hiding them by
+  re-registering.
+- New hollow equilateral triangles (2.5 mm circumradius) sit at station angles
+  `11.25 + 45 k` deg, halfway between the original plus crosses and the
+  existing black-pen squares. Existing plus and square marks remain visible
+  and untouched. Maximum ink radius is `171.970 mm`, inside the 177.8 mm
+  14-inch radius.
+- The generalized generator keeps the verified square-set files
+  byte-identical. All four new files pass strict motion preflight and the
+  combined unit suite passes `7/7`. Physical color-pen run pending; evidence
+  `WSW-20261216-003`.
+
 <a id="elog-20261216-cmyk-inter-file-park-geometry-check"></a>
 ### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Per-file park adds less than 0.16 mm
 

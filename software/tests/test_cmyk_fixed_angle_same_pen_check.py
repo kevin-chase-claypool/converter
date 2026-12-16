@@ -183,5 +183,137 @@ class CmykFixedAngleSamePenCheckTests(unittest.TestCase):
                         )
 
 
+class CmykFixedAngleColorPenCheckTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = load_generator()
+        cls.programs, cls.statistics = cls.module.build_color_pen_programs()
+
+    def test_emits_four_actual_color_pen_files(self):
+        self.assertEqual(
+            list(self.programs),
+            [
+                "01-yellow-22p5.gcode",
+                "02-cyan-45.gcode",
+                "03-magenta-67p5.gcode",
+                "04-black-0.gcode",
+            ],
+        )
+        expected = (
+            ("YELLOW", "Y", 22.5, "169.0", "270.7479"),
+            ("CYAN", "C", 45.0, "156.0", "541.4958"),
+            ("MAGENTA", "M", 67.5, "143.0", "812.2437"),
+            ("BLACK", "K", 0.0, "130.0", None),
+        )
+        for (filename, lines), (pen, ring, bed, radius, motor) in zip(
+            self.programs.items(),
+            expected,
+        ):
+            with self.subTest(filename=filename):
+                text = "\n".join(lines)
+                self.assertIn("actual 0.95 mm %s pen" % pen.capitalize(), text)
+                self.assertIn(
+                    "ring %s with %s pen: bed %.1f deg"
+                    % (ring, pen.capitalize(), bed),
+                    text,
+                )
+                self.assertIn("paper radius %s mm" % radius, text)
+                if motor is not None:
+                    self.assertIn(
+                        "G1 X0 Y0 A%s F3000" % motor,
+                        text,
+                    )
+                self.assertNotIn("G65 P113", text)
+        self.assertEqual(self.statistics["files"], 4.0)
+        self.assertEqual(self.statistics["rings"], 4.0)
+        self.assertEqual(self.statistics["stations"], 32.0)
+        self.assertEqual(self.statistics["strokes"], 32.0)
+        self.assertLess(self.statistics["maximum_ink_radius_mm"], 177.8)
+
+    def test_every_color_file_has_exact_park_lifecycle_and_interleaved_phase(self):
+        expected_epilogue = [
+            "M65 P0",
+            "G65 P115 Q0 A3 W1",
+            "M64 P0",
+            "G53 G1 X-10 Y-436 F3000 (park home)",
+            "M2",
+        ]
+        for filename, lines in self.programs.items():
+            with self.subTest(filename=filename):
+                self.assertEqual(lines.index("G21") >= 0, True)
+                self.assertEqual(lines[-5:], expected_epilogue)
+                self.assertEqual(lines.count("M2"), 1)
+                text = "\n".join(lines)
+                for station in range(8):
+                    angle = 11.25 + station * 45.0
+                    self.assertIn(
+                        "station %d at %.2f deg"
+                        % (station + 1, angle),
+                        text,
+                    )
+                protocol = lines[lines.index("(common origin)"):]
+                self.assertEqual(protocol.count("M3"), 8)
+                self.assertEqual(protocol.count("M5"), 8)
+                self.assertEqual(
+                    protocol.count("G65 P115 Q1 B12 A1 W2"),
+                    8,
+                )
+                self.assertEqual(
+                    protocol.count("G65 P115 Q1 A1 W2"),
+                    8,
+                )
+
+    def test_each_marker_is_a_closed_equilateral_triangle(self):
+        expected_side = 2.5 * math.sqrt(3.0)
+        for filename, lines in self.programs.items():
+            with self.subTest(filename=filename):
+                contours = []
+                current = None
+                travel = None
+                for line in lines:
+                    if line.startswith("G1 X") and "(travel)" in line:
+                        match = re.match(
+                            r"^G1 X(-?[\d.]+) Y(-?[\d.]+)",
+                            line,
+                        )
+                        self.assertIsNotNone(match)
+                        travel = (
+                            float(match.group(1)),
+                            float(match.group(2)),
+                        )
+                    elif line == "M3":
+                        self.assertIsNotNone(travel)
+                        current = [travel]
+                    elif "(draw)" in line:
+                        self.assertNotIn(" A", line)
+                        match = re.match(
+                            r"^G1 X(-?[\d.]+) Y(-?[\d.]+) F",
+                            line,
+                        )
+                        self.assertIsNotNone(match)
+                        current.append(
+                            (
+                                float(match.group(1)),
+                                float(match.group(2)),
+                            )
+                        )
+                    elif line == "M5" and current is not None:
+                        self.assertEqual(len(current), 4)
+                        self.assertEqual(current[0], current[-1])
+                        contours.append(current)
+                        current = None
+                self.assertEqual(len(contours), 8)
+                for contour in contours:
+                    for first, second in zip(contour, contour[1:]):
+                        self.assertAlmostEqual(
+                            math.hypot(
+                                second[0] - first[0],
+                                second[1] - first[1],
+                            ),
+                            expected_side,
+                            places=3,
+                        )
+
+
 if __name__ == "__main__":
     unittest.main()

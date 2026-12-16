@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-16 | `WSW-20261216-003` | implemented | [Measure actual color-pen changes with the inter-file park lifecycle](../windows-software/2026/2026-12-16-cmyk-color-pen-park-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `color-change`, `park` |
 | 2026-12-16 | `WSW-20261216-002` | verified | [Reproduce the inter-file park in the fixed-angle geometry check](../windows-software/2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
 | 2026-12-16 | `WSW-20261216-001` | superseded | [Add a one-pen fixed-angle geometry diagnostic (continuous-job control)](../windows-software/2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
 | 2026-12-12 | `WSW-20261212-006` | verified | [Establish the stationary ESP32-P4 camera foundation](../windows-software/2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) | `camera`, `esp32-p4`, `esp32-p4-eth`, `stationary-camera`, `west-side`, `mipi-csi`, `ethernet`, `poe`, `http`, `mjpeg`, `camera-abstractions`, `loopback-test-support` |

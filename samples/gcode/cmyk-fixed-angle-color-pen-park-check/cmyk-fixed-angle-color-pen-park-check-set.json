@@ -1,0 +1,68 @@
+{
+  "kind": "cmyk-fixed-angle-color-pen-inter-file-park-check",
+  "version": 1,
+  "runOrder": [
+    "01-yellow-22p5.gcode",
+    "02-cyan-45.gcode",
+    "03-magenta-67p5.gcode",
+    "04-black-0.gcode"
+  ],
+  "rings": [
+    {
+      "file": "01-yellow-22p5.gcode",
+      "ink": "Y",
+      "requiredPen": "Yellow",
+      "bedAngleDegrees": 22.5,
+      "paperRadiusMm": 169.0,
+      "triangleCount": 8
+    },
+    {
+      "file": "02-cyan-45.gcode",
+      "ink": "C",
+      "requiredPen": "Cyan",
+      "bedAngleDegrees": 45.0,
+      "paperRadiusMm": 156.0,
+      "triangleCount": 8
+    },
+    {
+      "file": "03-magenta-67p5.gcode",
+      "ink": "M",
+      "requiredPen": "Magenta",
+      "bedAngleDegrees": 67.5,
+      "paperRadiusMm": 143.0,
+      "triangleCount": 8
+    },
+    {
+      "file": "04-black-0.gcode",
+      "ink": "K",
+      "requiredPen": "Black",
+      "bedAngleDegrees": 0.0,
+      "paperRadiusMm": 130.0,
+      "triangleCount": 8
+    }
+  ],
+  "files": [
+    {
+      "file": "01-yellow-22p5.gcode",
+      "bytes": 2917,
+      "sha256": "4666b1b8bff95395bba69eed66f4b106fe228cf5d24d786ab2df8eef040e8f42"
+    },
+    {
+      "file": "02-cyan-45.gcode",
+      "bytes": 2920,
+      "sha256": "3cae51c5bf05e598dccf859061c79b22775f04a6ed8436d19811abf9f135d5d6"
+    },
+    {
+      "file": "03-magenta-67p5.gcode",
+      "bytes": 2931,
+      "sha256": "bb89bc2ed8d5499a4c1720934531f59d59962f0e629812a30ec0eb1b784df278"
+    },
+    {
+      "file": "04-black-0.gcode",
+      "bytes": 2863,
+      "sha256": "006926821b63a588c11bdb747142fae6179661e09babee3051fdf78ec4231e78"
+    }
+  ],
+  "maximumCenterlineRadiusMm": 171.49472525455883,
+  "maximumInkRadiusMm": 171.96972525455882
+}

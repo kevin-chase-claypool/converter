@@ -900,6 +900,18 @@ Cycle Start with the pen loaded:
   of the 14-inch circle. The single continuous diagnostic was removed because
   it did not park between passes. Regenerate the set with
   `..\tools\make_cmyk_fixed_angle_same_pen_check.py`.
+- `..\samples\gcode\cmyk-fixed-angle-color-pen-park-check\` - the matching
+  actual-color-pen test for the same mounted sheet. Run the four files in
+  numeric order with the yellow, cyan, magenta, and black 0.95 mm pens
+  installed respectively; swap only while parked between files and do not
+  retape or re-register. New hollow equilateral triangles (`2.5 mm`
+  circumradius) occupy paper station angles `11.25 + 45 k` degrees at Y
+  `169 mm`, C `156 mm`, M `143 mm`, and K `130 mm`, interleaved between the
+  existing plus crosses (`0 + 45 k`) and black-pen squares (`22.5 + 45 k`).
+  Maximum ink radius is `171.970 mm`, inside the `177.8 mm` 14-inch radius.
+  Comparing each color triangle ring with both black-pen rings measures the
+  real paper-space effect of that pen at its parked angle. Regenerate both
+  diagnostic sets with `..\tools\make_cmyk_fixed_angle_same_pen_check.py`.
 - `..\samples\gcode\cmyk-wave-coupon.gcode` - single-run black-pen diagnostic
   for an already-mounted 15-inch sheet. It prints sixteen `54 x 28 mm` patches
   covering C15, M75, Y0 and K45 from left to right. The upper eight patches

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-16 | `WSW-20261216-003` | implemented | [Measure actual color-pen changes with the inter-file park lifecycle](2026/2026-12-16-cmyk-color-pen-park-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `color-change`, `park` |
 | 2026-12-16 | `WSW-20261216-002` | verified | [Reproduce the inter-file park in the fixed-angle geometry check](2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
 | 2026-12-16 | `WSW-20261216-001` | superseded | [Add a one-pen fixed-angle geometry diagnostic (continuous-job control)](2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
 | 2026-12-15 | `WSW-20261215-015` | verified | [Correct row-lock projection and fixed-angle pen alignment](2026/2026-12-15-correct-row-lock-and-yellow-reference-alignment.md) | `converter-v2`, `cmyk`, `row-lock`, `bed-compensation`, `pen-offset`, `alignment`, `fixed-angle`, `yellow-reference`, `physical-validation-pending` |
