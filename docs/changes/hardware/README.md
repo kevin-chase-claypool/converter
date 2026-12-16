@@ -8,7 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-16 | `WSW-20261216-001` | implemented | [Add a one-pen fixed-angle geometry diagnostic](../windows-software/2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
+| 2026-12-16 | `WSW-20261216-001` | verified | [Add a one-pen fixed-angle geometry diagnostic](../windows-software/2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `reach` |
 | 2026-12-12 | `WSW-20261212-006` | verified | [Establish the stationary ESP32-P4 camera foundation](../windows-software/2026/2026-12-12-stationary-esp32-p4-camera-foundation.md) | `camera`, `esp32-p4`, `esp32-p4-eth`, `stationary-camera`, `west-side`, `mipi-csi`, `ethernet`, `poe`, `http`, `mjpeg`, `camera-abstractions`, `loopback-test-support` |
 | 2026-12-12 | `RPSW-20261212-005` | verified | [Stage the isolated machine Ethernet profile](../rp23cnc-software/2026/2026-12-12-stage-machine-ethernet-profile.md) | `pi4`, `networkmanager`, `ethernet`, `static-ip`, `isolated-network`, `no-default-route`, `no-dns`, `wi-fi`, `ssh`, `rollback`, `switch` |
 | 2026-11-26 | `WSW-20261126-013` | implemented | [Add variable-depth Wave with fixed row baselines](../windows-software/2026/2026-11-26-fixed-baseline-variable-depth-wave.md) | `cmyk`, `wave-screen`, `fixed-baselines`, `variable-depth`, `phase`, `frequency`, `clearance`, `row-lock`, `x-theta`, `manifest` |

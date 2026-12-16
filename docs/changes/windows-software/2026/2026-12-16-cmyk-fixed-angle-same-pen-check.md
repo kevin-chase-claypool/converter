@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - hardware
-status: implemented
+status: verified
 components:
   - tools/make_cmyk_fixed_angle_same_pen_check.py
   - samples/gcode/cmyk-fixed-angle-same-pen-check.gcode
@@ -70,8 +70,13 @@ reach margin.
 - `python tools\check_gcode_motion.py
   samples\gcode\cmyk-fixed-angle-same-pen-check.gcode --strict` passes.
 - The new `unittest` module passes `3/3`.
-- This is software geometry verification only; the sheet has not yet been
-  printed.
+- This is software geometry verification only, not the physical result below.
+- Physical result: the operator printed all 32 crosses with one black pen after
+  `G65 P113`. Photo analysis found fitted radii within `0.033 mm`, pairwise
+  rotations within `0.093 deg`, Y-vs-C centre difference `0.125 mm`, and
+  largest pairwise centre difference M-vs-K `0.602 mm`. Raw fixed-angle
+  mechanics therefore cannot explain `3-4 mm`. See
+  `docs/report/lab-notes/2026-12-16-cmyk-fixed-angle-same-pen-check.md`.
 
 ## Struggles and rejected approaches
 
@@ -84,12 +89,10 @@ reach margin.
 
 ## Risks and follow-up
 
-Run the file once after `G65 P113` with the same black pen installed and no
-re-registration between rings. Photograph the whole sheet from directly
-overhead. Coincident concentric rings point to pen-tip/compensation/content
-effects in `fam5`; angle-dependent centers, radii, or rotations point to
-mechanical/registered-frame geometry. Do not change P100 or converter offsets
-until that measurement is reviewed.
+The same-pen result clears raw fixed-angle mechanics as the primary `fam5`
+cause. Next measure the four colored pen tips with the small A0 alignment
+coupon and import yellow-reference offsets before regenerating the portrait.
+Do not change P100 or the fixed-angle transform from this evidence.
 
 ## Files
 

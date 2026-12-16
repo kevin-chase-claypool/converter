@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261216-cmyk-fixed-angle-same-pen-check"></a>
-### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Add one-pen fixed-angle geometry diagnostic
+### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - One-pen fixed-angle geometry check is sub-millimetre
 
 - The operator reported the generated `fam5` set still missed by about
   `3-4 mm` at the NE and SE rim after the corrected `405e85df` pipeline. The
@@ -23,9 +23,18 @@
 - The diagnostic stays inside the 14-inch circle: maximum centerline radius
   `171.5 mm`, maximum ink radius `171.975 mm`, limit `177.8 mm`. Strict G-code
   motion preflight passes and the new `3/3` unit tests pass.
-- Next action: print this single black-pen file, photograph the whole sheet
-  overhead, and measure the four ring centers/radii/rotations before changing
-  P100 or converter offsets. Evidence: `WSW-20261216-001`. Category:
+- The operator printed the file with one 0.95 mm black pen after `G65 P113`.
+  All 32 crosses were resolved from the overhead photo. After one common
+  planar homography, fitted radii are within `0.033 mm`, pairwise ring
+  rotations within `0.093 deg`, Y-vs-C centers within `0.125 mm`, and the
+  largest pairwise center gap is M-vs-K `0.602 mm`. Raw fixed-angle mechanics
+  therefore cannot explain a `3-4 mm` cyan-vs-yellow error.
+- Next action: measure the four colored pen tips with the small A0 alignment
+  coupon, import yellow-reference offsets, and only then regenerate the
+  portrait; if offsets are sub-millimetre, validate channel content rather
+  than treating the rim fringe as registration. Evidence:
+  `WSW-20261216-001`; lab note
+  `2026-12-16-cmyk-fixed-angle-same-pen-check.md`. Category:
   windows-software, cmyk, fixed-angle, registration, diagnostic, pen-offset,
   reach.
 
