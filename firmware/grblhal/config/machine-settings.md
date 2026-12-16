@@ -92,11 +92,11 @@ the controller still answered at `10.10.10.2` and ioSender reached `IDLE`.
 These motion values are the unloaded commissioning snapshot in
 [`build-record.md`](build-record.md); they are not a pen-loaded plotting limit.
 
-### A-axis motion limits (current, 2026-10-13)
+### Current live motion limits (2026-12-16)
 
-The commissioning snapshot above predates the A-axis drift work and still shows
-the unloaded X/Y rates. The values below are what the controller actually runs,
-confirmed by `$$` after a power cycle:
+The commissioning snapshot above predates the operational motion tuning and
+still shows the unloaded X/Y rates. The table below is the current live
+readback after ioSender **Settings: Grbl > Reload** on 2026-12-16:
 
 | Setting | Value | Meaning |
 |---|---|---|
@@ -106,8 +106,17 @@ confirmed by `$$` after a power cycle:
 | `$133` | `0.000` | Continuous A bed: no finite maximum travel |
 | `$376` | `1` | A designated as a rotary axis; input bit 0 maps to A |
 | `$701` | `0` | Legacy mixed linear/rotary G94 feed interpretation |
-| `$110` / `$111` | `20000.000` / `8000.000` | X / Y max rate, mm/min |
-| `$120` / `$121` | `1500.000` / `1000.000` | X / Y acceleration, mm/s^2 |
+| `$110` / `$111` | `5600.000` / `5600.000` | X / Y max rate, mm/min |
+| `$120` / `$121` | `420.000` / `350.000` | X / Y acceleration, mm/s^2 |
+
+Immediately before the 2026-12-16 change, live Reload reported X max rate
+`8000 mm/min`, Y max rate `8000 mm/min`, X acceleration `600 mm/s^2`, and Y
+acceleration `500 mm/s^2`. The operator requested every X/Y rate and
+acceleration be reduced by 30% to test whether the remaining registration
+failure is tooth skipping; the four new values are therefore 70% of those live
+readings. A-axis values were intentionally unchanged. This is a diagnostic
+motion setting, not a qualification that the rates are safe under loaded
+plotting; retain the reduced values until the tooth-skip test is reviewed.
 
 > Verify the installed values with `$$` whenever this table is used. The
 > 2026-10-14 lab-note headers still quote `$113=15000` from the older

@@ -145,8 +145,13 @@ semantics, and normal-status timing gates remain closed before production use.
 Q5 now uses a 5 mm row pitch and a requested 2000 mm/min G38 feed. The
 smaller pitch doubles the number of 100 mm rows, so it improves sampling
 density while the doubled requested line rate keeps total scan time comparable.
-The installed X/Y maximum rates remain 1500 mm/min until a separate loaded-rate
-test authorizes an increase.
+The installed X/Y motion limits were read live through ioSender on 2026-12-16:
+`$110=$111=8000 mm/min`, `$120=600 mm/s^2`, and `$121=500 mm/s^2`. At operator
+request all four were reduced by 30% to `$110=$111=5600 mm/min`,
+`$120=420 mm/s^2`, and `$121=350 mm/s^2` for a tooth-skipping diagnostic;
+ioSender Reload confirmed the new live values. A-axis motion limits were not
+changed. Treat the reduced X/Y values as the current diagnostic setting until
+the tooth-skip result is reviewed.
 
 The manual magnetic G54 frame is now physically verified. A final Q5 returned
 TMAG to `MPos:-232.125,-218.325,A17281.142`; the stationary

@@ -1,5 +1,22 @@
 # Engineering Log
 
+<a id="elog-20261216-reduce-xy-motion-limits-30pct"></a>
+### 🟨 2026-12-16 - RP23CNC SOFTWARE/IMPLEMENTED - Reduce X/Y motion limits 30% for tooth-skip check
+
+- Live ioSender Settings: Grbl Reload before the change read
+  `$110=8000 mm/min`, `$111=8000 mm/min`, `$120=600 mm/s^2`, and
+  `$121=500 mm/s^2`. The repository's older `20000/8000` and `1500/1000`
+  table did not match the connected controller.
+- At operator request to test whether the remaining portrait drift is tooth
+  skipping, saved all four at 70%: `$110=5600 mm/min`,
+  `$111=5600 mm/min`, `$120=420 mm/s^2`, `$121=350 mm/s^2`. A-axis settings
+  were unchanged.
+- ioSender Reload confirmed the controller held all four new values while
+  Idle; no motion was started. This is a diagnostic setting pending the
+  tooth-skip result. Evidence `RPSW-20261216-001`. Category: rp23cnc-software,
+  grblhal, motion, velocity, acceleration, x-axis, y-axis, tooth-skip,
+  hardware.
+
 <a id="elog-20261216-cmyk-color-pen-park-check"></a>
 ### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Real color-pen changes add at most about 0.25 mm
 
