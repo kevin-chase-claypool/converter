@@ -33,6 +33,12 @@
   real controller-completion adapter, so live Upload and print is visible but
   disabled and Upload only remains the usable mode. The real adapter must call
   `AcknowledgeJobCompletionAsync` for a hardware test.
+- Deployment: sender OTA `13a49f33-dirty-20261217193816` is active on
+  RPI4-HMI; sender/HMI services are active, the live package-print route is
+  present behind bearer auth and returns `409` without an owner lease, and the
+  live touch `app.js` retains `screenOffMinutes` while adding the new
+  `queueExecutionNote` renderer. Converter V2 Host was rebuilt and relaunched
+  for live inspection.
 - Evidence: `WSW-20261217-003`; `2026-12-17-upload-and-print-workflow.md`;
   `docs/integration/SENDER_SUPERVISOR_API.md`; `docs/project/ROADMAP.md`.
 - Category: software, rp23cnc-software, converter-v2, upload-and-print,

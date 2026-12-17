@@ -110,6 +110,16 @@ therefore has to be owned by the sender and progress one channel at a time.
     both workflows.
 - HMI syntax checks and both Node smoke suites passed with fixtures covering
   Upload-only, armed auto-print, and blocked auto-print queue cards.
+- Sender OTA release `13a49f33-dirty-20261217193816` installed and is active
+  on RPI4-HMI in mock/fail-closed mode. An authenticated probe of the new
+  package-print route without a lease returned `409`, confirming the live route
+  and owner-lease gate.
+- The live touch `app.js` was patched incrementally rather than replaced,
+  preserving its separate `screenOffMinutes` display-power code while adding
+  `queueExecutionNote`. Current queue CSS and desktop JS/CSS were installed;
+  sender and HMI services remain active and the HMI serves the updated files.
+- Converter V2 was rebuilt and the updated `ConverterV2.Host.exe` launched
+  successfully with its responsive main window for live UI inspection.
 - `git diff --check`: passed.
 
 ## Struggles and rejected approaches
