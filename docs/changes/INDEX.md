@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-16 | `WSW-20261216-004` | windows-software, hardware | implemented | [Add fixed-western-perimeter center-magnet tape check](windows-software/2026/2026-12-16-center-magnet-western-perimeter-check.md) |
 | 2026-12-16 | `WSW-20261216-003` | windows-software, rp23cnc-software, hardware | verified | [Measure actual color-pen changes with the inter-file park lifecycle](windows-software/2026/2026-12-16-cmyk-color-pen-park-check.md) |
 | 2026-12-16 | `WSW-20261216-002` | windows-software, rp23cnc-software, hardware | verified | [Reproduce the inter-file park in the fixed-angle geometry check](windows-software/2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) |
 | 2026-12-16 | `WSW-20261216-001` | windows-software, hardware | superseded | [Add a one-pen fixed-angle geometry diagnostic (continuous-job control)](windows-software/2026/2026-12-16-cmyk-fixed-angle-same-pen-check.md) |

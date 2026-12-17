@@ -912,6 +912,15 @@ Cycle Start with the pen loaded:
   Comparing each color triangle ring with both black-pen rings measures the
   real paper-space effect of that pen at its parked angle. Regenerate both
   diagnostic sets with `..\tools\make_cmyk_fixed_angle_same_pen_check.py`.
+- `..\samples\gcode\center-magnet-western-perimeter-check.gcode` - stationary
+  center-magnet eccentricity check. It full-retracts and keeps the pen at the
+  normal G53 `X-10 Y-436` park while rotating only A. It pauses with M0 at
+  0 degrees, then after every 22.5 degree turn through 360 degrees. At each
+  pause, tape-measure from the embedded center magnet to the fixed western
+  perimeter and record the raw millimetre value; press Cycle Start to advance.
+  Constant distance indicates an on-axis magnet; a once-per-revolution
+  sinusoidal change indicates eccentricity. Regenerate with
+  `..\tools\make_center_magnet_western_perimeter_check.py`.
 - `..\samples\gcode\cmyk-wave-coupon.gcode` - single-run black-pen diagnostic
   for an already-mounted 15-inch sheet. It prints sixteen `54 x 28 mm` patches
   covering C15, M75, Y0 and K45 from left to right. The upper eight patches

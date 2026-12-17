@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261216-center-magnet-western-perimeter-check"></a>
+### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Add 22.5-degree western-perimeter magnet tape check
+
+- The operator proposed checking whether the embedded center magnet is off the
+  true bed rotation axis by tape-measuring from the magnet to the fixed western
+  perimeter after every 22.5 degree turn through 360 degrees.
+- Added `samples/gcode/center-magnet-western-perimeter-check.gcode`: the pen
+  full-retracts at normal G53 `X-10 Y-436` home park, X/Y never move again,
+  and A alone rotates through `0,22.5,...,360` bed degrees using the
+  `12.03324` ratio (`4331.9664` motor degrees at 360).
+- The file pauses with the installed build's verified M0 program pause at all
+  17 headings, including a 0 degree baseline and 360 degree return control.
+  Realtime `!` Feed Hold cannot be embedded as a normal G-code line. Each M0
+  holds axes stationary until Cycle Start advances to the next angle.
+- Generator reports 17 pauses and the full-revolution A span. New unit tests
+  pass `3/3`; strict motion preflight passes; physical measurements pending.
+  Evidence `WSW-20261216-004`. Category: windows-software, center-magnet,
+  eccentricity, tape-measure, a-axis, diagnostic, western-perimeter, hardware.
+
 <a id="elog-20261216-reduce-xy-motion-limits-30pct"></a>
 ### 🟨 2026-12-16 - RP23CNC SOFTWARE/IMPLEMENTED - Reduce X/Y motion limits 30% for tooth-skip check
 
