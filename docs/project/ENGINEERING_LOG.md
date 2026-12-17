@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261216-fam5-original-photo-audit"></a>
+### 🟥 2026-12-16 - WINDOWS SOFTWARE/FAILED - Original fam5 photo confirms real cyan displacement
+
+- Registered the original `1323 x 1757` Pixel photo directly against the
+  saved fam5 yellow/cyan G-code in a common compensated paper frame. Yellow
+  matched strongly (`0.977-0.992`); cyan matched its saved pattern only after
+  a stable shift.
+- Across smoothing from roughly `2.4` to `14 mm`, the cyan paper displacement
+  stayed near `(-5.3,-3.7) mm` (`~6.4 mm` magnitude), equivalent to about
+  `(-1.1,-6.3) mm` in cyan's parked machine frame. This is a real
+  registration/placement failure, not merely different Wave screen angles.
+- Photo time `19:15:18` followed the X/Y reduction to `5600 mm/min`,
+  `420/350 mm/s^2`, so that reduction did not eliminate this occurrence.
+- Retract prior implications from short identity-compensated diagnostics
+  that the actual fam5 artwork was aligned. Those tests cleared only their
+  own short paths. The full compensated production path still fails and needs
+  a production-equivalent isolation test before another full yellow pass.
+  Evidence: lab note `2026-12-16-fam5-original-photo-audit.md`.
+
 <a id="elog-20261216-center-magnet-western-perimeter-check"></a>
 ### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Western-perimeter tape series shows only ~0.2 mm first-harmonic offset
 

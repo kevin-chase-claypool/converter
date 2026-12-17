@@ -112,6 +112,12 @@ paper coordinates the C-minus-Y ring-centre difference is `0.101 mm`.
 
 ## Interpretation
 
+> **Follow-up correction:** The original full-size `fam5` photograph later
+> showed a real ~6.4 mm cyan displacement despite this short identity-ring
+> result. The sub-millimetre conclusion below applies only to the short
+> diagnostic, not to the printed portrait. See
+> `2026-12-16-fam5-original-photo-audit.md`.
+
 Changing the real yellow, cyan, magenta, and black pens in production order,
 with the production per-file full retract, G53 park, and G54 return, changes
 registered ring positions by no more than about `0.25 mm` in this photograph.
@@ -126,7 +132,8 @@ Across all completed physical diagnostics, the measured static terms are:
 - nominal row-locked compensation projection difference: about `0.42 mm`
   maximum for cyan minus yellow.
 
-None can produce 3–4 mm. The remaining explanations are time-dependent drift
+None produced a millimetre error in these short identity-compensated tests.
+The remaining explanations are time-dependent drift
 during a multi-hour artwork job (not present in these short eight-marker jobs)
 or an artwork/appearance difference from the intentionally different per-ink
 Wave coverage and screen angles rather than rigid registration.
