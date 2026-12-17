@@ -107,9 +107,12 @@ public sealed class SenderMainViewModelTests
         Assert.True(viewModel.CanUploadAndStart);
         Assert.True(viewModel.CanStartPrintAction);
         Assert.False(viewModel.CanUploadCmykPackage);
-        Assert.True(viewModel.UploadGcodeCommand.CanExecute(null));
+        Assert.True(viewModel.CanSendToDevice);
+        Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
         Assert.True(viewModel.StartPrintCommand.CanExecute(null));
-        Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.Equal(
+            "Upload single G-code",
+            viewModel.DeviceSendButtonLabel);
         Assert.Equal(viewModel.GateSummary, viewModel.DeviceGateSummary);
 
         viewModel.SelectedPreparationTool =
@@ -121,9 +124,12 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.CanUploadAndStart);
         Assert.False(viewModel.CanStartPrintAction);
         Assert.True(viewModel.CanUploadCmykPackage);
-        Assert.False(viewModel.UploadGcodeCommand.CanExecute(null));
+        Assert.True(viewModel.CanSendToDevice);
+        Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
         Assert.False(viewModel.StartPrintCommand.CanExecute(null));
-        Assert.True(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.Equal(
+            "Upload CMYK package",
+            viewModel.DeviceSendButtonLabel);
         Assert.Contains("Y → C → M → K", viewModel.DeviceGateSummary);
 
         viewModel.SelectedPreparationTool =
@@ -132,8 +138,65 @@ public sealed class SenderMainViewModelTests
         Assert.True(viewModel.IsSingleArtworkWorkflow);
         Assert.True(viewModel.CanUploadGcode);
         Assert.False(viewModel.CanUploadCmykPackage);
-        Assert.True(viewModel.UploadGcodeCommand.CanExecute(null));
-        Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.True(viewModel.CanSendToDevice);
+        Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Upload_and_print_requires_hardware_authority_for_both_workflows()
+    {
+        var viewModel = CreateViewModelWithPlan();
+        viewModel.Cmyk.SetResult(CreateCmykResult());
+        viewModel.SelectedDeviceSendChoice =
+            DeviceSendChoices.UploadAndPrint;
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "mock",
+            HasHardwareAuthority: false,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+
+        Assert.False(viewModel.CanSendToDevice);
+        Assert.False(viewModel.SendToDeviceCommand.CanExecute(null));
+        Assert.Equal(
+            "Upload and print single G-code",
+            viewModel.DeviceSendButtonLabel);
+
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
+
+        Assert.False(viewModel.CanSendToDevice);
+        Assert.False(viewModel.SendToDeviceCommand.CanExecute(null));
+        Assert.Equal(
+            "Upload and print CMYK package",
+            viewModel.DeviceSendButtonLabel);
+        Assert.Contains(
+            "hardware control",
+            viewModel.DeviceGateSummary,
+            StringComparison.Ordinal);
+
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+
+        Assert.True(viewModel.CanSendToDevice);
+        Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
+        Assert.Contains(
+            "fresh safety checks",
+            viewModel.DeviceGateSummary,
+            StringComparison.Ordinal);
+        DeviceSendIntent? requested = null;
+        viewModel.SendToDeviceRequested +=
+            (_, args) => requested = args.Intent;
+        viewModel.SendToDeviceCommand.Execute(null);
+        Assert.Equal(DeviceSendIntent.UploadAndPrint, requested);
     }
 
     [Fact]
@@ -156,14 +219,17 @@ public sealed class SenderMainViewModelTests
             OwnerLease: null));
 
         Assert.False(viewModel.CanUploadCmykPackage);
-        Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.False(viewModel.CanSendToDevice);
+        Assert.False(viewModel.SendToDeviceCommand.CanExecute(null));
         viewModel.Cmyk.SetResult(CreateCmykResult());
         Assert.True(viewModel.CanUploadCmykPackage);
-        Assert.True(viewModel.UploadCmykPackageCommand.CanExecute(null));
-        var requested = false;
-        viewModel.UploadCmykPackageRequested += (_, _) => requested = true;
-        viewModel.UploadCmykPackageCommand.Execute(null);
-        Assert.True(requested);
+        Assert.True(viewModel.CanSendToDevice);
+        Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
+        DeviceSendIntent? requested = null;
+        viewModel.SendToDeviceRequested +=
+            (_, args) => requested = args.Intent;
+        viewModel.SendToDeviceCommand.Execute(null);
+        Assert.Equal(DeviceSendIntent.UploadOnly, requested);
 
         viewModel.SetSenderBusy(true);
         Assert.False(viewModel.CanUploadCmykPackage);

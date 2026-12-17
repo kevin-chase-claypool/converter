@@ -234,6 +234,7 @@ The client:
   SHA-256, and builds a stable `profile:hash` idempotency key;
 - uploads exact file content and the job/profile headers;
 - uploads an audited four-program CMYK set as one work-queue package;
+- requests sender-owned automatic printing of an uploaded package;
 - validates the immutable stored hash;
 - maps server `error`/`reasons` into typed client errors;
 - reads controller settings and runtime-control state;
@@ -254,6 +255,11 @@ The combined Upload + Start path requires hardware authority, always performs a
 new upload/validate/preflight sequence, requires that new result to be Ready,
 and only then calls Start. It cannot reuse an old Ready revision. The sender
 still rechecks safety in `/start`.
+
+Converter V2 presents these as one **Upload only / Upload and print** choice.
+CMYK Upload and print performs package upload followed by the package print
+route below; the sender, not the Windows client, owns continuation between
+channels.
 
 ### Owner lease routes
 
@@ -332,11 +338,30 @@ package body limit returns `413`; malformed or missing channels return `400`.
 
 Start order is authoritative in the core supervisor. Only the first incomplete
 Y→C→M→K program of the FIFO head package may start; attempts to start another
-channel, a later package, or an unrelated job return `409`. The current mock
-transport cannot emit completion evidence. A future real transport completion
-adapter must call the non-HTTP core method `AcknowledgeJobCompletionAsync` with
-normal-program-end, sender-drained, controller-Idle, full-pen-clear, and parked
-evidence; only then does the package move to `pastPrints`.
+channel, a later package, or an unrelated job return `409`.
+
+### POST `/api/v1/work-queue/packages/{packageId}/print`
+
+Requires the current owner lease and selects Upload-and-print for the FIFO-head
+package. The supervisor idempotently returns the active summary if that
+package's automatic print is already running/held; otherwise it validates and
+preflights the first incomplete Y→C→M→K program and starts it. Continuation is
+armed only after that program reaches `Running`; a rejected preflight or start
+leaves the package `Blocked` with no motion.
+
+After each channel completes through the non-HTTP trusted core method
+`AcknowledgeJobCompletionAsync`, the supervisor validates the next channel,
+takes a fresh safety snapshot, and starts it only when Preflight and Start both
+pass. Normal-program-end, sender-drained, controller-Idle, full-pen-clear, and
+parked evidence is required before completion is accepted. Stop, Fault, a
+safety rejection, or a Start failure disarms continuation. The continuation
+set is process-local and deliberately cleared at startup, so a sender restart
+never resumes a package from stale safety evidence; the operator must issue a
+new guarded print request. After K completes, the package moves to `pastPrints`.
+
+The current mock transport has no hardware authority and cannot emit completion
+evidence, so live Upload-and-print calls fail closed and Upload only remains
+the usable mode.
 
 ### GET `/api/v1/jobs/{id}/preview.svg`
 

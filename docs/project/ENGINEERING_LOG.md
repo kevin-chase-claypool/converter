@@ -1,5 +1,43 @@
 # Engineering Log
 
+<a id="elog-20261217-upload-and-print-workflow"></a>
+### 🟨 2026-12-17 - CONVERTER V2 + PI SENDER/IMPLEMENTED - Add Upload only / Upload and print with safe YCMK continuation
+
+- Converter V2 Device now presents one Orca-style send dropdown with **Upload
+  only** and **Upload and print** plus a workflow-specific action button.
+  Convert sends one G-code program; CMYK sends the four-program package in
+  Y→C→M→K order. Existing workflow selection still hides and disables the
+  inapplicable send path.
+- Single G-code Upload and print reuses the fresh upload/validate/preflight/
+  start path. CMYK Upload and print uploads the package and calls new leased
+  `POST /api/v1/work-queue/packages/{id}/print`. The sender
+  validates/preflights/starts Y only after hardware authority and fresh safety,
+  then arms automatic continuation after Y reaches Running.
+- On verified `AcknowledgeJobCompletionAsync` evidence, the sender advances to
+  C, then M, then K, performing Validate + fresh Preflight + fresh Start on
+  each next channel. Safety blocks, Start failure, Stop, and Fault disarm
+  continuation and leave the package Blocked/terminal for explicit retry.
+  Continuation is process-local and cleared at startup so reboot cannot resume
+  motion from stale safety evidence.
+- The sender client exposes `PrintPackageAsync`; package summaries add
+  `autoPrintArmed`/`autoPrintBlockedReason`, and both touch/desktop HMI queue
+  cards render Upload-only, Auto-print armed, or Auto-print blocked notes.
+- Verification: solution build 0 warnings/0 errors; .NET **425/425**; new tests
+  cover full automatic Y→C→M→K cycling and Past prints, upload-only
+  non-continuation, unsafe first/next-channel block and retry, FIFO-head
+  enforcement, manually Running jobs without continuation, Stopped-channel
+  guarded retry, leased client
+  request, loopback service fail-closed behavior, dropdown intent/gating, and
+  HMI smoke coverage for all three execution notes.
+- Risk: the deployed mock sender still reports no hardware authority and has no
+  real controller-completion adapter, so live Upload and print is visible but
+  disabled and Upload only remains the usable mode. The real adapter must call
+  `AcknowledgeJobCompletionAsync` for a hardware test.
+- Evidence: `WSW-20261217-003`; `2026-12-17-upload-and-print-workflow.md`;
+  `docs/integration/SENDER_SUPERVISOR_API.md`; `docs/project/ROADMAP.md`.
+- Category: software, rp23cnc-software, converter-v2, upload-and-print,
+  work-queue, sender, ycmk, safety, test, documentation.
+
 <a id="elog-20261217-cmyk-package-work-queue"></a>
 ### 🟨 2026-12-17 - CONVERTER V2/IMPLEMENTED - Upload CMYK sets as a Y→C→M→K work-queue package
 

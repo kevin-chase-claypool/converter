@@ -205,10 +205,26 @@
       state==="Stopped"||state==="Faulted"||state==="Interrupted"?" blocked":
       state==="Held"?" held":"";
   }
+  function queueExecutionNote(pkg,isPast,programs) {
+    if(isPast)return "";
+    if(pkg.autoPrintBlockedReason){
+      return '<small class="queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</small>';
+    }
+    if(pkg.autoPrintArmed){
+      return '<small class="queue-mode">Auto-print armed · advances after verified completion and fresh safety.</small>';
+    }
+    var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
+      return program.state!=="Uploaded"&&program.state!=="Completed";
+    });
+    return '<small class="queue-mode">'+(manual
+      ? "Manual start · next channel is not automatic."
+      : "Upload only · waiting for a print request.")+'</small>';
+  }
 
   function queuePackageMarkup(pkg,index,isPast) {
     var programs=Array.isArray(pkg.programs)?pkg.programs:[];
     var current=isPast?null:pkg.currentChannel;
+    var executionNote=queueExecutionNote(pkg,isPast,programs);
     var steps=programs.map(function(program){
       var active=current&&current===program.channel?" current":"";
       return '<span class="queue-step'+queueProgramStyle(program.state)+active+'"><b>'+
@@ -222,7 +238,7 @@
         escapeHtml((pkg.order||[]).join(" → "))+' · '+escapeHtml(pkg.profileId||"")+'</small></div>'+
         badge(queuePackageLabel(pkg.state),queuePackageStyle(pkg.state))+'</header>'+
       '<div class="queue-steps" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+steps+'</div>'+
-      timing+'</article>';
+      timing+executionNote+'</article>';
   }
 
   function workQueueBody(items,isPast,emptyText) {

@@ -79,7 +79,9 @@ public sealed record SenderPackageSummary(
     DateTimeOffset EnqueuedAt,
     DateTimeOffset UpdatedAt,
     DateTimeOffset? StartedAt,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    bool AutoPrintArmed = false,
+    string? AutoPrintBlockedReason = null);
 
 public sealed record SenderWorkQueueSnapshot(
     IReadOnlyList<SenderPackageSummary> Queue,

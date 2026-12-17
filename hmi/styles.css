@@ -154,3 +154,5 @@ h3{font-size:16px}
 .queue-channel.blocked{border-color:#d65b5b;background:#ffe9e9;color:#a42727}
 .queue-channel.held{border-color:#d49a48;background:#fff2d5;color:#865100}
 .queue-arrow{display:grid;place-items:center;color:#64758a;font-weight:800}
+.queue-mode{margin:8px 0 0;color:#52637a}
+.queue-mode.blocked{color:#a42727;font-weight:700}

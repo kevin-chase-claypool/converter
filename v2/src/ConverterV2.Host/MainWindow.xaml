@@ -1887,15 +1887,21 @@
                                 </StackPanel>
                             </Border>
 
+                            <TextBlock Margin="0,0,0,5"
+                                       FontSize="10"
+                                       Foreground="#9FB1C2"
+                                       Text="SEND ACTION" />
+                            <ComboBox Margin="0,0,0,8"
+                                      MinHeight="34"
+                                      ItemsSource="{Binding SendChoices}"
+                                      SelectedItem="{Binding SelectedDeviceSendChoice, Mode=TwoWay}"
+                                      DisplayMemberPath="Label" />
+                            <Button Margin="0,0,0,8"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding SendToDeviceCommand}"
+                                    Content="{Binding DeviceSendButtonLabel}" />
+
                             <StackPanel Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
-                                <Button Margin="0,0,0,8"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Command="{Binding UploadGcodeCommand}"
-                                        Content="Upload single G-code" />
-                                <Button Margin="0,0,0,8"
-                                        Style="{StaticResource SecondaryButtonStyle}"
-                                        Command="{Binding UploadAndStartCommand}"
-                                        Content="Upload + fresh preflight + start" />
                                 <Button Style="{StaticResource PrimaryButtonStyle}"
                                         Command="{Binding StartPrintCommand}"
                                         Content="Start print" />
@@ -1903,14 +1909,10 @@
                                            FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="Convert mode sends the current single planned G-code file as one immutable job. Upload is disk-only and requires an authenticated sender. Start Print stays locked until hardware authority and fresh safe-state evidence are confirmed." />
+                                           Text="Convert mode sends the current single planned G-code file as one immutable job. Upload only stores it without starting motion. Upload and print requires hardware authority and performs fresh preflight and start checks. Start Print remains available for an already uploaded Ready job." />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsCmykWorkflow, Converter={StaticResource BoolToVisibility}}">
-                                <Button Margin="0,0,0,8"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Command="{Binding UploadCmykPackageCommand}"
-                                        Content="Upload CMYK package · Y → C → M → K" />
                                 <TextBlock Margin="0,0,0,10"
                                            FontSize="10"
                                            Foreground="#AFC0CE"
@@ -1919,7 +1921,7 @@
                                 <TextBlock FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Upload is disk-only and requires an authenticated sender. Start remains governed by the sender safety gates and verified controller-completion evidence." />
+                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Upload only queues it without starting motion. Upload and print starts Y and advances C → M → K only after verified completion and a fresh safety check for each channel." />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

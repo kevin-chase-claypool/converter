@@ -1082,3 +1082,11 @@ h3 {
   background: #281a08;
   color: var(--tt-amber);
 }
+
+.queue-mode {
+  color: var(--tt-muted);
+}
+
+.queue-mode.blocked {
+  color: #f0a18e;
+}

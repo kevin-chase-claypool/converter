@@ -207,7 +207,10 @@ function queuePackageSummary(options) {
       jobId:(options.id||"package-a")+"-"+channel,
       name:(options.name||"poster")+"-"+channel+".gcode",
       sha256:"a".repeat(64),
-      state:state==="Completed"||index<complete?"Completed":index===complete?"Running":"Uploaded",
+      state:state==="Completed"||index<complete?"Completed":
+        state==="Queued"?"Uploaded":
+        state==="Blocked"&&index===complete?"Validated":
+        index===complete?"Running":"Uploaded",
       startedAt:null,
       finishedAt:null
     };
@@ -227,7 +230,9 @@ function queuePackageSummary(options) {
     enqueuedAt:"2026-12-17T15:00:00Z",
     updatedAt:"2026-12-17T15:01:00Z",
     startedAt:null,
-    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null
+    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null,
+    autoPrintArmed:!!options.autoPrintArmed,
+    autoPrintBlockedReason:options.autoPrintBlockedReason||null
   };
 }
 function controllerSettingsSnapshot(options) {
@@ -589,7 +594,11 @@ function controllerSettingsSnapshot(options) {
     state:"Uploaded",
     sequence:27,
     workQueue:{
-      queue:[queuePackageSummary({id:"package-active",name:"sunset",state:"InProgress",completedPrograms:1})],
+      queue:[
+        queuePackageSummary({id:"package-active",name:"sunset",state:"InProgress",completedPrograms:1,autoPrintArmed:true}),
+        queuePackageSummary({id:"package-blocked",name:"night",state:"Blocked",completedPrograms:1,autoPrintBlockedReason:"Safety snapshot unavailable."}),
+        queuePackageSummary({id:"package-upload-only",name:"draft",state:"Queued"})
+      ],
       pastPrints:[queuePackageSummary({id:"package-past",name:"portrait",state:"Completed",completedPrograms:4})],
       maximumPastPrints:10
     }
@@ -601,6 +610,9 @@ function controllerSettingsSnapshot(options) {
   assert.match(queueView.nodes.view.innerHTML,/Last 10/);
   assert.match(queueView.nodes.view.innerHTML,/portrait/);
   assert.match(queueView.nodes.view.innerHTML,/queue-channel complete/);
+  assert.match(queueView.nodes.view.innerHTML,/Auto-print armed/);
+  assert.match(queueView.nodes.view.innerHTML,/Auto-print blocked: Safety snapshot unavailable/);
+  assert.match(queueView.nodes.view.innerHTML,/Upload only · waiting for a print request/);
   assert.match(queueView.nodes.view.innerHTML,/queue-channel current/);
 
   console.log("HMI smoke checks passed: read-only sender monitor, YCMK queue and last-10 past prints, gated live runtime controls, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, read-only controller settings subset, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");

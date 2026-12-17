@@ -308,19 +308,27 @@ The webview itself has no host bridge or motion authority. No controller
 streaming, calibration execution, homing, or physical motion is implemented in
 V2 yet.
 
-After a passed CMYK export, **Upload CMYK package · Y → C → M → K** verifies
-the four manifest paths/hashes and submits them in one sender request. The Pi
-sender persists the four programs as one queued package in Yellow → Cyan →
-Magenta → Black order; the HMI shows that work queue and its last-10 completed
-package history. Upload is disk-only and fails closed on a manifest/profile
-mismatch. Start and completion remain gated by the existing sender safety
-contract and mock transport authority boundary.
+The Device stage presents one workflow-aware send control with a dropdown:
 
-The Device stage shows only the send actions for the selected preparation
-workflow: **Convert** (single-pen/single-program output) exposes single G-code
-upload, upload-and-start, and Start print, while **CMYK** exposes only the
-four-program package upload and its package status. Results left from the
-other workflow do not enable hidden actions.
+- **Upload only** stores the selected result without starting motion.
+- **Upload and print** uses the same upload path and immediately requests
+  printing with fresh sender safety checks.
+
+In **Convert** (single-pen/single-program output), Upload only uploads,
+validates, and attempts non-motion Preflight; Upload and print requires
+hardware authority and performs a new upload → validate → preflight → start
+sequence. Start print remains available for an already uploaded Ready job.
+Results left from the other preparation workflow cannot enable this action.
+
+In **CMYK**, Upload only verifies the four manifest paths/hashes and queues one
+package in Yellow → Cyan → Magenta → Black order without starting it. Upload
+and print additionally asks the sender to validate/preflight/start Y and to
+advance C → M → K only after verified controller completion and a fresh safety
+check for each channel. A blocked safety check leaves the package Blocked for
+operator retry. The Pi sender persists the queue and last-10 completed history
+shown by the HMI. The deployed mock transport has no hardware authority or
+completion source, so Upload and print remains disabled there and Upload only
+leaves packages queued.
 
 Sender configuration is environment-only:
 

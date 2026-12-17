@@ -273,6 +273,10 @@ public interface ISenderApiClient : IDisposable
     Task<SenderWorkQueueSnapshot> GetWorkQueueAsync(
         CancellationToken cancellationToken);
 
+    Task<SenderPackageSummary> PrintPackageAsync(
+        string packageId,
+        CancellationToken cancellationToken);
+
     Task<SenderJobSummary> GetJobAsync(
         string jobId,
         CancellationToken cancellationToken);

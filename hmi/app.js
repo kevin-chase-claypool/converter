@@ -115,9 +115,25 @@
       state==="Stopped"||state==="Faulted"||state==="Interrupted"?" blocked":
       state==="Held"?" held":"";
   }
+  function queueExecutionNote(pkg,isPast,programs) {
+    if(isPast)return "";
+    if(pkg.autoPrintBlockedReason){
+      return '<p class="small queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</p>';
+    }
+    if(pkg.autoPrintArmed){
+      return '<p class="small queue-mode">Auto-print armed · advances after verified completion and fresh safety.</p>';
+    }
+    var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
+      return program.state!=="Uploaded"&&program.state!=="Completed";
+    });
+    return '<p class="small queue-mode">'+(manual
+      ? "Manual start · next channel is not automatic."
+      : "Upload only · waiting for a print request.")+'</p>';
+  }
   function queuePackageMarkup(pkg,index,isPast) {
     var programs=Array.isArray(pkg.programs)?pkg.programs:[];
     var current=isPast?null:pkg.currentChannel;
+    var executionNote=queueExecutionNote(pkg,isPast,programs);
     var channels=programs.map(function(program){
       var active=current&&current===program.channel?" current":"";
       return '<span class="queue-channel'+queueProgramStyle(program.state)+active+'">'+
@@ -132,7 +148,7 @@
       '<div class="queue-order" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+channels+'</div>'+
       '<div class="meta"><span>Queue order</span><span>'+escapeHtml((pkg.order||[]).join(" → "))+'</span>'+
         '<span>Complete</span><span>'+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+'</span>'+
-        timing+'</div>'+
+        timing+'</div>'+executionNote+
       '</div>';
   }
   function renderWorkQueueCards() {

@@ -503,6 +503,34 @@ public sealed class SenderApiClientTests
     }
 
     [Fact]
+    public async Task Package_print_uses_one_leased_post_to_the_print_route()
+    {
+        var handler = new RecordingHandler(
+            ClaimResponse(),
+            PackageResponse());
+        using var client = CreateClient(handler);
+
+        var package = await client.PrintPackageAsync(
+            "package-1",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("package-1", package.Id);
+        Assert.Equal(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/work-queue/packages/package-1/print"
+            ],
+            handler.Requests.Select(request => request.Path));
+        var print = handler.Requests[1];
+        Assert.Equal(HttpMethod.Post, print.Method);
+        Assert.Equal($"Bearer {Token}", print.Authorization);
+        Assert.Equal(
+            "lease-token-0123456789abcdef0123456789abcdef",
+            print.OwnerLease);
+        Assert.Null(print.Body);
+    }
+
+    [Fact]
     public void Client_options_never_include_the_token_in_text_output()
     {
         var options = new SenderApiClientOptions(

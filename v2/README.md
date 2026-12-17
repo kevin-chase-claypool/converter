@@ -435,29 +435,27 @@ The client:
 - changes feed override and requests active-job hold/resume/stop without taking
   the owner lease.
 
-Disk-only Upload becomes available with an authenticated sender and matching
-planned profile. Start remains disabled until `hasHardwareAuthority=true` and a
-fresh Ready preflight exists. The combined Upload + fresh preflight + Start
-action cannot reuse older safety evidence.
+The Device send control is an Orca-style dropdown with **Upload only** and
+**Upload and print**, followed by one workflow-specific action button. Results
+left from the other preparation workflow cannot activate the hidden action.
 
-The Device stage also exposes **Upload CMYK package · Y → C → M → K** when the
-current CMYK workspace has a passed audited set manifest and the sender is
-authenticated. The Windows client verifies all four manifest hashes and byte
-counts, then sends one package request. The sender creates the four immutable
-jobs atomically and enqueues them in canonical **Yellow, Cyan, Magenta, Black**
-order. The work queue rejects out-of-order starts and exposes queued packages
-plus a persisted last-10 completed-package history through the monitor stream
-and `/api/v1/work-queue`; the touch and desktop HMIs show the channel order and
-per-program state. The mock sender cannot start or complete these jobs, so the
-history remains empty until the trusted controller-completion adapter supplies
-all M2/drain/Idle/pen-clear/park evidence. Completion advances the package only
-through that core evidence boundary; no HTTP route can mark a job completed.
+For **Convert**, Upload only becomes available with an authenticated sender and
+matching planned profile; it uploads, validates, and attempts non-motion
+Preflight. Upload and print requires `hasHardwareAuthority=true` and performs a
+new upload → validate → preflight → start sequence without reusing older safety
+evidence. Start print remains available for an already prepared Ready job.
 
-Device actions follow the selected preparation workflow. **Convert** exposes
-only the single G-code upload/start controls, while **CMYK** exposes only the
-four-program package upload and package status. Command predicates are gated
-by the same workflow selection, so a previously generated single job or CMYK
-set cannot activate an action belonging to the other mode.
+For **CMYK**, the client verifies the passed audited manifest and four hashes,
+then sends one package request. Upload only creates the four immutable jobs and
+queues them without motion. Upload and print additionally calls the leased
+`POST /api/v1/work-queue/packages/{packageId}/print` route. The sender
+validates/preflights/starts Y and advances C → M → K only after verified
+controller completion and a fresh safety check for each next channel. Safety,
+Start, Stop, or Fault terminates automatic continuation; restart never resumes
+it from stale evidence. The work queue exposes queued packages plus persisted
+last-10 history through the monitor stream and `/api/v1/work-queue`. The mock
+sender has no hardware authority or completion source, so Upload and print is
+disabled there and Upload only remains usable.
 
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command

@@ -100,10 +100,8 @@ public partial class MainWindow : Window
             ViewModel_FeedOverrideRequested;
         _viewModel.ControllerSettings.RuntimeJobActionRequested +=
             ViewModel_RuntimeJobActionRequested;
-        _viewModel.UploadGcodeRequested += ViewModel_UploadGcodeRequested;
-        _viewModel.UploadCmykPackageRequested +=
-            ViewModel_UploadCmykPackageRequested;
-        _viewModel.UploadAndStartRequested += ViewModel_UploadAndStartRequested;
+        _viewModel.SendToDeviceRequested +=
+            ViewModel_SendToDeviceRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
         _viewModel.RefreshSenderDiagnosticsRequested +=
             ViewModel_RefreshSenderDiagnosticsRequested;
@@ -1288,7 +1286,33 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ViewModel_UploadGcodeRequested(object? sender, EventArgs e)
+    private async void ViewModel_SendToDeviceRequested(
+        object? sender,
+        DeviceSendRequestedEventArgs e)
+    {
+        if (!_viewModel.CanSendToDevice)
+        {
+            return;
+        }
+
+        if (_viewModel.IsCmykWorkflow)
+        {
+            await UploadCmykPackageAsync(
+                e.Intent == DeviceSendIntent.UploadAndPrint);
+            return;
+        }
+
+        if (e.Intent == DeviceSendIntent.UploadAndPrint)
+        {
+            await UploadAndPrintSingleGcodeAsync();
+        }
+        else
+        {
+            await UploadSingleGcodeAsync();
+        }
+    }
+
+    private async Task UploadSingleGcodeAsync()
     {
         if (!_viewModel.CanUploadGcode ||
             string.IsNullOrWhiteSpace(_viewModel.GcodePath))
@@ -1341,11 +1365,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ViewModel_UploadCmykPackageRequested(
-        object? sender,
-        EventArgs e)
+    private async Task UploadCmykPackageAsync(bool printAfterUpload)
     {
-        if (!_viewModel.CanUploadCmykPackage ||
+        if ((printAfterUpload
+                ? !_viewModel.CanUploadAndPrintCmykPackage
+                : !_viewModel.CanUploadCmykPackage) ||
             string.IsNullOrWhiteSpace(_viewModel.Cmyk.ManifestPath))
         {
             return;
@@ -1353,7 +1377,10 @@ public partial class MainWindow : Window
 
         _viewModel.SetSenderBusy(
             true,
-            "Preparing and uploading the CMYK package in Y → C → M → K order...");
+            printAfterUpload
+                ? "Preparing CMYK package, uploading, and requesting Y → C → M → K print..."
+                : "Preparing and uploading the CMYK package in Y → C → M → K order...");
+        SenderPackageSummary? uploadedPackage = null;
         try
         {
             var plan = await CmykPrintPackageUploadPlan.FromManifestAsync(
@@ -1364,16 +1391,32 @@ public partial class MainWindow : Window
             var package = await client.UploadPackageAsync(
                 plan,
                 _senderLifetime.Token);
+            uploadedPackage = package;
+            _viewModel.SetSenderPackage(package);
+
+            if (printAfterUpload)
+            {
+                _viewModel.SetSenderOperationStatus(
+                    $"Package {package.Name} uploaded; requesting print...");
+                package = await client.PrintPackageAsync(
+                    package.Id,
+                    _senderLifetime.Token);
+            }
+
             var status = await client.GetStatusAsync(_senderLifetime.Token);
             _viewModel.SetSenderConnection(status);
             _viewModel.SetSenderPackage(package);
             _viewModel.SetSenderOperationStatus(
-                $"Queued CMYK package {package.Name}: {string.Join(" → ", package.Order)}.");
+                printAfterUpload
+                    ? $"Uploaded and started CMYK package {package.Name} at {package.CurrentChannel} ({package.State})."
+                    : $"Queued CMYK package {package.Name}: {string.Join(" → ", package.Order)}.");
         }
         catch (Exception exception)
         {
             _viewModel.SetSenderOperationStatus(
-                "CMYK package upload failed: " + FormatSenderError(exception));
+                uploadedPackage is not null && printAfterUpload
+                    ? $"CMYK package {uploadedPackage.Name} uploaded, but print did not start: {FormatSenderError(exception)}"
+                    : "CMYK package upload failed: " + FormatSenderError(exception));
         }
         finally
         {
@@ -1381,7 +1424,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void ViewModel_UploadAndStartRequested(object? sender, EventArgs e)
+    private async Task UploadAndPrintSingleGcodeAsync()
     {
         if (!_viewModel.CanUploadAndStart ||
             string.IsNullOrWhiteSpace(_viewModel.GcodePath))

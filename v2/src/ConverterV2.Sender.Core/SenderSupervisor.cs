@@ -18,6 +18,10 @@ public sealed partial class SenderSupervisor
     private readonly int _maximumJobBytes;
     private readonly string _eventStreamId =
         Guid.NewGuid().ToString("N", System.Globalization.CultureInfo.InvariantCulture);
+    private readonly HashSet<string> _printContinuationPackages =
+        new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _printBlockedReasons =
+        new(StringComparer.Ordinal);
     private string? _activeJobId;
     private DateTimeOffset _updatedAt = DateTimeOffset.UtcNow;
     private DateTimeOffset _lastEventAt = DateTimeOffset.UtcNow;
@@ -55,6 +59,8 @@ public sealed partial class SenderSupervisor
             {
                 _jobs.Clear();
                 _idempotencyKeyHashes.Clear();
+                _printContinuationPackages.Clear();
+                _printBlockedReasons.Clear();
                 _activeJobId = null;
                 foreach (var job in loaded.Jobs)
                 {
@@ -310,6 +316,85 @@ public sealed partial class SenderSupervisor
         }
     }
 
+    public async Task<SenderPackageSummary> PrintPackageAsync(
+        string packageId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            QueuedPrintPackage package;
+            lock (_gate)
+            {
+                package = GetQueuedPackageHeadLocked(packageId);
+                var next = GetNextIncompleteProgramLocked(package) ??
+                    throw new SenderConflictException(
+                        $"Work-queue package {package.Name} has no remaining program to print.");
+                if (_printContinuationPackages.Contains(packageId))
+                {
+                    var current = package.Programs
+                        .Select(program => GetJob(program.JobId))
+                        .FirstOrDefault(job =>
+                            job.State != SenderJobState.Completed);
+                    if (current is not null &&
+                        current.State is
+                            SenderJobState.Starting or
+                            SenderJobState.Running or
+                            SenderJobState.Held)
+                    {
+                        return BuildPackageSummaryLocked(package);
+                    }
+                }
+
+                var nextState = _jobs.TryGetValue(next.JobId, out var nextJob)
+                    ? nextJob.Summary.State
+                    : SenderJobState.Faulted;
+                if (nextState is
+                    SenderJobState.Starting or
+                    SenderJobState.Running or
+                    SenderJobState.Held)
+                {
+                    throw new SenderConflictException(
+                        $"Job {next.JobId} is already {nextState}; finish or stop it before requesting automatic queue printing.");
+                }
+            }
+
+            try
+            {
+                await StartNextPackageProgramCoreAsync(
+                    package,
+                    cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                lock (_gate)
+                {
+                    _printContinuationPackages.Remove(packageId);
+                    _printBlockedReasons[packageId] = exception.Message;
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("package-print-blocked");
+                }
+
+                throw;
+            }
+
+            lock (_gate)
+            {
+                _printContinuationPackages.Add(packageId);
+                _printBlockedReasons.Remove(packageId);
+                _updatedAt = DateTimeOffset.UtcNow;
+                PublishEventLocked("package-print-started");
+                return BuildPackageSummaryLocked(package);
+            }
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
+    }
+
     public async Task<SenderJobSummary> StartAsync(
         string jobId,
         CancellationToken cancellationToken)
@@ -318,79 +403,98 @@ public sealed partial class SenderSupervisor
         await _operationGate.WaitAsync(cancellationToken);
         try
         {
-            lock (_gate)
-            {
-                var current = GetRequiredJob(jobId).Summary;
-                if (current.State != SenderJobState.Ready)
-                {
-                    throw new SenderConflictException(
-                        $"Job {current.Id} cannot start from state {current.State}; Validate and Preflight must pass first.");
-                }
-
-                EnsureWorkQueueStartOrderLocked(current.Id);
-            }
-
-            await RequireSafeStartAsync(jobId, cancellationToken);
-            await UpdateJobStateAsync(
-                jobId,
-                SenderJobState.Starting,
-                setActive: false,
-                clearActive: false,
-                cancellationToken);
-
-            string gcode;
-            try
-            {
-                var summary = GetJob(jobId);
-                gcode = await _store.ReadProgramAsync(
-                    jobId,
-                    summary.Sha256,
-                    cancellationToken);
-            }
-            catch
-            {
-                await FaultJobAsync(jobId, cancellationToken);
-                throw;
-            }
-
-            try
-            {
-                await _transport.StartAsync(
-                    new SenderJob(gcode, GetJob(jobId)),
-                    cancellationToken);
-            }
-            catch
-            {
-                await FaultJobAsync(jobId, cancellationToken);
-                throw;
-            }
-
-            try
-            {
-                return await UpdateJobStateAsync(
-                    jobId,
-                    SenderJobState.Running,
-                    setActive: true,
-                    clearActive: false,
-                    cancellationToken);
-            }
-            catch
-            {
-                try
-                {
-                    await _transport.StopAsync(cancellationToken);
-                }
-                catch
-                {
-                }
-
-                await FaultJobAsync(jobId, cancellationToken);
-                throw;
-            }
+            return await StartCoreAsync(jobId, cancellationToken);
         }
         finally
         {
             _operationGate.Release();
+        }
+    }
+
+    private async Task<SenderJobSummary> StartCoreAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var current = GetRequiredJob(jobId).Summary;
+            if (current.State != SenderJobState.Ready)
+            {
+                throw new SenderConflictException(
+                    $"Job {current.Id} cannot start from state {current.State}; Validate and Preflight must pass first.");
+            }
+
+            EnsureWorkQueueStartOrderLocked(current.Id);
+        }
+
+        await RequireSafeStartAsync(jobId, cancellationToken);
+        await UpdateJobStateAsync(
+            jobId,
+            SenderJobState.Starting,
+            setActive: false,
+            clearActive: false,
+            cancellationToken);
+
+        string gcode;
+        try
+        {
+            var summary = GetJob(jobId);
+            gcode = await _store.ReadProgramAsync(
+                jobId,
+                summary.Sha256,
+                cancellationToken);
+        }
+        catch
+        {
+            await FaultJobAsync(jobId, cancellationToken);
+            throw;
+        }
+
+        try
+        {
+            await _transport.StartAsync(
+                new SenderJob(gcode, GetJob(jobId)),
+                cancellationToken);
+        }
+        catch
+        {
+            await FaultJobAsync(jobId, cancellationToken);
+            throw;
+        }
+
+        try
+        {
+            var running = await UpdateJobStateAsync(
+                jobId,
+                SenderJobState.Running,
+                setActive: true,
+                clearActive: false,
+                cancellationToken);
+            lock (_gate)
+            {
+                var packageId = FindQueuedPackageIdForJobLocked(jobId);
+                if (packageId is not null)
+                {
+                    _printBlockedReasons.Remove(packageId);
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("package-print-resumed");
+                }
+            }
+
+            return running;
+        }
+        catch
+        {
+            try
+            {
+                await _transport.StopAsync(cancellationToken);
+            }
+            catch
+            {
+            }
+
+            await FaultJobAsync(jobId, cancellationToken);
+            throw;
         }
     }
 
@@ -493,12 +597,18 @@ public sealed partial class SenderSupervisor
             await _transport.StopAsync(cancellationToken);
             try
             {
-                return await UpdateJobStateAsync(
+                var stopped = await UpdateJobStateAsync(
                     jobId,
                     SenderJobState.Stopped,
                     setActive: false,
                     clearActive: true,
                     cancellationToken);
+                lock (_gate)
+                {
+                    ClearPrintContinuationForJobLocked(jobId);
+                }
+
+                return stopped;
             }
             catch
             {
@@ -550,6 +660,7 @@ public sealed partial class SenderSupervisor
                 cancellationToken);
 
             string? completedPackageId = null;
+            string? continuationPackageId = null;
             lock (_gate)
             {
                 var package = _workQueueStore.GetSnapshot().Queued
@@ -565,6 +676,11 @@ public sealed partial class SenderSupervisor
                 {
                     completedPackageId = package.Id;
                 }
+                else if (package is not null &&
+                         _printContinuationPackages.Contains(package.Id))
+                {
+                    continuationPackageId = package.Id;
+                }
             }
 
             if (completedPackageId is not null)
@@ -575,9 +691,17 @@ public sealed partial class SenderSupervisor
                     cancellationToken);
                 lock (_gate)
                 {
+                    _printContinuationPackages.Remove(completedPackageId);
+                    _printBlockedReasons.Remove(completedPackageId);
                     _updatedAt = DateTimeOffset.UtcNow;
                     PublishEventLocked("package-completed");
                 }
+            }
+            else if (continuationPackageId is not null)
+            {
+                await TryAdvancePackagePrintAsync(
+                    continuationPackageId,
+                    cancellationToken);
             }
 
             return completed;
@@ -660,11 +784,16 @@ public sealed partial class SenderSupervisor
                 setActive: false,
                 clearActive: true,
                 cancellationToken);
+            lock (_gate)
+            {
+                ClearPrintContinuationForJobLocked(jobId);
+            }
         }
         catch
         {
             lock (_gate)
             {
+                ClearPrintContinuationForJobLocked(jobId);
                 if (_jobs.TryGetValue(jobId, out var current))
                 {
                     var now = DateTimeOffset.UtcNow;
@@ -940,6 +1069,140 @@ public sealed partial class SenderSupervisor
         }
     }
 
+    private QueuedPrintPackage GetQueuedPackageHeadLocked(string packageId)
+    {
+        var queued = _workQueueStore.GetSnapshot().Queued
+            .OrderBy(item => item.EnqueuedAt)
+            .ThenBy(item => item.Id, StringComparer.Ordinal)
+            .ToArray();
+        var package = queued.FirstOrDefault(item =>
+            string.Equals(item.Id, packageId, StringComparison.Ordinal));
+        if (package is null)
+        {
+            throw new SenderNotFoundException(
+                $"Queued print package {packageId} was not found.");
+        }
+
+        if (queued.Length > 0 &&
+            !string.Equals(
+                queued[0].Id,
+                packageId,
+                StringComparison.Ordinal))
+        {
+            throw new SenderConflictException(
+                $"Work-queue package {queued[0].Name} must finish before {package.Name} can print.");
+        }
+
+        return package;
+    }
+
+    private async Task StartNextPackageProgramCoreAsync(
+        QueuedPrintPackage package,
+        CancellationToken cancellationToken)
+    {
+        PrintPackageProgramReference required;
+        lock (_gate)
+        {
+            required = GetNextIncompleteProgramLocked(package) ??
+                throw new SenderConflictException(
+                    $"Work-queue package {package.Name} has no remaining program to start.");
+        }
+
+        var current = GetJob(required.JobId);
+        if (current.State is SenderJobState.Uploaded or SenderJobState.Stopped)
+        {
+            current = await ValidateCoreAsync(
+                required.JobId,
+                cancellationToken);
+        }
+
+        if (current.State == SenderJobState.Validated)
+        {
+            current = await PreflightCoreAsync(
+                required.JobId,
+                cancellationToken);
+        }
+
+        if (current.State != SenderJobState.Ready)
+        {
+            throw new SenderConflictException(
+                $"Job {current.Id} is {current.State}; {required.Channel} ({SenderPrintPackageContract.Label(required.Channel)}) must be Ready to start.");
+        }
+
+        await StartCoreAsync(required.JobId, cancellationToken);
+    }
+
+    private async Task TryAdvancePackagePrintAsync(
+        string packageId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            QueuedPrintPackage package;
+            lock (_gate)
+            {
+                package = GetQueuedPackageHeadLocked(packageId);
+            }
+
+            await StartNextPackageProgramCoreAsync(
+                package,
+                cancellationToken);
+            lock (_gate)
+            {
+                _updatedAt = DateTimeOffset.UtcNow;
+                PublishEventLocked("package-print-advanced");
+            }
+        }
+        catch (Exception exception)
+        {
+            lock (_gate)
+            {
+                _printContinuationPackages.Remove(packageId);
+                _printBlockedReasons[packageId] = exception.Message;
+                _updatedAt = DateTimeOffset.UtcNow;
+                PublishEventLocked("package-print-blocked");
+            }
+        }
+    }
+
+    private PrintPackageProgramReference? GetNextIncompleteProgramLocked(
+        QueuedPrintPackage package)
+    {
+        foreach (var reference in package.Programs)
+        {
+            if (!_jobs.TryGetValue(reference.JobId, out var job) ||
+                job.Summary.State != SenderJobState.Completed)
+            {
+                return reference;
+            }
+        }
+
+        return null;
+    }
+
+    private string? FindQueuedPackageIdForJobLocked(string jobId)
+    {
+        return _workQueueStore.GetSnapshot().Queued
+            .FirstOrDefault(package => package.Programs.Any(program =>
+                string.Equals(
+                    program.JobId,
+                    jobId,
+                    StringComparison.Ordinal)))?.Id;
+    }
+
+    private void ClearPrintContinuationForJobLocked(string jobId)
+    {
+        var packageId = FindQueuedPackageIdForJobLocked(jobId);
+        if (packageId is null)
+        {
+            return;
+        }
+
+        _printContinuationPackages.Remove(packageId);
+        _printBlockedReasons.Remove(packageId);
+        _updatedAt = DateTimeOffset.UtcNow;
+    }
+
     private SenderWorkQueueSnapshot BuildWorkQueueSnapshotLocked()
     {
         var snapshot = _workQueueStore.GetSnapshot();
@@ -984,9 +1247,10 @@ public sealed partial class SenderSupervisor
         }).ToArray();
         var completedPrograms = programs.Count(program =>
             program.State == SenderJobState.Completed);
+        var printBlocked = _printBlockedReasons.ContainsKey(package.Id);
         var state = completedPrograms == SenderPrintPackageContract.ProgramCount
             ? WorkQueuePackageState.Completed
-            : programs.Any(program => program.State is
+            : printBlocked || programs.Any(program => program.State is
                 SenderJobState.Stopped or SenderJobState.Faulted or
                 SenderJobState.Interrupted)
                 ? WorkQueuePackageState.Blocked
@@ -1034,7 +1298,12 @@ public sealed partial class SenderSupervisor
             package.EnqueuedAt,
             updatedAt,
             startedAt,
-            completedAt);
+            completedAt,
+            archivedCompletedAt is null &&
+                _printContinuationPackages.Contains(package.Id),
+            archivedCompletedAt is null
+                ? _printBlockedReasons.GetValueOrDefault(package.Id)
+                : null);
     }
 
     private PersistedSenderJob GetRequiredJob(string jobId)

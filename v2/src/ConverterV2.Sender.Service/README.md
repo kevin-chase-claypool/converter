@@ -200,6 +200,7 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/api/v1/monitor` | Read active/latest job monitor snapshot |
 | `GET` | `/api/v1/work-queue` | Read FIFO CMYK package queue and last-10 past prints |
 | `POST` | `/api/v1/work-queue/packages` | Atomically enqueue four programs in Y→C→M→K order |
+| `POST` | `/api/v1/work-queue/packages/{id}/print` | Start and continue the FIFO-head package with fresh preflight/start safety per channel |
 | `GET` | `/api/v1/events` | Authenticated SSE `sender-state` snapshots |
 | `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
 | `POST` | `/api/v1/owner/claim` | Claim the single short-lived mutation lease |
@@ -237,9 +238,14 @@ and `K` program bodies. The supervisor canonicalizes the order, persists four
 immutable jobs plus `work-queue.json`, and returns the queued package summary.
 `/api/v1/monitor` and the SSE `sender-state` snapshot embed `workQueue` with the
 FIFO packages and last-10 completed packages. Start order is enforced against
-the FIFO head and channel order. Completed history moves only through the core
-completion-evidence hook; the mock transport supplies no completion and the
-past-prints list therefore stays empty in the current deployed mode.
+the FIFO head and channel order. The package print route validates/preflights/
+starts the first incomplete channel and arms an in-process continuation only
+after Running. Verified completion through `AcknowledgeJobCompletionAsync`
+advances to the next channel only after a new safety snapshot passes; Stop,
+Fault, safety rejection, or restart disarms continuation. Completed history
+moves only through that core evidence hook; the mock transport supplies no
+hardware authority or completion and the past-prints list therefore stays
+empty in the current deployed mode.
 
 Optional upload header:
 

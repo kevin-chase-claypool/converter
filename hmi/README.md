@@ -68,7 +68,9 @@ The browser console monitors:
 - current job progress, elapsed/estimated time, profile, bed mode, revision,
   immutable identity, line count, size, and timestamps;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
-  per-program state, plus a last-10 completed-package **Past prints** history;
+  per-program state plus **Upload only**, **Auto-print armed**, or
+  **Auto-print blocked** execution notes, and a last-10 completed-package
+  **Past prints** history;
 - read-only controller-probe health;
 - a compact read-only controller-settings subset on **System status**,
   including controller identity, firmware, freshness, configuration

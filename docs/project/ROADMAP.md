@@ -1709,14 +1709,20 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Y→C→M→K start order, and exposes queue/history through the monitor and
   `/api/v1/work-queue`; both HMIs render the queue and history. Evidence:
   `WSW-20261217-001`.
-- [ ] **Connect real controller completion to the work-queue lifecycle.**
-  The mock sender cannot produce M2/drain/Idle/pen-clear/park evidence, so a
-  queued package cannot enter past prints or authorize an automatic next
-  channel until the real transport calls `AcknowledgeJobCompletionAsync` and
-  the existing safety gate passes for the next step. Acceptance: a real
-  controller run completes Y, automatically preflights/starts C only with
-  fresh safe evidence, continues through M/K, and populates the bounded
-  ten-entry history.
+- [x] **Add Orca-style Upload only / Upload and print send modes and guarded
+  Y→C→M→K automatic continuation.** Convert and CMYK share one send dropdown;
+  single G-code uses the fresh preflight/start path, while the sender
+  validates/preflights/starts package Y and advances C/M/K only after
+  `AcknowledgeJobCompletionAsync` evidence plus a fresh safety snapshot for
+  each next channel. Safety, Start, Stop, Fault, and restart disarm
+  continuation. Evidence: `WSW-20261217-003`.
+- [ ] **Connect a real controller completion transport to the work-queue
+  lifecycle.** The core automatic continuation is implemented and tested, but
+  the deployed mock transport has no hardware authority and cannot produce
+  M2/drain/Idle/pen-clear/park evidence. Acceptance: on real hardware, Y
+  completes through the transport adapter, C/M/K start automatically only
+  after fresh safety checks, and the bounded ten-entry history populates;
+  Upload and print remains gated on/off correctly at the live UI.
 - [ ] **Reconcile the deployed HMI with the v2 work-queue HMI before its next
   OTA.** RPI4-HMI currently carries the newer two-stage display-power UI plus
   the queue renderers applied over it; the v2 HMI OTA bundle does not yet

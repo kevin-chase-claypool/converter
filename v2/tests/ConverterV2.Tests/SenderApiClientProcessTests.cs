@@ -206,6 +206,17 @@ public sealed class SenderApiClientProcessTests
             Assert.True(File.Exists(Path.Combine(
                 stateDirectory,
                 "work-queue.json")));
+
+            var printBlocked = await Assert.ThrowsAsync<SenderApiException>(() =>
+                client.PrintPackageAsync(
+                    package.Id,
+                    TestContext.Current.CancellationToken));
+            Assert.Equal(HttpStatusCode.Conflict, printBlocked.StatusCode);
+            var blockedQueue = await client.GetWorkQueueAsync(
+                TestContext.Current.CancellationToken);
+            Assert.Equal(
+                WorkQueuePackageState.Blocked,
+                Assert.Single(blockedQueue.Queue).State);
         }
         finally
         {

@@ -10,35 +10,8 @@ public sealed partial class SenderSupervisor
         await _operationGate.WaitAsync(cancellationToken);
         try
         {
-            lock (_gate)
-            {
-                var job = GetRequiredJob(jobId).Summary;
-                if (job.State is not (SenderJobState.Uploaded or SenderJobState.Stopped))
-                {
-                    throw new SenderConflictException(
-                        $"Job {job.Id} cannot validate from state {job.State}.");
-                }
-            }
-
-            var current = GetJob(jobId);
-            try
-            {
-                await _store.ReadProgramAsync(
-                    jobId,
-                    current.Sha256,
-                    cancellationToken);
-            }
-            catch
-            {
-                await FaultJobAsync(jobId, cancellationToken);
-                throw;
-            }
-
-            return await UpdateJobStateAsync(
+            return await ValidateCoreAsync(
                 jobId,
-                SenderJobState.Validated,
-                setActive: false,
-                clearActive: false,
                 cancellationToken);
         }
         finally
@@ -55,29 +28,8 @@ public sealed partial class SenderSupervisor
         await _operationGate.WaitAsync(cancellationToken);
         try
         {
-            lock (_gate)
-            {
-                var job = GetRequiredJob(jobId).Summary;
-                if (job.State != SenderJobState.Validated)
-                {
-                    throw new SenderConflictException(
-                        $"Job {job.Id} cannot preflight from state {job.State}.");
-                }
-            }
-
-            var reasons = await ReadSafetyReasonsAsync(
+            return await PreflightCoreAsync(
                 jobId,
-                cancellationToken);
-            if (reasons.Count > 0)
-            {
-                throw new SenderSafetyBlockedException(reasons);
-            }
-
-            return await UpdateJobStateAsync(
-                jobId,
-                SenderJobState.Ready,
-                setActive: false,
-                clearActive: false,
                 cancellationToken);
         }
         finally
@@ -123,6 +75,72 @@ public sealed partial class SenderSupervisor
         {
             _operationGate.Release();
         }
+    }
+
+    private async Task<SenderJobSummary> ValidateCoreAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var job = GetRequiredJob(jobId).Summary;
+            if (job.State is not (SenderJobState.Uploaded or SenderJobState.Stopped))
+            {
+                throw new SenderConflictException(
+                    $"Job {job.Id} cannot validate from state {job.State}.");
+            }
+        }
+
+        var current = GetJob(jobId);
+        try
+        {
+            await _store.ReadProgramAsync(
+                jobId,
+                current.Sha256,
+                cancellationToken);
+        }
+        catch
+        {
+            await FaultJobAsync(jobId, cancellationToken);
+            throw;
+        }
+
+        return await UpdateJobStateAsync(
+            jobId,
+            SenderJobState.Validated,
+            setActive: false,
+            clearActive: false,
+            cancellationToken);
+    }
+
+    private async Task<SenderJobSummary> PreflightCoreAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            var job = GetRequiredJob(jobId).Summary;
+            if (job.State != SenderJobState.Validated)
+            {
+                throw new SenderConflictException(
+                    $"Job {job.Id} cannot preflight from state {job.State}.");
+            }
+        }
+
+        var reasons = await ReadSafetyReasonsAsync(
+            jobId,
+            cancellationToken);
+        if (reasons.Count > 0)
+        {
+            throw new SenderSafetyBlockedException(reasons);
+        }
+
+        return await UpdateJobStateAsync(
+            jobId,
+            SenderJobState.Ready,
+            setActive: false,
+            clearActive: false,
+            cancellationToken);
     }
 
     private async Task RequireSafeStartAsync(

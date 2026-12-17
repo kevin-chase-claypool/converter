@@ -24,7 +24,8 @@ function makeNode(id) {
   };
 }
 
-function queuePackage(name, state, completedPrograms) {
+function queuePackage(name, state, completedPrograms, options) {
+  options=options||{};
   const order=["Y","C","M","K"];
   return {
     id:"package-"+name,
@@ -40,7 +41,10 @@ function queuePackage(name, state, completedPrograms) {
         jobId:name+"-"+channel,
         name:name+"-"+channel+".gcode",
         sha256:"a".repeat(64),
-        state:state==="Completed"||index<completedPrograms?"Completed":index===completedPrograms?"Running":"Uploaded",
+        state:state==="Completed"||index<completedPrograms?"Completed":
+          state==="Queued"?"Uploaded":
+          state==="Blocked"&&index===completedPrograms?"Validated":
+          index===completedPrograms?"Running":"Uploaded",
         startedAt:null,
         finishedAt:null
       };
@@ -52,7 +56,9 @@ function queuePackage(name, state, completedPrograms) {
     enqueuedAt:"2026-12-17T15:00:00Z",
     updatedAt:"2026-12-17T15:01:00Z",
     startedAt:null,
-    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null
+    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null,
+    autoPrintArmed:!!options.autoPrintArmed,
+    autoPrintBlockedReason:options.autoPrintBlockedReason||null
   };
 }
 
@@ -180,7 +186,11 @@ async function verify() {
       motionMode:"XThetaYTheta"
     },
     workQueue:{
-      queue:[queuePackage("sunset","InProgress",1)],
+      queue:[
+        queuePackage("sunset","InProgress",1,{autoPrintArmed:true}),
+        queuePackage("night","Blocked",1,{autoPrintBlockedReason:"Safety snapshot unavailable."}),
+        queuePackage("draft","Queued",0)
+      ],
       pastPrints:[queuePackage("portrait","Completed",4)],
       maximumPastPrints:10
     }
@@ -206,7 +216,7 @@ async function verify() {
 
   const sectionCases = {
     overview:[/Current job/, /Controller and probe/, /Sender runtime/, /Storage/, /Monitoring boundary/],
-    jobs:[/Work queue/, /Past prints · last 10/, /Y → C → M → K/, /sunset/, /portrait/, /Browser policy/],
+    jobs:[/Work queue/, /Past prints · last 10/, /Y → C → M → K/, /sunset/, /portrait/, /Auto-print armed/, /Auto-print blocked: Safety snapshot unavailable/, /Upload only · waiting for a print request/, /Browser policy/],
     network:[/Pi network interfaces/, /Pi display settings/, /Remote access/, /Machine Ethernet/],
     diagnostics:[/Monitor stream/, /Configuration/, /Persisted program records/, /Read-only integrity inspection/, /Support workflow/],
     camera:[/Stationary west-side camera/, /Camera device and stream/, /Live-view boundary/, /Disabled/]

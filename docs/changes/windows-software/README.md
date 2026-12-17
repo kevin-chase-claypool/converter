@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-17 | `WSW-20261217-003` | implemented | [Add Orca-style Upload only and Upload and print send modes](2026/2026-12-17-upload-and-print-workflow.md) | `converter-v2`, `orca-style`, `upload-only`, `upload-and-print`, `work-queue`, `ycmk`, `safety-gate`, `automatic-continuation` |
 | 2026-12-17 | `WSW-20261217-002` | implemented | [Make Device upload actions workflow-specific](2026/2026-12-17-workflow-specific-send-actions.md) | `converter-v2`, `device-actions`, `workflow-selection`, `single-gcode`, `cmyk`, `work-queue` |
 | 2026-12-17 | `WSW-20261217-001` | implemented | [Upload CMYK sets as a Y→C→M→K work-queue package](2026/2026-12-17-cmyk-package-work-queue.md) | `converter-v2`, `cmyk`, `package-upload`, `work-queue`, `past-prints`, `ycmk`, `sender-service`, `hmi`, `idempotency`, `persistence` |
 | 2026-12-16 | `WSW-20261216-004` | verified | [Add fixed-western-perimeter center-magnet tape check](2026/2026-12-16-center-magnet-western-perimeter-check.md) | `center-magnet`, `eccentricity`, `tape-measure`, `a-axis`, `diagnostic`, `western-perimeter` |

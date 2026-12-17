@@ -321,6 +321,203 @@ public sealed class WorkQueueTests
         }
     }
 
+    [Fact]
+    public async Task Package_print_starts_y_and_advances_after_verified_completion()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest("automatic", "profile-a"),
+            TestContext.Current.CancellationToken);
+
+        var started = await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(WorkQueuePackageState.InProgress, started.State);
+        Assert.Equal("Y", started.CurrentChannel);
+        Assert.Equal(SenderJobState.Running, started.Programs[0].State);
+        Assert.True(started.AutoPrintArmed);
+        Assert.All(
+            started.Programs.Skip(1),
+            program => Assert.Equal(SenderJobState.Uploaded, program.State));
+
+        foreach (var expectedChannel in new[] { "Y", "C", "M", "K" })
+        {
+            var current = supervisor.GetWorkQueueSnapshot().Queue[0];
+            Assert.Equal(expectedChannel, current.CurrentChannel);
+            Assert.Equal(
+                SenderJobState.Running,
+                current.Programs.Single(program =>
+                    program.Channel == expectedChannel).State);
+            var completed = await supervisor.AcknowledgeJobCompletionAsync(
+                current.CurrentJobId!,
+                CompleteEvidence(),
+                TestContext.Current.CancellationToken);
+            Assert.Equal(SenderJobState.Completed, completed.State);
+        }
+
+        var final = supervisor.GetWorkQueueSnapshot();
+        Assert.Empty(final.Queue);
+        var past = Assert.Single(final.PastPrints);
+        Assert.Equal(package.Id, past.Id);
+        Assert.Equal(WorkQueuePackageState.Completed, past.State);
+        Assert.Equal(4, past.CompletedPrograms);
+        Assert.False(past.AutoPrintArmed);
+        Assert.Null(past.AutoPrintBlockedReason);
+    }
+
+    [Fact]
+    public async Task Upload_only_does_not_arm_the_next_channel()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest("manual", "profile-a"),
+            TestContext.Current.CancellationToken);
+        var yellow = package.Programs[0].JobId;
+        await MakeReadyAsync(supervisor, yellow);
+        await supervisor.StartAsync(
+            yellow,
+            TestContext.Current.CancellationToken);
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.PrintPackageAsync(
+                package.Id,
+                TestContext.Current.CancellationToken));
+        Assert.Equal(
+            WorkQueuePackageState.InProgress,
+            supervisor.GetWorkQueueSnapshot().Queue[0].State);
+
+        await supervisor.AcknowledgeJobCompletionAsync(
+            yellow,
+            CompleteEvidence(),
+            TestContext.Current.CancellationToken);
+
+        var snapshot = supervisor.GetWorkQueueSnapshot();
+        var queued = Assert.Single(snapshot.Queue);
+        Assert.Equal("C", queued.CurrentChannel);
+        Assert.Equal(SenderJobState.Completed, queued.Programs[0].State);
+        Assert.All(
+            queued.Programs.Skip(1),
+            program => Assert.Equal(SenderJobState.Uploaded, program.State));
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+    }
+
+    [Fact]
+    public async Task Unsafe_next_channel_blocks_auto_print_and_can_be_retried()
+    {
+        var safety = new MachineSafetyTestSource();
+        var supervisor = await CreateSupervisorAsync(safetySource: safety);
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest("guarded", "profile-a"),
+            TestContext.Current.CancellationToken);
+        await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+        safety.IsSafe = false;
+
+        await supervisor.AcknowledgeJobCompletionAsync(
+            package.Programs[0].JobId,
+            CompleteEvidence(),
+            TestContext.Current.CancellationToken);
+
+        var blocked = Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue);
+        Assert.Equal(WorkQueuePackageState.Blocked, blocked.State);
+        Assert.Equal("C", blocked.CurrentChannel);
+        Assert.Equal(SenderJobState.Validated, blocked.Programs[1].State);
+        Assert.False(blocked.AutoPrintArmed);
+        Assert.False(
+            string.IsNullOrWhiteSpace(blocked.AutoPrintBlockedReason));
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+
+        safety.IsSafe = true;
+        var resumed = await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(WorkQueuePackageState.InProgress, resumed.State);
+        Assert.Equal("C", resumed.CurrentChannel);
+        Assert.Equal(SenderJobState.Running, resumed.Programs[1].State);
+        Assert.True(resumed.AutoPrintArmed);
+        Assert.Null(resumed.AutoPrintBlockedReason);
+    }
+
+    [Fact]
+    public async Task Package_print_blocks_until_first_channel_safety_passes()
+    {
+        var safety = new MachineSafetyTestSource { IsSafe = false };
+        var supervisor = await CreateSupervisorAsync(safetySource: safety);
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest("first-gate", "profile-a"),
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            supervisor.PrintPackageAsync(
+                package.Id,
+                TestContext.Current.CancellationToken));
+        var blocked = Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue);
+        Assert.Equal(WorkQueuePackageState.Blocked, blocked.State);
+        Assert.Equal("Y", blocked.CurrentChannel);
+        Assert.Equal(SenderJobState.Validated, blocked.Programs[0].State);
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+
+        safety.IsSafe = true;
+        var resumed = await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(WorkQueuePackageState.InProgress, resumed.State);
+        Assert.Equal(SenderJobState.Running, resumed.Programs[0].State);
+    }
+
+    [Fact]
+    public async Task Stopped_package_channel_can_be_retried_with_print_request()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest("restartable", "profile-a"),
+            TestContext.Current.CancellationToken);
+        var yellow = package.Programs[0].JobId;
+        await MakeReadyAsync(supervisor, yellow);
+        await supervisor.StartAsync(
+            yellow,
+            TestContext.Current.CancellationToken);
+        await supervisor.StopAsync(
+            yellow,
+            TestContext.Current.CancellationToken);
+
+        var resumed = await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(WorkQueuePackageState.InProgress, resumed.State);
+        Assert.Equal("Y", resumed.CurrentChannel);
+        Assert.Equal(SenderJobState.Running, resumed.Programs[0].State);
+    }
+
+    [Fact]
+    public async Task Package_print_requires_the_fifo_head()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        await supervisor.UploadPackageAsync(
+            PackageRequest("first", "profile-a"),
+            TestContext.Current.CancellationToken);
+        var second = await supervisor.UploadPackageAsync(
+            PackageRequest("second", "profile-a"),
+            TestContext.Current.CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.PrintPackageAsync(
+                second.Id,
+                TestContext.Current.CancellationToken));
+
+        Assert.Contains("first", exception.Message);
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+        Assert.Equal(
+            SenderJobState.Uploaded,
+            supervisor.GetJob(second.Programs[0].JobId).State);
+    }
+
     private static SenderPackageUploadRequest PackageRequest(
         string packageName,
         string profileId,
@@ -359,12 +556,13 @@ public sealed class WorkQueueTests
 
     private static async Task<SenderSupervisor> CreateSupervisorAsync(
         IJobStore? jobStore = null,
-        IWorkQueueStore? workQueueStore = null)
+        IWorkQueueStore? workQueueStore = null,
+        MachineSafetyTestSource? safetySource = null)
     {
         var supervisor = new SenderSupervisor(
             new MockControllerTransport(),
             jobStore ?? new InMemoryJobStore(),
-            new MachineSafetyTestSource(),
+            safetySource ?? new MachineSafetyTestSource(),
             workQueueStore: workQueueStore ?? new InMemoryWorkQueueStore());
         await supervisor.InitializeAsync(
             TestContext.Current.CancellationToken);

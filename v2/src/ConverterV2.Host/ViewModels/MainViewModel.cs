@@ -37,8 +37,10 @@ public sealed partial class MainViewModel : ObservableObject
                 nameof(CmykWorkspaceViewModel.ManifestPath))
             {
                 OnPropertyChanged(nameof(CanUploadCmykPackage));
+                OnPropertyChanged(nameof(CanUploadAndPrintCmykPackage));
+                OnPropertyChanged(nameof(CanSendToDevice));
                 OnPropertyChanged(nameof(DeviceGateSummary));
-                UploadCmykPackageCommand.NotifyCanExecuteChanged();
+                SendToDeviceCommand.NotifyCanExecuteChanged();
             }
         };
         UpdateGate();
@@ -58,11 +60,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? CheckSenderRequested;
 
-    public event EventHandler? UploadGcodeRequested;
-
-    public event EventHandler? UploadCmykPackageRequested;
-
-    public event EventHandler? UploadAndStartRequested;
+    public event EventHandler<DeviceSendRequestedEventArgs>?
+        SendToDeviceRequested;
 
     public event EventHandler? StartPrintRequested;
 
@@ -81,6 +80,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IReadOnlyList<PreparationToolChoice> PreparationTools =>
         PreparationToolCatalog.Tools;
+
+    public IReadOnlyList<DeviceSendChoice> SendChoices =>
+        DeviceSendChoices.All;
 
     public CmykWorkspaceViewModel Cmyk { get; } = new();
 
@@ -228,6 +230,10 @@ public sealed partial class MainViewModel : ObservableObject
     private string _cmykPackageStatus = "No CMYK package uploaded.";
 
     [ObservableProperty]
+    private DeviceSendChoice _selectedDeviceSendChoice =
+        DeviceSendChoices.UploadOnly;
+
+    [ObservableProperty]
     private string _senderDiagnosticsStatus = "No sender diagnostics loaded.";
 
     [ObservableProperty]
@@ -313,6 +319,32 @@ public sealed partial class MainViewModel : ObservableObject
         !IsSenderBusy &&
         Cmyk.HasResult &&
         !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
+
+    public bool CanUploadAndPrintCmykPackage =>
+        CanUploadCmykPackage &&
+        HasHardwareAuthority;
+
+    public bool IsUploadAndPrintSelected =>
+        SelectedDeviceSendChoice.Intent ==
+            DeviceSendIntent.UploadAndPrint;
+
+    public bool CanSendToDevice =>
+        IsCmykWorkflow
+            ? IsUploadAndPrintSelected
+                ? CanUploadAndPrintCmykPackage
+                : CanUploadCmykPackage
+            : IsUploadAndPrintSelected
+                ? CanUploadAndStart
+                : CanUploadGcode;
+
+    public string DeviceSendButtonLabel =>
+        IsCmykWorkflow
+            ? IsUploadAndPrintSelected
+                ? "Upload and print CMYK package"
+                : "Upload CMYK package"
+            : IsUploadAndPrintSelected
+                ? "Upload and print single G-code"
+                : "Upload single G-code";
 
     public bool CanStartPrintAction =>
         IsSingleArtworkWorkflow &&
@@ -867,22 +899,13 @@ public sealed partial class MainViewModel : ObservableObject
         CheckSenderRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    [RelayCommand(CanExecute = nameof(CanUploadGcode))]
-    private void UploadGcode()
+    [RelayCommand(CanExecute = nameof(CanSendToDevice))]
+    private void SendToDevice()
     {
-        UploadGcodeRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanUploadCmykPackage))]
-    private void UploadCmykPackage()
-    {
-        UploadCmykPackageRequested?.Invoke(this, EventArgs.Empty);
-    }
-
-    [RelayCommand(CanExecute = nameof(CanUploadAndStart))]
-    private void UploadAndStart()
-    {
-        UploadAndStartRequested?.Invoke(this, EventArgs.Empty);
+        SendToDeviceRequested?.Invoke(
+            this,
+            new DeviceSendRequestedEventArgs(
+                SelectedDeviceSendChoice.Intent));
     }
 
     [RelayCommand(CanExecute = nameof(CanStartPrintAction))]
@@ -931,6 +954,14 @@ public sealed partial class MainViewModel : ObservableObject
         NotifySenderCommandStates();
     }
 
+    partial void OnSelectedDeviceSendChoiceChanged(
+        DeviceSendChoice value)
+    {
+        NotifySenderCommandStates();
+        OnPropertyChanged(nameof(IsUploadAndPrintSelected));
+        OnPropertyChanged(nameof(DeviceSendButtonLabel));
+    }
+
     private string CreateCmykGateSummary()
     {
         var reasons = new List<string>();
@@ -946,14 +977,25 @@ public sealed partial class MainViewModel : ObservableObject
                 "No authenticated Pi sender is connected. Device upload remains locked.");
         }
 
+        if (IsUploadAndPrintSelected && !HasHardwareAuthority)
+        {
+            reasons.Add(
+                "The sender has not reported authoritative hardware control, so CMYK print cannot start.");
+        }
+
         if (IsSenderBusy)
         {
             reasons.Add("A sender operation is already in progress.");
         }
 
-        return reasons.Count == 0
-            ? "CMYK package upload is available. The four immutable programs enter the Y → C → M → K work queue; machine start remains governed by sender safety gates."
-            : string.Join(Environment.NewLine, reasons);
+        if (reasons.Count > 0)
+        {
+            return string.Join(Environment.NewLine, reasons);
+        }
+
+        return IsUploadAndPrintSelected
+            ? "Upload and print is available. The sender validates, preflights, and starts Y, then advances C → M → K only after verified completion and fresh safety checks."
+            : "CMYK package upload is available. The four immutable programs enter the Y → C → M → K work queue without starting motion.";
     }
 
     private void UpdateGate()
@@ -995,14 +1037,15 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanCheckSender));
         OnPropertyChanged(nameof(CanUploadGcode));
         OnPropertyChanged(nameof(CanUploadCmykPackage));
+        OnPropertyChanged(nameof(CanUploadAndPrintCmykPackage));
+        OnPropertyChanged(nameof(CanSendToDevice));
+        OnPropertyChanged(nameof(DeviceSendButtonLabel));
         OnPropertyChanged(nameof(DeviceGateSummary));
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
         CheckSenderCommand.NotifyCanExecuteChanged();
-        UploadGcodeCommand.NotifyCanExecuteChanged();
-        UploadCmykPackageCommand.NotifyCanExecuteChanged();
-        UploadAndStartCommand.NotifyCanExecuteChanged();
+        SendToDeviceCommand.NotifyCanExecuteChanged();
         StartPrintCommand.NotifyCanExecuteChanged();
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();

@@ -476,6 +476,18 @@ button { cursor: pointer; }
   color: var(--amber);
 }
 
+.queue-mode {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.queue-mode.blocked {
+  color: var(--red);
+  font-weight: 700;
+}
+
 .queue-arrow {
   align-self: center;
   color: var(--muted);

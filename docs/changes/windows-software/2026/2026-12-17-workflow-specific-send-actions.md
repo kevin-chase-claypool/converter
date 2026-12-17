@@ -48,10 +48,12 @@ result composed of four programs and must enter the sender as one package.
 - Single upload, upload-and-start, and start-print commands require the Convert
   workflow. CMYK package upload requires the CMYK workflow. Hidden actions
   therefore cannot execute from a stale result produced by the other workflow.
-- Device renders two mutually exclusive action groups. Convert shows
+- At this milestone, Device rendered two mutually exclusive action groups. Convert showed
   **Upload single G-code**, upload-and-start, and Start print with its safety
-  explanation. CMYK shows **Upload CMYK package · Y → C → M → K**, package
-  status, and the work-queue explanation.
+  explanation. CMYK showed **Upload CMYK package · Y → C → M → K**, package
+  status, and the work-queue explanation. `WSW-20261217-003` later consolidated
+  the send controls into one **Upload only / Upload and print** dropdown; the
+  workflow isolation and command predicates remain in force.
 - The Device gate summary follows the selected workflow. Convert retains the
   existing single-job authority gate; CMYK reports whether a passed export and
   authenticated sender are ready for package upload and keeps machine start

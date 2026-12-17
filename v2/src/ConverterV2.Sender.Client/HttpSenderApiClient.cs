@@ -329,6 +329,20 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             cancellationToken);
     }
 
+    public async Task<SenderPackageSummary> PrintPackageAsync(
+        string packageId,
+        CancellationToken cancellationToken)
+    {
+        await EnsureOwnershipAsync(cancellationToken);
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            $"api/v1/work-queue/packages/{RequirePackageId(packageId)}/print",
+            includeLease: true);
+        return await SendJsonAsync<SenderPackageSummary>(
+            request,
+            cancellationToken);
+    }
+
     public async Task<SenderJobSummary> GetJobAsync(
         string jobId,
         CancellationToken cancellationToken)
@@ -520,16 +534,35 @@ public sealed class HttpSenderApiClient : ISenderApiClient
 
     private static string RequireJobId(string jobId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
-        if (jobId.Length > 128 ||
-            jobId.Any(character =>
+        return RequireSafeId(
+            jobId,
+            nameof(jobId),
+            "Sender job id is invalid.");
+    }
+
+    private static string RequirePackageId(string packageId)
+    {
+        return RequireSafeId(
+            packageId,
+            nameof(packageId),
+            "Sender package id is invalid.");
+    }
+
+    private static string RequireSafeId(
+        string value,
+        string parameterName,
+        string errorMessage)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        if (value.Length > 128 ||
+            value.Any(character =>
                 !char.IsAsciiLetterOrDigit(character) &&
                 character is not ('.' or '_' or '-')))
         {
-            throw new ArgumentException("Sender job id is invalid.", nameof(jobId));
+            throw new ArgumentException(errorMessage, parameterName);
         }
 
-        return jobId;
+        return value;
     }
 
     private void ThrowIfDisposed()

@@ -514,6 +514,26 @@ app.MapPost(
     });
 
 app.MapPost(
+    "/api/v1/work-queue/packages/{packageId}/print",
+    async (
+        string packageId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.PrintPackageAsync(
+            packageId,
+            cancellationToken));
+    });
+
+app.MapPost(
     "/api/v1/jobs/{jobId}/validate",
     async (
         string jobId,
@@ -702,8 +722,8 @@ static IResult? RequireLease(
     }
 }
 
-static async Task<IResult> ExecuteAction(
-    Func<Task<SenderJobSummary>> action)
+static async Task<IResult> ExecuteAction<T>(
+    Func<Task<T>> action)
 {
     try
     {

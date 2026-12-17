@@ -24,7 +24,9 @@ Tailscale Serve URL may be configured once that route exists.
 - `SenderPackageUploadPlan.FromFilesAsync` reads four strict-UTF-8 programs in
   canonical Y→C→M→K order, hashes each file, and builds one package upload.
   `UploadPackageAsync` sends that package with the owner lease and returns the
-  queued package; `GetWorkQueueAsync` reads the queue/last-10 history snapshot.
+  queued package; `PrintPackageAsync` requests guarded Y→C→M→K automatic
+  continuation of the FIFO-head package; `GetWorkQueueAsync` reads the
+  queue/last-10 history snapshot.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
 - Disk-only Upload requires a planned job, authenticated sender, and matching
   profile.

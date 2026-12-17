@@ -138,7 +138,9 @@ webview has no host objects, web-message bridge, file-upload authority, or
 controller connection. Adjacent Device controls use the separate typed Windows
 sender client. Disk-only Upload requires the authenticated sender and matching
 profile; Start Print additionally requires hardware authority and fresh
-safe-state evidence. Loading a responsive page is not proof of Idle, pen
+safe-state evidence. The send control exposes **Upload only** and **Upload and
+print**; the latter starts a new upload/validate/preflight/start sequence and
+cannot reuse older Ready evidence. Loading a responsive page is not proof of Idle, pen
 clearance, registration, or job acceptance.
 
 Tailscale `1.106.5` publishes the HMI at
@@ -209,6 +211,7 @@ The workflow gate distinguishes non-motion upload from motion authority:
 | Upload + Validate + Preflight | planned job, authenticated sender, matching profile |
 | Start Print | upload evidence, `hasHardwareAuthority=true`, current Ready safety, matching revision |
 | Upload + fresh preflight + Start | hardware authority, then a new upload/validate/preflight sequence that returns Ready |
+| CMYK Upload and print | authenticated sender, passed four-program manifest, `hasHardwareAuthority=true`, FIFO head, fresh safety for each channel, and verified completion before continuation |
 
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains
@@ -241,12 +244,22 @@ package.
 The queue is sender-owned and ordered. `POST /api/v1/jobs/{id}/start` rejects a
 program from any package behind the queue head, a package program whose earlier
 Y→C→M→K channel is not complete, and any unrelated job while queued packages
-wait. Normal job completion can move a package to `pastPrints` only through the
-trusted core `AcknowledgeJobCompletionAsync` boundary, which requires current
-normal-program-end, sender-drained, controller-Idle, full-pen-clear, and parked
-evidence. There is no HTTP completion route. The current mock transport cannot
-produce that evidence, so live packages remain visible in the work queue while
-past prints stay empty until the real controller-completion adapter exists.
+wait.
+
+`POST /api/v1/work-queue/packages/{packageId}/print` is the owner-leased
+Upload-and-print continuation entry. It requires the package to be the FIFO
+head, validates/preflights/starts its first incomplete Y→C→M→K channel, and
+arms an in-process continuation only after that channel reaches Running. When
+the trusted core `AcknowledgeJobCompletionAsync` boundary records normal M2,
+sender-drained, controller-Idle, full-pen-clear, and parked evidence, the
+sender adds the completed channel to the immutable job record, validates the
+next channel, reads a fresh safety snapshot, and starts it only if Preflight
+and Start both pass. Safety failure, Stop, or Fault disarms continuation and
+sets the package to Blocked/terminal; an operator can explicitly retry.
+Continuation is never persisted across a sender restart, so reboot cannot
+resume motion from stale safety evidence. There is no HTTP completion route,
+and the current mock transport cannot produce completion evidence, so live
+Upload-and-print remains disabled and packages stay queued in mock mode.
 
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support
