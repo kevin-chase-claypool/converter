@@ -189,6 +189,26 @@ public sealed class FileSystemJobStore : IJobStore
             cancellationToken);
     }
 
+    public Task DeleteAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!IsSafeJobId(jobId))
+        {
+            throw new SenderStorageException(
+                "Job id is not safe for a storage directory.");
+        }
+
+        var directory = Path.Combine(_jobsRoot, jobId);
+        if (Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public async Task<string> ReadProgramAsync(
         string jobId,
         string expectedSha256,

@@ -67,7 +67,8 @@ public sealed record SenderMonitorSnapshot(
     DateTimeOffset Timestamp,
     SenderStatusSnapshot Status,
     SenderJobSummary? ActiveJob,
-    SenderJobSummary? LatestJob);
+    SenderJobSummary? LatestJob,
+    SenderWorkQueueSnapshot? WorkQueue = null);
 
 public sealed record JobUploadRequest(
     string Name,

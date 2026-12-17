@@ -440,6 +440,19 @@ planned profile. Start remains disabled until `hasHardwareAuthority=true` and a
 fresh Ready preflight exists. The combined Upload + fresh preflight + Start
 action cannot reuse older safety evidence.
 
+The Device stage also exposes **Upload CMYK package · Y → C → M → K** when the
+current CMYK workspace has a passed audited set manifest and the sender is
+authenticated. The Windows client verifies all four manifest hashes and byte
+counts, then sends one package request. The sender creates the four immutable
+jobs atomically and enqueues them in canonical **Yellow, Cyan, Magenta, Black**
+order. The work queue rejects out-of-order starts and exposes queued packages
+plus a persisted last-10 completed-package history through the monitor stream
+and `/api/v1/work-queue`; the touch and desktop HMIs show the channel order and
+per-program state. The mock sender cannot start or complete these jobs, so the
+history remains empty until the trusted controller-completion adapter supplies
+all M2/drain/Idle/pen-clear/park evidence. Completion advances the package only
+through that core evidence boundary; no HTTP route can mark a job completed.
+
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command
 with Idle/no-active-job checks, sender/HMI health verification, and rollback:

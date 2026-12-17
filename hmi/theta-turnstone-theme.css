@@ -1037,3 +1037,48 @@ h3 {
     display: none;
   }
 }
+
+.queue-item {
+  border-color: var(--tt-line);
+  background: var(--tt-panel-raised);
+  color: var(--tt-ink);
+}
+
+.queue-item.head {
+  border-color: var(--tt-gold);
+}
+
+.queue-channel {
+  border-color: var(--tt-line);
+  background: #050403;
+  color: var(--tt-ink);
+}
+
+.queue-channel small,
+.queue-arrow {
+  color: var(--tt-muted);
+}
+
+.queue-channel.complete {
+  border-color: #647642;
+  background: #17200d;
+  color: var(--tt-green);
+}
+
+.queue-channel.current {
+  border-color: var(--tt-gold);
+  background: #241b0c;
+  color: var(--tt-gold-bright);
+}
+
+.queue-channel.blocked {
+  border-color: var(--tt-danger);
+  background: #2a0f0a;
+  color: #f0a18e;
+}
+
+.queue-channel.held {
+  border-color: var(--tt-amber);
+  background: #281a08;
+  color: var(--tt-amber);
+}

@@ -191,7 +191,43 @@ function senderSnapshot(options) {
       runtimeControls
     },
     activeJob:active?job:null,
-    latestJob:job
+    latestJob:job,
+    workQueue:options.workQueue||null
+  };
+}
+function queuePackageSummary(options) {
+  options=options||{};
+  const state=options.state||"Queued";
+  const order=["Y","C","M","K"];
+  const complete=options.completedPrograms||0;
+  const programs=order.map(function(channel,index){
+    return {
+      channel,
+      label:{Y:"Yellow",C:"Cyan",M:"Magenta",K:"Black"}[channel],
+      jobId:(options.id||"package-a")+"-"+channel,
+      name:(options.name||"poster")+"-"+channel+".gcode",
+      sha256:"a".repeat(64),
+      state:state==="Completed"||index<complete?"Completed":index===complete?"Running":"Uploaded",
+      startedAt:null,
+      finishedAt:null
+    };
+  });
+  return {
+    id:options.id||"package-a",
+    name:options.name||"poster",
+    profileId:"plotter-profile",
+    manifestName:(options.name||"poster")+"-set.json",
+    state,
+    order,
+    programs,
+    currentChannel:state==="Completed"?null:order[Math.min(complete,3)],
+    currentJobId:state==="Completed"?null:(options.id||"package-a")+"-"+order[Math.min(complete,3)],
+    completedPrograms:complete,
+    totalPrograms:4,
+    enqueuedAt:"2026-12-17T15:00:00Z",
+    updatedAt:"2026-12-17T15:01:00Z",
+    startedAt:null,
+    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null
   };
 }
 function controllerSettingsSnapshot(options) {
@@ -548,7 +584,26 @@ function controllerSettingsSnapshot(options) {
   assert.match(failedSettings.nodes.view.innerHTML,/Controller settings unavailable/);
   assert.match(failedSettings.nodes.view.innerHTML,/Controller settings proxy unavailable/);
 
-  console.log("HMI smoke checks passed: read-only sender monitor, gated live runtime controls, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, read-only controller settings subset, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
+  const queueView=boot("","#/run");
+  queueView.emitSnapshot(senderSnapshot({
+    state:"Uploaded",
+    sequence:27,
+    workQueue:{
+      queue:[queuePackageSummary({id:"package-active",name:"sunset",state:"InProgress",completedPrograms:1})],
+      pastPrints:[queuePackageSummary({id:"package-past",name:"portrait",state:"Completed",completedPrograms:4})],
+      maximumPastPrints:10
+    }
+  }));
+  assert.match(queueView.nodes.view.innerHTML,/Work queue/);
+  assert.match(queueView.nodes.view.innerHTML,/sunset/);
+  assert.match(queueView.nodes.view.innerHTML,/Y → C → M → K/);
+  assert.match(queueView.nodes.view.innerHTML,/Past prints/);
+  assert.match(queueView.nodes.view.innerHTML,/Last 10/);
+  assert.match(queueView.nodes.view.innerHTML,/portrait/);
+  assert.match(queueView.nodes.view.innerHTML,/queue-channel complete/);
+  assert.match(queueView.nodes.view.innerHTML,/queue-channel current/);
+
+  console.log("HMI smoke checks passed: read-only sender monitor, YCMK queue and last-10 past prints, gated live runtime controls, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, read-only controller settings subset, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){
   console.error(error);
   process.exitCode=1;

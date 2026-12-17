@@ -31,6 +31,15 @@ public sealed partial class MainViewModel : ObservableObject
         SenderTokenStatus = senderTokenConfigured
             ? "API token configured in the Windows user environment."
             : $"API token not configured. Set {SenderApiClientOptions.TokenEnvironmentVariable} for this Windows user.";
+        Cmyk.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(CmykWorkspaceViewModel.HasResult) or
+                nameof(CmykWorkspaceViewModel.ManifestPath))
+            {
+                OnPropertyChanged(nameof(CanUploadCmykPackage));
+                UploadCmykPackageCommand.NotifyCanExecuteChanged();
+            }
+        };
         UpdateGate();
     }
 
@@ -49,6 +58,8 @@ public sealed partial class MainViewModel : ObservableObject
     public event EventHandler? CheckSenderRequested;
 
     public event EventHandler? UploadGcodeRequested;
+
+    public event EventHandler? UploadCmykPackageRequested;
 
     public event EventHandler? UploadAndStartRequested;
 
@@ -213,6 +224,9 @@ public sealed partial class MainViewModel : ObservableObject
     private string _senderJobStatus = "No sender job selected.";
 
     [ObservableProperty]
+    private string _cmykPackageStatus = "No CMYK package uploaded.";
+
+    [ObservableProperty]
     private string _senderDiagnosticsStatus = "No sender diagnostics loaded.";
 
     [ObservableProperty]
@@ -275,6 +289,12 @@ public sealed partial class MainViewModel : ObservableObject
     public bool CanCheckSender => !IsSenderBusy;
 
     public bool CanUploadGcode => CanUpload && !IsSenderBusy;
+
+    public bool CanUploadCmykPackage =>
+        HasAuthenticatedSender &&
+        !IsSenderBusy &&
+        Cmyk.HasResult &&
+        !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
 
     public bool CanStartPrintAction =>
         CanStartPrint &&
@@ -603,6 +623,18 @@ public sealed partial class MainViewModel : ObservableObject
         UpdateGate();
     }
 
+    public void SetSenderPackage(SenderPackageSummary package)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        var order = string.Join(" → ", package.Order);
+        CmykPackageStatus =
+            $"{package.Name} | {package.State} | {order} | " +
+            $"{package.CompletedPrograms}/{package.TotalPrograms} complete";
+        SenderJobStatus =
+            $"{package.Name} ({package.Id}) is {package.State}; " +
+            $"queue order {order}.";
+    }
+
     public void SetSenderPreflightBlocked(string message)
     {
         HasFreshSafeState = false;
@@ -821,6 +853,12 @@ public sealed partial class MainViewModel : ObservableObject
         UploadGcodeRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanUploadCmykPackage))]
+    private void UploadCmykPackage()
+    {
+        UploadCmykPackageRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanUploadAndStart))]
     private void UploadAndStart()
     {
@@ -908,11 +946,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanCheckSender));
         OnPropertyChanged(nameof(CanUploadGcode));
+        OnPropertyChanged(nameof(CanUploadCmykPackage));
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
         CheckSenderCommand.NotifyCanExecuteChanged();
         UploadGcodeCommand.NotifyCanExecuteChanged();
+        UploadCmykPackageCommand.NotifyCanExecuteChanged();
         UploadAndStartCommand.NotifyCanExecuteChanged();
         StartPrintCommand.NotifyCanExecuteChanged();
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();

@@ -83,6 +83,107 @@ public sealed record SenderJobUploadPlan(
     }
 }
 
+public sealed record SenderPackageProgramPlan(
+    string Channel,
+    string Name,
+    string GCode,
+    string Sha256,
+    int? EstimatedDurationSeconds = null);
+
+public sealed record SenderPackageUploadPlan(
+    string Name,
+    string ProfileId,
+    string ManifestName,
+    IReadOnlyList<SenderPackageProgramPlan> Programs,
+    string IdempotencyKey)
+{
+    private const int MaximumProgramBytes = 8 * 1024 * 1024;
+
+    public static async Task<SenderPackageUploadPlan> FromFilesAsync(
+        string name,
+        string profileId,
+        string manifestName,
+        IReadOnlyDictionary<string, string> programPaths,
+        string? idempotencyKey = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(manifestName);
+        ArgumentNullException.ThrowIfNull(programPaths);
+        if (programPaths.Count != SenderPrintPackageContract.ProgramCount)
+        {
+            throw new InvalidDataException(
+                "A CMYK package plan requires exactly four program paths.");
+        }
+
+        var utf8 = new UTF8Encoding(
+            encoderShouldEmitUTF8Identifier: false,
+            throwOnInvalidBytes: true);
+        var programs = new List<SenderPackageProgramPlan>(
+            SenderPrintPackageContract.ProgramCount);
+        foreach (var channel in SenderPrintPackageContract.OrderedChannels)
+        {
+            if (!programPaths.TryGetValue(channel, out var path) ||
+                string.IsNullOrWhiteSpace(path))
+            {
+                throw new InvalidDataException(
+                    $"The CMYK package is missing its {channel} program path.");
+            }
+
+            var fullPath = Path.GetFullPath(path);
+            var bytes = await File.ReadAllBytesAsync(
+                fullPath,
+                cancellationToken);
+            if (bytes.Length == 0)
+            {
+                throw new InvalidDataException(
+                    $"CMYK program {channel} is empty: {fullPath}");
+            }
+
+            if (bytes.Length > MaximumProgramBytes)
+            {
+                throw new InvalidDataException(
+                    $"CMYK program {channel} exceeds the {MaximumProgramBytes} byte sender limit.");
+            }
+
+            var gcode = utf8.GetString(bytes);
+            programs.Add(
+                new SenderPackageProgramPlan(
+                    channel,
+                    Path.GetFileName(fullPath),
+                    gcode,
+                    Convert.ToHexString(SHA256.HashData(bytes))
+                        .ToLowerInvariant()));
+        }
+
+        var profile = profileId.Trim();
+        var material = profile + "\n" + string.Join(
+            "\n",
+            programs.Select(program =>
+                $"{program.Channel}:{program.Sha256}"));
+        var packageFingerprint = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(material)))
+            .ToLowerInvariant();
+        var stableKey = string.IsNullOrWhiteSpace(idempotencyKey)
+            ? $"{profile}:package:{packageFingerprint}"
+            : idempotencyKey.Trim();
+        if (stableKey.Length > 512)
+        {
+            throw new ArgumentException(
+                "The sender idempotency key must not exceed 512 characters.",
+                nameof(idempotencyKey));
+        }
+
+        return new SenderPackageUploadPlan(
+            name.Trim(),
+            profile,
+            manifestName.Trim(),
+            programs,
+            stableKey);
+    }
+}
+
 public sealed class SenderApiException : Exception
 {
     public SenderApiException(
@@ -163,6 +264,13 @@ public interface ISenderApiClient : IDisposable
 
     Task<SenderJobSummary> UploadAsync(
         SenderJobUploadPlan plan,
+        CancellationToken cancellationToken);
+
+    Task<SenderPackageSummary> UploadPackageAsync(
+        SenderPackageUploadPlan plan,
+        CancellationToken cancellationToken);
+
+    Task<SenderWorkQueueSnapshot> GetWorkQueueAsync(
         CancellationToken cancellationToken);
 
     Task<SenderJobSummary> GetJobAsync(

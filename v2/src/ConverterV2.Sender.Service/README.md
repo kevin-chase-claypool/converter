@@ -198,6 +198,8 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/api/v1/storage/integrity` | Read-only manifest/program identity inspection |
 | `GET` | `/api/v1/support-bundle` | Download redacted diagnostic ZIP |
 | `GET` | `/api/v1/monitor` | Read active/latest job monitor snapshot |
+| `GET` | `/api/v1/work-queue` | Read FIFO CMYK package queue and last-10 past prints |
+| `POST` | `/api/v1/work-queue/packages` | Atomically enqueue four programs in Y→C→M→K order |
 | `GET` | `/api/v1/events` | Authenticated SSE `sender-state` snapshots |
 | `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
 | `POST` | `/api/v1/owner/claim` | Claim the single short-lived mutation lease |
@@ -229,6 +231,15 @@ Content-Type: text/plain
 The service computes a lowercase SHA-256 of the uploaded G-code, rejects
 payloads above 8 MiB by default, and stores immutable jobs on disk.
 Idempotent uploads return the existing job across service restarts.
+
+CMYK package upload is one owner-leased JSON request containing `Y`, `C`, `M`,
+and `K` program bodies. The supervisor canonicalizes the order, persists four
+immutable jobs plus `work-queue.json`, and returns the queued package summary.
+`/api/v1/monitor` and the SSE `sender-state` snapshot embed `workQueue` with the
+FIFO packages and last-10 completed packages. Start order is enforced against
+the FIFO head and channel order. Completed history moves only through the core
+completion-evidence hook; the mock transport supplies no completion and the
+past-prints list therefore stays empty in the current deployed mode.
 
 Optional upload header:
 

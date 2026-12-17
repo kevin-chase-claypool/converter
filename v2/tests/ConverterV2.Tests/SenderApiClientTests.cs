@@ -3,6 +3,8 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using ConverterV2.Sender.Client;
 using ConverterV2.Sender.Core;
 using ConverterV2.Workflow;
@@ -447,6 +449,60 @@ public sealed class SenderApiClientTests
     }
 
     [Fact]
+    public async Task Package_upload_uses_one_leased_json_request_in_ycmk_order()
+    {
+        var handler = new RecordingHandler(
+            ClaimResponse(),
+            PackageResponse());
+        using var client = CreateClient(handler);
+        var plan = new SenderPackageUploadPlan(
+            "art",
+            "plotter-profile",
+            "art-set.json",
+            [
+                new("Y", "art-yellow.gcode", "; Y\nM2\n", new string('a', 64)),
+                new("C", "art-cyan.gcode", "; C\nM2\n", new string('b', 64)),
+                new("M", "art-magenta.gcode", "; M\nM2\n", new string('c', 64)),
+                new("K", "art-black.gcode", "; K\nM2\n", new string('d', 64))
+            ],
+            "plotter-profile:package:test");
+
+        var package = await client.UploadPackageAsync(
+            plan,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("package-1", package.Id);
+        Assert.Equal(
+            new[] { "Y", "C", "M", "K" },
+            package.Programs.Select(program => program.Channel));
+        Assert.Equal(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/work-queue/packages"
+            ],
+            handler.Requests.Select(request => request.Path));
+        var upload = handler.Requests[1];
+        Assert.Equal(HttpMethod.Post, upload.Method);
+        Assert.Equal($"Bearer {Token}", upload.Authorization);
+        Assert.Equal(
+            "lease-token-0123456789abcdef0123456789abcdef",
+            upload.OwnerLease);
+        using var body = JsonDocument.Parse(upload.Body!);
+        Assert.Equal(
+            "art-set.json",
+            body.RootElement.GetProperty("manifestName").GetString());
+        Assert.Equal(
+            "plotter-profile:package:test",
+            body.RootElement.GetProperty("idempotencyKey").GetString());
+        Assert.Equal(
+            ["Y", "C", "M", "K"],
+            body.RootElement
+                .GetProperty("programs")
+                .EnumerateArray()
+                .Select(program => program.GetProperty("channel").GetString()));
+    }
+
+    [Fact]
     public void Client_options_never_include_the_token_in_text_output()
     {
         var options = new SenderApiClientOptions(
@@ -549,6 +605,50 @@ public sealed class SenderApiClientTests
               "progressPercent": null
             }
             """);
+    }
+
+    private static HttpResponseMessage PackageResponse()
+    {
+        var now = new DateTimeOffset(
+            2026,
+            12,
+            17,
+            15,
+            0,
+            0,
+            TimeSpan.Zero);
+        var programs = SenderPrintPackageContract.OrderedChannels
+            .Select(channel => new SenderQueueProgramSummary(
+                channel,
+                SenderPrintPackageContract.Label(channel),
+                $"job-{channel}",
+                $"art-{channel}.gcode",
+                new string('a', 64),
+                SenderJobState.Uploaded,
+                null,
+                null))
+            .ToArray();
+        var package = new SenderPackageSummary(
+            "package-1",
+            "art",
+            "plotter-profile",
+            "art-set.json",
+            WorkQueuePackageState.Queued,
+            SenderPrintPackageContract.OrderedChannels.ToArray(),
+            programs,
+            "Y",
+            "job-Y",
+            0,
+            4,
+            now,
+            now,
+            null,
+            null);
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        options.Converters.Add(new JsonStringEnumConverter());
+        return JsonResponse(
+            HttpStatusCode.Created,
+            JsonSerializer.Serialize(package, options));
     }
 
     private static HttpResponseMessage JsonResponse(

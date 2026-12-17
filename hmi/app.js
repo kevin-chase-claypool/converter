@@ -62,6 +62,7 @@
       status: null,
       activeJob: null,
       latestJob: null,
+      workQueue: { queue: [], pastPrints: [], maximumPastPrints: 10 },
       autoOpenedJobId: "",
       runtimeControlsEnabled: false,
       runtimeBusy: false,
@@ -99,6 +100,57 @@
   function senderConnected() { return app.sender.connection === "connected"; }
   function senderJob() { return app.sender.activeJob || app.sender.latestJob; }
   function senderActiveJob() { return app.sender.activeJob; }
+  function senderWorkQueue() {
+    var queue=app.sender.workQueue;
+    if(!queue||!Array.isArray(queue.queue)||!Array.isArray(queue.pastPrints)){
+      return {queue:[],pastPrints:[],maximumPastPrints:10};
+    }
+    return queue;
+  }
+  function queuePackageStyle(state) {
+    return state==="Completed"?"good":state==="Blocked"?"danger":state==="InProgress"?"blue":"warn";
+  }
+  function queueProgramStyle(state) {
+    return state==="Completed"?" complete":state==="Running"||state==="Ready"||state==="Validated"?" current":
+      state==="Stopped"||state==="Faulted"||state==="Interrupted"?" blocked":
+      state==="Held"?" held":"";
+  }
+  function queuePackageMarkup(pkg,index,isPast) {
+    var programs=Array.isArray(pkg.programs)?pkg.programs:[];
+    var current=isPast?null:pkg.currentChannel;
+    var channels=programs.map(function(program){
+      var active=current&&current===program.channel?" current":"";
+      return '<span class="queue-channel'+queueProgramStyle(program.state)+active+'">'+
+        '<b>'+escapeHtml(program.channel)+'</b><small>'+escapeHtml(jobStateNames[program.state]||program.state)+'</small></span>';
+    }).join('<span class="queue-arrow" aria-hidden="true">→</span>');
+    var stateLabel=pkg.state==="InProgress"?"In progress":pkg.state;
+    var timing=isPast
+      ? '<span>Completed</span><span>'+escapeHtml(pkg.completedAt||"—")+'</span>'
+      : '<span>Current / next</span><span>'+escapeHtml(current||"—")+'</span>';
+    return '<div class="queue-item'+(index===0&&!isPast?' head':'')+'">'+
+      '<div class="split"><b>'+escapeHtml(pkg.name)+'</b>'+badge(stateLabel,queuePackageStyle(pkg.state))+'</div>'+
+      '<div class="queue-order" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+channels+'</div>'+
+      '<div class="meta"><span>Queue order</span><span>'+escapeHtml((pkg.order||[]).join(" → "))+'</span>'+
+        '<span>Complete</span><span>'+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+'</span>'+
+        timing+'</div>'+
+      '</div>';
+  }
+  function renderWorkQueueCards() {
+    var data=senderWorkQueue();
+    var queue=data.queue||[];
+    var past=data.pastPrints||[];
+    var maximum=Number(data.maximumPastPrints||10);
+    var queueBody=queue.length
+      ? queue.map(function(pkg,index){return queuePackageMarkup(pkg,index,false);}).join("")
+      : '<p class="small muted">No CMYK package is queued. Converter V2 uploads all four programs together in Y → C → M → K order.</p>';
+    var pastBody=past.length
+      ? past.map(function(pkg,index){return queuePackageMarkup(pkg,index,true);}).join("")
+      : '<p class="small muted">No completed CMYK packages in the last '+maximum+' prints.</p>';
+    return card('<div class="split"><h2>Work queue</h2>'+badge(queue.length?queue.length+' queued':"EMPTY",queue.length?"blue":"warn")+'</div>'+
+        '<div class="queue-list">'+queueBody+'</div>',false)+
+      card('<div class="split"><h2>Past prints</h2>'+badge('Last '+maximum,"blue")+'</div>'+
+        '<div class="queue-list past">'+pastBody+'</div>',false);
+  }
   function senderRuntimeControls() {
     return app.sender.status && app.sender.status.runtimeControls || null;
   }
@@ -546,6 +598,7 @@
       return '<div class="stack">'+motionBanner()+
         card('<div class="split"><h2>Current job</h2>'+badge("NO JOB",senderConnected()?"blue":"warn")+'</div>'+
           '<p class="muted">The Pi sender has not published an uploaded or active job.</p>',true)+
+        renderWorkQueueCards()+
         card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
           button("Open camera views","camera-page","ghost",true),true)+
         '</div>';
@@ -578,6 +631,7 @@
         (progressValue===null?'<div class="progress unknown" role="progressbar" aria-label="Job progress not reported"><div></div></div>':progress(progressValue))+
         '<p class="small muted">Elapsed time is measured from the sender Running transition. Progress and duration appear only when the transport or converter supplies them; the mock sender does not fabricate either.</p>',false)+
       stateNotice+
+      renderWorkQueueCards()+
       card('<div class="split"><h2>Pre-print registration</h2>'+badge(job.motionMode==="XYOnly"?"CENTER ONLY":job.motionMode==="XThetaYTheta"?"CENTER + INDEX":"UNKNOWN",job.motionMode==="Unknown"?"warn":"blue")+'</div>'+
         '<p class="small">'+escapeHtml(registration.summary)+'</p>'+
         button("Open registration requirements","open-register","ghost",true),false)+
@@ -970,6 +1024,7 @@
     app.sender.status=snapshot.status||null;
     app.sender.activeJob=snapshot.activeJob||null;
     app.sender.latestJob=snapshot.latestJob||null;
+    app.sender.workQueue=snapshot.workQueue||{queue:[],pastPrints:[],maximumPastPrints:10};
     var runtime=snapshot.status&&snapshot.status.runtimeControls;
     if(runtime)applyRuntimeSnapshot(runtime);
     app.sender.runtimeError="";

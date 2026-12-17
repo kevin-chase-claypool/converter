@@ -184,13 +184,20 @@ Returns the current `SenderMonitorSnapshot`:
     "runtimeControls": {}
   },
   "activeJob": {},
-  "latestJob": {}
+  "latestJob": {},
+  "workQueue": {
+    "queue": [],
+    "pastPrints": [],
+    "maximumPastPrints": 10
+  }
 }
 ```
 
 `activeJob` is null unless a job is active. `latestJob` remains populated after
-Stop/Fault so the HMI can display the terminal state. The snapshot is a complete
-read model; no mutation authority is encoded in it.
+Stop/Fault so the HMI can display the terminal state. `workQueue` carries FIFO
+CMYK packages in canonical Y→C→M→K program order and at most 10 completed
+packages. The snapshot is a complete read model; no mutation authority is
+encoded in it.
 
 ### GET `/api/v1/events`
 
@@ -226,6 +233,7 @@ The client:
 - reads the planned G-code as strict UTF-8, enforces the 8 MiB limit, computes
   SHA-256, and builds a stable `profile:hash` idempotency key;
 - uploads exact file content and the job/profile headers;
+- uploads an audited four-program CMYK set as one work-queue package;
 - validates the immutable stored hash;
 - maps server `error`/`reasons` into typed client errors;
 - reads controller settings and runtime-control state;
@@ -299,6 +307,36 @@ The HMI maps `XYOnly` to center-only registration through the existing
 `G65 P111` then `G65 P100 Q3`. `P100 Q3` remains locked in the current firmware
 source. It maps `XThetaYTheta` to verified `G65 P113`, which performs `P111` and
 `P100 Q0`.
+
+### GET `/api/v1/work-queue`
+
+Returns `SenderWorkQueueSnapshot` directly: FIFO `queue` packages, newest-first
+`pastPrints`, and `maximumPastPrints: 10`. Each package exposes its canonical
+`order` (`Y,C,M,K`), four program summaries and states, `currentChannel`,
+`currentJobId`, and completed count. This is an authenticated read-only route.
+
+### POST `/api/v1/work-queue/packages`
+
+Requires the current owner lease and JSON. Exactly four `programs` entries are
+required with unique channels `Y`, `C`, `M`, and `K`; the service canonicalizes
+them to Yellow, Cyan, Magenta, Black order regardless of request order. Each
+program carries `channel`, `name`, `gcode`, and optional
+`estimatedDurationSeconds`; package fields are `name`, `profileId`,
+`manifestName`, and optional `idempotencyKey`.
+
+The service validates all four before creating their immutable jobs, rolls back
+jobs it created on failure, and persists one package record. Repeating the same
+content/package identity or idempotency key returns the existing package. The
+route returns `201` with a `SenderPackageSummary`. A request above the bounded
+package body limit returns `413`; malformed or missing channels return `400`.
+
+Start order is authoritative in the core supervisor. Only the first incomplete
+Y→C→M→K program of the FIFO head package may start; attempts to start another
+channel, a later package, or an unrelated job return `409`. The current mock
+transport cannot emit completion evidence. A future real transport completion
+adapter must call the non-HTTP core method `AcknowledgeJobCompletionAsync` with
+normal-program-end, sender-drained, controller-Idle, full-pen-clear, and parked
+evidence; only then does the package move to `pastPrints`.
 
 ### GET `/api/v1/jobs/{id}/preview.svg`
 
@@ -395,6 +433,7 @@ Each job is stored under `Sender:StateDirectory`:
 jobs/<job-id>/program.gcode
 jobs/<job-id>/job.json
 quarantine/<invalid-job>
+work-queue.json
 ```
 
 Program bytes are immutable. Manifests use schema version 3 and record profile,
@@ -404,6 +443,11 @@ Version-1 and version-2 manifests remain readable.
 New job directories and manifest updates activate through same-filesystem
 rename. Startup removes abandoned staging directories; malformed, mismatched, or
 hash-invalid job directories are moved to quarantine.
+
+`work-queue.json` uses schema version 1 and atomically replaces the ordered
+queued-package list plus the last-10 completed-package history. A malformed
+queue document is first moved under `quarantine/` and the queue starts empty
+rather than silently reordering or fabricating history.
 
 Defaults are 64 jobs and 256 MiB persisted storage. The service returns `507`
 when either limit would be exceeded.

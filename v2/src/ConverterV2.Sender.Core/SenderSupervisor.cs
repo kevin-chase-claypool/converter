@@ -13,6 +13,7 @@ public sealed partial class SenderSupervisor
         new(StringComparer.Ordinal);
     private readonly IControllerTransport _transport;
     private readonly IJobStore _store;
+    private readonly IWorkQueueStore _workQueueStore;
     private readonly IMachineSafetyStateSource _safetySource;
     private readonly int _maximumJobBytes;
     private readonly string _eventStreamId =
@@ -28,10 +29,12 @@ public sealed partial class SenderSupervisor
         IControllerTransport transport,
         IJobStore store,
         IMachineSafetyStateSource safetySource,
-        int maximumJobBytes = 8 * 1024 * 1024)
+        int maximumJobBytes = 8 * 1024 * 1024,
+        IWorkQueueStore? workQueueStore = null)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         _store = store ?? throw new ArgumentNullException(nameof(store));
+        _workQueueStore = workQueueStore ?? new InMemoryWorkQueueStore();
         _safetySource = safetySource ??
                         throw new ArgumentNullException(nameof(safetySource));
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(maximumJobBytes, 0);
@@ -46,6 +49,8 @@ public sealed partial class SenderSupervisor
         {
             await _store.InitializeAsync(cancellationToken);
             var loaded = await _store.LoadAsync(cancellationToken);
+            await _workQueueStore.InitializeAsync(cancellationToken);
+            var queue = await _workQueueStore.LoadAsync(cancellationToken);
             lock (_gate)
             {
                 _jobs.Clear();
@@ -85,6 +90,29 @@ public sealed partial class SenderSupervisor
                     clearActive: false,
                     cancellationToken);
                 interrupted++;
+            }
+
+            foreach (var package in queue.Queued)
+            {
+                var completedJobs = package.Programs
+                    .Select(program =>
+                        _jobs.TryGetValue(program.JobId, out var job)
+                            ? job.Summary
+                            : null)
+                    .ToArray();
+                if (completedJobs.All(job =>
+                        job?.State == SenderJobState.Completed))
+                {
+                    var completedAt = completedJobs
+                        .Where(job => job?.FinishedAt is not null)
+                        .Select(job => job!.FinishedAt!.Value)
+                        .DefaultIfEmpty(DateTimeOffset.UtcNow)
+                        .Max();
+                    await _workQueueStore.CompleteAsync(
+                        package.Id,
+                        completedAt,
+                        cancellationToken);
+                }
             }
 
             PublishEvent("sender-initialized");
@@ -154,7 +182,8 @@ public sealed partial class SenderSupervisor
                 _lastEventAt,
                 CreateStatusLocked(),
                 activeJob,
-                latestJob);
+                latestJob,
+                BuildWorkQueueSnapshotLocked());
         }
     }
 
@@ -175,89 +204,109 @@ public sealed partial class SenderSupervisor
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
-        ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
-        ArgumentException.ThrowIfNullOrWhiteSpace(request.GCode);
+        ValidateJobUploadRequest(request);
         EnsureInitialized();
-        if (request.EstimatedDurationSeconds is <= 0 or > 7 * 24 * 60 * 60)
-        {
-            throw new ArgumentException(
-                "EstimatedDurationSeconds must be between 1 second and 7 days.",
-                nameof(request));
-        }
-
-        var bytes = Encoding.UTF8.GetBytes(request.GCode);
-        if (bytes.Length > _maximumJobBytes)
-        {
-            throw new ArgumentException(
-                $"The job is {bytes.Length} bytes; the limit is {_maximumJobBytes} bytes.",
-                nameof(request));
-        }
-
-        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
-        var profileHash = Convert.ToHexString(
-            SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim()))).ToLowerInvariant();
-        var id = $"{hash[..12]}-{profileHash[..8]}";
-        var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
-        var motionMode = GCodeJobMetadataParser.ParseMotionMode(request.GCode);
-
         await _operationGate.WaitAsync(cancellationToken);
         try
         {
-            lock (_gate)
-            {
-                if (idempotencyKeyHash is not null &&
-                    _idempotencyKeyHashes.TryGetValue(idempotencyKeyHash, out var existingId) &&
-                    _jobs.TryGetValue(existingId, out var existing))
-                {
-                    return existing.Summary;
-                }
-
-                if (_jobs.TryGetValue(id, out existing))
-                {
-                    return existing.Summary;
-                }
-            }
-
-            var now = DateTimeOffset.UtcNow;
-            var summary = new SenderJobSummary(
-                id,
-                request.Name.Trim(),
-                request.ProfileId.Trim(),
-                hash,
-                CountLines(request.GCode),
-                bytes.Length,
-                SenderJobState.Uploaded,
-                now,
-                now,
-                1,
-                motionMode,
-                EstimatedDurationSeconds: request.EstimatedDurationSeconds);
-            var persisted = await _store.CreateAsync(
-                summary,
-                bytes,
-                idempotencyKeyHash,
-                cancellationToken);
-
-            lock (_gate)
-            {
-                _jobs.Add(persisted.Summary.Id, persisted);
-                if (idempotencyKeyHash is not null)
-                {
-                    _idempotencyKeyHashes.Add(
-                        idempotencyKeyHash,
-                        persisted.Summary.Id);
-                }
-
-                _updatedAt = now;
-                PublishEventLocked("job-uploaded");
-            }
-
-            return persisted.Summary;
+            var uploaded = await UploadCoreAsync(
+                request,
+                cancellationToken,
+                publishEvent: true);
+            return uploaded.Summary;
         }
         finally
         {
             _operationGate.Release();
+        }
+    }
+
+    public async Task<SenderPackageSummary> UploadPackageAsync(
+        SenderPackageUploadRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var orderedPrograms = ValidatePackageUploadRequest(request);
+        EnsureInitialized();
+        var packageId = ComputePackageId(request.ProfileId, orderedPrograms);
+        var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
+
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            var existing = FindExistingPackage(packageId, idempotencyKeyHash);
+            if (existing is not null)
+            {
+                lock (_gate)
+                {
+                    return BuildPackageSummaryLocked(existing);
+                }
+            }
+
+            var createdJobIds = new List<string>();
+            var references = new List<PrintPackageProgramReference>();
+            try
+            {
+                foreach (var program in orderedPrograms)
+                {
+                    var uploaded = await UploadCoreAsync(
+                        new JobUploadRequest(
+                            program.Name,
+                            request.ProfileId,
+                            program.GCode,
+                            $"{packageId}:{program.Channel}",
+                            program.EstimatedDurationSeconds),
+                        cancellationToken,
+                        publishEvent: false);
+                    if (uploaded.Created)
+                    {
+                        createdJobIds.Add(uploaded.Summary.Id);
+                    }
+
+                    references.Add(
+                        new PrintPackageProgramReference(
+                            program.Channel,
+                            uploaded.Summary.Id,
+                            uploaded.Summary.Name,
+                            uploaded.Summary.Sha256));
+                }
+
+                var package = new QueuedPrintPackage(
+                    packageId,
+                    request.Name.Trim(),
+                    request.ProfileId.Trim(),
+                    request.ManifestName.Trim(),
+                    idempotencyKeyHash,
+                    references,
+                    DateTimeOffset.UtcNow);
+                var enqueued = await _workQueueStore.EnqueueAsync(
+                    package,
+                    cancellationToken);
+                lock (_gate)
+                {
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("package-uploaded");
+                    return BuildPackageSummaryLocked(enqueued);
+                }
+            }
+            catch
+            {
+                await RollbackUploadedJobsAsync(createdJobIds);
+                throw;
+            }
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
+    }
+
+    public SenderWorkQueueSnapshot GetWorkQueueSnapshot()
+    {
+        EnsureInitialized();
+        lock (_gate)
+        {
+            return BuildWorkQueueSnapshotLocked();
         }
     }
 
@@ -277,6 +326,8 @@ public sealed partial class SenderSupervisor
                     throw new SenderConflictException(
                         $"Job {current.Id} cannot start from state {current.State}; Validate and Preflight must pass first.");
                 }
+
+                EnsureWorkQueueStartOrderLocked(current.Id);
             }
 
             await RequireSafeStartAsync(jobId, cancellationToken);
@@ -461,6 +512,82 @@ public sealed partial class SenderSupervisor
         }
     }
 
+    public async Task<SenderJobSummary> AcknowledgeJobCompletionAsync(
+        string jobId,
+        SenderJobCompletionEvidence evidence,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        ArgumentNullException.ThrowIfNull(evidence);
+        EnsureInitialized();
+        var missing = evidence.MissingReasons;
+        if (missing.Count > 0)
+        {
+            throw new SenderConflictException(
+                "Job completion was not acknowledged: " +
+                string.Join(" ", missing));
+        }
+
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            lock (_gate)
+            {
+                RequireActive(jobId, SenderJobState.Running);
+            }
+
+            if (_transport is IControllerJobCompletionTransport completionTransport)
+            {
+                await completionTransport.NotifyJobCompletedAsync(
+                    cancellationToken);
+            }
+
+            var completed = await UpdateJobStateAsync(
+                jobId,
+                SenderJobState.Completed,
+                setActive: false,
+                clearActive: true,
+                cancellationToken);
+
+            string? completedPackageId = null;
+            lock (_gate)
+            {
+                var package = _workQueueStore.GetSnapshot().Queued
+                    .FirstOrDefault(item => item.Programs.Any(program =>
+                        string.Equals(
+                            program.JobId,
+                            jobId,
+                            StringComparison.Ordinal)));
+                if (package is not null &&
+                    package.Programs.All(program =>
+                        _jobs.TryGetValue(program.JobId, out var job) &&
+                        job.Summary.State == SenderJobState.Completed))
+                {
+                    completedPackageId = package.Id;
+                }
+            }
+
+            if (completedPackageId is not null)
+            {
+                await _workQueueStore.CompleteAsync(
+                    completedPackageId,
+                    evidence.ObservedAt,
+                    cancellationToken);
+                lock (_gate)
+                {
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("package-completed");
+                }
+            }
+
+            return completed;
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
+    }
+
     private async Task<SenderJobSummary> UpdateJobStateAsync(
         string jobId,
         SenderJobState state,
@@ -569,6 +696,345 @@ public sealed partial class SenderSupervisor
             throw new SenderConflictException(
                 $"Job {jobId} is not the active {expectedState} job.");
         }
+    }
+
+    private static void ValidateJobUploadRequest(JobUploadRequest request)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.GCode);
+        if (request.EstimatedDurationSeconds is <= 0 or > 7 * 24 * 60 * 60)
+        {
+            throw new ArgumentException(
+                "EstimatedDurationSeconds must be between 1 second and 7 days.",
+                nameof(request));
+        }
+
+        if (request.IdempotencyKey?.Trim().Length > 512)
+        {
+            throw new ArgumentException(
+                "The sender idempotency key must not exceed 512 characters.",
+                nameof(request));
+        }
+    }
+
+    private async Task<(SenderJobSummary Summary, bool Created)> UploadCoreAsync(
+        JobUploadRequest request,
+        CancellationToken cancellationToken,
+        bool publishEvent)
+    {
+        var bytes = Encoding.UTF8.GetBytes(request.GCode);
+        if (bytes.Length > _maximumJobBytes)
+        {
+            throw new ArgumentException(
+                $"The job is {bytes.Length} bytes; the limit is {_maximumJobBytes} bytes.",
+                nameof(request));
+        }
+
+        var hash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        var profileHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim())))
+            .ToLowerInvariant();
+        var id = $"{hash[..12]}-{profileHash[..8]}";
+        var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
+        var motionMode = GCodeJobMetadataParser.ParseMotionMode(request.GCode);
+
+        lock (_gate)
+        {
+            if (idempotencyKeyHash is not null &&
+                _idempotencyKeyHashes.TryGetValue(
+                    idempotencyKeyHash,
+                    out var existingId) &&
+                _jobs.TryGetValue(existingId, out var existing))
+            {
+                return (existing.Summary, false);
+            }
+
+            if (_jobs.TryGetValue(id, out existing))
+            {
+                return (existing.Summary, false);
+            }
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        var summary = new SenderJobSummary(
+            id,
+            request.Name.Trim(),
+            request.ProfileId.Trim(),
+            hash,
+            CountLines(request.GCode),
+            bytes.Length,
+            SenderJobState.Uploaded,
+            now,
+            now,
+            1,
+            motionMode,
+            EstimatedDurationSeconds: request.EstimatedDurationSeconds);
+        var persisted = await _store.CreateAsync(
+            summary,
+            bytes,
+            idempotencyKeyHash,
+            cancellationToken);
+
+        lock (_gate)
+        {
+            _jobs.Add(persisted.Summary.Id, persisted);
+            if (idempotencyKeyHash is not null)
+            {
+                _idempotencyKeyHashes.Add(
+                    idempotencyKeyHash,
+                    persisted.Summary.Id);
+            }
+
+            _updatedAt = now;
+            if (publishEvent)
+            {
+                PublishEventLocked("job-uploaded");
+            }
+        }
+
+        return (persisted.Summary, true);
+    }
+
+    private static IReadOnlyList<SenderPackageProgramUpload>
+        ValidatePackageUploadRequest(SenderPackageUploadRequest request)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.ManifestName);
+        if (request.IdempotencyKey?.Trim().Length > 512)
+        {
+            throw new ArgumentException(
+                "The sender idempotency key must not exceed 512 characters.",
+                nameof(request));
+        }
+
+        if (request.Programs is null ||
+            request.Programs.Count != SenderPrintPackageContract.ProgramCount)
+        {
+            throw new ArgumentException(
+                "A CMYK print package must contain exactly four programs in Y, C, M, K order.");
+        }
+
+        var byChannel =
+            new Dictionary<string, SenderPackageProgramUpload>(StringComparer.Ordinal);
+        foreach (var program in request.Programs)
+        {
+            if (program is null ||
+                !SenderPrintPackageContract.IsKnownChannel(program.Channel) ||
+                !byChannel.TryAdd(program.Channel, program))
+            {
+                throw new ArgumentException(
+                    "Each print-package program must have a unique Y, C, M, or K channel.");
+            }
+
+            ArgumentException.ThrowIfNullOrWhiteSpace(program.Name);
+            ArgumentException.ThrowIfNullOrWhiteSpace(program.GCode);
+        }
+
+        return SenderPrintPackageContract.OrderedChannels
+            .Select(channel => byChannel[channel])
+            .ToArray();
+    }
+
+    private static string ComputePackageId(
+        string profileId,
+        IReadOnlyList<SenderPackageProgramUpload> orderedPrograms)
+    {
+        var profile = profileId.Trim();
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes(profile));
+        foreach (var program in orderedPrograms)
+        {
+            hash.AppendData(Encoding.UTF8.GetBytes($"\n{program.Channel}:"));
+            hash.AppendData(
+                SHA256.HashData(Encoding.UTF8.GetBytes(program.GCode)));
+        }
+
+        var packageHash = Convert.ToHexString(hash.GetHashAndReset())
+            .ToLowerInvariant();
+        var profileHash = Convert.ToHexString(
+                SHA256.HashData(Encoding.UTF8.GetBytes(profile)))
+            .ToLowerInvariant();
+        return $"{packageHash[..12]}-{profileHash[..8]}";
+    }
+
+    private QueuedPrintPackage? FindExistingPackage(
+        string packageId,
+        string? idempotencyKeyHash)
+    {
+        var snapshot = _workQueueStore.GetSnapshot();
+        return snapshot.Queued
+            .Concat(snapshot.PastPrints.Select(item => item.Package))
+            .FirstOrDefault(item =>
+                string.Equals(item.Id, packageId, StringComparison.Ordinal) ||
+                (!string.IsNullOrWhiteSpace(idempotencyKeyHash) &&
+                 string.Equals(
+                     item.IdempotencyKeyHash,
+                     idempotencyKeyHash,
+                     StringComparison.Ordinal)));
+    }
+
+    private async Task RollbackUploadedJobsAsync(
+        IReadOnlyList<string> jobIds)
+    {
+        foreach (var jobId in jobIds.Reverse())
+        {
+            try
+            {
+                await _store.DeleteAsync(jobId, CancellationToken.None);
+            }
+            catch
+            {
+            }
+
+            lock (_gate)
+            {
+                _jobs.Remove(jobId);
+                foreach (var key in _idempotencyKeyHashes
+                             .Where(pair => string.Equals(
+                                 pair.Value,
+                                 jobId,
+                                 StringComparison.Ordinal))
+                             .Select(pair => pair.Key)
+                             .ToArray())
+                {
+                    _idempotencyKeyHashes.Remove(key);
+                }
+            }
+        }
+    }
+
+    private void EnsureWorkQueueStartOrderLocked(string jobId)
+    {
+        var queued = _workQueueStore.GetSnapshot().Queued
+            .OrderBy(item => item.EnqueuedAt)
+            .ThenBy(item => item.Id, StringComparer.Ordinal)
+            .ToArray();
+        if (queued.Length == 0)
+        {
+            return;
+        }
+
+        var head = queued[0];
+        var required = head.Programs.FirstOrDefault(program =>
+            !_jobs.TryGetValue(program.JobId, out var job) ||
+            job.Summary.State != SenderJobState.Completed);
+        if (required is null)
+        {
+            throw new SenderConflictException(
+                $"Work-queue package {head.Name} has no remaining program to start.");
+        }
+
+        if (!string.Equals(required.JobId, jobId, StringComparison.Ordinal))
+        {
+            var requestedPackage = queued.FirstOrDefault(item =>
+                item.Programs.Any(program => string.Equals(
+                    program.JobId,
+                    jobId,
+                    StringComparison.Ordinal)));
+            var message = requestedPackage is null
+                ? $"Work queue requires package {head.Name} to run first."
+                : $"CMYK work queue order is Y → C → M → K. Start {required.Channel} ({SenderPrintPackageContract.Label(required.Channel)}) of {head.Name} before the requested program.";
+            throw new SenderConflictException(message);
+        }
+    }
+
+    private SenderWorkQueueSnapshot BuildWorkQueueSnapshotLocked()
+    {
+        var snapshot = _workQueueStore.GetSnapshot();
+        return new SenderWorkQueueSnapshot(
+            snapshot.Queued
+                .OrderBy(item => item.EnqueuedAt)
+                .ThenBy(item => item.Id, StringComparer.Ordinal)
+                .Select(item => BuildPackageSummaryLocked(item))
+                .ToArray(),
+            snapshot.PastPrints
+                .OrderByDescending(item => item.CompletedAt)
+                .ThenByDescending(
+                    item => item.Package.Id,
+                    StringComparer.Ordinal)
+                .Take(_workQueueStore.MaximumPastPrints)
+                .Select(item => BuildPackageSummaryLocked(
+                    item.Package,
+                    item.CompletedAt))
+                .ToArray(),
+            _workQueueStore.MaximumPastPrints,
+            _updatedAt);
+    }
+
+    private SenderPackageSummary BuildPackageSummaryLocked(
+        QueuedPrintPackage package,
+        DateTimeOffset? archivedCompletedAt = null)
+    {
+        var programs = package.Programs.Select(reference =>
+        {
+            var job = _jobs.TryGetValue(reference.JobId, out var persisted)
+                ? persisted.Summary
+                : null;
+            return new SenderQueueProgramSummary(
+                reference.Channel,
+                SenderPrintPackageContract.Label(reference.Channel),
+                reference.JobId,
+                job?.Name ?? reference.Name,
+                job?.Sha256 ?? reference.Sha256,
+                job?.State ?? SenderJobState.Faulted,
+                job?.StartedAt,
+                job?.FinishedAt);
+        }).ToArray();
+        var completedPrograms = programs.Count(program =>
+            program.State == SenderJobState.Completed);
+        var state = completedPrograms == SenderPrintPackageContract.ProgramCount
+            ? WorkQueuePackageState.Completed
+            : programs.Any(program => program.State is
+                SenderJobState.Stopped or SenderJobState.Faulted or
+                SenderJobState.Interrupted)
+                ? WorkQueuePackageState.Blocked
+                : completedPrograms > 0 || programs.Any(program =>
+                    program.State != SenderJobState.Uploaded)
+                    ? WorkQueuePackageState.InProgress
+                    : WorkQueuePackageState.Queued;
+        var current = programs.FirstOrDefault(program =>
+            program.State != SenderJobState.Completed);
+        var startedAt = programs
+            .Where(program => program.StartedAt is not null)
+            .Select(program => program.StartedAt)
+            .DefaultIfEmpty(null)
+            .Min();
+        var completedAt = state == WorkQueuePackageState.Completed
+            ? archivedCompletedAt ??
+              programs
+                  .Where(program => program.FinishedAt is not null)
+                  .Select(program => program.FinishedAt)
+                  .DefaultIfEmpty(package.EnqueuedAt)
+                  .Max()
+            : null;
+        var updatedAt = package.EnqueuedAt;
+        foreach (var reference in package.Programs)
+        {
+            if (_jobs.TryGetValue(reference.JobId, out var persisted) &&
+                persisted.Summary.UpdatedAt > updatedAt)
+            {
+                updatedAt = persisted.Summary.UpdatedAt;
+            }
+        }
+
+        return new SenderPackageSummary(
+            package.Id,
+            package.Name,
+            package.ProfileId,
+            package.ManifestName,
+            state,
+            SenderPrintPackageContract.OrderedChannels.ToArray(),
+            programs,
+            current?.Channel,
+            current?.JobId,
+            completedPrograms,
+            SenderPrintPackageContract.ProgramCount,
+            package.EnqueuedAt,
+            updatedAt,
+            startedAt,
+            completedAt);
     }
 
     private PersistedSenderJob GetRequiredJob(string jobId)

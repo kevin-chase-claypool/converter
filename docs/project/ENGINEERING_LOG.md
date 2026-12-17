@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261217-cmyk-package-work-queue"></a>
+### 🟨 2026-12-17 - CONVERTER V2/IMPLEMENTED - Upload CMYK sets as a Y→C→M→K work-queue package
+
+- Converter V2 Device now verifies the current passed CMYK manifest (profile,
+  four paths, SHA-256, byte counts) and sends all four programs in one leased
+  `POST /api/v1/work-queue/packages`. The Pi sender canonicalizes them to
+  Yellow → Cyan → Magenta → Black, persists four immutable jobs plus one ordered
+  package record, rolls back newly created jobs on failure, and remains
+  idempotent by content or idempotency key.
+- The sender exposes `GET /api/v1/work-queue` and embeds `workQueue` in monitor
+  and SSE snapshots. Start order rejects a later channel, a later FIFO package,
+  or an unrelated job. Completed packages can enter `pastPrints` only through
+  the non-HTTP `AcknowledgeJobCompletionAsync` evidence hook, and filesystem
+  persistence keeps the newest 10 completed packages.
+- The touch Run screen and desktop Jobs view show ordered channel chips in
+  Y → C → M → K plus Past prints; desktop diagnostics retains the complete
+  persisted-program list.
+- Verification: solution build 0 warnings/0 errors; .NET **416/416**; Node
+  syntax checks and both HMI smoke suites pass. New tests cover atomic upload,
+  idempotency, start-order enforcement, completion evidence, 12→10 history
+  trimming, restart persistence, malformed queue-document quarantine, manifest
+  tamper/profile rejection, client JSON, ViewModel command gating, and a real
+  loopback sender process upload.
+- Risk: the deployed mock transport still cannot Start or emit completion
+  evidence, and there is no package cancel/remove route. The queue is visible
+  and order-enforced now; automatic C/M/K start and Past prints population wait
+  for real completion integration recorded in the roadmap.
+- Deployment: sender OTA `a05a641b-dirty-20261217185111` is active on
+  RPI4-HMI and live `/api/sender/monitor` exposes
+  `workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}`. The live touch and
+  desktop queue files were installed directly, preserving the separate
+  two-stage display-power UI that is not yet merged into this v2 branch.
+- Evidence: `WSW-20261217-001`; `2026-12-17-cmyk-package-work-queue.md`;
+  `docs/integration/SENDER_SUPERVISOR_API.md`; `hmi/README.md`.
+- Category: software, rp23cnc-software, converter-v2, cmyk, work-queue, sender,
+  hmi, test, documentation.
+
 <a id="elog-20261217-stepper-idle-shutdown-fix"></a>
 ### 🟩 2026-12-17 - RP23CNC SOFTWARE/VERIFIED - `$1=255` eliminates repeatable cyan registration drift
 

@@ -50,6 +50,15 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             cancellationToken);
     }
 
+    public async Task<SenderWorkQueueSnapshot> GetWorkQueueAsync(
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "api/v1/work-queue");
+        return await SendJsonAsync<SenderWorkQueueSnapshot>(
+            request,
+            cancellationToken);
+    }
+
     public async Task<ControllerConfigurationSnapshot> GetControllerSettingsAsync(
         CancellationToken cancellationToken)
     {
@@ -277,6 +286,45 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             Encoding.UTF8,
             "text/plain");
         return await SendJsonAsync<SenderJobSummary>(
+            request,
+            cancellationToken);
+    }
+
+    public async Task<SenderPackageSummary> UploadPackageAsync(
+        SenderPackageUploadPlan plan,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (plan.Programs.Count != SenderPrintPackageContract.ProgramCount)
+        {
+            throw new ArgumentException(
+                "A CMYK package upload requires four programs.",
+                nameof(plan));
+        }
+
+        await EnsureOwnershipAsync(cancellationToken);
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            "api/v1/work-queue/packages",
+            includeLease: true);
+        request.Content = JsonContent.Create(
+            new
+            {
+                name = plan.Name,
+                profileId = plan.ProfileId,
+                manifestName = plan.ManifestName,
+                idempotencyKey = plan.IdempotencyKey,
+                programs = plan.Programs.Select(program => new
+                {
+                    channel = program.Channel,
+                    name = program.Name,
+                    gcode = program.GCode,
+                    estimatedDurationSeconds =
+                        program.EstimatedDurationSeconds
+                }).ToArray()
+            },
+            options: JsonOptions);
+        return await SendJsonAsync<SenderPackageSummary>(
             request,
             cancellationToken);
     }

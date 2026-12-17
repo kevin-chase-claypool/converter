@@ -1,6 +1,8 @@
 namespace ConverterV2.Sender.Core;
 
-public sealed class MockControllerTransport : IControllerTransport
+public sealed class MockControllerTransport :
+    IControllerTransport,
+    IControllerJobCompletionTransport
 {
     private static readonly string[] MockSettings =
     [
@@ -231,6 +233,25 @@ public sealed class MockControllerTransport : IControllerTransport
             {
                 throw new SenderConflictException(
                     $"Cannot stop while controller state is {_state}.");
+            }
+
+            _state = SenderControllerState.Idle;
+            _feedOverridePercent = 100;
+            _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task NotifyJobCompletedAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            if (_state is not (SenderControllerState.Run or SenderControllerState.Hold))
+            {
+                throw new SenderConflictException(
+                    $"Cannot complete a simulated job while controller state is {_state}.");
             }
 
             _state = SenderControllerState.Idle;

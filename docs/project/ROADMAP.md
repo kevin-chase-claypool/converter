@@ -1703,6 +1703,24 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `WSW-20261212-002`, `ADR-022`,
   [`../integration/SENDER_SUPERVISOR_API.md`](../integration/SENDER_SUPERVISOR_API.md),
   and the 27-test suite.
+- [x] **Add atomic CMYK package upload, a Y→C→M→K work queue, and last-10 past
+  prints.** Converter V2 verifies the four-program manifest and sends one
+  package request; the Pi sender persists the ordered package, enforces
+  Y→C→M→K start order, and exposes queue/history through the monitor and
+  `/api/v1/work-queue`; both HMIs render the queue and history. Evidence:
+  `WSW-20261217-001`.
+- [ ] **Connect real controller completion to the work-queue lifecycle.**
+  The mock sender cannot produce M2/drain/Idle/pen-clear/park evidence, so a
+  queued package cannot enter past prints or authorize an automatic next
+  channel until the real transport calls `AcknowledgeJobCompletionAsync` and
+  the existing safety gate passes for the next step. Acceptance: a real
+  controller run completes Y, automatically preflights/starts C only with
+  fresh safe evidence, continues through M/K, and populates the bounded
+  ten-entry history.
+- [ ] **Reconcile the deployed HMI with the v2 work-queue HMI before its next
+  OTA.** RPI4-HMI currently carries the newer two-stage display-power UI plus
+  the queue renderers applied over it; the v2 HMI OTA bundle does not yet
+  contain the display-power changes and would regress them.
 - [x] **Add and verify atomic OTA deployment for the Pi sender stage.**
   Publish a self-contained ARM64 bundle, verify its checksum remotely, install
   versioned releases, preserve a root-only token file, require mock/no-authority

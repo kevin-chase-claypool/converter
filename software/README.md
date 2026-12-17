@@ -308,6 +308,14 @@ The webview itself has no host bridge or motion authority. No controller
 streaming, calibration execution, homing, or physical motion is implemented in
 V2 yet.
 
+After a passed CMYK export, **Upload CMYK package · Y → C → M → K** verifies
+the four manifest paths/hashes and submits them in one sender request. The Pi
+sender persists the four programs as one queued package in Yellow → Cyan →
+Magenta → Black order; the HMI shows that work queue and its last-10 completed
+package history. Upload is disk-only and fails closed on a manifest/profile
+mismatch. Start and completion remain gated by the existing sender safety
+contract and mock transport authority boundary.
+
 Sender configuration is environment-only:
 
 ```text

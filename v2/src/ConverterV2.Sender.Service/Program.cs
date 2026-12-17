@@ -64,6 +64,10 @@ builder.Services.AddSingleton<IJobStore>(
         stateDirectory,
         maximumPersistedJobs,
         maximumPersistedStorageBytes));
+builder.Services.AddSingleton<IWorkQueueStore>(
+    new FileSystemWorkQueueStore(
+        stateDirectory,
+        SenderPrintPackageContract.MaximumPastPrints));
 builder.Services.AddSingleton<IMachineSafetyStateSource, UnsafeMachineSafetyStateSource>();
 builder.Services.AddSingleton(
     new OwnershipLeaseManager(
@@ -74,7 +78,8 @@ builder.Services.AddSingleton(
         services.GetRequiredService<IControllerTransport>(),
         services.GetRequiredService<IJobStore>(),
         services.GetRequiredService<IMachineSafetyStateSource>(),
-        maximumJobBytes));
+        maximumJobBytes,
+        services.GetRequiredService<IWorkQueueStore>()));
 builder.Services.AddSingleton(
     new SenderServiceDiagnosticsOptions(
         serviceUrl,
@@ -154,6 +159,9 @@ app.MapGet("/api/v1/status", (
 
 app.MapGet("/api/v1/monitor", (SenderSupervisor supervisor) =>
     Results.Ok(supervisor.GetMonitorSnapshot()));
+
+app.MapGet("/api/v1/work-queue", (SenderSupervisor supervisor) =>
+    Results.Ok(supervisor.GetWorkQueueSnapshot()));
 
 app.MapGet("/api/v1/events", async (
     HttpContext context,
@@ -435,6 +443,74 @@ app.MapPost(
                 estimatedDurationSeconds),
             cancellationToken);
         return Results.Created($"/api/v1/jobs/{job.Id}", job);
+    });
+
+app.MapPost(
+    "/api/v1/work-queue/packages",
+    async (
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        var maximumPackageBytes = (int)Math.Min(
+            64L * 1024 * 1024,
+            (maximumJobBytes * 4L) + (1024L * 1024));
+        if (request.ContentLength is > 0 &&
+            request.ContentLength > maximumPackageBytes)
+        {
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
+
+        var body = await ReadBodyLimitedAsync(
+            request.Body,
+            maximumPackageBytes,
+            cancellationToken);
+        if (body is null)
+        {
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        }
+
+        SenderPackageUploadRequest? packageRequest;
+        try
+        {
+            packageRequest = JsonSerializer.Deserialize<SenderPackageUploadRequest>(
+                body,
+                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        }
+        catch (JsonException exception)
+        {
+            return Results.BadRequest(
+                new
+                {
+                    error = "Package request JSON is invalid: " + exception.Message
+                });
+        }
+
+        if (packageRequest is null)
+        {
+            return Results.BadRequest(new { error = "Package request is empty." });
+        }
+
+        try
+        {
+            var package = await supervisor.UploadPackageAsync(
+                packageRequest,
+                cancellationToken);
+            return Results.Created(
+                $"/api/v1/work-queue/packages/{package.Id}",
+                package);
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
     });
 
 app.MapPost(

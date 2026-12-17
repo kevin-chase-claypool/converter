@@ -24,6 +24,38 @@ function makeNode(id) {
   };
 }
 
+function queuePackage(name, state, completedPrograms) {
+  const order=["Y","C","M","K"];
+  return {
+    id:"package-"+name,
+    name,
+    profileId:"desktop-profile",
+    manifestName:name+"-set.json",
+    state,
+    order,
+    programs:order.map(function(channel,index){
+      return {
+        channel,
+        label:channel,
+        jobId:name+"-"+channel,
+        name:name+"-"+channel+".gcode",
+        sha256:"a".repeat(64),
+        state:state==="Completed"||index<completedPrograms?"Completed":index===completedPrograms?"Running":"Uploaded",
+        startedAt:null,
+        finishedAt:null
+      };
+    }),
+    currentChannel:state==="Completed"?null:order[Math.min(completedPrograms,3)],
+    currentJobId:null,
+    completedPrograms,
+    totalPrograms:4,
+    enqueuedAt:"2026-12-17T15:00:00Z",
+    updatedAt:"2026-12-17T15:01:00Z",
+    startedAt:null,
+    completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null
+  };
+}
+
 for (const id of [
   "content", "desktop-nav", "page-title", "connection-pill",
   "last-updated", "refresh-button", "toast"
@@ -146,6 +178,11 @@ async function verify() {
       revision:2,
       lineCount:42,
       motionMode:"XThetaYTheta"
+    },
+    workQueue:{
+      queue:[queuePackage("sunset","InProgress",1)],
+      pastPrints:[queuePackage("portrait","Completed",4)],
+      maximumPastPrints:10
     }
   });
   await new Promise(setImmediate);
@@ -169,9 +206,9 @@ async function verify() {
 
   const sectionCases = {
     overview:[/Current job/, /Controller and probe/, /Sender runtime/, /Storage/, /Monitoring boundary/],
-    jobs:[/Persisted job history/, /Browser policy/],
+    jobs:[/Work queue/, /Past prints · last 10/, /Y → C → M → K/, /sunset/, /portrait/, /Browser policy/],
     network:[/Pi network interfaces/, /Pi display settings/, /Remote access/, /Machine Ethernet/],
-    diagnostics:[/Monitor stream/, /Configuration/, /Read-only integrity inspection/, /Support workflow/],
+    diagnostics:[/Monitor stream/, /Configuration/, /Persisted program records/, /Read-only integrity inspection/, /Support workflow/],
     camera:[/Stationary west-side camera/, /Camera device and stream/, /Live-view boundary/, /Disabled/]
   };
   for (const [section, patterns] of Object.entries(sectionCases)) {
@@ -188,7 +225,7 @@ async function verify() {
     }
   }
 
-  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
+  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
 }
 
 verify().catch(function (error) {

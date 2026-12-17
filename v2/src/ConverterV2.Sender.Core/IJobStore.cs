@@ -24,6 +24,10 @@ public interface IJobStore
         PersistedSenderJob job,
         CancellationToken cancellationToken);
 
+    Task DeleteAsync(
+        string jobId,
+        CancellationToken cancellationToken);
+
     Task<string> ReadProgramAsync(
         string jobId,
         string expectedSha256,

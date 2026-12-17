@@ -170,7 +170,7 @@
   }
 
   function readySnapshot() {
-    return app.snapshot || {status:null, activeJob:null, latestJob:null, sequence:0, timestamp:""};
+    return app.snapshot || {status:null, activeJob:null, latestJob:null, workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}, sequence:0, timestamp:""};
   }
 
   function currentJob() {
@@ -181,6 +181,55 @@
   function jobList() {
     if (app.diagnostics && Array.isArray(app.diagnostics.jobs)) return app.diagnostics.jobs;
     return [];
+  }
+
+  function workQueueSnapshot() {
+    var queue=readySnapshot().workQueue;
+    if(!queue||!Array.isArray(queue.queue)||!Array.isArray(queue.pastPrints)){
+      return {queue:[],pastPrints:[],maximumPastPrints:10};
+    }
+    return queue;
+  }
+
+  function queuePackageLabel(state) {
+    return {Queued:"Queued",InProgress:"In progress",Blocked:"Blocked",Completed:"Completed"}[state] || state;
+  }
+
+  function queuePackageStyle(state) {
+    return state==="Completed"?"good":state==="Blocked"?"bad":state==="InProgress"?"waiting":"";
+  }
+
+  function queueProgramStyle(state) {
+    return state==="Completed"?" complete":
+      state==="Running"||state==="Ready"||state==="Validated"||state==="Starting"?" current":
+      state==="Stopped"||state==="Faulted"||state==="Interrupted"?" blocked":
+      state==="Held"?" held":"";
+  }
+
+  function queuePackageMarkup(pkg,index,isPast) {
+    var programs=Array.isArray(pkg.programs)?pkg.programs:[];
+    var current=isPast?null:pkg.currentChannel;
+    var steps=programs.map(function(program){
+      var active=current&&current===program.channel?" current":"";
+      return '<span class="queue-step'+queueProgramStyle(program.state)+active+'"><b>'+
+        escapeHtml(program.channel)+'</b><small>'+escapeHtml(stateLabel(program.state))+'</small></span>';
+    }).join('<span class="queue-arrow" aria-hidden="true">→</span>');
+    var timing=isPast
+      ? '<small>Completed '+escapeHtml(dateLabel(pkg.completedAt))+'</small>'
+      : '<small>Next '+escapeHtml(current||"—")+' · '+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+' complete</small>';
+    return '<article class="queue-package'+(index===0&&!isPast?' head':'')+'">'+
+      '<header><div><strong>'+escapeHtml(pkg.name)+'</strong><small>'+
+        escapeHtml((pkg.order||[]).join(" → "))+' · '+escapeHtml(pkg.profileId||"")+'</small></div>'+
+        badge(queuePackageLabel(pkg.state),queuePackageStyle(pkg.state))+'</header>'+
+      '<div class="queue-steps" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+steps+'</div>'+
+      timing+'</article>';
+  }
+
+  function workQueueBody(items,isPast,emptyText) {
+    if(!items.length) return '<div class="empty-state"><div><b>No packages</b><br><span>'+emptyText+'</span></div></div>';
+    return '<div class="queue-list">'+items.map(function(pkg,index){
+      return queuePackageMarkup(pkg,index,isPast);
+    }).join("")+'</div>';
   }
 
   function modeLabel(mode) {
@@ -394,7 +443,7 @@
   function jobsTable() {
     var jobs = jobList();
     if (!jobs.length) {
-      return '<div class="empty-state"><div><b>No persisted job history</b><br><span>Uploads from Converter V2 will appear here.</span></div></div>';
+      return '<div class="empty-state"><div><b>No persisted program records</b><br><span>Uploads from Converter V2 will appear here.</span></div></div>';
     }
     return '<div class="table-wrap"><table class="jobs-table"><thead><tr>' +
       '<th>Job</th><th>State</th><th>Mode</th><th>Revision</th><th>Lines</th>' +
@@ -442,9 +491,15 @@
 
   function renderJobs() {
     var job = currentJob();
+    var workQueue=workQueueSnapshot();
     return '<div class="dashboard-grid">' +
       card("Current sender job", jobCard(job), "wide") +
-      card("Persisted job history", jobsTable(), "wide") +
+      card("Work queue",
+        workQueueBody(workQueue.queue,false,"Converter V2 uploads CMYK sets here in Y → C → M → K order."),
+        "wide") +
+      card("Past prints · last " + Number(workQueue.maximumPastPrints||10),
+        workQueueBody(workQueue.pastPrints,true,"Completed CMYK packages will roll into this last-10 history."),
+        "wide") +
       card("Browser policy",
         '<div class="notice">Live state and X/Y path previews come from the immutable sender job record. Raw G-code and lease credentials never enter browser JavaScript.</div>',
         "wide") +
@@ -498,6 +553,7 @@
         ["Owner lease TTL", configuration.ownerLeaseTtlSeconds ? configuration.ownerLeaseTtlSeconds + " seconds" : "Unknown"],
         ["Probe enabled", configuration.controllerProbeEnabled ? "Yes" : "No"]
       ]), "wide") +
+      card("Persisted program records", jobsTable(), "wide") +
       card("Read-only integrity inspection", integrityTable(), "wide") +
       card("Support workflow",
         '<div class="notice">Converter V2 remains the only support-bundle and job-store repair surface. This browser can display integrity status but cannot quarantine, delete, or alter a job.</div>',

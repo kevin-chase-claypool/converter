@@ -381,6 +381,107 @@ button { cursor: pointer; }
   color: var(--muted);
 }
 
+.queue-list {
+  display: grid;
+  gap: 12px;
+}
+
+.queue-package {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.queue-package.head {
+  border-color: var(--blue);
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+
+.queue-package header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.queue-package header strong,
+.queue-package header small {
+  display: block;
+}
+
+.queue-package header small,
+.queue-package > small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.queue-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+  margin: 12px 0 8px;
+}
+
+.queue-step {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 6px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  text-align: center;
+  background: var(--canvas);
+}
+
+.queue-step b,
+.queue-step small {
+  display: block;
+}
+
+.queue-step b {
+  font-size: 17px;
+}
+
+.queue-step small {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.queue-step.complete {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 17%, var(--surface));
+  color: var(--green);
+}
+
+.queue-step.current {
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 15%, var(--surface));
+  color: var(--blue);
+}
+
+.queue-step.blocked {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 15%, var(--surface));
+  color: var(--red);
+}
+
+.queue-step.held {
+  border-color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 15%, var(--surface));
+  color: var(--amber);
+}
+
+.queue-arrow {
+  align-self: center;
+  color: var(--muted);
+  font-weight: 800;
+}
+
 .job-preview {
   display: block;
   width: min(100%, 620px);

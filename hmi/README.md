@@ -67,7 +67,8 @@ The browser console monitors:
 - live connection, controller, job, authority, sender build, and event state;
 - current job progress, elapsed/estimated time, profile, bed mode, revision,
   immutable identity, line count, size, and timestamps;
-- persisted job history;
+- FIFO CMYK package work queue in visible **Y → C → M → K** order with
+  per-program state, plus a last-10 completed-package **Past prints** history;
 - read-only controller-probe health;
 - a compact read-only controller-settings subset on **System status**,
   including controller identity, firmware, freshness, configuration
@@ -418,7 +419,8 @@ diagnostics.
 1. **RUN:** live read-only sender state opens this page automatically when the
    active job enters `Starting`, `Running`, or `Held`. It shows the job name,
    profile, revision, state, elapsed time, optional estimate/progress, path
-   preview, fault/hold/recovery status, and the required registration plan.
+   preview, work queue, last-10 past prints, fault/hold/recovery status, and the
+   required registration plan.
    Start/resume, feed hold, confirmation-protected stop, and override controls
    remain disabled outside demo mode.
 2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).

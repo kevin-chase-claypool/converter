@@ -6,6 +6,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using ConverterV2.Sender.Client;
+using ConverterV2.Sender.Core;
 using ConverterV2.Workflow;
 
 namespace ConverterV2.Tests;
@@ -171,6 +172,40 @@ public sealed class SenderApiClientProcessTests
             Assert.Contains(
                 zip.Entries,
                 entry => entry.FullName == "SHA256SUMS");
+
+            var packagePlan = new SenderPackageUploadPlan(
+                "process-art",
+                "process-profile",
+                "process-art-set.json",
+                [
+                    new("Y", "process-yellow.gcode", "; Y\nM2\n", new string('a', 64)),
+                    new("C", "process-cyan.gcode", "; C\nM2\n", new string('b', 64)),
+                    new("M", "process-magenta.gcode", "; M\nM2\n", new string('c', 64)),
+                    new("K", "process-black.gcode", "; K\nM2\n", new string('d', 64))
+                ],
+                "process-profile:package:test");
+            var package = await client.UploadPackageAsync(
+                packagePlan,
+                TestContext.Current.CancellationToken);
+            Assert.Equal(WorkQueuePackageState.Queued, package.State);
+            Assert.Equal(
+                ["Y", "C", "M", "K"],
+                package.Programs.Select(program => program.Channel));
+
+            var workQueue = await client.GetWorkQueueAsync(
+                TestContext.Current.CancellationToken);
+            var queuedPackage = Assert.Single(workQueue.Queue);
+            Assert.Equal(package.Id, queuedPackage.Id);
+            Assert.Equal(10, workQueue.MaximumPastPrints);
+            Assert.Empty(workQueue.PastPrints);
+
+            var monitor = await client.GetMonitorAsync(
+                TestContext.Current.CancellationToken);
+            Assert.NotNull(monitor.WorkQueue);
+            Assert.Equal(package.Id, Assert.Single(monitor.WorkQueue.Queue).Id);
+            Assert.True(File.Exists(Path.Combine(
+                stateDirectory,
+                "work-queue.json")));
         }
         finally
         {

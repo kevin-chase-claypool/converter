@@ -59,6 +59,16 @@ public sealed class InMemoryJobStore : IJobStore
         return Task.CompletedTask;
     }
 
+    public Task DeleteAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _jobs.TryRemove(jobId, out _);
+        _programs.TryRemove(jobId, out _);
+        return Task.CompletedTask;
+    }
+
     public Task<string> ReadProgramAsync(
         string jobId,
         string expectedSha256,

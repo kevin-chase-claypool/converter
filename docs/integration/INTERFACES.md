@@ -216,6 +216,38 @@ Validated. The deployed sender is still mock/fail-closed, so Start remains
 unavailable. Windows reaches the Pi loopback sender through the authenticated
 tailnet HTTPS proxy or an SSH local forward.
 
+### CMYK print packages and work queue
+
+The Converter V2 Device stage can submit the current audited
+`cmyk-print-set` as one package when `kind` is `cmyk-print-set`, `passed` is
+true, the manifest profile matches the configured sender profile, and all four
+referenced `c`/`m`/`y`/`k` programs match the manifest SHA-256 and byte count.
+The Windows client sends one owner-leased JSON request to
+`POST /api/v1/work-queue/packages`; the body carries the package name, profile,
+manifest name, idempotency key, and four programs. The sender canonicalizes the
+programs to **Y → C → M → K**, persists all four immutable jobs, and records a
+single `QueuedPrintPackage`. Failure during package creation rolls back jobs it
+created; repeating the same content or idempotency key returns the existing
+package.
+
+`GET /api/v1/work-queue` and the `workQueue` field of `/api/v1/monitor`,
+`/api/v1/events`, and the HMI monitor snapshot expose:
+
+- `queue`: FIFO packages with `order: ["Y","C","M","K"]`, per-program state,
+  `currentChannel`, and completed count;
+- `pastPrints`: completed packages, newest first, capped at 10;
+- `maximumPastPrints: 10`.
+
+The queue is sender-owned and ordered. `POST /api/v1/jobs/{id}/start` rejects a
+program from any package behind the queue head, a package program whose earlier
+Y→C→M→K channel is not complete, and any unrelated job while queued packages
+wait. Normal job completion can move a package to `pastPrints` only through the
+trusted core `AcknowledgeJobCompletionAsync` boundary, which requires current
+normal-program-end, sender-drained, controller-Idle, full-pen-clear, and parked
+evidence. There is no HTTP completion route. The current mock transport cannot
+produce that evidence, so live packages remain visible in the work queue while
+past prints stay empty until the real controller-completion adapter exists.
+
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support
 ZIPs exclude raw G-code plus bearer/lease secrets. Token rotation is deliberately

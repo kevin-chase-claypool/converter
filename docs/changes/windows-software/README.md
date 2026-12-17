@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-17 | `WSW-20261217-001` | implemented | [Upload CMYK sets as a Y→C→M→K work-queue package](2026/2026-12-17-cmyk-package-work-queue.md) | `converter-v2`, `cmyk`, `package-upload`, `work-queue`, `past-prints`, `ycmk`, `sender-service`, `hmi`, `idempotency`, `persistence` |
 | 2026-12-16 | `WSW-20261216-004` | verified | [Add fixed-western-perimeter center-magnet tape check](2026/2026-12-16-center-magnet-western-perimeter-check.md) | `center-magnet`, `eccentricity`, `tape-measure`, `a-axis`, `diagnostic`, `western-perimeter` |
 | 2026-12-16 | `WSW-20261216-003` | verified | [Measure actual color-pen changes with the inter-file park lifecycle](2026/2026-12-16-cmyk-color-pen-park-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `color-change`, `park` |
 | 2026-12-16 | `WSW-20261216-002` | verified | [Reproduce the inter-file park in the fixed-angle geometry check](2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |

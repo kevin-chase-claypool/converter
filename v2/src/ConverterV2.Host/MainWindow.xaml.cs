@@ -101,6 +101,8 @@ public partial class MainWindow : Window
         _viewModel.ControllerSettings.RuntimeJobActionRequested +=
             ViewModel_RuntimeJobActionRequested;
         _viewModel.UploadGcodeRequested += ViewModel_UploadGcodeRequested;
+        _viewModel.UploadCmykPackageRequested +=
+            ViewModel_UploadCmykPackageRequested;
         _viewModel.UploadAndStartRequested += ViewModel_UploadAndStartRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
         _viewModel.RefreshSenderDiagnosticsRequested +=
@@ -1332,6 +1334,46 @@ public partial class MainWindow : Window
         {
             _viewModel.SetSenderOperationStatus(
                 "Upload failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_UploadCmykPackageRequested(
+        object? sender,
+        EventArgs e)
+    {
+        if (!_viewModel.CanUploadCmykPackage ||
+            string.IsNullOrWhiteSpace(_viewModel.Cmyk.ManifestPath))
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(
+            true,
+            "Preparing and uploading the CMYK package in Y → C → M → K order...");
+        try
+        {
+            var plan = await CmykPrintPackageUploadPlan.FromManifestAsync(
+                _viewModel.Cmyk.ManifestPath,
+                _viewModel.SenderProfileId,
+                _senderLifetime.Token);
+            var client = GetOrCreateSenderClient();
+            var package = await client.UploadPackageAsync(
+                plan,
+                _senderLifetime.Token);
+            var status = await client.GetStatusAsync(_senderLifetime.Token);
+            _viewModel.SetSenderConnection(status);
+            _viewModel.SetSenderPackage(package);
+            _viewModel.SetSenderOperationStatus(
+                $"Queued CMYK package {package.Name}: {string.Join(" → ", package.Order)}.");
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderOperationStatus(
+                "CMYK package upload failed: " + FormatSenderError(exception));
         }
         finally
         {
