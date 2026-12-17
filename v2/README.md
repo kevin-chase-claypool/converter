@@ -212,7 +212,9 @@ coordinate precision.
 `CmykLineScreen` adds `lines` and `crosshatch` over the same native row-run
 engine. Lines use adaptive pitch with light stretch 2 and no connectors.
 Crosshatch uses `max(1, levels - 1)` families, two-pitch connectors, and a 15%
-pen-cycle savings gate. Both match Python `screen_channel` point-for-point.
+pen-cycle savings gate. Separate row runs are emitted serpentine—left-to-right
+for one row and right-to-left for the next—so pen-up returns stay local. Both
+match Python `screen_channel` point-for-point.
 
 `CmykHalftoneScreen` adds fixed-pitch variable-radius dots with maximum-mark
 pitch inflation, hollow circles, solid two-turn spirals, dot scaling, and
@@ -236,7 +238,8 @@ and opt-in legacy `waves`/`waves_zero`. It preserves smoothed tone and depth,
 local phase and amplitude response, source-white gating, exact
 shortest-segment clearance, and explicit per-row metadata. Marks match Python
 `screen_channel` with identical topology and a maximum coordinate difference
-below `1e-7 mm`.
+below `1e-7 mm`. Emitted marks alternate row direction in a serpentine sweep;
+the `Rows` metadata and waveform points remain canonical left-to-right.
 
 `CmykWaveColorScreen` adds the native-only `waves_color` sine screen used by
 the desktop workspace's **Wave - equidistant color match** default. It inverts
@@ -246,6 +249,8 @@ one constant envelope computed from its overall mean tone and capped by the
 clearance budget `(pitch - clearance) * 0.48` (`1.44 mm` at the `4 mm`,
 `0.95 mm`-pen default). Tone changes only frequency, never amplitude,
 centerline, or row membership. There is no tone-driven row-membership gating.
+Traversal alternates row direction; the next row starts at the previous row's
+ending side after a local Y/pen-up step rather than returning across the page.
 All four channels use one fixed lattice at the configured paper pitch: every
 `4 mm` band at the default. The former cyan `8 mm` two-band lattice was removed
 after color-reproduction testing showed it limited cyan and prevented a more

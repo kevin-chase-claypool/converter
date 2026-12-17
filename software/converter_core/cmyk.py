@@ -986,6 +986,46 @@ def tone_sampler(tone, geometry):
 
 
 
+def _serpentine_row_runs(rows):
+    """Alternate row direction while preserving the marks in each row."""
+    groups = []
+    reverse = False
+    for row_runs in rows:
+        if not row_runs:
+            continue
+        ordered = list(reversed(row_runs)) if reverse else row_runs
+        for run in ordered:
+            groups.append(list(reversed(run)) if reverse else list(run))
+        reverse = not reverse
+    return groups
+
+
+def _serpentine_wave_trails(trails):
+    """Reverse every second emitted wave row in place, keeping metadata."""
+    if not trails:
+        return trails
+    grouped = []
+    for trail in trails:
+        row_index = getattr(trail, "wave_row_index", None)
+        if row_index is None:
+            return trails
+        if not grouped or grouped[-1][0] != row_index:
+            grouped.append((row_index, [trail]))
+        else:
+            grouped[-1][1].append(trail)
+
+    ordered = []
+    reverse = False
+    for _row_index, group in grouped:
+        selected = list(reversed(group)) if reverse else group
+        for trail in selected:
+            if reverse:
+                trail.reverse()
+            ordered.append(trail)
+        reverse = not reverse
+    return ordered
+
+
 def _line_runs(
     darkness,
     bounds,
@@ -1060,9 +1100,7 @@ def _line_runs(
             )
         else:
             y += spacing
-    separate_groups = [
-        run for row_runs in rows for run in row_runs
-    ]
+    separate_groups = _serpentine_row_runs(rows)
     if connect:
         connected_groups = _stitch_runs(
             rows,
@@ -1505,33 +1543,35 @@ def screen_channel(
             )
         else:
             minimum_clearance_mm = max(0.0, float(row_clearance_mm))
-        marks = _wave_rows(
-            darkness,
-            bounds,
-            angle_deg,
-            spacing,
-            max(0.1, float(dot_scale)),
-            cancel_check=cancel_check,
-            path_tolerance_mm=path_tolerance_mm,
-            depth_darkness=depth_darkness,
-            blank_darkness=blank_darkness,
-            equal_spacing=(style == "waves_even"),
-            per_row_tone_spacing=per_row_tone_spacing,
-            zero_anchored_depth=(style == "waves_zero"),
-            fixed_baseline_depth=style in (
-                "waves_fixed",
-                "waves_fidelity",
-            ),
-            minimum_clearance_mm=minimum_clearance_mm,
-            wave_frequency_variation=wave_frequency_variation,
-            wave_period_pitches=wave_period_pitches,
-            wave_period_variation=wave_period_variation,
-            wave_depth_intensity=wave_depth_intensity,
-            fidelity_density_gain=fidelity_density_gain,
-            seed=seed,
-            fidelity_row_density=(style == "waves_fidelity"),
-            row_pen_diameter_mm=pen_diameter_mm,
-            contrast_source_step_mm=contrast_source_step_mm,
+        marks = _serpentine_wave_trails(
+            _wave_rows(
+                darkness,
+                bounds,
+                angle_deg,
+                spacing,
+                max(0.1, float(dot_scale)),
+                cancel_check=cancel_check,
+                path_tolerance_mm=path_tolerance_mm,
+                depth_darkness=depth_darkness,
+                blank_darkness=blank_darkness,
+                equal_spacing=(style == "waves_even"),
+                per_row_tone_spacing=per_row_tone_spacing,
+                zero_anchored_depth=(style == "waves_zero"),
+                fixed_baseline_depth=style in (
+                    "waves_fixed",
+                    "waves_fidelity",
+                ),
+                minimum_clearance_mm=minimum_clearance_mm,
+                wave_frequency_variation=wave_frequency_variation,
+                wave_period_pitches=wave_period_pitches,
+                wave_period_variation=wave_period_variation,
+                wave_depth_intensity=wave_depth_intensity,
+                fidelity_density_gain=fidelity_density_gain,
+                seed=seed,
+                fidelity_row_density=(style == "waves_fidelity"),
+                row_pen_diameter_mm=pen_diameter_mm,
+                contrast_source_step_mm=contrast_source_step_mm,
+            )
         )
     elif style == "tsp":
         points = stipple_points(

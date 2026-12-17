@@ -186,9 +186,7 @@ internal static class CmykLineRunsGenerator
             }
         }
 
-        var separateGroups = rows
-            .SelectMany(runs => runs)
-            .ToArray();
+        var separateGroups = SerpentineRows(rows);
         IReadOnlyList<Point2[]> localMarks;
         if (!options.Connect)
         {
@@ -265,6 +263,41 @@ internal static class CmykLineRunsGenerator
             rowRuns++;
         }
         current.Clear();
+    }
+
+    private static Point2[][] SerpentineRows(
+        IReadOnlyList<IReadOnlyList<Point2[]>> rows)
+    {
+        var marks = new List<Point2[]>();
+        var reverse = false;
+        foreach (var row in rows)
+        {
+            if (row.Count == 0)
+            {
+                continue;
+            }
+
+            if (reverse)
+            {
+                for (var index = row.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    var points = (Point2[])row[index]
+                        .Clone();
+                    Array.Reverse(points);
+                    marks.Add(points);
+                }
+            }
+            else
+            {
+                marks.AddRange(row);
+            }
+
+            reverse = !reverse;
+        }
+
+        return marks.ToArray();
     }
 
     private static List<Point2[]> StitchRows(

@@ -771,6 +771,96 @@ public sealed class CmykFixedAngleGCodeGeneratorTests
         }
     }
 
+    [Fact]
+    public void Color_match_wave_gcode_alternates_rows_with_local_pen_up_travel()
+    {
+        var set = CmykFixedAngleGCodeGenerator.Generate(
+            Prepared(),
+            CreateProfile(),
+            CreateOptions() with
+            {
+                ScreenStyle =
+                    CmykFixedAngleScreenStyle.WavesColor
+            },
+            TestContext.Current.CancellationToken);
+        var coordinate = new Regex(
+            @"^G1\s+X(?<x>-?[\d.]+)\s+Y(?<y>-?[\d.]+)",
+            RegexOptions.Multiline);
+
+        foreach (var (channel, program) in set.Programs)
+        {
+            var contours = program
+                .Split("(contour ", StringSplitOptions.None)
+                .Skip(1)
+                .Select(section =>
+                {
+                    var penStart = section.IndexOf(
+                        "M3",
+                        StringComparison.Ordinal);
+                    var penEnd = section.IndexOf(
+                        "M5",
+                        penStart + 2,
+                        StringComparison.Ordinal);
+                    if (penStart < 0 || penEnd < 0)
+                    {
+                        return ((Point2 Start, Point2 End)?)null;
+                    }
+
+                    var points = coordinate
+                        .Matches(
+                            section.Substring(
+                                penStart,
+                                penEnd - penStart))
+                        .Select(match => new Point2(
+                            double.Parse(
+                                match.Groups["x"].Value,
+                                CultureInfo.InvariantCulture),
+                            double.Parse(
+                                match.Groups["y"].Value,
+                                CultureInfo.InvariantCulture)))
+                        .ToArray();
+                    return points.Length >= 2
+                        ? (points[0], points[^1])
+                        : null;
+                })
+                .Where(contour => contour is not null)
+                .Select(contour => contour!.Value)
+                .ToArray();
+
+            Assert.True(
+                contours.Length >= 4,
+                $"{channel} produced only {contours.Length} wave contours.");
+            var maximumSpan = contours
+                .Max(contour =>
+                    contour.Start.DistanceTo(contour.End));
+            Assert.True(
+                maximumSpan > 50.0,
+                $"{channel} wave rows spanned only {maximumSpan:0.###} mm.");
+            for (var index = 1;
+                 index < contours.Length;
+                 index++)
+            {
+                var previous = contours[index - 1];
+                var current = contours[index];
+                var previousVector =
+                    previous.End - previous.Start;
+                var currentVector =
+                    current.End - current.Start;
+                var directionDot =
+                    (previousVector.X * currentVector.X) +
+                    (previousVector.Y * currentVector.Y);
+                Assert.True(
+                    directionDot < 0.0,
+                    $"{channel} contours {index - 1}/{index} did not alternate direction.");
+
+                var travel = previous.End.DistanceTo(current.Start);
+                Assert.True(
+                    travel < maximumSpan * 0.15,
+                    $"{channel} row travel {travel:0.###} mm was not local to the {maximumSpan:0.###} mm maximum row span.");
+            }
+        }
+    }
+
     [Theory]
     [InlineData(CmykFixedAngleScreenStyle.Rectilinear)]
     [InlineData(CmykFixedAngleScreenStyle.Lines)]

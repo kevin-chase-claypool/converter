@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261217-cmyk-serpentine-row-order"></a>
+### 🟨 2026-12-17 - CONVERTER V2/IMPLEMENTED - Emit CMYK row screens in serpentine order
+
+- Owner observation: CMYK motion was almost entirely X; every pen-down row
+  began from the same side, so completing a full-width row forced a large
+  pen-up return to the opposite side for the next row. This was especially
+  visible at the northernmost rows and added substantial non-printing travel.
+- Native `CmykWaveScreen` and `CmykWaveColorScreen` now emit marks in
+  alternating row directions through shared `SerpentineMarks`, grouping
+  multiple masked segments by canonical row and reversing both segment and
+  point order on every second row. `CmykWaveResult.Rows` stays canonical
+  left-to-right; waveform points, baselines, phase, amplitude, tone response,
+  row membership, and registration were not changed.
+- `CmykLineRunsGenerator` now applies the same serpentine order to separate row
+  runs, covering adaptive `Lines` output and non-connected fallback runs.
+  Python `cmyk.py` mirrors the ordering in `_serpentine_row_runs` and
+  `_serpentine_wave_trails`, and the Python parity source fingerprint was
+  regenerated.
+- Verification: solution build 0 warnings/0 errors; .NET **428/428**. New tests
+  verify alternating WavesColor rows, local travel below 10% of row span,
+  serpentine travel below 20% of one-way travel, adaptive-line alternation,
+  and end-to-end G-code across all four channels where every consecutive row
+  reverses and pen-up travel stays below 15% of maximum row span. Existing
+  native/Python Wave and line oracle tests remain point-for-point equal.
+- Risk: physical wall-clock speedup is not yet measured; artwork width, blank
+  breaks, travel feed, and controller timing determine actual time saved.
+  Affected CMYK G-code must be regenerated and will have new hashes.
+- Evidence: `WSW-20261217-004`;
+  `2026-12-17-serpentine-cmyk-row-traversal.md`;
+  `docs/integration/INTERFACES.md`; `docs/project/ROADMAP.md`.
+- Category: software, converter-v2, cmyk, wave-screen, line-screen,
+  serpentine, travel-optimization, test, documentation.
+
 <a id="elog-20261217-upload-and-print-workflow"></a>
 ### 🟨 2026-12-17 - CONVERTER V2 + PI SENDER/IMPLEMENTED - Add Upload only / Upload and print with safe YCMK continuation
 

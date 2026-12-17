@@ -433,6 +433,13 @@ projection maximum, and per-ink row angle in its header. Its set manifest
 records `row_locked_projection` rather than claiming the raw field was applied.
 Production Wave G-code also records the final fitted baseline pitch, origin,
 row count, effective screen angle, and a per-contour row/baseline annotation.
+Wave rows, including the native `waves_color` default, and separate adaptive
+line-screen runs are emitted serpentine: the first row runs along +X-local and
+the next row runs back along -X-local, continuing alternately. Pen-up moves
+therefore step locally to the next row instead of returning across the full
+artwork width. Row indices, baselines, waveform coordinates, tone response,
+registration crosses, and screen identity are unchanged; the change is limited
+to mark traversal order/orientation.
 Manifest version 7 records the pre-fit tab pitch separately from the measured
 final pitch and per-ink baseline grids, plus the common A schedule identity and
 trajectory evidence. This makes the scale evidence survive global bed fit and

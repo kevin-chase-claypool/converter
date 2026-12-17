@@ -36,7 +36,7 @@ public sealed class CmykWaveColorScreenTests
 
         Assert.Equal("waves_color", magenta.Stats.Style);
         var spans = magenta.Marks
-            .Select(mark => mark[^1].X - mark[0].X)
+            .Select(mark => Math.Abs(mark[^1].X - mark[0].X))
             .ToArray();
         Assert.Equal(
             magenta.Stats.CandidateRows,
@@ -62,6 +62,64 @@ public sealed class CmykWaveColorScreenTests
         Assert.True(
             verticalSpan > 0.1,
             $"Expected visible sine depth, observed {verticalSpan:0.###} mm.");
+    }
+
+    [Fact]
+    public void Color_match_rows_are_emitted_in_serpentine_order()
+    {
+        var prepared = Prepared(
+            cyan: static (_, _) => 0.65,
+            magenta: static (_, _) => 0.65,
+            yellow: static (_, _) => 0.65,
+            black: static (_, _) => 0.65,
+            depth: static (_, _) => 0.65);
+        var result = CmykWaveColorScreen.Generate(
+            prepared,
+            CmykChannel.Black,
+            Options() with
+            {
+                SpacingMm = 4.0,
+                AngleDegrees = 0.0,
+                RowClearanceMm = 1.0,
+                WaveFrequencyVariation = 0.0,
+                WavePeriodVariation = 0.0
+            },
+            TestContext.Current.CancellationToken);
+        var marks = result.Marks;
+
+        Assert.True(marks.Count >= 4);
+        for (var index = 0; index < marks.Count; index++)
+        {
+            var leftToRight = marks[index][0].X < marks[index][^1].X;
+            Assert.Equal(index % 2 == 0, leftToRight);
+        }
+
+        var rowSpan = marks.Average(mark =>
+            Math.Abs(mark[^1].X - mark[0].X));
+        var rowTravel = marks
+            .Zip(
+                marks.Skip(1),
+                (first, second) => first[^1].DistanceTo(second[0]))
+            .ToArray();
+        var oneWayTravel = marks
+            .Zip(
+                marks.Skip(1),
+                (first, second) =>
+                    first.MaxBy(point => point.X)
+                        .DistanceTo(
+                            second.MinBy(point => point.X)))
+            .Sum();
+        Assert.All(
+            rowTravel,
+            distance => Assert.True(
+                distance < rowSpan * 0.1,
+                $"Inter-row travel {distance:0.###} mm was not local to the {rowSpan:0.###} mm row."));
+        Assert.True(
+            rowTravel.Sum() < oneWayTravel * 0.2,
+            $"Serpentine travel {rowTravel.Sum():0.###} mm was not far below one-way travel {oneWayTravel:0.###} mm.");
+        Assert.All(
+            result.Rows,
+            row => Assert.True(row.Points[0].X < row.Points[^1].X));
     }
 
     [Fact]
@@ -337,7 +395,7 @@ public sealed class CmykWaveColorScreenTests
         Assert.All(
             result.Marks,
             mark => Assert.True(
-                mark[^1].X - mark[0].X >= 127.9));
+                Math.Abs(mark[^1].X - mark[0].X) >= 127.9));
         Assert.True(
             result.Rows
                 .Select(row =>

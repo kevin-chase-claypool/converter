@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `WSW-20261217-004` | windows-software | implemented | [Emit CMYK row-based screens in serpentine order](windows-software/2026/2026-12-17-serpentine-cmyk-row-traversal.md) |
 | 2026-12-17 | `WSW-20261217-003` | windows-software, rp23cnc-software | implemented | [Add Orca-style Upload only and Upload and print send modes](windows-software/2026/2026-12-17-upload-and-print-workflow.md) |
 | 2026-12-17 | `WSW-20261217-002` | windows-software | implemented | [Make Device upload actions workflow-specific](windows-software/2026/2026-12-17-workflow-specific-send-actions.md) |
 | 2026-12-17 | `WSW-20261217-001` | windows-software, rp23cnc-software | implemented | [Upload CMYK sets as a Y→C→M→K work-queue package](windows-software/2026/2026-12-17-cmyk-package-work-queue.md) |

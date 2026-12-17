@@ -144,6 +144,40 @@ public sealed class CmykLineScreenTests
     }
 
     [Fact]
+    public void Adaptive_lines_are_emitted_in_serpentine_order()
+    {
+        var tone = Enumerable.Repeat(0.7f, 32 * 32).ToArray();
+        var result = CmykLineScreen.Generate(
+            Prepared(tone, 32, 32),
+            CmykChannel.Yellow,
+            new CmykLineScreenOptions
+            {
+                Style = CmykLineScreenStyle.Lines,
+                SpacingMm = 4.0,
+                AngleDegrees = 0.0
+            },
+            TestContext.Current.CancellationToken);
+        var marks = result.Marks;
+
+        Assert.True(marks.Count >= 4);
+        for (var index = 0; index < marks.Count; index++)
+        {
+            var leftToRight = marks[index][0].X < marks[index][^1].X;
+            Assert.Equal(index % 2 == 0, leftToRight);
+        }
+
+        var rowSpan = marks.Average(mark =>
+            Math.Abs(mark[^1].X - mark[0].X));
+        Assert.All(
+            marks.Zip(
+                marks.Skip(1),
+                (first, second) => first[^1].DistanceTo(second[0])),
+            distance => Assert.True(
+                distance < rowSpan * 0.1,
+                $"Inter-row travel {distance:0.###} mm was not local to the {rowSpan:0.###} mm row."));
+    }
+
+    [Fact]
     public void White_tone_produces_no_line_marks()
     {
         var prepared = Prepared(

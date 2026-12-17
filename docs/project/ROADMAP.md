@@ -1716,6 +1716,15 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `AcknowledgeJobCompletionAsync` evidence plus a fresh safety snapshot for
   each next channel. Safety, Start, Stop, Fault, and restart disarm
   continuation. Evidence: `WSW-20261217-003`.
+- [x] **Emit CMYK row-based G-code in serpentine order.** Wave styles,
+  including the default color-matched screen, and adaptive line runs alternate
+  row direction so pen-up travel steps locally instead of returning across the
+  artwork. Native and Python marks remain parity-equal; geometry, baselines,
+  tone, and registration are unchanged. Evidence: `WSW-20261217-004`.
+- [ ] **Measure the physical CMYK serpentine speedup.** Compare matched
+  pre-change and serpentine CMYK sets for pen-up travel, total wall-clock job
+  time, and visual fidelity. Acceptance: recorded bench evidence confirms the
+  predicted time reduction without registration, density, or waveform drift.
 - [ ] **Connect a real controller completion transport to the work-queue
   lifecycle.** The core automatic continuation is implemented and tested, but
   the deployed mock transport has no hardware authority and cannot produce

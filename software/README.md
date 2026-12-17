@@ -134,6 +134,12 @@ samples the placed planning region, and no separate dense-pitch gain is
 applied. `waves_color` keeps initial bed tilts C45/M67.5/Y22.5/K0 and uses
 machine-Y complement screen angles C45/M22.5/Y67.5/K90 so X carries sinusoid
 amplitude and Y carries row travel after the one-time tilt.
+Row marks are emitted in serpentine order: the first row runs one way and each
+successive row reverses direction, so the pen makes only a local pen-up step
+to the next row instead of returning across the full artwork width. The same
+traversal order is used by the Python-compatible Wave and adaptive-line
+screens; waveform coordinates, row membership, baselines, tone response, and
+registration are unchanged.
 `4 mm` is the accepted production minimum for the Golden Sunset `0.95 mm`
 Tombow recipe; `3 mm` remains rejected after striation review, while `5 mm`
 through `8 mm` remain available for lighter output. Source, ink-visibility,

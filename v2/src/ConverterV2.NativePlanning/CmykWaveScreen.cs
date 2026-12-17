@@ -662,9 +662,7 @@ public static partial class CmykWaveScreen
                 }
             }
         }
-        var marks = rows
-            .Select(row => row.Points)
-            .ToArray();
+        var marks = SerpentineMarks(rows);
         var drawLength = marks.Sum(
             mark =>
             {
@@ -692,6 +690,43 @@ public static partial class CmykWaveScreen
                 drawLength,
                 solved.Policy,
                 promoted));
+    }
+
+    internal static Point2[][] SerpentineMarks(
+        IReadOnlyList<CmykWaveRow> rows)
+    {
+        var marks = new List<Point2[]>(rows.Count);
+        var reverse = false;
+        foreach (var group in rows
+                     .GroupBy(item => item.RowIndex)
+                     .OrderBy(item => item.Key))
+        {
+            var row = group.ToArray();
+            if (reverse)
+            {
+                for (var index = row.Length - 1;
+                     index >= 0;
+                     index--)
+                {
+                    var points = (Point2[])row[index]
+                        .Points
+                        .Clone();
+                    Array.Reverse(points);
+                    marks.Add(points);
+                }
+            }
+            else
+            {
+                foreach (var waveRow in row)
+                {
+                    marks.Add(waveRow.Points);
+                }
+            }
+
+            reverse = !reverse;
+        }
+
+        return marks.ToArray();
     }
 
     internal static void ValidateOptions(

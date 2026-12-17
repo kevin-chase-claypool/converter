@@ -498,9 +498,7 @@ public static class CmykWaveColorScreen
             }
         }
 
-        var marks = rows
-            .Select(row => row.Points)
-            .ToArray();
+        var marks = CmykWaveScreen.SerpentineMarks(rows);
         var points = marks.Sum(mark => mark.Length);
         var drawLength = marks.Sum(
             mark =>
