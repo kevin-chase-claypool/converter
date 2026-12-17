@@ -453,6 +453,12 @@ history remains empty until the trusted controller-completion adapter supplies
 all M2/drain/Idle/pen-clear/park evidence. Completion advances the package only
 through that core evidence boundary; no HTTP route can mark a job completed.
 
+Device actions follow the selected preparation workflow. **Convert** exposes
+only the single G-code upload/start controls, while **CMYK** exposes only the
+four-program package upload and package status. Command predicates are gated
+by the same workflow selection, so a previously generated single job or CMYK
+set cannot activate an action belonging to the other mode.
+
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command
 with Idle/no-active-job checks, sender/HMI health verification, and rollback:

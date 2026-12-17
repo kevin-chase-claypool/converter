@@ -17,12 +17,17 @@
 - The touch Run screen and desktop Jobs view show ordered channel chips in
   Y → C → M → K plus Past prints; desktop diagnostics retains the complete
   persisted-program list.
-- Verification: solution build 0 warnings/0 errors; .NET **416/416**; Node
+- Follow-up decision: Device send actions now follow the selected preparation
+  workflow. Convert exposes only the single G-code upload/start controls;
+  CMYK exposes only the four-program package upload. Command predicates and
+  window handlers enforce the same selection so stale artifacts from the other
+  workflow cannot execute hidden actions.
+- Verification: solution build 0 warnings/0 errors; .NET **417/417**; Node
   syntax checks and both HMI smoke suites pass. New tests cover atomic upload,
   idempotency, start-order enforcement, completion evidence, 12→10 history
   trimming, restart persistence, malformed queue-document quarantine, manifest
-  tamper/profile rejection, client JSON, ViewModel command gating, and a real
-  loopback sender process upload.
+  tamper/profile rejection, client JSON, workflow-specific ViewModel command
+  gating, and a real loopback sender process upload.
 - Risk: the deployed mock transport still cannot Start or emit completion
   evidence, and there is no package cancel/remove route. The queue is visible
   and order-enforced now; automatic C/M/K start and Past prints population wait
@@ -32,7 +37,9 @@
   `workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}`. The live touch and
   desktop queue files were installed directly, preserving the separate
   two-stage display-power UI that is not yet merged into this v2 branch.
-- Evidence: `WSW-20261217-001`; `2026-12-17-cmyk-package-work-queue.md`;
+- Evidence: `WSW-20261217-001`, `WSW-20261217-002`;
+  `2026-12-17-cmyk-package-work-queue.md`;
+  `2026-12-17-workflow-specific-send-actions.md`;
   `docs/integration/SENDER_SUPERVISOR_API.md`; `hmi/README.md`.
 - Category: software, rp23cnc-software, converter-v2, cmyk, work-queue, sender,
   hmi, test, documentation.

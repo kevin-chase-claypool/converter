@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `WSW-20261217-002` | windows-software | implemented | [Make Device upload actions workflow-specific](windows-software/2026/2026-12-17-workflow-specific-send-actions.md) |
 | 2026-12-17 | `WSW-20261217-001` | windows-software, rp23cnc-software | implemented | [Upload CMYK sets as a Y→C→M→K work-queue package](windows-software/2026/2026-12-17-cmyk-package-work-queue.md) |
 | 2026-12-17 | `RPSW-20261217-001` | rp23cnc-software, hardware | verified | [Keep steppers enabled to eliminate loaded idle creep](rp23cnc-software/2026/2026-12-17-stepper-idle-shutdown-fix.md) |
 | 2026-12-16 | `WSW-20261216-004` | windows-software, hardware | verified | [Add fixed-western-perimeter center-magnet tape check](windows-software/2026/2026-12-16-center-magnet-western-perimeter-check.md) |

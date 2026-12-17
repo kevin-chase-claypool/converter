@@ -4,6 +4,7 @@ using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 using ConverterV2.Sender.Client;
 using ConverterV2.Sender.Core;
+using ConverterV2.Workflow;
 
 namespace ConverterV2.Tests;
 
@@ -84,6 +85,58 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
+    public void Workflow_selection_exposes_only_the_matching_upload_action()
+    {
+        var viewModel = CreateViewModelWithPlan();
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+        viewModel.SetSenderJob(
+            CreateJob(SenderJobState.Ready),
+            preflightPassed: true);
+        viewModel.Cmyk.SetResult(CreateCmykResult());
+
+        Assert.True(viewModel.IsSingleArtworkWorkflow);
+        Assert.False(viewModel.IsCmykWorkflow);
+        Assert.True(viewModel.CanUploadGcode);
+        Assert.True(viewModel.CanUploadAndStart);
+        Assert.True(viewModel.CanStartPrintAction);
+        Assert.False(viewModel.CanUploadCmykPackage);
+        Assert.True(viewModel.UploadGcodeCommand.CanExecute(null));
+        Assert.True(viewModel.StartPrintCommand.CanExecute(null));
+        Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.Equal(viewModel.GateSummary, viewModel.DeviceGateSummary);
+
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
+
+        Assert.False(viewModel.IsSingleArtworkWorkflow);
+        Assert.True(viewModel.IsCmykWorkflow);
+        Assert.False(viewModel.CanUploadGcode);
+        Assert.False(viewModel.CanUploadAndStart);
+        Assert.False(viewModel.CanStartPrintAction);
+        Assert.True(viewModel.CanUploadCmykPackage);
+        Assert.False(viewModel.UploadGcodeCommand.CanExecute(null));
+        Assert.False(viewModel.StartPrintCommand.CanExecute(null));
+        Assert.True(viewModel.UploadCmykPackageCommand.CanExecute(null));
+        Assert.Contains("Y → C → M → K", viewModel.DeviceGateSummary);
+
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.SingleArtwork;
+
+        Assert.True(viewModel.IsSingleArtworkWorkflow);
+        Assert.True(viewModel.CanUploadGcode);
+        Assert.False(viewModel.CanUploadCmykPackage);
+        Assert.True(viewModel.UploadGcodeCommand.CanExecute(null));
+        Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
+    }
+
+    [Fact]
     public void Cmyk_package_upload_requires_result_and_authenticated_sender()
     {
         var viewModel = new MainViewModel(
@@ -91,6 +144,8 @@ public sealed class SenderMainViewModelTests
             "http://127.0.0.1:8767",
             "plotter-profile",
             senderTokenConfigured: true);
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
         viewModel.SetSenderConnection(new SenderServiceStatus(
             "mock",
             HasHardwareAuthority: false,
@@ -102,20 +157,7 @@ public sealed class SenderMainViewModelTests
 
         Assert.False(viewModel.CanUploadCmykPackage);
         Assert.False(viewModel.UploadCmykPackageCommand.CanExecute(null));
-        viewModel.Cmyk.SetResult(new CmykWorkspaceExportResult(
-            @"C:\out\art-set.json",
-            [
-                @"C:\out\art-cyan.gcode",
-                @"C:\out\art-magenta.gcode",
-                @"C:\out\art-yellow.gcode",
-                @"C:\out\art-black.gcode"
-            ],
-            CmykWorkspaceMotionMode.FixedAngle,
-            CmykFixedAngleScreenStyle.WavesColor,
-            new string('a', 64),
-            10,
-            100,
-            4));
+        viewModel.Cmyk.SetResult(CreateCmykResult());
         Assert.True(viewModel.CanUploadCmykPackage);
         Assert.True(viewModel.UploadCmykPackageCommand.CanExecute(null));
         var requested = false;
@@ -146,6 +188,24 @@ public sealed class SenderMainViewModelTests
 
         Assert.Contains("Y → C → M → K", viewModel.CmykPackageStatus);
         Assert.Contains("Queued", viewModel.CmykPackageStatus);
+    }
+
+    private static CmykWorkspaceExportResult CreateCmykResult()
+    {
+        return new CmykWorkspaceExportResult(
+            @"C:\out\art-set.json",
+            [
+                @"C:\out\art-cyan.gcode",
+                @"C:\out\art-magenta.gcode",
+                @"C:\out\art-yellow.gcode",
+                @"C:\out\art-black.gcode"
+            ],
+            CmykWorkspaceMotionMode.FixedAngle,
+            CmykFixedAngleScreenStyle.WavesColor,
+            new string('a', 64),
+            10,
+            100,
+            4);
     }
 
     private static MainViewModel CreateViewModelWithPlan()

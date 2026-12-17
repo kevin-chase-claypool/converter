@@ -1878,41 +1878,49 @@
                                 <StackPanel>
                                     <TextBlock FontSize="10"
                                                Foreground="#F3BE72"
-                                               Text="SINGLE AUTHORITY GATE" />
+                                               Text="SENDER AUTHORITY GATE" />
                                     <TextBlock Margin="0,6,0,0"
                                                FontSize="11"
                                                Foreground="#C9B18D"
                                                TextWrapping="Wrap"
-                                               Text="{Binding GateSummary}" />
+                                               Text="{Binding DeviceGateSummary}" />
                                 </StackPanel>
                             </Border>
 
-                            <Button Margin="0,0,0,8"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding UploadCmykPackageCommand}"
-                                    Content="Upload CMYK package · Y → C → M → K" />
-                            <TextBlock Margin="0,0,0,10"
-                                       FontSize="10"
-                                       Foreground="#AFC0CE"
-                                       TextWrapping="Wrap"
-                                       Text="{Binding CmykPackageStatus}" />
-                            <Button Margin="0,0,0,8"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding UploadGcodeCommand}"
-                                    Content="Upload planned G-code" />
-                            <Button Margin="0,0,0,8"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding UploadAndStartCommand}"
-                                    Content="Upload + fresh preflight + start" />
-                            <Button Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding StartPrintCommand}"
-                                    Content="Start print" />
+                            <StackPanel Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
+                                <Button Margin="0,0,0,8"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding UploadGcodeCommand}"
+                                        Content="Upload single G-code" />
+                                <Button Margin="0,0,0,8"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding UploadAndStartCommand}"
+                                        Content="Upload + fresh preflight + start" />
+                                <Button Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding StartPrintCommand}"
+                                        Content="Start print" />
+                                <TextBlock Margin="0,10,0,0"
+                                           FontSize="10"
+                                           Foreground="#6F879A"
+                                           TextWrapping="Wrap"
+                                           Text="Convert mode sends the current single planned G-code file as one immutable job. Upload is disk-only and requires an authenticated sender. Start Print stays locked until hardware authority and fresh safe-state evidence are confirmed." />
+                            </StackPanel>
 
-                            <TextBlock Margin="0,10,0,0"
-                                       FontSize="10"
-                                       Foreground="#6F879A"
-                                       TextWrapping="Wrap"
-                                       Text="Package upload sends the current audited CMYK set as four immutable jobs in Y → C → M → K work-queue order. Upload is disk-only and requires an authenticated sender. Start Print stays locked until hardware authority and fresh safe-state evidence are confirmed." />
+                            <StackPanel Visibility="{Binding IsCmykWorkflow, Converter={StaticResource BoolToVisibility}}">
+                                <Button Margin="0,0,0,8"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding UploadCmykPackageCommand}"
+                                        Content="Upload CMYK package · Y → C → M → K" />
+                                <TextBlock Margin="0,0,0,10"
+                                           FontSize="10"
+                                           Foreground="#AFC0CE"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding CmykPackageStatus}" />
+                                <TextBlock FontSize="10"
+                                           Foreground="#6F879A"
+                                           TextWrapping="Wrap"
+                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Upload is disk-only and requires an authenticated sender. Start remains governed by the sender safety gates and verified controller-completion evidence." />
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
                     </Grid>

@@ -1290,7 +1290,7 @@ public partial class MainWindow : Window
 
     private async void ViewModel_UploadGcodeRequested(object? sender, EventArgs e)
     {
-        if (!_viewModel.CurrentGate.UploadEnabled ||
+        if (!_viewModel.CanUploadGcode ||
             string.IsNullOrWhiteSpace(_viewModel.GcodePath))
         {
             return;
@@ -1383,8 +1383,7 @@ public partial class MainWindow : Window
 
     private async void ViewModel_UploadAndStartRequested(object? sender, EventArgs e)
     {
-        if (!_viewModel.CurrentGate.UploadEnabled ||
-            !_viewModel.HasHardwareAuthority ||
+        if (!_viewModel.CanUploadAndStart ||
             string.IsNullOrWhiteSpace(_viewModel.GcodePath))
         {
             return;
@@ -1421,7 +1420,7 @@ public partial class MainWindow : Window
 
     private async void ViewModel_StartPrintRequested(object? sender, EventArgs e)
     {
-        if (!_viewModel.CurrentGate.StartPrintEnabled ||
+        if (!_viewModel.CanStartPrintAction ||
             string.IsNullOrWhiteSpace(_viewModel.SenderJobId))
         {
             return;

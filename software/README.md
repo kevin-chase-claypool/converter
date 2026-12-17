@@ -316,6 +316,12 @@ package history. Upload is disk-only and fails closed on a manifest/profile
 mismatch. Start and completion remain gated by the existing sender safety
 contract and mock transport authority boundary.
 
+The Device stage shows only the send actions for the selected preparation
+workflow: **Convert** (single-pen/single-program output) exposes single G-code
+upload, upload-and-start, and Start print, while **CMYK** exposes only the
+four-program package upload and its package status. Results left from the
+other workflow do not enable hidden actions.
+
 Sender configuration is environment-only:
 
 ```text

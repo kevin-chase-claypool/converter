@@ -37,6 +37,7 @@ public sealed partial class MainViewModel : ObservableObject
                 nameof(CmykWorkspaceViewModel.ManifestPath))
             {
                 OnPropertyChanged(nameof(CanUploadCmykPackage));
+                OnPropertyChanged(nameof(DeviceGateSummary));
                 UploadCmykPackageCommand.NotifyCanExecuteChanged();
             }
         };
@@ -277,6 +278,19 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedPreparationTool.Kind ==
             PreparationToolKind.Cmyk;
 
+    public bool IsSingleArtworkWorkflow =>
+        SelectedPreparationTool.Kind ==
+            PreparationToolKind.SingleArtwork;
+
+    public bool IsCmykWorkflow =>
+        SelectedPreparationTool.Kind ==
+            PreparationToolKind.Cmyk;
+
+    public string DeviceGateSummary =>
+        IsCmykWorkflow
+            ? CreateCmykGateSummary()
+            : GateSummary;
+
     public string WorkflowBreadcrumb =>
         IsCmykStage
             ? "WORKFLOW / Prepare / CMYK"
@@ -288,20 +302,26 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool CanCheckSender => !IsSenderBusy;
 
-    public bool CanUploadGcode => CanUpload && !IsSenderBusy;
+    public bool CanUploadGcode =>
+        IsSingleArtworkWorkflow &&
+        CanUpload &&
+        !IsSenderBusy;
 
     public bool CanUploadCmykPackage =>
+        IsCmykWorkflow &&
         HasAuthenticatedSender &&
         !IsSenderBusy &&
         Cmyk.HasResult &&
         !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
 
     public bool CanStartPrintAction =>
+        IsSingleArtworkWorkflow &&
         CanStartPrint &&
         !IsSenderBusy &&
         !string.IsNullOrWhiteSpace(SenderJobId);
 
     public bool CanUploadAndStart =>
+        IsSingleArtworkWorkflow &&
         CanUpload &&
         HasHardwareAuthority &&
         !IsSenderBusy;
@@ -905,7 +925,35 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsSingleArtworkStage));
         OnPropertyChanged(nameof(IsCmykStage));
+        OnPropertyChanged(nameof(IsSingleArtworkWorkflow));
+        OnPropertyChanged(nameof(IsCmykWorkflow));
         OnPropertyChanged(nameof(WorkflowBreadcrumb));
+        NotifySenderCommandStates();
+    }
+
+    private string CreateCmykGateSummary()
+    {
+        var reasons = new List<string>();
+        if (!Cmyk.HasResult ||
+            string.IsNullOrWhiteSpace(Cmyk.ManifestPath))
+        {
+            reasons.Add("No passed CMYK export is ready to upload.");
+        }
+
+        if (!HasAuthenticatedSender)
+        {
+            reasons.Add(
+                "No authenticated Pi sender is connected. Device upload remains locked.");
+        }
+
+        if (IsSenderBusy)
+        {
+            reasons.Add("A sender operation is already in progress.");
+        }
+
+        return reasons.Count == 0
+            ? "CMYK package upload is available. The four immutable programs enter the Y → C → M → K work queue; machine start remains governed by sender safety gates."
+            : string.Join(Environment.NewLine, reasons);
     }
 
     private void UpdateGate()
@@ -947,6 +995,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanCheckSender));
         OnPropertyChanged(nameof(CanUploadGcode));
         OnPropertyChanged(nameof(CanUploadCmykPackage));
+        OnPropertyChanged(nameof(DeviceGateSummary));
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
