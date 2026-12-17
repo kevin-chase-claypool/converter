@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-001` | verified | [Keep steppers enabled to eliminate loaded idle creep](2026/2026-12-17-stepper-idle-shutdown-fix.md) | `grblhal`, `stepper`, `idle-delay`, `holding-torque`, `cmyk`, `cyan`, `registration` |
 | 2026-12-16 | `WSW-20261216-003` | verified | [Measure actual color-pen changes with the inter-file park lifecycle](../windows-software/2026/2026-12-16-cmyk-color-pen-park-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `color-change`, `park` |
 | 2026-12-16 | `WSW-20261216-002` | verified | [Reproduce the inter-file park in the fixed-angle geometry check](../windows-software/2026/2026-12-16-cmyk-inter-file-park-geometry-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `park`, `inter-file` |
 | 2026-12-16 | `RPSW-20261216-001` | implemented | [Reduce X/Y velocity and acceleration by 30% for tooth-skip test](2026/2026-12-16-reduce-xy-motion-limits-30pct.md) | `grblhal`, `motion`, `velocity`, `acceleration`, `x-axis`, `y-axis`, `tooth-skip`, `diagnostic` |

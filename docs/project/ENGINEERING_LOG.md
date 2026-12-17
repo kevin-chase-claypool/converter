@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261217-stepper-idle-shutdown-fix"></a>
+### 🟩 2026-12-17 - RP23CNC SOFTWARE/VERIFIED - `$1=255` eliminates repeatable cyan registration drift
+
+- Deeper root-cause finding: saved `$1=25` disabled stepper drivers about
+  25 ms after each contour stop. Cyan spent 2,066 M3/M5/P115 waits with X/Y
+  unpowered and presses the toolhead down; all pen-down moves are +Y, so
+  unpowered creep accumulates into a repeatable negative-machine-Y shift
+  measured at about -5.0 mm in both fam4 and fam5.
+- Operator changed only `$1=25 -> 255`; `$37` stayed `0`. In the live
+  yellow/cyan print, cyan immediately drew directly over yellow. This
+  confirms the unpowered loaded-idle creep mechanism and clears the G-code
+  coordinate pipeline.
+- Tradeoff: `$1=255` keeps X/Y/Z/A drivers continuously enabled and warmer.
+  Keep the setting during the current job; a later targeted `$1=25,$37=3`
+  option requires separate qualification. Evidence `RPSW-20261217-001`;
+  lab note `2026-12-17-stepper-idle-shutdown-fix.md`. Category:
+  rp23cnc-software, grblhal, stepper, idle-delay, holding-torque, cmyk,
+  cyan, registration, hardware.
+
 <a id="elog-20261216-fam5-original-photo-audit"></a>
 ### 🟥 2026-12-16 - WINDOWS SOFTWARE/FAILED - Original fam5 photo confirms real cyan displacement
 

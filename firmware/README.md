@@ -153,6 +153,15 @@ ioSender Reload confirmed the new live values. A-axis motion limits were not
 changed. Treat the reduced X/Y values as the current diagnostic setting until
 the tooth-skip result is reviewed.
 
+The repeatable cyan registration drift was subsequently resolved by changing
+only `$1` from `25` to `255`, with `$37` still `0`. `$1=25` disabled the
+stepper drivers about 25 ms after each contour stop; cyan's 2,066 loaded
+M3/M5 and P115 waits then allowed unpowered carriage creep to accumulate into
+a ~5 mm negative machine-Y displacement. With `$1=255`, all stepper outputs
+stay enabled during those waits and cyan drew directly over yellow.
+Continuous holding current increases X/Y/Z/A heat; monitor motor and driver
+temperature. Do not combine `$1=255` with a selective `$37` mask.
+
 The manual magnetic G54 frame is now physically verified. A final Q5 returned
 TMAG to `MPos:-232.125,-218.325,A17281.142`; the stationary
 `G10 L20 P1 X0 Y-29.4892` write produced

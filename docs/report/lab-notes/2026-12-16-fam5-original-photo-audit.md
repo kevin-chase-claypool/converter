@@ -1,5 +1,9 @@
 # Lab Note: 2026-12-16 - Original fam5 yellow/cyan photo audit
 
+> **Confirmed 2026-12-17:** changing only `$1=25 -> 255` made cyan draw
+> directly over yellow, confirming unpowered loaded-idle creep. See
+> [`2026-12-17-stepper-idle-shutdown-fix.md`](2026-12-17-stepper-idle-shutdown-fix.md).
+
 ## Objective
 
 Use the original `1323 x 1757 px` Pixel 10 Pro image—not a screenshot—to

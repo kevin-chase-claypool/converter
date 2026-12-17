@@ -44,6 +44,19 @@ current leaves `GP29` high (pen up).
 |---|---|---|---|
 | `$14` | `6` | Invert control inputs: Feed hold + Cycle start (E-stop clear) | E-19, 2026-09-08: matches the NC SW1 E-stop wiring. Live E-19 press/release verification remains open. |
 
+## Stepper holding torque
+
+| Setting | Value | Meaning | Evidence |
+|---|---|---|---|
+| `$1` | **`255`** | Step idle delay sentinel: keep all X/Y/Z/A stepper drivers enabled continuously | Verified by operator on 2026-12-17. Previously `$1=25` disabled drivers about 25 ms after each stop; during the seconds-long M3/M5 + G65 P115 waits, unpowered loaded carriage creep accumulated into a repeatable ~5 mm negative-machine-Y cyan displacement. Changing only `$1` from 25 to 255 made cyan draw directly over yellow. |
+| `$4` | `15` | Invert all four stepper enable outputs | Saved controller dump; logically enabled while `$1=255` holds the outputs active. |
+| `$37` | `0` | No per-axis idle-shutdown exemption | Saved controller dump; unchanged. `$1=255` already keeps all axes enabled; `$37` is an axis bitmask, not a delay. |
+
+`$1=255` increases continuous holding current and heat on all axes, including
+A. Keep the setting unchanged during a production job. A future thermal
+optimization may test `$1=25` with `$37=3` (Y + A selected) or another explicit
+axis mask, but that targeted alternative has not yet been qualified.
+
 ## Probe
 
 | Setting | Value | Meaning | Evidence |
