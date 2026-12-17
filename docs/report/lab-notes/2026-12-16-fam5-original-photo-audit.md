@@ -75,6 +75,22 @@ millimetres—approximately **1.5-2.5 mm west and 2.5-3.2 mm south** in the
 central estimates—not merely under 0.3 mm and not the earlier single `6.4 mm`
 threshold figure.
 
+### Deep two-ink optical-density result
+
+A subsequent discovery-swarm reconstruction fitted photographed paper
+illumination per RGB channel, linearized camera RGB, computed optical density
+against paper, and unmixed yellow/cyan using measured absorption directions
+before registering to saved G-code. It gives:
+
+- paper-frame displacement **`(-3.37, -3.73) mm`**, magnitude **`5.03 mm`**;
+- equivalent machine frame at cyan's parked 45 deg:
+  **`(+0.25, -5.02) mm`**, essentially pure negative machine Y;
+- magnitude **`4.98-5.15 mm`** across optical smoothing `sigma=2..12`.
+
+This matches the earlier independent `fam4` audit's machine-frame
+`(+0.09,-4.97) mm`. The best photo estimate is therefore a repeatable
+near-rigid **~5.0 mm negative-machine-Y displacement**, not random loss.
+
 The original image is coarse (`~3.36 px/mm`; the 0.95 mm pen is about 3 px),
 so these values are not sub-millimetre metrology. The multi-scale persistence
 of a several-millimetre west/south vector is nevertheless clear at the
@@ -88,20 +104,33 @@ short identity-compensated rings, same-pen park test, and colored-pen coupon
 did not reproduce this production-print failure; their sub-millimetre results
 cannot be used to claim the actual fam5 artwork is aligned.
 
-The photo timestamp followed the X/Y velocity/acceleration reduction by
-hours, although the operator should confirm whether the print was started
-after the save or was already in progress from an earlier start. A recurring
-same-direction offset makes a purely random tooth-skip event less likely;
-the full compensated production G-code path, cumulative motion/toolhead
-effects during the long cyan load, pen seating/seating slip, or paper/bed
-movement must be investigated directly.
+The photo timestamp followed the X/Y velocity/acceleration reduction by hours,
+although the operator should confirm whether the print was started after the
+save or already in progress. The repeatable vector across `fam4` and `fam5`
+argues against random tooth skipping and toward a deterministic machine-state
+effect.
+
+The leading mechanism found in the deeper swarm is stepper idle shutdown.
+Saved live settings show `$1=25` ms and `$4=15` (all enable outputs inverted).
+With `$1=25`, X/Y stepper outputs disable about 25 ms after motion stops.
+Every contour then spends seconds stopped inside `M3` + `G65 P115` while the
+toolhead seeks/loads, and again in `M5` + P115 while drivers are disabled.
+Physical carriage/toolhead creep during those unpowered loaded intervals is
+invisible to open-loop coordinates and carries into following moves. Cyan has
+2,066 loaded cycles versus 1,540 yellow and 8-32 in short diagnostics. Since
+all cyan pen-down motion is +Y, lost positive-Y carriage position appears as
+negative machine-Y print shift—the measured direction and repeatable size.
 
 ## Decision
 
 Retract previous statements that the `fam5` artwork itself had been shown
 aligned. Treat the full printed production path as still failing. No further
-full yellow pass is justified until a production-equivalent diagnostic
-reproduces and isolates this displacement.
+full yellow pass is justified. Decisive low-ink test: read `$1` live, set
+`$1=255` so X/Y steppers stay enabled between moves, then replay a
+production-load black-ink witness with many short loaded +Y starts/M3/M5
+cycles (or replay cyan geometry with black pen) and compare against its
+G-code. If drift disappears or changes materially at `$1=255`, unpowered
+loaded creep is confirmed.
 
 Related records:
 `docs/report/lab-notes/2026-12-16-cmyk-color-pen-park-check.md`,

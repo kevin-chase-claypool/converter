@@ -7,12 +7,12 @@
   saved fam5 yellow/cyan G-code in a common compensated paper frame. Yellow
   matched strongly (`0.977-0.992`); cyan matched its saved pattern only after
   a stable shift.
-- Hard binary color masks initially suggested `(-5.3,-3.7) mm` (`~6.4 mm`),
-  but they over-weighted visibly pure cyan strokes. An independent continuous
-  optical-density registration gave `3.24-4.02 mm` magnitude across the
-  central smoothing choices in the same west/south direction, matching the
-  operator's reported `3-4 mm`. This is a real placement failure, not merely
-  different Wave screen angles.
+- Deep two-ink optical-density registration (illumination fit, linear RGB,
+  measured absorption unmix) found paper `(-3.37,-3.73) mm`, magnitude
+  `5.03 mm`, or machine `(+0.25,-5.02) mm` at cyan's parked 45 deg.
+  Magnitude stayed `4.98-5.15 mm` through smoothing and matches fam4's
+  `(+0.09,-4.97) mm`. This is a repeatable near-rigid negative-machine-Y
+  placement failure.
 - Photo time `19:15:18` followed the X/Y reduction to `5600 mm/min`,
   `420/350 mm/s^2`; confirmation is still needed that this print started
   after the reduction rather than already being in progress.
@@ -26,6 +26,13 @@
   path still fails and needs a production-equivalent black-ink drift witness
   before another full yellow pass.
   Evidence: lab note `2026-12-16-fam5-original-photo-audit.md`.
+- Deeper swarm root candidate: saved `$1=25` ms and `$4=15` disable X/Y
+  stepper outputs shortly after motion stops. Cyan repeats 2,066 loaded
+  M3/G65 P115 dwells while unpowered; physical creep during those intervals
+  becomes open-loop position loss. All cyan pen-down draw motion is +Y,
+  matching the measured negative machine-Y shift. Next test: read `$1` live,
+  set `$1=255`, and replay a production-load black-ink witness or black-pen
+  cyan geometry to compare.
 
 <a id="elog-20261216-center-magnet-western-perimeter-check"></a>
 ### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Western-perimeter tape series shows only ~0.2 mm first-harmonic offset
