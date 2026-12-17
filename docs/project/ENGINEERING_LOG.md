@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261217-rpi4-hmi-wake-fullscreen-repair"></a>
+### 🟨 2026-12-17 - RP23CNC-SOFTWARE/IMPLEMENTED - Repair HMI kiosk fullscreen after display wake
+
+- Owner reported the HMI appeared compressed into the northern half of the
+  Touch Display 2. The DRM output was still `DSI-1` at `720x1280`, and a
+  720×1280 browser render showed `.app-shell` filling the viewport; a physical
+  `grim` capture after restarting `xytheta-hmi-kiosk.service` showed the full
+  Home interface across all 1280 rows. This isolated the issue to labwc's
+  kiosk fullscreen geometry after the `wlopm` wake path rather than HMI CSS.
+- `xytheta-display-power.py` now calls the state-guarded command
+  `wlrctl toplevel fullscreen app_id:chrome-127.0.0.1__-Default
+  state:-fullscreen` immediately after `wlopm --on DSI-1`; a healthy
+  fullscreen kiosk returns the tool's no-match status and is not restarted or
+  navigated away from its current page.
+- Added unit coverage for wake layout repair, disabled-timeout wake, exact
+  match criteria, accepted no-match status, and real `wlrctl` failure mapping.
+  `python -m unittest hmi.tests.test_display_power -v`: **10/10** passed; the
+  full HMI Python suite passed 18/18.
+- Deployed the script to RPI4-HMI with backup
+  `/var/backups/xytheta-hmi-wake-fullscreen-20261217/`, installed `wlrctl`
+  0.2.2, restarted the display-power service, verified it active, and invoked
+  the installed layout repair successfully. Temporary `grim` was removed after
+  the physical diagnostic capture.
+- Risk: one immediate manual off/on cycle did not reproduce the intermittent
+  half-height state, so the fix is a defense-in-depth fullscreen guard; kiosk
+  restart remains the proven recovery if labwc ignores the request.
+- Evidence: `RPSW-20261217-001`; `hmi/README.md`;
+  `2026-12-17-rpi4-hmi-wake-fullscreen-repair.md` change note and lab note.
+- Category: rp23cnc-software, hardware, raspberry-pi, hmi, kiosk, display,
+  fullscreen, wake, wlopm, wlrctl, test, documentation.
+
 <a id="elog-20261215-p100-west-south-offset"></a>
 ### 🟨 2026-12-15 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Move the P100 registered center 0.2 mm west and south
 

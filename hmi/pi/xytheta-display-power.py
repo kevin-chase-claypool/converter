@@ -23,6 +23,8 @@ SCREEN_OFF_FILE = pathlib.Path(
 ALLOWED_SCREEN_OFF_MINUTES = (0, 1, 5, 15, 30, 60)
 DEFAULT_SCREEN_OFF_MINUTES = 30
 DEFAULT_WLOPM = "/usr/bin/wlopm"
+DEFAULT_WLRCTL = "/usr/bin/wlrctl"
+DEFAULT_KIOSK_APP_ID = "chrome-127.0.0.1__-Default"
 DEFAULT_OUTPUT = "DSI-1"
 DEFAULT_RUNTIME_DIR = "/run/user/1000"
 DEFAULT_WAYLAND_DISPLAY = "wayland-0"
@@ -101,11 +103,15 @@ class WaylandOutput:
         self,
         output: str = DEFAULT_OUTPUT,
         wlopm: str = DEFAULT_WLOPM,
+        wlrctl: str = DEFAULT_WLRCTL,
+        kiosk_app_id: str = DEFAULT_KIOSK_APP_ID,
         runtime_dir: str = DEFAULT_RUNTIME_DIR,
         wayland_display: str = DEFAULT_WAYLAND_DISPLAY,
     ) -> None:
         self.output = output
         self.wlopm = wlopm
+        self.wlrctl = wlrctl
+        self.kiosk_app_id = kiosk_app_id
         self.environment = os.environ.copy()
         self.environment["XDG_RUNTIME_DIR"] = runtime_dir
         self.environment["WAYLAND_DISPLAY"] = wayland_display
@@ -130,11 +136,42 @@ class WaylandOutput:
             )
         return result.stdout
 
+    def _run_wlrctl(self, *arguments: str) -> str:
+        try:
+            result = subprocess.run(
+                [self.wlrctl, *arguments],
+                env=self.environment,
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise ScreenPowerError(
+                f"wlrctl execution failed: {error}"
+            ) from error
+        if result.returncode not in (0, 1):
+            detail = (result.stderr or result.stdout).strip()[:240]
+            raise ScreenPowerError(
+                f"wlrctl {' '.join(arguments)} failed ({result.returncode}): "
+                f"{detail}"
+            )
+        return result.stdout
+
     def state(self) -> bool:
         return parse_wlopm_power_state(self._run("--json"), self.output)
 
     def set_power(self, enabled: bool) -> None:
         self._run("--on" if enabled else "--off", self.output)
+
+    def restore_layout(self) -> None:
+        """Re-fullscreen the kiosk only if wake left it non-fullscreen."""
+        self._run_wlrctl(
+            "toplevel",
+            "fullscreen",
+            f"app_id:{self.kiosk_app_id}",
+            "state:-fullscreen",
+        )
 
 
 class ScreenPowerController:
@@ -186,6 +223,7 @@ class ScreenPowerController:
             self.screen_on is False and self.screen_off_minutes == 0
         ):
             self.output.set_power(True)
+            self.output.restore_layout()
             self.screen_on = True
             self.wake_requested = False
             self.last_activity = self.now()
@@ -286,6 +324,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--settings-file", type=pathlib.Path, default=SCREEN_OFF_FILE)
     parser.add_argument("--output", default=DEFAULT_OUTPUT)
     parser.add_argument("--wlopm", default=DEFAULT_WLOPM)
+    parser.add_argument("--wlrctl", default=DEFAULT_WLRCTL)
+    parser.add_argument("--kiosk-app-id", default=DEFAULT_KIOSK_APP_ID)
     parser.add_argument("--runtime-dir", default=DEFAULT_RUNTIME_DIR)
     parser.add_argument("--wayland-display", default=DEFAULT_WAYLAND_DISPLAY)
     return parser.parse_args(argv)
@@ -319,6 +359,8 @@ def main(argv: list[str] | None = None) -> int:
     output = WaylandOutput(
         output=args.output,
         wlopm=args.wlopm,
+        wlrctl=args.wlrctl,
+        kiosk_app_id=args.kiosk_app_id,
         runtime_dir=args.runtime_dir,
         wayland_display=args.wayland_display,
     )
@@ -362,6 +404,7 @@ def main(argv: list[str] | None = None) -> int:
         if controller.screen_on is False:
             try:
                 output.set_power(True)
+                output.restore_layout()
             except ScreenPowerError:
                 pass
     return 0

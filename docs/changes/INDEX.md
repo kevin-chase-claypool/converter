@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-001` | rp23cnc-software | implemented | [Repair the kiosk fullscreen state after display wake](rp23cnc-software/2026/2026-12-17-rpi4-hmi-wake-fullscreen-repair.md) |
 | 2026-12-15 | `RPSW-20261215-002` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 0.2 mm west and south](rp23cnc-software/2026/2026-12-15-p100-west-0-2-south-0-2.md) |
 | 2026-12-15 | `RPSW-20261215-001` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 1 mm east and 0.3 mm south](rp23cnc-software/2026/2026-12-15-p100-east-1-south-0-3.md) |
 | 2026-12-14 | `RPSW-20261214-002` | rp23cnc-software, hardware | implemented | [Add adjustable two-stage display inactivity power](rp23cnc-software/2026/2026-12-14-rpi4-hmi-two-stage-display-power.md) |

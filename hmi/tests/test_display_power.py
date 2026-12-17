@@ -8,6 +8,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 MODULE_PATH = ROOT / "hmi" / "pi" / "xytheta-display-power.py"
@@ -33,6 +34,7 @@ class FakeOutput:
     def __init__(self, state=True):
         self.state_value = state
         self.calls = []
+        self.layout_restores = 0
         self.error = None
 
     def state(self):
@@ -45,6 +47,11 @@ class FakeOutput:
             raise self.error
         self.calls.append(enabled)
         self.state_value = enabled
+
+    def restore_layout(self):
+        if self.error:
+            raise self.error
+        self.layout_restores += 1
 
 
 class SettingTests(unittest.TestCase):
@@ -121,6 +128,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(self.controller.tick(), "wake")
         self.assertTrue(self.controller.screen_on)
         self.assertEqual(self.output.calls, [False, True])
+        self.assertEqual(self.output.layout_restores, 1)
 
     def test_zero_disables_timeout_and_wakes_existing_off_output(self):
         self.controller.tick()
@@ -133,6 +141,7 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(other.tick(), "synced-off")
         self.assertEqual(other.tick(), "wake")
         self.assertTrue(other.screen_on)
+        self.assertEqual(other.output.layout_restores, 1)
 
     def test_setting_change_restarts_timeout(self):
         self.controller.tick()
@@ -150,6 +159,64 @@ class ControllerTests(unittest.TestCase):
         with self.assertRaises(screen_power.ScreenPowerError):
             self.controller.tick()
         self.assertTrue(self.controller.screen_on)
+
+
+class WaylandOutputTests(unittest.TestCase):
+    def test_restore_layout_only_targets_nonfullscreen_kiosk(self):
+        result = screen_power.subprocess.CompletedProcess(
+            args=[],
+            returncode=1,
+            stdout="",
+            stderr="",
+        )
+        output = screen_power.WaylandOutput(
+            wlrctl="/usr/bin/wlrctl",
+            kiosk_app_id="chrome-127.0.0.1__-Default",
+            runtime_dir="/run/user/1000",
+            wayland_display="wayland-0",
+        )
+        with mock.patch.object(
+            screen_power.subprocess,
+            "run",
+            return_value=result,
+        ) as run:
+            output.restore_layout()
+
+        command = run.call_args.args[0]
+        self.assertEqual(
+            command,
+            [
+                "/usr/bin/wlrctl",
+                "toplevel",
+                "fullscreen",
+                "app_id:chrome-127.0.0.1__-Default",
+                "state:-fullscreen",
+            ],
+        )
+        self.assertEqual(
+            run.call_args.kwargs["env"]["WAYLAND_DISPLAY"],
+            "wayland-0",
+        )
+        self.assertEqual(
+            run.call_args.kwargs["env"]["XDG_RUNTIME_DIR"],
+            "/run/user/1000",
+        )
+
+    def test_restore_layout_reports_real_wlrctl_failure(self):
+        result = screen_power.subprocess.CompletedProcess(
+            args=[],
+            returncode=2,
+            stdout="",
+            stderr="Wayland connection unavailable",
+        )
+        output = screen_power.WaylandOutput()
+        with mock.patch.object(
+            screen_power.subprocess,
+            "run",
+            return_value=result,
+        ):
+            with self.assertRaises(screen_power.ScreenPowerError):
+                output.restore_layout()
 
 
 if __name__ == "__main__":

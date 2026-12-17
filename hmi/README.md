@@ -198,15 +198,23 @@ wlopm --off DSI-1
 DPMS off, disables the connector, and sets backlight `bl_power=4` while leaving
 the saved `brightness` unchanged. The GT911 touch controller remains on its
 separate `touch_reg` supply. Any subsequent input event makes the service run
-`wlopm --on DSI-1`, restoring DPMS and `bl_power=0`; the same event continues
-to Chromium so a touch both wakes the panel and dismisses any pending splash.
-If the service exits cleanly while the screen is off, it turns the output back
-on.
+`wlopm --on DSI-1`, restoring DPMS and `bl_power=0`. It then runs:
+
+```text
+wlrctl toplevel fullscreen app_id:chrome-127.0.0.1__-Default state:-fullscreen
+```
+
+This is a state-guarded fullscreen repair: it only targets the Chromium kiosk
+when the compositor no longer reports it fullscreen, so a normal wake is a
+no-op and the current HMI page is preserved. The wake touch also continues to
+Chromium so it wakes the panel and dismisses any pending splash. If the
+service exits cleanly while the screen is off, it turns the output back on and
+applies the same fullscreen guard.
 
 Install the runtime dependency with:
 
 ```sh
-sudo apt-get install -y wlopm
+sudo apt-get install -y wlopm wlrctl
 ```
 
 The installed files are:
