@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - hardware
-status: implemented
+status: verified
 components:
   - tools/make_center_magnet_western_perimeter_check.py
   - samples/gcode/center-magnet-western-perimeter-check.gcode
@@ -62,7 +62,11 @@ sinusoidal distance change.
 - New `unittest` module passes `3/3`: exact angle/motor map, only-A motion
   after G53 park, and no M3/drawing commands.
 - `check_gcode_motion.py --strict` passes.
-- Physical tape measurements are pending.
+- Physical result: 17 readings averaged `231.6 mm`, range `230.0-233.0 mm`;
+  0/360 differed `1.0 mm`. First-harmonic amplitude was only `0.18-0.25 mm`,
+  with `0.80-0.82 mm` residual RMS; a twice-per-revolution `1.08 mm` harmonic
+  dominated. See
+  `docs/report/lab-notes/2026-12-16-center-magnet-western-perimeter-measurements.md`.
 
 ## Struggles and rejected approaches
 
@@ -74,12 +78,10 @@ sinusoidal distance change.
 
 ## Risks and follow-up
 
-Run the file from the normal parked/registered state. At each M0, measure from
-the embedded center magnet to the same fixed westernmost perimeter reference
-and record the raw millimetre value. Keep X/Y, the sheet, and the tape anchor
-unchanged. The 0 and 360 readings are controls. Review the 17 readings for a
-constant value versus sinusoidal eccentricity before changing P100 or bed
-compensation.
+The completed tape series does not support several-millimetre eccentricity;
+first-harmonic center offset is only about `0.2 mm` and the raw spread is
+dominated by repeatability/twice-per-revolution terms. Do not change P100
+without a direct dial-indicator or paired west/east precision measurement.
 
 ## Files
 

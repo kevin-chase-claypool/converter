@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261216-center-magnet-western-perimeter-check"></a>
-### 🟨 2026-12-16 - WINDOWS SOFTWARE/IMPLEMENTED - Add 22.5-degree western-perimeter magnet tape check
+### 🟩 2026-12-16 - WINDOWS SOFTWARE/VERIFIED - Western-perimeter tape series shows only ~0.2 mm first-harmonic offset
 
 - The operator proposed checking whether the embedded center magnet is off the
   true bed rotation axis by tape-measuring from the magnet to the fixed western
@@ -15,8 +15,16 @@
   Realtime `!` Feed Hold cannot be embedded as a normal G-code line. Each M0
   holds axes stationary until Cycle Start advances to the next angle.
 - Generator reports 17 pauses and the full-revolution A span. New unit tests
-  pass `3/3`; strict motion preflight passes; physical measurements pending.
-  Evidence `WSW-20261216-004`. Category: windows-software, center-magnet,
+  pass `3/3`; strict motion preflight passes.
+- Operator readings averaged `231.6 mm`, ranged `230.0-233.0 mm`, and repeated
+  `233.0` at 0 deg versus `232.0 mm` at 360 deg. A simple once-per-revolution
+  center-offset fit has only `0.18-0.25 mm` amplitude and leaves `0.80-0.82
+  mm` RMS; a `1.08 mm` twice-per-revolution harmonic dominates. This hand rim
+  tape does not support several-millimetre center-magnet eccentricity.
+- Do not change P100 from this series; use a dial indicator or paired
+  west/east measurements if a precision center verdict is required. Evidence
+  `WSW-20261216-004`; lab note
+  `2026-12-16-center-magnet-western-perimeter-measurements.md`. Category: windows-software, center-magnet,
   eccentricity, tape-measure, a-axis, diagnostic, western-perimeter, hardware.
 
 <a id="elog-20261216-reduce-xy-motion-limits-30pct"></a>
