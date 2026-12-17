@@ -54,16 +54,31 @@ across all smoothing scales:
 | 10 | -5.25 | -3.74 |
 | 12 | -5.22 | -3.52 |
 
-Best estimate: cyan is printed approximately **5.3 mm west and 3.7 mm south**
-of its commanded yellow-registered paper position, a displacement magnitude
-of about **6.4 mm**. Rotating that paper displacement through cyan's parked
-45 degree frame gives an equivalent machine-frame tip/registration
-displacement of roughly **(-1.1, -6.3) mm**.
+The threshold-mask envelope initially gave about `(-5.3,-3.7) mm`
+(`6.4 mm` magnitude). An independent continuous optical-density recheck was
+then run without hard binary color masks: `log(G/B)` for yellow absorption
+and `log(G/R)` for cyan/overprint absorption, registered to the same saved
+G-code after `6, 8, 10, 12` low-resolution-pixel smoothing.
+
+| Continuous-density sigma | Paper X shift mm | Paper Y shift mm | Magnitude mm |
+|---:|---:|---:|---:|
+| 6 | -2.40 | -3.22 | 4.02 |
+| 8 | -1.74 | -3.12 | 3.57 |
+| 10 | -1.33 | -2.96 | 3.24 |
+| 12 | -0.81 | -2.54 | 2.67 |
+
+The hard-mask result over-weighted cyan strokes that remained visibly pure
+cyan instead of yellow-overprinted green. The continuous-density result is
+the better estimate and agrees with the operator's repeated physical
+observation of roughly **3-4 mm**. Best summary: cyan is displaced by a few
+millimetres—approximately **1.5-2.5 mm west and 2.5-3.2 mm south** in the
+central estimates—not merely under 0.3 mm and not the earlier single `6.4 mm`
+threshold figure.
 
 The original image is coarse (`~3.36 px/mm`; the 0.95 mm pen is about 3 px),
 so these values are not sub-millimetre metrology. The multi-scale persistence
-of a roughly 6 mm vector is nevertheless unambiguous at the photo's intended
-coarse scale.
+of a several-millimetre west/south vector is nevertheless clear at the
+photo's intended coarse scale.
 
 ## Interpretation
 
@@ -73,12 +88,13 @@ short identity-compensated rings, same-pen park test, and colored-pen coupon
 did not reproduce this production-print failure; their sub-millimetre results
 cannot be used to claim the actual fam5 artwork is aligned.
 
-The displacement was present after the X/Y velocity/acceleration reduction,
-so that reduction alone did not eliminate this occurrence. A recurring
-same-direction offset also makes a purely random tooth-skip event less
-likely; the full compensated production G-code path, pen seating during the
-actual long pass, or another deterministic channel-dependent term must be
-investigated directly.
+The photo timestamp followed the X/Y velocity/acceleration reduction by
+hours, although the operator should confirm whether the print was started
+after the save or was already in progress from an earlier start. A recurring
+same-direction offset makes a purely random tooth-skip event less likely;
+the full compensated production G-code path, cumulative motion/toolhead
+effects during the long cyan load, pen seating/seating slip, or paper/bed
+movement must be investigated directly.
 
 ## Decision
 

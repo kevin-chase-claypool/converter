@@ -113,7 +113,7 @@ paper coordinates the C-minus-Y ring-centre difference is `0.101 mm`.
 ## Interpretation
 
 > **Follow-up correction:** The original full-size `fam5` photograph later
-> showed a real ~6.4 mm cyan displacement despite this short identity-ring
+> showed a real few-millimetre cyan displacement despite this short identity-ring
 > result. The sub-millimetre conclusion below applies only to the short
 > diagnostic, not to the printed portrait. See
 > `2026-12-16-fam5-original-photo-audit.md`.

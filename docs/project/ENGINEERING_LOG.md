@@ -7,16 +7,24 @@
   saved fam5 yellow/cyan G-code in a common compensated paper frame. Yellow
   matched strongly (`0.977-0.992`); cyan matched its saved pattern only after
   a stable shift.
-- Across smoothing from roughly `2.4` to `14 mm`, the cyan paper displacement
-  stayed near `(-5.3,-3.7) mm` (`~6.4 mm` magnitude), equivalent to about
-  `(-1.1,-6.3) mm` in cyan's parked machine frame. This is a real
-  registration/placement failure, not merely different Wave screen angles.
+- Hard binary color masks initially suggested `(-5.3,-3.7) mm` (`~6.4 mm`),
+  but they over-weighted visibly pure cyan strokes. An independent continuous
+  optical-density registration gave `3.24-4.02 mm` magnitude across the
+  central smoothing choices in the same west/south direction, matching the
+  operator's reported `3-4 mm`. This is a real placement failure, not merely
+  different Wave screen angles.
 - Photo time `19:15:18` followed the X/Y reduction to `5600 mm/min`,
-  `420/350 mm/s^2`, so that reduction did not eliminate this occurrence.
+  `420/350 mm/s^2`; confirmation is still needed that this print started
+  after the reduction rather than already being in progress.
 - Retract prior implications from short identity-compensated diagnostics
   that the actual fam5 artwork was aligned. Those tests cleared only their
-  own short paths. The full compensated production path still fails and needs
-  a production-equivalent isolation test before another full yellow pass.
+  own short paths. Discovery swarm evidence measured the production cyan
+  workload as 73,163 draw segments, 50.3 m travel, 2,066 M3/M5 cycles, and
+  positive-Y-only pen-down motion; short diagnostics used 24-32 moves and
+  eight cycles. The likely boundary is the long production workload rather
+  than deterministic G-code coordinates. The full compensated production
+  path still fails and needs a production-equivalent black-ink drift witness
+  before another full yellow pass.
   Evidence: lab note `2026-12-16-fam5-original-photo-audit.md`.
 
 <a id="elog-20261216-center-magnet-western-perimeter-check"></a>
