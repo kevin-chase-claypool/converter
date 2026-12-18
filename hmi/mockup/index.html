@@ -12,10 +12,6 @@
     <span>Local-only · no sender or hardware connection</span>
   </div>
 
-  <div class="device-wrap">
-    <div id="app" class="hmi-shell variant-A" aria-live="polite"></div>
-  </div>
-
   <div class="prototype-switcher" role="toolbar" aria-label="Mockup variants and scenarios">
     <button type="button" id="variant-prev" aria-label="Previous UI variant">‹</button>
     <strong id="variant-label">A — Coverflow Carousel</strong>
@@ -23,8 +19,12 @@
     <span class="switcher-rule" aria-hidden="true"></span>
     <label class="sr-only" for="scenario-select">Demo scenario</label>
     <select id="scenario-select" aria-label="Demo scenario"></select>
-    <button type="button" id="mock-complete" title="Prototype state simulation only">Finish channel</button>
+    <button type="button" id="mock-complete" title="Prototype state simulation only" disabled>Finish active</button>
     <button type="button" id="mock-reset" title="Reset mock state">Reset</button>
+  </div>
+
+  <div class="device-wrap">
+    <div id="app" class="hmi-shell variant-A"></div>
   </div>
 
   <script src="./scenarios.js"></script>

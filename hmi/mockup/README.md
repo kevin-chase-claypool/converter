@@ -16,8 +16,8 @@ Open:
 http://127.0.0.1:8877/index.html?variant=A
 ```
 
-The floating bar switches between three structurally different variants and
-selects reusable mock scenarios:
+The docked prototype toolbar above the device switches between three
+structurally different variants and selects reusable mock scenarios:
 
 - `A` — Coverflow Carousel
 - `B` — Filmstrip + Command Dock
@@ -38,41 +38,57 @@ Home → Packages / Run explorer → single program or package carousel → sele
 channel controls. Every non-Home screen has a top-left back button.
 
 The mockup has no persistence, hardware connection, or sender access. Start,
-Pause, Stop, and **Finish channel** only mutate in-memory mock state so the
-layout can be exercised through active, held, stopped, and completed states.
+Feed hold/Resume, Stop & reset, and **Finish active** only mutate in-memory
+mock state so the layout can be exercised through active, held, stopped, and
+completed states. The toolbar's finish control is enabled only while a running
+job screen is open.
 
 ## Covered HMI surfaces
 
 The mockup mirrors the implemented HMI feature set inside the revised
 navigation:
 
-- **Home** — concise machine/authority state, current package summary, and five
-  destinations: Packages / Run, Jog, Tools, Inspect, System.
+- **Persistent machine strip** — controller state, pen clearance, X/Y home and
+  G54 readiness below the X/Y/A DRO. Tapping opens controller diagnostics.
+- **Home** — active print or next-queued-work summary, including active single
+  G-codes, and five destinations: Packages / Run, Jog, Tools, Inspect, System.
 - **Packages / Run** — newest-first mixed list of single G-codes and packages,
   upload date and time on every row, **All** with rolling 10-item retention,
-  **Active print**, single-program detail, active-package carousel, controls,
-  and per-individual-G-code ETA.
+  **Active print**, single-program detail, active-package carousel, explicit
+  ink progression, preflight checklist, functional feed override, and
+  per-individual-G-code ETA.
 - **Jog** — Pen XY and Rotary A selection, increments, simulated direction pad,
-  lockout guidance, and protected-macro link. The machine DRO and coordinates
-  are X/Y/A only; Z/B axes are intentionally absent.
+  enforced lockout during active print/inspection, and protected-macro link.
+  Pen increments are 0.01/0.1/1/10; rotary uses 0.1/1/10. The machine DRO and
+  coordinates are X/Y/A only; Z/B axes are intentionally absent.
+- **Run controls** — **Feed hold** becomes **Resume** while held; **Stop &
+  reset** requires confirmation and explains that the job cannot resume.
+  Feed override uses controller-compatible −10/+10/100% actions.
 - **Tools** — Optical registration, fiducial diagnostics, fixed camera
-  inspection preview/last still/overlay, pen/homing/macros, and X/Y/A
-  coordinate references.
-- **Inspect** — post-print summary, scan progress, Windows synchronization,
-  results, and approved calibration profiles.
+  inspection preview/last still/overlay, protected G65 P113/G65 P116 actions
+  with confirmation and prerequisites, and X/Y/A coordinate references.
+- **Inspect** — state-driven: displays a waiting state until a verified print
+  completes, then exposes the scan and post-print workflow.
 - **System** — connection health with current Wi-Fi/Ethernet connectivity and
   addresses, brightness presets, touch-resume splash and screen-off ordering
-  rules, and Pi restart/power-off confirmation stubs.
+  rules, computed inactivity summary, Pi power lockout while work is active,
+  and controller/sender diagnostics.
+- **System → Controller diagnostics** — mock evidence modeled on ioSender and
+  grblHAL capabilities: supervisor ownership, controller state, firmware/board,
+  WPos/MPos, requested/reported feed override, reported feed, buffers, Pn
+  inputs, X/Y homed state, soft limits, pen clearance, alarms, guarded
+  recovery, retention integrity, and support-bundle export.
 - **System → Wi-Fi & Networks** — simulated scan, saved/open/secured network
   selection, high-contrast on-screen password keyboard with 48 px keys and
-  larger 17–18 px bold key labels, connect/disconnect/reconnect, success and
-  failed-connection rollback. `LabFallback` intentionally fails and restores
-  the previous Wi-Fi connection.
+  larger 17–18 px bold key labels, ABC/?123 layers, one-shot Shift and Caps,
+  connect/disconnect/reconnect, success and failed-connection rollback.
+  `LabFallback` intentionally fails and restores the previous Wi-Fi
+  connection.
 
 Every non-Home page has a top-left back button and follows the route stack.
-Global Start/Pause/Stop remains only inside package/single-program screens.
-Connection health is the single current-address summary; Wi-Fi & Networks is
-the mutation flow and does not duplicate the health panel.
+Start/Feed hold/Stop remain only inside package/single-program screens.
+Connection health is the current-address summary; Wi-Fi & Networks is the
+mutation flow and does not duplicate it.
 
 ## Individual G-code ETA
 
@@ -88,6 +104,6 @@ time remaining, projected finish, executed blocks, and the rolling 30-second
 moving-average rate. The rate is the moving slope of completed blocks over
 active elapsed time; the Run list shows the same percentage and current
 G-code's time-left. The simulated block rate varies over time so the moving
-average can be evaluated. Pause freezes the estimate, Resume continues it, and
-advancing to another channel resets the estimator for that new individual
+average can be evaluated. Feed hold freezes the estimate, Resume continues it,
+and advancing to another channel resets the estimator for that new individual
 G-code.

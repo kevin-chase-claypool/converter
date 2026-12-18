@@ -77,6 +77,24 @@
       screenOffMinutes: 30,
       jogSystem: "pen",
       jogStep: 1,
+      feedOverride: 100,
+      dialog: null,
+      queueNotice: "",
+      inspectionReady: false,
+      controller: {
+        state: "Idle",
+        homed: true,
+        frameReady: true,
+        penClear: true,
+        linkFresh: true,
+        statusAgeSeconds: 0.4,
+        firmware: "grblHAL 1.1f.20260908",
+        board: "RP23U5XBB V1.01",
+        feedRate: 0,
+        bufferAvailable: 112,
+        rxQueue: 0,
+        alarm: null
+      },
       cameraMode: "preview",
       regIndex: 2,
       scanProgress: 0,
@@ -139,6 +157,9 @@
         selectedSsid: null,
         password: "",
         showPassword: false,
+        keyboardLayer: "abc",
+        keyboardShift: false,
+        keyboardCaps: false,
         phase: "idle",
         message: "",
         previousWifi: null
@@ -146,7 +167,17 @@
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
-    pruneQueueItems(fresh);
+    const removed = pruneQueueItems(fresh);
+    fresh.queueNotice = removed.length
+      ? "Removed " + removed.length + " older " +
+        (removed.length === 1 ? "upload" : "uploads") + ": " +
+        removed.map(function (item) { return item.name; }).join(", ") + "."
+      : "";
+    fresh.inspectionReady = fresh.packages.some(function (pkg) {
+      return pkg.state === "Completed";
+    }) || fresh.singles.some(function (item) {
+      return item.state === "Completed";
+    });
     return fresh;
   }
 
@@ -249,6 +280,88 @@
       })[0] || null;
   }
 
+  function activeRuntimes() {
+    return Object.values(state.runtimes).filter(function (runtime) {
+      return runtime.status === "Running" || runtime.status === "Held";
+    });
+  }
+
+  function refreshControllerStatus() {
+    const runtimes = activeRuntimes();
+    const running = runtimes.some(function (runtime) {
+      return runtime.status === "Running";
+    });
+    const held = runtimes.some(function (runtime) {
+      return runtime.status === "Held";
+    });
+    state.controller.linkFresh = true;
+    state.controller.statusAgeSeconds = 0.4;
+    if (running) {
+      state.controller.state = "Run";
+      state.controller.feedRate = 700;
+      state.controller.penClear = false;
+    } else if (held) {
+      state.controller.state = "Hold";
+      state.controller.feedRate = 0;
+      state.controller.penClear = false;
+    } else {
+      state.controller.state = "Idle";
+      state.controller.feedRate = 0;
+      state.controller.penClear = true;
+    }
+  }
+
+  function jogBlockReason() {
+    refreshControllerStatus();
+    if (!state.controller.linkFresh) {
+      return "Controller status is stale. Reconnect before jogging.";
+    }
+    if (state.controller.alarm) {
+      return "Controller alarm active: " + state.controller.alarm + ".";
+    }
+    if (state.controller.state !== "Idle") {
+      return "Controller is " + state.controller.state + "; jog is available only while Idle.";
+    }
+    const active = allItems().find(isActivePrint);
+    if (active) {
+      return "Active print \u201c" + active.name +
+        "\u201d is unfinished. Finish or stop it before jogging.";
+    }
+    if (!state.controller.homed || !state.controller.frameReady) {
+      return "X/Y home and G54 registration must be verified before jogging.";
+    }
+    if (state.scanProgress > 0) {
+      return "Inspection is active or queued; finish or reset the scan before jogging.";
+    }
+    return "";
+  }
+
+  function canFinishActiveProgram() {
+    if (state.screen === "single") {
+      const item = findItem(state.itemId);
+      return Boolean(item && item.state === "Running");
+    }
+    if (state.screen === "package") {
+      const pkg = findItem(state.itemId);
+      return Boolean(pkg && CHANNELS.some(function (channel) {
+        return pkg.channels[channel].state === "Running";
+      }));
+    }
+    return false;
+  }
+
+  function homeHeadItem() {
+    const active = allItems().find(isActivePrint);
+    if (active) return { item: active, active: true };
+    const nextPackage = queueHead();
+    if (nextPackage) return { item: nextPackage, active: false };
+    const readySingle = allItems().find(function (item) {
+      return item.kind === "single" &&
+        (item.state === "Ready" || item.state === "Uploaded" || item.state === "Validated");
+    });
+    return readySingle ? { item: readySingle, active: false } : null;
+  }
+
   function timeLabel(iso) {
     return String(iso).slice(11, 16);
   }
@@ -270,6 +383,12 @@
 
   function itemCountLabel(count) {
     return count + (count === 1 ? " item" : " items");
+  }
+
+  function explorerBadgeLabel(count) {
+    return state.filter === "all"
+      ? count + " of " + QUEUE_RETENTION_LIMIT + " retained"
+      : itemCountLabel(count);
   }
 
   function dateGroupLabel(iso) {
@@ -678,12 +797,14 @@
       toast(reason);
       return;
     }
+    state.feedOverride = 100;
+    state.dialog = null;
     if (item.kind === "single") {
       const runtime = ensureRuntime(item, null);
       runtime.status = "Running";
       runtime.lastTick = Date.now();
       item.state = "Running";
-      toast("Mock state: " + item.name + " started.");
+      toast(item.name + " started.");
     } else {
       const runtime = ensureRuntime(item, state.channel);
       runtime.status = "Running";
@@ -691,8 +812,9 @@
       item.channels[state.channel].state = "Running";
       item.printMode = "Started from package screen";
       syncPackage(item);
-      toast("Mock state: " + state.channel + " started.");
+      toast(state.channel + " started.");
     }
+    refreshControllerStatus();
     render();
   }
 
@@ -726,16 +848,20 @@
       item.channels[state.channel].state = value === "Running" ? "Held" : "Running";
       syncPackage(item);
     }
+    refreshControllerStatus();
     toast(item.kind === "single"
-      ? "Mock state: " + item.state.toLowerCase() + "."
-      : "Mock state: " + state.channel + " " +
-        item.channels[state.channel].state.toLowerCase() + ".");
+      ? (item.state === "Held" ? "Feed hold active." : "Print resumed.")
+      : (item.channels[state.channel].state === "Held"
+        ? state.channel + " feed hold active."
+        : state.channel + " resumed."));
     render();
   }
 
   function stopSelected() {
     const item = findItem(state.itemId);
     if (!item) return;
+    state.feedOverride = 100;
+    state.dialog = null;
     if (item.kind === "single") {
       if (item.state !== "Running" && item.state !== "Held") return;
       const runtime = ensureRuntime(item, null);
@@ -751,7 +877,8 @@
       item.channels[state.channel].state = "Stopped";
       syncPackage(item);
     }
-    toast("Mock state: stopped.");
+    refreshControllerStatus();
+    toast("Stop & reset complete. Controller Idle.");
     render();
   }
 
@@ -762,7 +889,12 @@
     runtime.heldSnapshot = null;
     if (runtime.kind === "single") {
       const item = findItem(runtime.itemId);
-      if (item) item.state = "Completed";
+      if (item) {
+        item.state = "Completed";
+        state.inspectionReady = true;
+        state.scanProgress = 0;
+      }
+      refreshControllerStatus();
       if (announce) toast("Single program completed.");
       return;
     }
@@ -771,6 +903,11 @@
     pkg.channels[runtime.channel].state = "Completed";
     pkg.channels[runtime.channel].progress = 100;
     syncPackage(pkg);
+    if (pkg.state === "Completed") {
+      state.inspectionReady = true;
+      state.scanProgress = 0;
+    }
+    refreshControllerStatus();
     if (announce) {
       state.channel = pkg.currentChannel || runtime.channel;
       toast(runtime.channel + " completed" +
@@ -828,7 +965,10 @@
   function screenTitle() {
     if (state.screen === "home") return "Home";
     if (state.screen === "explorer") return "Packages / Run";
-    if (state.screen === "package") return "Active package";
+    if (state.screen === "package") {
+      const pkg = findItem(state.itemId);
+      return pkg && isActivePrint(pkg) ? "Active package" : "Package";
+    }
     if (state.screen === "single") return "Single program";
     return {
       jog: "Jog",
@@ -844,6 +984,7 @@
       results: "Results",
       profiles: "Calibration profiles",
       system: "System",
+      diagnostics: "Controller diagnostics",
       network: "Wi-Fi & Networks"
     }[state.screen] || "HMI";
   }
@@ -866,8 +1007,8 @@
       state.screen === "jog";
     const values = active
       ? [
-        ["X", state.positions.X.toFixed(1)],
-        ["Y", state.positions.Y.toFixed(1)],
+        ["X", state.positions.X.toFixed(1) + " mm"],
+        ["Y", state.positions.Y.toFixed(1) + " mm"],
         ["A", state.positions.A.toFixed(1) + "°"]
       ]
       : [["X", "—"], ["Y", "—"], ["A", "—"]];
@@ -879,23 +1020,56 @@
       "</div>";
   }
 
+  function machineStatusStrip() {
+    const controller = state.controller;
+    const online = controller.linkFresh;
+    const stateText = !online ? "Stale" : controller.alarm ? "Alarm" : controller.state;
+    const penText = !online ? "Unknown" :
+      controller.alarm ? "Fault" :
+        controller.penClear ? "Clear" : "Cycling";
+    const frameText = controller.homed && controller.frameReady
+      ? "Homed · G54"
+      : controller.homed ? "Homed · G54 unverified" : "Unverified";
+    return '<button type="button" class="machine-status-strip state-' +
+      stateClass(stateText) +
+      '" data-action="nav" data-target="diagnostics" aria-label="Open controller and sender diagnostics">' +
+      '<span class="status-item"><small>CONTROLLER</small><strong>' +
+      esc(stateText) + "</strong></span>" +
+      '<span class="status-item"><small>PEN</small><strong>' + esc(penText) +
+      "</strong></span>" +
+      '<span class="status-item"><small>X/Y HOME</small><strong>' +
+      esc(frameText) + "</strong></span>" +
+      '<span class="status-open">Details ›</span></button>';
+  }
+
   function homeMarkup() {
-    const head = queueHead();
+    const entry = homeHeadItem();
+    const head = entry ? entry.item : null;
+    const headLabel = entry
+      ? entry.active
+        ? "ACTIVE PRINT"
+        : ["Blocked", "Stopped", "Faulted"].includes(head.state)
+          ? "NEEDS ATTENTION"
+          : "NEXT IN QUEUE"
+      : "QUEUE";
     const summary = head
       ? '<button type="button" class="current-package" data-action="open" ' +
           'data-id="' + esc(head.id) + '">' +
-          '<span><small>CURRENT QUEUE HEAD</small><strong>' + esc(head.name) +
+          '<span><small>' + headLabel +
+          '</small><strong>' + esc(head.name) +
           "</strong></span>" +
-          '<span class="current-meta">' + (head.currentChannel || "—") +
-          " · " + completedChannels(head) + "/4 " +
+          '<span class="current-meta"><span>' + (head.kind === "package"
+            ? (head.currentChannel || "—") + " · " + completedChannels(head) + "/4"
+            : itemPercent(head).toFixed(0) + "% complete") + "</span>" +
           badge(head.state === "InProgress" ? "In progress" : head.state,
-            packageStateClass(head.state)) + "</span></button>"
-      : '<div class="current-package empty"><span><small>QUEUE</small><strong>No packages waiting</strong></span></div>';
+            packageStateClass(head.state)) + '<span class="chevron">›</span>' +
+          "</span></button>"
+      : '<div class="current-package empty"><span><small>QUEUE</small><strong>No queued work</strong></span></div>';
 
     if (variant === "B") {
       return '<section class="home-screen home-b">' +
         '<div class="hero-strip"><div><span class="hero-kicker">OPERATOR CONSOLE</span>' +
-        "<h2>Choose a surface</h2><p>Machine health stays in the shell; job controls live inside Packages / Run.</p></div>" +
+        "<h2>Choose a destination</h2><p>Machine health stays visible in the shell; job controls stay with each print.</p></div>" +
         '<div class="authority"><small>AUTHORITY</small><strong>READ ONLY</strong></div></div>' +
         summary +
         '<div class="command-list">' + NAV_ITEMS.map(function (item, index) {
@@ -925,7 +1099,7 @@
     const primary = NAV_ITEMS[0];
     return '<section class="home-screen home-a">' +
       '<div class="section-intro"><div><span class="eyebrow">OPERATOR CONSOLE</span>' +
-      "<h2>Machine overview</h2><p>Select a work surface. No global job controls clutter other pages.</p></div>" +
+      "<h2>Machine overview</h2><p>Choose a destination. Job controls stay with each print screen.</p></div>" +
       badge("READ ONLY", "blue") + "</div>" + summary +
       '<button type="button" class="primary-tile" data-action="nav" data-target="' +
       primary.target + '"><span class="tile-icon">' + primary.icon +
@@ -941,8 +1115,12 @@
   }
 
   function isActivePrint(item) {
-    return item.state === "InProgress" || item.state === "Running" ||
-      item.state === "Held";
+    if (item.kind === "package") {
+      return item.state === "InProgress" && CHANNELS.some(function (channel) {
+        return ["Completed", "Running", "Held"].includes(item.channels[channel].state);
+      });
+    }
+    return item.state === "Running" || item.state === "Held";
   }
 
   function explorerItems() {
@@ -1105,12 +1283,16 @@
           : ' title="Packages already in progress and running or held single G-codes."') + ">" +
         esc(filter[1]) + '<span>' + filter[2] + "</span></button>";
     }).join("") + "</div>";
+    const queueNotice = state.queueNotice
+      ? '<div class="feature-strip warn queue-notice"><b>Rolling retention:</b> ' +
+        esc(state.queueNotice) + "</div>"
+      : "";
 
     if (!items.length) {
       const isActiveFilter = state.filter === "active";
       return '<section class="explorer-screen"><div class="explorer-head"><div>' +
         '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
-        badge("EMPTY", "warn") + "</div>" + filterBar +
+        badge("EMPTY", "warn") + "</div>" + filterBar + queueNotice +
         '<div class="empty-state"><strong>' +
         (isActiveFilter ? "No active prints" : "No uploaded work") +
         "</strong><p>" + (isActiveFilter
@@ -1122,7 +1304,7 @@
     if (variant === "B") {
       return '<section class="explorer-screen explorer-b"><div class="explorer-head"><div>' +
         '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
-        badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
+        badge(explorerBadgeLabel(items.length), "blue") + "</div>" + filterBar + queueNotice +
         '<div class="ledger-head"><span>UPLOADED</span><span>TYPE</span><span>ITEM / DETAIL</span><span>STATE</span></div>' +
         '<div class="explorer-list">' + items.map(explorerRowB).join("") + "</div></section>";
     }
@@ -1140,7 +1322,7 @@
       });
       return '<section class="explorer-screen explorer-c"><div class="explorer-head"><div>' +
         '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
-        badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
+        badge(explorerBadgeLabel(items.length), "blue") + "</div>" + filterBar + queueNotice +
         '<div class="tree-groups">' + groups.map(function (group) {
           return '<div class="tree-group"><div class="tree-group-title"><span>▾</span>' +
             '<strong>' + esc(group.label) + '</strong><small>' +
@@ -1151,7 +1333,7 @@
 
     return '<section class="explorer-screen explorer-a"><div class="explorer-head"><div>' +
       '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
-      badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
+      badge(explorerBadgeLabel(items.length), "blue") + "</div>" + filterBar + queueNotice +
       '<div class="explorer-list">' + items.map(explorerRowA).join("") + "</div></section>";
   }
 
@@ -1159,8 +1341,87 @@
     return '<div class="preview-surface ch-' + channel + '" aria-label="Mock path preview">' +
       '<svg viewBox="0 0 360 170" role="img" aria-hidden="true">' +
       '<path class="grid-line" d="M18 32H342M18 64H342M18 96H342M18 128H342"/>' +
+      '<path class="travel-line" d="M20 139 L88 66 L164 118 L236 48 L342 86"/>' +
       '<path class="wave-line" d="M20 86 C52 42 78 132 110 85 S166 40 198 87 S252 130 284 82 S325 55 342 85"/>' +
-      '</svg><span>' + CHANNEL_META[channel].label + " program preview</span></div>";
+      '<circle class="center-mark" cx="180" cy="85" r="5"/>' +
+      '</svg><span class="preview-title">' + CHANNEL_META[channel].label +
+      " G-code preview</span>" +
+      '<div class="preview-legend" aria-hidden="true">' +
+      '<span class="legend-draw">Pen down</span>' +
+      '<span class="legend-travel">Pen up</span>' +
+      '<span class="legend-center">Bed center</span></div></div>';
+  }
+
+  function feedOverrideMarkup(enabled) {
+    return '<div class="feed-control" role="group" aria-label="Feed override">' +
+      '<span class="feed-label">FEED OVERRIDE</span>' +
+      '<button type="button" class="feed-step" data-action="feed-step" data-value="-10"' +
+      (enabled ? "" : " disabled") + ' aria-label="Decrease feed override by 10 percent">−10</button>' +
+      '<output>' + state.feedOverride + '%</output>' +
+      '<button type="button" class="feed-step" data-action="feed-step" data-value="10"' +
+      (enabled ? "" : " disabled") + ' aria-label="Increase feed override by 10 percent">+10</button>' +
+      '<button type="button" class="feed-reset" data-action="feed-reset"' +
+      (enabled && state.feedOverride !== 100 ? "" : " disabled") +
+      ' aria-label="Reset feed override to 100 percent">100%</button></div>';
+  }
+
+  function preflightMarkup(item, channel) {
+    const itemState = item.kind === "package"
+      ? item.channels[channel].state
+      : item.state;
+    if (itemState === "Running" || itemState === "Held") {
+      return '<div class="run-state-summary"><span><small>CONTROLLER</small><strong>' +
+        esc(state.controller.state) + "</strong></span><span><small>FEED</small><strong>" +
+        (state.controller.feedRate || 0) + " mm/min</strong></span>" +
+        "<span><small>OVERRIDE</small><strong>" + state.feedOverride +
+        "%</strong></span></div>";
+    }
+    const reason = startBlockReason(item, channel);
+    const controllerOk = state.controller.linkFresh && state.controller.state === "Idle";
+    const queue = queueHead();
+    const queueOk = item.kind === "package"
+      ? !queue || queue.id === item.id
+      : !queue;
+    const inkOk = item.kind === "single" || item.currentChannel === channel;
+    const startableState = item.kind === "package"
+      ? ["Uploaded", "Validated", "Ready"].includes(item.channels[channel].state)
+      : ["Uploaded", "Validated", "Ready"].includes(item.state);
+    const checks = [
+      ["Controller", controllerOk ? "Idle · link fresh" : esc(state.controller.state) + " · blocked", controllerOk],
+      ["Control lease", "HMI · mock lease", true],
+      ["Work frame", state.controller.frameReady ? "G54 registered" : "Unverified", state.controller.frameReady],
+      ["Pen clearance", state.controller.penClear ? "Verified" : "Not clear", state.controller.penClear],
+      ["Profile", "Matches job", true],
+      ["Plan integrity", "Hash verified", true],
+      ["Queue order", queueOk ? "Next to run" : "Another job is ahead", queueOk],
+      [item.kind === "package" ? "Channel state" : "Job state",
+        esc(itemState), startableState]
+    ];
+    if (item.kind === "package") {
+      checks.push([
+        "Ink order",
+        inkOk ? channel + " is next" : (item.currentChannel || "Previous ink") + " must finish first",
+        inkOk
+      ]);
+    }
+    const passed = checks.filter(function (check) { return check[2]; }).length;
+    return '<div class="preflight ' + (reason ? "blocked" : "ready") +
+      '"><div class="preflight-head"><strong>' + (reason ? "Start blocked" : "Ready to start") +
+      '</strong><span>' + passed + " / " + checks.length + " checks</span></div>" +
+      '<div class="preflight-grid">' + checks.map(function (check) {
+        return '<div class="' + (check[2] ? "pass" : "fail") + '"><span>' +
+          (check[2] ? "✓" : "!") + "</span><small>" + esc(check[0]) +
+          "</small><strong>" + esc(check[1]) + "</strong></div>";
+      }).join("") + "</div>" +
+      (reason ? '<p class="preflight-reason"><b>Why Start is disabled:</b> ' +
+        esc(reason) + "</p>" : "") + "</div>";
+  }
+
+  function packageNextStep(pkg) {
+    const complete = completedChannels(pkg);
+    if (!pkg.currentChannel) return "4 of 4 inks complete · Package finished";
+    return complete + " of 4 inks complete · Next: " +
+      CHANNEL_META[pkg.currentChannel].label + " (" + pkg.currentChannel + ")";
   }
 
   function packageControls(pkg, channel) {
@@ -1171,22 +1432,26 @@
     const canToggle = value === "Running" || value === "Held";
     const canStop = value === "Running" || value === "Held";
     let note = reason;
-    if (!note && value === "Running") note = channel + " is running in the mock state.";
-    if (!note && value === "Held") note = channel + " is held. Resume when ready.";
+    if (!note && value === "Running") {
+      note = channel + " is running. Feed hold pauses at a controller boundary.";
+    }
+    if (!note && value === "Held") {
+      note = "Feed hold active. Resume continues from the held block.";
+    }
     if (!note && value === "Completed") note = channel + " is already complete.";
-    if (!note) note = "Eligible for a mock start request.";
+    if (!note) note = "Preflight passed. Start " + channel + " when ready.";
     return '<div class="control-deck">' +
+      preflightMarkup(pkg, channel) +
       '<div class="control-row">' +
         '<button type="button" class="action-button start" data-action="start"' +
           (canStart ? "" : " disabled") + ">Start " + channel + "</button>" +
         '<button type="button" class="action-button pause" data-action="pause"' +
           (canToggle ? "" : " disabled") + ">" +
-          (value === "Held" ? "Resume" : "Pause") + "</button>" +
-        '<button type="button" class="action-button stop" data-action="stop"' +
-          (canStop ? "" : " disabled") + ">Stop</button>" +
+          (value === "Held" ? "Resume" : "Feed hold") + "</button>" +
+        '<button type="button" class="action-button stop" data-action="request-stop"' +
+          (canStop ? "" : " disabled") + ">Stop &amp; reset</button>" +
       "</div>" +
-      '<label class="feed-control"><span>FEED</span><input type="range" min="10" max="200" value="100"' +
-        (canToggle ? "" : " disabled") + '><output>100%</output></label>' +
+      feedOverrideMarkup(canToggle) +
       '<p class="control-note">' + esc(note) + "</p>" +
       etaPanelHtml(runtime) +
       "</div>";
@@ -1198,7 +1463,8 @@
       "</span><h2>" + esc(pkg.name) + "</h2></div>" +
       '<div class="package-progress"><strong>' + completedChannels(pkg) +
       '<span>/4</span></strong>' + badge(pkg.state === "InProgress" ? "In progress" : pkg.state,
-        packageStateClass(pkg.state)) + "</div></div>";
+        packageStateClass(pkg.state)) + "</div></div>" +
+      '<div class="package-next-step">' + esc(packageNextStep(pkg)) + "</div>";
   }
 
   function selectedProgramCopy(pkg, channel) {
@@ -1226,11 +1492,14 @@
 
   function tileMarkup(pkg, channel, selected, compact) {
     const value = pkg.channels[channel].state;
+    const displayValue = value === "Completed"
+      ? "Complete"
+      : pkg.currentChannel === channel ? value : "Waiting";
     return '<button type="button" class="' + channelClass(channel, value, selected) +
       (compact ? " compact-tile" : "") + '" data-action="select-channel" data-channel="' +
       channel + '" aria-pressed="' + selected + '"><span class="tile-channel">' + channel +
       '</span><span class="tile-label">' + CHANNEL_META[channel].label +
-      '</span><small>' + esc(value) + "</small>" +
+      '</span><small>' + esc(displayValue) + "</small>" +
       (value === "Completed" ? '<span class="tile-check">✓</span>' : "") + "</button>";
   }
 
@@ -1292,19 +1561,24 @@
     const canToggle = item.state === "Running" || item.state === "Held";
     const canStop = canToggle;
     let note = reason;
-    if (!note && item.state === "Running") note = "Program is running in the mock state.";
-    if (!note && item.state === "Held") note = "Program is held. Resume when ready.";
+    if (!note && item.state === "Running") {
+      note = "Program is running. Feed hold pauses at a controller boundary.";
+    }
+    if (!note && item.state === "Held") {
+      note = "Feed hold active. Resume continues from the held block.";
+    }
     if (!note && item.state === "Completed") note = "Program is complete.";
-    if (!note) note = "Eligible for a mock start request.";
-    return '<div class="control-deck"><div class="control-row">' +
+    if (!note) note = "Preflight passed. Start the program when ready.";
+    return '<div class="control-deck">' + preflightMarkup(item, null) +
+      '<div class="control-row">' +
       '<button type="button" class="action-button start" data-action="start"' +
       (canStart ? "" : " disabled") + ">Start</button>" +
       '<button type="button" class="action-button pause" data-action="pause"' +
-      (canToggle ? "" : " disabled") + ">" + (item.state === "Held" ? "Resume" : "Pause") + "</button>" +
-      '<button type="button" class="action-button stop" data-action="stop"' +
-      (canStop ? "" : " disabled") + ">Stop</button></div>" +
-      '<label class="feed-control"><span>FEED</span><input type="range" min="10" max="200" value="100"' +
-      (canToggle ? "" : " disabled") + '><output>100%</output></label>' +
+      (canToggle ? "" : " disabled") + ">" +
+      (item.state === "Held" ? "Resume" : "Feed hold") + "</button>" +
+      '<button type="button" class="action-button stop" data-action="request-stop"' +
+      (canStop ? "" : " disabled") + ">Stop &amp; reset</button></div>" +
+      feedOverrideMarkup(canToggle) +
       '<p class="control-note">' + esc(note) + "</p>" +
       etaPanelHtml(runtime) +
       "</div>";
@@ -1366,6 +1640,8 @@
 
   function jogMarkup() {
     const system = state.jogSystem;
+    const blocked = jogBlockReason();
+    const steps = system === "pen" ? [0.01, 0.1, 1, 10] : [0.1, 1, 10];
     const hint = system === "pen"
       ? "Pen X/Y axes"
       : "Controller A axis — motor-shaft degrees";
@@ -1375,8 +1651,12 @@
         direction + '"' + (enabled ? "" : " disabled") + ">" + label + "</button>";
     };
     return '<section class="feature-page">' +
-      pageIntro("SIMULATED POSITIONING", "Jog",
-        "Exercise the Jog layout without moving hardware.", badge("MOCK INPUT", "warn")) +
+      pageIntro("MANUAL POSITIONING", "Jog",
+        "Move Pen X/Y or rotary A only when the machine is safely Idle.",
+        badge("SIMULATION", "warn")) +
+      (blocked
+        ? '<div class="feature-strip warn"><b>Jog locked.</b> ' + esc(blocked) + "</div>"
+        : '<div class="feature-strip safe"><b>Ready to jog.</b> Controller Idle, G54 registered, pen clearance verified.</div>') +
       panelHtml("MOTION SYSTEM", "Choose axes",
         '<div class="choice-row two">' +
           choiceButton("Pen XY", "set-jog-system", "pen", system === "pen") +
@@ -1385,20 +1665,21 @@
         '<p class="panel-note">' + esc(hint) + '</p>' +
         '<div class="setting-line"><span>Jog increment</span>' +
           badge(state.jogStep + unit, "blue") + "</div>" +
-        '<div class="choice-row three">' +
-          [0.1, 1, 10].map(function (step) {
+        '<div class="choice-row ' + (steps.length === 4 ? "four" : "three") + '">' +
+          steps.map(function (step) {
             return choiceButton(String(step), "set-jog-step", String(step), state.jogStep === step);
           }).join("") +
         "</div>") +
       panelHtml("MANUAL POSITIONING", "Direction pad",
         '<div class="jog-pad">' +
-          "<span></span>" + jogButton("↑", "up", system !== "rotary") + "<span></span>" +
-          jogButton("←", "left", true) +
+          "<span></span>" + jogButton("↑", "up", !blocked && system !== "rotary") + "<span></span>" +
+          jogButton("←", "left", !blocked) +
           '<span class="jog-center">' + (system === "rotary" ? "A" : "X / Y") + "</span>" +
-          jogButton("→", "right", true) +
-          "<span></span>" + jogButton("↓", "down", system !== "rotary") + "<span></span>" +
+          jogButton("→", "right", !blocked) +
+          "<span></span>" + jogButton("↓", "down", !blocked && system !== "rotary") + "<span></span>" +
         "</div>" +
-        '<p class="panel-note">Jog controls lock during a print, inspection, fault, or uncertain controller state. All movement here is simulated in memory.</p>') +
+        '<p class="panel-note">Jog locks during an active print, inspection, alarm, or stale controller status. ' +
+        "Only Pen X/Y and Rotary A are supported.</p>") +
       navCard("pen", "✎", "Homing and protected macros", "Home & Register, Pen Lift & Park") +
       "</section>";
   }
@@ -1422,7 +1703,7 @@
         navCard("pen", "✎", "Pen, homing & macros", "Protected operations and controller-owned sequences"),
         navCard("frames", "⌖", "Coordinates & work zero", "X/Y/A coordinates and reference frames")
       ]) +
-      stripHtml("Pi settings, network information, and diagnostics now live under Home → System, so they are not duplicated here.", "") +
+      stripHtml("Connection, controller diagnostics, and Pi settings are available under Home → System.", "") +
       "</section>";
   }
 
@@ -1445,7 +1726,7 @@
     return '<section class="feature-page">' +
       pageIntro("OPTICAL ALIGNMENT", "Optical registration",
         "Simulated registration sequence. No measurements or motion affect hardware.",
-        badge(complete ? "MOCK COMPLETE" : "MOCK " + state.regIndex + "/5", complete ? "good" : "blue")) +
+        badge(complete ? "COMPLETE" : state.regIndex + " / 5", complete ? "good" : "blue")) +
       stripHtml("Leave the completed artwork taped in place. Keep the permanent outer-ring AprilTags unobstructed.", "") +
       panelHtml("SEQUENCE", "Registration steps",
         '<div class="step-list">' + steps + "</div>" +
@@ -1500,7 +1781,7 @@
     return '<section class="feature-page">' +
       pageIntro("CAMERA INSPECTION", "Camera",
         "Preview, last-still, and overlay modes retain the existing inspection workflow.",
-        badge("MOCK FEED", "blue")) +
+        badge("SIMULATION", "blue")) +
       panelHtml("IMAGE SOURCE", "View mode",
         '<div class="choice-row three">' +
           choiceButton("Preview", "set-camera-mode", "preview", mode === "preview") +
@@ -1513,15 +1794,34 @@
   }
 
   function penMarkup() {
+    const active = allItems().find(isActivePrint);
+    const blocked = active
+      ? "Active print \u201c" + active.name + "\u201d must finish or stop first."
+      : state.scanProgress > 0
+        ? "Finish or reset the inspection scan before running a motion macro."
+        : state.controller.state !== "Idle"
+          ? "Controller must be Idle before a protected macro can run."
+          : "";
     return '<section class="feature-page">' +
       pageIntro("PROTECTED OPERATIONS", "Pen, homing & macros",
-        "Controller-owned sequences and toolhead handshakes, simulated for navigation review.",
-        badge("MOCK ONLY", "warn")) +
-      panelHtml("PROTECTED OPERATIONS", "Homing and parking",
-        '<p class="panel-note">These operations require verified Idle state and established controller macros; generic homing G-code is never substituted.</p>' +
-        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="pen-home">Home & Register</button>' +
-        '<button type="button" class="mock-action" data-action="pen-park">Pen Lift & Park</button></div>') +
-      stripHtml("M5 is PEN_CLEAR, not proof of full retract. Controller-owned P100/P116 and the verified park contract must be honored.", "warn") +
+        "Run verified grblHAL macros for physical reference setup and safe parking.",
+        badge("SIMULATION", "warn")) +
+      (blocked
+        ? '<div class="feature-strip warn"><b>Protected operations locked.</b> ' + esc(blocked) + "</div>"
+        : '<div class="feature-strip safe"><b>Ready for protected operations.</b> Controller Idle and no print or inspection is active.</div>') +
+      panelHtml("CONTROLLER-OWNED SEQUENCES", "Homing and parking",
+        '<div class="key-value-list">' +
+          '<div><span>HOME + REGISTER</span><strong>G65 P113</strong></div>' +
+          '<div><span>PEN UP + PARK</span><strong>G65 P116</strong></div>' +
+          '<div><span>P116 validation</span><strong>Supervised clean run pending</strong></div>' +
+          '<div><span>Motion owner</span><strong>RP23CNC macro engine</strong></div>' +
+          '<div><span>Confirmation</span><strong>Required before start</strong></div>' +
+        "</div>" +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="request-pen-home"' +
+        (blocked ? " disabled" : "") + '>Home &amp; Register</button>' +
+        '<button type="button" class="mock-action" data-action="request-pen-park"' +
+        (blocked ? " disabled" : "") + '>Pen Up &amp; Park</button></div>') +
+      stripHtml("Home & Register performs physical X/Y homing, magnetic G54 registration, and A reference setup. Pen Up & Park clears the pen, homes X/Y, and parks off the bed. Generic homing G-code is never substituted.", "warn") +
       '</section>';
   }
 
@@ -1545,22 +1845,38 @@
   }
 
   function inspectMarkup() {
+    if (!state.inspectionReady) {
+      return '<section class="feature-page">' +
+        pageIntro("POST-PRINT WORKFLOW", "Inspect",
+          "Inspection unlocks after normal program end, controller Idle, full pen clearance, and park.",
+          badge("WAITING FOR PRINT", "warn")) +
+        panelHtml("INSPECTION STATUS", "No print awaiting inspection",
+          '<div class="empty-state compact"><strong>No completed print yet</strong>' +
+          "<p>Finish a print normally and confirm the pen is parked. The inspection scan then becomes available here.</p></div>") +
+        '<div class="nav-list">' +
+          navCard("scan", "▤", "Inspection workflow preview", "Review the capture sequence before it unlocks") +
+          navCard("profiles", "◴", "Approved calibration", "Current generation and two previous") +
+        "</div></section>";
+    }
+    const scanStarted = state.scanProgress > 0;
     return '<section class="feature-page">' +
       pageIntro("POST-PRINT WORKFLOW", "Inspect",
         "Inspection starts only after a confirmed normal program end, Idle, full pen retract, and park.",
-        badge("NOT VERIFIED", "warn")) +
+        badge(scanStarted ? state.scanProgress + "% SCANNED" : "READY TO INSPECT",
+          scanStarted ? "blue" : "good")) +
       panelHtml("INSPECTION STATUS", "Post-print summary",
         metricCards([
-          ["Inspection", "Mock ready"],
-          ["Submission gate", "Locked"],
-          ["Completed job", state.scanProgress > 0 ? "Verified (mock)" : "Unverified"],
+          ["Inspection", scanStarted ? "Scanning" : "Available"],
+          ["Submission gate", state.scanProgress >= 100 ? "Review required" : "Locked"],
+          ["Completed job", "Verified"],
           ["Capture queue", state.scanProgress >= 100 ? "Ready for Windows" : "—"]
         ]) +
         '<div class="inline-progress"><span>Scan coverage</span><strong>' +
         state.scanProgress + '%</strong></div>' +
         '<div class="mock-progress"><i style="width:' + state.scanProgress + '%"></i></div>') +
       '<div class="nav-list">' +
-        navCard("scan", "▤", "Scan progress", "Center → Theta zero → ring → artwork") +
+        navCard("scan", "▤", scanStarted ? "Scan progress" : "Start inspection scan",
+          "Center → Theta zero → ring → artwork") +
         navCard("sync", "⇄", "Windows synchronization", "Pending packages and safe recovery") +
         navCard("results", "◎", "Inspection results", "Executed strokes versus observed ink") +
         navCard("profiles", "◴", "Approved calibration", "Current generation and two previous") +
@@ -1568,6 +1884,21 @@
   }
 
   function scanMarkup() {
+    if (!state.inspectionReady) {
+      return '<section class="feature-page">' +
+        pageIntro("CAPTURE WORKFLOW", "Scan progress",
+          "The post-print scan unlocks only after a verified normal job end and safe park.",
+          badge("LOCKED", "warn")) +
+        panelHtml("PREREQUISITES", "Verification required",
+          '<div class="feature-strip warn"><b>No completed print is ready to inspect.</b> Finish an active print normally; the scan unlocks after verified completion and safe park.</div>' +
+          '<div class="key-value-list">' +
+            '<div><span>Program end</span><strong>Verified completion required</strong></div>' +
+            '<div><span>Controller</span><strong>Idle required</strong></div>' +
+            '<div><span>Pen</span><strong>Full clearance required</strong></div>' +
+            '<div><span>Frame</span><strong>Safe park required</strong></div>' +
+          "</div>") +
+        "</section>";
+    }
     const labels = [
       "Verify normal job end and pen park",
       "Register bed center optically",
@@ -1670,17 +2001,38 @@
   }
 
   function wifiKeyboardMarkup() {
-    const rows = [
-      "1234567890".split(""),
-      "qwertyuiop".split(""),
-      "asdfghjkl".split(""),
-      ["z", "x", "c", "v", "b", "n", "m", ".", "_", "-"]
-    ];
+    const ui = state.networkUi;
+    const layer = ui.keyboardLayer || "abc";
+    const rows = layer === "abc"
+      ? [
+        "1234567890".split(""),
+        "qwertyuiop".split(""),
+        "asdfghjkl".split(""),
+        "zxcvbnm._-".split("")
+      ]
+      : [
+        "1234567890".split(""),
+        "!@#$%^&*()".split(""),
+        "-_=+[]{}\\|".split(""),
+        ";:'\",.<>?/".split("")
+      ];
+    const uppercase = layer === "abc" && (ui.keyboardShift || ui.keyboardCaps);
     return '<div class="onscreen-keyboard" aria-label="Mock on-screen Wi-Fi keyboard">' +
+      '<div class="keyboard-toolbar">' +
+        '<button type="button" class="keyboard-mode' + (layer === "abc" ? " active" : "") +
+        '" data-action="wifi-layer" data-layer="abc" aria-pressed="' + (layer === "abc") + '">ABC</button>' +
+        '<button type="button" class="keyboard-mode' + (layer === "123" ? " active" : "") +
+        '" data-action="wifi-layer" data-layer="123" aria-pressed="' + (layer === "123") + '">?123</button>' +
+        '<button type="button" class="keyboard-mode' + (ui.keyboardShift ? " active" : "") +
+        '" data-action="wifi-shift" aria-pressed="' + ui.keyboardShift + '">⇧ Shift</button>' +
+        '<button type="button" class="keyboard-mode' + (ui.keyboardCaps ? " active" : "") +
+        '" data-action="wifi-caps" aria-pressed="' + ui.keyboardCaps + '">Caps</button>' +
+      "</div>" +
       rows.map(function (row) {
         return '<div class="keyboard-row">' + row.map(function (key) {
+          const value = uppercase ? key.toUpperCase() : key;
           return '<button type="button" class="keyboard-key" data-action="wifi-key" data-key="' +
-            esc(key) + '">' + esc(key.toUpperCase()) + "</button>";
+            esc(value) + '">' + esc(value) + "</button>";
         }).join("") + "</div>";
       }).join("") +
       '<div class="keyboard-actions">' +
@@ -1751,7 +2103,7 @@
           (ui.password.length >= 8 ? "" : " disabled") + ">Connect</button>" +
           '<button type="button" class="mock-action" data-action="wifi-cancel-password">Cancel</button>' +
         "</div>" +
-        '<p class="panel-note">Mock only: any password of 8+ characters succeeds. Credentials are never stored, logged, or returned by the API.</p>');
+        '<p class="panel-note">Simulation: any password of 8+ characters succeeds. Passwords are case-sensitive and never logged or returned.</p>');
     } else {
       content = panelHtml("AVAILABLE NETWORKS", "Scan results",
         (ui.scanning
@@ -1796,6 +2148,12 @@
 
   function systemMarkup() {
     const brightnessPercent = Math.round((state.brightness / 31) * 100);
+    const active = allItems().find(isActivePrint);
+    const powerBlocked = active
+      ? "Finish or stop \u201c" + active.name + "\u201d before restarting or powering off the Pi."
+      : state.controller.state !== "Idle"
+        ? "Controller must be Idle before restarting or powering off the Pi."
+        : "";
     const splashChoices = [0, 1, 5, 10, 30];
     const offChoices = [0, 1, 5, 15, 30, 60];
     const wifiTitle = state.wifi.connected
@@ -1812,8 +2170,8 @@
       : "Configured " + state.ethernet.configuredAddress;
     return '<section class="feature-page">' +
       pageIntro("PI AND CONNECTION HEALTH", "System",
-        "Current connectivity and addresses, display, diagnostics, and safe Pi power actions.",
-        badge("MOCK SETTINGS", "warn")) +
+        "Connectivity, controller diagnostics, display behavior, and safe Pi power actions.",
+        badge("SIMULATION", "warn")) +
       panelHtml("CONNECTION HEALTH", "Controller and services",
         '<button type="button" class="health-network-row" data-action="nav" data-target="network">' +
           '<span class="health-network-icon">⌁</span><span class="health-network-copy">' +
@@ -1828,15 +2186,18 @@
           badge(state.ethernet.carrier ? "UP" : "DOWN", state.ethernet.carrier ? "good" : "warn") +
           '<span class="chevron">›</span></span></button>' +
         '<div class="key-value-list connection-services">' +
-          '<div><span>RP23CNC</span><strong>Mock Idle · connected</strong></div>' +
-          '<div><span>ESP32-P4 camera</span><strong>Disabled · mock endpoint</strong></div>' +
+          '<div><span>RP23CNC</span><strong>' + esc(state.controller.state) +
+          ' · status fresh</strong></div>' +
+          '<div><span>ESP32-P4 camera</span><strong>Disabled</strong></div>' +
           '<div><span>Windows analysis</span><strong>Offline</strong></div>' +
-          '<div><span>Motion authority</span><strong>No hardware authority</strong></div>' +
+          '<div><span>Controller ownership</span><strong>Read-only simulation</strong></div>' +
           '<div><span>Emergency stop</span><strong>External physical circuit</strong></div>' +
-        "</div>") +
+        "</div>" +
+        navCard("diagnostics", "⌁", "Controller & sender diagnostics",
+          "grblHAL state, positions, overrides, inputs, and sender health")) +
       panelHtml("DISPLAY", "Brightness",
         '<div class="setting-line"><span>Panel brightness</span><strong>' +
-        brightnessPercent + '% · ' + state.brightness + ' / 31</strong></div>' +
+        brightnessPercent + "%</strong></div>" +
         '<div class="mock-progress gold"><i style="width:' + brightnessPercent + '%"></i></div>' +
         '<div class="choice-row four">' +
           [8, 16, 23, 31].map(function (value) {
@@ -1871,16 +2232,141 @@
               !allowedScreenOff(value, state.splashMinutes));
           }).join("") +
         "</div>") +
+      '<div class="inactivity-summary"><b>Inactivity:</b> Splash ' +
+        (state.splashMinutes ? state.splashMinutes + " min" : "Off") +
+        " → Screen " + (state.screenOffMinutes ? state.screenOffMinutes + " min" : "Off") +
+        " → Touch resumes the current page</div>" +
       panelHtml("SYSTEM POWER", "Raspberry Pi only",
-        '<p class="panel-note">Restart and power off require confirmation. Ensure the plot is stopped and the pen is safely parked.</p>' +
-        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="mock-restart">Restart Pi</button>' +
-        '<button type="button" class="mock-action danger" data-action="mock-poweroff">Power off Pi</button></div>') +
+        (powerBlocked
+          ? '<div class="feature-strip warn"><b>Host power locked.</b> ' + esc(powerBlocked) + "</div>"
+          : '<p class="panel-note">Restart and power off require confirmation. The controller is Idle and no print is active.</p>') +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="mock-restart"' +
+        (powerBlocked ? " disabled" : "") + '>Restart Pi</button>' +
+        '<button type="button" class="mock-action danger" data-action="mock-poweroff"' +
+        (powerBlocked ? " disabled" : "") + '>Power off Pi</button></div>') +
       "</section>";
+  }
+
+  function diagnosticsMarkup() {
+    refreshControllerStatus();
+    const controller = state.controller;
+    const active = allItems().find(isActivePrint);
+    const machineX = (state.positions.X - 232.1).toFixed(1);
+    const machineY = (state.positions.Y - 270.0).toFixed(1);
+    const machineA = (state.positions.A + 5606.0).toFixed(1);
+    return '<section class="feature-page diagnostics-page">' +
+      pageIntro("SENDER / GRBLHAL", "Controller & sender",
+        "Read-only status the HMI can use without creating a second motion authority.",
+        badge(controller.linkFresh ? "LIVE · FRESH" : "STALE", controller.linkFresh ? "good" : "warn")) +
+      panelHtml("LINK & OWNERSHIP", "Single-authority supervisor",
+        '<div class="key-value-list">' +
+          '<div><span>Sender service</span><strong>Converter V2 sender · loopback</strong></div>' +
+          '<div><span>Mutation owner</span><strong>' +
+          (active ? "HMI · active print lease" : "No job lease held") + "</strong></div>" +
+          '<div><span>Controller probe</span><strong>10.10.10.2:23 · fresh ' +
+          Number(controller.statusAgeSeconds).toFixed(1) + " s ago</strong></div>" +
+          '<div><span>Event stream</span><strong>Mock SSE · sequence 42 · healthy</strong></div>' +
+          '<div><span>Safety authority</span><strong>Simulation only</strong></div>' +
+        "</div>") +
+      panelHtml("RP23CNC / GRBLHAL", "Reported controller state",
+        '<div class="key-value-list">' +
+          '<div><span>Controller</span><strong>' + esc(controller.state) + "</strong></div>" +
+          '<div><span>Firmware / board</span><strong>' + esc(controller.firmware) +
+          " · " + esc(controller.board) + "</strong></div>" +
+          '<div><span>Work frame</span><strong>' +
+          (controller.frameReady ? "G54 registered" : "Unverified") + "</strong></div>" +
+          '<div><span>Work position (WPos)</span><strong>X ' +
+          state.positions.X.toFixed(1) + " · Y " + state.positions.Y.toFixed(1) +
+          " · A " + state.positions.A.toFixed(1) + "°</strong></div>" +
+          '<div><span>Machine position (MPos)</span><strong>X ' + machineX +
+          " · Y " + machineY + " · A " + machineA + "°</strong></div>" +
+          '<div><span>Feed override</span><strong>Requested ' + state.feedOverride +
+          "% · controller " + state.feedOverride + "%</strong></div>" +
+          '<div><span>Reported feed</span><strong>' + controller.feedRate +
+          " mm/min</strong></div>" +
+          '<div><span>Planner / RX buffers</span><strong>' + controller.bufferAvailable +
+          " free · " + controller.rxQueue + " queued</strong></div>" +
+          '<div><span>Alarm</span><strong>' + (controller.alarm
+            ? esc(controller.alarm) : "None") + "</strong></div>" +
+        "</div>") +
+      panelHtml("INPUTS & SAFETY EVIDENCE", "Observed and supervisor-confirmed state",
+        '<div class="diagnostic-chip-grid">' +
+          '<span class="diag-chip good"><b>X limit</b>Released</span>' +
+          '<span class="diag-chip good"><b>Y limit</b>Released</span>' +
+          '<span class="diag-chip good"><b>Probe</b>Inactive</span>' +
+          '<span class="diag-chip good"><b>E-stop circuit</b>Armed</span>' +
+          '<span class="diag-chip ' + (controller.homed ? "good" : "warn") +
+          '"><b>X/Y homed</b>' + (controller.homed ? "H:1,3" : "Not homed") + "</span>" +
+          '<span class="diag-chip good"><b>Soft limits</b>Enabled</span>' +
+          '<span class="diag-chip ' + (controller.penClear ? "good" : "warn") +
+          '"><b>Pen clearance</b>' + (controller.penClear ? "Verified" : "Cycling") + "</span>" +
+          '<span class="diag-chip good"><b>Control lease</b>' +
+          (active ? "HMI" : "None") + "</span>" +
+        "</div>" +
+        '<p class="panel-note">Pn inputs are raw RP23CNC observations. Pen clearance requires the verified ' +
+        "supervisor/toolhead handshake, not a guess from M5 or controller Idle.</p>") +
+      panelHtml("RECOVERY & DIAGNOSTICS", "Guarded recovery",
+        (controller.alarm
+          ? '<div class="feature-strip danger"><b>Alarm active.</b> ' +
+            esc(controller.alarm) + " Clear the condition, inspect the machine, then use reviewed recovery.</div>"
+          : '<div class="feature-strip safe"><b>No active alarm.</b> Generic Reset, Unlock, raw console, and arbitrary G-code are intentionally not exposed.</div>') +
+        '<p class="panel-note">Stop is terminal for the current job. Recovery never auto-resumes: review the machine, mark safe, then validate and preflight again.</p>' +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="diagnostics-refresh">Refresh status</button>' +
+        '<button type="button" class="mock-action" data-action="diagnostics-export">Export support bundle</button></div>') +
+      panelHtml("STORAGE & INTEGRITY", "Sender supervisor",
+        '<div class="metric-card-grid">' +
+          '<div class="metric-card"><small>Rolling queue</small><strong>' +
+          allItems().length + " / " + QUEUE_RETENTION_LIMIT + "</strong></div>" +
+          '<div class="metric-card"><small>Integrity</small><strong>Verified</strong></div>' +
+          '<div class="metric-card"><small>Quarantined</small><strong>0</strong></div>' +
+          '<div class="metric-card"><small>Last check</small><strong>Just now</strong></div>' +
+        "</div>") +
+      "</section>";
+  }
+
+  function dialogMarkup() {
+    const dialog = state.dialog;
+    if (!dialog) return "";
+    let title = "";
+    let copy = "";
+    let warning = "";
+    let confirmLabel = "Confirm";
+    let confirmClass = "mock-action danger";
+    if (dialog.kind === "stop") {
+      const item = findItem(dialog.itemId);
+      title = "Stop and reset this print?";
+      copy = "This ends \u201c" + (item ? item.name : "the active print") +
+        "\u201d and returns the controller to Idle. The job cannot resume; recovery requires review, validation, and preflight again.";
+      warning = "Physical emergency stop is a separate hardware circuit and must always remain accessible.";
+      confirmLabel = "Stop & reset";
+    } else if (dialog.kind === "pen-home") {
+      title = "Run Home + Register?";
+      copy = "Controller macro G65 P113 clears the pen, homes X/Y, performs magnetic G54 registration, and establishes the A reference.";
+      warning = "Requires Idle and no active print. Motion starts only after confirmation.";
+      confirmLabel = "Run Home + Register";
+      confirmClass = "mock-action primary";
+    } else if (dialog.kind === "pen-park") {
+      title = "Run Pen Up + Park?";
+      copy = "Controller macro G65 P116 clears the pen, requests full retract, homes X/Y, and parks off the bed.";
+      warning = "Requires Idle and no active print. Motion starts only after confirmation.";
+      confirmLabel = "Run Pen Up + Park";
+      confirmClass = "mock-action primary";
+    }
+    return '<div class="dialog-backdrop">' +
+      '<section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">' +
+      '<span class="dialog-kicker">CONFIRM PROTECTED ACTION · SIMULATION</span>' +
+      '<h2 id="confirm-title">' + esc(title) + "</h2>" +
+      "<p>" + esc(copy) + "</p>" +
+      '<div class="dialog-warning">' + esc(warning) + "</div>" +
+      '<div class="button-row two"><button type="button" class="mock-action" data-action="close-dialog">Cancel</button>' +
+      '<button type="button" class="' + confirmClass + '" data-action="confirm-dialog">' +
+      esc(confirmLabel) + "</button></div></section></div>";
   }
 
   function render() {
     const app = document.getElementById("app");
     pruneQueueItems(state);
+    refreshControllerStatus();
     const previousView = app.querySelector(".view");
     const previousScroll = previousView ? previousView.scrollTop : 0;
     const sameScreen = lastRenderedScreen === state.screen;
@@ -1904,13 +2390,24 @@
       results: resultsMarkup,
       profiles: profilesMarkup,
       system: systemMarkup,
+      diagnostics: diagnosticsMarkup,
       network: networkMarkup
     }[state.screen] || homeMarkup)();
-    app.innerHTML = topBar() + axes() + '<main class="view">' + content + "</main>" +
-      (state.toast ? '<div class="mock-toast" role="status">' + esc(state.toast) + "</div>" : "");
+    app.innerHTML = topBar() + axes() + machineStatusStrip() +
+      '<main class="view">' + content + "</main>" +
+      (state.toast ? '<div class="mock-toast" role="status">' + esc(state.toast) + "</div>" : "") +
+      dialogMarkup();
     const nextView = app.querySelector(".view");
     if (nextView) nextView.scrollTop = sameScreen ? previousScroll : 0;
     lastRenderedScreen = state.screen;
+    const completeButton = document.getElementById("mock-complete");
+    if (completeButton) {
+      const canFinish = canFinishActiveProgram();
+      completeButton.disabled = !canFinish;
+      completeButton.textContent = state.screen === "package"
+        ? "Finish channel"
+        : state.screen === "single" ? "Finish program" : "Finish active";
+    }
   }
 
   function handleClick(event) {
@@ -1919,7 +2416,10 @@
     const action = trigger.dataset.action;
     if (action === "back") back();
     else if (action === "home") goHome();
-    else if (action === "nav") push(trigger.dataset.target || "explorer");
+    else if (action === "nav") {
+      const target = trigger.dataset.target || "explorer";
+      if (target !== state.screen) push(target);
+    }
     else if (action === "open") openItem(findItem(trigger.dataset.id));
     else if (action === "filter") {
       state.filter = trigger.dataset.filter || "all";
@@ -1927,9 +2427,43 @@
     } else if (action === "select-channel") selectChannel(trigger.dataset.channel);
     else if (action === "start") startSelected();
     else if (action === "pause") pauseSelected();
-    else if (action === "stop") stopSelected();
-    else if (action === "set-jog-system") {
+    else if (action === "request-stop") {
+      state.dialog = { kind: "stop", itemId: state.itemId };
+      render();
+    } else if (action === "close-dialog") {
+      state.dialog = null;
+      render();
+    } else if (action === "confirm-dialog") {
+      const dialog = state.dialog;
+      state.dialog = null;
+      if (!dialog) return;
+      if (dialog.kind === "stop") {
+        stopSelected();
+      } else if (dialog.kind === "pen-home") {
+        state.positions = { X: 0, Y: 0, A: 0 };
+        state.regIndex = 5;
+        state.controller.frameReady = true;
+        state.controller.homed = true;
+        state.controller.penClear = true;
+        toast("Home + Register simulation complete: G54 X0 Y0 A0.");
+      } else if (dialog.kind === "pen-park") {
+        state.positions = { X: 180, Y: 180, A: 0 };
+        state.controller.homed = true;
+        state.controller.penClear = true;
+        toast("Pen Up + Park simulation complete.");
+      }
+    } else if (action === "feed-step") {
+      if (state.controller.state !== "Run" && state.controller.state !== "Hold") return;
+      const delta = Number(trigger.dataset.value || 0);
+      state.feedOverride = clamp(state.feedOverride + delta, 10, 200);
+      toast("Feed override " + state.feedOverride + "% (controller-compatible step).");
+    } else if (action === "feed-reset") {
+      if (state.controller.state !== "Run" && state.controller.state !== "Hold") return;
+      state.feedOverride = 100;
+      toast("Feed override reset to 100%.");
+    } else if (action === "set-jog-system") {
       state.jogSystem = trigger.dataset.value;
+      if (state.jogSystem === "rotary" && state.jogStep < 0.1) state.jogStep = 0.1;
       render();
     } else if (action === "set-jog-step") {
       state.jogStep = Number(trigger.dataset.value);
@@ -1947,14 +2481,12 @@
     } else if (action === "set-camera-mode") {
       state.cameraMode = trigger.dataset.value;
       render();
-    } else if (action === "pen-home") {
-      state.positions = { X: 0, Y: 0, A: 0 };
-      state.regIndex = Math.max(state.regIndex, 3);
-      toast("Mock only: Home & Register sequence completed.");
-    } else if (action === "pen-park") {
-      state.positions.X = 180;
-      state.positions.Y = 180;
-      toast("Mock only: Pen Lift & Park completed.");
+    } else if (action === "request-pen-home") {
+      state.dialog = { kind: "pen-home" };
+      render();
+    } else if (action === "request-pen-park") {
+      state.dialog = { kind: "pen-park" };
+      render();
     } else if (action === "advance-scan") {
       state.scanProgress = Math.min(100, state.scanProgress + 17);
       toast("Inspection scan mock: " + state.scanProgress + "%.");
@@ -1962,11 +2494,11 @@
       state.scanProgress = 0;
       render();
     } else if (action === "sync-retry") {
-      toast("Mock only: Windows sync retry requested.");
+      toast("Windows sync retry requested.");
     } else if (action === "sync-cancel") {
-      toast("Mock only: cancellation confirmation would open.");
+      toast("Cancellation requires an explicit revert confirmation.");
     } else if (action === "sync-finalize") {
-      toast("Mock only: evaluation finalized in memory.");
+      toast("Inspection package finalized.");
     } else if (action === "set-brightness") {
       state.brightness = Number(trigger.dataset.value);
       toast("Mock brightness set to " + Math.round((state.brightness / 31) * 100) + "%.");
@@ -1987,9 +2519,14 @@
       state.screenOffMinutes = value;
       toast(value === 0 ? "Mock screen power off disabled." : "Mock screen power off: " + value + " min.");
     } else if (action === "mock-restart") {
-      toast("Mock only: Restart Pi confirmation would open.");
+      toast("Restarting the Pi requires confirmation.");
     } else if (action === "mock-poweroff") {
-      toast("Mock only: Power off Pi confirmation would open.");
+      toast("Powering off the Pi requires confirmation.");
+    } else if (action === "diagnostics-refresh") {
+      state.controller.statusAgeSeconds = 0.2;
+      toast("Controller status refreshed from the mock supervisor.");
+    } else if (action === "diagnostics-export") {
+      toast("Support bundle ready: diagnostics, status, and redacted logs only.");
     } else if (action === "wifi-scan") {
       if (state.networkUi.scanning) return;
       state.networkUi.scanning = true;
@@ -2011,6 +2548,9 @@
       state.networkUi.selectedSsid = null;
       state.networkUi.password = "";
       state.networkUi.showPassword = false;
+      state.networkUi.keyboardLayer = "abc";
+      state.networkUi.keyboardShift = false;
+      state.networkUi.keyboardCaps = false;
       render();
       toast("Mock Wi-Fi disconnected. Ethernet status is unchanged.");
     } else if (action === "wifi-reconnect") {
@@ -2023,10 +2563,25 @@
         return;
       }
       beginWifiConnect(network);
+    } else if (action === "wifi-layer") {
+      state.networkUi.keyboardLayer = trigger.dataset.layer || "abc";
+      state.networkUi.keyboardShift = false;
+      render();
+    } else if (action === "wifi-shift") {
+      if (state.networkUi.keyboardCaps) state.networkUi.keyboardCaps = false;
+      state.networkUi.keyboardShift = !state.networkUi.keyboardShift;
+      render();
+    } else if (action === "wifi-caps") {
+      state.networkUi.keyboardCaps = !state.networkUi.keyboardCaps;
+      state.networkUi.keyboardShift = false;
+      render();
     } else if (action === "wifi-key") {
       if (state.networkUi.phase !== "password") return;
       if (state.networkUi.password.length < 63) {
         state.networkUi.password += trigger.dataset.key || "";
+      }
+      if (state.networkUi.keyboardShift && !state.networkUi.keyboardCaps) {
+        state.networkUi.keyboardShift = false;
       }
       render();
     } else if (action === "wifi-backspace") {
@@ -2043,6 +2598,9 @@
       state.networkUi.selectedSsid = null;
       state.networkUi.password = "";
       state.networkUi.showPassword = false;
+      state.networkUi.keyboardLayer = "abc";
+      state.networkUi.keyboardShift = false;
+      state.networkUi.keyboardCaps = false;
       render();
     } else if (action === "wifi-connect-selected") {
       const network = state.networks.find(function (entry) {
@@ -2057,11 +2615,19 @@
       state.networkUi.phase = "idle";
       state.networkUi.selectedSsid = null;
       state.networkUi.message = "";
+      state.networkUi.keyboardLayer = "abc";
+      state.networkUi.keyboardShift = false;
+      state.networkUi.keyboardCaps = false;
       render();
     }
   }
 
   function applyJog(direction) {
+    const blocked = jogBlockReason();
+    if (blocked) {
+      toast(blocked);
+      return;
+    }
     const step = state.jogStep;
     if (state.jogSystem === "pen") {
       if (direction === "up") state.positions.Y += step;
@@ -2072,8 +2638,8 @@
       if (direction === "left") state.positions.A -= step;
       if (direction === "right") state.positions.A += step;
     }
-    toast("Mock jog: " + direction + " " + step +
-      (state.jogSystem === "rotary" ? "°" : " mm") + ". No hardware motion.");
+    toast("Jog: " + direction + " " + step +
+      (state.jogSystem === "rotary" ? "°" : " mm") + ".");
   }
 
   function beginWifiConnect(network) {
@@ -2125,6 +2691,9 @@
       currentUi.selectedSsid = null;
       currentUi.password = "";
       currentUi.showPassword = false;
+      currentUi.keyboardLayer = "abc";
+      currentUi.keyboardShift = false;
+      currentUi.keyboardCaps = false;
       currentUi.message = "";
       render();
       toast("Connected to " + current.ssid + " · " + address + ".");
@@ -2148,6 +2717,9 @@
     state.networkUi.selectedSsid = ssid;
     state.networkUi.password = "";
     state.networkUi.showPassword = false;
+    state.networkUi.keyboardLayer = "abc";
+    state.networkUi.keyboardShift = false;
+    state.networkUi.keyboardCaps = false;
     state.networkUi.phase = "password";
     render();
   }
@@ -2181,8 +2753,27 @@
       toast("Mock state reset.");
     });
     document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && state.dialog) {
+        state.dialog = null;
+        render();
+        return;
+      }
       const tag = (event.target && event.target.tagName || "").toLowerCase();
-      if (tag === "input" || tag === "select" || tag === "textarea") return;
+      if (tag === "button" && event.target.classList.contains("filter-chip") &&
+          (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        const chips = Array.from(document.querySelectorAll(".filter-chip"));
+        const index = chips.indexOf(event.target);
+        const next = event.key === "ArrowRight"
+          ? chips[(index + 1) % chips.length]
+          : chips[(index + chips.length - 1) % chips.length];
+        if (next) {
+          next.click();
+          document.querySelector('.filter-chip[aria-selected="true"]').focus();
+        }
+        return;
+      }
+      if (tag === "input" || tag === "select" || tag === "textarea" ||
+          tag === "button" || tag === "a") return;
       if (event.key === "ArrowLeft") cycleVariant(-1);
       if (event.key === "ArrowRight") cycleVariant(1);
     });
