@@ -689,6 +689,14 @@ input:disabled {
   font-size: 10px;
 }
 
+.row-upload {
+  display: block;
+  margin-top: 5px;
+  color: #cbb995;
+  font: 600 10px/1.2 var(--mono);
+  white-space: nowrap;
+}
+
 .mini-channels {
   display: inline-flex;
   gap: 3px;
@@ -907,6 +915,23 @@ input:disabled {
   color: var(--muted);
   font-size: 9px;
   text-align: right;
+}
+
+.tree-side .tree-time,
+.tree-side small {
+  display: block;
+}
+
+.tree-side .tree-time {
+  color: var(--gold-bright);
+  font: 700 10px/1.1 var(--mono);
+}
+
+.tree-side small {
+  margin: 3px 0 5px;
+  color: #cbb995;
+  font: 600 8px/1.1 var(--mono);
+  white-space: nowrap;
 }
 
 /* Package common */

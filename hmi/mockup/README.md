@@ -45,8 +45,8 @@ navigation:
 - **Home** — concise machine/authority state, current package summary, and five
   destinations: Packages / Run, Jog, Tools, Inspect, System.
 - **Packages / Run** — newest-first mixed list of single G-codes and packages,
-  filters, single-program detail, active-package carousel, controls, and
-  per-individual-G-code ETA.
+  upload date and time on every row, filters, single-program detail,
+  active-package carousel, controls, and per-individual-G-code ETA.
 - **Jog** — Pen XY and Rotary A selection, increments, simulated direction pad,
   lockout guidance, and protected-macro link. The machine DRO and coordinates
   are X/Y/A only; Z/B axes are intentionally absent.

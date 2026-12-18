@@ -230,7 +230,12 @@
     ];
     const month = Number(String(iso).slice(5, 7));
     const day = Number(String(iso).slice(8, 10));
-    return months[Math.max(0, month - 1)] + " " + day;
+    const year = String(iso).slice(0, 4);
+    return months[Math.max(0, month - 1)] + " " + day + ", " + year;
+  }
+
+  function uploadDateTimeLabel(iso) {
+    return dateLabel(iso) + " · " + timeLabel(iso);
   }
 
   function dateGroupLabel(iso) {
@@ -980,15 +985,17 @@
     const etaKey = itemEtaKey(item);
     const etaText = itemEtaText(item);
     const progressDetail = isPackage
-      ? completedChannels(item) + "/4 · " + timeLabel(item.uploadedAt)
-      : "Single · " + timeLabel(item.uploadedAt);
+      ? completedChannels(item) + "/4"
+      : "Single";
     return '<button type="button" class="explorer-row row-a" data-action="open" data-id="' +
       esc(item.id) + '"><span class="type-box ' + (isPackage ? "package" : "single") +
       '">' + (isPackage ? "PKG" : "G") + '</span><span class="explorer-main"><strong>' +
       esc(item.name) + '</strong><span class="row-sub">' +
       (isPackage ? channelDots(item) + "<span>" + esc(item.printMode || "") + "</span>" :
         "<span>" + esc(item.motionMode || "") + " · " + Number(item.lines || 0).toLocaleString() +
-        " lines</span>") + '</span></span><span class="explorer-side">' +
+        " lines</span>") + '</span><span class="row-upload">Uploaded ' +
+      esc(uploadDateTimeLabel(item.uploadedAt)) +
+      '</span></span><span class="explorer-side">' +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) +
       '<span class="row-progress"><strong class="row-percent" data-item-percent="' +
@@ -1040,7 +1047,9 @@
         Number(item.lines || 0).toLocaleString() + " lines") +
       (etaKey ? ' · <span data-eta-key="' + esc(etaKey) + '">' +
         esc(etaText) + "</span>" : "") +
-      '</small></span><span class="tree-side">' + timeLabel(item.uploadedAt) + "<br>" +
+      '</small></span><span class="tree-side"><strong class="tree-time">' +
+      timeLabel(item.uploadedAt) + "</strong><small>" + dateLabel(item.uploadedAt) +
+      "</small>" +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) + "</span></button>";
   }
@@ -1076,7 +1085,7 @@
       return '<section class="explorer-screen explorer-b"><div class="explorer-head"><div>' +
         '<span class="eyebrow">RUN QUEUE · DESCENDING UPLOAD TIME</span><h2>Single files and CMYK packages</h2></div>' +
         badge(items.length + " items", "blue") + "</div>" + filterBar +
-        '<div class="ledger-head"><span>TIME</span><span>TYPE</span><span>ITEM / DETAIL</span><span>STATE</span></div>' +
+        '<div class="ledger-head"><span>UPLOADED</span><span>TYPE</span><span>ITEM / DETAIL</span><span>STATE</span></div>' +
         '<div class="explorer-list">' + items.map(explorerRowB).join("") + "</div></section>";
     }
 

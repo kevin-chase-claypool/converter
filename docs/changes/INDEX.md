@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-003` | rp23cnc-software | implemented | [Show upload date and time on every mockup queue row](rp23cnc-software/2026/2026-12-17-hmi-mockup-upload-date-time.md) |
 | 2026-12-17 | `RPSW-20261217-002` | rp23cnc-software | implemented | [Increase HMI mockup keyboard contrast and key size](rp23cnc-software/2026/2026-12-17-hmi-mockup-keyboard-contrast.md) |
 | 2026-12-17 | `RPSW-20261217-001` | rp23cnc-software | implemented | [Repair the kiosk fullscreen state after display wake](rp23cnc-software/2026/2026-12-17-rpi4-hmi-wake-fullscreen-repair.md) |
 | 2026-12-15 | `RPSW-20261215-002` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 0.2 mm west and south](rp23cnc-software/2026/2026-12-15-p100-west-0-2-south-0-2.md) |
