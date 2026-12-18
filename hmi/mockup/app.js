@@ -55,6 +55,7 @@
 
   let state;
   let toastTimer;
+  let lastRenderedScreen = null;
 
   function clone(value) {
     return JSON.parse(JSON.stringify(value));
@@ -79,6 +80,68 @@
       regIndex: 2,
       scanProgress: 0,
       positions: { X: 112.4, Y: 88.1, A: 43.2 },
+      wifi: {
+        connected: true,
+        ssid: "rpi4-hmi",
+        address: "192.168.7.188/22",
+        signalPercent: 82
+      },
+      ethernet: {
+        name: "converter-machine-eth0",
+        carrier: false,
+        configuredAddress: "10.10.10.10/24",
+        activeAddress: ""
+      },
+      networks: [
+        {
+          ssid: "rpi4-hmi",
+          secured: true,
+          saved: true,
+          signal: 82,
+          address: "192.168.7.188/22",
+          outcome: "connected"
+        },
+        {
+          ssid: "PlotterStudio",
+          secured: true,
+          saved: true,
+          signal: 67,
+          address: "192.168.7.144/22",
+          outcome: "success"
+        },
+        {
+          ssid: "LabFallback",
+          secured: true,
+          saved: true,
+          signal: 54,
+          outcome: "failure"
+        },
+        {
+          ssid: "ShopMesh",
+          secured: true,
+          saved: false,
+          signal: 43,
+          address: "192.168.7.170/22",
+          outcome: "success"
+        },
+        {
+          ssid: "PitStop-Guest",
+          secured: false,
+          saved: false,
+          signal: 35,
+          address: "192.168.7.188/22",
+          outcome: "success"
+        }
+      ],
+      networkUi: {
+        scanning: false,
+        selectedSsid: null,
+        password: "",
+        showPassword: false,
+        phase: "idle",
+        message: "",
+        previousWifi: null
+      },
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
@@ -729,7 +792,8 @@
       sync: "Windows sync",
       results: "Results",
       profiles: "Calibration profiles",
-      system: "System"
+      system: "System",
+      network: "Wi-Fi & Networks"
     }[state.screen] || "HMI";
   }
 
@@ -1483,16 +1547,172 @@
     return value === 0 || splash === 0 || value >= splash;
   }
 
+  function signalBars(percent) {
+    return '<span class="signal-bars" aria-label="Signal ' + percent + '%">' +
+      [20, 40, 60, 80].map(function (threshold) {
+        return '<i class="' + (percent >= threshold ? "on" : "") + '"></i>';
+      }).join("") + "</span>";
+  }
+
+  function wifiKeyboardMarkup() {
+    const rows = [
+      "1234567890".split(""),
+      "qwertyuiop".split(""),
+      "asdfghjkl".split(""),
+      ["z", "x", "c", "v", "b", "n", "m", ".", "_", "-"]
+    ];
+    return '<div class="onscreen-keyboard" aria-label="Mock on-screen Wi-Fi keyboard">' +
+      rows.map(function (row) {
+        return '<div class="keyboard-row">' + row.map(function (key) {
+          return '<button type="button" class="keyboard-key" data-action="wifi-key" data-key="' +
+            esc(key) + '">' + esc(key.toUpperCase()) + "</button>";
+        }).join("") + "</div>";
+      }).join("") +
+      '<div class="keyboard-actions">' +
+        '<button type="button" class="mock-action keyboard-wide" data-action="wifi-key" data-key=" ">Space</button>' +
+        '<button type="button" class="mock-action" data-action="wifi-backspace">⌫</button>' +
+        '<button type="button" class="mock-action" data-action="wifi-clear">Clear</button>' +
+      "</div></div>";
+  }
+
+  function networkMarkup() {
+    const ui = state.networkUi;
+    const selected = ui.selectedSsid
+      ? state.networks.find(function (network) { return network.ssid === ui.selectedSsid; })
+      : null;
+    const wifiConnected = state.wifi.connected;
+    let currentBody = "";
+    if (ui.phase === "connecting") {
+      currentBody =
+        '<div class="network-current connecting"><span class="network-spinner"></span>' +
+        "<div><strong>Connecting to " + esc(ui.selectedSsid || "network") + "</strong>" +
+        "<small>Retaining previous profile until association, IPv4, and route verify…</small></div></div>";
+    } else {
+      currentBody =
+        '<div class="network-current' + (wifiConnected ? " connected" : "") + '">' +
+          '<span class="network-current-icon">⌁</span>' +
+          "<div><strong>" + (wifiConnected ? esc(state.wifi.ssid) : "Wi-Fi disconnected") + "</strong>" +
+          "<small>" + (wifiConnected
+            ? "Connected · " + esc(state.wifi.address)
+            : "No active address") + "</small></div>" +
+          (wifiConnected
+            ? signalBars(state.wifi.signalPercent) + badge("UP", "good")
+            : badge("DOWN", "warn")) +
+        "</div>";
+    }
+    const currentActions = ui.phase === "connecting"
+      ? ""
+      : '<div class="button-row two">' +
+          (wifiConnected
+            ? '<button type="button" class="mock-action danger" data-action="wifi-disconnect">Disconnect current Wi-Fi</button>'
+            : '<button type="button" class="mock-action primary" data-action="wifi-reconnect">Reconnect last saved network</button>') +
+          '<button type="button" class="mock-action" data-action="wifi-scan"' +
+          (ui.scanning ? " disabled" : "") + ">" + (ui.scanning ? "Scanning…" : "Scan / Refresh") + "</button>" +
+        "</div>";
+
+    let content;
+    if (ui.phase === "failed") {
+      content =
+        '<div class="feature-strip danger"><b>Connection failed.</b> ' +
+        esc(ui.message) + "</div>" +
+        panelHtml("AVAILABLE NETWORKS", "Choose another network",
+          '<div class="network-list">' + state.networks.map(function (network) {
+            return networkRowMarkup(network);
+          }).join("") + "</div>" +
+          '<button type="button" class="mock-action" data-action="wifi-choose-another">Return to scan results</button>');
+    } else if (ui.phase === "password" && selected) {
+      const masked = ui.showPassword
+        ? esc(ui.password)
+        : "•".repeat(ui.password.length);
+      content = panelHtml("SECURED NETWORK", selected.ssid,
+        '<div class="password-label">Wi-Fi password</div>' +
+        '<div class="password-display' + (ui.password ? " has-value" : "") + '">' +
+          '<span>' + (ui.password ? masked : "Enter at least 8 characters") + "</span>" +
+          '<button type="button" class="password-toggle" data-action="wifi-toggle-password">' +
+          (ui.showPassword ? "Hide" : "Show") + "</button></div>" +
+        wifiKeyboardMarkup() +
+        '<div class="button-row two password-actions">' +
+          '<button type="button" class="mock-action primary" data-action="wifi-connect-selected"' +
+          (ui.password.length >= 8 ? "" : " disabled") + ">Connect</button>" +
+          '<button type="button" class="mock-action" data-action="wifi-cancel-password">Cancel</button>' +
+        "</div>" +
+        '<p class="panel-note">Mock only: any password of 8+ characters succeeds. Credentials are never stored, logged, or returned by the API.</p>');
+    } else {
+      content = panelHtml("AVAILABLE NETWORKS", "Scan results",
+        (ui.scanning
+          ? '<div class="network-scanning"><span class="network-spinner"></span>Scanning for Wi-Fi networks…</div>'
+          : '<div class="network-list">' + state.networks.map(function (network) {
+              return networkRowMarkup(network);
+            }).join("") + "</div>") +
+        '<p class="panel-note">Saved networks connect directly. New secured networks open the on-screen keyboard. <b>LabFallback</b> simulates a failed connection and rollback for the demo.</p>');
+    }
+
+    return '<section class="feature-page">' +
+      pageIntro("SYSTEM / NETWORK", "Wi-Fi & Networks",
+        "Current connectivity, saved networks, and safe network switching.",
+        badge(ui.phase === "connecting"
+          ? "CONNECTING"
+          : wifiConnected ? state.wifi.ssid : "DISCONNECTED",
+          ui.phase === "connecting" ? "warn" : wifiConnected ? "good" : "warn")) +
+      panelHtml("CURRENT WI-FI", "Active connection", currentBody + currentActions) +
+      content +
+      panelHtml("ETHERNET", "Wired profile",
+        '<div class="network-current' + (state.ethernet.carrier ? " connected" : "") + '">' +
+          '<span class="network-current-icon">⌘</span><div><strong>' +
+          esc(state.ethernet.name) + "</strong><small>No carrier · configured " +
+          esc(state.ethernet.configuredAddress) + "</small></div>" +
+          badge("DOWN", "warn") + "</div>") +
+      stripHtml("A failed Wi-Fi change restores the previous connection. Passwords stay out of logs, support bundles, and HMI snapshots.", "warn") +
+      "</section>";
+  }
+
+  function networkRowMarkup(network) {
+    const connected = state.wifi.connected && state.wifi.ssid === network.ssid;
+    return '<button type="button" class="network-row' + (connected ? " connected" : "") +
+      '" data-action="wifi-select" data-ssid="' + esc(network.ssid) + '">' +
+      '<span class="network-row-icon">' + (network.secured ? "▣" : "▢") + "</span>" +
+      '<span class="network-row-copy"><strong>' + esc(network.ssid) + "</strong><small>" +
+      (connected ? "Connected · " + esc(state.wifi.address) :
+        network.saved ? "Saved network" : network.secured ? "Secured · password required" : "Open network") +
+      "</small></span>" +
+      '<span class="network-row-side">' + (network.saved ? badge("SAVED", "blue") : "") +
+      signalBars(network.signal) + '<span class="chevron">›</span></span></button>';
+  }
+
   function systemMarkup() {
     const brightnessPercent = Math.round((state.brightness / 31) * 100);
     const splashChoices = [0, 1, 5, 10, 30];
     const offChoices = [0, 1, 5, 15, 30, 60];
+    const wifiTitle = state.wifi.connected
+      ? state.wifi.ssid + " · Connected"
+      : "Disconnected";
+    const wifiAddress = state.wifi.connected
+      ? state.wifi.address
+      : "No active address";
+    const ethernetTitle = state.ethernet.carrier
+      ? state.ethernet.name + " · Link up"
+      : state.ethernet.name + " · No carrier";
+    const ethernetAddress = state.ethernet.carrier
+      ? state.ethernet.activeAddress
+      : "Configured " + state.ethernet.configuredAddress;
     return '<section class="feature-page">' +
       pageIntro("PI AND CONNECTION HEALTH", "System",
-        "Display, network, diagnostics, and safe Pi power actions in one place.",
+        "Current connectivity and addresses, display, diagnostics, and safe Pi power actions.",
         badge("MOCK SETTINGS", "warn")) +
       panelHtml("CONNECTION HEALTH", "Controller and services",
-        '<div class="key-value-list">' +
+        '<button type="button" class="health-network-row" data-action="nav" data-target="network">' +
+          '<span class="health-network-icon">⌁</span><span class="health-network-copy">' +
+          "<small>WI-FI</small><strong>" + esc(wifiTitle) + "</strong><span>" +
+          esc(wifiAddress) + '</span></span><span class="health-network-side">' +
+          badge(state.wifi.connected ? "UP" : "DOWN", state.wifi.connected ? "good" : "warn") +
+          '<span class="chevron">›</span></span></button>' +
+        '<button type="button" class="health-network-row" data-action="nav" data-target="network">' +
+          '<span class="health-network-icon">⌘</span><span class="health-network-copy">' +
+          "<small>ETHERNET</small><strong>" + esc(ethernetTitle) + "</strong><span>" +
+          esc(ethernetAddress) + '</span></span><span class="health-network-side">' +
+          badge(state.ethernet.carrier ? "UP" : "DOWN", state.ethernet.carrier ? "good" : "warn") +
+          '<span class="chevron">›</span></span></button>' +
+        '<div class="key-value-list connection-services">' +
           '<div><span>RP23CNC</span><strong>Mock Idle · connected</strong></div>' +
           '<div><span>ESP32-P4 camera</span><strong>Disabled · mock endpoint</strong></div>' +
           '<div><span>Windows analysis</span><strong>Offline</strong></div>' +
@@ -1536,11 +1756,6 @@
               !allowedScreenOff(value, state.splashMinutes));
           }).join("") +
         "</div>") +
-      panelHtml("NETWORK", "Pi connectivity",
-        '<div class="network-card connected"><span class="network-icon">⌁</span><div><strong>Wi-Fi · rpi4-hmi</strong><small>Connected · 192.168.7.188/22</small></div>' +
-          badge("UP", "good") + "</div>" +
-        '<div class="network-card"><span class="network-icon">⌘</span><div><strong>Ethernet · converter-machine-eth0</strong><small>No carrier · static 10.10.10.10/24</small></div>' +
-          badge("DOWN", "warn") + "</div>") +
       panelHtml("SYSTEM POWER", "Raspberry Pi only",
         '<p class="panel-note">Restart and power off require confirmation. Ensure the plot is stopped and the pen is safely parked.</p>' +
         '<div class="button-row two"><button type="button" class="mock-action primary" data-action="mock-restart">Restart Pi</button>' +
@@ -1550,6 +1765,9 @@
 
   function render() {
     const app = document.getElementById("app");
+    const previousView = app.querySelector(".view");
+    const previousScroll = previousView ? previousView.scrollTop : 0;
+    const sameScreen = lastRenderedScreen === state.screen;
     app.className = "hmi-shell variant-" + variant;
     let content;
     if (state.screen === "home") content = homeMarkup();
@@ -1569,11 +1787,14 @@
       sync: syncMarkup,
       results: resultsMarkup,
       profiles: profilesMarkup,
-      system: systemMarkup
+      system: systemMarkup,
+      network: networkMarkup
     }[state.screen] || homeMarkup)();
     app.innerHTML = topBar() + axes() + '<main class="view">' + content + "</main>" +
       (state.toast ? '<div class="mock-toast" role="status">' + esc(state.toast) + "</div>" : "");
-    app.scrollTop = 0;
+    const nextView = app.querySelector(".view");
+    if (nextView) nextView.scrollTop = sameScreen ? previousScroll : 0;
+    lastRenderedScreen = state.screen;
   }
 
   function handleClick(event) {
@@ -1653,6 +1874,74 @@
       toast("Mock only: Restart Pi confirmation would open.");
     } else if (action === "mock-poweroff") {
       toast("Mock only: Power off Pi confirmation would open.");
+    } else if (action === "wifi-scan") {
+      if (state.networkUi.scanning) return;
+      state.networkUi.scanning = true;
+      render();
+      window.setTimeout(function () {
+        state.networkUi.scanning = false;
+        if (state.screen === "network") render();
+        toast("Mock scan complete: " + state.networks.length + " networks found.");
+      }, 700);
+    } else if (action === "wifi-select") {
+      selectWifiNetwork(trigger.dataset.ssid);
+    } else if (action === "wifi-disconnect") {
+      if (!state.wifi.connected) return;
+      state.networkUi.previousWifi = clone(state.wifi);
+      state.wifi.connected = false;
+      state.wifi.address = "";
+      state.networks.forEach(function (network) { network.connected = false; });
+      state.networkUi.phase = "idle";
+      state.networkUi.selectedSsid = null;
+      state.networkUi.password = "";
+      state.networkUi.showPassword = false;
+      render();
+      toast("Mock Wi-Fi disconnected. Ethernet status is unchanged.");
+    } else if (action === "wifi-reconnect") {
+      const previous = state.networkUi.previousWifi;
+      const network = previous
+        ? state.networks.find(function (entry) { return entry.ssid === previous.ssid; })
+        : null;
+      if (!network) {
+        toast("Choose a saved or available network.");
+        return;
+      }
+      beginWifiConnect(network);
+    } else if (action === "wifi-key") {
+      if (state.networkUi.phase !== "password") return;
+      if (state.networkUi.password.length < 63) {
+        state.networkUi.password += trigger.dataset.key || "";
+      }
+      render();
+    } else if (action === "wifi-backspace") {
+      state.networkUi.password = state.networkUi.password.slice(0, -1);
+      render();
+    } else if (action === "wifi-clear") {
+      state.networkUi.password = "";
+      render();
+    } else if (action === "wifi-toggle-password") {
+      state.networkUi.showPassword = !state.networkUi.showPassword;
+      render();
+    } else if (action === "wifi-cancel-password") {
+      state.networkUi.phase = "idle";
+      state.networkUi.selectedSsid = null;
+      state.networkUi.password = "";
+      state.networkUi.showPassword = false;
+      render();
+    } else if (action === "wifi-connect-selected") {
+      const network = state.networks.find(function (entry) {
+        return entry.ssid === state.networkUi.selectedSsid;
+      });
+      if (!network || state.networkUi.password.length < 8) {
+        toast("Enter at least 8 characters for the mock password.");
+        return;
+      }
+      beginWifiConnect(network);
+    } else if (action === "wifi-choose-another") {
+      state.networkUi.phase = "idle";
+      state.networkUi.selectedSsid = null;
+      state.networkUi.message = "";
+      render();
     }
   }
 
@@ -1669,6 +1958,82 @@
     }
     toast("Mock jog: " + direction + " " + step +
       (state.jogSystem === "rotary" ? "°" : " mm") + ". No hardware motion.");
+  }
+
+  function beginWifiConnect(network) {
+    const ui = state.networkUi;
+    ui.previousWifi = clone(state.wifi);
+    ui.selectedSsid = network.ssid;
+    ui.phase = "connecting";
+    ui.message = "";
+    render();
+    window.setTimeout(function () {
+      const currentUi = state.networkUi;
+      if (currentUi.phase !== "connecting" ||
+          currentUi.selectedSsid !== network.ssid) {
+        return;
+      }
+      const current = state.networks.find(function (entry) {
+        return entry.ssid === network.ssid;
+      });
+      if (!current) return;
+      if (current.outcome === "failure") {
+        const previous = currentUi.previousWifi;
+        state.wifi = previous && previous.connected
+          ? clone(previous)
+          : { connected: false, ssid: "", address: "", signalPercent: 0 };
+        state.networks.forEach(function (entry) {
+          entry.connected = state.wifi.connected &&
+            entry.ssid === state.wifi.ssid;
+        });
+        currentUi.phase = "failed";
+        currentUi.message = "Could not connect to " + current.ssid + ". " +
+          (state.wifi.connected
+            ? "Restored " + state.wifi.ssid + " · " + state.wifi.address + "."
+            : "No previous connection was active.");
+        render();
+        return;
+      }
+      const address = current.address || "192.168.7.142/22";
+      state.wifi = {
+        connected: true,
+        ssid: current.ssid,
+        address: address,
+        signalPercent: current.signal
+      };
+      current.saved = true;
+      state.networks.forEach(function (entry) {
+        entry.connected = entry.ssid === current.ssid;
+      });
+      currentUi.phase = "idle";
+      currentUi.selectedSsid = null;
+      currentUi.password = "";
+      currentUi.showPassword = false;
+      currentUi.message = "";
+      render();
+      toast("Connected to " + current.ssid + " · " + address + ".");
+    }, 850);
+  }
+
+  function selectWifiNetwork(ssid) {
+    if (state.networkUi.phase === "connecting") return;
+    const network = state.networks.find(function (entry) {
+      return entry.ssid === ssid;
+    });
+    if (!network) return;
+    if (state.wifi.connected && state.wifi.ssid === ssid) {
+      toast("Already connected to " + ssid + ".");
+      return;
+    }
+    if (network.saved) {
+      beginWifiConnect(network);
+      return;
+    }
+    state.networkUi.selectedSsid = ssid;
+    state.networkUi.password = "";
+    state.networkUi.showPassword = false;
+    state.networkUi.phase = "password";
+    render();
   }
 
   function initSwitcher() {

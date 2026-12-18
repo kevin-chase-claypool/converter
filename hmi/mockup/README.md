@@ -55,12 +55,18 @@ navigation:
   coordinate references.
 - **Inspect** — post-print summary, scan progress, Windows synchronization,
   results, and approved calibration profiles.
-- **System** — connection health, brightness presets, touch-resume splash and
-  screen-off ordering rules, Wi-Fi/Ethernet status, and Pi restart/power-off
-  confirmation stubs.
+- **System** — connection health with current Wi-Fi/Ethernet connectivity and
+  addresses, brightness presets, touch-resume splash and screen-off ordering
+  rules, and Pi restart/power-off confirmation stubs.
+- **System → Wi-Fi & Networks** — simulated scan, saved/open/secured network
+  selection, on-screen password keyboard, connect/disconnect/reconnect,
+  success and failed-connection rollback. `LabFallback` intentionally fails
+  and restores the previous Wi-Fi connection.
 
 Every non-Home page has a top-left back button and follows the route stack.
 Global Start/Pause/Stop remains only inside package/single-program screens.
+Connection health is the single current-address summary; Wi-Fi & Networks is
+the mutation flow and does not duplicate the health panel.
 
 ## Individual G-code ETA
 
