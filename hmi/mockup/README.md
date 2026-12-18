@@ -37,6 +37,29 @@ The mockup has no persistence, hardware connection, or sender access. Start,
 Pause, Stop, and **Finish channel** only mutate in-memory mock state so the
 layout can be exercised through active, held, stopped, and completed states.
 
+## Covered HMI surfaces
+
+The mockup mirrors the implemented HMI feature set inside the revised
+navigation:
+
+- **Home** — concise machine/authority state, current package summary, and five
+  destinations: Packages / Run, Jog, Tools, Inspect, System.
+- **Packages / Run** — newest-first mixed list of single G-codes and packages,
+  filters, single-program detail, active-package carousel, controls, and
+  per-individual-G-code ETA.
+- **Jog** — Pen XY, Camera ZB, and Rotary A selection, increments, simulated
+  direction pad, lockout guidance, and protected-macro link.
+- **Tools** — Optical registration, fiducial diagnostics, camera preview/last
+  still/overlay, pen/homing/macros, and coordinate references.
+- **Inspect** — post-print summary, scan progress, Windows synchronization,
+  results, and approved calibration profiles.
+- **System** — connection health, brightness presets, touch-resume splash and
+  screen-off ordering rules, Wi-Fi/Ethernet status, and Pi restart/power-off
+  confirmation stubs.
+
+Every non-Home page has a top-left back button and follows the route stack.
+Global Start/Pause/Stop remains only inside package/single-program screens.
+
 ## Individual G-code ETA
 
 ETA is deliberately scoped to one running G-code program:

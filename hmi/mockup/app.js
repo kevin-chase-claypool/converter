@@ -70,6 +70,15 @@
       channel: null,
       toast: "",
       runtimes: {},
+      brightness: 23,
+      splashMinutes: 5,
+      screenOffMinutes: 30,
+      jogSystem: "pen",
+      jogStep: 1,
+      cameraMode: "preview",
+      regIndex: 2,
+      scanProgress: 0,
+      positions: { X: 112.4, Y: 88.1, A: 43.2, Z: 0, B: 0 },
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
@@ -710,7 +719,16 @@
     return {
       jog: "Jog",
       tools: "Tools",
+      register: "Optical registration",
+      fiducials: "Fiducial diagnostics",
+      camera: "Camera",
+      pen: "Pen tools",
+      frames: "Coordinates",
       inspect: "Inspect",
+      scan: "Scan progress",
+      sync: "Windows sync",
+      results: "Results",
+      profiles: "Calibration profiles",
       system: "System"
     }[state.screen] || "HMI";
   }
@@ -728,10 +746,20 @@
   }
 
   function axes() {
-    const active = state.screen === "package" || state.screen === "single";
+    const active = state.screen === "package" ||
+      state.screen === "single" ||
+      state.screen === "jog";
+    const values = active
+      ? [
+        ["X", state.positions.X.toFixed(1)],
+        ["Y", state.positions.Y.toFixed(1)],
+        ["A", state.positions.A.toFixed(1) + "°"],
+        ["Z", state.positions.Z.toFixed(1)],
+        ["B", state.positions.B.toFixed(1)]
+      ]
+      : [["X", "—"], ["Y", "—"], ["A", "—"], ["Z", "—"], ["B", "—"]];
     return '<div class="axes" aria-label="Machine coordinates">' +
-      [["X", active ? "112.4" : "—"], ["Y", active ? "88.1" : "—"],
-       ["A", active ? "43.2°" : "—"], ["Z", "—"], ["B", "—"]].map(function (axis) {
+      values.map(function (axis) {
         return '<div class="axis"><small>' + axis[0] + '</small><strong>' +
           axis[1] + "</strong></div>";
       }).join("") +
@@ -1121,37 +1149,409 @@
       singleControls(item) + "</section>";
   }
 
-  function placeholderMarkup(screen) {
-    const content = {
-      jog: {
-        heading: "Manual positioning",
-        copy: "The mockup keeps Jog as a separate work surface. It has no global print controls.",
-        rows: ["Pen X / Y", "Camera Z / B", "Rotary A"]
-      },
-      tools: {
-        heading: "Machine preparation",
-        copy: "Setup workflows stay grouped together instead of repeating job controls.",
-        rows: ["Optical registration", "Fiducial diagnostics", "Camera", "Pen, homing, and macros", "Coordinates"]
-      },
-      inspect: {
-        heading: "Post-print workflow",
-        copy: "Inspection consumes completed package output and keeps calibration separate.",
-        rows: ["Scan progress", "Windows sync", "Results", "Calibration profiles"]
-      },
-      system: {
-        heading: "System and Pi",
-        copy: "Machine health lives in the persistent shell; this screen owns configuration and safe system actions.",
-        rows: ["Display and Pi settings", "Network information", "Controller diagnostics", "Restart / power off"]
-      }
-    }[screen];
-    return '<section class="placeholder-screen"><div class="section-intro"><div>' +
-      '<span class="eyebrow">MOCK DESTINATION</span><h2>' + esc(content.heading) +
-      "</h2><p>" + esc(content.copy) + "</p></div>" +
-      badge("MOCK", "warn") + "</div>" +
-      '<div class="placeholder-list">' + content.rows.map(function (row, index) {
-        return '<div class="placeholder-row"><span>0' + (index + 1) + "</span><strong>" +
-          esc(row) + "</strong><small>Ready for future mockup detail</small></div>";
-      }).join("") + "</div></section>";
+  function pageIntro(kicker, title, copy, right) {
+    return '<div class="section-intro"><div><span class="eyebrow">' +
+      esc(kicker) + "</span><h2>" + esc(title) + "</h2><p>" +
+      esc(copy) + "</p></div>" + (right || "") + "</div>";
+  }
+
+  function panelHtml(kicker, title, body, className) {
+    return '<section class="feature-panel ' + (className || "") + '">' +
+      '<div class="panel-heading"><div><span class="eyebrow">' + esc(kicker) +
+      "</span><h3>" + esc(title) + "</h3></div></div>" + body + "</section>";
+  }
+
+  function stripHtml(text, kind) {
+    return '<div class="feature-strip ' + (kind || "") + '">' + esc(text) + "</div>";
+  }
+
+  function choiceButton(label, action, value, selected, disabled) {
+    return '<button type="button" class="choice-button' +
+      (selected ? " active" : "") + '" data-action="' + action +
+      '" data-value="' + esc(value) + '"' +
+      (disabled ? " disabled" : "") + ">" + esc(label) + "</button>";
+  }
+
+  function navCard(target, icon, title, description) {
+    return '<button type="button" class="feature-nav-row" data-action="nav" data-target="' +
+      target + '"><span class="feature-nav-icon">' + icon +
+      '</span><span class="feature-nav-copy"><strong>' + esc(title) +
+      "</strong><small>" + esc(description) + "</small></span>" +
+      '<span class="chevron">›</span></button>';
+  }
+
+  function metricCards(items) {
+    return '<div class="metric-card-grid">' + items.map(function (item) {
+      return '<div class="metric-card"><small>' + esc(item[0]) +
+        "</small><strong>" + esc(item[1]) + "</strong></div>";
+    }).join("") + "</div>";
+  }
+
+  function jogMarkup() {
+    const system = state.jogSystem;
+    const hint = system === "pen"
+      ? "Pen X/Y axes"
+      : system === "camera"
+        ? "Raw grblHAL Z/B axes — camera mechanics remain uncommissioned"
+        : "Controller A axis — motor-shaft degrees";
+    const unit = system === "rotary" ? "°" : " mm";
+    const jogButton = function (label, direction, enabled) {
+      return '<button type="button" class="jog-button" data-action="jog" data-dir="' +
+        direction + '"' + (enabled ? "" : " disabled") + ">" + label + "</button>";
+    };
+    return '<section class="feature-page">' +
+      pageIntro("SIMULATED POSITIONING", "Jog",
+        "Exercise the Jog layout without moving hardware.", badge("MOCK INPUT", "warn")) +
+      panelHtml("MOTION SYSTEM", "Choose axes",
+        '<div class="choice-row three">' +
+          choiceButton("Pen XY", "set-jog-system", "pen", system === "pen") +
+          choiceButton("Camera ZB", "set-jog-system", "camera", system === "camera") +
+          choiceButton("Rotary A", "set-jog-system", "rotary", system === "rotary") +
+        "</div>" +
+        '<p class="panel-note">' + esc(hint) + '</p>' +
+        '<div class="setting-line"><span>Jog increment</span>' +
+          badge(state.jogStep + unit, "blue") + "</div>" +
+        '<div class="choice-row three">' +
+          [0.1, 1, 10].map(function (step) {
+            return choiceButton(String(step), "set-jog-step", String(step), state.jogStep === step);
+          }).join("") +
+        "</div>") +
+      panelHtml("MANUAL POSITIONING", "Direction pad",
+        '<div class="jog-pad">' +
+          "<span></span>" + jogButton("↑", "up", system !== "rotary") + "<span></span>" +
+          jogButton("←", "left", true) +
+          '<span class="jog-center">' + (system === "rotary" ? "A" : system === "camera" ? "Z / B" : "X / Y") + "</span>" +
+          jogButton("→", "right", true) +
+          "<span></span>" + jogButton("↓", "down", system !== "rotary") + "<span></span>" +
+        "</div>" +
+        '<p class="panel-note">Jog controls lock during a print, inspection, fault, or uncertain controller state. All movement here is simulated in memory.</p>') +
+      navCard("pen", "✎", "Homing and protected macros", "Home & Register, Pen Lift & Park") +
+      "</section>";
+  }
+
+  function toolsMarkup() {
+    function group(title, caption, cards) {
+      return '<section class="tool-group"><div class="group-heading"><h3>' +
+        esc(title) + "</h3><small>" + esc(caption) + "</small></div>" +
+        '<div class="nav-list">' + cards.join("") + "</div></section>";
+    }
+    return '<section class="feature-page">' +
+      pageIntro("MACHINE SETUP", "Tools",
+        "Registration, camera, protected pen operations, and coordinate references.",
+        badge("5 TOOLS", "blue")) +
+      group("Inspection & alignment", "Optical reference and camera", [
+        navCard("register", "◎", "Optical registration", "Bed center first, then B00 Theta zero"),
+        navCard("fiducials", "▦", "Fiducial diagnostics", "20 permanent outer-ring AprilTags"),
+        navCard("camera", "▣", "Camera inspection station", "Preview, last image, and overlays")
+      ]) +
+      group("Machine setup", "Motion, macros, and coordinates", [
+        navCard("pen", "✎", "Pen, homing & macros", "Protected operations and controller-owned sequences"),
+        navCard("frames", "⌖", "Coordinates & work zero", "Five-axis coordinates and reference frames")
+      ]) +
+      stripHtml("Pi settings, network information, and diagnostics now live under Home → System, so they are not duplicated here.", "") +
+      "</section>";
+  }
+
+  function registerMarkup() {
+    const labels = [
+      "Home CoreZB and verify geometry",
+      "Fit bed center from rotating fiducials",
+      "Align B00 to calibrated east-side θ=0°",
+      "Check outer fiducial ring",
+      "Save registration evidence"
+    ];
+    const steps = labels.map(function (label, index) {
+      const done = state.regIndex > index;
+      const active = state.regIndex === index;
+      return '<div class="step-row' + (done ? " done" : active ? " active" : "") +
+        '"><span class="step-badge">' + (done ? "✓" : index + 1) +
+        "</span><span>" + esc(label) + "</span></div>";
+    }).join("");
+    const complete = state.regIndex >= labels.length;
+    return '<section class="feature-page">' +
+      pageIntro("OPTICAL ALIGNMENT", "Optical registration",
+        "Simulated registration sequence. No measurements or motion affect hardware.",
+        badge(complete ? "MOCK COMPLETE" : "MOCK " + state.regIndex + "/5", complete ? "good" : "blue")) +
+      stripHtml("Leave the completed artwork taped in place. Keep the permanent outer-ring AprilTags unobstructed.", "") +
+      panelHtml("SEQUENCE", "Registration steps",
+        '<div class="step-list">' + steps + "</div>" +
+        '<button type="button" class="mock-action primary" data-action="advance-registration">' +
+        (complete ? "Reset registration mock" : "Advance registration mock") + "</button>") +
+      panelHtml("MEASURED REFERENCES", "Simulated evidence",
+        metricCards([
+          ["Rotation center X", state.regIndex >= 2 ? "0.00 mm" : "— mm"],
+          ["Rotation center Y", state.regIndex >= 2 ? "0.00 mm" : "— mm"],
+          ["Optical θ zero", state.regIndex >= 3 ? "B00" : "Unverified"],
+          ["Fiducials", state.regIndex >= 4 ? "20 / 20" : "— / 20"]
+        ]) +
+        '<p class="panel-note">Values are mock evidence for layout review; a real screen must not display measurements until calibrated camera and motion evidence exists.</p>') +
+      "</section>";
+  }
+
+  function fiducialsMarkup() {
+    const count = state.regIndex >= 5 ? 20 : Math.min(20, state.regIndex * 4);
+    const tags = Array.from({ length: 20 }, function (_, index) {
+      const id = "B" + String(index).padStart(2, "0");
+      return '<span class="fiducial-tag' + (index < count ? " found" : "") +
+        '">' + id + "</span>";
+    }).join("");
+    return '<section class="feature-page">' +
+      pageIntro("CAMERA DIAGNOSTICS", "Fiducial diagnostics",
+        "Inspect the permanent outer-ring tag layout and simulated detection state.",
+        badge(count + "/20 DETECTED", count ? "good" : "warn")) +
+      panelHtml("PERMANENT RING", "AprilTag array",
+        '<div class="fiducial-grid">' + tags + "</div>" +
+        '<div class="button-row"><button type="button" class="mock-action primary" data-action="scan-fiducials">Simulate full ring scan</button></div>' +
+        '<p class="panel-note">Tag IDs are nominal layout references; detected positions, orientations, and residuals require real calibrated captures.</p>') +
+      navCard("register", "◎", "Open optical registration", "Use the detected ring to align bed center and B00") +
+      navCard("camera", "▣", "Inspect camera image", "Verify field of view and fiducial visibility") +
+      "</section>";
+  }
+
+  function cameraMock() {
+    const mode = state.cameraMode;
+    const modeLabel = mode === "still" ? "LAST STILL" : mode === "overlay" ? "OVERLAY" : "LIVE PREVIEW";
+    return '<div class="camera-mock ' + mode + '">' +
+      '<div class="camera-grid"></div>' +
+      '<div class="camera-ring"></div>' +
+      '<div class="camera-cross"></div>' +
+      '<div class="camera-copy"><span>SIMULATED CAMERA · ' + modeLabel +
+      "</span><strong>West-side inspection station</strong><small>No real frames are captured by this mockup</small></div>" +
+      (mode === "overlay" ? '<span class="camera-tag tag-a">B00</span><span class="camera-tag tag-b">B01</span>' : "") +
+      "</div>";
+  }
+
+  function cameraMarkup() {
+    const mode = state.cameraMode;
+    return '<section class="feature-page">' +
+      pageIntro("CAMERA INSPECTION", "Camera",
+        "Preview, last-still, and overlay modes retain the existing inspection workflow.",
+        badge("MOCK FEED", "blue")) +
+      panelHtml("IMAGE SOURCE", "View mode",
+        '<div class="choice-row three">' +
+          choiceButton("Preview", "set-camera-mode", "preview", mode === "preview") +
+          choiceButton("Last still", "set-camera-mode", "still", mode === "still") +
+          choiceButton("Overlay", "set-camera-mode", "overlay", mode === "overlay") +
+        "</div>" + cameraMock() +
+        '<p class="panel-note">Real frames must be stamped with host position at exposure. Overlays remain unavailable until calibrated capture geometry exists.</p>') +
+      navCard("fiducials", "▦", "Fiducial visibility", "Review expected outer-ring tag IDs and detection state") +
+      "</section>";
+  }
+
+  function penMarkup() {
+    return '<section class="feature-page">' +
+      pageIntro("PROTECTED OPERATIONS", "Pen, homing & macros",
+        "Controller-owned sequences and toolhead handshakes, simulated for navigation review.",
+        badge("MOCK ONLY", "warn")) +
+      panelHtml("PROTECTED OPERATIONS", "Homing and parking",
+        '<p class="panel-note">These operations require verified Idle state and established controller macros; generic homing G-code is never substituted.</p>' +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="pen-home">Home & Register</button>' +
+        '<button type="button" class="mock-action" data-action="pen-park">Pen Lift & Park</button></div>') +
+      stripHtml("M5 is PEN_CLEAR, not proof of full retract. Controller-owned P100/P116 and the verified park contract must be honored.", "warn") +
+      '</section>';
+  }
+
+  function framesMarkup() {
+    const rows = [
+      ["Work offset", "G54 (when supplied)"],
+      ["Pen", "X / Y"],
+      ["Bed controller axis", "A — motor-shaft degrees"],
+      ["CoreZB raw axes", "Z / B"],
+      ["Optical rotary center", state.regIndex >= 2 ? "0.00 / 0.00 mm (mock)" : "Unverified"],
+      ["Optical zero", state.regIndex >= 3 ? "B00 aligned (mock)" : "Unverified"]
+    ];
+    return '<section class="feature-page">' +
+      pageIntro("COORDINATES", "Coordinate references",
+        "Five-axis coordinate ownership and reference-frame boundaries.", badge("READ ONLY", "blue")) +
+      panelHtml("REFERENCE FRAMES", "Current ownership",
+        '<div class="key-value-list">' + rows.map(function (row) {
+          return '<div><span>' + esc(row[0]) + "</span><strong>" + esc(row[1]) + "</strong></div>";
+        }).join("") + "</div>" +
+        '<p class="panel-note">Optical θ=0° and the controller A-axis coordinate must be explicitly reconciled. A commanded angle is not an optical measurement.</p>') +
+      "</section>";
+  }
+
+  function inspectMarkup() {
+    return '<section class="feature-page">' +
+      pageIntro("POST-PRINT WORKFLOW", "Inspect",
+        "Inspection starts only after a confirmed normal program end, Idle, full pen retract, and park.",
+        badge("NOT VERIFIED", "warn")) +
+      panelHtml("INSPECTION STATUS", "Post-print summary",
+        metricCards([
+          ["Inspection", "Mock ready"],
+          ["Submission gate", "Locked"],
+          ["Completed job", state.scanProgress > 0 ? "Verified (mock)" : "Unverified"],
+          ["Capture queue", state.scanProgress >= 100 ? "Ready for Windows" : "—"]
+        ]) +
+        '<div class="inline-progress"><span>Scan coverage</span><strong>' +
+        state.scanProgress + '%</strong></div>' +
+        '<div class="mock-progress"><i style="width:' + state.scanProgress + '%"></i></div>') +
+      '<div class="nav-list">' +
+        navCard("scan", "▤", "Scan progress", "Center → Theta zero → ring → artwork") +
+        navCard("sync", "⇄", "Windows synchronization", "Pending packages and safe recovery") +
+        navCard("results", "◎", "Inspection results", "Executed strokes versus observed ink") +
+        navCard("profiles", "◴", "Approved calibration", "Current generation and two previous") +
+      "</div></section>";
+  }
+
+  function scanMarkup() {
+    const labels = [
+      "Verify normal job end and pen park",
+      "Register bed center optically",
+      "Establish B00 optical Theta zero",
+      "Inspect bed fiducials",
+      "Capture artwork tiles",
+      "Queue images for Windows"
+    ];
+    const completedSteps = Math.round((state.scanProgress / 100) * labels.length);
+    const steps = labels.map(function (label, index) {
+      return '<div class="step-row' + (index < completedSteps ? " done" : "") +
+        '"><span class="step-badge">' + (index < completedSteps ? "✓" : index + 1) +
+        "</span><span>" + esc(label) + "</span></div>";
+    }).join("");
+    return '<section class="feature-page">' +
+      pageIntro("CAPTURE WORKFLOW", "Scan progress",
+        "Still images are acquired one at a time and queued for Windows analysis.",
+        badge(state.scanProgress + "%", "blue")) +
+      panelHtml("CAPTURE WORKFLOW", "Inspection sequence",
+        '<div class="step-list">' + steps + "</div>" +
+        '<div class="mock-progress"><i style="width:' + state.scanProgress + '%"></i></div>' +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="advance-scan">Advance scan mock</button>' +
+        '<button type="button" class="mock-action" data-action="reset-scan">Reset scan</button></div>' +
+        '<p class="panel-note">The scan does not move the pen to correct this drawing.</p>') +
+      "</section>";
+  }
+
+  function syncMarkup() {
+    const pending = state.scanProgress >= 100;
+    return '<section class="feature-page">' +
+      pageIntro("WINDOWS ANALYSIS", "Windows synchronization",
+        "Inspection packages retain tiles until a committed result or acknowledged cancellation.",
+        badge(pending ? "1 PENDING" : "NONE QUEUED", pending ? "warn" : "blue")) +
+      panelHtml("INSPECTION PACKAGE", "Transfer state",
+        '<div class="key-value-list">' +
+          '<div><span>Windows</span><strong>Offline (mock)</strong></div>' +
+          '<div><span>Queued jobs</span><strong>' + (pending ? "1 (mock)" : "None") + "</strong></div>" +
+          '<div><span>Transfer</span><strong>' + (pending ? "Pending" : "Not started") + "</strong></div>" +
+          '<div><span>Approved profile</span><strong>CAL-003 (mock)</strong></div>' +
+        "</div>" +
+        '<div class="button-row three"><button type="button" class="mock-action primary" data-action="sync-retry"' +
+        (pending ? "" : " disabled") + '>Retry Sync</button>' +
+        '<button type="button" class="mock-action danger" data-action="sync-cancel"' +
+        (pending ? "" : " disabled") + '>Cancel & Revert</button>' +
+        '<button type="button" class="mock-action" data-action="sync-finalize"' +
+        (pending ? "" : " disabled") + '>Finalize (mock)</button></div>') +
+      stripHtml("Cancellation requires confirmation and preserves the last approved profile.", "warn") +
+      "</section>";
+  }
+
+  function resultsMarkup() {
+    return '<section class="feature-page">' +
+      pageIntro("INSPECTION RESULTS", "Results",
+        "Windows matches captured ink against the executed G-code stroke manifest.",
+        badge("NO VERIFIED RESULT", "warn")) +
+      panelHtml("ARTWORK COMPARISON", "Missing evidence",
+        metricCards([
+          ["Missing strokes", "—"],
+          ["Extra marks", "—"],
+          ["Path deviation", "—"],
+          ["Validation", "Not available"]
+        ]) +
+        '<p class="panel-note">A free best-fit alignment must not erase global placement errors. Some paper slips remain ambiguous without optional paper markers.</p>') +
+      navCard("profiles", "◴", "Calibration history", "View approved rolling generations") +
+      "</section>";
+  }
+
+  function profilesMarkup() {
+    const rows = [
+      ["CAL-003", "Approved", "ACTIVE", "good"],
+      ["CAL-002", "Previous", "ARCHIVED", ""],
+      ["CAL-001", "Oldest retained", "ARCHIVED", ""]
+    ];
+    return '<section class="feature-page">' +
+      pageIntro("CALIBRATION STORE", "Approved profiles",
+        "Exactly three approved generations are retained: current, N−1, and N−2.",
+        badge("3 GENERATIONS", "blue")) +
+      panelHtml("ROLLING HISTORY", "Committed profiles",
+        '<div class="profile-list">' + rows.map(function (row) {
+          return '<div class="profile-row"><span class="profile-id">' + row[0] +
+            "</span><span>" + row[1] + "</span>" + badge(row[2], row[3]) + "</div>";
+        }).join("") + "</div>" +
+        '<p class="panel-note">Windows fits and validates candidates. The Pi stores only committed approvals and enforces profile/hash checks before accepting new G-code.</p>') +
+      "</section>";
+  }
+
+  function allowedSplash(value, screenOff) {
+    return value === 0 || screenOff === 0 || value <= screenOff;
+  }
+
+  function allowedScreenOff(value, splash) {
+    return value === 0 || splash === 0 || value >= splash;
+  }
+
+  function systemMarkup() {
+    const brightnessPercent = Math.round((state.brightness / 31) * 100);
+    const splashChoices = [0, 1, 5, 10, 30];
+    const offChoices = [0, 1, 5, 15, 30, 60];
+    return '<section class="feature-page">' +
+      pageIntro("PI AND CONNECTION HEALTH", "System",
+        "Display, network, diagnostics, and safe Pi power actions in one place.",
+        badge("MOCK SETTINGS", "warn")) +
+      panelHtml("CONNECTION HEALTH", "Controller and services",
+        '<div class="key-value-list">' +
+          '<div><span>RP23CNC</span><strong>Mock Idle · connected</strong></div>' +
+          '<div><span>ESP32-P4 camera</span><strong>Disabled · mock endpoint</strong></div>' +
+          '<div><span>Windows analysis</span><strong>Offline</strong></div>' +
+          '<div><span>Motion authority</span><strong>No hardware authority</strong></div>' +
+          '<div><span>Emergency stop</span><strong>External physical circuit</strong></div>' +
+        "</div>") +
+      panelHtml("DISPLAY", "Brightness",
+        '<div class="setting-line"><span>Panel brightness</span><strong>' +
+        brightnessPercent + '% · ' + state.brightness + ' / 31</strong></div>' +
+        '<div class="mock-progress gold"><i style="width:' + brightnessPercent + '%"></i></div>' +
+        '<div class="choice-row four">' +
+          [8, 16, 23, 31].map(function (value) {
+            return choiceButton(
+              Math.round((value / 31) * 100) + "%",
+              "set-brightness",
+              String(value),
+              state.brightness === value);
+          }).join("") +
+        "</div>") +
+      panelHtml("TOUCH-RESUME SPLASH", "Inactivity stage 1",
+        '<p class="panel-note">After this idle period, the branded splash covers the current page; touch returns to that page.</p>' +
+        '<div class="choice-row five">' +
+          splashChoices.map(function (value) {
+            return choiceButton(
+              value === 0 ? "Off" : value + "m",
+              "set-splash",
+              String(value),
+              state.splashMinutes === value,
+              !allowedSplash(value, state.screenOffMinutes));
+          }).join("") +
+        "</div>") +
+      panelHtml("SCREEN POWER OFF", "Inactivity stage 2",
+        '<p class="panel-note">After this idle period, the panel and backlight turn off. Touch wakes directly to the current page.</p>' +
+        '<div class="choice-row six">' +
+          offChoices.map(function (value) {
+            return choiceButton(
+              value === 0 ? "Off" : value + "m",
+              "set-screen-off",
+              String(value),
+              state.screenOffMinutes === value,
+              !allowedScreenOff(value, state.splashMinutes));
+          }).join("") +
+        "</div>") +
+      panelHtml("NETWORK", "Pi connectivity",
+        '<div class="network-card connected"><span class="network-icon">⌁</span><div><strong>Wi-Fi · rpi4-hmi</strong><small>Connected · 192.168.7.188/22</small></div>' +
+          badge("UP", "good") + "</div>" +
+        '<div class="network-card"><span class="network-icon">⌘</span><div><strong>Ethernet · converter-machine-eth0</strong><small>No carrier · static 10.10.10.10/24</small></div>' +
+          badge("DOWN", "warn") + "</div>") +
+      panelHtml("SYSTEM POWER", "Raspberry Pi only",
+        '<p class="panel-note">Restart and power off require confirmation. Ensure the plot is stopped and the pen is safely parked.</p>' +
+        '<div class="button-row two"><button type="button" class="mock-action primary" data-action="mock-restart">Restart Pi</button>' +
+        '<button type="button" class="mock-action danger" data-action="mock-poweroff">Power off Pi</button></div>') +
+      "</section>";
   }
 
   function render() {
@@ -1162,7 +1562,21 @@
     else if (state.screen === "explorer") content = explorerMarkup();
     else if (state.screen === "package") content = packageMarkup();
     else if (state.screen === "single") content = singleMarkup();
-    else content = placeholderMarkup(state.screen);
+    else content = ({
+      jog: jogMarkup,
+      tools: toolsMarkup,
+      register: registerMarkup,
+      fiducials: fiducialsMarkup,
+      camera: cameraMarkup,
+      pen: penMarkup,
+      frames: framesMarkup,
+      inspect: inspectMarkup,
+      scan: scanMarkup,
+      sync: syncMarkup,
+      results: resultsMarkup,
+      profiles: profilesMarkup,
+      system: systemMarkup
+    }[state.screen] || homeMarkup)();
     app.innerHTML = topBar() + axes() + '<main class="view">' + content + "</main>" +
       (state.toast ? '<div class="mock-toast" role="status">' + esc(state.toast) + "</div>" : "");
     app.scrollTop = 0;
@@ -1183,6 +1597,89 @@
     else if (action === "start") startSelected();
     else if (action === "pause") pauseSelected();
     else if (action === "stop") stopSelected();
+    else if (action === "set-jog-system") {
+      state.jogSystem = trigger.dataset.value;
+      render();
+    } else if (action === "set-jog-step") {
+      state.jogStep = Number(trigger.dataset.value);
+      render();
+    } else if (action === "jog") {
+      applyJog(trigger.dataset.dir);
+    } else if (action === "advance-registration") {
+      state.regIndex = state.regIndex >= 5 ? 0 : state.regIndex + 1;
+      toast(state.regIndex === 0
+        ? "Registration mock reset."
+        : "Registration mock step " + state.regIndex + " of 5.");
+    } else if (action === "scan-fiducials") {
+      state.regIndex = 5;
+      toast("Fiducial ring mock scan complete: 20 / 20.");
+    } else if (action === "set-camera-mode") {
+      state.cameraMode = trigger.dataset.value;
+      render();
+    } else if (action === "pen-home") {
+      state.positions = { X: 0, Y: 0, A: 0, Z: 0, B: 0 };
+      state.regIndex = Math.max(state.regIndex, 3);
+      toast("Mock only: Home & Register sequence completed.");
+    } else if (action === "pen-park") {
+      state.positions.X = 180;
+      state.positions.Y = 180;
+      toast("Mock only: Pen Lift & Park completed.");
+    } else if (action === "advance-scan") {
+      state.scanProgress = Math.min(100, state.scanProgress + 17);
+      toast("Inspection scan mock: " + state.scanProgress + "%.");
+    } else if (action === "reset-scan") {
+      state.scanProgress = 0;
+      render();
+    } else if (action === "sync-retry") {
+      toast("Mock only: Windows sync retry requested.");
+    } else if (action === "sync-cancel") {
+      toast("Mock only: cancellation confirmation would open.");
+    } else if (action === "sync-finalize") {
+      toast("Mock only: evaluation finalized in memory.");
+    } else if (action === "set-brightness") {
+      state.brightness = Number(trigger.dataset.value);
+      toast("Mock brightness set to " + Math.round((state.brightness / 31) * 100) + "%.");
+    } else if (action === "set-splash") {
+      const value = Number(trigger.dataset.value);
+      if (!allowedSplash(value, state.screenOffMinutes)) {
+        toast("Splash timeout cannot exceed screen power off.");
+        return;
+      }
+      state.splashMinutes = value;
+      toast(value === 0 ? "Mock splash timeout disabled." : "Mock splash timeout: " + value + " min.");
+    } else if (action === "set-screen-off") {
+      const value = Number(trigger.dataset.value);
+      if (!allowedScreenOff(value, state.splashMinutes)) {
+        toast("Screen power off cannot be shorter than splash timeout.");
+        return;
+      }
+      state.screenOffMinutes = value;
+      toast(value === 0 ? "Mock screen power off disabled." : "Mock screen power off: " + value + " min.");
+    } else if (action === "mock-restart") {
+      toast("Mock only: Restart Pi confirmation would open.");
+    } else if (action === "mock-poweroff") {
+      toast("Mock only: Power off Pi confirmation would open.");
+    }
+  }
+
+  function applyJog(direction) {
+    const step = state.jogStep;
+    if (state.jogSystem === "pen") {
+      if (direction === "up") state.positions.Y += step;
+      if (direction === "down") state.positions.Y -= step;
+      if (direction === "left") state.positions.X -= step;
+      if (direction === "right") state.positions.X += step;
+    } else if (state.jogSystem === "camera") {
+      if (direction === "up") state.positions.Z += step;
+      if (direction === "down") state.positions.Z -= step;
+      if (direction === "left") state.positions.B -= step;
+      if (direction === "right") state.positions.B += step;
+    } else {
+      if (direction === "left") state.positions.A -= step;
+      if (direction === "right") state.positions.A += step;
+    }
+    toast("Mock jog: " + direction + " " + step +
+      (state.jogSystem === "rotary" ? "°" : " mm") + ". No hardware motion.");
   }
 
   function initSwitcher() {
