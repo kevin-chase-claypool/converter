@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Theta Turnstone HMI Mockup</title>
+  <link rel="stylesheet" href="./mockup.css">
+</head>
+<body>
+  <div class="prototype-banner">
+    <span>PARALLEL HMI MOCKUP</span>
+    <span>Local-only · no sender or hardware connection</span>
+  </div>
+
+  <div class="device-wrap">
+    <div id="app" class="hmi-shell variant-A" aria-live="polite"></div>
+  </div>
+
+  <div class="prototype-switcher" role="toolbar" aria-label="Mockup variants and scenarios">
+    <button type="button" id="variant-prev" aria-label="Previous UI variant">‹</button>
+    <strong id="variant-label">A — Coverflow Carousel</strong>
+    <button type="button" id="variant-next" aria-label="Next UI variant">›</button>
+    <span class="switcher-rule" aria-hidden="true"></span>
+    <label class="sr-only" for="scenario-select">Demo scenario</label>
+    <select id="scenario-select" aria-label="Demo scenario"></select>
+    <button type="button" id="mock-complete" title="Prototype state simulation only">Finish channel</button>
+    <button type="button" id="mock-reset" title="Reset mock state">Reset</button>
+  </div>
+
+  <script src="./scenarios.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
