@@ -3,6 +3,38 @@
  * No production HMI code reads this file.
  */
 window.HMI_MOCKUP_SCENARIOS = {
+  compare: {
+    label: "Compare single G-code and CMYK package",
+    packages: [
+      {
+        id: "pkg-compare",
+        kind: "package",
+        name: "Golden Sunset Winter Family Selfie",
+        profileId: "converter-v2-native-cmyk",
+        uploadedAt: "2026-12-17T15:48:00",
+        printMode: "Upload and print",
+        channels: {
+          Y: { state: "Completed", progress: 100 },
+          C: { state: "Completed", progress: 100 },
+          M: { state: "Ready", progress: 0 },
+          K: { state: "Uploaded", progress: 0 }
+        }
+      }
+    ],
+    singles: [
+      {
+        id: "single-compare",
+        kind: "single",
+        name: "black-pen-poster.gcode",
+        profileId: "plotter-profile",
+        uploadedAt: "2026-12-17T15:30:00",
+        state: "Ready",
+        motionMode: "XY only",
+        lines: 12480,
+        bytes: 438220
+      }
+    ]
+  },
   mixed: {
     label: "Mixed queue, single files, and past prints",
     packages: [

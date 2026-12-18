@@ -740,9 +740,18 @@ input:disabled {
 }
 
 .row-progress {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   color: var(--muted);
   font-size: 10px;
   white-space: nowrap;
+}
+
+.row-percent {
+  color: var(--gold-bright);
+  font: 700 18px/1 var(--mono);
+  letter-spacing: -0.04em;
 }
 
 /* Explorer B — ledger table */
@@ -1112,7 +1121,7 @@ input:disabled {
 
 .eta-grid {
   display: grid;
-  grid-template-columns: 1.35fr 1fr 0.85fr;
+  grid-template-columns: 1fr 1.15fr 0.92fr 0.82fr;
   align-items: end;
   gap: 9px;
 }
@@ -1134,9 +1143,22 @@ input:disabled {
   font: 700 15px/1.05 var(--mono);
 }
 
+.eta-percent strong {
+  color: #b7a889 !important;
+  font-size: 29px !important;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.eta-panel.active .eta-percent strong {
+  color: var(--gold-bright) !important;
+  font-size: 34px !important;
+  text-shadow: 0 0 14px #8e5a2d77;
+}
+
 .eta-panel.active .eta-main strong {
   color: var(--gold-bright);
-  font-size: 21px;
+  font-size: 22px;
   text-shadow: 0 0 12px #8e5a2d66;
 }
 
@@ -1722,6 +1744,7 @@ input:disabled {
   .eta-grid {
     grid-template-columns: 1fr 1fr;
   }
+  .eta-percent,
   .eta-main {
     grid-column: 1 / -1;
   }

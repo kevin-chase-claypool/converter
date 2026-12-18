@@ -23,6 +23,12 @@ selects reusable mock scenarios:
 - `B` — Filmstrip + Command Dock
 - `C` — Rolodex Folder Stack
 
+The default `compare` scenario places one individual G-code and one CMYK
+package in the same newest-first **Packages / Run** list. Each row displays a
+large completion percentage so the two program types can be compared. In the
+ETA panel, percentage complete is the largest metric, followed by remaining
+time, projected finish, and moving rate.
+
 Use the left/right arrow keys to cycle variants. The nested flow is clickable:
 Home → Packages / Run explorer → single program or package carousel → selected
 channel controls. Every non-Home screen has a top-left back button.

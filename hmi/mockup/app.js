@@ -50,8 +50,8 @@
   const params = new URLSearchParams(window.location.search);
   let variant = String(params.get("variant") || "A").toUpperCase();
   if (!VARIANTS[variant]) variant = "A";
-  let scenarioKey = params.get("scenario") || "mixed";
-  if (!window.HMI_MOCKUP_SCENARIOS[scenarioKey]) scenarioKey = "mixed";
+  let scenarioKey = params.get("scenario") || "compare";
+  if (!window.HMI_MOCKUP_SCENARIOS[scenarioKey]) scenarioKey = "compare";
 
   let state;
   let toastTimer;
@@ -468,6 +468,10 @@
     }
     return '<section class="eta-panel' + (snapshot ? " active" : " dormant") + '">' +
       '<div class="eta-grid">' +
+        '<div class="eta-percent"><small>COMPLETE · THIS G-CODE</small>' +
+          '<strong data-live="percent">' +
+          (snapshot ? (snapshot.progress * 100).toFixed(1) + "%" : "—") +
+          "</strong></div>" +
         '<div class="eta-main"><small>ETA · THIS G-CODE ONLY</small><strong data-live="eta">' +
           (snapshot ? formatDuration(snapshot.remainingSeconds) : "—") + "</strong></div>" +
         '<div><small>PROJECTED FINISH</small><strong data-live="finish">' +
@@ -479,7 +483,7 @@
       '<div class="eta-progress"><div><span data-live="blocks">' +
         (snapshot ? Math.floor(snapshot.executedBlocks).toLocaleString() + " / " +
           snapshot.totalBlocks.toLocaleString() + " blocks" : "0 blocks") +
-        '</span><span data-live="percent">' + progress.toFixed(1) + '%</span></div>' +
+        "</span><span>BLOCKS COMPLETE</span></div>" +
         '<div class="eta-bar"><i data-live="eta-bar" style="width:' + progress + '%"></i></div></div>' +
       '<p data-live="eta-note">' + esc(note) + "</p></section>";
   }
@@ -815,9 +819,27 @@
     }).join("") + "</span>";
   }
 
+  function itemPercent(item) {
+    if (item.kind === "package") {
+      let percent = completedChannels(item) * 25;
+      if (item.currentChannel) {
+        const runtime = runtimeForPackage(item, item.currentChannel);
+        const snapshot = etaSnapshot(runtime, Date.now());
+        if (snapshot) percent += snapshot.progress * 25;
+      }
+      return clamp(percent, 0, 100);
+    }
+    if (item.state === "Completed") return 100;
+    const snapshot = etaSnapshot(runtimeForSingle(item), Date.now());
+    return snapshot ? snapshot.progress * 100 : 0;
+  }
+
   function explorerRowA(item) {
     const isPackage = item.kind === "package";
-    const progress = isPackage ? completedChannels(item) + "/4" : "Single";
+    const percent = itemPercent(item);
+    const progressDetail = isPackage
+      ? completedChannels(item) + "/4 · " + timeLabel(item.uploadedAt)
+      : "Single · " + timeLabel(item.uploadedAt);
     return '<button type="button" class="explorer-row row-a" data-action="open" data-id="' +
       esc(item.id) + '"><span class="type-box ' + (isPackage ? "package" : "single") +
       '">' + (isPackage ? "PKG" : "G") + '</span><span class="explorer-main"><strong>' +
@@ -827,12 +849,14 @@
         " lines</span>") + '</span></span><span class="explorer-side">' +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) +
-      '<span class="row-progress">' + progress + " · " + timeLabel(item.uploadedAt) +
-      '</span></span><span class="chevron">›</span></button>';
+      '<span class="row-progress"><strong class="row-percent">' +
+      percent.toFixed(0) + '%</strong><span>' + progressDetail +
+      '</span></span></span><span class="chevron">›</span></button>';
   }
 
   function explorerRowB(item) {
     const isPackage = item.kind === "package";
+    const percent = itemPercent(item);
     return '<button type="button" class="explorer-row row-b" data-action="open" data-id="' +
       esc(item.id) + '"><span class="ledger-time">' + timeLabel(item.uploadedAt) +
       '<small>' + dateLabel(item.uploadedAt) + '</small></span><span class="ledger-kind ' +
@@ -842,19 +866,23 @@
         esc(item.profileId || "")) + '</small></span><span class="ledger-state">' +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) +
-      '<small>' + (isPackage ? completedChannels(item) + "/4" : "single") +
+      '<small>' + percent.toFixed(0) + "% complete" +
+      (isPackage ? " · " + completedChannels(item) + "/4" : "") +
       '</small></span></button>';
   }
 
   function explorerRowC(item) {
     const isPackage = item.kind === "package";
+    const percent = itemPercent(item);
     return '<button type="button" class="tree-row ' + (isPackage ? "folder" : "file") +
       '" data-action="open" data-id="' + esc(item.id) + '"><span class="tree-glyph">' +
       (isPackage ? "▾" : "├─") + '</span><span class="tree-icon">' +
       (isPackage ? "▣" : "▤") + '</span><span class="tree-main"><strong>' +
       esc(item.name) + '</strong><small>' +
-      (isPackage ? channelDots(item) + " · " + completedChannels(item) + "/4" :
-        esc(item.motionMode || "") + " · " + Number(item.lines || 0).toLocaleString() + " lines") +
+      (isPackage ? channelDots(item) + " · " + percent.toFixed(0) + "% · " +
+        completedChannels(item) + "/4" :
+        esc(item.motionMode || "") + " · " + percent.toFixed(0) + "% · " +
+        Number(item.lines || 0).toLocaleString() + " lines") +
       '</small></span><span class="tree-side">' + timeLabel(item.uploadedAt) + "<br>" +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) + "</span></button>";
@@ -881,7 +909,7 @@
 
     if (!items.length) {
       return '<section class="explorer-screen"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">NEWEST FIRST</span><h2>Files and packages</h2></div>' +
+        '<span class="eyebrow">RUN QUEUE · NEWEST FIRST</span><h2>Single files and CMYK packages</h2></div>' +
         badge("EMPTY", "warn") + "</div>" + filterBar +
         '<div class="empty-state"><strong>No uploaded work</strong>' +
         "<p>Upload a single G-code file or CMYK package from Converter V2 to see it here.</p></div></section>";
@@ -889,7 +917,7 @@
 
     if (variant === "B") {
       return '<section class="explorer-screen explorer-b"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">DESCENDING UPLOAD TIME</span><h2>Files and packages</h2></div>' +
+        '<span class="eyebrow">RUN QUEUE · DESCENDING UPLOAD TIME</span><h2>Single files and CMYK packages</h2></div>' +
         badge(items.length + " items", "blue") + "</div>" + filterBar +
         '<div class="ledger-head"><span>TIME</span><span>TYPE</span><span>ITEM / DETAIL</span><span>STATE</span></div>' +
         '<div class="explorer-list">' + items.map(explorerRowB).join("") + "</div></section>";
@@ -907,7 +935,7 @@
         group.items.push(item);
       });
       return '<section class="explorer-screen explorer-c"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">FILE EXPLORER</span><h2>Uploaded work</h2></div>' +
+        '<span class="eyebrow">RUN QUEUE · FILE EXPLORER</span><h2>Single files and CMYK packages</h2></div>' +
         badge(items.length + " items", "blue") + "</div>" + filterBar +
         '<div class="tree-groups">' + groups.map(function (group) {
           return '<div class="tree-group"><div class="tree-group-title"><span>▾</span>' +
@@ -917,7 +945,7 @@
     }
 
     return '<section class="explorer-screen explorer-a"><div class="explorer-head"><div>' +
-      '<span class="eyebrow">NEWEST FIRST · DESCENDING</span><h2>Files and packages</h2></div>' +
+      '<span class="eyebrow">RUN QUEUE · NEWEST FIRST</span><h2>Single files and CMYK packages</h2></div>' +
       badge(items.length + " items", "blue") + "</div>" + filterBar +
       '<div class="explorer-list">' + items.map(explorerRowA).join("") + "</div></section>";
   }
