@@ -15,6 +15,9 @@ Turnstone Cinzel display font, and operator-sized touch typography. The theme
 is a separate CSS layer over the existing production layouts, so all routes,
 safety gates, controls, confirmations, and data panels remain intact. It does
 not bundle Diablo artwork, textures, logos, or the proprietary Exocet font.
+The independently scrolling `.view` opts into Chromium's compositor scroll
+layer with `will-change: scroll-position`, avoiding full-shell repaint stalls
+while swiping the themed interface.
 
 By default the frontend never sends controller commands, G-code, machine
 macros, or synthetic calibration approvals. Its always-connected controls
@@ -107,6 +110,8 @@ The machine-side deployment on 2026-11-13 uses:
 - Loopback URL **http://127.0.0.1:8766/**. The existing
   `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, and timeout
   settings, so it was left unchanged.
+- Chromium starts with both `--kiosk` and `--start-fullscreen` so a service
+  restart reliably maps the kiosk at the full 720×1280 display size.
 - System service `xytheta-hmi-web.service` for the Python static/proxy server,
   and user service `xytheta-hmi-kiosk.service` for Chromium.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
