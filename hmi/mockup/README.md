@@ -47,10 +47,12 @@ navigation:
 - **Packages / Run** — newest-first mixed list of single G-codes and packages,
   filters, single-program detail, active-package carousel, controls, and
   per-individual-G-code ETA.
-- **Jog** — Pen XY, Camera ZB, and Rotary A selection, increments, simulated
-  direction pad, lockout guidance, and protected-macro link.
-- **Tools** — Optical registration, fiducial diagnostics, camera preview/last
-  still/overlay, pen/homing/macros, and coordinate references.
+- **Jog** — Pen XY and Rotary A selection, increments, simulated direction pad,
+  lockout guidance, and protected-macro link. The machine DRO and coordinates
+  are X/Y/A only; Z/B axes are intentionally absent.
+- **Tools** — Optical registration, fiducial diagnostics, fixed camera
+  inspection preview/last still/overlay, pen/homing/macros, and X/Y/A
+  coordinate references.
 - **Inspect** — post-print summary, scan progress, Windows synchronization,
   results, and approved calibration profiles.
 - **System** — connection health, brightness presets, touch-resume splash and

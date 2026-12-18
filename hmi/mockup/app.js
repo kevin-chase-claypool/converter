@@ -25,7 +25,7 @@
       target: "jog",
       icon: "✥",
       title: "Jog",
-      description: "Pen X/Y, camera Z/B, and rotary A positioning"
+      description: "Pen X/Y and rotary A positioning"
     },
     {
       target: "tools",
@@ -78,7 +78,7 @@
       cameraMode: "preview",
       regIndex: 2,
       scanProgress: 0,
-      positions: { X: 112.4, Y: 88.1, A: 43.2, Z: 0, B: 0 },
+      positions: { X: 112.4, Y: 88.1, A: 43.2 },
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
@@ -753,11 +753,9 @@
       ? [
         ["X", state.positions.X.toFixed(1)],
         ["Y", state.positions.Y.toFixed(1)],
-        ["A", state.positions.A.toFixed(1) + "°"],
-        ["Z", state.positions.Z.toFixed(1)],
-        ["B", state.positions.B.toFixed(1)]
+        ["A", state.positions.A.toFixed(1) + "°"]
       ]
-      : [["X", "—"], ["Y", "—"], ["A", "—"], ["Z", "—"], ["B", "—"]];
+      : [["X", "—"], ["Y", "—"], ["A", "—"]];
     return '<div class="axes" aria-label="Machine coordinates">' +
       values.map(function (axis) {
         return '<div class="axis"><small>' + axis[0] + '</small><strong>' +
@@ -1191,9 +1189,7 @@
     const system = state.jogSystem;
     const hint = system === "pen"
       ? "Pen X/Y axes"
-      : system === "camera"
-        ? "Raw grblHAL Z/B axes — camera mechanics remain uncommissioned"
-        : "Controller A axis — motor-shaft degrees";
+      : "Controller A axis — motor-shaft degrees";
     const unit = system === "rotary" ? "°" : " mm";
     const jogButton = function (label, direction, enabled) {
       return '<button type="button" class="jog-button" data-action="jog" data-dir="' +
@@ -1203,9 +1199,8 @@
       pageIntro("SIMULATED POSITIONING", "Jog",
         "Exercise the Jog layout without moving hardware.", badge("MOCK INPUT", "warn")) +
       panelHtml("MOTION SYSTEM", "Choose axes",
-        '<div class="choice-row three">' +
+        '<div class="choice-row two">' +
           choiceButton("Pen XY", "set-jog-system", "pen", system === "pen") +
-          choiceButton("Camera ZB", "set-jog-system", "camera", system === "camera") +
           choiceButton("Rotary A", "set-jog-system", "rotary", system === "rotary") +
         "</div>" +
         '<p class="panel-note">' + esc(hint) + '</p>' +
@@ -1220,7 +1215,7 @@
         '<div class="jog-pad">' +
           "<span></span>" + jogButton("↑", "up", system !== "rotary") + "<span></span>" +
           jogButton("←", "left", true) +
-          '<span class="jog-center">' + (system === "rotary" ? "A" : system === "camera" ? "Z / B" : "X / Y") + "</span>" +
+          '<span class="jog-center">' + (system === "rotary" ? "A" : "X / Y") + "</span>" +
           jogButton("→", "right", true) +
           "<span></span>" + jogButton("↓", "down", system !== "rotary") + "<span></span>" +
         "</div>" +
@@ -1246,7 +1241,7 @@
       ]) +
       group("Machine setup", "Motion, macros, and coordinates", [
         navCard("pen", "✎", "Pen, homing & macros", "Protected operations and controller-owned sequences"),
-        navCard("frames", "⌖", "Coordinates & work zero", "Five-axis coordinates and reference frames")
+        navCard("frames", "⌖", "Coordinates & work zero", "X/Y/A coordinates and reference frames")
       ]) +
       stripHtml("Pi settings, network information, and diagnostics now live under Home → System, so they are not duplicated here.", "") +
       "</section>";
@@ -1254,7 +1249,7 @@
 
   function registerMarkup() {
     const labels = [
-      "Home CoreZB and verify geometry",
+      "Home X/Y/A and verify geometry",
       "Fit bed center from rotating fiducials",
       "Align B00 to calibrated east-side θ=0°",
       "Check outer fiducial ring",
@@ -1333,7 +1328,7 @@
           choiceButton("Last still", "set-camera-mode", "still", mode === "still") +
           choiceButton("Overlay", "set-camera-mode", "overlay", mode === "overlay") +
         "</div>" + cameraMock() +
-        '<p class="panel-note">Real frames must be stamped with host position at exposure. Overlays remain unavailable until calibrated capture geometry exists.</p>') +
+        '<p class="panel-note">Real frames must be stamped with the X/Y/A pose at exposure. Overlays remain unavailable until calibrated capture geometry exists.</p>') +
       navCard("fiducials", "▦", "Fiducial visibility", "Review expected outer-ring tag IDs and detection state") +
       "</section>";
   }
@@ -1356,13 +1351,12 @@
       ["Work offset", "G54 (when supplied)"],
       ["Pen", "X / Y"],
       ["Bed controller axis", "A — motor-shaft degrees"],
-      ["CoreZB raw axes", "Z / B"],
       ["Optical rotary center", state.regIndex >= 2 ? "0.00 / 0.00 mm (mock)" : "Unverified"],
       ["Optical zero", state.regIndex >= 3 ? "B00 aligned (mock)" : "Unverified"]
     ];
     return '<section class="feature-page">' +
       pageIntro("COORDINATES", "Coordinate references",
-        "Five-axis coordinate ownership and reference-frame boundaries.", badge("READ ONLY", "blue")) +
+        "X/Y/A coordinate ownership and reference-frame boundaries.", badge("READ ONLY", "blue")) +
       panelHtml("REFERENCE FRAMES", "Current ownership",
         '<div class="key-value-list">' + rows.map(function (row) {
           return '<div><span>' + esc(row[0]) + "</span><strong>" + esc(row[1]) + "</strong></div>";
@@ -1617,7 +1611,7 @@
       state.cameraMode = trigger.dataset.value;
       render();
     } else if (action === "pen-home") {
-      state.positions = { X: 0, Y: 0, A: 0, Z: 0, B: 0 };
+      state.positions = { X: 0, Y: 0, A: 0 };
       state.regIndex = Math.max(state.regIndex, 3);
       toast("Mock only: Home & Register sequence completed.");
     } else if (action === "pen-park") {
@@ -1669,11 +1663,6 @@
       if (direction === "down") state.positions.Y -= step;
       if (direction === "left") state.positions.X -= step;
       if (direction === "right") state.positions.X += step;
-    } else if (state.jogSystem === "camera") {
-      if (direction === "up") state.positions.Z += step;
-      if (direction === "down") state.positions.Z -= step;
-      if (direction === "left") state.positions.B -= step;
-      if (direction === "right") state.positions.B += step;
     } else {
       if (direction === "left") state.positions.A -= step;
       if (direction === "right") state.positions.A += step;
