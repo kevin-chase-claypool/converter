@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-006` | implemented | [Consolidate the HMI mockup into a persistent status lower dock](2026/2026-12-17-hmi-mockup-persistent-status-dock.md) | `raspberry-pi`, `hmi`, `mockup`, `coverflow`, `status-dock`, `loaded-gcode`, `transport`, `feed-rate` |
 | 2026-12-17 | `RPSW-20261217-005` | implemented | [Make the HMI mockup operator workflow intentionally intuitive](2026/2026-12-17-hmi-mockup-intuitive-operator-upgrade.md) | `raspberry-pi`, `hmi`, `mockup`, `ux`, `iosender`, `grblhal`, `diagnostics`, `safety`, `accessibility` |
 | 2026-12-17 | `RPSW-20261217-004` | implemented | [Replace past-prints tab with rolling retention and Active print](2026/2026-12-17-hmi-mockup-active-print-retention.md) | `raspberry-pi`, `hmi`, `mockup`, `run-queue`, `retention`, `active-print` |
 | 2026-12-17 | `RPSW-20261217-003` | implemented | [Show upload date and time on every mockup queue row](2026/2026-12-17-hmi-mockup-upload-date-time.md) | `raspberry-pi`, `hmi`, `mockup`, `run-queue`, `upload-time`, `file-explorer` |

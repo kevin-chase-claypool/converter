@@ -70,6 +70,8 @@
       filter: "all",
       itemId: null,
       channel: null,
+      loadedItemId: null,
+      loadedChannel: null,
       toast: "",
       runtimes: {},
       brightness: 23,
@@ -258,6 +260,10 @@
           delete targetState.runtimes[key];
         }
       });
+      if (targetState.loadedItemId && removedIds.has(targetState.loadedItemId)) {
+        targetState.loadedItemId = null;
+        targetState.loadedChannel = null;
+      }
     }
     return removed;
   }
@@ -298,7 +304,7 @@
     state.controller.statusAgeSeconds = 0.4;
     if (running) {
       state.controller.state = "Run";
-      state.controller.feedRate = 700;
+      state.controller.feedRate = Math.round(700 * state.feedOverride / 100);
       state.controller.penClear = false;
     } else if (held) {
       state.controller.state = "Hold";
@@ -337,17 +343,9 @@
   }
 
   function canFinishActiveProgram() {
-    if (state.screen === "single") {
-      const item = findItem(state.itemId);
-      return Boolean(item && item.state === "Running");
-    }
-    if (state.screen === "package") {
-      const pkg = findItem(state.itemId);
-      return Boolean(pkg && CHANNELS.some(function (channel) {
-        return pkg.channels[channel].state === "Running";
-      }));
-    }
-    return false;
+    return activeRuntimes().some(function (runtime) {
+      return runtime.status === "Running";
+    });
   }
 
   function homeHeadItem() {
@@ -360,6 +358,90 @@
         (item.state === "Ready" || item.state === "Uploaded" || item.state === "Validated");
     });
     return readySingle ? { item: readySingle, active: false } : null;
+  }
+
+  function loadedItem() {
+    return state.loadedItemId ? findItem(state.loadedItemId) : null;
+  }
+
+  function channelForLoadedPackage(item) {
+    if (!item || item.kind !== "package") return null;
+    if (state.loadedChannel && CHANNELS.includes(state.loadedChannel)) {
+      return state.loadedChannel;
+    }
+    syncPackage(item);
+    return item.currentChannel || null;
+  }
+
+  function loadedProgramInfo() {
+    const item = loadedItem();
+    if (!item) {
+      return {
+        item: null,
+        channel: null,
+        itemState: null,
+        title: "---",
+        detail: "No G-code loaded",
+        isPackage: false
+      };
+    }
+    if (item.kind === "package") {
+      const channel = channelForLoadedPackage(item);
+      if (!channel) {
+        return {
+          item: item,
+          channel: null,
+          itemState: item.state,
+          title: item.name + " · ---",
+          detail: "Package complete · no G-code loaded",
+          isPackage: true
+        };
+      }
+      const copy = selectedProgramCopy(item, channel);
+      return {
+        item: item,
+        channel: channel,
+        itemState: item.channels[channel].state,
+        title: item.name,
+        detail: CHANNEL_META[channel].label + " G-code · " + copy.filename,
+        isPackage: true
+      };
+    }
+    return {
+      item: item,
+      channel: null,
+      itemState: item.state,
+      title: item.name,
+      detail: "Single G-code · " + (item.motionMode || "Program"),
+      isPackage: false
+    };
+  }
+
+  function loadProgram(item, channel) {
+    if (!item) return;
+    state.loadedItemId = item.id;
+    if (item.kind === "package") {
+      syncPackage(item);
+      state.loadedChannel = channel || item.currentChannel || "Y";
+    } else {
+      state.loadedChannel = null;
+    }
+  }
+
+  function loadedStartReason() {
+    const info = loadedProgramInfo();
+    if (info.isPackage && !info.channel) {
+      return info.itemState === "Completed"
+        ? "Package is already complete."
+        : "No package G-code is loaded.";
+    }
+    return info.item ? startBlockReason(info.item, info.channel) : "Load a G-code or package first.";
+  }
+
+  function canStartLoaded() {
+    const info = loadedProgramInfo();
+    return Boolean(info.item && !loadedStartReason() &&
+      ["Uploaded", "Validated", "Ready"].includes(info.itemState));
   }
 
   function timeLabel(iso) {
@@ -480,11 +562,14 @@
     if (!item) return;
     if (item.kind === "package") {
       syncPackage(item);
+      const channel = item.currentChannel || "Y";
+      if (!activeRuntimes().length) loadProgram(item, channel);
       push("package", {
         itemId: item.id,
-        channel: item.currentChannel || "Y"
+        channel: channel
       });
     } else {
+      if (!activeRuntimes().length) loadProgram(item, null);
       push("single", { itemId: item.id, channel: null });
     }
   }
@@ -786,13 +871,25 @@
   function selectChannel(channel) {
     if (!CHANNELS.includes(channel)) return;
     state.channel = channel;
+    const pkg = findItem(state.itemId);
+    const packageIsRunning = pkg && pkg.kind === "package" &&
+      CHANNELS.some(function (entry) {
+        const value = pkg.channels[entry].state;
+        return value === "Running" || value === "Held";
+      });
+    if (pkg && pkg.kind === "package" && !packageIsRunning &&
+        !activeRuntimes().length) {
+      loadProgram(pkg, channel);
+    }
     render();
   }
 
   function startSelected() {
-    const item = findItem(state.itemId);
+    const info = loadedProgramInfo();
+    const item = info.item;
+    const channel = info.channel;
     if (!item) return;
-    const reason = startBlockReason(item, state.channel);
+    const reason = startBlockReason(item, channel);
     if (reason) {
       toast(reason);
       return;
@@ -806,20 +903,22 @@
       item.state = "Running";
       toast(item.name + " started.");
     } else {
-      const runtime = ensureRuntime(item, state.channel);
+      const runtime = ensureRuntime(item, channel);
       runtime.status = "Running";
       runtime.lastTick = Date.now();
-      item.channels[state.channel].state = "Running";
+      item.channels[channel].state = "Running";
       item.printMode = "Started from package screen";
       syncPackage(item);
-      toast(state.channel + " started.");
+      toast(channel + " started.");
     }
     refreshControllerStatus();
     render();
   }
 
   function pauseSelected() {
-    const item = findItem(state.itemId);
+    const info = loadedProgramInfo();
+    const item = info.item;
+    const channel = info.channel;
     if (!item) return;
     if (item.kind === "single") {
       if (item.state !== "Running" && item.state !== "Held") return;
@@ -834,9 +933,9 @@
       }
       item.state = item.state === "Running" ? "Held" : "Running";
     } else {
-      const value = item.channels[state.channel].state;
+      const value = item.channels[channel].state;
       if (value !== "Running" && value !== "Held") return;
-      const runtime = ensureRuntime(item, state.channel);
+      const runtime = ensureRuntime(item, channel);
       if (runtime.status === "Running") {
         runtime.heldSnapshot = etaSnapshot(runtime, Date.now());
         runtime.status = "Held";
@@ -845,20 +944,22 @@
         runtime.heldSnapshot = null;
         runtime.lastTick = Date.now();
       }
-      item.channels[state.channel].state = value === "Running" ? "Held" : "Running";
+      item.channels[channel].state = value === "Running" ? "Held" : "Running";
       syncPackage(item);
     }
     refreshControllerStatus();
     toast(item.kind === "single"
       ? (item.state === "Held" ? "Feed hold active." : "Print resumed.")
-      : (item.channels[state.channel].state === "Held"
-        ? state.channel + " feed hold active."
-        : state.channel + " resumed."));
+      : (item.channels[channel].state === "Held"
+        ? channel + " feed hold active."
+        : channel + " resumed."));
     render();
   }
 
   function stopSelected() {
-    const item = findItem(state.itemId);
+    const info = loadedProgramInfo();
+    const item = info.item;
+    const channel = info.channel;
     if (!item) return;
     state.feedOverride = 100;
     state.dialog = null;
@@ -869,12 +970,12 @@
       runtime.heldSnapshot = null;
       item.state = "Stopped";
     } else {
-      const value = item.channels[state.channel].state;
+      const value = item.channels[channel].state;
       if (value !== "Running" && value !== "Held") return;
-      const runtime = ensureRuntime(item, state.channel);
+      const runtime = ensureRuntime(item, channel);
       runtime.status = "Stopped";
       runtime.heldSnapshot = null;
-      item.channels[state.channel].state = "Stopped";
+      item.channels[channel].state = "Stopped";
       syncPackage(item);
     }
     refreshControllerStatus();
@@ -887,6 +988,7 @@
     runtime.executedBlocks = runtime.totalBlocks;
     runtime.status = "Completed";
     runtime.heldSnapshot = null;
+    if (!activeRuntimes().length) state.feedOverride = 100;
     if (runtime.kind === "single") {
       const item = findItem(runtime.itemId);
       if (item) {
@@ -903,42 +1005,33 @@
     pkg.channels[runtime.channel].state = "Completed";
     pkg.channels[runtime.channel].progress = 100;
     syncPackage(pkg);
+    if (state.loadedItemId === pkg.id &&
+        state.loadedChannel === runtime.channel) {
+      state.loadedChannel = pkg.currentChannel || null;
+    }
     if (pkg.state === "Completed") {
       state.inspectionReady = true;
       state.scanProgress = 0;
     }
     refreshControllerStatus();
     if (announce) {
-      state.channel = pkg.currentChannel || runtime.channel;
+      if (state.screen === "package" && state.itemId === pkg.id) {
+        state.channel = pkg.currentChannel || runtime.channel;
+      }
       toast(runtime.channel + " completed" +
         (pkg.currentChannel ? " — " + pkg.currentChannel + " selected." : "."));
     }
   }
 
   function finishActiveProgram() {
-    if (state.screen === "package") {
-      const pkg = findItem(state.itemId);
-      if (!pkg || pkg.kind !== "package") return;
-      const activeChannel = CHANNELS.find(function (ch) {
-        return pkg.channels[ch].state === "Running";
-      });
-      if (!activeChannel) {
-        toast("Start the selected channel before finishing it.");
-        return;
-      }
-      completeRuntime(runtimeForPackage(pkg, activeChannel), true);
-      state.channel = pkg.currentChannel || activeChannel;
-    } else if (state.screen === "single") {
-      const item = findItem(state.itemId);
-      if (!item || item.state !== "Running") {
-        toast("Start the single program before finishing it.");
-        return;
-      }
-      completeRuntime(runtimeForSingle(item), true);
-    } else {
-      toast("Open a running program to use the mock completion control.");
+    const runtime = activeRuntimes().find(function (entry) {
+      return entry.status === "Running";
+    });
+    if (!runtime) {
+      toast("No running program to finish.");
       return;
     }
+    completeRuntime(runtime, true);
     render();
   }
 
@@ -1001,26 +1094,8 @@
       "</header>";
   }
 
-  function axes() {
-    const active = state.screen === "package" ||
-      state.screen === "single" ||
-      state.screen === "jog";
-    const values = active
-      ? [
-        ["X", state.positions.X.toFixed(1) + " mm"],
-        ["Y", state.positions.Y.toFixed(1) + " mm"],
-        ["A", state.positions.A.toFixed(1) + "°"]
-      ]
-      : [["X", "—"], ["Y", "—"], ["A", "—"]];
-    return '<div class="axes" aria-label="Machine coordinates">' +
-      values.map(function (axis) {
-        return '<div class="axis"><small>' + axis[0] + '</small><strong>' +
-          axis[1] + "</strong></div>";
-      }).join("") +
-      "</div>";
-  }
-
-  function machineStatusStrip() {
+  function persistentStatusDock() {
+    const info = loadedProgramInfo();
     const controller = state.controller;
     const online = controller.linkFresh;
     const stateText = !online ? "Stale" : controller.alarm ? "Alarm" : controller.state;
@@ -1030,16 +1105,53 @@
     const frameText = controller.homed && controller.frameReady
       ? "Homed · G54"
       : controller.homed ? "Homed · G54 unverified" : "Unverified";
-    return '<button type="button" class="machine-status-strip state-' +
-      stateClass(stateText) +
-      '" data-action="nav" data-target="diagnostics" aria-label="Open controller and sender diagnostics">' +
-      '<span class="status-item"><small>CONTROLLER</small><strong>' +
-      esc(stateText) + "</strong></span>" +
-      '<span class="status-item"><small>PEN</small><strong>' + esc(penText) +
-      "</strong></span>" +
-      '<span class="status-item"><small>X/Y HOME</small><strong>' +
-      esc(frameText) + "</strong></span>" +
-      '<span class="status-open">Details ›</span></button>';
+    const canStart = canStartLoaded();
+    const reason = loadedStartReason();
+    const activeState = info.itemState === "Running" || info.itemState === "Held";
+    const held = info.itemState === "Held";
+    const channelBadge = info.isPackage && info.channel
+      ? '<span class="dock-channel ch-' + info.channel + '">' + info.channel + "</span>"
+      : "";
+    const stateSuffix = info.item ? " · " + info.itemState : "";
+    return '<section class="persistent-status-dock" aria-label="Persistent machine status and controls">' +
+      '<div class="dock-top">' +
+        '<div class="dock-loaded' + (info.item ? "" : " empty") + '">' +
+          '<span class="eyebrow">LOADED G-CODE</span>' +
+          '<div class="dock-loaded-title"><strong>' + esc(info.title) + "</strong>" +
+            channelBadge + "</div>" +
+          '<small>' + esc(info.detail + stateSuffix) + "</small>" +
+        "</div>" +
+        '<button type="button" class="dock-health state-' + stateClass(stateText) +
+          '" data-action="nav" data-target="diagnostics" aria-label="Open controller and sender diagnostics">' +
+          '<span class="dock-health-state"><i class="dock-led"></i>Controller ' +
+            esc(stateText) + "</span>" +
+          "<span>Pen " + esc(penText) + "</span><span>" + esc(frameText) +
+          '</span><span class="chevron">›</span></button>' +
+      "</div>" +
+      '<div class="dock-metrics" aria-label="Machine position and feed">' +
+        '<div><small>X</small><strong>' + state.positions.X.toFixed(1) +
+          " mm</strong></div>" +
+        '<div><small>Y</small><strong>' + state.positions.Y.toFixed(1) +
+          " mm</strong></div>" +
+        '<div><small>A</small><strong>' + state.positions.A.toFixed(1) +
+          "°</strong></div>" +
+        '<div><small>REPORTED FEED</small><strong>' +
+          Number(controller.feedRate || 0).toLocaleString() + " mm/min</strong></div>" +
+        '<div><small>OVERRIDE</small><strong>' + state.feedOverride +
+          "%</strong></div>" +
+      "</div>" +
+      '<div class="dock-controls">' +
+        feedOverrideMarkup(activeState) +
+        '<div class="dock-transport" role="group" aria-label="Transport controls">' +
+          '<button type="button" class="action-button start dock-action" data-action="start"' +
+            (canStart ? "" : " disabled") + ' title="' +
+            esc(info.item ? reason : "Load a G-code or package first.") + '">Start</button>' +
+          '<button type="button" class="action-button hold dock-action" data-action="pause"' +
+            (activeState ? "" : " disabled") + ">" + (held ? "Resume" : "Hold") + "</button>" +
+          '<button type="button" class="action-button stop dock-action" data-action="request-stop"' +
+            (activeState ? "" : " disabled") + ">Stop</button>" +
+        "</div>" +
+      "</div></section>";
   }
 
   function homeMarkup() {
@@ -1069,7 +1181,7 @@
     if (variant === "B") {
       return '<section class="home-screen home-b">' +
         '<div class="hero-strip"><div><span class="hero-kicker">OPERATOR CONSOLE</span>' +
-        "<h2>Choose a destination</h2><p>Machine health stays visible in the shell; job controls stay with each print.</p></div>" +
+        "<h2>Choose a destination</h2><p>Position, feed, loaded G-code, and transport stay persistent below.</p></div>" +
         '<div class="authority"><small>AUTHORITY</small><strong>READ ONLY</strong></div></div>' +
         summary +
         '<div class="command-list">' + NAV_ITEMS.map(function (item, index) {
@@ -1099,7 +1211,7 @@
     const primary = NAV_ITEMS[0];
     return '<section class="home-screen home-a">' +
       '<div class="section-intro"><div><span class="eyebrow">OPERATOR CONSOLE</span>' +
-      "<h2>Machine overview</h2><p>Choose a destination. Job controls stay with each print screen.</p></div>" +
+      "<h2>Machine overview</h2><p>Choose a destination. Position, feed, and transport stay in the persistent dock.</p></div>" +
       badge("READ ONLY", "blue") + "</div>" + summary +
       '<button type="button" class="primary-tile" data-action="nav" data-target="' +
       primary.target + '"><span class="tile-icon">' + primary.icon +
@@ -1353,11 +1465,10 @@
   }
 
   function feedOverrideMarkup(enabled) {
-    return '<div class="feed-control" role="group" aria-label="Feed override">' +
-      '<span class="feed-label">FEED OVERRIDE</span>' +
+    return '<div class="dock-feed-actions" role="group" aria-label="Feed override">' +
+      '<span class="dock-control-label">FEED OVERRIDE</span>' +
       '<button type="button" class="feed-step" data-action="feed-step" data-value="-10"' +
       (enabled ? "" : " disabled") + ' aria-label="Decrease feed override by 10 percent">−10</button>' +
-      '<output>' + state.feedOverride + '%</output>' +
       '<button type="button" class="feed-step" data-action="feed-step" data-value="10"' +
       (enabled ? "" : " disabled") + ' aria-label="Increase feed override by 10 percent">+10</button>' +
       '<button type="button" class="feed-reset" data-action="feed-reset"' +
@@ -1370,11 +1481,7 @@
       ? item.channels[channel].state
       : item.state;
     if (itemState === "Running" || itemState === "Held") {
-      return '<div class="run-state-summary"><span><small>CONTROLLER</small><strong>' +
-        esc(state.controller.state) + "</strong></span><span><small>FEED</small><strong>" +
-        (state.controller.feedRate || 0) + " mm/min</strong></span>" +
-        "<span><small>OVERRIDE</small><strong>" + state.feedOverride +
-        "%</strong></span></div>";
+      return "";
     }
     const reason = startBlockReason(item, channel);
     const controllerOk = state.controller.linkFresh && state.controller.state === "Idle";
@@ -1425,36 +1532,9 @@
   }
 
   function packageControls(pkg, channel) {
-    const value = pkg.channels[channel].state;
     const runtime = runtimeForPackage(pkg, channel);
-    const reason = startBlockReason(pkg, channel);
-    const canStart = !reason && (value === "Uploaded" || value === "Validated" || value === "Ready");
-    const canToggle = value === "Running" || value === "Held";
-    const canStop = value === "Running" || value === "Held";
-    let note = reason;
-    if (!note && value === "Running") {
-      note = channel + " is running. Feed hold pauses at a controller boundary.";
-    }
-    if (!note && value === "Held") {
-      note = "Feed hold active. Resume continues from the held block.";
-    }
-    if (!note && value === "Completed") note = channel + " is already complete.";
-    if (!note) note = "Preflight passed. Start " + channel + " when ready.";
-    return '<div class="control-deck">' +
-      preflightMarkup(pkg, channel) +
-      '<div class="control-row">' +
-        '<button type="button" class="action-button start" data-action="start"' +
-          (canStart ? "" : " disabled") + ">Start " + channel + "</button>" +
-        '<button type="button" class="action-button pause" data-action="pause"' +
-          (canToggle ? "" : " disabled") + ">" +
-          (value === "Held" ? "Resume" : "Feed hold") + "</button>" +
-        '<button type="button" class="action-button stop" data-action="request-stop"' +
-          (canStop ? "" : " disabled") + ">Stop &amp; reset</button>" +
-      "</div>" +
-      feedOverrideMarkup(canToggle) +
-      '<p class="control-note">' + esc(note) + "</p>" +
-      etaPanelHtml(runtime) +
-      "</div>";
+    return '<div class="control-deck status-info-deck">' +
+      preflightMarkup(pkg, channel) + etaPanelHtml(runtime) + "</div>";
   }
 
   function packageHeader(pkg) {
@@ -1556,32 +1636,8 @@
 
   function singleControls(item) {
     const runtime = runtimeForSingle(item);
-    const reason = startBlockReason(item, null);
-    const canStart = !reason && (item.state === "Uploaded" || item.state === "Ready");
-    const canToggle = item.state === "Running" || item.state === "Held";
-    const canStop = canToggle;
-    let note = reason;
-    if (!note && item.state === "Running") {
-      note = "Program is running. Feed hold pauses at a controller boundary.";
-    }
-    if (!note && item.state === "Held") {
-      note = "Feed hold active. Resume continues from the held block.";
-    }
-    if (!note && item.state === "Completed") note = "Program is complete.";
-    if (!note) note = "Preflight passed. Start the program when ready.";
-    return '<div class="control-deck">' + preflightMarkup(item, null) +
-      '<div class="control-row">' +
-      '<button type="button" class="action-button start" data-action="start"' +
-      (canStart ? "" : " disabled") + ">Start</button>" +
-      '<button type="button" class="action-button pause" data-action="pause"' +
-      (canToggle ? "" : " disabled") + ">" +
-      (item.state === "Held" ? "Resume" : "Feed hold") + "</button>" +
-      '<button type="button" class="action-button stop" data-action="request-stop"' +
-      (canStop ? "" : " disabled") + ">Stop &amp; reset</button></div>" +
-      feedOverrideMarkup(canToggle) +
-      '<p class="control-note">' + esc(note) + "</p>" +
-      etaPanelHtml(runtime) +
-      "</div>";
+    return '<div class="control-deck status-info-deck">' +
+      preflightMarkup(item, null) + etaPanelHtml(runtime) + "</div>";
   }
 
   function singleMarkup() {
@@ -2393,8 +2449,9 @@
       diagnostics: diagnosticsMarkup,
       network: networkMarkup
     }[state.screen] || homeMarkup)();
-    app.innerHTML = topBar() + axes() + machineStatusStrip() +
+    app.innerHTML = topBar() +
       '<main class="view">' + content + "</main>" +
+      persistentStatusDock() +
       (state.toast ? '<div class="mock-toast" role="status">' + esc(state.toast) + "</div>" : "") +
       dialogMarkup();
     const nextView = app.querySelector(".view");
@@ -2402,11 +2459,14 @@
     lastRenderedScreen = state.screen;
     const completeButton = document.getElementById("mock-complete");
     if (completeButton) {
+      const activeRuntime = activeRuntimes().find(function (runtime) {
+        return runtime.status === "Running";
+      });
       const canFinish = canFinishActiveProgram();
       completeButton.disabled = !canFinish;
-      completeButton.textContent = state.screen === "package"
+      completeButton.textContent = activeRuntime && activeRuntime.kind === "package"
         ? "Finish channel"
-        : state.screen === "single" ? "Finish program" : "Finish active";
+        : activeRuntime ? "Finish program" : "Finish active";
     }
   }
 
@@ -2428,7 +2488,9 @@
     else if (action === "start") startSelected();
     else if (action === "pause") pauseSelected();
     else if (action === "request-stop") {
-      state.dialog = { kind: "stop", itemId: state.itemId };
+      const info = loadedProgramInfo();
+      if (info.itemState !== "Running" && info.itemState !== "Held") return;
+      state.dialog = { kind: "stop", itemId: state.loadedItemId };
       render();
     } else if (action === "close-dialog") {
       state.dialog = null;
@@ -2453,12 +2515,14 @@
         toast("Pen Up + Park simulation complete.");
       }
     } else if (action === "feed-step") {
-      if (state.controller.state !== "Run" && state.controller.state !== "Hold") return;
+      const info = loadedProgramInfo();
+      if (info.itemState !== "Running" && info.itemState !== "Held") return;
       const delta = Number(trigger.dataset.value || 0);
       state.feedOverride = clamp(state.feedOverride + delta, 10, 200);
       toast("Feed override " + state.feedOverride + "% (controller-compatible step).");
     } else if (action === "feed-reset") {
-      if (state.controller.state !== "Run" && state.controller.state !== "Hold") return;
+      const info = loadedProgramInfo();
+      if (info.itemState !== "Running" && info.itemState !== "Held") return;
       state.feedOverride = 100;
       toast("Feed override reset to 100%.");
     } else if (action === "set-jog-system") {

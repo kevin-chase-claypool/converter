@@ -38,32 +38,35 @@ Home → Packages / Run explorer → single program or package carousel → sele
 channel controls. Every non-Home screen has a top-left back button.
 
 The mockup has no persistence, hardware connection, or sender access. Start,
-Feed hold/Resume, Stop & reset, and **Finish active** only mutate in-memory
+Hold/Resume, Stop, and **Finish active** only mutate in-memory
 mock state so the layout can be exercised through active, held, stopped, and
-completed states. The toolbar's finish control is enabled only while a running
-job screen is open.
+completed states. The toolbar's finish control is enabled only while the mock
+program is running.
 
 ## Covered HMI surfaces
 
 The mockup mirrors the implemented HMI feature set inside the revised
 navigation:
 
-- **Persistent machine strip** — controller state, pen clearance, X/Y home and
-  G54 readiness below the X/Y/A DRO. Tapping opens controller diagnostics.
+- **Persistent status lower dock** — remains anchored below the scrolling page
+  on every screen. Shows `---` when no G-code is loaded, a single G-code name,
+  or a package name plus its loaded Y/C/M/K program and filename. Also shows
+  controller/pen/home health, X/Y/A position, reported feed rate, feed
+  override, and the only Start, Hold/Resume, and Stop controls.
 - **Home** — active print or next-queued-work summary, including active single
   G-codes, and five destinations: Packages / Run, Jog, Tools, Inspect, System.
 - **Packages / Run** — newest-first mixed list of single G-codes and packages,
   upload date and time on every row, **All** with rolling 10-item retention,
   **Active print**, single-program detail, active-package carousel, explicit
-  ink progression, preflight checklist, functional feed override, and
-  per-individual-G-code ETA.
+  ink progression, preflight checklist, and per-individual-G-code ETA.
 - **Jog** — Pen XY and Rotary A selection, increments, simulated direction pad,
   enforced lockout during active print/inspection, and protected-macro link.
-  Pen increments are 0.01/0.1/1/10; rotary uses 0.1/1/10. The machine DRO and
+  Pen increments are 0.01/0.1/1/10; rotary uses 0.1/1/10. Persistent
   coordinates are X/Y/A only; Z/B axes are intentionally absent.
-- **Run controls** — **Feed hold** becomes **Resume** while held; **Stop &
-  reset** requires confirmation and explains that the job cannot resume.
-  Feed override uses controller-compatible −10/+10/100% actions.
+- **Persistent run controls** — Start acts on the loaded G-code only; **Hold**
+  becomes **Resume** while held; **Stop** requires confirmation and explains
+  that the job cannot resume. Feed override uses controller-compatible
+  −10/+10/100% actions and updates the reported feed rate.
 - **Tools** — Optical registration, fiducial diagnostics, fixed camera
   inspection preview/last still/overlay, protected G65 P113/G65 P116 actions
   with confirmation and prerequisites, and X/Y/A coordinate references.
@@ -86,7 +89,8 @@ navigation:
   connection.
 
 Every non-Home page has a top-left back button and follows the route stack.
-Start/Feed hold/Stop remain only inside package/single-program screens.
+Start/Hold/Stop and X/Y/A appear only once, in the persistent status lower
+dock; package and single pages retain details, preflight, and per-G-code ETA.
 Connection health is the current-address summary; Wi-Fi & Networks is the
 mutation flow and does not duplicate it.
 
@@ -104,6 +108,6 @@ time remaining, projected finish, executed blocks, and the rolling 30-second
 moving-average rate. The rate is the moving slope of completed blocks over
 active elapsed time; the Run list shows the same percentage and current
 G-code's time-left. The simulated block rate varies over time so the moving
-average can be evaluated. Feed hold freezes the estimate, Resume continues it,
+average can be evaluated. Hold freezes the estimate, Resume continues it,
 and advancing to another channel resets the estimator for that new individual
 G-code.

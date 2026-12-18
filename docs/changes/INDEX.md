@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-006` | rp23cnc-software | implemented | [Consolidate the HMI mockup into a persistent status lower dock](rp23cnc-software/2026/2026-12-17-hmi-mockup-persistent-status-dock.md) |
 | 2026-12-17 | `RPSW-20261217-005` | rp23cnc-software | implemented | [Make the HMI mockup operator workflow intentionally intuitive](rp23cnc-software/2026/2026-12-17-hmi-mockup-intuitive-operator-upgrade.md) |
 | 2026-12-17 | `RPSW-20261217-004` | rp23cnc-software | implemented | [Replace past-prints tab with rolling retention and Active print](rp23cnc-software/2026/2026-12-17-hmi-mockup-active-print-retention.md) |
 | 2026-12-17 | `RPSW-20261217-003` | rp23cnc-software | implemented | [Show upload date and time on every mockup queue row](rp23cnc-software/2026/2026-12-17-hmi-mockup-upload-date-time.md) |
