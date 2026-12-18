@@ -423,14 +423,28 @@
     return Math.max(minimum, Math.min(maximum, value));
   }
 
-  function movingRate(runtime) {
+  function movingAverage(runtime) {
     const samples = runtime.samples;
-    if (samples.length < 3) return runtime.nominalRate;
+    if (samples.length < 3) {
+      return {
+        ready: false,
+        rate: runtime.nominalRate,
+        sampleSeconds: 0,
+        sampleCount: samples.length
+      };
+    }
     const newest = samples[samples.length - 1];
     const window = samples.filter(function (sample) {
       return sample.t >= newest.t - 30;
     });
-    if (window.length < 2) return runtime.nominalRate;
+    if (window.length < 2) {
+      return {
+        ready: false,
+        rate: runtime.nominalRate,
+        sampleSeconds: 0,
+        sampleCount: window.length
+      };
+    }
     const meanT = window.reduce(function (sum, sample) {
       return sum + sample.t;
     }, 0) / window.length;
@@ -444,10 +458,15 @@
       denominator += (sample.t - meanT) * (sample.t - meanT);
     });
     const slope = denominator > 1e-9 ? numerator / denominator : 0;
-    return clamp(
-      slope > 0 ? slope : runtime.nominalRate,
-      runtime.nominalRate * 0.35,
-      runtime.nominalRate * 2.4);
+    return {
+      ready: true,
+      rate: clamp(
+        slope > 0 ? slope : runtime.nominalRate,
+        runtime.nominalRate * 0.35,
+        runtime.nominalRate * 2.4),
+      sampleSeconds: newest.t - window[0].t,
+      sampleCount: window.length
+    };
   }
 
   function etaSnapshot(runtime, now) {
@@ -466,47 +485,32 @@
       0,
       1);
     const nominalDuration = runtime.totalBlocks / runtime.nominalRate;
-    const modelRemaining = Math.max(0, nominalDuration - activeSeconds);
-    const elapsedRate = runtime.executedBlocks > 0 && activeSeconds > 0
-      ? runtime.executedBlocks / activeSeconds
-      : runtime.nominalRate;
-    const elapsedRemaining = remainingBlocks / Math.max(elapsedRate, 0.01);
-    const recentRate = movingRate(runtime);
-    const recentRemaining = remainingBlocks / Math.max(recentRate, 0.01);
-
-    let remainingSeconds;
-    let confidence;
-    if (activeSeconds < 2) {
-      remainingSeconds = modelRemaining;
-      confidence = activeSeconds / 2;
-    } else if (activeSeconds < 10) {
-      const weight = clamp((activeSeconds - 2) / 8, 0, 0.7);
-      remainingSeconds =
-        (weight * recentRemaining) +
-        ((1 - weight) * Math.max(modelRemaining, elapsedRemaining * 0.85));
-      confidence = weight;
-    } else {
-      remainingSeconds =
-        (0.68 * recentRemaining) +
-        (0.20 * elapsedRemaining) +
-        (0.12 * Math.max(0, nominalDuration - activeSeconds));
-      confidence = 0.86;
-    }
-
-    remainingSeconds = Math.max(0, remainingSeconds);
+    const average = movingAverage(runtime);
+    const remainingSeconds = average.ready
+      ? remainingBlocks / Math.max(average.rate, 0.01)
+      : Math.max(0, nominalDuration - activeSeconds);
+    const confidence = average.ready
+      ? clamp(
+        ((average.sampleSeconds / 30) * 0.55) +
+        ((Math.min(average.sampleCount, 20) / 20) * 0.45),
+        0.1,
+        1)
+      : clamp(activeSeconds / 1.5, 0, 0.2);
     return {
       remainingSeconds: remainingSeconds,
       finishAt: now + (remainingSeconds * 1000),
-      rateBlocksPerSecond: recentRate,
-      percentPerMinute: (recentRate / runtime.totalBlocks) * 60 * 100,
+      rateBlocksPerSecond: average.rate,
+      percentPerMinute: (average.rate / runtime.totalBlocks) * 60 * 100,
       activeSeconds: activeSeconds,
       executedBlocks: runtime.executedBlocks,
       totalBlocks: runtime.totalBlocks,
       progress: progress,
       confidence: confidence,
-      smoothing: activeSeconds < 3
-        ? "MODEL FALLBACK"
-        : "30s MOVING AVERAGE"
+      smoothing: average.ready
+        ? "30s MOVING AVERAGE"
+        : "RATE WARM-UP",
+      movingWindowSeconds: average.sampleSeconds,
+      movingSampleCount: average.sampleCount
     };
   }
 
@@ -527,24 +531,32 @@
       String(date.getSeconds()).padStart(2, "0");
   }
 
+  function etaDetailNote(snapshot) {
+    const windowDetail = snapshot.smoothing === "30s MOVING AVERAGE"
+      ? " (" + snapshot.movingWindowSeconds.toFixed(1) + "s window · " +
+        snapshot.movingSampleCount + " samples)"
+      : "";
+    return "Current G-code only · " + snapshot.smoothing + windowDetail +
+      " · confidence " + Math.round(snapshot.confidence * 100) + "%";
+  }
+
   function etaPanelHtml(runtime) {
     const snapshot = etaSnapshot(runtime, Date.now());
     const progress = snapshot ? snapshot.progress * 100 : 0;
     let note = "Starts calculating after Start; resets for each individual G-code.";
     if (runtime && snapshot) {
-      note = "This individual G-code only · " + snapshot.smoothing +
-        " · confidence " + Math.round(snapshot.confidence * 100) + "%";
+      note = etaDetailNote(snapshot);
     } else if (runtime && (runtime.status === "Stopped" || runtime.status === "Completed")) {
       note = "ETA is frozen off after " + runtime.status.toLowerCase() +
         "; it restarts with the next individual G-code.";
     }
     return '<section class="eta-panel' + (snapshot ? " active" : " dormant") + '">' +
       '<div class="eta-grid">' +
-        '<div class="eta-percent"><small>COMPLETE · THIS G-CODE</small>' +
+        '<div class="eta-percent"><small>PERCENT COMPLETE</small>' +
           '<strong data-live="percent">' +
           (snapshot ? (snapshot.progress * 100).toFixed(1) + "%" : "—") +
           "</strong></div>" +
-        '<div class="eta-main"><small>ETA · THIS G-CODE ONLY</small><strong data-live="eta">' +
+        '<div class="eta-main"><small>TIME REMAINING</small><strong data-live="eta">' +
           (snapshot ? formatDuration(snapshot.remainingSeconds) : "—") + "</strong></div>" +
         '<div><small>PROJECTED FINISH</small><strong data-live="finish">' +
           (snapshot ? formatClock(snapshot.finishAt) : "—") + "</strong></div>" +
@@ -561,6 +573,7 @@
   }
 
   function updateLiveDisplays() {
+    updateExplorerLive();
     const runtime = currentRuntime();
     if (!runtime) return;
     const snapshot = etaSnapshot(runtime, Date.now());
@@ -572,8 +585,7 @@
       blocks: Math.floor(snapshot.executedBlocks).toLocaleString() + " / " +
         snapshot.totalBlocks.toLocaleString() + " blocks",
       percent: (snapshot.progress * 100).toFixed(1) + "%",
-      "eta-note": "This individual G-code only · " + snapshot.smoothing +
-        " · confidence " + Math.round(snapshot.confidence * 100) + "%"
+      "eta-note": etaDetailNote(snapshot)
     };
     Object.keys(values).forEach(function (name) {
       const target = document.querySelector('[data-live="' + name + '"]');
@@ -924,9 +936,49 @@
     return snapshot ? snapshot.progress * 100 : 0;
   }
 
+  function itemRuntime(item) {
+    if (item.kind === "package") {
+      return item.currentChannel
+        ? runtimeForPackage(item, item.currentChannel)
+        : null;
+    }
+    return runtimeForSingle(item);
+  }
+
+  function itemEtaKey(item) {
+    const runtime = itemRuntime(item);
+    if (!runtime || !etaSnapshot(runtime, Date.now())) return "";
+    return runtime.key;
+  }
+
+  function itemEtaText(item) {
+    const runtime = itemRuntime(item);
+    const snapshot = etaSnapshot(runtime, Date.now());
+    if (!runtime || !snapshot) return "";
+    return (runtime.channel ? runtime.channel + " only · " : "") +
+      formatDuration(snapshot.remainingSeconds) + " left";
+  }
+
+  function updateExplorerLive() {
+    document.querySelectorAll("[data-item-percent]").forEach(function (target) {
+      const item = findItem(target.dataset.itemPercent);
+      if (item) target.textContent = itemPercent(item).toFixed(0) + "%";
+    });
+    document.querySelectorAll("[data-eta-key]").forEach(function (target) {
+      const runtime = state.runtimes[target.dataset.etaKey];
+      const snapshot = etaSnapshot(runtime, Date.now());
+      target.textContent = runtime && snapshot
+        ? (runtime.channel ? runtime.channel + " only · " : "") +
+          formatDuration(snapshot.remainingSeconds) + " left"
+        : "";
+    });
+  }
+
   function explorerRowA(item) {
     const isPackage = item.kind === "package";
     const percent = itemPercent(item);
+    const etaKey = itemEtaKey(item);
+    const etaText = itemEtaText(item);
     const progressDetail = isPackage
       ? completedChannels(item) + "/4 · " + timeLabel(item.uploadedAt)
       : "Single · " + timeLabel(item.uploadedAt);
@@ -939,14 +991,20 @@
         " lines</span>") + '</span></span><span class="explorer-side">' +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) +
-      '<span class="row-progress"><strong class="row-percent">' +
+      '<span class="row-progress"><strong class="row-percent" data-item-percent="' +
+      esc(item.id) + '">' +
       percent.toFixed(0) + '%</strong><span>' + progressDetail +
-      '</span></span></span><span class="chevron">›</span></button>';
+      "</span></span>" +
+      (etaKey ? '<span class="row-eta" data-eta-key="' + esc(etaKey) + '">' +
+        esc(etaText) + "</span>" : "") +
+      '</span><span class="chevron">›</span></button>';
   }
 
   function explorerRowB(item) {
     const isPackage = item.kind === "package";
     const percent = itemPercent(item);
+    const etaKey = itemEtaKey(item);
+    const etaText = itemEtaText(item);
     return '<button type="button" class="explorer-row row-b" data-action="open" data-id="' +
       esc(item.id) + '"><span class="ledger-time">' + timeLabel(item.uploadedAt) +
       '<small>' + dateLabel(item.uploadedAt) + '</small></span><span class="ledger-kind ' +
@@ -956,23 +1014,32 @@
         esc(item.profileId || "")) + '</small></span><span class="ledger-state">' +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) +
-      '<small>' + percent.toFixed(0) + "% complete" +
+      '<small><span data-item-percent="' + esc(item.id) + '">' +
+      percent.toFixed(0) + "%</span> complete" +
       (isPackage ? " · " + completedChannels(item) + "/4" : "") +
+      (etaKey ? ' · <span data-eta-key="' + esc(etaKey) + '">' +
+        esc(etaText) + "</span>" : "") +
       '</small></span></button>';
   }
 
   function explorerRowC(item) {
     const isPackage = item.kind === "package";
     const percent = itemPercent(item);
+    const etaKey = itemEtaKey(item);
+    const etaText = itemEtaText(item);
     return '<button type="button" class="tree-row ' + (isPackage ? "folder" : "file") +
       '" data-action="open" data-id="' + esc(item.id) + '"><span class="tree-glyph">' +
       (isPackage ? "▾" : "├─") + '</span><span class="tree-icon">' +
       (isPackage ? "▣" : "▤") + '</span><span class="tree-main"><strong>' +
       esc(item.name) + '</strong><small>' +
-      (isPackage ? channelDots(item) + " · " + percent.toFixed(0) + "% · " +
+      (isPackage ? channelDots(item) + ' · <span data-item-percent="' +
+        esc(item.id) + '">' + percent.toFixed(0) + "%</span> · " +
         completedChannels(item) + "/4" :
-        esc(item.motionMode || "") + " · " + percent.toFixed(0) + "% · " +
+        esc(item.motionMode || "") + ' · <span data-item-percent="' +
+        esc(item.id) + '">' + percent.toFixed(0) + "%</span> · " +
         Number(item.lines || 0).toLocaleString() + " lines") +
+      (etaKey ? ' · <span data-eta-key="' + esc(etaKey) + '">' +
+        esc(etaText) + "</span>" : "") +
       '</small></span><span class="tree-side">' + timeLabel(item.uploadedAt) + "<br>" +
       badge(item.state === "InProgress" ? "In progress" : item.state,
         packageStateClass(item.state)) + "</span></button>";

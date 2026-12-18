@@ -77,9 +77,11 @@ ETA is deliberately scoped to one running G-code program:
   program;
 - there is no package-level ETA or sum across remaining channels.
 
-Start a single program or eligible package channel to animate active elapsed
-time, executed blocks, block rate, remaining time, projected finish clock, and
-the 30-second moving-average estimate. The simulated block rate varies over
-time so the moving average can be evaluated. Pause freezes the ETA, Resume
-continues it, and advancing to another channel resets the estimator for that
-new individual G-code.
+Start a single program or eligible package channel to animate percent complete,
+time remaining, projected finish, executed blocks, and the rolling 30-second
+moving-average rate. The rate is the moving slope of completed blocks over
+active elapsed time; the Run list shows the same percentage and current
+G-code's time-left. The simulated block rate varies over time so the moving
+average can be evaluated. Pause freezes the estimate, Resume continues it, and
+advancing to another channel resets the estimator for that new individual
+G-code.

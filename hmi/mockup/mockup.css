@@ -754,6 +754,14 @@ input:disabled {
   letter-spacing: -0.04em;
 }
 
+.row-eta,
+[data-eta-key] {
+  color: var(--gold-bright);
+  font: 700 9px/1.2 var(--mono);
+  font-style: normal;
+  white-space: nowrap;
+}
+
 /* Explorer B — ledger table */
 .ledger-head,
 .row-b {
