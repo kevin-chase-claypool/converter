@@ -25,9 +25,13 @@ selects reusable mock scenarios:
 
 The default `compare` scenario places one individual G-code and one CMYK
 package in the same newest-first **Packages / Run** list. Each row displays a
-large completion percentage so the two program types can be compared. In the
-ETA panel, percentage complete is the largest metric, followed by remaining
-time, projected finish, and moving rate.
+large completion percentage and its upload date/time so the two program types
+can be compared. The **All** tab retains the newest 10 uploads and deletes
+older entries from mock state; **Active print** includes a package once any
+channel has started and a single G-code only while it is running or held. The
+`retention` scenario loads 12 fixtures so the oldest two can be seen being
+removed at startup. In the ETA panel, percentage complete is the largest
+metric, followed by remaining time, projected finish, and moving rate.
 
 Use the left/right arrow keys to cycle variants. The nested flow is clickable:
 Home → Packages / Run explorer → single program or package carousel → selected
@@ -45,8 +49,9 @@ navigation:
 - **Home** — concise machine/authority state, current package summary, and five
   destinations: Packages / Run, Jog, Tools, Inspect, System.
 - **Packages / Run** — newest-first mixed list of single G-codes and packages,
-  upload date and time on every row, filters, single-program detail,
-  active-package carousel, controls, and per-individual-G-code ETA.
+  upload date and time on every row, **All** with rolling 10-item retention,
+  **Active print**, single-program detail, active-package carousel, controls,
+  and per-individual-G-code ETA.
 - **Jog** — Pen XY and Rotary A selection, increments, simulated direction pad,
   lockout guidance, and protected-macro link. The machine DRO and coordinates
   are X/Y/A only; Z/B axes are intentionally absent.

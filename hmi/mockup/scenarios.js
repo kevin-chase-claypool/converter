@@ -2,6 +2,32 @@
  * Local-only fixtures for the parallel HMI mockup.
  * No production HMI code reads this file.
  */
+const retentionSingles = [
+  ["2026-12-16T09:00:00", "Completed"],
+  ["2026-12-16T10:00:00", "Completed"],
+  ["2026-12-16T11:00:00", "Completed"],
+  ["2026-12-16T12:00:00", "Completed"],
+  ["2026-12-16T13:00:00", "Completed"],
+  ["2026-12-16T14:00:00", "Completed"],
+  ["2026-12-16T15:00:00", "Completed"],
+  ["2026-12-17T12:00:00", "Completed"],
+  ["2026-12-17T14:00:00", "Completed"],
+  ["2026-12-17T15:30:00", "Ready"]
+].map(function (entry, index) {
+  const number = String(index + 1).padStart(2, "0");
+  return {
+    id: "single-retention-" + number,
+    kind: "single",
+    name: "archive-study-" + number + ".gcode",
+    profileId: "plotter-profile",
+    uploadedAt: entry[0],
+    state: entry[1],
+    motionMode: "XY only",
+    lines: 2400 + (index * 137),
+    bytes: 121000 + (index * 7100)
+  };
+});
+
 window.HMI_MOCKUP_SCENARIOS = {
   compare: {
     label: "Compare single G-code and CMYK package",
@@ -36,7 +62,7 @@ window.HMI_MOCKUP_SCENARIOS = {
     ]
   },
   mixed: {
-    label: "Mixed queue, single files, and past prints",
+    label: "Mixed queue, single files, and completed prints",
     packages: [
       {
         id: "pkg-golden",
@@ -144,7 +170,7 @@ window.HMI_MOCKUP_SCENARIOS = {
     ]
   },
   completed: {
-    label: "Past prints only",
+    label: "Completed prints only",
     packages: [
       {
         id: "pkg-proof",
@@ -174,6 +200,40 @@ window.HMI_MOCKUP_SCENARIOS = {
         bytes: 96410
       }
     ]
+  },
+  retention: {
+    label: "Retention cap · 12 uploads → newest 10",
+    packages: [
+      {
+        id: "pkg-retention-expired",
+        kind: "package",
+        name: "Expired CMYK Package",
+        profileId: "converter-v2-native-cmyk",
+        uploadedAt: "2026-12-16T08:00:00",
+        printMode: "Upload and print",
+        channels: {
+          Y: { state: "Completed", progress: 100 },
+          C: { state: "Completed", progress: 100 },
+          M: { state: "Completed", progress: 100 },
+          K: { state: "Completed", progress: 100 }
+        }
+      },
+      {
+        id: "pkg-retention-active",
+        kind: "package",
+        name: "Retained Active CMYK Package",
+        profileId: "converter-v2-native-cmyk",
+        uploadedAt: "2026-12-17T16:00:00",
+        printMode: "Upload and print",
+        channels: {
+          Y: { state: "Completed", progress: 100 },
+          C: { state: "Completed", progress: 100 },
+          M: { state: "Ready", progress: 0 },
+          K: { state: "Uploaded", progress: 0 }
+        }
+      }
+    ],
+    singles: retentionSingles
   },
   empty: {
     label: "Empty explorer",

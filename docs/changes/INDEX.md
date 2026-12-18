@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-004` | rp23cnc-software | implemented | [Replace past-prints tab with rolling retention and Active print](rp23cnc-software/2026/2026-12-17-hmi-mockup-active-print-retention.md) |
 | 2026-12-17 | `RPSW-20261217-003` | rp23cnc-software | implemented | [Show upload date and time on every mockup queue row](rp23cnc-software/2026/2026-12-17-hmi-mockup-upload-date-time.md) |
 | 2026-12-17 | `RPSW-20261217-002` | rp23cnc-software | implemented | [Increase HMI mockup keyboard contrast and key size](rp23cnc-software/2026/2026-12-17-hmi-mockup-keyboard-contrast.md) |
 | 2026-12-17 | `RPSW-20261217-001` | rp23cnc-software | implemented | [Repair the kiosk fullscreen state after display wake](rp23cnc-software/2026/2026-12-17-rpi4-hmi-wake-fullscreen-repair.md) |

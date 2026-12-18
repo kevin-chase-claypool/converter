@@ -2,6 +2,7 @@
   "use strict";
 
   const CHANNELS = ["Y", "C", "M", "K"];
+  const QUEUE_RETENTION_LIMIT = 10;
   const CHANNEL_META = {
     Y: { label: "Yellow", file: "yellow" },
     C: { label: "Cyan", file: "cyan" },
@@ -18,7 +19,7 @@
       target: "explorer",
       icon: "▣",
       title: "Packages / Run",
-      description: "Newest-first G-code files, packages, and past prints",
+      description: "Newest 10 G-code files and packages, plus active prints",
       primary: true
     },
     {
@@ -63,7 +64,7 @@
 
   function initialState() {
     const source = clone(window.HMI_MOCKUP_SCENARIOS[scenarioKey]);
-    return {
+    const fresh = {
       screen: "home",
       stack: [],
       filter: "all",
@@ -145,6 +146,8 @@
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
+    pruneQueueItems(fresh);
+    return fresh;
   }
 
   function esc(value) {
@@ -201,8 +204,35 @@
     return String(second.uploadedAt).localeCompare(String(first.uploadedAt));
   }
 
+  function newestFirst(items) {
+    return items.slice().sort(compareNewest);
+  }
+
+  function pruneQueueItems(targetState) {
+    const retained = newestFirst(targetState.packages.concat(targetState.singles));
+    const keepIds = new Set(retained.slice(0, QUEUE_RETENTION_LIMIT).map(function (item) {
+      return item.id;
+    }));
+    const removed = retained.slice(QUEUE_RETENTION_LIMIT);
+    targetState.packages = targetState.packages.filter(function (item) {
+      return keepIds.has(item.id);
+    });
+    targetState.singles = targetState.singles.filter(function (item) {
+      return keepIds.has(item.id);
+    });
+    if (targetState.runtimes && removed.length) {
+      const removedIds = new Set(removed.map(function (item) { return item.id; }));
+      Object.keys(targetState.runtimes).forEach(function (key) {
+        if (removedIds.has(targetState.runtimes[key].itemId)) {
+          delete targetState.runtimes[key];
+        }
+      });
+    }
+    return removed;
+  }
+
   function allItems() {
-    return state.packages.concat(state.singles).sort(compareNewest);
+    return newestFirst(state.packages.concat(state.singles));
   }
 
   function findItem(id) {
@@ -236,6 +266,10 @@
 
   function uploadDateTimeLabel(iso) {
     return dateLabel(iso) + " · " + timeLabel(iso);
+  }
+
+  function itemCountLabel(count) {
+    return count + (count === 1 ? " item" : " items");
   }
 
   function dateGroupLabel(iso) {
@@ -906,15 +940,16 @@
       }).join("") + "</div></section>";
   }
 
+  function isActivePrint(item) {
+    return item.state === "InProgress" || item.state === "Running" ||
+      item.state === "Held";
+  }
+
   function explorerItems() {
     const items = allItems();
-    if (state.filter === "past") {
-      return items.filter(function (item) { return item.state === "Completed"; });
-    }
-    if (state.filter === "active") {
-      return items.filter(function (item) { return item.state !== "Completed"; });
-    }
-    return items;
+    return state.filter === "active"
+      ? items.filter(isActivePrint)
+      : items;
   }
 
   function channelDots(pkg) {
@@ -1058,33 +1093,36 @@
     const items = explorerItems();
     const filters = [
       ["all", "All", allItems().length],
-      ["active", "Active / queued", allItems().filter(function (item) {
-        return item.state !== "Completed";
-      }).length],
-      ["past", "Past prints · last 10", allItems().filter(function (item) {
-        return item.state === "Completed";
-      }).length]
+      ["active", "Active print", allItems().filter(isActivePrint).length]
     ];
     const filterBar = '<div class="filter-bar" role="tablist">' + filters.map(function (filter) {
       return '<button type="button" role="tab" aria-selected="' +
         (state.filter === filter[0]) + '" class="filter-chip' +
         (state.filter === filter[0] ? " active" : "") +
-        '" data-action="filter" data-filter="' + filter[0] + '">' +
+        '" data-action="filter" data-filter="' + filter[0] + '"' +
+        (filter[0] === "all"
+          ? ' title="Keeps the newest 10 uploads; older files are deleted automatically."'
+          : ' title="Packages already in progress and running or held single G-codes."') + ">" +
         esc(filter[1]) + '<span>' + filter[2] + "</span></button>";
     }).join("") + "</div>";
 
     if (!items.length) {
+      const isActiveFilter = state.filter === "active";
       return '<section class="explorer-screen"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">RUN QUEUE · NEWEST FIRST</span><h2>Single files and CMYK packages</h2></div>' +
+        '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
         badge("EMPTY", "warn") + "</div>" + filterBar +
-        '<div class="empty-state"><strong>No uploaded work</strong>' +
-        "<p>Upload a single G-code file or CMYK package from Converter V2 to see it here.</p></div></section>";
+        '<div class="empty-state"><strong>' +
+        (isActiveFilter ? "No active prints" : "No uploaded work") +
+        "</strong><p>" + (isActiveFilter
+          ? "Started packages and running or held single G-codes appear here. Uploaded-only items remain under All."
+          : "Upload a single G-code file or CMYK package from Converter V2 to see it here.") +
+        "</p></div></section>";
     }
 
     if (variant === "B") {
       return '<section class="explorer-screen explorer-b"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">RUN QUEUE · DESCENDING UPLOAD TIME</span><h2>Single files and CMYK packages</h2></div>' +
-        badge(items.length + " items", "blue") + "</div>" + filterBar +
+        '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
+        badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
         '<div class="ledger-head"><span>UPLOADED</span><span>TYPE</span><span>ITEM / DETAIL</span><span>STATE</span></div>' +
         '<div class="explorer-list">' + items.map(explorerRowB).join("") + "</div></section>";
     }
@@ -1101,18 +1139,19 @@
         group.items.push(item);
       });
       return '<section class="explorer-screen explorer-c"><div class="explorer-head"><div>' +
-        '<span class="eyebrow">RUN QUEUE · FILE EXPLORER</span><h2>Single files and CMYK packages</h2></div>' +
-        badge(items.length + " items", "blue") + "</div>" + filterBar +
+        '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
+        badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
         '<div class="tree-groups">' + groups.map(function (group) {
           return '<div class="tree-group"><div class="tree-group-title"><span>▾</span>' +
-            '<strong>' + esc(group.label) + '</strong><small>' + group.items.length +
-            " items</small></div>" + group.items.map(explorerRowC).join("") + "</div>";
+            '<strong>' + esc(group.label) + '</strong><small>' +
+            itemCountLabel(group.items.length) + "</small></div>" +
+            group.items.map(explorerRowC).join("") + "</div>";
         }).join("") + "</div></section>";
     }
 
     return '<section class="explorer-screen explorer-a"><div class="explorer-head"><div>' +
-      '<span class="eyebrow">RUN QUEUE · NEWEST FIRST</span><h2>Single files and CMYK packages</h2></div>' +
-      badge(items.length + " items", "blue") + "</div>" + filterBar +
+      '<span class="eyebrow">RUN QUEUE · NEWEST 10 RETAINED</span><h2>Single files and CMYK packages</h2></div>' +
+      badge(itemCountLabel(items.length), "blue") + "</div>" + filterBar +
       '<div class="explorer-list">' + items.map(explorerRowA).join("") + "</div></section>";
   }
 
@@ -1841,6 +1880,7 @@
 
   function render() {
     const app = document.getElementById("app");
+    pruneQueueItems(state);
     const previousView = app.querySelector(".view");
     const previousScroll = previousView ? previousView.scrollTop : 0;
     const sameScreen = lastRenderedScreen === state.screen;
