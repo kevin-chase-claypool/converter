@@ -59,9 +59,10 @@ navigation:
   addresses, brightness presets, touch-resume splash and screen-off ordering
   rules, and Pi restart/power-off confirmation stubs.
 - **System → Wi-Fi & Networks** — simulated scan, saved/open/secured network
-  selection, on-screen password keyboard, connect/disconnect/reconnect,
-  success and failed-connection rollback. `LabFallback` intentionally fails
-  and restores the previous Wi-Fi connection.
+  selection, high-contrast on-screen password keyboard with 48 px keys and
+  larger 17–18 px bold key labels, connect/disconnect/reconnect, success and
+  failed-connection rollback. `LabFallback` intentionally fails and restores
+  the previous Wi-Fi connection.
 
 Every non-Home page has a top-left back button and follows the route stack.
 Global Start/Pause/Stop remains only inside package/single-program screens.

@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-17 | `RPSW-20261217-002` | implemented | [Increase HMI mockup keyboard contrast and key size](2026/2026-12-17-hmi-mockup-keyboard-contrast.md) | `raspberry-pi`, `hmi`, `mockup`, `wi-fi`, `keyboard`, `accessibility`, `contrast` |
 | 2026-12-17 | `RPSW-20261217-001` | implemented | [Repair the kiosk fullscreen state after display wake](2026/2026-12-17-rpi4-hmi-wake-fullscreen-repair.md) | `raspberry-pi`, `hmi`, `kiosk`, `display-power`, `wake`, `fullscreen`, `wlopm`, `wlrctl`, `labwc` |
 | 2026-12-15 | `RPSW-20261215-002` | implemented | [Move the P100 registered center 0.2 mm west and south](2026/2026-12-15-p100-west-0-2-south-0-2.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `microsd-deployment` |
 | 2026-12-15 | `RPSW-20261215-001` | implemented | [Move the P100 registered center 1 mm east and 0.3 mm south](2026/2026-12-15-p100-east-1-south-0-3.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `ftp`, `verification-pending` |

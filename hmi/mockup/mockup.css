@@ -2303,69 +2303,98 @@ input:disabled {
 }
 
 .password-display {
-  min-height: 54px;
+  min-height: 58px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
   padding: 0 12px;
-  border: 1px solid #4b3c25;
-  background: #030201;
-  color: #76694f;
-  font: 700 14px/1.2 var(--mono);
+  border: 2px solid #866f3f;
+  background: #0d0904;
+  color: #b9aa8b;
+  font: 700 16px/1.2 var(--mono);
 }
 
 .password-display.has-value {
-  color: var(--gold-bright);
+  color: #fff1c7;
+  font-size: 18px;
 }
 
 .password-toggle {
-  min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid #5b4a2e;
-  background: #0b0704;
-  color: var(--gold);
-  font-size: 10px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 2px solid #92773f;
+  background: #261b0e;
+  color: #fff0c4;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .onscreen-keyboard {
   display: grid;
-  gap: 5px;
+  gap: 7px;
   margin-top: 4px;
-  padding: 8px;
-  border: 1px solid #362b1d;
-  background: #040302;
+  padding: 10px;
+  border: 2px solid #765f35;
+  background:
+    radial-gradient(circle at 50% 0, #3a241244, transparent 65%),
+    #120d07;
+  box-shadow: inset 0 0 24px #0009;
 }
 
 .keyboard-row {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 4px;
+  gap: 6px;
 }
 
 .keyboard-key {
-  min-height: 38px;
+  min-height: 48px;
   padding: 0;
-  border: 1px solid #4b3c26;
-  background: linear-gradient(#130d07, #060402);
-  color: var(--ink);
-  font: 700 11px/1 var(--mono);
+  border: 2px solid #8a7244;
+  background: linear-gradient(#3b2a15, #1a1209);
+  color: #fff8e8;
+  font: 800 17px/1 var(--mono);
+  text-shadow: 0 1px 2px #000;
+  box-shadow: inset 0 1px #ffffff24, 0 2px 4px #0008;
+}
+
+.keyboard-row:first-child .keyboard-key {
+  color: #ffe6a0;
+  font-size: 18px;
+}
+
+.keyboard-key:hover {
+  border-color: var(--gold-bright);
+  background: linear-gradient(#513b1c, #24180b);
+  color: #fff8df;
 }
 
 .keyboard-key:active {
-  border-color: var(--gold);
-  color: var(--gold-bright);
+  border-color: #ffe6a0;
+  background: linear-gradient(#704f20, #38260f);
+  color: #fff;
+  transform: translateY(1px);
 }
 
 .keyboard-actions {
   display: grid;
   grid-template-columns: 1.5fr 0.7fr 1fr;
-  gap: 5px;
+  gap: 6px;
   margin-top: 2px;
 }
 
 .keyboard-wide {
-  min-height: 40px;
+  min-height: 48px;
+}
+
+.keyboard-actions .mock-action {
+  min-height: 48px;
+  border-width: 2px;
+  border-color: #846d3e;
+  background: linear-gradient(#332411, #160f08);
+  color: #fff0c7;
+  font-size: 13px;
 }
 
 /* Single program and placeholders */
@@ -2630,11 +2659,14 @@ input:disabled {
     height: 36px;
   }
   .keyboard-row {
-    gap: 2px;
+    gap: 3px;
   }
   .keyboard-key {
-    min-height: 34px;
-    font-size: 9px;
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .keyboard-row:first-child .keyboard-key {
+    font-size: 15px;
   }
   .health-network-row {
     grid-template-columns: 36px minmax(0, 1fr) auto;
