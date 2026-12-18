@@ -69,6 +69,7 @@
       itemId: null,
       channel: null,
       toast: "",
+      runtimes: {},
       packages: (source.packages || []).map(syncPackage),
       singles: source.singles || []
     };
@@ -287,6 +288,255 @@
     return "";
   }
 
+  function runtimeKey(kind, itemId, channel) {
+    return kind === "package"
+      ? "package:" + itemId + ":" + channel
+      : "single:" + itemId;
+  }
+
+  function totalBlocksFor(item, channel) {
+    if (item.kind === "single") {
+      return Math.max(100, Number(item.lines) || 10000);
+    }
+    const copy = selectedProgramCopy(item, channel);
+    return Math.max(100, Number(String(copy.lines).replace(/,/g, "")) || 10000);
+  }
+
+  function ensureRuntime(item, channel) {
+    const key = runtimeKey(item.kind, item.id, channel);
+    if (!state.runtimes[key]) {
+      const packageIndex = item.kind === "package"
+        ? CHANNELS.indexOf(channel)
+        : 0;
+      state.runtimes[key] = {
+        key: key,
+        kind: item.kind,
+        itemId: item.id,
+        channel: item.kind === "package" ? channel : null,
+        status: "Running",
+        totalBlocks: totalBlocksFor(item, channel),
+        executedBlocks: 0,
+        activeMs: 0,
+        lastTick: Date.now(),
+        nextSampleAt: 0,
+        nominalRate: item.kind === "package" ? 142 + (packageIndex * 7) : 155,
+        samples: [],
+        heldSnapshot: null
+      };
+    }
+    return state.runtimes[key];
+  }
+
+  function runtimeForPackage(pkg, channel) {
+    return state.runtimes[runtimeKey("package", pkg.id, channel)] || null;
+  }
+
+  function runtimeForSingle(item) {
+    return state.runtimes[runtimeKey("single", item.id, null)] || null;
+  }
+
+  function currentRuntime() {
+    if (state.screen === "single" && state.itemId) {
+      const item = findItem(state.itemId);
+      return item ? runtimeForSingle(item) : null;
+    }
+    if (state.screen === "package" && state.itemId && state.channel) {
+      const pkg = findItem(state.itemId);
+      return pkg ? runtimeForPackage(pkg, state.channel) : null;
+    }
+    return null;
+  }
+
+  function clamp(value, minimum, maximum) {
+    return Math.max(minimum, Math.min(maximum, value));
+  }
+
+  function movingRate(runtime) {
+    const samples = runtime.samples;
+    if (samples.length < 3) return runtime.nominalRate;
+    const newest = samples[samples.length - 1];
+    const window = samples.filter(function (sample) {
+      return sample.t >= newest.t - 30;
+    });
+    if (window.length < 2) return runtime.nominalRate;
+    const meanT = window.reduce(function (sum, sample) {
+      return sum + sample.t;
+    }, 0) / window.length;
+    const meanB = window.reduce(function (sum, sample) {
+      return sum + sample.blocks;
+    }, 0) / window.length;
+    let numerator = 0;
+    let denominator = 0;
+    window.forEach(function (sample) {
+      numerator += (sample.t - meanT) * (sample.blocks - meanB);
+      denominator += (sample.t - meanT) * (sample.t - meanT);
+    });
+    const slope = denominator > 1e-9 ? numerator / denominator : 0;
+    return clamp(
+      slope > 0 ? slope : runtime.nominalRate,
+      runtime.nominalRate * 0.35,
+      runtime.nominalRate * 2.4);
+  }
+
+  function etaSnapshot(runtime, now) {
+    if (!runtime) return null;
+    if (runtime.status === "Held" && runtime.heldSnapshot) {
+      return runtime.heldSnapshot;
+    }
+    if (runtime.status !== "Running") return null;
+
+    const activeSeconds = runtime.activeMs / 1000;
+    const remainingBlocks = Math.max(
+      0,
+      runtime.totalBlocks - runtime.executedBlocks);
+    const progress = clamp(
+      runtime.executedBlocks / runtime.totalBlocks,
+      0,
+      1);
+    const nominalDuration = runtime.totalBlocks / runtime.nominalRate;
+    const modelRemaining = Math.max(0, nominalDuration - activeSeconds);
+    const elapsedRate = runtime.executedBlocks > 0 && activeSeconds > 0
+      ? runtime.executedBlocks / activeSeconds
+      : runtime.nominalRate;
+    const elapsedRemaining = remainingBlocks / Math.max(elapsedRate, 0.01);
+    const recentRate = movingRate(runtime);
+    const recentRemaining = remainingBlocks / Math.max(recentRate, 0.01);
+
+    let remainingSeconds;
+    let confidence;
+    if (activeSeconds < 2) {
+      remainingSeconds = modelRemaining;
+      confidence = activeSeconds / 2;
+    } else if (activeSeconds < 10) {
+      const weight = clamp((activeSeconds - 2) / 8, 0, 0.7);
+      remainingSeconds =
+        (weight * recentRemaining) +
+        ((1 - weight) * Math.max(modelRemaining, elapsedRemaining * 0.85));
+      confidence = weight;
+    } else {
+      remainingSeconds =
+        (0.68 * recentRemaining) +
+        (0.20 * elapsedRemaining) +
+        (0.12 * Math.max(0, nominalDuration - activeSeconds));
+      confidence = 0.86;
+    }
+
+    remainingSeconds = Math.max(0, remainingSeconds);
+    return {
+      remainingSeconds: remainingSeconds,
+      finishAt: now + (remainingSeconds * 1000),
+      rateBlocksPerSecond: recentRate,
+      percentPerMinute: (recentRate / runtime.totalBlocks) * 60 * 100,
+      activeSeconds: activeSeconds,
+      executedBlocks: runtime.executedBlocks,
+      totalBlocks: runtime.totalBlocks,
+      progress: progress,
+      confidence: confidence,
+      smoothing: activeSeconds < 3
+        ? "MODEL FALLBACK"
+        : "30s MOVING AVERAGE"
+    };
+  }
+
+  function formatDuration(seconds) {
+    const total = Math.max(0, Math.round(seconds));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const remainder = total % 60;
+    if (hours > 0) return hours + "h " + String(minutes).padStart(2, "0") + "m";
+    if (minutes > 0) return minutes + "m " + String(remainder).padStart(2, "0") + "s";
+    return remainder + "s";
+  }
+
+  function formatClock(milliseconds) {
+    const date = new Date(milliseconds);
+    return String(date.getHours()).padStart(2, "0") + ":" +
+      String(date.getMinutes()).padStart(2, "0") + ":" +
+      String(date.getSeconds()).padStart(2, "0");
+  }
+
+  function etaPanelHtml(runtime) {
+    const snapshot = etaSnapshot(runtime, Date.now());
+    const progress = snapshot ? snapshot.progress * 100 : 0;
+    let note = "Starts calculating after Start; resets for each individual G-code.";
+    if (runtime && snapshot) {
+      note = "This individual G-code only · " + snapshot.smoothing +
+        " · confidence " + Math.round(snapshot.confidence * 100) + "%";
+    } else if (runtime && (runtime.status === "Stopped" || runtime.status === "Completed")) {
+      note = "ETA is frozen off after " + runtime.status.toLowerCase() +
+        "; it restarts with the next individual G-code.";
+    }
+    return '<section class="eta-panel' + (snapshot ? " active" : " dormant") + '">' +
+      '<div class="eta-grid">' +
+        '<div class="eta-main"><small>ETA · THIS G-CODE ONLY</small><strong data-live="eta">' +
+          (snapshot ? formatDuration(snapshot.remainingSeconds) : "—") + "</strong></div>" +
+        '<div><small>PROJECTED FINISH</small><strong data-live="finish">' +
+          (snapshot ? formatClock(snapshot.finishAt) : "—") + "</strong></div>" +
+        '<div><small>MOVING RATE</small><strong data-live="rate">' +
+          (snapshot ? snapshot.percentPerMinute.toFixed(1) + "%/min" : "—") +
+          "</strong></div>" +
+      "</div>" +
+      '<div class="eta-progress"><div><span data-live="blocks">' +
+        (snapshot ? Math.floor(snapshot.executedBlocks).toLocaleString() + " / " +
+          snapshot.totalBlocks.toLocaleString() + " blocks" : "0 blocks") +
+        '</span><span data-live="percent">' + progress.toFixed(1) + '%</span></div>' +
+        '<div class="eta-bar"><i data-live="eta-bar" style="width:' + progress + '%"></i></div></div>' +
+      '<p data-live="eta-note">' + esc(note) + "</p></section>";
+  }
+
+  function updateLiveDisplays() {
+    const runtime = currentRuntime();
+    if (!runtime) return;
+    const snapshot = etaSnapshot(runtime, Date.now());
+    if (!snapshot) return;
+    const values = {
+      eta: formatDuration(snapshot.remainingSeconds),
+      finish: formatClock(snapshot.finishAt),
+      rate: snapshot.percentPerMinute.toFixed(1) + "%/min",
+      blocks: Math.floor(snapshot.executedBlocks).toLocaleString() + " / " +
+        snapshot.totalBlocks.toLocaleString() + " blocks",
+      percent: (snapshot.progress * 100).toFixed(1) + "%",
+      "eta-note": "This individual G-code only · " + snapshot.smoothing +
+        " · confidence " + Math.round(snapshot.confidence * 100) + "%"
+    };
+    Object.keys(values).forEach(function (name) {
+      const target = document.querySelector('[data-live="' + name + '"]');
+      if (target) target.textContent = values[name];
+    });
+    const bar = document.querySelector('[data-live="eta-bar"]');
+    if (bar) bar.style.width = (snapshot.progress * 100) + "%";
+    const panel = document.querySelector(".eta-panel");
+    if (panel) panel.classList.add("active");
+  }
+
+  function advanceRuntime(runtime, now) {
+    if (runtime.status !== "Running") return false;
+    const deltaSeconds = clamp((now - runtime.lastTick) / 1000, 0, 1.5);
+    runtime.lastTick = now;
+    runtime.activeMs += deltaSeconds * 1000;
+    const activeSeconds = runtime.activeMs / 1000;
+    const modulation =
+      1 +
+      (0.34 * Math.sin(activeSeconds / 8.5)) +
+      (0.11 * Math.sin((activeSeconds / 2.9) + 1.2));
+    runtime.executedBlocks = Math.min(
+      runtime.totalBlocks,
+      runtime.executedBlocks +
+        (runtime.nominalRate * modulation * deltaSeconds));
+    if (activeSeconds >= runtime.nextSampleAt) {
+      runtime.samples.push({
+        t: activeSeconds,
+        blocks: runtime.executedBlocks
+      });
+      runtime.nextSampleAt = activeSeconds + 0.5;
+      while (runtime.samples.length > 0 &&
+             runtime.samples[0].t < activeSeconds - 30) {
+        runtime.samples.shift();
+      }
+    }
+    return runtime.executedBlocks >= runtime.totalBlocks;
+  }
+
   function selectChannel(channel) {
     if (!CHANNELS.includes(channel)) return;
     state.channel = channel;
@@ -302,9 +552,15 @@
       return;
     }
     if (item.kind === "single") {
+      const runtime = ensureRuntime(item, null);
+      runtime.status = "Running";
+      runtime.lastTick = Date.now();
       item.state = "Running";
       toast("Mock state: " + item.name + " started.");
     } else {
+      const runtime = ensureRuntime(item, state.channel);
+      runtime.status = "Running";
+      runtime.lastTick = Date.now();
       item.channels[state.channel].state = "Running";
       item.printMode = "Started from package screen";
       syncPackage(item);
@@ -318,10 +574,28 @@
     if (!item) return;
     if (item.kind === "single") {
       if (item.state !== "Running" && item.state !== "Held") return;
+      const runtime = ensureRuntime(item, null);
+      if (runtime.status === "Running") {
+        runtime.heldSnapshot = etaSnapshot(runtime, Date.now());
+        runtime.status = "Held";
+      } else {
+        runtime.status = "Running";
+        runtime.heldSnapshot = null;
+        runtime.lastTick = Date.now();
+      }
       item.state = item.state === "Running" ? "Held" : "Running";
     } else {
       const value = item.channels[state.channel].state;
       if (value !== "Running" && value !== "Held") return;
+      const runtime = ensureRuntime(item, state.channel);
+      if (runtime.status === "Running") {
+        runtime.heldSnapshot = etaSnapshot(runtime, Date.now());
+        runtime.status = "Held";
+      } else {
+        runtime.status = "Running";
+        runtime.heldSnapshot = null;
+        runtime.lastTick = Date.now();
+      }
       item.channels[state.channel].state = value === "Running" ? "Held" : "Running";
       syncPackage(item);
     }
@@ -337,15 +611,44 @@
     if (!item) return;
     if (item.kind === "single") {
       if (item.state !== "Running" && item.state !== "Held") return;
+      const runtime = ensureRuntime(item, null);
+      runtime.status = "Stopped";
+      runtime.heldSnapshot = null;
       item.state = "Stopped";
     } else {
       const value = item.channels[state.channel].state;
       if (value !== "Running" && value !== "Held") return;
+      const runtime = ensureRuntime(item, state.channel);
+      runtime.status = "Stopped";
+      runtime.heldSnapshot = null;
       item.channels[state.channel].state = "Stopped";
       syncPackage(item);
     }
     toast("Mock state: stopped.");
     render();
+  }
+
+  function completeRuntime(runtime, announce) {
+    if (!runtime) return;
+    runtime.executedBlocks = runtime.totalBlocks;
+    runtime.status = "Completed";
+    runtime.heldSnapshot = null;
+    if (runtime.kind === "single") {
+      const item = findItem(runtime.itemId);
+      if (item) item.state = "Completed";
+      if (announce) toast("Single program completed.");
+      return;
+    }
+    const pkg = findItem(runtime.itemId);
+    if (!pkg || pkg.kind !== "package") return;
+    pkg.channels[runtime.channel].state = "Completed";
+    pkg.channels[runtime.channel].progress = 100;
+    syncPackage(pkg);
+    if (announce) {
+      state.channel = pkg.currentChannel || runtime.channel;
+      toast(runtime.channel + " completed" +
+        (pkg.currentChannel ? " — " + pkg.currentChannel + " selected." : "."));
+    }
   }
 
   function finishActiveProgram() {
@@ -359,20 +662,15 @@
         toast("Start the selected channel before finishing it.");
         return;
       }
-      pkg.channels[activeChannel].state = "Completed";
-      pkg.channels[activeChannel].progress = 100;
-      syncPackage(pkg);
+      completeRuntime(runtimeForPackage(pkg, activeChannel), true);
       state.channel = pkg.currentChannel || activeChannel;
-      toast(activeChannel + " completed" +
-        (pkg.currentChannel ? " — " + pkg.currentChannel + " selected." : "."));
     } else if (state.screen === "single") {
       const item = findItem(state.itemId);
       if (!item || item.state !== "Running") {
         toast("Start the single program before finishing it.");
         return;
       }
-      item.state = "Completed";
-      toast("Single program completed.");
+      completeRuntime(runtimeForSingle(item), true);
     } else {
       toast("Open a running program to use the mock completion control.");
       return;
@@ -634,6 +932,7 @@
 
   function packageControls(pkg, channel) {
     const value = pkg.channels[channel].state;
+    const runtime = runtimeForPackage(pkg, channel);
     const reason = startBlockReason(pkg, channel);
     const canStart = !reason && (value === "Uploaded" || value === "Validated" || value === "Ready");
     const canToggle = value === "Running" || value === "Held";
@@ -655,7 +954,9 @@
       "</div>" +
       '<label class="feed-control"><span>FEED</span><input type="range" min="10" max="200" value="100"' +
         (canToggle ? "" : " disabled") + '><output>100%</output></label>' +
-      '<p class="control-note">' + esc(note) + "</p></div>";
+      '<p class="control-note">' + esc(note) + "</p>" +
+      etaPanelHtml(runtime) +
+      "</div>";
   }
 
   function packageHeader(pkg) {
@@ -752,6 +1053,7 @@
   }
 
   function singleControls(item) {
+    const runtime = runtimeForSingle(item);
     const reason = startBlockReason(item, null);
     const canStart = !reason && (item.state === "Uploaded" || item.state === "Ready");
     const canToggle = item.state === "Running" || item.state === "Held";
@@ -770,7 +1072,9 @@
       (canStop ? "" : " disabled") + ">Stop</button></div>" +
       '<label class="feed-control"><span>FEED</span><input type="range" min="10" max="200" value="100"' +
       (canToggle ? "" : " disabled") + '><output>100%</output></label>' +
-      '<p class="control-note">' + esc(note) + "</p></div>";
+      '<p class="control-note">' + esc(note) + "</p>" +
+      etaPanelHtml(runtime) +
+      "</div>";
   }
 
   function singleMarkup() {
@@ -894,4 +1198,20 @@
   updateSwitcher();
   document.getElementById("app").addEventListener("click", handleClick);
   render();
+  window.setInterval(function () {
+    const running = Object.values(state.runtimes).filter(function (runtime) {
+      return runtime.status === "Running";
+    });
+    if (!running.length) return;
+    const now = Date.now();
+    let redraw = false;
+    running.forEach(function (runtime) {
+      if (advanceRuntime(runtime, now)) {
+        completeRuntime(runtime, true);
+        redraw = true;
+      }
+    });
+    if (redraw) render();
+    else updateLiveDisplays();
+  }, 250);
 })();

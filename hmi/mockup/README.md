@@ -30,3 +30,19 @@ channel controls. Every non-Home screen has a top-left back button.
 The mockup has no persistence, hardware connection, or sender access. Start,
 Pause, Stop, and **Finish channel** only mutate in-memory mock state so the
 layout can be exercised through active, held, stopped, and completed states.
+
+## Individual G-code ETA
+
+ETA is deliberately scoped to one running G-code program:
+
+- a single-file job shows its own ETA;
+- a package shows ETA only for the currently selected/running Y, C, M, or K
+  program;
+- there is no package-level ETA or sum across remaining channels.
+
+Start a single program or eligible package channel to animate active elapsed
+time, executed blocks, block rate, remaining time, projected finish clock, and
+the 30-second moving-average estimate. The simulated block rate varies over
+time so the moving average can be evaluated. Pause freezes the ETA, Resume
+continues it, and advancing to another channel resets the estimator for that
+new individual G-code.

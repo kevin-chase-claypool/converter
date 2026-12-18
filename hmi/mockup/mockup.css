@@ -1094,6 +1094,94 @@ input:disabled {
   line-height: 1.35;
 }
 
+.eta-panel {
+  padding: 10px;
+  border: 1px dashed #4a3d28;
+  background: #070503;
+  opacity: 0.72;
+}
+
+.eta-panel.active {
+  border-style: solid;
+  border-color: #8c723b;
+  background:
+    radial-gradient(circle at 10% 0, #6d351d33, transparent 45%),
+    #0c0804;
+  opacity: 1;
+}
+
+.eta-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 0.85fr;
+  align-items: end;
+  gap: 9px;
+}
+
+.eta-grid small,
+.eta-grid strong {
+  display: block;
+}
+
+.eta-grid small {
+  color: var(--muted);
+  font: 700 8px/1.2 var(--serif);
+  letter-spacing: 0.08em;
+}
+
+.eta-grid strong {
+  margin-top: 4px;
+  color: #a99a7c;
+  font: 700 15px/1.05 var(--mono);
+}
+
+.eta-panel.active .eta-main strong {
+  color: var(--gold-bright);
+  font-size: 21px;
+  text-shadow: 0 0 12px #8e5a2d66;
+}
+
+.eta-panel.active .eta-grid strong {
+  color: var(--gold-bright);
+}
+
+.eta-progress {
+  margin-top: 9px;
+}
+
+.eta-progress > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #9c8c6f;
+  font-size: 9px;
+}
+
+.eta-bar {
+  height: 6px;
+  margin-top: 5px;
+  overflow: hidden;
+  border: 1px solid #3f3322;
+  background: #020201;
+}
+
+.eta-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #7f602a, var(--gold-bright));
+  transition: width 220ms linear;
+}
+
+.eta-panel p {
+  margin: 7px 0 0;
+  color: #83745a;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.stage-command .eta-grid {
+  grid-template-columns: 1fr;
+}
+
 /* Package A — coverflow carousel */
 .coverflow-stage {
   display: flex;
@@ -1630,6 +1718,12 @@ input:disabled {
   }
   .program-meta {
     grid-template-columns: 1fr;
+  }
+  .eta-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .eta-main {
+    grid-column: 1 / -1;
   }
   .package-heading {
     align-items: flex-start;
