@@ -359,16 +359,41 @@ public sealed partial class CmykWorkspaceViewModel :
 
     public bool CanOpenOutputFolder => HasResult && !IsBusy;
 
-    public void SetImage(string path)
+    public void SetImage(
+        string path,
+        CmykWorkspacePreset? imageDefaults = null,
+        string? imageDefaultsDiagnostic = null)
     {
-        ImagePath = Path.GetFullPath(path);
+        var fullPath = Path.GetFullPath(path);
+        CmykWorkspacePreset? appliedDefaults = null;
+        string? defaultsFailure = null;
+        if (imageDefaults is not null)
+        {
+            if (TryApplyPresetSettings(
+                    imageDefaults,
+                    out var presetError))
+            {
+                appliedDefaults = imageDefaults;
+            }
+            else
+            {
+                defaultsFailure =
+                    $"Saved defaults for this image are unavailable: {presetError}";
+            }
+        }
+
+        ImagePath = fullPath;
         ImageName = Path.GetFileName(ImagePath);
         HasImage = true;
         HasScreenedPreview = false;
         IsPreviewing = true;
         PreviewStatus = "Building four-ink screen preview...";
         ClearResult(
-            "Image selected. Review the page and screen settings, then generate the CMYK set.");
+            appliedDefaults is not null
+                ? $"Applied saved defaults '{appliedDefaults.Name}' for {ImageName}. Review the settings, then generate the CMYK set."
+                : imageDefaultsDiagnostic ??
+                  defaultsFailure ??
+                  "Image selected. Review the page and screen settings, then generate the CMYK set.");
         RequestPreview(regenerateGeometry: true);
     }
 
@@ -1075,6 +1100,7 @@ public sealed partial class CmykWorkspaceViewModel :
         OnPropertyChanged(nameof(CanOpenOutputFolder));
         OnPropertyChanged(nameof(CanSavePreset));
         OnPropertyChanged(nameof(CanLoadPreset));
+        OnPropertyChanged(nameof(CanSaveImageDefaults));
         OnPropertyChanged(nameof(CanImportMeasuredOffsets));
         OnPropertyChanged(nameof(CanLoadInkProfile));
         OnPropertyChanged(nameof(CanClearInkProfile));
@@ -1086,6 +1112,7 @@ public sealed partial class CmykWorkspaceViewModel :
         OpenOutputFolderCommand.NotifyCanExecuteChanged();
         SavePresetCommand.NotifyCanExecuteChanged();
         LoadPresetCommand.NotifyCanExecuteChanged();
+        SaveImageDefaultsCommand.NotifyCanExecuteChanged();
         ImportMeasuredOffsetsCommand.NotifyCanExecuteChanged();
         LoadInkProfileCommand.NotifyCanExecuteChanged();
         ClearInkProfileCommand.NotifyCanExecuteChanged();

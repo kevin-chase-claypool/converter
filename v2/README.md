@@ -619,6 +619,15 @@ strict versioned `*.cmyk-preset.json` files. Presets do not include the image,
 and loading validates every nested value before replacing the current recipe
 while keeping the selected image.
 
+**Save defaults for this image** writes the same complete validated recipe to
+an adjacent `<image filename>.cmyk-preset.json` sidecar. Choosing that image
+again automatically applies the sidecar before building one fresh preview;
+the workspace reports when the saved defaults were restored. A missing sidecar
+keeps the current workspace behavior, while an invalid or unreadable sidecar
+is reported without blocking image selection. The sidecar belongs to that exact
+file path, so a moved or renamed copy needs its sidecar beside it. Converter V2
+does not read or rewrite the Python converter's `.theta-layout.json`.
+
 Preview geometry comes from the same native screen path and registration
 crosses as export. Interactive work is bounded to 512 pixels, 5,000 screen
 marks per ink, and `0.75 mm` minimum spacing; changes are debounced and stale

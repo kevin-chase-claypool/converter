@@ -1,5 +1,46 @@
 # Engineering Log
 
+<a id="elog-20261218-cmyk-image-defaults"></a>
+### 🟨 2026-12-18 - CONVERTER V2/IMPLEMENTED - Restore CMYK defaults for the selected image
+
+- The owner tuned the Golden Sunset CMYK workspace and asked for those values
+  to become defaults whenever that image is loaded. The saved snapshot uses
+  `WavesColor`, 2.6 mm pitch, 1.8 wave-amplitude scale, 100% period variation,
+  195% manual artwork scale, 700 px sampling, and the existing tone,
+  separation, placement, row-lock, and registration controls.
+- Converter V2 now reads an adjacent `<image filename>.cmyk-preset.json`
+  sidecar before starting preview. A valid recipe is applied silently to the
+  controls and the selection produces one preview with the restored values.
+  Missing sidecars preserve existing behavior; invalid or unreadable sidecars
+  report a status diagnostic without blocking the image.
+- **Save defaults for this image** captures the complete strict versioned CMYK
+  workspace recipe and writes it atomically beside the source image. The
+  action is enabled only with a selected image and idle workspace. The sidecar
+  is path-specific, so copied or renamed images need matching sidecars.
+- The design follows `WSW-20261126-011`, which assigns image-specific recipes
+  to a sidecar instead of global defaults. A content-hash asset in the product
+  build and embedding V2 state in the Python `.theta-layout.json` were
+  rejected; the latter could be discarded when the Python writer rebuilds its
+  own document.
+- Verification: Debug solution build 0 warnings/0 errors; new
+  `CmykImageDefaultTests` 4/4 and existing `CmykWorkspacePresetTests` 8/8
+  passed. Release build also passed 0/0, `CmykImageDefaultTests` passed 4/4,
+  and the complete Release suite passed **432/432**.
+  Relaunching Release and selecting the Golden Sunset PNG without a manual
+  preset displayed **Applied saved defaults**, restored the 2.6 mm pitch, and
+  produced the tuned 708-row / 6,810-mark preview. The live **Save defaults for
+  this image** action rewrote the sidecar atomically with SHA-256
+  `33923d3f...`, identical to the captured backup; the legacy
+  `.theta-layout.json` timestamp and contents were untouched.
+- Risk: saving needs a writable image directory; invalid-sidecar diagnostics
+  leave the image available for explicit correction. No Python sidecar format
+  or global workspace default changed.
+- Evidence: `WSW-20261218-001`;
+  `2026-12-18-cmyk-image-defaults.md`; `v2/README.md`;
+  `software/README.md`.
+- Category: software, windows-software, converter-v2, cmyk, image-defaults,
+  sidecar, preset, artwork-recipe, restore, test, documentation.
+
 <a id="elog-20261217-cmyk-serpentine-row-order"></a>
 ### 🟨 2026-12-17 - CONVERTER V2/IMPLEMENTED - Emit CMYK row screens in serpentine order
 

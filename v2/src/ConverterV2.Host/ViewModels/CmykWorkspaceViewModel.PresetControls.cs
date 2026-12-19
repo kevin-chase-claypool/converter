@@ -13,9 +13,13 @@ public sealed partial class CmykWorkspaceViewModel
 
     public event EventHandler? LoadPresetRequested;
 
+    public event EventHandler? SaveImageDefaultsRequested;
+
     public bool CanSavePreset => !IsBusy;
 
     public bool CanLoadPreset => !IsBusy;
+
+    public bool CanSaveImageDefaults => HasImage && !IsBusy;
 
     public bool TryCreatePresetSettings(
         out CmykWorkspaceSettings? settings,
@@ -28,6 +32,20 @@ public sealed partial class CmykWorkspaceViewModel
     }
 
     public bool TryApplyPreset(
+        CmykWorkspacePreset preset,
+        out string error)
+    {
+        if (!TryApplyPresetSettings(preset, out error))
+        {
+            return false;
+        }
+        ClearResult(
+            $"Loaded CMYK preset '{preset.Name}'. Review the settings, then generate the set.");
+        RequestPreview(regenerateGeometry: true);
+        return true;
+    }
+
+    private bool TryApplyPresetSettings(
         CmykWorkspacePreset preset,
         out string error)
     {
@@ -178,9 +196,6 @@ public sealed partial class CmykWorkspaceViewModel
 
         NotifyMotionState();
         NotifyAdvancedControlState();
-        ClearResult(
-            $"Loaded CMYK preset '{preset.Name}'. Review the settings, then generate the set.");
-        RequestPreview(regenerateGeometry: true);
         error = string.Empty;
         return true;
     }
@@ -189,6 +204,12 @@ public sealed partial class CmykWorkspaceViewModel
     {
         StatusText =
             $"Saved CMYK preset {Path.GetFileName(path)}.";
+    }
+
+    public void SetImageDefaultsSaved(string path)
+    {
+        StatusText =
+            $"Saved CMYK defaults for this image: {Path.GetFileName(path)}.";
     }
 
     public void SetPresetFailed(string message)
@@ -206,6 +227,12 @@ public sealed partial class CmykWorkspaceViewModel
     private void LoadPreset()
     {
         LoadPresetRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSaveImageDefaults))]
+    private void SaveImageDefaults()
+    {
+        SaveImageDefaultsRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private static string Number(double value)

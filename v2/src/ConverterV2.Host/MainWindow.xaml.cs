@@ -123,6 +123,8 @@ public partial class MainWindow : Window
             ViewModel_CmykSavePresetRequested;
         _viewModel.Cmyk.LoadPresetRequested +=
             ViewModel_CmykLoadPresetRequested;
+        _viewModel.Cmyk.SaveImageDefaultsRequested +=
+            ViewModel_CmykSaveImageDefaultsRequested;
         _viewModel.Cmyk.ImportMeasuredOffsetsRequested +=
             ViewModel_CmykImportMeasuredOffsetsRequested;
         _viewModel.Cmyk.LoadInkProfileRequested +=
@@ -418,6 +420,23 @@ public partial class MainWindow : Window
             return;
         }
 
+        var imagePath = Path.GetFullPath(dialog.FileName);
+        CmykWorkspacePreset? imageDefaults = null;
+        string? imageDefaultsDiagnostic = null;
+        try
+        {
+            imageDefaults =
+                CmykImageDefaultService.FindForImage(imagePath);
+        }
+        catch (Exception exception) when (
+            exception is IOException or
+                UnauthorizedAccessException or
+                InvalidDataException)
+        {
+            imageDefaultsDiagnostic =
+                $"Saved defaults for this image could not be loaded: {exception.Message}";
+        }
+
         try
         {
             var bitmap = new BitmapImage();
@@ -425,12 +444,15 @@ public partial class MainWindow : Window
             bitmap.CacheOption = BitmapCacheOption.OnLoad;
             bitmap.DecodePixelWidth = 1600;
             bitmap.UriSource = new Uri(
-                Path.GetFullPath(dialog.FileName),
+                imagePath,
                 UriKind.Absolute);
             bitmap.EndInit();
             bitmap.Freeze();
             CmykSourceImage.Source = bitmap;
-            _viewModel.Cmyk.SetImage(dialog.FileName);
+            _viewModel.Cmyk.SetImage(
+                imagePath,
+                imageDefaults,
+                imageDefaultsDiagnostic);
         }
         catch (Exception exception)
         {
@@ -546,6 +568,50 @@ public partial class MainWindow : Window
                 this,
                 exception.Message,
                 "CMYK preset load failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private void ViewModel_CmykSaveImageDefaultsRequested(
+        object? sender,
+        EventArgs e)
+    {
+        if (!_viewModel.Cmyk.TryCreatePresetSettings(
+                out var settings,
+                out var validationError) ||
+            settings is null)
+        {
+            _viewModel.Cmyk.SetPresetFailed(validationError);
+            MessageBox.Show(
+                this,
+                validationError,
+                "Check CMYK image defaults",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var imagePath =
+                _viewModel.Cmyk.ImagePath;
+            var preset = new CmykWorkspacePreset(
+                Path.GetFileNameWithoutExtension(imagePath),
+                settings);
+            CmykImageDefaultService.SaveForImage(
+                preset,
+                imagePath);
+            _viewModel.Cmyk.SetImageDefaultsSaved(
+                CmykImageDefaultService.SidecarPath(imagePath));
+        }
+        catch (Exception exception)
+        {
+            _viewModel.Cmyk.SetPresetFailed(
+                "Image default save failed: " + exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "CMYK image default save failed",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
         }

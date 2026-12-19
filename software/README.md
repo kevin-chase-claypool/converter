@@ -160,6 +160,13 @@ pen and previews the screened layers with subtractive multiply ink simulation
 over white paper. Opaque channel colours remain available, and optional red
 pen-motion lines are off by default.
 
+Converter V2 can also bind one complete CMYK workspace recipe to one source
+image. **Save defaults for this image** atomically writes the adjacent
+`<image filename>.cmyk-preset.json` sidecar, and selecting that same path
+restores the recipe automatically before its preview starts. Invalid sidecars
+are reported without blocking image selection; other images and the Python
+converter's `.theta-layout.json` files are unaffected.
+
 The migration scope and initial parity corpus are now explicit under
 `v2/migration/`. All 20 generator tabs, core Convert, Kaleidoscope, and Maps are
 parity-required. Plotterfun and Maps retain their local vendored web
