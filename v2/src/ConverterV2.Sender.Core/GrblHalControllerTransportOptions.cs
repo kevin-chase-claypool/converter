@@ -12,6 +12,8 @@ public sealed class GrblHalControllerTransportOptions
 
     public bool EnableCommissioningActions { get; set; }
 
+    public string ExpectedAssertedInputPinFlags { get; set; } = string.Empty;
+
     public int CommandTimeoutMs { get; set; } = 10_000;
 
     public int CommissioningTimeoutMs { get; set; } = 600_000;
@@ -37,6 +39,8 @@ public sealed class GrblHalControllerTransportOptions
                 $"{SectionName}:EnableCommissioningActions requires {SectionName}:Enabled=true and {SectionName}:EnableHardwareAuthority=true.");
         }
 
+        ValidateExpectedInputPinFlags();
+
         ArgumentOutOfRangeException.ThrowIfLessThan(
             CommandTimeoutMs,
             100);
@@ -49,5 +53,23 @@ public sealed class GrblHalControllerTransportOptions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(
             CommissioningTimeoutMs,
             3_600_000);
+    }
+
+    private void ValidateExpectedInputPinFlags()
+    {
+        var flags = ExpectedAssertedInputPinFlags?.Trim() ?? string.Empty;
+        if (flags.Any(flag =>
+                flag is < 'A' or > 'Z' ||
+                flag == 'P'))
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:ExpectedAssertedInputPinFlags may contain only uppercase non-probe letters from A-Z; probe P is dynamic and must be omitted.");
+        }
+
+        if (flags.Distinct().Count() != flags.Length)
+        {
+            throw new InvalidOperationException(
+                $"{SectionName}:ExpectedAssertedInputPinFlags cannot contain duplicate letters.");
+        }
     }
 }

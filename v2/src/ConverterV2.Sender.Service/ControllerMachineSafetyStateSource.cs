@@ -82,12 +82,13 @@ public sealed class ControllerMachineSafetyStateSource :
             reasons.Add("No active machine profile is configured.");
         }
 
-        var blockingFlags = ControllerInputFlags.GetNonProbeFlags(
-            observation.InputPinFlags);
-        if (blockingFlags.Length > 0)
+        var inputBaseline = ControllerInputFlags.Evaluate(
+            observation.InputPinFlags,
+            observation.ExpectedAssertedInputPinFlags);
+        if (!inputBaseline.MatchesExactly)
         {
             reasons.Add(
-                $"Non-probe controller input flags are active (Pn:{blockingFlags}); explain and clear them before motion.");
+                $"Controller asserted-input baseline mismatch: observed Pn:{inputBaseline.ObservedNonProbeFlags} (probe P excluded), expected exact baseline '{inputBaseline.ExpectedNonProbeFlags}'. Explain the input state and update the verified baseline before motion.");
         }
 
         string? verifiedPlanSha256 = null;

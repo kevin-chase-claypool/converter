@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261221-configure-exact-input-baseline"></a>
+### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Configure exact asserted-input baseline
+
+- Added default-empty
+  `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`. It accepts only
+  unique uppercase non-probe letters; `P` must be omitted because it is the
+  toolhead's dynamic contact-ready/clear-ready assertion.
+- `ControllerInputFlags` now canonicalizes in controller axis order and
+  requires exact set equality. Configuring `ZA` accepts the bench-verified raw
+  `Pn:ZAP`, while `Pn:ZBP`, `Pn:AP`, and `Pn:ZABP` block both commissioning and
+  Preflight. Empty configuration remains fail-closed.
+- The setting is source-only and commented in the environment example; the
+  active Pi release, `$21=1` hard-limit configuration, and motion authority
+  were not changed.
+- Verification: Debug and Release suites **481/481**; Release build
+  0 warnings/errors; process test loads `ExpectedAssertedInputPinFlags=ZA` from
+  environment against its loopback fake controller.
+- Evidence: `RPSW-20261221-005`;
+  `2026-12-21-configure-exact-asserted-input-baseline.md`;
+  `SENDER_SUPERVISOR_API.md`.
+- Category: rp23cnc-software, windows-software, grblhal, sender, safety, pn,
+  input-baseline, commissioning, verification.
+
 <a id="elog-20261221-controller-input-map-selected-motion-settings"></a>
 ### 🟨 2026-12-21 - RP23CNC/HARDWARE/VERIFIED - Map RP23U5XBB inputs and record selected tooth-skip settings
 

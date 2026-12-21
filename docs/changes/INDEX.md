@@ -19,6 +19,7 @@ Newest changes appear first.
 | 2026-12-21 | `WSW-20261221-003` | windows-software | verified | [Present Convert preview as upright black ink on white paper](windows-software/2026/2026-12-21-convert-preview-white-paper-upright.md) |
 | 2026-12-21 | `WSW-20261221-002` | windows-software | verified | [Restore the V1 Convert settings in Converter V2](windows-software/2026/2026-12-21-converter-v2-convert-settings-editor.md) |
 | 2026-12-21 | `WSW-20261221-001` | windows-software | verified | [Preview Converter V2 motion without saving G-code](windows-software/2026/2026-12-21-motion-preview-separate-from-gcode-plan.md) |
+| 2026-12-21 | `RPSW-20261221-005` | rp23cnc-software, windows-software | implemented | [Configure an exact asserted-input baseline](rp23cnc-software/2026/2026-12-21-configure-exact-asserted-input-baseline.md) |
 | 2026-12-21 | `RPSW-20261221-004` | rp23cnc-software, hardware | verified | [Record controller input mapping and selected tooth-skip settings](rp23cnc-software/2026/2026-12-21-record-controller-input-map-and-selected-motion-settings.md) |
 | 2026-12-21 | `RPSW-20261221-003` | rp23cnc-software, windows-software, hardware | implemented | [Accept the normal clear-probe flag without allowing limit inputs](rp23cnc-software/2026/2026-12-21-accept-normal-clear-probe-flag.md) |
 | 2026-12-21 | `RPSW-20261221-002` | rp23cnc-software, windows-software | implemented | [Add controller-bound commissioning and safety evidence](rp23cnc-software/2026/2026-12-21-controller-bound-commissioning-safety-evidence.md) |

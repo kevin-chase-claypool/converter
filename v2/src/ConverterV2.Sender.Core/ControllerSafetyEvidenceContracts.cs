@@ -12,7 +12,8 @@ public sealed record ControllerObservationSnapshot(
     SenderControllerState State,
     GrblHalMachinePosition? MachinePosition,
     string? InputPinFlags,
-    DateTimeOffset ObservedAt);
+    DateTimeOffset ObservedAt,
+    string ExpectedAssertedInputPinFlags = "");
 
 public sealed record ControllerSafetyEvidenceSnapshot(
     bool Homed,

@@ -32,8 +32,9 @@ With the default mock transport, the production safety source is intentionally
 unavailable and fail-closed. The opt-in real transport instead uses
 `ControllerMachineSafetyStateSource`, which requires a fresh connected Idle
 controller, controller-bound home/P100/pen-clear/park evidence, a configured
-matching active profile, a verified immutable plan, and no active controller
-non-probe input flags. The deployed Pi release remains mock-only.
+matching active profile, a verified immutable plan, and controller input flags
+matching the configured exact baseline. The deployed Pi release remains
+mock-only.
 
 ## Opt-in grblHAL Telnet transport source
 
@@ -46,6 +47,7 @@ Sender__ControllerTransport__Enabled=true
 Sender__ControllerTransport__EnableHardwareAuthority=false
 Sender__ControllerTransport__EnableRuntimeControls=false
 Sender__ControllerTransport__EnableCommissioningActions=false
+Sender__ControllerTransport__ExpectedAssertedInputPinFlags=ZA
 Sender__ControllerTransport__CommandTimeoutMs=10000
 Sender__ControllerTransport__CommissioningTimeoutMs=600000
 ```
@@ -73,13 +75,17 @@ messages followed by two consecutive fresh Idle status reports:
 
 Those commands are available only when `Enabled`, `EnableHardwareAuthority`,
 and `EnableCommissioningActions` are all explicitly true. They are blocked
-before transmission by any non-probe `Pn:` input flag. The probe flag `P` is
-not by itself a blocker because this toolhead deliberately asserts GP27/`PRB`
-for both `CONTACT_READY` and `CLEAR_READY`; both commissioning macros begin
-with M5 and `P116` additionally requires the exact `P115` clear completion.
-The current `Pn:ZAP` therefore blocks on `Z` and `A`, not on `P`. Evidence is
-held in memory and is invalidated by a job start, stop/reset, alarm, disconnect,
-or service restart.
+before transmission unless the observed non-probe `Pn:` set exactly matches
+`ExpectedAssertedInputPinFlags`. The setting defaults empty and remains
+fail-closed. Set it to `ZA` only for the bench-verified RP23U5XBB baseline;
+letters must be uppercase, unique, non-probe, and `P` must be omitted. Order
+is normalized to the controller axis order. Both an added flag and a missing
+expected flag block. Probe `P` is dynamic because the toolhead asserts
+GP27/`PRB` for both `CONTACT_READY` and `CLEAR_READY`; both commissioning
+macros begin with M5 and `P116` additionally requires exact `P115` clear
+completion. With the baseline set to `ZA`, raw `Pn:ZAP` matches; an unexpected
+`B` or missing `Z` still blocks. Evidence is held in memory and invalidated by
+a job start, stop/reset, alarm, disconnect, or service restart.
 
 The safety source is configured by:
 
@@ -89,9 +95,9 @@ Sender__Safety__EvidenceMaxAgeMs=300000
 ```
 
 Missing or stale evidence, a profile mismatch, plan bytes that fail their
-stored SHA-256 check, a stale/non-Idle controller, or active non-probe `Pn:`
-flags block Preflight. This source slice is **not deployed or enabled on
-RPI4-HMI**.
+stored SHA-256 check, a stale/non-Idle controller, or an asserted-input set
+that differs from the configured exact baseline block Preflight. This source
+slice is **not deployed or enabled on RPI4-HMI**.
 Reconnect, character-counting flow control, and trusted job-completion
 acknowledgement remain open before production motion.
 

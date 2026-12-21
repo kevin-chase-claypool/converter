@@ -411,7 +411,9 @@ public sealed partial class GrblHalControllerTransport :
                 _state,
                 _lastReport?.MachinePosition,
                 _lastReport?.InputPinFlags,
-                _lastStatusAt ?? _runtimeUpdatedAt);
+                _lastStatusAt ?? _runtimeUpdatedAt,
+                ControllerInputFlags.NormalizeExpectedBaseline(
+                    _options.ExpectedAssertedInputPinFlags));
         }
     }
 

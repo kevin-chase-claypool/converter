@@ -59,9 +59,13 @@ these deployment artifacts and the active Pi release remain mock-only. Do not
 enable that source transport, hardware authority, or commissioning actions
 through OTA yet. Source now has typed home/register and pen-up/park routes and
 an evidence-backed safety provider, but they have only fake-controller
-verification. The current raw `Pn:ZAP` status still blocks commissioning on
-`Z` and `A`. The `P` probe assertion is consistent with clear-ready because
-the operator confirmed the carriage has no pen; it no longer blocks by itself.
+verification. The current raw `Pn:ZAP` status still blocks commissioning by
+default because the expected asserted-input baseline is empty. Source supports
+the explicit bench-verified
+`Sender__ControllerTransport__ExpectedAssertedInputPinFlags=ZA`, which matches
+raw `Pn:ZAP` only when `P` is removed as the dynamic probe flag; an added or
+missing non-probe flag still blocks. This setting is not enabled or deployed
+on the Pi.
 
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at

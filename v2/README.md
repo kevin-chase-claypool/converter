@@ -505,9 +505,11 @@ runs the earlier mock release. In source, real-transport selection switches to
 reports, create volatile home/P100/pen-clear/park evidence. Preflight also
 requires a configured matching
 `Sender:Safety:ActiveProfileId`, unexpired evidence, a verified immutable plan,
-and no active non-probe `Pn:` input flags. The probe flag `P` is accepted
-because it asserts for both contact-ready and clear-ready toolhead states; the
-current `Pn:ZAP` still blocks on the unexplained `Z` and `A` flags.
+and a non-probe `Pn:` set that exactly matches
+`Sender:ControllerTransport:ExpectedAssertedInputPinFlags`. The setting
+defaults empty; `ZA` is the bench-supported RP23U5XBB baseline. Probe `P` is
+excluded because it asserts for both contact-ready and clear-ready toolhead
+states. Any added or missing expected non-probe flag still blocks.
 
 The real-transport commissioning routes are separately default-off and require
 explicit hardware authority plus lease and confirmation headers. Completion

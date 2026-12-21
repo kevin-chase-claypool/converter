@@ -13,6 +13,8 @@ public sealed class ControllerCommissioningTests
         "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
     private const string ClearProbeStatus =
         "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100|Pn:P>";
+    private const string KnownBaselineStatus =
+        "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100|Pn:ZAP>";
     private const string HomeComplete =
         "[MSG:P113 HOME + REGISTER wrapper complete]";
     private const string ParkComplete =
@@ -74,6 +76,28 @@ public sealed class ControllerCommissioningTests
             StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("ZP")]
+    [InlineData("za")]
+    [InlineData("Z1")]
+    [InlineData("ZZ")]
+    public void Expected_input_baseline_rejects_invalid_or_dynamic_letters(
+        string baseline)
+    {
+        var options = new GrblHalControllerTransportOptions
+        {
+            ExpectedAssertedInputPinFlags = baseline
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            options.Validate);
+
+        Assert.Contains(
+            "ExpectedAssertedInputPinFlags",
+            exception.Message,
+            StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task Active_input_flags_block_commissioning_before_sending()
     {
@@ -95,6 +119,82 @@ public sealed class ControllerCommissioningTests
         Assert.DoesNotContain(
             exception.Reasons,
             reason => reason.Contains("Pn:ZAP", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            controller.Requests,
+            request => request.Payload == "G65 P113");
+    }
+
+    [Fact]
+    public async Task Configured_exact_baseline_accepts_historical_ZA_with_probe()
+    {
+        await using var controller = CreateController(
+            KnownBaselineStatus,
+            command => command switch
+            {
+                "G65 P113" => FakeGrblHalResponse.FromLines(
+                    HomeComplete,
+                    "ok"),
+                "G65 P116" => FakeGrblHalResponse.FromLines(
+                    ParkComplete,
+                    "ok"),
+                _ => null
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true,
+            expectedAssertedInputPinFlags: "ZA");
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var home = await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        var park = await transport.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+
+        var observation = transport.GetObservation();
+        Assert.Equal("ZAP", observation.InputPinFlags);
+        Assert.Equal(
+            "ZA",
+            ControllerInputFlags.GetNonProbeFlags(
+                observation.InputPinFlags));
+        Assert.Equal(ControllerCommissioningAction.HomeAndRegister, home.Action);
+        Assert.Equal(ControllerCommissioningAction.PenUpAndPark, park.Action);
+        Assert.True(transport.GetSafetyEvidence().Homed);
+        Assert.True(transport.GetSafetyEvidence().Registered);
+        Assert.True(transport.GetSafetyEvidence().PenClear);
+        Assert.True(transport.GetSafetyEvidence().Parked);
+    }
+
+    [Theory]
+    [InlineData("<Idle|MPos:0,0,0,0|Pn:ZBP>", "Pn:ZB")]
+    [InlineData("<Idle|MPos:0,0,0,0|Pn:AP>", "Pn:A")]
+    [InlineData("<Idle|MPos:0,0,0,0|Pn:ZABP>", "Pn:ZAB")]
+    public async Task Configured_baseline_blocks_changed_or_missing_inputs(
+        string status,
+        string expectedObserved)
+    {
+        await using var controller = CreateController(status);
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true,
+            expectedAssertedInputPinFlags: "ZA");
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<SenderSafetyBlockedException>(
+            () => transport.HomeAndRegisterAsync(
+                TestContext.Current.CancellationToken));
+
+        Assert.Contains(
+            exception.Reasons,
+            reason => reason.Contains(
+                expectedObserved,
+                StringComparison.Ordinal));
+        Assert.Contains(
+            exception.Reasons,
+            reason => reason.Contains(
+                "expected exact baseline 'ZA'",
+                StringComparison.Ordinal));
         Assert.DoesNotContain(
             controller.Requests,
             request => request.Payload == "G65 P113");
@@ -241,7 +341,7 @@ public sealed class ControllerCommissioningTests
             bytes,
             TestContext.Current.CancellationToken);
         await using var controller = CreateController(
-            ClearProbeStatus,
+            KnownBaselineStatus,
             command => command switch
             {
                 "G65 P113" => FakeGrblHalResponse.FromLines(HomeComplete, "ok"),
@@ -250,7 +350,8 @@ public sealed class ControllerCommissioningTests
             });
         await using var transport = CreateTransport(
             controller,
-            enableCommissioning: true);
+            enableCommissioning: true,
+            expectedAssertedInputPinFlags: "ZA");
         await transport.ConnectAsync(
             TestContext.Current.CancellationToken);
         await transport.HomeAndRegisterAsync(
@@ -370,7 +471,8 @@ public sealed class ControllerCommissioningTests
 
     private static GrblHalControllerTransport CreateTransport(
         FakeGrblHalController controller,
-        bool enableCommissioning)
+        bool enableCommissioning,
+        string expectedAssertedInputPinFlags = "")
     {
         return new GrblHalControllerTransport(
             new GrblHalProbeOptions
@@ -390,6 +492,8 @@ public sealed class ControllerCommissioningTests
                 Enabled = true,
                 EnableHardwareAuthority = enableCommissioning,
                 EnableCommissioningActions = enableCommissioning,
+                ExpectedAssertedInputPinFlags =
+                    expectedAssertedInputPinFlags,
                 CommandTimeoutMs = 2_000,
                 CommissioningTimeoutMs = 2_000
             });

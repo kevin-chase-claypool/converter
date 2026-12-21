@@ -241,7 +241,7 @@ public sealed class SenderApiClientProcessTests
     public async Task Commissioning_endpoints_require_lease_and_exact_confirmation()
     {
         const string idleStatus =
-            "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+            "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100|Pn:ZAP>";
         const string homeComplete =
             "[MSG:P113 HOME + REGISTER wrapper complete]";
         const string parkComplete =
@@ -312,6 +312,7 @@ public sealed class SenderApiClientProcessTests
                 ["Sender__ControllerTransport__Enabled"] = "true",
                 ["Sender__ControllerTransport__EnableHardwareAuthority"] = "true",
                 ["Sender__ControllerTransport__EnableCommissioningActions"] = "true",
+                ["Sender__ControllerTransport__ExpectedAssertedInputPinFlags"] = "ZA",
                 ["Sender__ControllerTransport__CommandTimeoutMs"] = "2000",
                 ["Sender__ControllerTransport__CommissioningTimeoutMs"] = "2000",
                 ["Sender__ControllerProbe__Host"] = "127.0.0.1",

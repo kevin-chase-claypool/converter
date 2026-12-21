@@ -45,13 +45,14 @@ public sealed partial class GrblHalControllerTransport
                 $"Commissioning action {action} requires a connected, fresh, Idle controller; observed {observation.State}.");
         }
 
-        var blockingFlags = ControllerInputFlags.GetNonProbeFlags(
-            observation.InputPinFlags);
-        if (blockingFlags.Length > 0)
+        var inputBaseline = ControllerInputFlags.Evaluate(
+            observation.InputPinFlags,
+            _options.ExpectedAssertedInputPinFlags);
+        if (!inputBaseline.MatchesExactly)
         {
             throw new SenderSafetyBlockedException(
             [
-                $"Non-probe controller input flags are active (Pn:{blockingFlags}); explain and clear them before commissioning motion."
+                $"Controller asserted-input baseline mismatch: observed Pn:{inputBaseline.ObservedNonProbeFlags} (probe P excluded), expected exact baseline '{inputBaseline.ExpectedNonProbeFlags}'. Explain the input state and update the verified baseline before commissioning motion."
             ]);
         }
 

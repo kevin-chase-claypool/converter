@@ -1788,6 +1788,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   loaded before/after result. Hard-limit handling of the steady Z/A baseline
   still requires review before commissioning motion. Evidence:
   `RPSW-20261221-004`.
+  Progress 2026-12-21: real-transport source now supports an explicit default-
+  empty `ExpectedAssertedInputPinFlags` baseline. Configuring `ZA` accepts
+  only the bench-verified static Z/A set with dynamic probe `P` excluded;
+  added or missing non-probe flags still block. Fake-controller/process tests
+  pass **481/481**, but the setting is not deployed and `$21=1` hard-limit
+  interaction still requires review. Evidence: `RPSW-20261221-005`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

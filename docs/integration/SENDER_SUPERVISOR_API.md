@@ -59,6 +59,7 @@ upgraded or switched to it, remains mock/read-only, and cannot start motion.
 | Read-only probe | disabled by default; enabled on the current Pi deployment for Telnet `10.10.10.2:23` read-only status |
 | Real transport source | opt-in `GrblHalControllerTransport`; defaults off and not yet deployed |
 | Safety evidence source | default mock: `UnsafeMachineSafetyStateSource`; opt-in real transport: `ControllerMachineSafetyStateSource` |
+| Asserted-input baseline | `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`, default empty; bench-supported RP23U5XBB setting is `ZA` |
 | Commissioning actions | source only, default off; require explicit hardware authority, owner lease, and exact confirmation header |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
@@ -66,7 +67,7 @@ upgraded or switched to it, remains mock/read-only, and cannot start motion.
 | Persistent mutation ownership | one short-lived owner lease; 60 s default |
 | Runtime controls | job-scoped feed override and hold/resume/stop; no owner lease |
 | Persistent settings | read-only snapshot; writes disabled |
-| Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and no non-probe `Pn:` flags |
+| Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and exact expected asserted-input baseline |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
 | HMI runtime proxy | typed feed/hold/resume/stop routes; disabled by default |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
@@ -415,8 +416,10 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 - post-clear off-bed park confirmed;
 - active profile matches the job;
 - loaded plan SHA-256 and revision match the job;
-- no active non-probe controller `Pn:` input flags such as `Z` or `A`; `P` may
-  indicate the toolhead's normal contact-ready or clear-ready assertion;
+- observed non-probe controller `Pn:` flags exactly match
+  `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`, which defaults
+  empty; `P` is excluded as the toolhead's dynamic contact-ready/clear-ready
+  assertion;
 - no provider-supplied blocking reason.
 
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
@@ -438,8 +441,9 @@ the owner lease and:
 X-Commissioning-Confirm: RUN_HOME_AND_REGISTER
 ```
 
-The transport requires connected fresh Idle state with no active non-probe
-`Pn:` flags, sends `G65 P113`, and records home plus P100 registration only after observing
+The transport requires connected fresh Idle state whose non-probe `Pn:` flags
+exactly match the configured baseline, sends `G65 P113`, and records home plus
+P100 registration only after observing
 `[MSG:P113 HOME + REGISTER wrapper complete]` and two consecutive fresh Idle
 status reports. It does not mark pen-clear or parked evidence. A missing
 acknowledgement times out without recording evidence.
