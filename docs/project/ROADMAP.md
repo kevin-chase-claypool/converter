@@ -1832,6 +1832,7 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Generators now emit `G4 P3.0` after `M65 P0` before optional Q0/M64;
   affected Python suites **84/84**, .NET Debug/Release **484/484**, parity
   oracle regenerated. A fresh corrected job and live GP2 retract check remain.
+  Corrected job `038d3fd03cb5-f9df97d3` is uploaded/Validated but not started.
   Evidence: `WSW-20261221-016`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,

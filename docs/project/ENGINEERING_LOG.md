@@ -17,6 +17,8 @@
   **484/484**; Release 0 warnings/errors. Full legacy Python discovery ran
   853 tests; three stale snapshot failures became green after regeneration,
   while seven unrelated CMYK/Wave geometry assertions remain.
+- Corrected 34-line plan uploaded and validated read-only as job
+  `038d3fd03cb5-f9df97d3`; no retry motion was started.
 - Evidence: `WSW-20261221-016`; `2026-12-21-add-full-retract-dwell.md`;
   `2026-12-21-wireless-square-first-attempt-timeout.md`.
 - Category: windows-software, rp23cnc-software, converter, gcode, full-retract,

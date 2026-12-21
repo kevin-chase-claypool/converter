@@ -67,6 +67,10 @@ following `M64 P0` released Aux0 before the toolhead's three-second
   were not changed by this fix.
 - Regenerated square plan now has 34 lines and ends
   `M65 P0`, `G4 P3.0`, `G65 P115 Q0 A3 W1`, `M64 P0`, G53 park, `M2`.
+- Uploaded and validated the corrected plan as job
+  `038d3fd03cb5-f9df97d3` (SHA-256
+  `038d3fd03cb539c0c241d6ec7ffa7501c8fe0052d98ddc12df248a818b78bf6d`);
+  motion remains off pending a fresh supervised retry.
 
 ## Struggles and rejected approaches
 
