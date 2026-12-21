@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261221-split-convert-feature-process-groups"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Split Convert Geometry/Fill into Feature settings
+
+- Operator noted that right-hand Feature settings contained only the selector
+  and source artwork after the previous panel move, then accepted moving
+  Geometry and Fill out of Process settings.
+- `ConvertSettingsViewModel` now exposes `FeatureGroups` (Geometry, Fill; 34
+  fields) and `ProcessGroups` (Motion, Theta kinematics, Pen, Machine, Preview
+  settings; 41 fields) as partitions over the same group and field objects.
+- `ConvertSettingsView` takes its group collection through a dependency
+  property and can hide its reset header. Prepare renders Feature groups under
+  the right source card and Process groups under the left profile/pen-width
+  cards, with validation still visible beside edits in both panels.
+- No setting definitions, defaults, validation, fingerprinting, persistence,
+  or planner routing changed.
+- Verification: Debug and Release suites **454/454**; Release build `0`
+  warnings/errors. Live Release inspection confirmed Geometry and Fill on the
+  right and Motion through Preview settings on the left, with the reset header
+  only on the left.
+- Evidence: `WSW-20261221-011`;
+  `2026-12-21-split-convert-feature-process-groups.md`;
+  `CONVERTER_V2_WORKFLOW.md`.
+- Category: software, windows-software, converter-v2, prepare, convert,
+  feature-settings, process-settings, geometry, fill, layout, verification.
+
 <a id="elog-20261221-process-feature-layout-header-actions"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Separate Process/Feature panels and add header action menus
 

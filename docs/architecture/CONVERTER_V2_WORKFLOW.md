@@ -50,10 +50,13 @@ Current implementation:
   pen-aware planning envelope.
 - Splits Prepare into **Process settings** on the left and **Feature settings**
   on the right. The right panel owns the feature selector and source artwork or
-  image. For Convert, the left panel displays the V2 production defaults,
-  typed profile/fingerprint, planner backend and motion-authority summary, and
-  the grouped 75-control Convert settings editor plus pen width. Valid edits
-  rebuild the typed profile and fingerprint before planning.
+  image. For Convert, the right panel also owns Geometry (13 controls) and Fill
+  (21 controls), while the left panel displays the V2 production defaults,
+  typed profile/fingerprint, planner backend and motion-authority summary, pen
+  width, and the remaining Motion, Theta kinematics, Pen, Machine, and Preview
+  settings groups (41 controls). Both panels render partitions of the same
+  grouped editor and validation state. Valid edits rebuild the typed profile
+  and fingerprint before planning.
 - Keeps the shared upper-right header actions visible across stages:
   **Preview** with **Plan G-code**, and **Send to printer** with **Send and
   print**. Preview and Plan G-code dispatch to the active Convert or CMYK

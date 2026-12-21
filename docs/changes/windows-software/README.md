@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-011` | verified | [Split Convert Geometry and Fill into Feature settings](2026/2026-12-21-split-convert-feature-process-groups.md) | `converter-v2`, `prepare`, `convert`, `feature-settings`, `process-settings`, `geometry`, `fill`, `layout` |
 | 2026-12-21 | `WSW-20261221-010` | verified | [Separate Prepare process/feature panels and add header action menus](2026/2026-12-21-process-feature-layout-header-actions.md) | `converter-v2`, `prepare`, `layout`, `process-settings`, `feature-settings`, `header-actions`, `dropdown`, `preview`, `plan-gcode`, `send`, `migration-catalog` |
 | 2026-12-21 | `WSW-20261221-009` | verified | [Add drawing and translucent red path toggles to Motion Review](2026/2026-12-21-preview-drawing-and-red-path-toggles.md) | `converter-v2`, `preview`, `visibility`, `drawing-path`, `red-overlay`, `opacity`, `opengl` |
 | 2026-12-21 | `WSW-20261221-007` | verified | [Never connect non-adjacent strokes during intersection routing](2026/2026-12-21-intersection-routing-no-invented-chords.md) | `converter-v2`, `geometry`, `intersection-routing`, `bug`, `retrace`, `euler-trail`, `pen-lifts` |

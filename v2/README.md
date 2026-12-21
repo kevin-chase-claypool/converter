@@ -115,16 +115,19 @@ unchanged. Only **Plan G-code** creates a saved G-code output.
 Prepare uses a left **Process settings** panel and a right **Feature settings**
 panel. The right panel selects only the available Convert or CMYK feature and
 owns its source artwork or image; the full migration catalog remains available
-internally without appearing as UI entries. For Convert, the left panel displays
-the active profile, settings fingerprint, planner backend/authority summary,
-pen width, and V1 process controls. The Convert settings editor exposes the
-typed profile:
+internally without appearing as UI entries. For Convert, the right panel also
+owns the feature-generation controls:
 
-- Geometry placement, fit, tolerance, stroke compensation, stroke expansion,
-  wide-stroke fill, endpoint joining/intersection routing, and their
-  tolerances;
-- Fill source, pattern, spacing, angle, pattern-size controls, shade levels,
+- **Geometry (13 controls):** placement, fit, tolerance, stroke compensation,
+  stroke expansion, wide-stroke fill, endpoint joining/intersection routing,
+  and their tolerances;
+- **Fill (21 controls):** fill source, pattern, spacing, angle, pattern-size
+  controls, shade levels,
   gradient/tone controls, raster sampling, and pen-down fill bridging;
+
+The left panel displays the active profile, settings fingerprint, planner
+backend/authority summary, pen width, and process controls:
+
 - draw/travel rates and contour order;
 - bed motion, theta resolver/weight, maximum bed step, reversal parking, center
   hold, curve/smoothing controls, monotonic motion, and revolution wrapping;
@@ -134,7 +137,10 @@ typed profile:
   JSON, machine park coordinates, and exact compensated preview;
 - display-only playback speed and motion-estimate scale.
 
-There are 75 controls in the grouped editor plus the dedicated pen-width field.
+The same grouped editor is partitioned into the right Feature settings
+(34 controls) and left Process settings (41 controls) without duplicating
+state or validation. There are 75 controls total plus the dedicated pen-width
+field.
 Theta axis remains fixed to `A` in motor-shaft degrees. Valid edits rebuild the
 typed profile and fingerprint immediately. Invalid edits display their
 validation error and block Preview and Plan G-code until corrected or reset.

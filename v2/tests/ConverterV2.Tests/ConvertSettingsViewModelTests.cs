@@ -120,6 +120,34 @@ public sealed class ConvertSettingsViewModelTests
     }
 
     [Fact]
+    public void Settings_groups_partition_between_feature_and_process_panels()
+    {
+        var settings = CreateMainViewModel().ConvertSettings;
+
+        Assert.Equal(
+            ["Geometry", "Fill"],
+            settings.FeatureGroups.Select(group => group.Title));
+        Assert.Equal(
+            [
+                "Motion",
+                "Theta kinematics",
+                "Pen",
+                "Machine",
+                "Preview settings"
+            ],
+            settings.ProcessGroups.Select(group => group.Title));
+        Assert.Equal(
+            34,
+            settings.FeatureGroups.Sum(group => group.Fields.Count));
+        Assert.Equal(
+            41,
+            settings.ProcessGroups.Sum(group => group.Fields.Count));
+        Assert.Equal(
+            settings.Groups,
+            settings.FeatureGroups.Concat(settings.ProcessGroups));
+    }
+
+    [Fact]
     public void Edits_reach_the_typed_profile_fingerprint_and_python_values()
     {
         var viewModel = CreateMainViewModel();

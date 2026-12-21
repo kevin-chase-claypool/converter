@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             x:Name="Root"
              mc:Ignorable="d"
              d:DesignWidth="300">
     <UserControl.Resources>
@@ -34,7 +35,8 @@
                 Background="#10202C"
                 BorderBrush="#315069"
                 BorderThickness="1"
-                CornerRadius="7">
+                CornerRadius="7"
+                Visibility="{Binding ShowHeader, ElementName=Root, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
                 <TextBlock FontSize="11"
                            FontWeight="SemiBold"
@@ -65,7 +67,7 @@
                        Text="{Binding ValidationMessage}" />
         </Border>
 
-        <ItemsControl ItemsSource="{Binding Groups}">
+        <ItemsControl ItemsSource="{Binding Groups, ElementName=Root}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate>
                     <Expander Margin="0,0,0,6"

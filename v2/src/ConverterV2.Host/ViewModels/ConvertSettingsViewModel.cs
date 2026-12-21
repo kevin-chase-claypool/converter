@@ -207,9 +207,21 @@ public sealed partial class ConvertSettingsViewModel : ObservableObject
                 .Select(group => new ConvertSettingGroupViewModel(
                     group.Key,
                     group.ToArray())));
+        FeatureGroups = Groups
+            .Where(group =>
+                group.Title is "Geometry" or "Fill")
+            .ToArray();
+        ProcessGroups = Groups
+            .Where(group =>
+                group.Title is not ("Geometry" or "Fill"))
+            .ToArray();
     }
 
     public ObservableCollection<ConvertSettingGroupViewModel> Groups { get; }
+
+    public IReadOnlyList<ConvertSettingGroupViewModel> FeatureGroups { get; }
+
+    public IReadOnlyList<ConvertSettingGroupViewModel> ProcessGroups { get; }
 
     public PlannerSettingsProfile? CurrentProfile => _profile;
 

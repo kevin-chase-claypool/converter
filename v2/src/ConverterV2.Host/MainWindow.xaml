@@ -170,7 +170,8 @@
                                 </StackPanel>
                             </Border>
 
-                            <views:ConvertSettingsView DataContext="{Binding ConvertSettings}" />
+                            <views:ConvertSettingsView DataContext="{Binding ConvertSettings}"
+                                                       Groups="{Binding ProcessGroups}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -661,11 +662,11 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="FEATURE / ARTWORK" />
+                                       Text="FEATURE / CONVERT" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Source artwork" />
+                                       Text="Artwork and generation" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
@@ -695,6 +696,10 @@
                                             Content="Open SVG..." />
                                 </StackPanel>
                             </Border>
+
+                            <views:ConvertSettingsView DataContext="{Binding ConvertSettings}"
+                                                       Groups="{Binding FeatureGroups}"
+                                                       ShowHeader="False" />
                         </StackPanel>
                     </ScrollViewer>
 

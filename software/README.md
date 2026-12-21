@@ -34,8 +34,11 @@ configured operator HMI through WebView2. Prepare's **Feature settings**
 selector exposes the available Convert and CMYK tools. The broader migration
 catalog remains tracked internally rather than rendered as a migration list.
 Prepare separates **Process settings** on the left from **Feature settings** on
-the right. The CMYK tool provides a native raster-to-four-program export with a
-live four-ink screen preview,
+the right. For Convert, Feature settings owns the source artwork, Geometry
+(13 controls), and Fill (21 controls), while Process settings owns the typed
+profile/fingerprint/backend/authority summary, pen width, Motion, Theta
+kinematics, Pen, Machine, and Preview settings. The CMYK tool provides a native
+raster-to-four-program export with a live four-ink screen preview,
 source comparison and ink visibility, image tone and separation controls,
 per-ink registration offsets, versioned workspace presets,
 context-specific Wave/dot/overdraw/crosshatch/field controls, core
