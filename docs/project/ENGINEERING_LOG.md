@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261221-dark-title-bar"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Match native title bar to dark app header
+
+- Operator reported that the Windows title bar remained white above the dark
+  Converter V2 header.
+- `NativeTitleBarTheme` now applies DWM immersive dark mode from
+  `MainWindow.OnSourceInitialized`, with the legacy attribute fallback, then
+  requests exact Windows 11 caption colours `#0B1520`, title text `#EAF2F8`,
+  and border `#253B4D`.
+- The window retains native chrome and caption-button behaviour; no custom
+  `WindowChrome` hit-testing or command layer was introduced.
+- Live Release capture confirmed the title bar visually joins the dark app
+  header with readable light title text. Windows 10 fallback remains immersive
+  dark mode rather than exact palette colours.
+- Verification: Debug and Release builds `0` warnings/errors; Debug suite
+  **454/454**; Release suite **454/454** when run serially. An initial
+  concurrent suite run caused one real loopback-sender startup test to exceed
+  its 2-second timeout; the isolated rerun passed.
+- Evidence: `WSW-20261221-012`;
+  `2026-12-21-dark-converter-v2-title-bar.md`.
+- Category: software, windows-software, converter-v2, wpf, title-bar, dwm,
+  dark-theme, verification.
+
 <a id="elog-20261221-split-convert-feature-process-groups"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Split Convert Geometry/Fill into Feature settings
 

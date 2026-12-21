@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-012` | windows-software | verified | [Match the Converter V2 title bar to the dark application header](windows-software/2026/2026-12-21-dark-converter-v2-title-bar.md) |
 | 2026-12-21 | `WSW-20261221-011` | windows-software | verified | [Split Convert Geometry and Fill into Feature settings](windows-software/2026/2026-12-21-split-convert-feature-process-groups.md) |
 | 2026-12-21 | `WSW-20261221-010` | windows-software | verified | [Separate Prepare process/feature panels and add header action menus](windows-software/2026/2026-12-21-process-feature-layout-header-actions.md) |
 | 2026-12-21 | `WSW-20261221-009` | windows-software | verified | [Add drawing and translucent red path toggles to Motion Review](windows-software/2026/2026-12-21-preview-drawing-and-red-path-toggles.md) |

@@ -33,6 +33,10 @@ Prepare and Preview share one native GPU viewport. Device lazily embeds the
 configured operator HMI through WebView2. Prepare's **Feature settings**
 selector exposes the available Convert and CMYK tools. The broader migration
 catalog remains tracked internally rather than rendered as a migration list.
+The native Windows title bar uses the app's dark chrome (`#0B1520` caption,
+`#EAF2F8` text, and `#253B4D` border) through DWM caption theming, with
+immersive dark mode as the fallback on Windows releases without exact caption
+colour support.
 Prepare separates **Process settings** on the left from **Feature settings** on
 the right. For Convert, Feature settings owns the source artwork, Geometry
 (13 controls), and Fill (21 controls), while Process settings owns the typed

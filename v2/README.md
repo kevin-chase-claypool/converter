@@ -607,6 +607,10 @@ The viewport overlays a gray 18.1-inch (`459.74 mm`) bed boundary and a green
 fit includes the full bed circle. Source and CMYK scenes center the guides on
 their content frame; planned-motion playback centers them on machine origin.
 Guide paths are renderer overlays and are not counted as artwork paths.
+The native window title bar uses DWM dark caption theming to match the app
+header: `#0B1520` background, `#EAF2F8` title text, and a `#253B4D` border.
+Windows versions without exact caption-colour attributes retain immersive dark
+mode.
 
 ### Prepare
 

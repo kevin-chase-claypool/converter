@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ConverterV2.Domain.Scene;
@@ -148,6 +149,13 @@ public partial class MainWindow : Window
             ViewModel_SettingsProfileChanged;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        NativeTitleBarTheme.Apply(
+            new WindowInteropHelper(this).Handle);
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
