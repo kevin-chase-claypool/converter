@@ -67,6 +67,9 @@ disconnected data with no indication that a macro was running.
   and System-status controller fields. A running P113 displays
   `BUSY · Home & Register` even while the command gate makes normal polling
   stale.
+- When connected, the HMI banner now reflects the Sender's reported hardware
+  authority instead of always claiming it is false, while still stating that
+  the HMI proxy itself is monitor-only.
 - The v2 branch is reconciled with the Pi's existing two-stage display-power
   feature: Touch-resume splash and Screen power off settings, allowlisted
   ordering, `/api/settings/screen-off` proxying, and the passive `wlopm` /
@@ -87,7 +90,9 @@ disconnected data with no indication that a macro was running.
   a delayed commissioning command is running and null afterward.
 - HMI smoke and desktop smoke tests pass, including a stale/disconnected probe
   with active P113 operation and live `X/Y` DRO values. The merged settings UI
-  is tested for both inactivity cards and invalid ordering.
+  is tested for both inactivity cards and invalid ordering. A connected
+  authority-enabled snapshot is also asserted to avoid a contradictory false
+  authority banner.
 - The full HMI Python suite passes **62/62**, covering sender proxy and
   credential isolation, network status, screen-off settings, display
   timeout/wake/fullscreen repair, battery hysteresis/fail-closed policy,
@@ -104,6 +109,10 @@ scripts and units that were absent from its SHA-256 manifest and OTA payload.
 Deploying only the status merge would therefore have broken screen wake and
 the battery cap on restart or reboot, so those existing features were recovered
 from `main` and added to the v2 OTA boundary rather than copied ad hoc again.
+The first live visual check found the connected banner still hard-coded
+`Hardware authority remains false` beside a status card reporting true; that
+stale string was replaced with Sender-reported state plus the accurate
+monitor-only proxy boundary.
 
 ## Risks and follow-up
 

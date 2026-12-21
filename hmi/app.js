@@ -401,7 +401,12 @@
   function motionBanner() {
     if(app.demo)return strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn");
     if(runtimeChannelAvailable())return strip("<b>LIVE MONITOR + JOB RUNTIME CONTROLS.</b> Feed override and hold/resume/stop use the single Pi sender. Start, persistent controller settings, jog, homing, registration and system-motion controls remain locked.","");
-    if(senderConnected())return strip("<b>LIVE READ-ONLY MONITOR.</b> Job state is coming from the Pi sender. Hardware authority remains false, so print, jog, registration and system-motion controls stay disabled.","warn");
+    if(senderConnected()){
+      var authority=app.sender.status&&app.sender.status.hasHardwareAuthority?
+        "The sender reports hardware authority enabled; this HMI proxy is monitor-only.":
+        "Hardware authority remains false.";
+      return strip("<b>LIVE READ-ONLY MONITOR.</b> Job and controller state are coming from the Pi sender. "+authority+" Browser print, jog, registration and system-motion controls stay disabled.","warn");
+    }
     if(app.sender.connection==="connecting"||app.sender.connection==="reconnecting")return strip("<b>CONNECTING TO PI SENDER.</b> No machine command is available while the monitor is reconnecting.","warn");
     return strip("<b>Sender monitor unavailable.</b> The HMI is not receiving a verified job snapshot. Motion, homing, scanning and approval actions are disabled.","danger");
   }

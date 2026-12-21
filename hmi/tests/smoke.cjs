@@ -190,7 +190,7 @@ function senderSnapshot(options) {
     timestamp:"2026-12-12T10:01:00Z",
     status:{
       serviceMode:"mock",
-      hasHardwareAuthority:false,
+      hasHardwareAuthority:options.hasHardwareAuthority===true,
       controllerState:state==="Running"?"Run":state==="Held"?"Hold":"Idle",
       activeJobId:active?job.id:null,
       updatedAt:"2026-12-12T10:01:00Z",
@@ -362,6 +362,14 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/Home &amp; Register \(G65 P113\)/);
   assert.match(s.nodes.view.innerHTML,/X -229\.825 · Y -193\.450/);
   assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong>-229\.825<\/strong>/);
+}
+{
+  const s=boot("","#/home");
+  s.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:42,hasHardwareAuthority:true
+  }));
+  assert.match(s.nodes.view.innerHTML,/hardware authority enabled; this HMI proxy is monitor-only/);
+  assert.doesNotMatch(s.nodes.view.innerHTML,/Hardware authority remains false/);
 }
 {
   const s=boot("?demo=1");
