@@ -72,6 +72,10 @@ The browser console monitors:
 - live connection, controller, job, authority, sender build, and event state;
 - a persistent machine-state badge, Home **Machine status** card, and live
   X/Y/Z/A DRO sourced from the Sender controller observation;
+- position-only SSE updates patch the DRO and position text in place, so the
+  current page, touch state, and scroll position stay stable between pen moves;
+  the fixed touch shell locks document overflow and hides scrollbar chrome
+  while preserving touch/wheel scrolling inside long views;
 - explicit active-operation text for commissioning macros (`BUSY · Home &
   Register`, `BUSY · Pen Up & Park`) and running jobs, including stale-link
   periods while the single controller command gate is busy;
@@ -540,6 +544,10 @@ The 2026-12-12 network-information deployment was rendered natively at
 - Live snapshot tests verify latest-state reconnect, no navigation on Upload,
   one-time Run navigation on start, no repeated navigation for the same active
   job, and disabled transport throughout monitoring.
+- Snapshot stability tests verify position-only updates preserve both the Run
+  page DOM and scroll position while refreshing the DRO; state/progress changes
+  preserve scroll and navigation resets it. CSS contract checks lock document
+  overflow and hide `.view` scrollbars.
 - Both registration plans are covered: XY-only produces `P111 + P100 Q3` and
   Xθ/Yθ produces `P113 → P111 + P100 Q0`.
 - The HMI proxy passes the sender bearer token upstream, never returns it, and

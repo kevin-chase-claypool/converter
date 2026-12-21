@@ -372,6 +372,36 @@ function controllerSettingsSnapshot(options) {
   assert.doesNotMatch(s.nodes.view.innerHTML,/Hardware authority remains false/);
 }
 {
+  const probe=(x,stamp)=>({
+    mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
+    endpoint:"10.10.10.2:23",controllerState:"Run",rawControllerState:"Run",
+    machinePosition:{x:x,y:-193.45,z:0,a:8662.959,b:null},
+    updatedAt:stamp,lastStatusAt:stamp,isFresh:true,lastError:null,
+    activeOperation:"Running plotter-art.gcode",operationStartedAt:"2026-12-21T22:31:40Z"
+  });
+  const s=boot("","#/run");
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:50,controllerProbe:probe(-229.825,"2026-12-21T22:31:45Z")
+  }));
+  s.nodes.view.scrollTop=180;
+  const rendered=s.nodes.view.innerHTML;
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:51,controllerProbe:probe(-180.125,"2026-12-21T22:31:46Z")
+  }));
+  assert.equal(s.nodes.view.scrollTop,180,"Position-only updates must preserve view scroll");
+  assert.equal(s.nodes.view.innerHTML,rendered,"Position-only updates must not rebuild the page");
+  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong>-180\.125<\/strong>/);
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:52,progressPercent:40,
+    controllerProbe:probe(-180.125,"2026-12-21T22:31:47Z")
+  }));
+  assert.equal(s.nodes.view.scrollTop,180,"Live state changes must preserve view scroll");
+  assert.notEqual(s.nodes.view.innerHTML,rendered);
+  assert.match(s.nodes.view.innerHTML,/40%/);
+  s.page("home");
+  assert.equal(s.nodes.view.scrollTop,0,"Navigation must reset view scroll");
+}
+{
   const s=boot("?demo=1");
   assert.equal(s.nodes["splash-overlay"].hidden,false);
   const startupTimer=s.timers.find((timer)=>timer.milliseconds===4000);

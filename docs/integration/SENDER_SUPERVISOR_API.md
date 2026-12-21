@@ -329,7 +329,9 @@ Content-Type: text/plain
 The service computes the lowercase SHA-256 digest, line count, and byte size.
 The optional `X-Estimated-Duration-Seconds` header records a caller-supplied
 estimate from 1 second through 7 days. It is display metadata, not controller
-timing evidence.
+timing evidence. Converter V2 now sends the calibrated Motion Review projected
+duration with both **Send to printer** and **Send and print** for single
+G-code; it is distinct from unavailable transport progress percentage.
 The same idempotency key returns the existing job rather than creating a second
 job, including after restart because the service stores a hash of the key.
 Payloads over the configured limit return `413`.

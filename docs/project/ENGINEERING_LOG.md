@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261221-hmi-scroll-upload-estimate"></a>
+### 🟨 2026-12-21 - HMI/WINDOWS SOFTWARE/IMPLEMENTED - Stabilize touch viewport and upload projected print time
+
+- Live print review showed scrollbars over the timeout splash and Run page and
+  vertical movement between pen moves. Every controller-position SSE snapshot
+  rebuilt the HMI DOM and reset `.view.scrollTop` to zero.
+- HMI now locks document overflow, hides `.view` scrollbar chrome while keeping
+  touch/wheel scrolling, updates position/sequence readouts in place for
+  position-only snapshots, and restores scroll around meaningful rerenders.
+  Navigation alone resets the next page to the top.
+- Converter V2 Motion Review already calculated projected time, but both
+  single-G-code upload paths omitted it from `SenderJobUploadPlan`. The view
+  model now retains positive whole projected seconds and both upload actions
+  send them for Sender/HMI **Estimated** display.
+- Verification: Node syntax and touch/desktop smoke passed; full HMI Python
+  **63/63** passed; .NET Debug build 0 warnings/errors and **488/488** passed.
+- Deployment is held while `plotropolis-1908.gcode` is running. That job
+  predates the fix and its immutable stored estimate remains null.
+- Evidence: `WSW-20261221-018`;
+  `2026-12-21-hmi-scroll-stability-and-upload-estimate.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi, scrollbars,
+  scroll-stability, machine-status, estimated-duration, sender.
+
 <a id="elog-20261221-desktop-commissioning-hmi-status"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/HMI/VERIFIED - Add desktop commissioning controls and live machine status
 

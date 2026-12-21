@@ -576,6 +576,9 @@ The client:
 - claims/renews one owner lease;
 - reads planned G-code as strict UTF-8 and computes its SHA-256;
 - uploads with exact profile and idempotency identity;
+- carries the calibrated Motion Review projected duration from **Preview** or
+  **Plan G-code** as `estimatedDurationSeconds` / `X-Estimated-Duration-Seconds`
+  so Sender and HMI **Estimated** stay populated for new single-G-code jobs;
 - validates the stored program;
 - evaluates Preflight and surfaces `reasons`.
 - reads controller identity/settings and current runtime capabilities;

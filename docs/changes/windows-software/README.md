@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-018` | implemented | [Stabilize the touch HMI and upload projected print time](2026/2026-12-21-hmi-scroll-stability-and-upload-estimate.md) | `converter-v2`, `hmi`, `scrollbars`, `scroll-stability`, `machine-status`, `estimated-duration`, `sender` |
 | 2026-12-21 | `WSW-20261221-017` | verified | [Add desktop commissioning and live HMI machine status](2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) | `converter-v2`, `hmi`, `commissioning`, `p113`, `p116`, `machine-status`, `live-position`, `sender` |
 | 2026-12-21 | `WSW-20261221-016` | verified | [Hold Aux0 for the full 3-second retract before release](2026/2026-12-21-add-full-retract-dwell.md) | `converter`, `gcode`, `full-retract`, `lifthome`, `gp2`, `m65`, `p115`, `parking` |
 | 2026-12-21 | `WSW-20261221-015` | verified | [Show M3 and M5 command counts at the top of Plan Status](2026/2026-12-21-plan-status-m3-m5-counts.md) | `converter-v2`, `preview`, `plan-status`, `motion-review`, `m3`, `m5`, `table` |

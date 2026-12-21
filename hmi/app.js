@@ -139,6 +139,70 @@
       return axis.toUpperCase()+(typeof value === "number" ? " "+(axis==="a"?value.toFixed(1):value.toFixed(3)) : " —");
     }).join(" · ");
   }
+  function senderJobPresentation(job) {
+    if (!job) return null;
+    return {
+      id:job.id,
+      name:job.name,
+      profileId:job.profileId,
+      sha256:job.sha256,
+      lineCount:job.lineCount,
+      sizeBytes:job.sizeBytes,
+      state:job.state,
+      createdAt:job.createdAt,
+      startedAt:job.startedAt,
+      finishedAt:job.finishedAt,
+      motionMode:job.motionMode,
+      revision:job.revision,
+      estimatedDurationSeconds:job.estimatedDurationSeconds,
+      progressPercent:job.progressPercent
+    };
+  }
+  function senderPresentationSignature() {
+    var sender=app.sender;
+    var status=sender.status||{};
+    var probe=sender.controllerProbe;
+    var runtime=status.runtimeControls;
+    return JSON.stringify({
+      page:app.page,
+      connection:sender.connection,
+      connectionError:sender.connectionError||"",
+      status:{
+        controllerState:status.controllerState||null,
+        hasHardwareAuthority:status.hasHardwareAuthority===true,
+        capabilities:status.capabilities||null,
+        runtimeControls:runtime?{
+          feedOverridePercent:runtime.feedOverridePercent,
+          canAdjustFeedOverride:runtime.canAdjustFeedOverride,
+          canPause:runtime.canPause,
+          canResume:runtime.canResume,
+          canStop:runtime.canStop,
+          isPersistent:runtime.isPersistent
+        }:null
+      },
+      controllerProbe:probe?{
+        mode:probe.mode,
+        enabled:probe.enabled,
+        connectionState:probe.connectionState,
+        endpoint:probe.endpoint,
+        controllerState:probe.controllerState,
+        rawControllerState:probe.rawControllerState,
+        isFresh:probe.isFresh===true,
+        lastError:probe.lastError||null,
+        activeOperation:probe.activeOperation||null,
+        operationStartedAt:probe.operationStartedAt||null
+      }:null,
+      activeJob:senderJobPresentation(sender.activeJob),
+      latestJob:senderJobPresentation(sender.latestJob),
+      workQueue:sender.workQueue||null,
+      runtimeControlsEnabled:sender.runtimeControlsEnabled===true,
+      runtimeError:sender.runtimeError||"",
+      override:app.override,
+      system:app.page==="system"?{
+        streamId:sender.streamId
+      }:null
+    });
+  }
   function senderWorkQueue() {
     var queue=app.sender.workQueue;
     if(!queue||!Array.isArray(queue.queue)||!Array.isArray(queue.pastPrints)){
@@ -653,7 +717,7 @@
         ["Controller",escapeHtml(view.state)],
         ["Connection",escapeHtml(view.connection)],
         ["Current operation",escapeHtml(operation)],
-        ["Position",escapeHtml(formatMachinePosition())],
+        ["Position",'<span data-machine-position>'+escapeHtml(formatMachinePosition())+'</span>'],
         ["Hardware authority",escapeHtml(view.authority)]
       ])+
       (view.error?strip('<b>Controller error.</b> '+escapeHtml(view.error),"danger"):""),true);
@@ -1022,7 +1086,7 @@
     var senderState=app.demo?"Simulation":app.sender.connection;
     var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
-      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Controller state",escapeHtml(controllerStatusView().state)],["Controller link",escapeHtml(controllerStatusView().connection)],["Current operation",escapeHtml(controllerStatusView().operation||"None")],["Position",escapeHtml(formatMachinePosition())],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",escapeHtml(controllerStatusView().authority)],["Emergency stop","External physical circuit"]])+
+      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",'<span data-sender-sequence>'+(app.demo?"—":String(app.sender.sequence))+'</span>'],["Controller state",escapeHtml(controllerStatusView().state)],["Controller link",escapeHtml(controllerStatusView().connection)],["Current operation",escapeHtml(controllerStatusView().operation||"None")],["Position",'<span data-machine-position>'+escapeHtml(formatMachinePosition())+'</span>'],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",escapeHtml(controllerStatusView().authority)],["Emergency stop","External physical circuit"]])+
       (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
       renderControllerSettingsCard()+
       card('<h2>Preview controls</h2>'+
@@ -1125,6 +1189,7 @@
     if(app.demo||!snapshot)return;
     if(snapshot.streamId===app.sender.streamId&&
        Number(snapshot.sequence)<Number(app.sender.sequence))return;
+    var previousPresentation=senderPresentationSignature();
     app.sender.streamId=String(snapshot.streamId||"");
     app.sender.sequence=Number(snapshot.sequence)||0;
     app.sender.eventKind=String(snapshot.eventKind||"");
@@ -1151,7 +1216,8 @@
       go("run");
       return;
     }
-    render();
+    if(senderPresentationSignature()!==previousPresentation)render();
+    else updateMachineReadout();
   }
   function connectSenderMonitor(){
     if(app.demo||!window.XYThetaSenderMonitor)return;
@@ -1165,6 +1231,23 @@
     var labels=document.querySelectorAll("[data-elapsed]");
     var text=formatDuration(elapsedSeconds(senderJob()));
     for(var i=0;i<labels.length;i++)labels[i].textContent=text;
+  }
+  function updateDro(){
+    var ax=app.positions;
+    document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
+      var value=app.demo?ax[a]:machinePositionValue(a);
+      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(value!==null?value.toFixed(a==="A"?1:3):"—")+'</strong></div>';
+    }).join("");
+  }
+  function updateMachineReadout(){
+    updateDro();
+    if(typeof root.querySelectorAll!=="function")return;
+    var labels=root.querySelectorAll("[data-machine-position]");
+    var text=formatMachinePosition();
+    for(var i=0;i<labels.length;i++)labels[i].textContent=text;
+    var sequences=root.querySelectorAll("[data-sender-sequence]");
+    var sequence=String(app.sender.sequence);
+    for(var j=0;j<sequences.length;j++)sequences[j].textContent=sequence;
   }
   function renderTransport(){
     var feedEnabled=canFeedOverride();
@@ -1183,7 +1266,8 @@
         button("Stop","stop","red",canStop())+
       '</div>';
   }
-  function render(){
+  function render(resetScroll){
+    var previousScroll=root.scrollTop||0;
     var page=pages[app.page]?app.page:"home";
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
     if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
@@ -1195,15 +1279,11 @@
       '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
       badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
       (app.demo?"":badge(escapeHtml(machineView.label),machineView.kind));
-    var ax=app.positions;
-    document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
-      var value=app.demo?ax[a]:machinePositionValue(a);
-      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(value!==null?value.toFixed(a==="A"?1:3):"—")+'</strong></div>';
-    }).join("");
+    updateDro();
     root.innerHTML=renderers[page]();
     bindCameraMedia();
     renderTransport();
-    root.scrollTop=0;
+    root.scrollTop=resetScroll===true?0:previousScroll;
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);
   }
   function bindCameraMedia(){
@@ -1223,7 +1303,7 @@
     app.page=page;
     var depth=(window.history.state&&window.history.state.depth||0)+1;
     window.history.pushState({page:page,depth:depth},"","#/"+page);
-    render();
+    render(true);
     root.focus({preventScroll:true});
   }
   function back(){
@@ -1232,7 +1312,7 @@
     else {
       app.page=pages[app.page][1]||"home";
       window.history.replaceState({page:app.page,depth:0},"","#/"+app.page);
-      render();root.focus({preventScroll:true});
+      render(true);root.focus({preventScroll:true});
     }
   }
   window.addEventListener("popstate",function(){
@@ -1240,7 +1320,7 @@
     var next=normalizePage(requested);
     app.page=next;
     if(next!==requested)window.history.replaceState({page:next,depth:0},"","#/"+next);
-    render();
+    render(true);
   });
   document.addEventListener("keydown",function(e){
     if(app.splashMode){

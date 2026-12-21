@@ -1615,6 +1615,7 @@ public partial class MainWindow : Window
             var plan = await SenderJobUploadPlan.FromFileAsync(
                 _viewModel.GcodePath,
                 _viewModel.SenderProfileId,
+                estimatedDurationSeconds: _viewModel.EstimatedDurationSeconds,
                 cancellationToken: _senderLifetime.Token);
             var job = await actions.UploadAndValidateAsync(
                 _viewModel.CurrentGate,
@@ -1727,6 +1728,7 @@ public partial class MainWindow : Window
             var plan = await SenderJobUploadPlan.FromFileAsync(
                 _viewModel.GcodePath,
                 _viewModel.SenderProfileId,
+                estimatedDurationSeconds: _viewModel.EstimatedDurationSeconds,
                 cancellationToken: _senderLifetime.Token);
             var job = await actions.UploadAndStartAsync(
                 _viewModel.CurrentGate,

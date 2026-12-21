@@ -62,6 +62,7 @@ public sealed class ProgramTimeEstimatorTests
         Assert.Equal(
             "Projected print time: 1m 44s",
             viewModel.ProjectedPrintTime);
+        Assert.Equal(104, viewModel.EstimatedDurationSeconds);
         Assert.Contains(
             "Model 3m 14s",
             viewModel.ProjectedPrintDetail,
@@ -79,6 +80,7 @@ public sealed class ProgramTimeEstimatorTests
         Assert.Equal(
             "Projected print time: preview to calculate.",
             viewModel.ProjectedPrintTime);
+        Assert.Null(viewModel.EstimatedDurationSeconds);
     }
 
     private static MotionProgram CreateProgram()

@@ -637,6 +637,28 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertNotIn("turnstone-core-pulse", css)
         self.assertNotIn("turnstone-ward-breathe", css)
 
+    def test_touch_shell_hides_document_and_view_scrollbars(self):
+        with urlopen(self.proxy_url("/styles.css"), timeout=5) as response:
+            css = response.read().decode("utf-8")
+
+        self.assertIn(
+            "html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}",
+            css,
+        )
+        self.assertIn(
+            "scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain",
+            css,
+        )
+        self.assertIn(
+            ".view::-webkit-scrollbar{display:none;width:0;height:0}",
+            css,
+        )
+        self.assertIn(
+            ".app-shell{width:100%;height:100dvh;min-height:0;max-width:720px;"
+            "margin:auto;overflow:hidden;",
+            css,
+        )
+
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             touch_html = response.read().decode("utf-8")

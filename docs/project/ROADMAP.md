@@ -1851,6 +1851,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   **62/62** pass. HMI release `78468286-dirty-20261221230542` is live and
   natively reviewed with Connected/Idle/fresh `/api/sender/monitor`, visible
   Machine status, and matching X/Y/Z/A DRO. Evidence: `WSW-20261221-017`.
+  Progress 2026-12-21: touch HMI source now locks document overflow, hides
+  viewport scrollbars, patches DRO/position updates without rebuilding the
+  page, and preserves scroll on state rerenders; Converter V2 single-G-code
+  uploads now send the Motion Review projected duration. Node/Python HMI checks
+  and .NET **488/488** pass. Live installation is held while
+  `plotropolis-1908.gcode` is running; that pre-fix job keeps a null stored
+  estimate. Evidence: `WSW-20261221-018`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -1880,6 +1887,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   pre-change and serpentine CMYK sets for pen-up travel, total wall-clock job
   time, and visual fidelity. Acceptance: recorded bench evidence confirms the
   predicted time reduction without registration, density, or waveform drift.
+- [ ] **Carry projected durations into CMYK package uploads.** The single
+  G-code upload path now sends Motion Review time metadata, but the CMYK
+  manifest/package plan currently rebuilds programs from paths/hashes without
+  per-channel projected seconds. Acceptance: each queued channel retains a
+  non-null estimate from planning, and Sender/HMI show it without changing
+  package identity or Y→C→M→K ordering. Evidence: `WSW-20261221-018`.
 - [ ] **Connect a real controller completion transport to the work-queue
   lifecycle.** The core automatic continuation is implemented and tested, but
   the deployed mock transport has no hardware authority and cannot produce

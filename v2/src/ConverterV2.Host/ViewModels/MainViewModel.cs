@@ -228,6 +228,8 @@ public sealed partial class MainViewModel : ObservableObject
     private string _projectedPrintDetail =
         "V1-style projection scales modeled motion and leaves pen dwells unscaled.";
 
+    public int? EstimatedDurationSeconds { get; private set; }
+
     [ObservableProperty]
     private bool _showPreviewDrawing = true;
 
@@ -688,6 +690,8 @@ public sealed partial class MainViewModel : ObservableObject
             $"travel {FormatDuration(estimate.TravelMotion)}, " +
             $"pen dwells {FormatDuration(estimate.PenDwells)} " +
             "(exact G-code readback uses configured dwells; not scaled).";
+        EstimatedDurationSeconds = ToUploadDurationSeconds(
+            estimate.ProjectedDuration);
         PlaybackStatus = "Ready to preview generated motion.";
         PlaybackPosition = "X 0 | Y 0 | A 0";
         NotifyPlaybackCommandStates();
@@ -718,6 +722,7 @@ public sealed partial class MainViewModel : ObservableObject
             "Projected print time: preview to calculate.";
         ProjectedPrintDetail =
             "V1-style projection scales modeled motion and leaves pen dwells unscaled.";
+        EstimatedDurationSeconds = null;
         PlaybackStatus = "Use Preview or Plan G-code to enable playback.";
         PlaybackPosition = "X — | Y — | A —";
         NotifyPlaybackCommandStates();
@@ -736,6 +741,19 @@ public sealed partial class MainViewModel : ObservableObject
             : minutes > 0
                 ? $"{minutes}m {remainingSeconds}s"
                 : $"{remainingSeconds}s";
+    }
+
+    private static int? ToUploadDurationSeconds(TimeSpan duration)
+    {
+        if (duration <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        var seconds = Math.Max(
+            1,
+            (long)Math.Round(duration.TotalSeconds));
+        return seconds <= 7 * 24 * 60 * 60 ? (int)seconds : null;
     }
 
     public void SetPlaybackFailure(string message)
