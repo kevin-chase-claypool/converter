@@ -9,7 +9,10 @@
 - HMI now locks document overflow, hides `.view` scrollbar chrome while keeping
   touch/wheel scrolling, updates position/sequence readouts in place for
   position-only snapshots, and restores scroll around meaningful rerenders.
-  Navigation alone resets the next page to the top.
+  Controller Run/Idle gaps during an active operation are excluded from the
+  structural signature, DRO values patch text nodes directly, and unchanged
+  app-bar/view/transport regions are not reassigned. Navigation alone resets
+  the next page to the top.
 - Converter V2 Motion Review already calculated projected time, but both
   single-G-code upload paths omitted it from `SenderJobUploadPlan`. The view
   model now retains positive whole projected seconds and both upload actions

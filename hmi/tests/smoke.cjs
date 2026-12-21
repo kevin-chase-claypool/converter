@@ -361,7 +361,7 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/Current operation/);
   assert.match(s.nodes.view.innerHTML,/Home &amp; Register \(G65 P113\)/);
   assert.match(s.nodes.view.innerHTML,/X -229\.825 · Y -193\.450/);
-  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong>-229\.825<\/strong>/);
+  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong[^>]*>-229\.825<\/strong>/);
 }
 {
   const s=boot("","#/home");
@@ -372,9 +372,9 @@ function controllerSettingsSnapshot(options) {
   assert.doesNotMatch(s.nodes.view.innerHTML,/Hardware authority remains false/);
 }
 {
-  const probe=(x,stamp)=>({
+  const probe=(x,stamp,state)=>({
     mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
-    endpoint:"10.10.10.2:23",controllerState:"Run",rawControllerState:"Run",
+    endpoint:"10.10.10.2:23",controllerState:state||"Run",rawControllerState:state||"Run",
     machinePosition:{x:x,y:-193.45,z:0,a:8662.959,b:null},
     updatedAt:stamp,lastStatusAt:stamp,isFresh:true,lastError:null,
     activeOperation:"Running plotter-art.gcode",operationStartedAt:"2026-12-21T22:31:40Z"
@@ -390,10 +390,17 @@ function controllerSettingsSnapshot(options) {
   }));
   assert.equal(s.nodes.view.scrollTop,180,"Position-only updates must preserve view scroll");
   assert.equal(s.nodes.view.innerHTML,rendered,"Position-only updates must not rebuild the page");
-  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong>-180\.125<\/strong>/);
+  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong[^>]*>-180\.125<\/strong>/);
   s.emitSnapshot(senderSnapshot({
-    state:"Running",sequence:52,progressPercent:40,
-    controllerProbe:probe(-180.125,"2026-12-21T22:31:47Z")
+    state:"Running",sequence:52,
+    controllerProbe:probe(-179.75,"2026-12-21T22:31:47Z","Idle")
+  }));
+  assert.equal(s.nodes.view.scrollTop,180,"Controller Run/Idle transitions must preserve scroll");
+  assert.equal(s.nodes.view.innerHTML,rendered,"Controller Run/Idle transitions must not rebuild the page");
+  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong[^>]*>-179\.750<\/strong>/);
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:53,progressPercent:40,
+    controllerProbe:probe(-179.75,"2026-12-21T22:31:48Z")
   }));
   assert.equal(s.nodes.view.scrollTop,180,"Live state changes must preserve view scroll");
   assert.notEqual(s.nodes.view.innerHTML,rendered);

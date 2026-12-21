@@ -48,10 +48,15 @@ the upload plan even though Motion Review had already calculated it.
 - `hmi/styles.css` locks document overflow, constrains the touch shell to the
   viewport, and hides `.view` scrollbar chrome while retaining touch/wheel
   scrolling inside the content region.
-- `hmi/app.js` builds a presentation signature that excludes volatile
-  controller positions and poll timestamps. Position-only snapshots patch the
-  fixed DRO and `[data-machine-position]` / `[data-sender-sequence]` values in
-  place without replacing the page.
+- `hmi/app.js` builds a presentation signature from visible machine
+  label/kind/operation/health rather than volatile controller positions,
+  timestamps, or the transient Run/Idle gaps between job moves. Position and
+  controller-state snapshots patch fixed DRO text nodes and
+  `[data-machine-position]` / `[data-sender-sequence]` /
+  `[data-controller-state]` values in place without replacing the page.
+- App bar, main view, and transport each cache their rendered markup and skip
+  `innerHTML` reassignment when a real state rerender produces the same
+  region. Unchanged regions therefore do not reflow during live updates.
 - Full rerenders for real state changes preserve `root.scrollTop`; only
   navigation resets the new page to the top.
 - `MainViewModel` retains the projected duration it already calculates in
@@ -63,7 +68,8 @@ the upload plan even though Motion Review had already calculated it.
 
 - JavaScript syntax and touch/desktop HMI smoke suites pass. Regression tests
   prove position-only snapshots preserve scroll and page DOM while updating the
-  DRO, state/progress changes preserve scroll, and navigation resets it.
+  DRO, controller Run/Idle gaps during an active operation preserve both,
+  state/progress changes preserve scroll, and navigation resets it.
 - The full HMI Python suite passes **63/63**; monitor-proxy tests assert the
   locked document overflow and hidden scrollbar contract.
 - .NET Debug build passes with 0 warnings/errors and **488/488** tests pass,

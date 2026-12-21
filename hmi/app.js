@@ -163,12 +163,21 @@
     var status=sender.status||{};
     var probe=sender.controllerProbe;
     var runtime=status.runtimeControls;
+    var machine=controllerStatusView();
     return JSON.stringify({
       page:app.page,
       connection:sender.connection,
       connectionError:sender.connectionError||"",
+      machine:{
+        label:machine.label,
+        kind:machine.kind,
+        connection:machine.connection,
+        fresh:machine.fresh,
+        operation:machine.operation,
+        authority:machine.authority,
+        error:machine.error||""
+      },
       status:{
-        controllerState:status.controllerState||null,
         hasHardwareAuthority:status.hasHardwareAuthority===true,
         capabilities:status.capabilities||null,
         runtimeControls:runtime?{
@@ -185,8 +194,6 @@
         enabled:probe.enabled,
         connectionState:probe.connectionState,
         endpoint:probe.endpoint,
-        controllerState:probe.controllerState,
-        rawControllerState:probe.rawControllerState,
         isFresh:probe.isFresh===true,
         lastError:probe.lastError||null,
         activeOperation:probe.activeOperation||null,
@@ -714,7 +721,7 @@
     var operation=view.operation||(active?jobStateNames[active.state]+" · "+active.name:"None");
     return card('<div class="split"><h2>Machine status</h2>'+badge(escapeHtml(view.label),view.kind)+'</div>'+
       meta([
-        ["Controller",escapeHtml(view.state)],
+        ["Controller",'<span data-controller-state>'+escapeHtml(view.state)+'</span>'],
         ["Connection",escapeHtml(view.connection)],
         ["Current operation",escapeHtml(operation)],
         ["Position",'<span data-machine-position>'+escapeHtml(formatMachinePosition())+'</span>'],
@@ -1086,7 +1093,7 @@
     var senderState=app.demo?"Simulation":app.sender.connection;
     var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
-      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",'<span data-sender-sequence>'+(app.demo?"—":String(app.sender.sequence))+'</span>'],["Controller state",escapeHtml(controllerStatusView().state)],["Controller link",escapeHtml(controllerStatusView().connection)],["Current operation",escapeHtml(controllerStatusView().operation||"None")],["Position",'<span data-machine-position>'+escapeHtml(formatMachinePosition())+'</span>'],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",escapeHtml(controllerStatusView().authority)],["Emergency stop","External physical circuit"]])+
+      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",'<span data-sender-sequence>'+(app.demo?"—":String(app.sender.sequence))+'</span>'],["Controller state",'<span data-controller-state>'+escapeHtml(controllerStatusView().state)+'</span>'],["Controller link",escapeHtml(controllerStatusView().connection)],["Current operation",escapeHtml(controllerStatusView().operation||"None")],["Position",'<span data-machine-position>'+escapeHtml(formatMachinePosition())+'</span>'],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",escapeHtml(controllerStatusView().authority)],["Emergency stop","External physical circuit"]])+
       (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
       renderControllerSettingsCard()+
       card('<h2>Preview controls</h2>'+
@@ -1232,11 +1239,24 @@
     var text=formatDuration(elapsedSeconds(senderJob()));
     for(var i=0;i<labels.length;i++)labels[i].textContent=text;
   }
-  function updateDro(){
+  function droValueText(a){
     var ax=app.positions;
-    document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
-      var value=app.demo?ax[a]:machinePositionValue(a);
-      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(value!==null?value.toFixed(a==="A"?1:3):"—")+'</strong></div>';
+    var value=app.demo?ax[a]:machinePositionValue(a);
+    return value!==null?value.toFixed(a==="A"?1:3):"—";
+  }
+  function updateDro(){
+    var axes=["X","Y","A","Z","B"];
+    var cells=typeof document.querySelectorAll==="function"?
+      document.querySelectorAll("[data-axis-value]"):[];
+    if(cells&&cells.length===axes.length){
+      for(var i=0;i<cells.length;i++){
+        var axis=cells[i].getAttribute("data-axis-value");
+        cells[i].textContent=droValueText(axis);
+      }
+      return;
+    }
+    document.getElementById("dro").innerHTML=axes.map(function(a){
+      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong data-axis-value="'+a+'">'+droValueText(a)+'</strong></div>';
     }).join("");
   }
   function updateMachineReadout(){
@@ -1248,11 +1268,20 @@
     var sequences=root.querySelectorAll("[data-sender-sequence]");
     var sequence=String(app.sender.sequence);
     for(var j=0;j<sequences.length;j++)sequences[j].textContent=sequence;
+    var controllers=root.querySelectorAll("[data-controller-state]");
+    var controllerState=controllerStatusView().state;
+    for(var k=0;k<controllers.length;k++)controllers[k].textContent=controllerState;
+  }
+  function setMarkup(node,markup){
+    if(node.__hmiMarkup===markup)return false;
+    node.__hmiMarkup=markup;
+    node.innerHTML=markup;
+    return true;
   }
   function renderTransport(){
     var feedEnabled=canFeedOverride();
     var feedTitle=app.sender.runtimeError?' title="'+escapeHtml(app.sender.runtimeError)+'"':"";
-    document.getElementById("transport").innerHTML=
+    setMarkup(document.getElementById("transport"),
       '<div class="transport-feed"'+feedTitle+'>'+
         '<span class="transport-feed-copy"><small>FEED</small><b id="override-label">'+app.override+'%</b></span>'+
         '<button type="button" class="transport-step" data-action="feed-down"'+(feedEnabled?'':' disabled')+' aria-label="Decrease feed override by 10 percent">−10</button>'+
@@ -1264,7 +1293,7 @@
         button(canResume()?"Resume":"Start",canResume()?"resume":"start","green",canResume()||canStart())+
         button("Pause","hold","amber",canHold())+
         button("Stop","stop","red",canStop())+
-      '</div>';
+      '</div>');
   }
   function render(resetScroll){
     var previousScroll=root.scrollTop||0;
@@ -1275,15 +1304,16 @@
     var machineView=controllerStatusView();
     var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
-    document.getElementById("app-bar").innerHTML=bar+
+    var barMarkup=bar+
       '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
       badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
       (app.demo?"":badge(escapeHtml(machineView.label),machineView.kind));
+    setMarkup(document.getElementById("app-bar"),barMarkup);
     updateDro();
-    root.innerHTML=renderers[page]();
-    bindCameraMedia();
+    var pageChanged=setMarkup(root,renderers[page]());
+    if(pageChanged)bindCameraMedia();
     renderTransport();
-    root.scrollTop=resetScroll===true?0:previousScroll;
+    if(pageChanged||resetScroll===true)root.scrollTop=resetScroll===true?0:previousScroll;
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);
   }
   function bindCameraMedia(){
