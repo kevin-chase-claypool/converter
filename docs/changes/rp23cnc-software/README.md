@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `RPSW-20261221-002` | implemented | [Add controller-bound commissioning and safety evidence](2026/2026-12-21-controller-bound-commissioning-safety-evidence.md) | `grblhal`, `sender`, `safety`, `commissioning`, `home-register`, `pen-up-park`, `p113`, `p116` |
 | 2026-12-21 | `RPSW-20261221-001` | implemented | [Add an opt-in real grblHAL controller transport](2026/2026-12-21-opt-in-real-grblhal-controller-transport.md) | `grblhal`, `telnet`, `sender`, `controller-transport`, `runtime-controls` |
 | 2026-12-21 | `HW-20261221-001` | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](../hardware/2026/2026-12-21-machine-network-and-readonly-probe.md) | `machine-network`, `ethernet`, `rp23cnc`, `raspberry-pi`, `grblhal`, `readonly-probe`, `commissioning` |
 | 2026-12-17 | `WSW-20261217-003` | implemented | [Add Orca-style Upload only and Upload and print send modes](../windows-software/2026/2026-12-17-upload-and-print-workflow.md) | `converter-v2`, `orca-style`, `upload-only`, `upload-and-print`, `work-queue`, `ycmk`, `safety-gate`, `automatic-continuation` |

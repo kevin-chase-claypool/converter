@@ -5,7 +5,8 @@ public sealed record SenderControllerCapabilities(
     bool CanReadSettings,
     bool CanWriteSettings,
     bool CanUseRuntimeControls,
-    bool CanStartMotion);
+    bool CanStartMotion,
+    bool CanRunCommissioningActions = false);
 
 public sealed record ControllerSettingValue(
     int Id,

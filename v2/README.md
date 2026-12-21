@@ -499,10 +499,18 @@ The core project now also contains an explicit opt-in
 fresh status, `$$` settings, lockstep G-code line/`ok` streaming, and the
 realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
 separate read-only probe and defaults disabled. The current Pi deployment still
-runs the earlier mock release; even when configured, the unchanged
-`UnsafeMachineSafetyStateSource` keeps Preflight/Start fail-closed. Completion
-acknowledgement and authoritative homing/registration/pen-clear evidence remain
-open before motion can be enabled.
+runs the earlier mock release. In source, real-transport selection switches to
+`ControllerMachineSafetyStateSource`: exact controller acknowledgements for
+`G65 P113` and `G65 P116`, followed by two consecutive fresh Idle status
+reports, create volatile home/P100/pen-clear/park evidence. Preflight also
+requires a configured matching
+`Sender:Safety:ActiveProfileId`, unexpired evidence, a verified immutable plan,
+and no active `Pn:` input flags such as the current unexplained `Pn:ZAP`.
+
+The real-transport commissioning routes are separately default-off and require
+explicit hardware authority plus lease and confirmation headers. Completion
+acknowledgement, reconnect, character-counting flow control, and live hardware
+qualification remain open before motion can be enabled.
 
 The mock controller session also exposes an authenticated read-only settings
 snapshot and nonpersistent runtime controls. Feed override is adjustable only

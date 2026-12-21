@@ -107,7 +107,7 @@ public sealed class LoopbackTcpServer : IAsyncDisposable
                         client.GetStream(),
                         _shutdown.Token);
                 }
-                catch (IOException) when (_shutdown.IsCancellationRequested)
+                catch (IOException)
                 {
                 }
                 finally

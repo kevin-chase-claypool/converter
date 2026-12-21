@@ -25,6 +25,7 @@ public sealed class MachineSafetyGateTests
             Homed = false,
             Registered = false,
             PenClear = false,
+            Parked = false,
             ActiveProfileId = "other-profile",
             LoadedPlanSha256 = "other-hash",
             LoadedPlanRevision = job.Revision + 1,
@@ -39,6 +40,7 @@ public sealed class MachineSafetyGateTests
         Assert.Contains(reasons, reason => reason.Contains("home"));
         Assert.Contains(reasons, reason => reason.Contains("registration"));
         Assert.Contains(reasons, reason => reason.Contains("Pen-clear"));
+        Assert.Contains(reasons, reason => reason.Contains("park"));
         Assert.Contains(reasons, reason => reason.Contains("profile"));
         Assert.Contains(reasons, reason => reason.Contains("hash"));
         Assert.Contains(reasons, reason => reason.Contains("revision"));
@@ -67,6 +69,7 @@ public sealed class MachineSafetyGateTests
             true,
             true,
             SenderControllerState.Idle,
+            true,
             true,
             true,
             true,

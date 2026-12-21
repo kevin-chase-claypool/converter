@@ -54,6 +54,12 @@ var controllerTransportOptions =
         .Get<GrblHalControllerTransportOptions>() ??
     new GrblHalControllerTransportOptions();
 controllerTransportOptions.Validate();
+var controllerSafetyOptions =
+    builder.Configuration
+        .GetSection(ControllerSafetyOptions.SectionName)
+        .Get<ControllerSafetyOptions>() ??
+    new ControllerSafetyOptions();
+controllerSafetyOptions.Validate();
 if (controllerTransportOptions.Enabled &&
     controllerProbeOptions.Enabled)
 {
@@ -64,6 +70,7 @@ var tokenBytes = Encoding.UTF8.GetBytes(apiToken);
 
 builder.Services.AddSingleton(controllerTransportOptions);
 builder.Services.AddSingleton(controllerProbeOptions);
+builder.Services.AddSingleton(controllerSafetyOptions);
 builder.Services.AddSingleton<ControllerProbeMonitor>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<ControllerProbeMonitor>());
@@ -75,6 +82,10 @@ if (controllerTransportOptions.Enabled)
     builder.Services.AddSingleton<IControllerTransport>(
         services =>
             services.GetRequiredService<GrblHalControllerTransport>());
+    builder.Services.AddSingleton<ControllerMachineSafetyStateSource>();
+    builder.Services.AddSingleton<IMachineSafetyStateSource>(
+        services =>
+            services.GetRequiredService<ControllerMachineSafetyStateSource>());
 }
 else
 {
@@ -82,6 +93,7 @@ else
     builder.Services.AddSingleton<IControllerTransport>(
         services =>
             services.GetRequiredService<MockControllerTransport>());
+    builder.Services.AddSingleton<IMachineSafetyStateSource, UnsafeMachineSafetyStateSource>();
 }
 builder.Services.AddSingleton<IJobStore>(
     new FileSystemJobStore(
@@ -92,7 +104,6 @@ builder.Services.AddSingleton<IWorkQueueStore>(
     new FileSystemWorkQueueStore(
         stateDirectory,
         SenderPrintPackageContract.MaximumPastPrints));
-builder.Services.AddSingleton<IMachineSafetyStateSource, UnsafeMachineSafetyStateSource>();
 builder.Services.AddSingleton(
     new OwnershipLeaseManager(
         TimeProvider.System,
@@ -596,6 +607,70 @@ app.MapPost(
             jobId,
             cancellationToken));
     });
+
+if (controllerTransportOptions.Enabled)
+{
+    app.MapPost(
+        "/api/v1/controller/home-register",
+        async (
+            HttpRequest request,
+            GrblHalControllerTransport transport,
+            OwnershipLeaseManager ownershipLease,
+            CancellationToken cancellationToken) =>
+        {
+            var leaseFailure = RequireLease(request, ownershipLease);
+            if (leaseFailure is not null)
+            {
+                return leaseFailure;
+            }
+
+            if (!string.Equals(
+                    request.Headers["X-Commissioning-Confirm"].ToString(),
+                    "RUN_HOME_AND_REGISTER",
+                    StringComparison.Ordinal))
+            {
+                return Results.BadRequest(
+                    new
+                    {
+                        error =
+                            "Home and register confirmation must be RUN_HOME_AND_REGISTER."
+                    });
+            }
+
+            return await ExecuteAction(() =>
+                transport.HomeAndRegisterAsync(cancellationToken));
+        });
+    app.MapPost(
+        "/api/v1/controller/pen-up-park",
+        async (
+            HttpRequest request,
+            GrblHalControllerTransport transport,
+            OwnershipLeaseManager ownershipLease,
+            CancellationToken cancellationToken) =>
+        {
+            var leaseFailure = RequireLease(request, ownershipLease);
+            if (leaseFailure is not null)
+            {
+                return leaseFailure;
+            }
+
+            if (!string.Equals(
+                    request.Headers["X-Commissioning-Confirm"].ToString(),
+                    "RUN_PEN_UP_AND_PARK",
+                    StringComparison.Ordinal))
+            {
+                return Results.BadRequest(
+                    new
+                    {
+                        error =
+                            "Pen-up-and-park confirmation must be RUN_PEN_UP_AND_PARK."
+                    });
+            }
+
+            return await ExecuteAction(() =>
+                transport.PenUpAndParkAsync(cancellationToken));
+        });
+}
 
 app.MapPost(
     "/api/v1/jobs/{jobId}/recover",

@@ -1,7 +1,10 @@
 namespace ConverterV2.Sender.Core;
 
-public sealed class GrblHalControllerTransport :
+public sealed partial class GrblHalControllerTransport :
     IControllerTransport,
+    IControllerObservationSource,
+    IControllerSafetyEvidenceSource,
+    IControllerCommissioningTransport,
     IAsyncDisposable
 {
     private const byte FeedOverrideReset = 0x90;
@@ -17,6 +20,7 @@ public sealed class GrblHalControllerTransport :
     private readonly SemaphoreSlim _connectGate = new(1, 1);
     private readonly GrblHalProbeOptions _connectionOptions;
     private readonly GrblHalControllerTransportOptions _options;
+    private readonly ControllerSafetyEvidenceTracker _safetyEvidence = new();
     private GrblHalTelnetClient? _client;
     private CancellationTokenSource? _lifetime;
     private CancellationTokenSource? _jobCancellation;
@@ -66,7 +70,8 @@ public sealed class GrblHalControllerTransport :
             CanReadSettings: true,
             CanWriteSettings: false,
             CanUseRuntimeControls: _options.EnableRuntimeControls,
-            CanStartMotion: _options.EnableHardwareAuthority);
+            CanStartMotion: _options.EnableHardwareAuthority,
+            CanRunCommissioningActions: _options.EnableCommissioningActions);
 
     public SenderControllerState State
     {
@@ -255,6 +260,7 @@ public sealed class GrblHalControllerTransport :
 
         var client = GetClient();
         var lifetime = GetLifetime();
+        _safetyEvidence.RecordJobStarting();
         CancellationTokenSource jobCancellation;
         lock (_gate)
         {
@@ -354,6 +360,7 @@ public sealed class GrblHalControllerTransport :
             candidate => candidate.State == GrblHalControllerState.Idle,
             cancellationToken);
         ApplyStatus(report);
+        _safetyEvidence.InvalidateAll();
         lock (_gate)
         {
             _feedOverridePercent = 100;
@@ -386,6 +393,31 @@ public sealed class GrblHalControllerTransport :
                 fresh,
                 _lastError);
         }
+    }
+
+    public ControllerObservationSnapshot GetObservation()
+    {
+        lock (_gate)
+        {
+            var fresh = _state != SenderControllerState.Disconnected &&
+                        _lastStatusAt is not null &&
+                        DateTimeOffset.UtcNow - _lastStatusAt <=
+                        TimeSpan.FromMilliseconds(
+                            _connectionOptions.StaleAfterMs);
+            return new ControllerObservationSnapshot(
+                Connected:
+                    fresh && _state != SenderControllerState.Disconnected,
+                Fresh: fresh,
+                _state,
+                _lastReport?.MachinePosition,
+                _lastReport?.InputPinFlags,
+                _lastStatusAt ?? _runtimeUpdatedAt);
+        }
+    }
+
+    public ControllerSafetyEvidenceSnapshot GetSafetyEvidence()
+    {
+        return _safetyEvidence.GetSnapshot();
     }
 
     public async ValueTask DisposeAsync()
@@ -457,6 +489,7 @@ public sealed class GrblHalControllerTransport :
             }
             catch (Exception exception)
             {
+                _safetyEvidence.InvalidateAll();
                 lock (_gate)
                 {
                     _lastError = exception.Message;
@@ -506,6 +539,7 @@ public sealed class GrblHalControllerTransport :
         catch (Exception exception)
         {
             started.TrySetException(exception);
+            _safetyEvidence.InvalidateAll();
             lock (_gate)
             {
                 _lastError = exception.Message;
@@ -587,6 +621,11 @@ public sealed class GrblHalControllerTransport :
                 _feedOverridePercent = Math.Clamp(percent, 10, 200);
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
+        }
+        if (state is SenderControllerState.Disconnected or
+            SenderControllerState.Alarm)
+        {
+            _safetyEvidence.InvalidateAll();
         }
     }
 

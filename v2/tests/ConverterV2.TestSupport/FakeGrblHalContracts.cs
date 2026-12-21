@@ -29,6 +29,11 @@ public sealed record FakeGrblHalResponse(
             closeAfterResponse,
             delay);
     }
+
+    public static FakeGrblHalResponse FromLines(params string[] lines)
+    {
+        return new FakeGrblHalResponse(lines);
+    }
 }
 
 public delegate ValueTask<FakeGrblHalResponse> FakeGrblHalRequestHandler(

@@ -1767,9 +1767,16 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `GrblHalControllerTransport` for one-session grblHAL status/settings,
   lockstep line/`ok` streaming, and optional realtime controls, mutually
   exclusive with the probe. It is not deployed or enabled on RPI4-HMI;
-  production Preflight remains fail-closed. Reconnect, flow-control streaming,
-  trusted completion acknowledgement, and authoritative homed/P100/pen-clear/
-  park/profile/plan evidence are still required before physical motion.
+  default/deployed production Preflight remains fail-closed.
+  Progress 2026-12-21: source adds typed `P113`/`P116` commissioning routes and
+  a controller-bound evidence ledger behind explicit default-off flags.
+  `ControllerMachineSafetyStateSource` requires unexpired home/registration/
+  pen-clear/park evidence from exact macro completion followed by two
+  consecutive fresh Idle reports, a configured matching profile, verified
+  stored plan bytes, and no active `Pn:` flags; the live
+  `Pn:ZAP` blocks commissioning before transmission. Fake-controller/process
+  tests pass, but live qualification, reconnect, flow-control streaming, and
+  trusted completion acknowledgement remain required before physical motion.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

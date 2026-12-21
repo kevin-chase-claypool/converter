@@ -18,6 +18,7 @@ public sealed class UnsafeMachineSafetyStateSource : IMachineSafetyStateSource
                 Homed: false,
                 Registered: false,
                 PenClear: false,
+                Parked: false,
                 ActiveProfileId: null,
                 LoadedPlanSha256: null,
                 LoadedPlanRevision: null,

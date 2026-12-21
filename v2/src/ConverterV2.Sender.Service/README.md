@@ -28,10 +28,12 @@ Job mutation now requires a single short-lived owner lease. A job follows:
 Uploaded -> Validated -> Ready -> Starting -> Running
 ```
 
-The production safety source is intentionally fail-closed until real controller
-ownership, fresh Idle state, homing/P100 registration, pen-clear proof, profile
-identity, and plan revision checks exist. This build therefore cannot make a
-real job Ready or Start it.
+With the default mock transport, the production safety source is intentionally
+unavailable and fail-closed. The opt-in real transport instead uses
+`ControllerMachineSafetyStateSource`, which requires a fresh connected Idle
+controller, controller-bound home/P100/pen-clear/park evidence, a configured
+matching active profile, a verified immutable plan, and no active controller
+input flags. The deployed Pi release remains mock-only.
 
 ## Opt-in grblHAL Telnet transport source
 
@@ -43,7 +45,9 @@ default-off configuration:
 Sender__ControllerTransport__Enabled=true
 Sender__ControllerTransport__EnableHardwareAuthority=false
 Sender__ControllerTransport__EnableRuntimeControls=false
+Sender__ControllerTransport__EnableCommissioningActions=false
 Sender__ControllerTransport__CommandTimeoutMs=10000
+Sender__ControllerTransport__CommissioningTimeoutMs=600000
 ```
 
 It is mutually exclusive with `Sender__ControllerProbe__Enabled=true`, because
@@ -55,13 +59,36 @@ publishes fresh controller/probe snapshots, streams job lines one-at-a-time
 awaiting `ok`, and implements feed override plus feed-hold/cycle-start/soft-reset
 runtime bytes when runtime controls are separately enabled.
 
-This source slice is **not deployed or enabled on RPI4-HMI**. Safety remains
-fail-closed: `IMachineSafetyStateSource` is still
-`UnsafeMachineSafetyStateSource`, `hasHardwareAuthority` defaults to false, and
-even explicit hardware-authority configuration cannot pass production
-Preflight. Reconnect, character-counting flow control, trusted completion
-acknowledgement, and authoritative safety evidence remain required before real
-motion is enabled.
+### Controller evidence and commissioning actions
+
+When the real transport is selected, `ControllerMachineSafetyStateSource`
+reads current controller state from the transport and volatile evidence from
+its safety ledger. Evidence is recorded only from exact macro completion
+messages followed by two consecutive fresh Idle status reports:
+
+- `G65 P113` + `[MSG:P113 HOME + REGISTER wrapper complete]` records home and
+  P100 registration. It does not claim pen clearance or an off-bed park.
+- `G65 P116` + `[MSG:P116 pen-up, home, and park complete]` records home,
+  pen-clear, and parked state while preserving prior registration evidence.
+
+Those commands are available only when `Enabled`, `EnableHardwareAuthority`,
+and `EnableCommissioningActions` are all explicitly true. They are also
+blocked before transmission while the status contains any `Pn:` input flag,
+including the current unexplained `Pn:ZAP`. Evidence is held in memory and is
+invalidated by a job start, stop/reset, alarm, disconnect, or service restart.
+
+The safety source is configured by:
+
+```text
+Sender__Safety__ActiveProfileId=<required selected machine profile>
+Sender__Safety__EvidenceMaxAgeMs=300000
+```
+
+Missing or stale evidence, a profile mismatch, plan bytes that fail their
+stored SHA-256 check, a stale/non-Idle controller, or active `Pn:` flags block
+Preflight. This source slice is **not deployed or enabled on RPI4-HMI**.
+Reconnect, character-counting flow control, and trusted job-completion
+acknowledgement remain open before production motion.
 
 ## Local run
 
@@ -103,10 +130,13 @@ All routes require the sender bearer token unless noted otherwise:
 | `POST /api/v1/controller/runtime/hold` | Job-scoped active-job hold, no owner lease |
 | `POST /api/v1/controller/runtime/resume` | Job-scoped active-job resume, no owner lease |
 | `POST /api/v1/controller/runtime/stop` | Job-scoped active-job stop, no owner lease |
+| `POST /api/v1/controller/home-register` | Real transport only; owner lease plus `X-Commissioning-Confirm: RUN_HOME_AND_REGISTER`; sends `G65 P113` |
+| `POST /api/v1/controller/pen-up-park` | Real transport only; owner lease plus `X-Commissioning-Confirm: RUN_PEN_UP_AND_PARK`; sends `G65 P116` |
 
 There is intentionally no `POST /api/v1/controller/settings` route in this
-milestone. `hasHardwareAuthority` remains false and runtime controls exercise
-the mock transport only.
+milestone. The default and deployed mock configuration still reports
+`hasHardwareAuthority=false`; real runtime and commissioning routes require
+their separate explicit flags.
 
 ## Read-only grblHAL probe
 

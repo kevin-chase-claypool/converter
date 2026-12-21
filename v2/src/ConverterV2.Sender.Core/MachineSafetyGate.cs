@@ -7,6 +7,7 @@ public sealed record MachineSafetySnapshot(
     bool Homed,
     bool Registered,
     bool PenClear,
+    bool Parked,
     string? ActiveProfileId,
     string? LoadedPlanSha256,
     long? LoadedPlanRevision,
@@ -58,6 +59,11 @@ public static class MachineSafetyGate
         if (!snapshot.PenClear)
         {
             reasons.Add("Pen-clear state is not confirmed.");
+        }
+
+        if (!snapshot.Parked)
+        {
+            reasons.Add("Post-clear park position is not confirmed.");
         }
 
         if (!string.Equals(

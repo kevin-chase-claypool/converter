@@ -34,9 +34,11 @@ The source now also includes `GrblHalControllerTransport`, an explicit opt-in
 single-connection grblHAL Telnet session with status/settings reads, lockstep
 `ok`-acknowledged G-code streaming, and realtime feed/hold/resume/reset bytes.
 It is mutually exclusive with the separate read-only probe and defaults off.
-The deployed Pi service has not been upgraded or switched to it. The production
-safety source remains `UnsafeMachineSafetyStateSource`, so Start and Preflight
-remain fail-closed even if transport/hardware-authority flags are enabled.
+When that source transport is selected, its volatile evidence ledger and
+`ControllerMachineSafetyStateSource` replace the mock-only unsafe provider.
+Evidence is accepted only after exact `G65 P113` or `G65 P116` completion
+messages followed by fresh Idle status. The deployed Pi service has not been
+upgraded or switched to it, remains mock/read-only, and cannot start motion.
 
 ## Runtime boundary
 
@@ -50,17 +52,19 @@ remain fail-closed even if transport/hardware-authority flags are enabled.
 | Minimum token length | 32 characters |
 | Job limit | 8 MiB by default |
 | Job storage | Atomic filesystem manifests + immutable G-code |
-| Controller | Mock transport only |
-| Hardware authority | `false` |
+| Controller | Deployed: mock transport with read-only probe. Source: default-off opt-in real transport |
+| Hardware authority | `false` by default and on the deployed Pi |
 | Read-only probe | disabled by default; enabled on the current Pi deployment for Telnet `10.10.10.2:23` read-only status |
-| Real transport source | opt-in `GrblHalControllerTransport`; defaults off and not yet deployed; production safety still fail-closed |
+| Real transport source | opt-in `GrblHalControllerTransport`; defaults off and not yet deployed |
+| Safety evidence source | default mock: `UnsafeMachineSafetyStateSource`; opt-in real transport: `ControllerMachineSafetyStateSource` |
+| Commissioning actions | source only, default off; require explicit hardware authority, owner lease, and exact confirmation header |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
 | Persistent mutation ownership | one short-lived owner lease; 60 s default |
 | Runtime controls | job-scoped feed override and hold/resume/stop; no owner lease |
 | Persistent settings | read-only snapshot; writes disabled |
-| Production safety gate | fail-closed until real safe-state authority exists |
+| Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and cleared `Pn:` flags |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
 | HMI runtime proxy | typed feed/hold/resume/stop routes; disabled by default |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
@@ -406,15 +410,51 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 - X/Y home confirmed;
 - P100 registration confirmed;
 - pen clearance confirmed;
+- post-clear off-bed park confirmed;
 - active profile matches the job;
 - loaded plan SHA-256 and revision match the job;
+- no active controller `Pn:` input flags, including `ZAP`;
 - no provider-supplied blocking reason.
 
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
-The current production provider is deliberately unsafe/unavailable, so this
-stage cannot make a real job Ready.
-Preflight is a non-motion evaluation and is available after validated upload
-under ADR-028; Start remains gated separately.
+The default and deployed mock provider is deliberately unsafe/unavailable, so
+it cannot make a real job Ready. The opt-in real transport provider reads fresh
+observation plus unexpired in-memory evidence, verifies stored plan bytes
+against the job SHA-256, and requires `Sender:Safety:ActiveProfileId` to match.
+Evidence is invalidated by job start, stop/reset, alarm, disconnect, or service
+restart. Preflight is a non-motion evaluation and is available after validated
+upload under ADR-028; Start remains gated separately.
+
+### POST `/api/v1/controller/home-register`
+
+Available only when the source real transport is enabled with both
+`EnableHardwareAuthority=true` and `EnableCommissioningActions=true`. Requires
+the owner lease and:
+
+```text
+X-Commissioning-Confirm: RUN_HOME_AND_REGISTER
+```
+
+The transport requires connected fresh Idle state with no active `Pn:` flags,
+sends `G65 P113`, and records home plus P100 registration only after observing
+`[MSG:P113 HOME + REGISTER wrapper complete]` and two consecutive fresh Idle
+status reports. It does not mark pen-clear or parked evidence. A missing
+acknowledgement times out without recording evidence.
+
+### POST `/api/v1/controller/pen-up-park`
+
+Uses the same real-transport, authority, commissioning, lease, fresh-Idle, and
+clear-input requirements with:
+
+```text
+X-Commissioning-Confirm: RUN_PEN_UP_AND_PARK
+```
+
+It sends `G65 P116` and records home, pen-clear, and parked evidence only after
+`[MSG:P116 pen-up, home, and park complete]` followed by two consecutive fresh
+Idle status reports. It preserves prior P100 registration evidence. These
+routes are not mapped in mock mode or the current Pi deployment and have
+fake-controller verification only.
 
 ### POST `/api/v1/jobs/{id}/recover`
 
@@ -510,12 +550,16 @@ Before replacing the mock transport:
 
 1. Port only the selected job/transport/status classes from staged ioSender.
 2. Pin or replace all external ioSender binary references.
-3. Replace the fail-closed production safety source with authoritative
-   controller/home/registration/pen-clear/profile evidence.
-4. Add controller status/event freshness and authoritative Idle/Alarm state.
+3. Qualify the source `ControllerMachineSafetyStateSource` and exact P113/P116
+   evidence against RP23CNC, configure the matching active profile, and resolve
+   `Pn:ZAP` before deploying any authority flag.
+4. Keep controller status/event freshness and authoritative Idle/Alarm
+   invalidation, and add reconnect plus character-counting flow control.
 5. Add authenticated upload/start/pause/resume/stop with idempotency keys.
-6. Distinguish sender-drained completion from confirmed controller completion.
-7. Require pen-clear/retract/park acknowledgements and the P100 frame.
+6. Connect trusted transport completion to supervisor acknowledgement instead
+   of relying on an external completion call.
+7. Validate normal M2, pen-clear, park, and P100 evidence in that completion
+   path on hardware.
 8. Test with the grblHAL simulator and mock transport before real hardware.
 9. Consolidate status observation and runtime commands into one physical
    controller-session instance before enabling a real transport.

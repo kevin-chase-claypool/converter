@@ -1,0 +1,447 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using ConverterV2.Sender.Core;
+using ConverterV2.Sender.Service;
+using ConverterV2.TestSupport;
+
+namespace ConverterV2.Tests;
+
+public sealed class ControllerCommissioningTests
+{
+    private const string IdleStatus =
+        "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+    private const string HomeComplete =
+        "[MSG:P113 HOME + REGISTER wrapper complete]";
+    private const string ParkComplete =
+        "[MSG:P116 pen-up, home, and park complete]";
+
+    [Fact]
+    public async Task Status_parser_preserves_active_input_pin_flags()
+    {
+        await using var controller = CreateController(
+            "<Idle|MPos:0,0,0,0|Pn:ZAP>");
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: false);
+
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var observation = transport.GetObservation();
+        Assert.True(observation.Connected);
+        Assert.True(observation.Fresh);
+        Assert.Equal("ZAP", observation.InputPinFlags);
+    }
+
+    [Fact]
+    public async Task Disabled_commissioning_actions_send_no_controller_command()
+    {
+        await using var controller = CreateController(IdleStatus);
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: false);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            transport.HomeAndRegisterAsync(
+                TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(
+            controller.Requests,
+            request => request.Payload == "G65 P113");
+    }
+
+    [Fact]
+    public void Commissioning_flag_requires_explicit_hardware_authority()
+    {
+        var options = new GrblHalControllerTransportOptions
+        {
+            Enabled = true,
+            EnableHardwareAuthority = false,
+            EnableCommissioningActions = true
+        };
+
+        var exception = Assert.Throws<InvalidOperationException>(
+            options.Validate);
+
+        Assert.Contains(
+            "EnableHardwareAuthority=true",
+            exception.Message,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Active_input_flags_block_commissioning_before_sending()
+    {
+        await using var controller = CreateController(
+            "<Idle|MPos:0,0,0,0|Pn:ZAP>");
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<SenderSafetyBlockedException>(
+            () => transport.HomeAndRegisterAsync(
+                TestContext.Current.CancellationToken));
+
+        Assert.Contains(
+            exception.Reasons,
+            reason => reason.Contains("Pn:ZAP", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            controller.Requests,
+            request => request.Payload == "G65 P113");
+    }
+
+    [Fact]
+    public async Task Missing_acknowledgement_does_not_mark_home_or_registration()
+    {
+        await using var controller = CreateController(
+            IdleStatus,
+            command => command == "G65 P113"
+                ? FakeGrblHalResponse.Line("ok")
+                : null);
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<TimeoutException>(() =>
+            transport.HomeAndRegisterAsync(
+                TestContext.Current.CancellationToken));
+
+        var evidence = transport.GetSafetyEvidence();
+        Assert.False(evidence.Homed);
+        Assert.False(evidence.Registered);
+        Assert.False(evidence.PenClear);
+        Assert.False(evidence.Parked);
+        Assert.Contains(
+            controller.Requests,
+            request => request.Payload == "G65 P113");
+    }
+
+    [Fact]
+    public async Task Exact_home_and_park_acknowledgements_build_bound_evidence()
+    {
+        await using var controller = CreateController(
+            IdleStatus,
+            command => command switch
+            {
+                "G65 P113" => FakeGrblHalResponse.FromLines(
+                    HomeComplete,
+                    "ok"),
+                "G65 P116" => FakeGrblHalResponse.FromLines(
+                    ParkComplete,
+                    "ok"),
+                _ => null
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var home = await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        var afterHome = transport.GetSafetyEvidence();
+        Assert.True(afterHome.Homed);
+        Assert.True(afterHome.Registered);
+        Assert.False(afterHome.PenClear);
+        Assert.False(afterHome.Parked);
+        Assert.Contains(HomeComplete, home.Responses);
+
+        var park = await transport.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+        var afterPark = transport.GetSafetyEvidence();
+        Assert.True(afterPark.Homed);
+        Assert.True(afterPark.Registered);
+        Assert.True(afterPark.PenClear);
+        Assert.True(afterPark.Parked);
+        Assert.Contains(ParkComplete, park.Responses);
+        Assert.True(transport.Capabilities.CanRunCommissioningActions);
+    }
+
+    [Fact]
+    public async Task Controller_alarm_invalidates_all_recorded_evidence()
+    {
+        var status = IdleStatus;
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line(status));
+                    }
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.CommandLine)
+                    {
+                        return ValueTask.FromResult(
+                            request.Payload switch
+                            {
+                                "G65 P113" =>
+                                    FakeGrblHalResponse.FromLines(
+                                        HomeComplete,
+                                        "ok"),
+                                "G65 P116" =>
+                                    FakeGrblHalResponse.FromLines(
+                                        ParkComplete,
+                                        "ok"),
+                                _ => FakeGrblHalResponse.Line("ok")
+                            });
+                    }
+
+                    return ValueTask.FromResult(
+                        new FakeGrblHalResponse([]));
+                }
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        await transport.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+        Assert.True(transport.GetSafetyEvidence().Parked);
+
+        status = "<Alarm|MPos:0,0,0,0>";
+        await WaitForAsync(() =>
+            transport.State == SenderControllerState.Alarm);
+
+        var evidence = transport.GetSafetyEvidence();
+        Assert.False(evidence.Homed);
+        Assert.False(evidence.Registered);
+        Assert.False(evidence.PenClear);
+        Assert.False(evidence.Parked);
+    }
+
+    [Fact]
+    public async Task Fresh_exact_evidence_and_verified_plan_pass_safety_gate()
+    {
+        var bytes = Encoding.UTF8.GetBytes("G21\nM2\n");
+        var hash = Convert.ToHexString(SHA256.HashData(bytes))
+            .ToLowerInvariant();
+        var job = CreateJob(hash, bytes.LongLength);
+        var store = await CreateStoreAsync(
+            job,
+            bytes,
+            TestContext.Current.CancellationToken);
+        await using var controller = CreateController(
+            IdleStatus,
+            command => command switch
+            {
+                "G65 P113" => FakeGrblHalResponse.FromLines(HomeComplete, "ok"),
+                "G65 P116" => FakeGrblHalResponse.FromLines(ParkComplete, "ok"),
+                _ => null
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        await transport.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+        var safety = new ControllerMachineSafetyStateSource(
+            transport,
+            store,
+            new ControllerSafetyOptions
+            {
+                ActiveProfileId = job.ProfileId,
+                EvidenceMaxAgeMs = 300_000
+            },
+            new FixedTimeProvider(DateTimeOffset.UtcNow.AddSeconds(1)));
+
+        var snapshot = await safety.ReadSnapshotAsync(
+            job,
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(MachineSafetyGate.Evaluate(job, snapshot));
+        Assert.Equal(job.ProfileId, snapshot.ActiveProfileId);
+        Assert.Equal(job.Sha256, snapshot.LoadedPlanSha256);
+        Assert.Equal(job.Revision, snapshot.LoadedPlanRevision);
+    }
+
+    [Fact]
+    public async Task Missing_profile_stale_evidence_and_tampered_plan_block()
+    {
+        var bytes = Encoding.UTF8.GetBytes("G21\nM2\n");
+        var mismatchedHash = new string('0', 64);
+        var job = CreateJob(mismatchedHash, bytes.LongLength);
+        var store = await CreateStoreAsync(
+            job,
+            bytes,
+            TestContext.Current.CancellationToken);
+        await using var controller = CreateController(
+            IdleStatus,
+            command => command switch
+            {
+                "G65 P113" => FakeGrblHalResponse.FromLines(HomeComplete, "ok"),
+                "G65 P116" => FakeGrblHalResponse.FromLines(ParkComplete, "ok"),
+                _ => null
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        await transport.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+        var safety = new ControllerMachineSafetyStateSource(
+            transport,
+            store,
+            new ControllerSafetyOptions
+            {
+                ActiveProfileId = null,
+                EvidenceMaxAgeMs = 1_000
+            },
+            new FixedTimeProvider(DateTimeOffset.UtcNow.AddMinutes(10)));
+
+        var snapshot = await safety.ReadSnapshotAsync(
+            job,
+            TestContext.Current.CancellationToken);
+        var reasons = MachineSafetyGate.Evaluate(job, snapshot);
+
+        Assert.False(snapshot.Homed);
+        Assert.False(snapshot.Registered);
+        Assert.False(snapshot.PenClear);
+        Assert.False(snapshot.Parked);
+        Assert.Null(snapshot.LoadedPlanSha256);
+        Assert.Contains(
+            snapshot.BlockingReasons,
+            reason => reason.Contains("No active machine profile"));
+        Assert.Contains(
+            snapshot.BlockingReasons,
+            reason => reason.Contains("Stored plan verification failed"));
+        Assert.Contains(reasons, reason => reason.Contains("stale"));
+        Assert.Contains(reasons, reason => reason.Contains("profile"));
+        Assert.Contains(reasons, reason => reason.Contains("hash"));
+    }
+
+    private static FakeGrblHalController CreateController(
+        string idleStatus,
+        Func<string, FakeGrblHalResponse?>? responseForCommand = null)
+    {
+        return new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line(idleStatus));
+                    }
+
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.CommandLine)
+                    {
+                        var response =
+                            responseForCommand?.Invoke(request.Payload);
+                        return ValueTask.FromResult(
+                            response ??
+                            FakeGrblHalResponse.Line("ok"));
+                    }
+
+                    return ValueTask.FromResult(
+                        new FakeGrblHalResponse([]));
+                }
+            });
+    }
+
+    private static GrblHalControllerTransport CreateTransport(
+        FakeGrblHalController controller,
+        bool enableCommissioning)
+    {
+        return new GrblHalControllerTransport(
+            new GrblHalProbeOptions
+            {
+                Enabled = false,
+                Host = IPAddress.Loopback.ToString(),
+                Port = controller.Port,
+                PollIntervalMs = 50,
+                ConnectTimeoutMs = 1_000,
+                BannerTimeoutMs = 1_000,
+                StatusTimeoutMs = 500,
+                StaleAfterMs = 500,
+                ReconnectDelayMs = 100
+            },
+            new GrblHalControllerTransportOptions
+            {
+                Enabled = true,
+                EnableHardwareAuthority = enableCommissioning,
+                EnableCommissioningActions = enableCommissioning,
+                CommandTimeoutMs = 2_000,
+                CommissioningTimeoutMs = 2_000
+            });
+    }
+
+    private static SenderJobSummary CreateJob(string hash, long sizeBytes)
+    {
+        var now = DateTimeOffset.UtcNow;
+        return new SenderJobSummary(
+            "job-safety",
+            "safety.gcode",
+            "profile-safety",
+            hash,
+            2,
+            sizeBytes,
+            SenderJobState.Validated,
+            now,
+            now,
+            Revision: 7);
+    }
+
+    private static async Task<InMemoryJobStore> CreateStoreAsync(
+        SenderJobSummary job,
+        byte[] bytes,
+        CancellationToken cancellationToken)
+    {
+        var store = new InMemoryJobStore();
+        await store.InitializeAsync(cancellationToken);
+        await store.CreateAsync(
+            job,
+            bytes,
+            idempotencyKeyHash: null,
+            cancellationToken);
+        return store;
+    }
+
+    private sealed class FixedTimeProvider(DateTimeOffset value) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => value;
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if (condition())
+            {
+                return;
+            }
+
+            await Task.Delay(
+                20,
+                TestContext.Current.CancellationToken);
+        }
+
+        throw new TimeoutException(
+            "The fake controller did not reach the expected state.");
+    }
+}

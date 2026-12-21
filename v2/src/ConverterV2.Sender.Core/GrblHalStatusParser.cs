@@ -29,6 +29,7 @@ public static class GrblHalStatusParser
         var rawState = fields[0].Trim();
         GrblHalMachinePosition? position = null;
         int? feedOverridePercent = null;
+        string? inputPinFlags = null;
         foreach (var field in fields.Skip(1))
         {
             var separator = field.IndexOf(':');
@@ -48,6 +49,14 @@ public static class GrblHalStatusParser
             if (string.Equals(key, "Ov", StringComparison.OrdinalIgnoreCase))
             {
                 feedOverridePercent = ParseOverride(value);
+                continue;
+            }
+
+            if (string.Equals(key, "Pn", StringComparison.OrdinalIgnoreCase))
+            {
+                inputPinFlags = string.IsNullOrWhiteSpace(value)
+                    ? null
+                    : value.Trim();
             }
         }
 
@@ -56,7 +65,8 @@ public static class GrblHalStatusParser
             rawState,
             position,
             line.Trim(),
-            feedOverridePercent);
+            feedOverridePercent,
+            inputPinFlags);
         return true;
     }
 

@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261221-controller-bound-commissioning-evidence"></a>
+### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Add controller-bound commissioning evidence and safety provider
+
+- Added typed `G65 P113` HOME + REGISTER and `G65 P116` PEN UP + PARK
+  operations to the default-off real grblHAL transport. They require explicit
+  hardware authority plus a separate commissioning flag, owner lease, exact
+  confirmation header, fresh connected Idle state, and no active `Pn:` flags.
+- The transport records home/P100 only from the exact P113 terminal message,
+  and home/pen-clear/park only from the exact P116 terminal message, each
+  followed by two consecutive fresh Idle status reports. Missing
+  acknowledgements record nothing;
+  job start, stop/reset, alarm, disconnect, transport failure, and restart
+  invalidate the volatile ledger.
+- Replaced the unsafe source provider for real-transport selection with
+  `ControllerMachineSafetyStateSource`. It requires unexpired evidence, a
+  matching configured `ActiveProfileId`, verified stored plan bytes and
+  revision, off-bed park, and cleared `Pn:` flags. Default/deployed mock mode
+  remains fail-closed.
+- The current live `Pn:ZAP` blocks commissioning before `G65` transmission.
+  No physical controller command, homing, registration, park, deployment, or
+  Pi configuration was changed.
+- Verification: Debug and Release suites **473/473**; Release build
+  0 warnings/errors; loopback process test proved guarded real-transport route
+  mapping and exact confirmations against a fake controller.
+- Evidence: `RPSW-20261221-002`;
+  `2026-12-21-controller-bound-commissioning-safety-evidence.md`;
+  `SENDER_SUPERVISOR_API.md`; `INTERFACES.md`.
+- Category: rp23cnc-software, windows-software, grblhal, sender, safety,
+  commissioning, home-register, pen-up-park, p113, p116, implementation,
+  verification.
+
 <a id="elog-20261221-opt-in-real-controller-transport"></a>
 ### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Add opt-in real grblHAL Telnet transport source
 

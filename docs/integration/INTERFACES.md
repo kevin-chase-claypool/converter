@@ -308,10 +308,17 @@ All sender mutations now require one short-lived owner lease in addition to the
 bearer token. The persisted job gate is
 `Uploaded -> Validated -> Ready -> Starting -> Running`; Preflight and Start
 require current controller Idle, home, P100 registration, pen-clear, matching
-profile, plan hash, and revision evidence. The production safety provider is
-fail-closed, so no real job can reach Ready or Start yet. Interrupted recovery
-requires explicit `REVIEWED_SAFE` confirmation and moves to Stopped, never
-Running. See [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md) and
+profile, plan hash, revision, and off-bed park evidence. The default mock
+configuration remains fail-closed. When the opt-in real grblHAL transport is
+selected, `ControllerMachineSafetyStateSource` accepts only unexpired evidence
+created by exact successful `G65 P113` and `G65 P116` completion messages
+followed by two consecutive fresh Idle status reports; it rejects stale state,
+plan-hash failures, and active `Pn:` flags. Its two typed commissioning routes
+require the owner lease,
+an exact confirmation header, explicit hardware authority, and the separate
+commissioning flag. Interrupted recovery requires explicit `REVIEWED_SAFE`
+confirmation and moves to Stopped, never Running. See
+[`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md) and
 [`ADR-026`](../decisions/ADR-026-single-owner-safety-gate.md).
 
 | Endpoint | Contract |

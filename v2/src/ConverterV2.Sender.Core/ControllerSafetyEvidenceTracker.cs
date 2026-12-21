@@ -1,0 +1,89 @@
+namespace ConverterV2.Sender.Core;
+
+internal sealed class ControllerSafetyEvidenceTracker
+{
+    private readonly object _gate = new();
+    private bool _homed;
+    private bool _registered;
+    private bool _penClear;
+    private bool _parked;
+    private DateTimeOffset? _homedObservedAt;
+    private DateTimeOffset? _registeredObservedAt;
+    private DateTimeOffset? _penClearObservedAt;
+    private DateTimeOffset? _parkedObservedAt;
+
+    public ControllerSafetyEvidenceSnapshot GetSnapshot()
+    {
+        lock (_gate)
+        {
+            return new ControllerSafetyEvidenceSnapshot(
+                _homed,
+                _registered,
+                _penClear,
+                _parked,
+                _homedObservedAt,
+                _registeredObservedAt,
+                _penClearObservedAt,
+                _parkedObservedAt);
+        }
+    }
+
+    public void RecordCommissioningResult(
+        ControllerCommissioningAction action,
+        DateTimeOffset observedAt)
+    {
+        lock (_gate)
+        {
+            switch (action)
+            {
+                case ControllerCommissioningAction.HomeAndRegister:
+                    _homed = true;
+                    _homedObservedAt = observedAt;
+                    _registered = true;
+                    _registeredObservedAt = observedAt;
+                    _penClear = false;
+                    _penClearObservedAt = null;
+                    _parked = false;
+                    _parkedObservedAt = null;
+                    break;
+                case ControllerCommissioningAction.PenUpAndPark:
+                    _homed = true;
+                    _homedObservedAt = observedAt;
+                    _penClear = true;
+                    _penClearObservedAt = observedAt;
+                    _parked = true;
+                    _parkedObservedAt = observedAt;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(action),
+                        action,
+                        "Unknown controller commissioning action.");
+            }
+        }
+    }
+
+    public void RecordJobStarting()
+    {
+        lock (_gate)
+        {
+            _parked = false;
+            _parkedObservedAt = null;
+        }
+    }
+
+    public void InvalidateAll()
+    {
+        lock (_gate)
+        {
+            _homed = false;
+            _registered = false;
+            _penClear = false;
+            _parked = false;
+            _homedObservedAt = null;
+            _registeredObservedAt = null;
+            _penClearObservedAt = null;
+            _parkedObservedAt = null;
+        }
+    }
+}

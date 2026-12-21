@@ -56,8 +56,11 @@ HMI controls.
 
 The source tree also contains a default-off `GrblHalControllerTransport`, but
 these deployment artifacts and the active Pi release remain mock-only. Do not
-enable that source transport or grant hardware authority through OTA until the
-required safety evidence and motion-supervisor integration exist.
+enable that source transport, hardware authority, or commissioning actions
+through OTA yet. Source now has typed home/register and pen-up/park routes and
+an evidence-backed safety provider, but they have only fake-controller
+verification. The current raw `Pn:ZAP` status also blocks commissioning by
+design until its physical cause is explained and cleared.
 
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at

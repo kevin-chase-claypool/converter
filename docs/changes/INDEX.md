@@ -19,6 +19,7 @@ Newest changes appear first.
 | 2026-12-21 | `WSW-20261221-003` | windows-software | verified | [Present Convert preview as upright black ink on white paper](windows-software/2026/2026-12-21-convert-preview-white-paper-upright.md) |
 | 2026-12-21 | `WSW-20261221-002` | windows-software | verified | [Restore the V1 Convert settings in Converter V2](windows-software/2026/2026-12-21-converter-v2-convert-settings-editor.md) |
 | 2026-12-21 | `WSW-20261221-001` | windows-software | verified | [Preview Converter V2 motion without saving G-code](windows-software/2026/2026-12-21-motion-preview-separate-from-gcode-plan.md) |
+| 2026-12-21 | `RPSW-20261221-002` | rp23cnc-software, windows-software | implemented | [Add controller-bound commissioning and safety evidence](rp23cnc-software/2026/2026-12-21-controller-bound-commissioning-safety-evidence.md) |
 | 2026-12-21 | `RPSW-20261221-001` | rp23cnc-software, windows-software | implemented | [Add an opt-in real grblHAL controller transport](rp23cnc-software/2026/2026-12-21-opt-in-real-grblhal-controller-transport.md) |
 | 2026-12-21 | `HW-20261221-001` | hardware, rp23cnc-software, windows-software | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](hardware/2026/2026-12-21-machine-network-and-readonly-probe.md) |
 | 2026-12-18 | `WSW-20261218-001` | windows-software | implemented | [Restore Converter V2 CMYK defaults for the selected image](windows-software/2026/2026-12-18-cmyk-image-defaults.md) |

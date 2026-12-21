@@ -19,6 +19,8 @@ internal sealed class MachineSafetyTestSource : IMachineSafetyStateSource
 
     public bool PenClear { get; set; } = true;
 
+    public bool Parked { get; set; } = true;
+
     public string? BlockingReason { get; set; }
 
     public ValueTask<MachineSafetySnapshot> ReadSnapshotAsync(
@@ -35,6 +37,7 @@ internal sealed class MachineSafetyTestSource : IMachineSafetyStateSource
                 Homed: safe && Homed,
                 Registered: safe && Registered,
                 PenClear: safe && PenClear,
+                Parked: safe && Parked,
                 ActiveProfileId: job.ProfileId,
                 LoadedPlanSha256: job.Sha256,
                 LoadedPlanRevision: job.Revision,

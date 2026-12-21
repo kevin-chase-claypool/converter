@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Text;
 
@@ -12,6 +13,7 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
     private readonly GrblHalProbeOptions _options;
     private readonly SemaphoreSlim _lineGate = new(1, 1);
     private readonly SemaphoreSlim _writeGate = new(1, 1);
+    private readonly ConcurrentQueue<string> _protocolMessages = new();
     private bool _disposed;
 
     private GrblHalTelnetClient(
@@ -153,6 +155,7 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
                     !string.Equals(trimmed, "ok", StringComparison.OrdinalIgnoreCase))
                 {
                     lastProtocolLine = trimmed;
+                    _protocolMessages.Enqueue(trimmed);
                 }
             }
         }
@@ -248,6 +251,17 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
         return WriteRealtimeByteCoreAsync(
             command,
             cancellationToken);
+    }
+
+    public IReadOnlyList<string> DrainProtocolMessages()
+    {
+        var messages = new List<string>();
+        while (_protocolMessages.TryDequeue(out var message))
+        {
+            messages.Add(message);
+        }
+
+        return messages;
     }
 
     private async Task WriteRealtimeByteCoreAsync(
