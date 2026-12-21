@@ -95,9 +95,10 @@ class CmykFixedAngleSamePenCheckTests(unittest.TestCase):
                 )
                 self.assertEqual(lines.count("M2"), 1)
                 self.assertEqual(
-                    lines[-5:],
+                    lines[-6:],
                     [
                         "M65 P0",
+                        "G4 P3.0",
                         "G65 P115 Q0 A3 W1",
                         "M64 P0",
                         "G53 G1 X-10 Y-436 F3000 (park home)",
@@ -233,6 +234,7 @@ class CmykFixedAngleColorPenCheckTests(unittest.TestCase):
     def test_every_color_file_has_exact_park_lifecycle_and_interleaved_phase(self):
         expected_epilogue = [
             "M65 P0",
+            "G4 P3.0",
             "G65 P115 Q0 A3 W1",
             "M64 P0",
             "G53 G1 X-10 Y-436 F3000 (park home)",
@@ -241,7 +243,7 @@ class CmykFixedAngleColorPenCheckTests(unittest.TestCase):
         for filename, lines in self.programs.items():
             with self.subTest(filename=filename):
                 self.assertEqual(lines.index("G21") >= 0, True)
-                self.assertEqual(lines[-5:], expected_epilogue)
+                self.assertEqual(lines[-6:], expected_epilogue)
                 self.assertEqual(lines.count("M2"), 1)
                 text = "\n".join(lines)
                 for station in range(8):

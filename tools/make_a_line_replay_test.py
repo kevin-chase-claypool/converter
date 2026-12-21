@@ -232,6 +232,7 @@ def main() -> None:
         draw_pass("closing, %s mm total" % fmt(closing_half * 2), 0.0, closing_half)
 
     lines.append("M65 P0")
+    lines.append("G4 P3.0")
     lines.append("G65 P115 Q0 A3 W1")
     lines.append("M64 P0")
     lines.append("G53 G1 X-10 Y-436 F3000 (park home)")

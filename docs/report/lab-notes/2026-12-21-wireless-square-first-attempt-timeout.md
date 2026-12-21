@@ -32,7 +32,9 @@ through the wireless Sender path and observe automatic completion.
    The controller was still `Run` at `MPos -254.850,-190.613`, then returned
    Idle at `-254.850,-167.888` with no controller alarm shown in fresh health.
    That position is at the approach/start-corner phase, not the final G53 park.
-5. The paper and pen physical state still require visual confirmation.
+5. Operator inspection after the run: the square was exact and measured
+   2 by 2 inches. The pen lifted to normal M5 pen-up but did not continue to
+   the toolhead GP2 limit-switch full retract.
 
 ## Interpretation
 
@@ -47,6 +49,12 @@ The Sender had also reused the 10-second control timeout after the stream to
 wait for final Idle. That is too short for a real drawing, even when each
 command is accepted promptly.
 
+The missing full retract was a separate converter bug. `M65 P0` asserted
+Aux0, but the generated program immediately issued `G65 P115 Q0 A3 W1`.
+Because M5 had already asserted GP27 clear-ready, Q0 could accept that
+existing level immediately, and the following `M64 P0` released Aux0 before
+the toolhead's three-second `BOOT_LIFT_TIME_MS` retract completed.
+
 ## Corrective action
 
 - Add separate defaults: `JobCommandTimeoutMs=30000` for lockstep job command
@@ -55,15 +63,15 @@ command is accepted promptly.
 - Keep `CommandTimeoutMs` for short control operations.
 - Add a regression test with a 250 ms P115 response under a 100 ms general
   timeout, proving the job uses its extended timeout.
+- Emit `G4 P3.0` after `M65 P0` in every Python/C# generator and diagnostic
+  epilogue before optional P115 Q0 and `M64 P0`.
 - Authority was disabled and the Sender restarted read-only after the failed
   attempt.
 
 ## Decisions and next action
 
-Visually inspect the paper and pen before any retry. If the sheet has only a
-start-point mark and the pen is clear, upload a fresh job revision and retry
-with the corrected timeouts. If the pen is still down or the mark is
-unexpected, resolve the toolhead state first.
+The operator confirmed the square was exact and the pen was up. Upload a fresh
+job generated with the 3-second full-retract dwell and retry under supervision.
 
 ## Related records
 

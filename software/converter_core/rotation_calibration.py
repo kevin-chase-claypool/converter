@@ -664,6 +664,7 @@ def build_rotation_center_test_program(
     lines.extend(
         [
             "M65 P0",
+            "G4 P3.0",
             "G65 P115 Q0 A3 W1",
             "M64 P0",
             "G53 G1 X%s Y%s F%s (park home)"

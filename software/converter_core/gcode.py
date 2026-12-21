@@ -152,6 +152,10 @@ def append_full_retract(lines, settings):
     # bed for paper removal instead of resting at the ~1 mm clearance gap. The
     # toolhead acknowledges by asserting GP27 clear-ready when GP2 is reached.
     lines.append("M65 P0")  # assert Aux0/GP28 (active-low arm)
+    # GP27 is already asserted from the normal M5 pen-up, so P115 Q0 can
+    # accept the pre-existing clear level immediately. Hold the arm asserted
+    # for the toolhead's bounded full retract before releasing it.
+    lines.append("G4 P3.0")
     if getattr(settings, "toolhead_status_handshake", False):
         command = "G65 P115 Q0"  # wait for clear-ready at GP2
         if getattr(settings, "toolhead_handshake_recover", False):
@@ -160,8 +164,6 @@ def append_full_retract(lines, settings):
             # dwell instead of issuing a normal-clear M5 mid-retract.
             command += " A3 W1"
         lines.append(command)
-    else:
-        lines.append("G4 P3.0")  # fixed dwell covering the full retract
     lines.append("M64 P0")  # release Aux0/GP28
 
 

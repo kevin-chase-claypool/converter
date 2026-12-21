@@ -370,12 +370,13 @@
       "aScheduleIdentity": "shared-a-4b311149c13b",
       "channels": {
         "black": {
-          "bytes": 12268,
+          "bytes": 12276,
           "commands": {
             "G0": 1,
             "G1": 327,
             "G17": 1,
             "G21": 1,
+            "G4": 1,
             "G53": 1,
             "G54": 1,
             "G65": 8,
@@ -387,7 +388,7 @@
             "M64": 1,
             "M65": 1
           },
-          "lineCount": 362,
+          "lineCount": 363,
           "metrics": {
             "cap": 15.0,
             "deviation": [
@@ -441,15 +442,16 @@
             "M5",
             "G65 P115 Q0 A1 W2"
           ],
-          "sha256": "25b9dfdbd6be670e1d078c78e41742b90492c5d5b63954f0408a39b4d1efc8d3"
+          "sha256": "c2abbb833798166c36de2aa77237a311432da9348779039f6d3222676c4be5b4"
         },
         "cyan": {
-          "bytes": 12268,
+          "bytes": 12276,
           "commands": {
             "G0": 1,
             "G1": 327,
             "G17": 1,
             "G21": 1,
+            "G4": 1,
             "G53": 1,
             "G54": 1,
             "G65": 8,
@@ -461,7 +463,7 @@
             "M64": 1,
             "M65": 1
           },
-          "lineCount": 362,
+          "lineCount": 363,
           "metrics": {
             "cap": 15.0,
             "deviation": [
@@ -515,15 +517,16 @@
             "M5",
             "G65 P115 Q0 A1 W2"
           ],
-          "sha256": "25b9dfdbd6be670e1d078c78e41742b90492c5d5b63954f0408a39b4d1efc8d3"
+          "sha256": "c2abbb833798166c36de2aa77237a311432da9348779039f6d3222676c4be5b4"
         },
         "magenta": {
-          "bytes": 12268,
+          "bytes": 12276,
           "commands": {
             "G0": 1,
             "G1": 327,
             "G17": 1,
             "G21": 1,
+            "G4": 1,
             "G53": 1,
             "G54": 1,
             "G65": 8,
@@ -535,7 +538,7 @@
             "M64": 1,
             "M65": 1
           },
-          "lineCount": 362,
+          "lineCount": 363,
           "metrics": {
             "cap": 15.0,
             "deviation": [
@@ -589,15 +592,16 @@
             "M5",
             "G65 P115 Q0 A1 W2"
           ],
-          "sha256": "25b9dfdbd6be670e1d078c78e41742b90492c5d5b63954f0408a39b4d1efc8d3"
+          "sha256": "c2abbb833798166c36de2aa77237a311432da9348779039f6d3222676c4be5b4"
         },
         "yellow": {
-          "bytes": 12268,
+          "bytes": 12276,
           "commands": {
             "G0": 1,
             "G1": 327,
             "G17": 1,
             "G21": 1,
+            "G4": 1,
             "G53": 1,
             "G54": 1,
             "G65": 8,
@@ -609,7 +613,7 @@
             "M64": 1,
             "M65": 1
           },
-          "lineCount": 362,
+          "lineCount": 363,
           "metrics": {
             "cap": 15.0,
             "deviation": [
@@ -663,7 +667,7 @@
             "M5",
             "G65 P115 Q0 A1 W2"
           ],
-          "sha256": "25b9dfdbd6be670e1d078c78e41742b90492c5d5b63954f0408a39b4d1efc8d3"
+          "sha256": "c2abbb833798166c36de2aa77237a311432da9348779039f6d3222676c4be5b4"
         }
       },
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
@@ -811,12 +815,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 12380,
+        "bytes": 12388,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -828,7 +833,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 363,
+        "lineCount": 364,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -887,7 +892,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "5ca4a85e2493a5a054c056c9b9563b42e929778dd3be6593e1d94e5382f093bd"
+        "sha256": "fb82ebece884814c8a129b3ab4f4aff0311290a5c48a07ec9feb539a304eb650"
       },
       "id": "core-sample-default",
       "profile": "default",
@@ -988,12 +993,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/curve-roundness-test.svg",
       "fixtureSha256": "5f0aa87e8bf08cd6421c0b1f54c3fad85ab1e0d9179f3a6107576e75d178b452",
       "gcode": {
-        "bytes": 41963,
+        "bytes": 41971,
         "commands": {
           "G0": 1,
           "G1": 810,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 12,
@@ -1005,7 +1011,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 856,
+        "lineCount": 857,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1064,7 +1070,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "bc5e6ba7ea55639f6d3ab69f3ba5ea36a743411a5988eb0a1a7548fca1e1d070"
+        "sha256": "78765dacd864773e290135ceb485c7d1b57d07c32e56d3a5b8455e246b0c265a"
       },
       "id": "core-curve-default",
       "profile": "default",
@@ -1165,12 +1171,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/kindergarten-house-sun.svg",
       "fixtureSha256": "eaf43cbcb9407e4f0af41bb9a67050d409b4ed4b7c356138a325f42ede9a4f2a",
       "gcode": {
-        "bytes": 9962,
+        "bytes": 9970,
         "commands": {
           "G0": 1,
           "G1": 176,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 42,
@@ -1182,7 +1189,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 297,
+        "lineCount": 298,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1241,7 +1248,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "7f84ef2ed6562df1f019c33a42cb98dc0d106ec75f16e2af66b785caaa865f02"
+        "sha256": "cab4f84e8006b754a4f192b0ed1c240f9e60fe3515d1cb52824ff63e1c94ecc6"
       },
       "id": "core-house-default",
       "profile": "default",
@@ -1342,12 +1349,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/kindergarten-house-sun.svg",
       "fixtureSha256": "eaf43cbcb9407e4f0af41bb9a67050d409b4ed4b7c356138a325f42ede9a4f2a",
       "gcode": {
-        "bytes": 29237,
+        "bytes": 29245,
         "commands": {
           "G0": 1,
           "G1": 534,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 256,
@@ -1359,7 +1367,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 1189,
+        "lineCount": 1190,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1417,7 +1425,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "f09dcea4c105edda4cc304b567709e3407264b2784fa37fd6702fb50de7dba13"
+        "sha256": "807d6458779d33d7e82e741247c22f4e0f2ec9777fee451df99baea3cf36a533"
       },
       "id": "core-house-crosshatch",
       "profile": "house-crosshatch",
@@ -1518,12 +1526,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 14850,
+        "bytes": 14858,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -1535,7 +1544,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 362,
+        "lineCount": 363,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1588,7 +1597,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "8a19ecf894b661a5c65d647f0cde88e13f59d545b4b02d8f5f472a79ba2c63cf"
+        "sha256": "7cbc9ea477a9372ba8793fd54ca8ab40151dbb46f1661ed70f098042c27e1b09"
       },
       "id": "core-sample-fixed-bed",
       "profile": "fixed-bed-22-5",
@@ -1689,12 +1698,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 12509,
+        "bytes": 12517,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -1706,7 +1716,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 362,
+        "lineCount": 363,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1759,7 +1769,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1f21916b2b228305178b7104da65ac6bfe684ba6587e97f885573bccb1b6455a"
+        "sha256": "7a83449c0216569c99d5d6d886b2721ec6f645d1214ebb760286a5719c5b8e3f"
       },
       "id": "native-outline-sample-fixed",
       "profile": "native-outline-manual-fixed",
@@ -1860,12 +1870,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/geometry-postprocess.svg",
       "fixtureSha256": "ebd7ea6f1bd90ed05aa243f37d19a51886437b75b77952ef346503a954009e48",
       "gcode": {
-        "bytes": 1355,
+        "bytes": 1363,
         "commands": {
           "G0": 1,
           "G1": 18,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -1877,7 +1888,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 55,
+        "lineCount": 56,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -1921,7 +1932,7 @@
           "(program scale 1.000000000, A schedule per-contour)",
           "(intersection router 4 -> 3 contours, 2 components, 1 junctions, connector 0.0000 mm, retrace 20.000 mm, tolerance 0.0200 mm)"
         ],
-        "sha256": "fd157b807b95f53a949523ba9a819dadc9044063fbb0274d9769d2783ab79e29"
+        "sha256": "006f939e221698982d1313d820c2a9dfdd23e44d4a826f83e150c88df4ecea52"
       },
       "id": "geometry-postprocess",
       "profile": "geometry-postprocess",
@@ -2022,12 +2033,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2039,7 +2051,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2092,7 +2104,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-fill-crosshatch",
       "profile": "native-fill-crosshatch",
@@ -2193,12 +2205,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2210,7 +2223,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2263,7 +2276,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-wave-fill",
       "profile": "native-wave-fill",
@@ -2364,12 +2377,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2381,7 +2395,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2434,7 +2448,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-diagonal-crosshatch-fill",
       "profile": "native-diagonal-crosshatch",
@@ -2535,12 +2549,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2552,7 +2567,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2605,7 +2620,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-cubic-fill",
       "profile": "native-cubic",
@@ -2706,12 +2721,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2723,7 +2739,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2776,7 +2792,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-dots-fill",
       "profile": "native-dots",
@@ -2877,12 +2893,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -2894,7 +2911,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -2947,7 +2964,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-circles-fill",
       "profile": "native-circles",
@@ -3048,12 +3065,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3065,7 +3083,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3118,7 +3136,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-diamonds-fill",
       "profile": "native-diamonds",
@@ -3219,12 +3237,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3236,7 +3255,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3289,7 +3308,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-hexagonal-fill",
       "profile": "native-hexagonal",
@@ -3390,12 +3409,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3407,7 +3427,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3460,7 +3480,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-triangular-fill",
       "profile": "native-triangular",
@@ -3561,12 +3581,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3578,7 +3599,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3631,7 +3652,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-concentric-fill",
       "profile": "native-concentric",
@@ -3732,12 +3753,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3749,7 +3771,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3802,7 +3824,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-gyroid-fill",
       "profile": "native-gyroid",
@@ -3903,12 +3925,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/fill-hatch.svg",
       "fixtureSha256": "fb8b461d27c0fdd0c486beaced2f2a49d9f2bd9333ec7862aca43d385371d2e8",
       "gcode": {
-        "bytes": 752,
+        "bytes": 760,
         "commands": {
           "G0": 1,
           "G1": 6,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 4,
@@ -3920,7 +3943,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 31,
+        "lineCount": 32,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -3973,7 +3996,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "1126721fadb5ba56f11cfebc6e4426dea3acd31f253dfeb1d91f95937b533c27"
+        "sha256": "68a3177e7928f799a272e3f7e40d9cde5df4c2f5ced0877b7c765c6f948ee231"
       },
       "id": "native-terrain-fill",
       "profile": "native-terrain",
@@ -4074,12 +4097,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 17822,
+        "bytes": 17830,
         "commands": {
           "G0": 1,
           "G1": 328,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4091,7 +4115,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 363,
+        "lineCount": 364,
         "metrics": {
           "cap": 180.0,
           "deviation": [
@@ -4147,7 +4171,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "9d823a21d76c4ac7357d397f6092496af6b710be60838d307e3ba9a46a63aaeb"
+        "sha256": "742df029a53ab7bc12e62d68df045dea8b816f02a8a95bd26813108b25acbb64"
       },
       "id": "native-rtheta-sample",
       "profile": "native-rtheta-manual",
@@ -4248,12 +4272,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 26646,
+        "bytes": 26654,
         "commands": {
           "G0": 1,
           "G1": 487,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4265,7 +4290,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 522,
+        "lineCount": 523,
         "metrics": {
           "cap": 180.0,
           "deviation": [
@@ -4318,7 +4343,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "83e9267c8ee84ec6e7bc9b35c962cb426d56977b738818c43e01def07a0613ae"
+        "sha256": "31d88b7b966e4ab79db82f1403758d34f0576ad404addced300633dad4090c65"
       },
       "id": "native-tangent-sample",
       "profile": "native-tangent-manual",
@@ -4419,12 +4444,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 12646,
+        "bytes": 12654,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4436,7 +4462,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 363,
+        "lineCount": 364,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -4490,7 +4516,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "2039421daafcaa2759c6c62b60d7ad4ed408c788dc584496d960f4d3baea14b5"
+        "sha256": "9083f6cd15dafe9c9074b033bfe1a39467884cff138dd507b3dc01e6faff9d7f"
       },
       "id": "native-compensated-fixed-sample",
       "profile": "native-compensated-fixed",
@@ -4591,12 +4617,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 17868,
+        "bytes": 17876,
         "commands": {
           "G0": 1,
           "G1": 328,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4608,7 +4635,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 364,
+        "lineCount": 365,
         "metrics": {
           "cap": 180.0,
           "deviation": [
@@ -4665,7 +4692,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "05889e757017210469026305830d30010e82e9f4a060e65311512fbf2ca05b54"
+        "sha256": "cb56d248d19459f1973a35df28b074007d63926f2024fa0731e6e1eb6b630715"
       },
       "id": "native-compensated-rtheta-sample",
       "profile": "native-compensated-rtheta",
@@ -4766,12 +4793,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 12821,
+        "bytes": 12829,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4783,7 +4811,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 363,
+        "lineCount": 364,
         "metrics": {
           "cap": 15.0,
           "deviation": [
@@ -4837,7 +4865,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "837ee3fb88f5b01cffce7794f6de52528603b5d1f67a4629cac39dbf4813a9da"
+        "sha256": "f35f0a99fabb5fa12addf78c846e4ea55d07216b9732a0cd87c2892f179651fc"
       },
       "id": "native-row-locked-fixed-sample",
       "profile": "native-row-locked-fixed",
@@ -4938,12 +4966,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 17938,
+        "bytes": 17946,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -4955,7 +4984,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 362,
+        "lineCount": 363,
         "metrics": {
           "cap": 180.0,
           "deviation": [
@@ -5011,7 +5040,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "2a86ff5f9444c0123ee9e1694fe3e44dc20b72f7abd3e8aa852415b0088b89e1"
+        "sha256": "5bc3ea6c647c2b0f9428c9dff12602df02f613c9a6d08d3c4f417bdb5b2b0288"
       },
       "id": "native-dp-sample",
       "profile": "native-dp-manual",
@@ -5112,12 +5141,13 @@
       "fixture": "v2/tests/ConverterV2.Tests/Fixtures/sample.svg",
       "fixtureSha256": "2f0af77749531027c9d62874fb71ad8fccefddc5487982deb7705e156b379995",
       "gcode": {
-        "bytes": 17510,
+        "bytes": 17518,
         "commands": {
           "G0": 1,
           "G1": 327,
           "G17": 1,
           "G21": 1,
+          "G4": 1,
           "G53": 1,
           "G54": 1,
           "G65": 8,
@@ -5129,7 +5159,7 @@
           "M64": 1,
           "M65": 1
         },
-        "lineCount": 362,
+        "lineCount": 363,
         "metrics": {
           "cap": 180.0,
           "deviation": [
@@ -5185,7 +5215,7 @@
           "M5",
           "G65 P115 Q0 A1 W2"
         ],
-        "sha256": "c6df57be8da5991dbcb0541076b676f57d50c400ebd73da8e36810d27a55dbda"
+        "sha256": "559d62bebdb0919a4ed18342e9b668ff4eaac76f2f325343125fcde83b39b81c"
       },
       "id": "native-greedy-sample",
       "profile": "native-greedy-manual",
@@ -5522,9 +5552,9 @@
   ],
   "sourceFingerprints": {
     "core": {
-      "bytes": 758576,
+      "bytes": 758761,
       "fileCount": 22,
-      "sha256": "78ac78ef44724a725c1eb61dc606274ddd156cf92126d301e9027f4391c4d6ed"
+      "sha256": "6268dc8cf2dacb6ca91cf27f8ec9eec59ea2a9422105c7f3a0990c26a28a4e7b"
     },
     "embeddedWebAssets": [
       {

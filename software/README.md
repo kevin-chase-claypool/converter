@@ -2208,10 +2208,11 @@ frame registered by P100 (or the narrowly scoped temporary commissioning
 reference). After the final pen-up the program ends with a `G53 G0` move to a
 configured machine-coordinate park position (defaults to the homed rest
 position). First it asserts Aux0/GP28 (`M65 P0`) to request a full retract to
-the toolhead's GP2 lift-home switch, waits for the clear-ready acknowledgement
-(`G65 P115 Q0` when the handshake is enabled, otherwise the fixed `G4 P3.0`
-retract dwell), and releases Aux0 (`M64 P0`), so the pen is fully up before the
-gantry clears the rotating bed.
+the toolhead's GP2 lift-home switch, holds for the fixed `G4 P3.0` retract
+bound, optionally emits the warn-only `G65 P115 Q0` clear acknowledgement,
+and then releases Aux0 (`M64 P0`), so the pen is fully up before the gantry
+clears the rotating bed. The fixed dwell is always present because GP27 may
+already be asserted by normal M5 pen-up and Q0 cannot time the GP2 retract.
 The focused planner coordinate-chain regression carries one known paper point
 through placement, bed planning, bed compensation, travel, pen-down, the first
 subdivided draw endpoint, and exact preview. It independently checks every

@@ -82,6 +82,7 @@ def main() -> None:
     lines.extend(
         [
             "M65 P0",
+            "G4 P3.0",
             "G65 P115 Q0 A3 W1",
             "M64 P0",
             "G53 G1 X-10 Y-436 F3000 (park home)",

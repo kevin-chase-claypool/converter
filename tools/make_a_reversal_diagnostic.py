@@ -134,6 +134,7 @@ def main() -> None:
     pen_up()
 
     lines.append("M65 P0")
+    lines.append("G4 P3.0")
     lines.append("G65 P115 Q0 A3 W1")
     lines.append("M64 P0")
     lines.append("G53 G1 X-10 Y-436 F3000 (park home)")

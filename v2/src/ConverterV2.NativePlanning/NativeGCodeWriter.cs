@@ -139,6 +139,7 @@ internal static class NativeGCodeWriter
         if (settings.Pen.ToolheadStatusHandshake)
         {
             lines.Add("M65 P0");
+            lines.Add("G4 P3.0");
             lines.Add("G65 P115 Q0 A3 W1");
             lines.Add("M64 P0");
         }

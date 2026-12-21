@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261221-full-retract-dwell"></a>
+### 🟨 2026-12-21 - WINDOWS SOFTWARE/RP23CNC/VERIFIED - Fix missed GP2 full retract and confirm exact first square
+
+- Operator inspection of the first wireless attempt: the square was exact and
+  measured 2 by 2 inches; normal M5 lifted the pen to pen-up, but the toolhead
+  did not continue to the GP2 `LIFT_HOME` switch.
+- Root cause: after `M65 P0`, generators immediately issued `P115 Q0 A3 W1`.
+  GP27 was already asserted by M5, so Q0 accepted it immediately and `M64 P0`
+  released Aux0 before `BOOT_LIFT_TIME_MS=3000 ms` could finish full retract.
+- Added unconditional `G4 P3.0` after `M65 P0` in Python `append_full_retract`,
+  C# native/fixed-angle writers, rotation calibration, and all diagnostic
+  generator epilogues. Regenerated affected samples and parity baseline; the
+  corrected square now emits 34 lines and preserves the G53 park/M2.
+- Verification: four affected Python suites **84/84**; .NET Debug and Release
+  **484/484**; Release 0 warnings/errors. Full legacy Python discovery ran
+  853 tests; three stale snapshot failures became green after regeneration,
+  while seven unrelated CMYK/Wave geometry assertions remain.
+- Evidence: `WSW-20261221-016`; `2026-12-21-add-full-retract-dwell.md`;
+  `2026-12-21-wireless-square-first-attempt-timeout.md`.
+- Category: windows-software, rp23cnc-software, converter, gcode, full-retract,
+  lifthome, gp2, m65, p115, parking, verification.
+
 <a id="elog-20261221-square-timeout-fix"></a>
 ### 🟨 2026-12-21 - RP23CNC/SENDER/FAILED-THEN-FIXED - First wireless square faulted by 10-second job timeout
 

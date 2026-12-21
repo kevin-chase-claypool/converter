@@ -68,6 +68,7 @@ def build_program() -> tuple[list[str], list[tuple[float, float]]]:
         "G65 P115 Q0 A1 W2",
         "(full retract before parking; remains retracted through the complete measurement series)",
         "M65 P0",
+        "G4 P3.0",
         "G65 P115 Q0 A3 W1",
         "M64 P0",
         "(normal production park; XY now remain fixed for every A turn)",

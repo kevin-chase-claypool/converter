@@ -113,6 +113,10 @@ class RadiusAwareThetaFeedTests(unittest.TestCase):
                 "G65 P115 Q0 A3 W1",
             ],
         )
+        self.assertEqual(
+            lines[lines.index("M65 P0"):lines.index("M64 P0") + 1],
+            ["M65 P0", "G4 P3.0", "G65 P115 Q0 A3 W1", "M64 P0"],
+        )
         self.assertNotIn("G4 P0.3", lines)
         self.assertNotIn("G4 P0.6", lines)
 
@@ -152,6 +156,7 @@ class RadiusAwareThetaFeedTests(unittest.TestCase):
         self.assertEqual(lines.count("G65 P115 Q0"), 2)
         self.assertEqual(sum(line.startswith("G65 P115 Q1") for line in lines), 2)
         self.assertIn("M65 P0", lines)
+        self.assertIn("G4 P3.0", lines)
         self.assertIn("M64 P0", lines)
         self.assertNotIn("G4 P0.3", lines)
         self.assertNotIn("G4 P0.6", lines)
