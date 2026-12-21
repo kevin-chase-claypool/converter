@@ -27,10 +27,11 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `ed3a7601-dirty-20261221214123` |
+| Release | `57815d7e-dirty-20261221215556` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | `grblhal-telnet`, no hardware authority, no runtime or commissioning controls, connected fresh Idle observation |
+| Active safety profile | `simple-square-letter-0.15-xy` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
 | Existing HMI | `xytheta-hmi-web.service` remained active |
@@ -66,6 +67,10 @@ leave authority or commissioning enabled. A supervised wireless `G65 P113`
 passed on 2026-12-21 with the operator's selected settings and exact `ZA`
 baseline, after which the deployment was returned to these read-only flags.
 `G65 P116`, job motion, and production limits remain separate reviews.
+
+The deployed release also contains verified job-completion monitoring.
+Validated job `58f6082b1daf-f9df97d3` is the first staged drawing: a centered
+2-inch fixed-A0 square on U.S. Letter portrait paper. It has not been started.
 
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at

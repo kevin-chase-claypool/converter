@@ -1,5 +1,23 @@
 # Engineering Log
 
+<a id="elog-20261221-stage-wireless-square"></a>
+### 🟨 2026-12-21 - RP23CNC/SENDER - Generate and stage wireless 2-inch square
+
+- Added a centered 2-by-2-inch square on U.S. Letter portrait paper and
+  generated it with the production Python converter: fixed XY, A0, 0.15 mm
+  pen, 700/3000 mm/min, P115 handshake, 33 lines.
+- Deployed completion-aware release `57815d7e-dirty-20261221215556` after
+  Debug/Release **483/483** passed. OTA health verified real grblHAL
+  observation with `hasHardwareAuthority=false`; temporary cleanup was
+  retried successfully after one SSH timeout.
+- Set active profile `simple-square-letter-0.15-xy`, uploaded job
+  `58f6082b1daf-f9df97d3` with SHA-256
+  `58f6082b...67603f`, validated revision 2, and released the owner lease.
+- No pen-down command, drawing motion, or controller setting change occurred.
+- Evidence: `RPSW-20261221-009`; `2026-12-21-stage-wireless-square-job.md`.
+- Category: rp23cnc-software, windows-software, sender, grblhal, letter,
+  2-inch, square, validation, completion.
+
 <a id="elog-20261221-real-job-completion"></a>
 ### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Connect verified real-controller completion to supervisor
 

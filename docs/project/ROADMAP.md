@@ -1815,6 +1815,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   **483/483** after adding direct and automatic-completion coverage. Live
   drawing validation and reconnect/flow control remain open. Evidence:
   `RPSW-20261221-008`.
+  Progress 2026-12-21: completion-aware release
+  `57815d7e-dirty-20261221215556` is deployed read-only. A converter-generated
+  fixed-A0 2-inch square on Letter portrait paper was uploaded and validated
+  as job `58f6082b1daf-f9df97d3`; physical drawing remains gated on pen/paper
+  setup and supervised fresh evidence. Evidence: `RPSW-20261221-009`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
