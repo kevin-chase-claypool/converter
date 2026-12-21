@@ -319,8 +319,11 @@ storage. Do not run a second full HMI locally merely to provide remote access.
   created. The remaining `netplan-eth0` DHCP profile was then replaced by the
   inactive `converter-machine-eth0` profile: `eth0`, `10.10.10.10/24`, no
   gateway/DNS/default route, IPv6 disabled, and `autoconnect=false`.
-- The machine Ethernet profile is staged only. `eth0` remains without carrier
-  and must be manually raised and verified during switch installation. Wi-Fi
+- On 2026-12-21 the switch was installed and
+  `converter-machine-eth0` was manually activated: `eth0` is connected at
+  `10.10.10.10/24`, RP23CNC responds at `10.10.10.2`, and fresh Idle telemetry
+  is available through the sender's read-only probe. `autoconnect=false`
+  remains, so a Pi reboot still requires the profile to be raised. Wi-Fi
   remains the management and internet path.
 - Restart Pi and Power off Pi each require an explicit confirmation dialog.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
@@ -512,12 +515,14 @@ The 2026-12-12 network-information deployment was rendered natively at
   and unreachable rendering without direct ESP32 image URLs.
 - A real loopback sender process returned `200` SSE and SVG preview responses
   with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
-- The staged machine Ethernet keyfile test verifies manual
-  `10.10.10.10/24`, no gateway/DNS/default route, IPv6 disabled, and
-  autoconnect false.
+- The staged machine Ethernet keyfile test verifies manual `10.10.10.10/24`,
+  no gateway/DNS/default route, IPv6 disabled, and autoconnect false. The
+  separate 2026-12-21 bench run activated that profile and verified RP23CNC
+  ping, TCP port 23, grblHAL Idle status, and the sender's fresh read-only
+  controller probe.
 
-**Not yet tested:** physical ESP32-P4 status/still/MJPEG, PoE and switch
-compatibility, real live-view latency and Pi load, camera field of view, cold-
+**Not yet tested:** physical ESP32-P4 status/still/MJPEG, camera PoE and switch
+port compatibility, real live-view latency and Pi load, camera field of view, cold-
 boot persistence of the new HMI proxy, physical finger/multitouch mapping, focus
 trapping, touchscreen multi-hour stability, photo transfer performance, Pi
 CPU/RAM during AprilTag detection, controller alarms, real transport progress,

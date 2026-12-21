@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261221-machine-network-probe"></a>
+### 🟩 2026-12-21 - RP23CNC/HARDWARE/VERIFIED - Install isolated switch and enable read-only grblHAL probe
+
+- Operator installed and powered the isolated Ethernet switch and connected
+  Raspberry Pi4 HMI and RP23CNC.
+- Pi `eth0` already had carrier but NetworkManager profile
+  `converter-machine-eth0` was inactive. Manual activation assigned
+  `10.10.10.10/24` with no gateway/default route while Wi-Fi/Tailscale remained
+  management.
+- RP23CNC at `10.10.10.2` answered 3/3 pings at `0.31-0.68 ms`, MAC
+  `00:08:dc:12:34:56` was reachable, and port 23 returned `GrblHAL 1.1f` with
+  `<Idle|MPos:0,0,0,0|...|Pn:ZAP|...>`.
+- Backed up `/etc/converter-v2/sender.env` as
+  `sender.env.bak-probe-20261221T205508Z`, added only
+  `Sender__ControllerProbe__Enabled=true`, and restarted the sender. HMI
+  status showed probe enabled, connected, fresh Idle, zero position, no error,
+  while still `serviceMode=mock`, `hasHardwareAuthority=false`, and
+  `canStartMotion=false`.
+- No motion, homing, registration, or macro was executed. Raw `Pn:ZAP` remains
+  to be physically explained; `autoconnect=false` and the unconnected camera
+  remain follow-ups.
+- Evidence: `HW-20261221-001`;
+  `2026-12-21-machine-network-and-readonly-controller-probe.md`;
+  `SENDER_SUPERVISOR_API.md`.
+- Category: hardware, rp23cnc-software, windows-software, machine-network,
+  ethernet, grblhal, readonly-probe, commissioning, verification.
+
 <a id="elog-20261221-plan-status-m3-m5"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Show M3/M5 command counts in Plan Status
 

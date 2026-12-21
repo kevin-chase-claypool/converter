@@ -345,10 +345,13 @@ the isolated machine Ethernet subnet. Its planned address is
 `10.10.10.20/24`; official-compatible HTTP control/UI uses port `80` and MJPEG
 preview uses port `81`.
 
-The Pi's NetworkManager profile is staged but inactive:
-`converter-machine-eth0`, `eth0`, `10.10.10.10/24`, no gateway/DNS, no default
-route, IPv6 and link-local disabled, and `autoconnect=false`. Wi-Fi remains the
-management/default-route path. See
+The Pi's NetworkManager profile is `converter-machine-eth0`, `eth0`,
+`10.10.10.10/24`, no gateway/DNS, no default route, IPv6 and link-local
+disabled, and `autoconnect=false`. On 2026-12-21 the profile was manually
+activated after the switch installation: `eth0` reported carrier and connected,
+RP23CNC at `10.10.10.2` answered ping and Telnet port 23 as `GrblHAL 1.1f`,
+and the sender's read-only probe became fresh `Idle` at zero position. Wi-Fi
+remains the management/default-route path. See
 [`MACHINE_NETWORK.md`](MACHINE_NETWORK.md) for the switch-install activation
 and rollback sequence.
 
@@ -368,9 +371,10 @@ The HMI refuses a non-loopback camera-service URL and exposes only the three
 fixed same-origin browser routes in the table above. No arbitrary camera URL or
 config write path is reachable from a browser.
 
-The software path is staged on RPI4-HMI, but no physical ESP32-P4 camera or
-machine Ethernet switch is installed. The expected state remains `Disabled`
-today; if enabled before hardware is present, the honest state is `Unreachable`
+The software path is staged on RPI4-HMI. The machine Ethernet switch and
+RP23CNC path are now installed and verified, but the physical ESP32-P4 camera
+has not been connected or tested. The expected camera state remains `Disabled`;
+if enabled before the device is present, the honest state is `Unreachable`
 rather than a fabricated feed.
 
 The camera cannot send G-code, jog, home, select a motion profile, or unlock

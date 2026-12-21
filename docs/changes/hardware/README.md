@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `HW-20261221-001` | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](2026/2026-12-21-machine-network-and-readonly-probe.md) | `machine-network`, `ethernet`, `rp23cnc`, `raspberry-pi`, `grblhal`, `readonly-probe`, `commissioning` |
 | 2026-12-17 | `RPSW-20261217-001` | verified | [Keep steppers enabled to eliminate loaded idle creep](../rp23cnc-software/2026/2026-12-17-stepper-idle-shutdown-fix.md) | `grblhal`, `stepper`, `idle-delay`, `holding-torque`, `cmyk`, `cyan`, `registration` |
 | 2026-12-16 | `WSW-20261216-004` | verified | [Add fixed-western-perimeter center-magnet tape check](../windows-software/2026/2026-12-16-center-magnet-western-perimeter-check.md) | `center-magnet`, `eccentricity`, `tape-measure`, `a-axis`, `diagnostic`, `western-perimeter` |
 | 2026-12-16 | `WSW-20261216-003` | verified | [Measure actual color-pen changes with the inter-file park lifecycle](../windows-software/2026/2026-12-16-cmyk-color-pen-park-check.md) | `cmyk`, `fixed-angle`, `registration`, `diagnostic`, `pen-offset`, `color-change`, `park` |

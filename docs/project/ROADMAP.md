@@ -1831,6 +1831,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Evidence: `converter-machine-eth0` is staged at `10.10.10.10/24`,
   autoconnect false, with no gateway/DNS/default route and IPv6/link-local
   disabled. `eth0` remains inactive; see `RPSW-20261212-005` and `ADR-029`.
+  Progress 2026-12-21: the switch was installed and the profile was manually
+  activated. Pi `eth0` became `10.10.10.10/24`, RP23CNC at `10.10.10.2`
+  answered ping (`0.31-0.68 ms`) and Telnet port `23` returned `GrblHAL 1.1f`
+  Idle at zero position. The deployed sender's read-only probe was enabled and
+  reported fresh `Connected/Idle` while retaining mock transport and
+  `hasHardwareAuthority=false`. Raw `Pn:ZAP` and the camera path remain
+  unverified; `autoconnect=false` remains. Evidence: `HW-20261221-001`.
 
 ### Focused Pi4 sender sequence
 

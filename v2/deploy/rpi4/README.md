@@ -52,9 +52,18 @@ does not edit HMI files or units.
 The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 `/etc/converter-v2/sender.env`. It defaults to disabled and can send only the
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
-HMI controls. Keep it disabled until the plotter switch is physically installed
-and the staged, currently inactive `converter-machine-eth0` profile is raised
-and verified.
+HMI controls.
+
+On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
+manually activated at `10.10.10.10/24`, and RP23CNC answered at
+`10.10.10.2:23` as `GrblHAL 1.1f`, Idle, position zero, raw `Pn:ZAP`. The
+environment was backed up as
+`/etc/converter-v2/sender.env.bak-probe-20261221T205508Z` and only
+`Sender__ControllerProbe__Enabled=true` was added. The restarted service
+reported the probe enabled, connected, fresh, and error-free while remaining
+`serviceMode=mock`, `hasHardwareAuthority=false`, and
+`canStartMotion=false`. The `eth0` profile still has `autoconnect=false`.
+See `docs/report/lab-notes/2026-12-21-machine-network-and-readonly-controller-probe.md`.
 
 ## Deploy a release
 

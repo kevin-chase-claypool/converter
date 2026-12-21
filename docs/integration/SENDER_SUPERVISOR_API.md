@@ -22,6 +22,13 @@ macros/jogs, or unlock controls.
 The mock service was deployed to the Pi4 under
 `converter-v2-sender.service` on 2026-12-12. It is enabled, listens only on the
 Pi loopback interface, and remained mock/no-authority after the OTA restart.
+On 2026-12-21 the isolated machine switch was installed and the Pi
+`converter-machine-eth0` profile was activated at `10.10.10.10/24`. RP23CNC
+at `10.10.10.2:23` returned `GrblHAL 1.1f` and fresh Idle zero position; the
+deployed sender's optional read-only probe was enabled and reported
+`Connected`, `Idle`, fresh, and error-free through `/api/sender/status`.
+`Pn:ZAP` was present in the raw status and remains physically unverified.
+The service still reports mock/no hardware authority and cannot start motion.
 
 ## Runtime boundary
 
@@ -37,7 +44,7 @@ Pi loopback interface, and remained mock/no-authority after the OTA restart.
 | Job storage | Atomic filesystem manifests + immutable G-code |
 | Controller | Mock transport only |
 | Hardware authority | `false` |
-| Read-only probe | disabled by default; optional Telnet `10.10.10.2:23` |
+| Read-only probe | disabled by default; enabled on the current Pi deployment for Telnet `10.10.10.2:23` read-only status |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |

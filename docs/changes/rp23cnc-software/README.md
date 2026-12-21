@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `HW-20261221-001` | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](../hardware/2026/2026-12-21-machine-network-and-readonly-probe.md) | `machine-network`, `ethernet`, `rp23cnc`, `raspberry-pi`, `grblhal`, `readonly-probe`, `commissioning` |
 | 2026-12-17 | `WSW-20261217-003` | implemented | [Add Orca-style Upload only and Upload and print send modes](../windows-software/2026/2026-12-17-upload-and-print-workflow.md) | `converter-v2`, `orca-style`, `upload-only`, `upload-and-print`, `work-queue`, `ycmk`, `safety-gate`, `automatic-continuation` |
 | 2026-12-17 | `WSW-20261217-001` | implemented | [Upload CMYK sets as a Y→C→M→K work-queue package](../windows-software/2026/2026-12-17-cmyk-package-work-queue.md) | `converter-v2`, `cmyk`, `package-upload`, `work-queue`, `past-prints`, `ycmk`, `sender-service`, `hmi`, `idempotency`, `persistence` |
 | 2026-12-17 | `RPSW-20261217-002` | verified | [Promote the HMI scroll viewport to a compositor layer](2026/2026-12-17-rpi4-hmi-compositor-scroll.md) | `raspberry-pi`, `hmi`, `touch-display-2`, `chromium`, `scroll-performance`, `compositor`, `kiosk` |
