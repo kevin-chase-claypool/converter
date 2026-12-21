@@ -126,6 +126,24 @@ public sealed class FakeGrblHalController : IAsyncDisposable
                 continue;
             }
 
+            if (value is (byte)'!' or (byte)'~' or 0x18 or
+                0x90 or 0x91 or 0x92 or 0x93 or 0x94)
+            {
+                ignoreLineFeed = false;
+                commandLine.Clear();
+                var realtimeRequest = RecordRequest(
+                    connectionNumber,
+                    FakeGrblHalRequestKind.RealtimeCommand,
+                    $"0x{value:X2}");
+                if (_options.RequestHandler is not null)
+                {
+                    _ = await _options.RequestHandler(
+                        realtimeRequest,
+                        cancellationToken);
+                }
+                continue;
+            }
+
             if (value == (byte)'\r')
             {
                 ignoreLineFeed = true;

@@ -54,6 +54,11 @@ The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
 HMI controls.
 
+The source tree also contains a default-off `GrblHalControllerTransport`, but
+these deployment artifacts and the active Pi release remain mock-only. Do not
+enable that source transport or grant hardware authority through OTA until the
+required safety evidence and motion-supervisor integration exist.
+
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at
 `10.10.10.2:23` as `GrblHAL 1.1f`, Idle, position zero, raw `Pn:ZAP`. The

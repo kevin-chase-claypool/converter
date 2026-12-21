@@ -48,17 +48,41 @@ var controllerProbeOptions =
         .Get<GrblHalProbeOptions>() ??
     new GrblHalProbeOptions();
 controllerProbeOptions.Validate();
+var controllerTransportOptions =
+    builder.Configuration
+        .GetSection(GrblHalControllerTransportOptions.SectionName)
+        .Get<GrblHalControllerTransportOptions>() ??
+    new GrblHalControllerTransportOptions();
+controllerTransportOptions.Validate();
+if (controllerTransportOptions.Enabled &&
+    controllerProbeOptions.Enabled)
+{
+    throw new InvalidOperationException(
+        "Sender:ControllerProbe:Enabled and Sender:ControllerTransport:Enabled are mutually exclusive; the single real controller session owns the connection.");
+}
 var tokenBytes = Encoding.UTF8.GetBytes(apiToken);
 
-builder.Services.AddSingleton<MockControllerTransport>();
+builder.Services.AddSingleton(controllerTransportOptions);
 builder.Services.AddSingleton(controllerProbeOptions);
 builder.Services.AddSingleton<ControllerProbeMonitor>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<ControllerProbeMonitor>());
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddSingleton<IControllerTransport>(
-    services => services.GetRequiredService<MockControllerTransport>());
+if (controllerTransportOptions.Enabled)
+{
+    builder.Services.AddSingleton<GrblHalControllerTransport>();
+    builder.Services.AddSingleton<IControllerTransport>(
+        services =>
+            services.GetRequiredService<GrblHalControllerTransport>());
+}
+else
+{
+    builder.Services.AddSingleton<MockControllerTransport>();
+    builder.Services.AddSingleton<IControllerTransport>(
+        services =>
+            services.GetRequiredService<MockControllerTransport>());
+}
 builder.Services.AddSingleton<IJobStore>(
     new FileSystemJobStore(
         stateDirectory,

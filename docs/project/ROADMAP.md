@@ -1763,6 +1763,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Progress 2026-12-12: a disabled-by-default Telnet probe now performs
   read-only banner/status observation, stale/disconnect handling, and reconnect
   while keeping `hasHardwareAuthority=false`. The job transport remains mock.
+  Progress 2026-12-21: source now includes a default-off
+  `GrblHalControllerTransport` for one-session grblHAL status/settings,
+  lockstep line/`ok` streaming, and optional realtime controls, mutually
+  exclusive with the probe. It is not deployed or enabled on RPI4-HMI;
+  production Preflight remains fail-closed. Reconnect, flow-control streaming,
+  trusted completion acknowledgement, and authoritative homed/P100/pen-clear/
+  park/profile/plan evidence are still required before physical motion.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

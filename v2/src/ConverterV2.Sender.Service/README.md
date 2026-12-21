@@ -33,6 +33,36 @@ ownership, fresh Idle state, homing/P100 registration, pen-clear proof, profile
 identity, and plan revision checks exist. This build therefore cannot make a
 real job Ready or Start it.
 
+## Opt-in grblHAL Telnet transport source
+
+`ConverterV2.Sender.Core` now contains
+`GrblHalControllerTransport`, a single-session real Telnet transport behind
+default-off configuration:
+
+```text
+Sender__ControllerTransport__Enabled=true
+Sender__ControllerTransport__EnableHardwareAuthority=false
+Sender__ControllerTransport__EnableRuntimeControls=false
+Sender__ControllerTransport__CommandTimeoutMs=10000
+```
+
+It is mutually exclusive with `Sender__ControllerProbe__Enabled=true`, because
+the transport owns the one controller connection. Connection parameters reuse
+the `Sender__ControllerProbe__*` host/port/timeout settings.
+
+When enabled, the transport reads status and `$$` settings on that connection,
+publishes fresh controller/probe snapshots, streams job lines one-at-a-time
+awaiting `ok`, and implements feed override plus feed-hold/cycle-start/soft-reset
+runtime bytes when runtime controls are separately enabled.
+
+This source slice is **not deployed or enabled on RPI4-HMI**. Safety remains
+fail-closed: `IMachineSafetyStateSource` is still
+`UnsafeMachineSafetyStateSource`, `hasHardwareAuthority` defaults to false, and
+even explicit hardware-authority configuration cannot pass production
+Preflight. Reconnect, character-counting flow control, trusted completion
+acknowledgement, and authoritative safety evidence remain required before real
+motion is enabled.
+
 ## Local run
 
 The API token must be at least 32 characters. The service binds loopback on

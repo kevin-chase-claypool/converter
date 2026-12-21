@@ -3,7 +3,8 @@ namespace ConverterV2.TestSupport;
 public enum FakeGrblHalRequestKind
 {
     StatusQuery,
-    CommandLine
+    CommandLine,
+    RealtimeCommand
 }
 
 public sealed record FakeGrblHalRequest(

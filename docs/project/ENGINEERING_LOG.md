@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261221-opt-in-real-controller-transport"></a>
+### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Add opt-in real grblHAL Telnet transport source
+
+- Added a default-off `GrblHalControllerTransport` that owns one grblHAL Telnet
+  session for fresh status, `$$` settings, lockstep line/`ok` G-code streaming,
+  and realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
+  read-only probe, and runtime controls and hardware authority each require a
+  separate explicit flag.
+- Fixed realtime control bytes above `0x7f` by writing them directly to the
+  network stream instead of through the ASCII `StreamWriter`.
+- Production preflight remains fail-closed through
+  `UnsafeMachineSafetyStateSource`; reconnect, flow-control streaming, trusted
+  completion acknowledgement, and authoritative homed/P100/pen-clear/park/
+  profile/plan evidence remain open.
+- Verification: new fake-controller transport tests; Debug suite **463/463**;
+  Release build 0 warnings/errors; Release suite **463/463**. No hardware
+  command, motion, homing, registration, deployment, or Pi configuration was
+  changed.
+- Evidence: `RPSW-20261221-001`;
+  `2026-12-21-opt-in-real-grblhal-controller-transport.md`;
+  `SENDER_SUPERVISOR_API.md`.
+- Category: rp23cnc-software, windows-software, grblhal, telnet, sender,
+  controller-transport, runtime-controls, implementation, verification.
+
 <a id="elog-20261221-machine-network-probe"></a>
 ### 🟩 2026-12-21 - RP23CNC/HARDWARE/VERIFIED - Install isolated switch and enable read-only grblHAL probe
 

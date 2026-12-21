@@ -28,6 +28,7 @@ public static class GrblHalStatusParser
 
         var rawState = fields[0].Trim();
         GrblHalMachinePosition? position = null;
+        int? feedOverridePercent = null;
         foreach (var field in fields.Skip(1))
         {
             var separator = field.IndexOf(':');
@@ -37,19 +38,25 @@ public static class GrblHalStatusParser
             }
 
             var key = field[..separator];
-            if (!string.Equals(key, "MPos", StringComparison.OrdinalIgnoreCase))
+            var value = field[(separator + 1)..];
+            if (string.Equals(key, "MPos", StringComparison.OrdinalIgnoreCase))
             {
+                position = ParsePosition(value);
                 continue;
             }
 
-            position = ParsePosition(field[(separator + 1)..]);
+            if (string.Equals(key, "Ov", StringComparison.OrdinalIgnoreCase))
+            {
+                feedOverridePercent = ParseOverride(value);
+            }
         }
 
         report = new GrblHalStatusReport(
             ParseState(rawState),
             rawState,
             position,
-            line.Trim());
+            line.Trim(),
+            feedOverridePercent);
         return true;
     }
 
@@ -98,5 +105,17 @@ public static class GrblHalStatusParser
         }
 
         return value;
+    }
+
+    private static int? ParseOverride(string value)
+    {
+        var first = value.Split(',', 2)[0];
+        return int.TryParse(
+            first,
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out var percent)
+                ? Math.Clamp(percent, 0, 300)
+                : null;
     }
 }

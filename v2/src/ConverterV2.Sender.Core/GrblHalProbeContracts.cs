@@ -35,7 +35,8 @@ public sealed record GrblHalStatusReport(
     GrblHalControllerState State,
     string RawState,
     GrblHalMachinePosition? MachinePosition,
-    string Raw);
+    string Raw,
+    int? FeedOverridePercent = null);
 
 public sealed record ControllerProbeSnapshot(
     string Mode,

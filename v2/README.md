@@ -494,6 +494,16 @@ the probe captures the banner, sends only the real-time status query `?`, and
 reports state, alarm, machine position, freshness, and reconnect status. It
 cannot stream G-code, issue macros, or change the HMI transport controls.
 
+The core project now also contains an explicit opt-in
+`GrblHalControllerTransport` for grblHAL Telnet. It owns one connection for
+fresh status, `$$` settings, lockstep G-code line/`ok` streaming, and the
+realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
+separate read-only probe and defaults disabled. The current Pi deployment still
+runs the earlier mock release; even when configured, the unchanged
+`UnsafeMachineSafetyStateSource` keeps Preflight/Start fail-closed. Completion
+acknowledgement and authoritative homing/registration/pen-clear evidence remain
+open before motion can be enabled.
+
 The mock controller session also exposes an authenticated read-only settings
 snapshot and nonpersistent runtime controls. Feed override is adjustable only
 while Running or Held; typed hold/resume/stop actions resolve the active job

@@ -1,0 +1,342 @@
+using System.Net;
+using ConverterV2.Sender.Core;
+using ConverterV2.Sender.Service;
+using ConverterV2.TestSupport;
+
+namespace ConverterV2.Tests;
+
+public sealed class GrblHalControllerTransportTests
+{
+    [Fact]
+    public async Task Connects_reads_settings_and_reports_fresh_idle_state()
+    {
+        const string status =
+            "<Idle|MPos:1.000,2.000,0.000,4.000|FS:0,0|Ov:100,100,100>";
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind == FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line(status));
+                    }
+                    if (request.Kind == FakeGrblHalRequestKind.CommandLine &&
+                        request.Payload == "$$")
+                    {
+                        return ValueTask.FromResult(
+                            new FakeGrblHalResponse(
+                            [
+                                "$100=80.000",
+                                "$101=80.000",
+                                "ok"
+                            ]));
+                    }
+                    return ValueTask.FromResult(
+                        FakeGrblHalResponse.Line("ok"));
+                }
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: false);
+
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("grblhal-telnet", transport.Mode);
+        Assert.Equal(SenderControllerState.Idle, transport.State);
+        Assert.False(transport.HasHardwareAuthority);
+        Assert.False(transport.Capabilities.CanStartMotion);
+        var configuration = transport.GetControllerConfiguration();
+        Assert.True(configuration.IsFresh);
+        Assert.Null(configuration.Error);
+        Assert.Equal(2, configuration.Settings.Count);
+        Assert.NotEmpty(configuration.Fingerprint);
+        var probe = transport.GetProbeSnapshot();
+        Assert.True(probe.IsFresh);
+        Assert.Equal(GrblHalControllerState.Idle, probe.ControllerState);
+        Assert.Equal(1, probe.MachinePosition?.X);
+        Assert.Equal(2, probe.MachinePosition?.Y);
+        Assert.Equal(4, probe.MachinePosition?.A);
+        Assert.Equal(100, transport.GetRuntimeControls().FeedOverridePercent);
+    }
+
+    [Fact]
+    public async Task Streams_gcode_in_lockstep_when_authority_is_explicitly_enabled()
+    {
+        await using var controller = new FakeGrblHalController();
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-1",
+            "job.gcode",
+            "profile",
+            "hash",
+            4,
+            20,
+            SenderJobState.Running,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+
+        await transport.StartAsync(
+            new SenderJob(
+                "G21\r\nG90\r\nG1 X1 Y2 F600\r\nM2\r\n",
+                summary),
+            TestContext.Current.CancellationToken);
+        await WaitForAsync(
+            () => controller.Requests.Count(request =>
+                request.Kind == FakeGrblHalRequestKind.CommandLine &&
+                request.Payload != "$$") == 4);
+
+        Assert.True(transport.HasHardwareAuthority);
+        Assert.True(transport.Capabilities.CanStartMotion);
+        Assert.Equal(
+            ["G21", "G90", "G1 X1 Y2 F600", "M2"],
+            controller.Requests
+                .Where(request =>
+                    request.Kind == FakeGrblHalRequestKind.CommandLine &&
+                    request.Payload != "$$")
+                .Select(request => request.Payload));
+    }
+
+    [Fact]
+    public async Task Real_transport_does_not_send_motion_when_authority_is_disabled()
+    {
+        await using var controller = new FakeGrblHalController();
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: false);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-1",
+            "job.gcode",
+            "profile",
+            "hash",
+            1,
+            4,
+            SenderJobState.Ready,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+
+        await Assert.ThrowsAsync<SenderConflictException>(() =>
+            transport.StartAsync(
+                new SenderJob("M2\n", summary),
+                TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain(
+            controller.Requests,
+            request => request.Payload == "M2");
+    }
+
+    [Fact]
+    public async Task Runtime_controls_use_realtime_bytes_and_fresh_controller_state()
+    {
+        var gate = new object();
+        var state = GrblHalControllerState.Idle;
+        var feed = 100;
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = async (request, cancellationToken) =>
+                {
+                    if (request.Kind == FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        string status;
+                        lock (gate)
+                        {
+                            status =
+                                $"<{state}|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:{feed},100,100>";
+                        }
+                        return FakeGrblHalResponse.Line(status);
+                    }
+
+                    if (request.Kind == FakeGrblHalRequestKind.CommandLine)
+                    {
+                        if (request.Payload == "G21")
+                        {
+                            lock (gate)
+                            {
+                                state = GrblHalControllerState.Run;
+                            }
+                            return FakeGrblHalResponse.Line("ok");
+                        }
+                        return FakeGrblHalResponse.Line("ok");
+                    }
+
+                    lock (gate)
+                    {
+                        switch (request.Payload)
+                        {
+                            case "0x21":
+                                state = GrblHalControllerState.Hold;
+                                break;
+                            case "0x7E":
+                                state = GrblHalControllerState.Run;
+                                break;
+                            case "0x18":
+                                state = GrblHalControllerState.Idle;
+                                feed = 100;
+                                break;
+                            case "0x90":
+                                feed = 100;
+                                break;
+                            case "0x91":
+                                feed = Math.Min(200, feed + 10);
+                                break;
+                            case "0x92":
+                                feed = Math.Max(10, feed - 10);
+                                break;
+                        }
+                    }
+                    return new FakeGrblHalResponse([]);
+                }
+            });
+        await using var transport = new GrblHalControllerTransport(
+            CreateConnectionOptions(controller.Port),
+            new GrblHalControllerTransportOptions
+            {
+                Enabled = true,
+                EnableHardwareAuthority = true,
+                EnableRuntimeControls = true,
+                CommandTimeoutMs = 2_000
+            });
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-runtime",
+            "runtime.gcode",
+            "profile",
+            "hash",
+            2,
+            12,
+            SenderJobState.Running,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+        await transport.StartAsync(
+            new SenderJob("G21\nG4 P1\n", summary),
+            TestContext.Current.CancellationToken);
+
+        await transport.PauseAsync(
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderControllerState.Hold, transport.State);
+        var overridden = await transport.SetFeedOverrideAsync(
+            120,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(120, overridden.FeedOverridePercent);
+        Assert.True(overridden.CanResume);
+        await transport.ResumeAsync(
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderControllerState.Run, transport.State);
+        await transport.StopAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SenderControllerState.Idle, transport.State);
+        var realtime = controller.Requests
+            .Where(request =>
+                request.Kind == FakeGrblHalRequestKind.RealtimeCommand)
+            .Select(request => request.Payload)
+            .ToArray();
+        Assert.Contains("0x21", realtime);
+        Assert.Contains("0x91", realtime);
+        Assert.Contains("0x7E", realtime);
+        Assert.Contains("0x18", realtime);
+    }
+
+    [Fact]
+    public async Task Unsafe_safety_provider_still_blocks_preflight_with_real_transport()
+    {
+        await using var controller = new FakeGrblHalController();
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: true);
+        var supervisor = new SenderSupervisor(
+            transport,
+            new InMemoryJobStore(),
+            new UnsafeMachineSafetyStateSource());
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
+        await supervisor.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "unsafe.gcode",
+                "profile",
+                "G21\nM2\n"),
+            TestContext.Current.CancellationToken);
+        await supervisor.ValidateAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            supervisor.PreflightAsync(
+                job.Id,
+                TestContext.Current.CancellationToken));
+
+        Assert.True(supervisor.GetStatus().HasHardwareAuthority);
+        Assert.Contains(
+            exception.Reasons,
+            reason => reason.Contains(
+                "Real controller ownership",
+                StringComparison.Ordinal));
+        Assert.Equal(
+            SenderJobState.Validated,
+            supervisor.GetJob(job.Id).State);
+        Assert.DoesNotContain(
+            controller.Requests,
+            request => request.Payload == "M2");
+    }
+
+    private static GrblHalControllerTransport CreateTransport(
+        FakeGrblHalController controller,
+        bool enableHardwareAuthority)
+    {
+        return new GrblHalControllerTransport(
+            CreateConnectionOptions(controller.Port),
+            new GrblHalControllerTransportOptions
+            {
+                Enabled = true,
+                EnableHardwareAuthority = enableHardwareAuthority,
+                EnableRuntimeControls = false,
+                CommandTimeoutMs = 2_000
+            });
+    }
+
+    private static GrblHalProbeOptions CreateConnectionOptions(int port)
+    {
+        return new GrblHalProbeOptions
+        {
+            Enabled = false,
+            Host = IPAddress.Loopback.ToString(),
+            Port = port,
+            PollIntervalMs = 50,
+            ConnectTimeoutMs = 1_000,
+            BannerTimeoutMs = 1_000,
+            StatusTimeoutMs = 500,
+            StaleAfterMs = 500,
+            ReconnectDelayMs = 100
+        };
+    }
+
+    private static async Task WaitForAsync(Func<bool> condition)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            if (condition())
+            {
+                return;
+            }
+            await Task.Delay(
+                20,
+                TestContext.Current.CancellationToken);
+        }
+        throw new TimeoutException(
+            "The fake grblHAL controller did not receive the expected commands.");
+    }
+}

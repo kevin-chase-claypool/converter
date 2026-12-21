@@ -30,6 +30,14 @@ deployed sender's optional read-only probe was enabled and reported
 `Pn:ZAP` was present in the raw status and remains physically unverified.
 The service still reports mock/no hardware authority and cannot start motion.
 
+The source now also includes `GrblHalControllerTransport`, an explicit opt-in
+single-connection grblHAL Telnet session with status/settings reads, lockstep
+`ok`-acknowledged G-code streaming, and realtime feed/hold/resume/reset bytes.
+It is mutually exclusive with the separate read-only probe and defaults off.
+The deployed Pi service has not been upgraded or switched to it. The production
+safety source remains `UnsafeMachineSafetyStateSource`, so Start and Preflight
+remain fail-closed even if transport/hardware-authority flags are enabled.
+
 ## Runtime boundary
 
 | Item | Current staging value |
@@ -45,6 +53,7 @@ The service still reports mock/no hardware authority and cannot start motion.
 | Controller | Mock transport only |
 | Hardware authority | `false` |
 | Read-only probe | disabled by default; enabled on the current Pi deployment for Telnet `10.10.10.2:23` read-only status |
+| Real transport source | opt-in `GrblHalControllerTransport`; defaults off and not yet deployed; production safety still fail-closed |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |

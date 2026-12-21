@@ -6,18 +6,24 @@ namespace ConverterV2.Sender.Core;
 public sealed class GrblHalTelnetClient : IAsyncDisposable
 {
     private readonly TcpClient _client;
+    private readonly NetworkStream _stream;
     private readonly StreamReader _reader;
     private readonly StreamWriter _writer;
     private readonly GrblHalProbeOptions _options;
+    private readonly SemaphoreSlim _lineGate = new(1, 1);
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
+    private bool _disposed;
 
     private GrblHalTelnetClient(
         TcpClient client,
+        NetworkStream stream,
         StreamReader reader,
         StreamWriter writer,
         GrblHalProbeOptions options,
         string? banner)
     {
         _client = client;
+        _stream = stream;
         _reader = reader;
         _writer = writer;
         _options = options;
@@ -94,56 +100,186 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
             throw;
         }
 
-        return new GrblHalTelnetClient(client, reader, writer, options, banner?.Trim());
+        return new GrblHalTelnetClient(
+            client,
+            stream,
+            reader,
+            writer,
+            options,
+            banner?.Trim());
     }
 
     public async Task<GrblHalStatusReport> PollStatusAsync(
         CancellationToken cancellationToken)
     {
-        await _writer.WriteAsync('?');
-        await _writer.FlushAsync(cancellationToken);
-
-        string? lastProtocolLine = null;
-        while (true)
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        await _lineGate.WaitAsync(cancellationToken);
+        try
         {
-            var line = await ReadLineWithTimeoutAsync(
-                _reader,
-                _options.StatusTimeoutMs,
+            await WriteRealtimeByteCoreAsync(
+                (byte)'?',
                 cancellationToken);
-            if (line is null)
+
+            string? lastProtocolLine = null;
+            while (true)
             {
-                var detail = string.IsNullOrWhiteSpace(lastProtocolLine)
-                    ? ""
-                    : $" Last response: {lastProtocolLine.Trim()}";
-                throw new TimeoutException(
-                    $"No grblHAL status arrived from {Endpoint}.{detail}");
+                var line = await ReadLineWithTimeoutAsync(
+                    _reader,
+                    _options.StatusTimeoutMs,
+                    cancellationToken);
+                if (line is null)
+                {
+                    var detail = string.IsNullOrWhiteSpace(lastProtocolLine)
+                        ? ""
+                        : $" Last response: {lastProtocolLine.Trim()}";
+                    throw new TimeoutException(
+                        $"No grblHAL status arrived from {Endpoint}.{detail}");
+                }
+
+                if (GrblHalStatusParser.TryParse(line, out var report) &&
+                    report is not null)
+                {
+                    return report;
+                }
+
+                var trimmed = line.Trim();
+                if (trimmed.StartsWith("error:", StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.StartsWith("ALARM:", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new GrblHalProtocolException(trimmed);
+                }
+
+                if (!string.IsNullOrWhiteSpace(trimmed) &&
+                    !string.Equals(trimmed, "ok", StringComparison.OrdinalIgnoreCase))
+                {
+                    lastProtocolLine = trimmed;
+                }
+            }
+        }
+        finally
+        {
+            _lineGate.Release();
+        }
+    }
+
+    public async Task<IReadOnlyList<string>> SendCommandLineAsync(
+        string command,
+        int timeoutMs,
+        CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        if (command.Contains('\r') || command.Contains('\n'))
+        {
+            throw new ArgumentException(
+                "A grblHAL command line cannot contain CR or LF characters.",
+                nameof(command));
+        }
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeoutMs, 100);
+
+        await _lineGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _writeGate.WaitAsync(cancellationToken);
+            try
+            {
+                await _writer.WriteLineAsync(
+                    command.AsMemory(),
+                    cancellationToken);
+                await _writer.FlushAsync(cancellationToken);
+            }
+            finally
+            {
+                _writeGate.Release();
             }
 
-            if (GrblHalStatusParser.TryParse(line, out var report) && report is not null)
+            var response = new List<string>();
+            while (true)
             {
-                return report;
-            }
+                var line = await ReadLineWithTimeoutAsync(
+                    _reader,
+                    timeoutMs,
+                    cancellationToken);
+                if (line is null)
+                {
+                    throw new TimeoutException(
+                        $"No grblHAL response arrived for '{command}' from {Endpoint}.");
+                }
 
-            var trimmed = line.Trim();
-            if (trimmed.StartsWith("error:", StringComparison.OrdinalIgnoreCase) ||
-                trimmed.StartsWith("ALARM:", StringComparison.OrdinalIgnoreCase))
-            {
-                throw new GrblHalProtocolException(trimmed);
-            }
+                var trimmed = line.Trim();
+                if (trimmed.Length == 0 ||
+                    trimmed.StartsWith('<'))
+                {
+                    continue;
+                }
 
-            if (!string.IsNullOrWhiteSpace(trimmed) &&
-                !string.Equals(trimmed, "ok", StringComparison.OrdinalIgnoreCase))
-            {
-                lastProtocolLine = trimmed;
+                if (string.Equals(
+                        trimmed,
+                        "ok",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return response;
+                }
+
+                if (trimmed.StartsWith(
+                        "error:",
+                        StringComparison.OrdinalIgnoreCase) ||
+                    trimmed.StartsWith(
+                        "ALARM:",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new GrblHalProtocolException(trimmed);
+                }
+
+                response.Add(line);
             }
+        }
+        finally
+        {
+            _lineGate.Release();
+        }
+    }
+
+    public Task SendRealtimeByteAsync(
+        byte command,
+        CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return WriteRealtimeByteCoreAsync(
+            command,
+            cancellationToken);
+    }
+
+    private async Task WriteRealtimeByteCoreAsync(
+        byte command,
+        CancellationToken cancellationToken)
+    {
+        await _writeGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _stream.WriteAsync(
+                new[] { command },
+                cancellationToken);
+            await _stream.FlushAsync(cancellationToken);
+        }
+        finally
+        {
+            _writeGate.Release();
         }
     }
 
     public async ValueTask DisposeAsync()
     {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
         await _writer.DisposeAsync();
         _reader.Dispose();
         _client.Dispose();
+        _lineGate.Dispose();
+        _writeGate.Dispose();
     }
 
     private static async Task<string?> ReadLineWithTimeoutAsync(

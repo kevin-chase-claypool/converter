@@ -7,14 +7,17 @@ public sealed class ControllerProbeMonitor : BackgroundService
     private const string Mode = "grblhal-telnet-readonly";
     private readonly object _gate = new();
     private readonly GrblHalProbeOptions _options;
+    private readonly GrblHalControllerTransport? _transport;
     private readonly ILogger<ControllerProbeMonitor> _logger;
     private ControllerProbeSnapshot _snapshot;
 
     public ControllerProbeMonitor(
         GrblHalProbeOptions options,
-        ILogger<ControllerProbeMonitor> logger)
+        ILogger<ControllerProbeMonitor> logger,
+        GrblHalControllerTransport? transport = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
+        _transport = transport;
         _options.Validate();
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _snapshot = CreateSnapshot(
@@ -32,6 +35,10 @@ public sealed class ControllerProbeMonitor : BackgroundService
 
     public ControllerProbeSnapshot GetSnapshot()
     {
+        if (_transport is not null)
+        {
+            return _transport.GetProbeSnapshot();
+        }
         lock (_gate)
         {
             return _snapshot;
@@ -40,6 +47,10 @@ public sealed class ControllerProbeMonitor : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (_transport is not null)
+        {
+            return;
+        }
         if (!_options.Enabled)
         {
             _logger.LogInformation(

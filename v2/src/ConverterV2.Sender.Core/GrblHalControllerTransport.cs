@@ -1,0 +1,652 @@
+namespace ConverterV2.Sender.Core;
+
+public sealed class GrblHalControllerTransport :
+    IControllerTransport,
+    IAsyncDisposable
+{
+    private const byte FeedOverrideReset = 0x90;
+    private const byte FeedOverridePlusTen = 0x91;
+    private const byte FeedOverrideMinusTen = 0x92;
+    private const byte FeedOverridePlusOne = 0x93;
+    private const byte FeedOverrideMinusOne = 0x94;
+    private const byte FeedHold = (byte)'!';
+    private const byte CycleStart = (byte)'~';
+    private const byte SoftReset = 0x18;
+
+    private readonly object _gate = new();
+    private readonly SemaphoreSlim _connectGate = new(1, 1);
+    private readonly GrblHalProbeOptions _connectionOptions;
+    private readonly GrblHalControllerTransportOptions _options;
+    private GrblHalTelnetClient? _client;
+    private CancellationTokenSource? _lifetime;
+    private CancellationTokenSource? _jobCancellation;
+    private Task? _pollTask;
+    private Task? _jobTask;
+    private SenderControllerState _state = SenderControllerState.Disconnected;
+    private ControllerConfigurationSnapshot _configuration;
+    private int _feedOverridePercent = 100;
+    private DateTimeOffset _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+    private DateTimeOffset? _lastStatusAt;
+    private GrblHalStatusReport? _lastReport;
+    private string? _banner;
+    private string? _lastError;
+    private bool _disposed;
+    private long _configurationRevision;
+
+    public GrblHalControllerTransport(
+        GrblHalProbeOptions connectionOptions,
+        GrblHalControllerTransportOptions options)
+    {
+        _connectionOptions = connectionOptions ??
+            throw new ArgumentNullException(nameof(connectionOptions));
+        _options = options ?? throw new ArgumentNullException(nameof(options));
+        _connectionOptions.Validate();
+        _options.Validate();
+        _configuration = GrblSettingsParser.CreateSnapshot(
+            Mode,
+            "RP23CNC grblHAL",
+            null,
+            [],
+            DateTimeOffset.UtcNow,
+            revision: 1);
+        _configurationFailed = true;
+    }
+
+    private bool _configurationFailed { get; set; }
+
+    public string Mode => "grblhal-telnet";
+
+    public bool HasHardwareAuthority =>
+        _options.EnableHardwareAuthority &&
+        IsConnectedAndFresh();
+
+    public SenderControllerCapabilities Capabilities =>
+        new(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: _options.EnableRuntimeControls,
+            CanStartMotion: _options.EnableHardwareAuthority);
+
+    public SenderControllerState State
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _state;
+            }
+        }
+    }
+
+    public async Task ConnectAsync(CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        await _connectGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (_client is not null)
+            {
+                return;
+            }
+
+            var client = await GrblHalTelnetClient.ConnectAsync(
+                _connectionOptions,
+                cancellationToken);
+            lock (_gate)
+            {
+                _client = client;
+                _banner = client.Banner;
+                _lastError = null;
+                _lifetime = new CancellationTokenSource();
+            }
+
+            var report = await client.PollStatusAsync(cancellationToken);
+            ApplyStatus(report);
+            await RefreshControllerConfigurationAsync(cancellationToken);
+            var lifetime = GetLifetime();
+            _pollTask = Task.Run(
+                () => PollLoopAsync(client, lifetime.Token),
+                CancellationToken.None);
+        }
+        finally
+        {
+            _connectGate.Release();
+        }
+    }
+
+    public ControllerConfigurationSnapshot GetControllerConfiguration()
+    {
+        lock (_gate)
+        {
+            return _configuration with
+            {
+                IsFresh = _state != SenderControllerState.Disconnected &&
+                          !_configurationFailed,
+                Error = _configurationFailed
+                    ? _lastError ?? "Controller settings have not been read."
+                    : null
+            };
+        }
+    }
+
+    public async Task<ControllerConfigurationSnapshot>
+        RefreshControllerConfigurationAsync(
+            CancellationToken cancellationToken)
+    {
+        var client = GetClient();
+        try
+        {
+            var lines = await client.SendCommandLineAsync(
+                "$$",
+                _options.CommandTimeoutMs,
+                cancellationToken);
+            ControllerConfigurationSnapshot snapshot;
+            lock (_gate)
+            {
+                snapshot = GrblSettingsParser.CreateSnapshot(
+                    Mode,
+                    "RP23CNC grblHAL",
+                    _banner,
+                    lines,
+                    DateTimeOffset.UtcNow,
+                    checked(++_configurationRevision));
+                _configuration = snapshot;
+                _configurationFailed = false;
+            }
+            return snapshot;
+        }
+        catch (Exception exception) when (
+            exception is not OperationCanceledException)
+        {
+            lock (_gate)
+            {
+                _configurationFailed = true;
+                _lastError = $"Controller settings read failed: {exception.Message}";
+                _configuration = _configuration with
+                {
+                    IsFresh = false,
+                    Error = _lastError
+                };
+                return _configuration;
+            }
+        }
+    }
+
+    public SenderRuntimeControlSnapshot GetRuntimeControls()
+    {
+        lock (_gate)
+        {
+            return CreateRuntimeSnapshotLocked();
+        }
+    }
+
+    public async Task<SenderRuntimeControlSnapshot> SetFeedOverrideAsync(
+        int percent,
+        CancellationToken cancellationToken)
+    {
+        if (percent is < 10 or > 200)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(percent),
+                "Feed override must be between 10 and 200 percent.");
+        }
+        RequireRuntimeControls();
+        var state = State;
+        if (state is not (SenderControllerState.Run or SenderControllerState.Hold))
+        {
+            throw new SenderConflictException(
+                $"Feed override is available only while running or held; controller state is {state}.");
+        }
+
+        var client = GetClient();
+        var current = GetRuntimeControls().FeedOverridePercent;
+        if (current != percent)
+        {
+            if (percent == 100)
+            {
+                await client.SendRealtimeByteAsync(
+                    FeedOverrideReset,
+                    cancellationToken);
+            }
+            else
+            {
+                await SendOverrideStepsAsync(
+                    client,
+                    current,
+                    percent,
+                    cancellationToken);
+            }
+        }
+
+        var report = await PollUntilAsync(
+            candidate => candidate.FeedOverridePercent == percent,
+            cancellationToken);
+        ApplyStatus(report);
+        return GetRuntimeControls();
+    }
+
+    public async Task StartAsync(
+        SenderJob job,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(job);
+        if (!_options.EnableHardwareAuthority)
+        {
+            throw new SenderConflictException(
+                "Real controller motion is disabled; Sender:ControllerTransport:EnableHardwareAuthority is false.");
+        }
+        if (State != SenderControllerState.Idle)
+        {
+            throw new SenderConflictException(
+                $"Cannot start a job while controller state is {State}.");
+        }
+        var lines = job.GCode
+            .Split('\n', StringSplitOptions.None)
+            .Select(line => line.TrimEnd('\r'))
+            .Where(line => !string.IsNullOrWhiteSpace(line))
+            .ToArray();
+        if (lines.Length == 0)
+        {
+            throw new ArgumentException(
+                "The uploaded G-code contains no command lines.",
+                nameof(job));
+        }
+
+        var client = GetClient();
+        var lifetime = GetLifetime();
+        CancellationTokenSource jobCancellation;
+        lock (_gate)
+        {
+            _jobCancellation?.Cancel();
+            _jobCancellation?.Dispose();
+            jobCancellation =
+                CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+            _jobCancellation = jobCancellation;
+            _state = SenderControllerState.Run;
+            _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        var started = new TaskCompletionSource(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _jobTask = Task.Run(
+            () => StreamJobAsync(
+                client,
+                lines,
+                started,
+                jobCancellation.Token),
+            CancellationToken.None);
+        try
+        {
+            await started.Task.WaitAsync(
+                TimeSpan.FromMilliseconds(_options.CommandTimeoutMs),
+                cancellationToken);
+        }
+        catch
+        {
+            jobCancellation.Cancel();
+            throw;
+        }
+    }
+
+    public async Task PauseAsync(CancellationToken cancellationToken)
+    {
+        RequireRuntimeControls();
+        if (State != SenderControllerState.Run)
+        {
+            throw new SenderConflictException(
+                $"Cannot pause while controller state is {State}.");
+        }
+        var client = GetClient();
+        await client.SendRealtimeByteAsync(
+            FeedHold,
+            cancellationToken);
+        var report = await PollUntilAsync(
+            candidate => candidate.State == GrblHalControllerState.Hold,
+            cancellationToken);
+        ApplyStatus(report);
+    }
+
+    public async Task ResumeAsync(CancellationToken cancellationToken)
+    {
+        RequireRuntimeControls();
+        if (State != SenderControllerState.Hold)
+        {
+            throw new SenderConflictException(
+                $"Cannot resume while controller state is {State}.");
+        }
+        var client = GetClient();
+        await client.SendRealtimeByteAsync(
+            CycleStart,
+            cancellationToken);
+        var report = await PollUntilAsync(
+            candidate => candidate.State == GrblHalControllerState.Run,
+            cancellationToken);
+        ApplyStatus(report);
+    }
+
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        RequireRuntimeControls();
+        if (State is not (SenderControllerState.Run or SenderControllerState.Hold))
+        {
+            throw new SenderConflictException(
+                $"Cannot stop while controller state is {State}.");
+        }
+
+        CancellationTokenSource? jobCancellation;
+        lock (_gate)
+        {
+            jobCancellation = _jobCancellation;
+        }
+        jobCancellation?.Cancel();
+        var client = GetClient();
+        await client.SendRealtimeByteAsync(
+            FeedHold,
+            cancellationToken);
+        _ = await PollUntilAsync(
+            candidate => candidate.State == GrblHalControllerState.Hold,
+            cancellationToken);
+        await client.SendRealtimeByteAsync(
+            SoftReset,
+            cancellationToken);
+        var report = await PollUntilAsync(
+            candidate => candidate.State == GrblHalControllerState.Idle,
+            cancellationToken);
+        ApplyStatus(report);
+        lock (_gate)
+        {
+            _feedOverridePercent = 100;
+            _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+        }
+    }
+
+    public ControllerProbeSnapshot GetProbeSnapshot()
+    {
+        lock (_gate)
+        {
+            var fresh = _state != SenderControllerState.Disconnected &&
+                        _lastStatusAt is not null &&
+                        DateTimeOffset.UtcNow - _lastStatusAt <=
+                        TimeSpan.FromMilliseconds(
+                            _connectionOptions.StaleAfterMs);
+            return new ControllerProbeSnapshot(
+                "grblhal-telnet-controller",
+                Enabled: true,
+                fresh
+                    ? ControllerProbeConnectionState.Connected
+                    : ControllerProbeConnectionState.Disconnected,
+                _connectionOptions.Endpoint,
+                _banner,
+                _lastReport?.State ?? GrblHalControllerState.Unknown,
+                _lastReport?.RawState,
+                _lastReport?.MachinePosition,
+                DateTimeOffset.UtcNow,
+                _lastStatusAt,
+                fresh,
+                _lastError);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
+        CancellationTokenSource? lifetime;
+        CancellationTokenSource? jobCancellation;
+        GrblHalTelnetClient? client;
+        lock (_gate)
+        {
+            lifetime = _lifetime;
+            jobCancellation = _jobCancellation;
+            client = _client;
+            _client = null;
+        }
+        lifetime?.Cancel();
+        jobCancellation?.Cancel();
+        if (_jobTask is not null)
+        {
+            try
+            {
+                await _jobTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+        if (_pollTask is not null)
+        {
+            try
+            {
+                await _pollTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+        if (client is not null)
+        {
+            await client.DisposeAsync();
+        }
+        jobCancellation?.Dispose();
+        lifetime?.Dispose();
+        _connectGate.Dispose();
+    }
+
+    private async Task PollLoopAsync(
+        GrblHalTelnetClient client,
+        CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(
+                    _connectionOptions.PollIntervalMs,
+                    cancellationToken);
+                var report = await client.PollStatusAsync(cancellationToken);
+                ApplyStatus(report);
+            }
+            catch (OperationCanceledException) when (
+                cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                lock (_gate)
+                {
+                    _lastError = exception.Message;
+                    _state = SenderControllerState.Disconnected;
+                }
+                return;
+            }
+        }
+    }
+
+    private async Task StreamJobAsync(
+        GrblHalTelnetClient client,
+        IReadOnlyList<string> lines,
+        TaskCompletionSource started,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            for (var index = 0; index < lines.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await client.SendCommandLineAsync(
+                    lines[index],
+                    _options.CommandTimeoutMs,
+                    cancellationToken);
+                if (index == 0)
+                {
+                    started.TrySetResult();
+                }
+            }
+
+            var report = await PollUntilAsync(
+                candidate => candidate.State == GrblHalControllerState.Idle,
+                cancellationToken);
+            ApplyStatus(report);
+            lock (_gate)
+            {
+                _feedOverridePercent = 100;
+                _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+            }
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested)
+        {
+            started.TrySetCanceled(cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            started.TrySetException(exception);
+            lock (_gate)
+            {
+                _lastError = exception.Message;
+                _state = exception is GrblHalProtocolException
+                    ? SenderControllerState.Alarm
+                    : SenderControllerState.Disconnected;
+            }
+        }
+    }
+
+    private async Task<GrblHalStatusReport> PollUntilAsync(
+        Func<GrblHalStatusReport, bool> predicate,
+        CancellationToken cancellationToken)
+    {
+        var client = GetClient();
+        var deadline = DateTimeOffset.UtcNow +
+            TimeSpan.FromMilliseconds(_options.CommandTimeoutMs);
+        while (DateTimeOffset.UtcNow < deadline)
+        {
+            var report = await client.PollStatusAsync(cancellationToken);
+            ApplyStatus(report);
+            if (predicate(report))
+            {
+                return report;
+            }
+            await Task.Delay(25, cancellationToken);
+        }
+        throw new TimeoutException(
+            $"Controller did not reach the requested state at {_connectionOptions.Endpoint}.");
+    }
+
+    private static async Task SendOverrideStepsAsync(
+        GrblHalTelnetClient client,
+        int current,
+        int target,
+        CancellationToken cancellationToken)
+    {
+        var difference = target - current;
+        var direction = Math.Sign(difference);
+        var remaining = Math.Abs(difference);
+        while (remaining >= 10)
+        {
+            await client.SendRealtimeByteAsync(
+                direction > 0
+                    ? FeedOverridePlusTen
+                    : FeedOverrideMinusTen,
+                cancellationToken);
+            remaining -= 10;
+        }
+        while (remaining > 0)
+        {
+            await client.SendRealtimeByteAsync(
+                direction > 0
+                    ? FeedOverridePlusOne
+                    : FeedOverrideMinusOne,
+                cancellationToken);
+            remaining--;
+        }
+    }
+
+    private void ApplyStatus(GrblHalStatusReport report)
+    {
+        var state = report.State switch
+        {
+            GrblHalControllerState.Idle => SenderControllerState.Idle,
+            GrblHalControllerState.Run => SenderControllerState.Run,
+            GrblHalControllerState.Hold => SenderControllerState.Hold,
+            GrblHalControllerState.Alarm => SenderControllerState.Alarm,
+            _ => SenderControllerState.Disconnected
+        };
+        lock (_gate)
+        {
+            _lastReport = report;
+            _lastStatusAt = DateTimeOffset.UtcNow;
+            _state = state;
+            _lastError = null;
+            if (report.FeedOverridePercent is { } percent)
+            {
+                _feedOverridePercent = Math.Clamp(percent, 10, 200);
+                _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+            }
+        }
+    }
+
+    private SenderRuntimeControlSnapshot CreateRuntimeSnapshotLocked()
+    {
+        var enabled = _options.EnableRuntimeControls;
+        return new SenderRuntimeControlSnapshot(
+            _feedOverridePercent,
+            CanAdjustFeedOverride:
+                enabled &&
+                _state is SenderControllerState.Run or SenderControllerState.Hold,
+            CanPause:
+                enabled && _state == SenderControllerState.Run,
+            CanResume:
+                enabled && _state == SenderControllerState.Hold,
+            CanStop:
+                enabled &&
+                _state is SenderControllerState.Run or SenderControllerState.Hold,
+            IsPersistent: false,
+            _runtimeUpdatedAt);
+    }
+
+    private void RequireRuntimeControls()
+    {
+        if (!_options.EnableRuntimeControls)
+        {
+            throw new SenderConflictException(
+                "Real controller runtime controls are disabled; Sender:ControllerTransport:EnableRuntimeControls is false.");
+        }
+    }
+
+    private bool IsConnectedAndFresh()
+    {
+        lock (_gate)
+        {
+            return _state != SenderControllerState.Disconnected &&
+                   _lastStatusAt is not null &&
+                   DateTimeOffset.UtcNow - _lastStatusAt <=
+                   TimeSpan.FromMilliseconds(
+                       _connectionOptions.StaleAfterMs);
+        }
+    }
+
+    private GrblHalTelnetClient GetClient()
+    {
+        lock (_gate)
+        {
+            return _client ??
+                   throw new InvalidOperationException(
+                       "The grblHAL controller is not connected.");
+        }
+    }
+
+    private CancellationTokenSource GetLifetime()
+    {
+        lock (_gate)
+        {
+            return _lifetime ??
+                   throw new InvalidOperationException(
+                       "The grblHAL controller is not connected.");
+        }
+    }
+}
