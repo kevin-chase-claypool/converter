@@ -9,9 +9,13 @@ One HMI release transaction includes:
 - the loopback HMI/proxy server;
 - the root settings/power service;
 - the loopback ESP32-P4 camera adapter and its disabled default configuration;
+- the passive display-power helper and its `wlopm`/`wlrctl` wake contract;
+- the X728 battery guard and its `i2c-dev` module-load configuration;
 - `xytheta-hmi-web.service`;
 - `xytheta-settings.service`;
 - `xytheta-camera.service`;
+- `xytheta-display-power.service`;
+- `xytheta-battery-guard.service`;
 - the user `xytheta-hmi-kiosk.service`;
 - the Labwc autostart entry;
 - static assets.
@@ -78,18 +82,20 @@ The installer requires:
 - `xytheta-settings.service`, `xytheta-hmi-web.service`, and the user kiosk
   service active;
 - `xytheta-camera.service` active on `127.0.0.1:8768`;
+- `xytheta-display-power.service` and `xytheta-battery-guard.service` active;
 - HTTP `200` from HMI touch and desktop routes on port `8766`;
 - valid same-origin JSON from `/api/settings/status`;
+- valid integer minutes from `/api/settings/screen-off`;
 - valid camera JSON from both `/api/camera/status` and camera `/healthz`;
 - valid JSON from settings port `8765`;
-- sender mock/no-authority health on port `8767`;
+- valid sender health on port `8767`;
 - `event: sender-state` from the HMI sender proxy;
 - source-file requests returning `404`;
 - Wi-Fi connected;
 - NetworkManager, SSH, Tailscale, and sender services active.
 
-Failure restores the previous release, units, and autostart before the command
-reports failure.
+Failure restores the previous release, units, module-load configuration, and
+autostart before the command reports failure.
 
 ## Recovery
 

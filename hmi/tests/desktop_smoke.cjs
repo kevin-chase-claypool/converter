@@ -123,6 +123,9 @@ const context = vm.createContext({
     else if (url === "/api/settings/timeout") {
       body = {minutes:5};
     }
+    else if (url === "/api/settings/screen-off") {
+      body = {minutes:30};
+    }
     else if (url === "/api/camera/status") {
       body = {
         enabled:false,

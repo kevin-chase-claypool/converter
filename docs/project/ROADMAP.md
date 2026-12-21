@@ -1844,9 +1844,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Evidence: `RPSW-20261221-011`.
   Progress 2026-12-21: Converter V2 Device source now exposes confirmed P113
   and P116 commissioning actions, and Sender REST/SSE plus HMI source carry
-  live controller state, positions, freshness, and active operation. .NET
-  Debug/Release pass **488/488**; HMI and desktop smoke pass. Deployment and
-  visual HMI verification remain. Evidence: `WSW-20261221-017`.
+  live controller state, positions, freshness, and active operation. The HMI
+  source also restores the Pi's two-stage display-power settings and now
+  packages its display-power/battery helpers and units into OTA. .NET
+  Debug/Release pass **488/488**; HMI and desktop smoke and full HMI Python
+  **62/62** pass. Deployment and visual HMI verification remain. Evidence:
+  `WSW-20261221-017`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -1886,7 +1889,9 @@ ADR-100, and the dated yellow/cyan drift photo audit.
 - [ ] **Reconcile the deployed HMI with the v2 work-queue HMI before its next
   OTA.** RPI4-HMI currently carries the newer two-stage display-power UI plus
   the queue renderers applied over it; the v2 HMI OTA bundle does not yet
-  contain the display-power changes and would regress them.
+  contain the display-power changes and would regress them. Source
+  reconciliation is complete and the bundle now also carries the live battery
+  guard; close after OTA and native HMI verification.
 - [x] **Add and verify atomic OTA deployment for the Pi sender stage.**
   Publish a self-contained ARM64 bundle, verify its checksum remotely, install
   versioned releases, preserve a root-only token file, require mock/no-authority

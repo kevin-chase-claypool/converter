@@ -22,6 +22,7 @@ SENDER_TOKEN_CREDENTIAL = "sender-token"
 SETTINGS_GET_PATHS = {
     "/api/settings/status": "/status",
     "/api/settings/timeout": "/timeout",
+    "/api/settings/screen-off": "/screen-off",
 }
 CAMERA_READ_PATHS = {
     "/api/camera/status": "/api/v1/status",
@@ -29,6 +30,7 @@ CAMERA_READ_PATHS = {
 SETTINGS_POST_PATHS = {
     "/api/settings/brightness": "/brightness",
     "/api/settings/timeout": "/timeout",
+    "/api/settings/screen-off": "/screen-off",
     "/api/settings/reboot": "/reboot",
     "/api/settings/poweroff": "/poweroff",
 }

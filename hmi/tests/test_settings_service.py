@@ -2,6 +2,7 @@
 
 import importlib.util
 import pathlib
+import tempfile
 import unittest
 from unittest import mock
 
@@ -119,6 +120,35 @@ class NetworkStatusTests(unittest.TestCase):
         self.assertEqual(status["wifi"]["ipv4"], ["192.168.7.188/22"])
         self.assertEqual(status["ethernet"]["interface"], "—")
         self.assertEqual(status["ethernet"]["state"], "unavailable")
+
+
+class InactivitySettingsTests(unittest.TestCase):
+    def test_screen_off_uses_valid_value_and_defaults_on_bad_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "screen-off.json"
+            with mock.patch.object(SERVICE, "SCREEN_OFF_FILE", path):
+                self.assertEqual(SERVICE.read_screen_off(), 30)
+                path.write_text('{"minutes":0}', encoding="utf-8")
+                self.assertEqual(SERVICE.read_screen_off(), 0)
+                path.write_text('{"minutes":60}', encoding="utf-8")
+                self.assertEqual(SERVICE.read_screen_off(), 60)
+                path.write_text('{"minutes":7}', encoding="utf-8")
+                self.assertEqual(SERVICE.read_screen_off(), 30)
+                path.write_text("not json", encoding="utf-8")
+                self.assertEqual(SERVICE.read_screen_off(), 30)
+
+    def test_screen_off_must_not_precede_enabled_splash(self):
+        SERVICE.validate_inactivity(5, 30)
+        SERVICE.validate_inactivity(5, 0)
+        SERVICE.validate_inactivity(0, 1)
+        with self.assertRaisesRegex(ValueError, "at least the splash timeout"):
+            SERVICE.validate_inactivity(5, 1)
+
+    def test_write_minutes_persists_integer_setting(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "settings" / "minutes.json"
+            SERVICE.write_minutes(path, 15)
+            self.assertEqual(path.read_text(encoding="utf-8"), '{"minutes": 15}')
 
 
 if __name__ == "__main__":

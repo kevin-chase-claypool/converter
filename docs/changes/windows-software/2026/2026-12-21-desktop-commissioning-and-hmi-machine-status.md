@@ -67,6 +67,14 @@ disconnected data with no indication that a macro was running.
   and System-status controller fields. A running P113 displays
   `BUSY · Home & Register` even while the command gate makes normal polling
   stale.
+- The v2 branch is reconciled with the Pi's existing two-stage display-power
+  feature: Touch-resume splash and Screen power off settings, allowlisted
+  ordering, `/api/settings/screen-off` proxying, and the passive `wlopm` /
+  `wlrctl` wake service are restored alongside the status work.
+- HMI OTA now packages, verifies, installs, enables, health-checks, and rolls
+  back `xytheta-display-power.service` and `xytheta-battery-guard.service`,
+  their Python helpers, and the `i2c-dev` module-load configuration. This stops
+  an OTA from pruning helpers that had been added only to the live Pi release.
 
 ## Verification
 
@@ -78,7 +86,12 @@ disconnected data with no indication that a macro was running.
 - Transport test observes `Home & Register (G65 P113)` active operation while
   a delayed commissioning command is running and null afterward.
 - HMI smoke and desktop smoke tests pass, including a stale/disconnected probe
-  with active P113 operation and live `X/Y` DRO values.
+  with active P113 operation and live `X/Y` DRO values. The merged settings UI
+  is tested for both inactivity cards and invalid ordering.
+- The full HMI Python suite passes **62/62**, covering sender proxy and
+  credential isolation, network status, screen-off settings, display
+  timeout/wake/fullscreen repair, battery hysteresis/fail-closed policy,
+  camera relay behavior, and Ethernet-profile contracts.
 
 ## Struggles and rejected approaches
 
@@ -86,6 +99,11 @@ Extending only the P113 HTTP timeout was rejected because the Host also had a
 20-second HttpClient timeout. Showing only `Disconnected/stale` was rejected
 because it was technically true but hid the cause; the explicit active
 operation explains why the single session is not polling.
+The live HMI release was also found to contain two manually added helper
+scripts and units that were absent from its SHA-256 manifest and OTA payload.
+Deploying only the status merge would therefore have broken screen wake and
+the battery cap on restart or reboot, so those existing features were recovered
+from `main` and added to the v2 OTA boundary rather than copied ad hoc again.
 
 ## Risks and follow-up
 
@@ -108,4 +126,11 @@ operation explains why the single session is not polling.
   `v2/src/ConverterV2.Sender.Service/Program.cs`: active operation and monitor
   composition.
 - `hmi/app.js` and `hmi/tests/smoke.cjs`: live machine status.
+- `hmi/pi/xytheta-settings-service.py`, `hmi/server.py`, and
+  `hmi/tests/test_settings_service.py`: screen-off setting and fixed proxy.
+- `hmi/pi/xytheta-display-power.py`, `hmi/pi/xytheta-battery-guard.py`, their
+  deploy units/module config, and Python tests restored from `main`.
+- `hmi/tools/deploy-rpi4-hmi.ps1` and
+  `hmi/deploy/install-hmi-release.sh`: package, verify, activate, health-check,
+  and roll back the full live HMI helper set.
 - `v2/tests/ConverterV2.Tests`: client, ViewModel, and transport coverage.

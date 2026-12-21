@@ -31,9 +31,14 @@ foreach ($path in @(
     (Join-Path $hmiRoot "assets\turnstone-frame.svg"),
     (Join-Path $hmiRoot "pi\xytheta-settings-service.py"),
     (Join-Path $hmiRoot "pi\xytheta-camera-service.py"),
+    (Join-Path $hmiRoot "pi\xytheta-display-power.py"),
+    (Join-Path $hmiRoot "pi\xytheta-battery-guard.py"),
     (Join-Path $hmiRoot "deploy\xytheta-hmi-web.service"),
     (Join-Path $hmiRoot "deploy\xytheta-settings.service"),
     (Join-Path $hmiRoot "deploy\xytheta-camera.service"),
+    (Join-Path $hmiRoot "deploy\xytheta-display-power.service"),
+    (Join-Path $hmiRoot "deploy\xytheta-battery-guard.service"),
+    (Join-Path $hmiRoot "deploy\xytheta-battery.modules-load.conf"),
     (Join-Path $hmiRoot "deploy\camera.env"),
     (Join-Path $hmiRoot "deploy\xytheta-hmi-kiosk.service"),
     (Join-Path $hmiRoot "deploy\labwc-autostart"),
@@ -86,6 +91,10 @@ Copy-Item -LiteralPath (Join-Path $hmiRoot "pi\xytheta-settings-service.py") `
     -Destination (Join-Path $bundleRoot "xytheta-settings-service.py")
 Copy-Item -LiteralPath (Join-Path $hmiRoot "pi\xytheta-camera-service.py") `
     -Destination (Join-Path $bundleRoot "xytheta-camera-service.py")
+Copy-Item -LiteralPath (Join-Path $hmiRoot "pi\xytheta-display-power.py") `
+    -Destination (Join-Path $bundleRoot "xytheta-display-power.py")
+Copy-Item -LiteralPath (Join-Path $hmiRoot "pi\xytheta-battery-guard.py") `
+    -Destination (Join-Path $bundleRoot "xytheta-battery-guard.py")
 Copy-Item -Path (Join-Path $hmiRoot "assets\*") `
     -Destination (Join-Path $bundleRoot "assets") -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-hmi-web.service") `
@@ -93,6 +102,12 @@ Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-hmi-web.service") `
 Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-settings.service") `
     -Destination (Join-Path $bundleRoot "deploy")
 Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-camera.service") `
+    -Destination (Join-Path $bundleRoot "deploy")
+Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-display-power.service") `
+    -Destination (Join-Path $bundleRoot "deploy")
+Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-battery-guard.service") `
+    -Destination (Join-Path $bundleRoot "deploy")
+Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\xytheta-battery.modules-load.conf") `
     -Destination (Join-Path $bundleRoot "deploy")
 Copy-Item -LiteralPath (Join-Path $hmiRoot "deploy\camera.env") `
     -Destination (Join-Path $bundleRoot "deploy")

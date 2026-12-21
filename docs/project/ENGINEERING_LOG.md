@@ -17,8 +17,14 @@
   and controller fields in System status. P113 displays
   `BUSY · Home & Register` even while its command gate suppresses normal
   status polling.
+- Reconciled the v2 standalone HMI with the Pi's existing two-stage
+  display-power feature and recovered its un-packaged battery guard, display
+  power helper, units, and module-load config from `main`. HMI OTA now
+  checksums, installs, enables, health-checks, and rolls back all of them, and
+  proxies the allowlisted `/api/settings/screen-off` endpoint.
 - Verification: .NET Debug/Release **488/488**, Release 0 warnings/errors;
-  HMI smoke and desktop smoke pass. Live deployment/visual review pending.
+  HMI smoke and desktop smoke pass; full HMI Python suite **62/62**.
+  Live deployment/visual review pending.
 - Evidence: `WSW-20261221-017`;
   `2026-12-21-desktop-commissioning-and-hmi-machine-status.md`.
 - Category: windows-software, rp23cnc-software, hardware, converter-v2, hmi,

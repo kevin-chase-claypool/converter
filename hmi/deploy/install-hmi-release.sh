@@ -14,12 +14,17 @@ backup_dir=$backup_root/$release_id
 web_unit=/etc/systemd/system/xytheta-hmi-web.service
 settings_unit=/etc/systemd/system/xytheta-settings.service
 camera_unit=/etc/systemd/system/xytheta-camera.service
+display_power_unit=/etc/systemd/system/xytheta-display-power.service
+battery_guard_unit=/etc/systemd/system/xytheta-battery-guard.service
+battery_modules_file=/etc/modules-load.d/xytheta-battery.conf
 camera_env=/etc/converter-v2/camera.env
 kiosk_unit=/home/rpi/.config/systemd/user/xytheta-hmi-kiosk.service
 autostart_file=/home/rpi/.config/labwc/autostart
 web_service=xytheta-hmi-web.service
 settings_service=xytheta-settings.service
 camera_service=xytheta-camera.service
+display_power_service=xytheta-display-power.service
+battery_guard_service=xytheta-battery-guard.service
 kiosk_service=xytheta-hmi-kiosk.service
 run_user=rpi
 run_uid=1000
@@ -42,7 +47,7 @@ if [[ "$actual_sha256" != "$expected_sha256" ]]; then
     exit 1
 fi
 
-for command_name in curl nmcli python3 sha256sum tar systemctl runuser; do
+for command_name in curl nmcli python3 sha256sum tar systemctl runuser wlopm wlrctl; do
     if ! command -v "$command_name" >/dev/null 2>&1; then
         echo "$command_name is required for HMI OTA verification." >&2
         exit 1
@@ -90,6 +95,8 @@ for required in \
     desktop/theta-turnstone-desktop.css \
     xytheta-settings-service.py \
     xytheta-camera-service.py \
+    xytheta-display-power.py \
+    xytheta-battery-guard.py \
     assets/cmy-ring-v12.png \
     assets/Cinzel-VariableFont_wght.ttf \
     assets/TurnstoneCinzel-Regular.ttf \
@@ -99,6 +106,9 @@ for required in \
     deploy/xytheta-hmi-web.service \
     deploy/xytheta-settings.service \
     deploy/xytheta-camera.service \
+    deploy/xytheta-display-power.service \
+    deploy/xytheta-battery-guard.service \
+    deploy/xytheta-battery.modules-load.conf \
     deploy/camera.env \
     deploy/xytheta-hmi-kiosk.service \
     deploy/labwc-autostart \
@@ -114,6 +124,8 @@ find "$staging_dir" -type d -exec chmod 0755 {} +
 find "$staging_dir" -type f -exec chmod 0644 {} +
 chmod 0755 "$staging_dir/xytheta-settings-service.py" \
     "$staging_dir/xytheta-camera-service.py" \
+    "$staging_dir/xytheta-display-power.py" \
+    "$staging_dir/xytheta-battery-guard.py" \
     "$staging_dir/deploy/labwc-autostart"
 mv "$staging_dir" "$release_dir"
 trap - EXIT
@@ -130,17 +142,36 @@ install -d -m 0700 "$backup_dir/units"
 copy_if_present "$web_unit" "$backup_dir/units/xytheta-hmi-web.service"
 copy_if_present "$settings_unit" "$backup_dir/units/xytheta-settings.service"
 copy_if_present "$camera_unit" "$backup_dir/units/xytheta-camera.service"
+copy_if_present "$display_power_unit" "$backup_dir/units/xytheta-display-power.service"
+copy_if_present "$battery_guard_unit" "$backup_dir/units/xytheta-battery-guard.service"
+copy_if_present "$battery_modules_file" "$backup_dir/units/xytheta-battery.conf"
 copy_if_present "$kiosk_unit" "$backup_dir/units/xytheta-hmi-kiosk.service"
 copy_if_present "$autostart_file" "$backup_dir/units/labwc-autostart"
 
 camera_unit_was_present=0
 camera_was_enabled=0
+display_power_unit_was_present=0
+display_power_was_enabled=0
+battery_guard_unit_was_present=0
+battery_guard_was_enabled=0
 camera_env_created=0
 if [[ -f "$camera_unit" ]]; then
     camera_unit_was_present=1
 fi
 if systemctl is-enabled --quiet "$camera_service" >/dev/null 2>&1; then
     camera_was_enabled=1
+fi
+if [[ -f "$display_power_unit" ]]; then
+    display_power_unit_was_present=1
+fi
+if systemctl is-enabled --quiet "$display_power_service" >/dev/null 2>&1; then
+    display_power_was_enabled=1
+fi
+if [[ -f "$battery_guard_unit" ]]; then
+    battery_guard_unit_was_present=1
+fi
+if systemctl is-enabled --quiet "$battery_guard_service" >/dev/null 2>&1; then
+    battery_guard_was_enabled=1
 fi
 
 previous_release=""
@@ -184,13 +215,18 @@ run_user_systemctl() {
 }
 
 stop_services() {
+    systemctl stop "$display_power_service" >/dev/null 2>&1 || true
     run_user_systemctl stop "$kiosk_service" >/dev/null 2>&1 || true
     systemctl stop "$web_service" >/dev/null 2>&1 || true
     systemctl stop "$camera_service" >/dev/null 2>&1 || true
     systemctl stop "$settings_service" >/dev/null 2>&1 || true
+    systemctl stop "$battery_guard_service" >/dev/null 2>&1 || true
 }
 
 start_services() {
+    if [[ -f "$battery_guard_unit" ]]; then
+        systemctl start "$battery_guard_service"
+    fi
     systemctl start "$settings_service"
     if [[ -f "$camera_unit" ]]; then
         systemctl start "$camera_service"
@@ -198,6 +234,9 @@ start_services() {
     systemctl start "$web_service"
     run_user_systemctl daemon-reload
     run_user_systemctl restart "$kiosk_service"
+    if [[ -f "$display_power_unit" ]]; then
+        systemctl start "$display_power_service"
+    fi
 }
 
 restore_units() {
@@ -215,6 +254,27 @@ restore_units() {
     elif [[ "$camera_unit_was_present" -eq 0 ]]; then
         systemctl disable "$camera_service" >/dev/null 2>&1 || true
         rm -f -- "$camera_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-display-power.service" ]]; then
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-display-power.service" "$display_power_unit"
+    elif [[ "$display_power_unit_was_present" -eq 0 ]]; then
+        systemctl disable "$display_power_service" >/dev/null 2>&1 || true
+        rm -f -- "$display_power_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-battery-guard.service" ]]; then
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-battery-guard.service" "$battery_guard_unit"
+    elif [[ "$battery_guard_unit_was_present" -eq 0 ]]; then
+        systemctl disable "$battery_guard_service" >/dev/null 2>&1 || true
+        rm -f -- "$battery_guard_unit"
+    fi
+    if [[ -f "$backup_dir/units/xytheta-battery.conf" ]]; then
+        install -d -m 0755 /etc/modules-load.d
+        install -o root -g root -m 0644 \
+            "$backup_dir/units/xytheta-battery.conf" "$battery_modules_file"
+    else
+        rm -f -- "$battery_modules_file"
     fi
     if [[ -f "$backup_dir/units/xytheta-hmi-kiosk.service" ]]; then
         install -o "$run_user" -g "$run_user" -m 0644 \
@@ -243,9 +303,16 @@ rollback() {
     if [[ "$camera_unit_was_present" -eq 1 && "$camera_was_enabled" -eq 0 ]]; then
         systemctl disable "$camera_service" >/dev/null 2>&1 || true
     fi
+    if [[ "$display_power_unit_was_present" -eq 1 && "$display_power_was_enabled" -eq 0 ]]; then
+        systemctl disable "$display_power_service" >/dev/null 2>&1 || true
+    fi
+    if [[ "$battery_guard_unit_was_present" -eq 1 && "$battery_guard_was_enabled" -eq 0 ]]; then
+        systemctl disable "$battery_guard_service" >/dev/null 2>&1 || true
+    fi
     systemctl daemon-reload
     start_services
     journalctl -u "$web_service" -u "$settings_service" -u "$camera_service" \
+        -u "$display_power_service" -u "$battery_guard_service" \
         -n 60 --no-pager >&2 || true
     run_user_systemctl status "$kiosk_service" --no-pager -n 30 >&2 || true
     set -e
@@ -276,6 +343,13 @@ install -o root -g root -m 0644 \
     "$release_dir/deploy/xytheta-settings.service" "$settings_unit"
 install -o root -g root -m 0644 \
     "$release_dir/deploy/xytheta-camera.service" "$camera_unit"
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-display-power.service" "$display_power_unit"
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-battery-guard.service" "$battery_guard_unit"
+install -d -o root -g root -m 0755 /etc/modules-load.d
+install -o root -g root -m 0644 \
+    "$release_dir/deploy/xytheta-battery.modules-load.conf" "$battery_modules_file"
 install -d -o root -g root -m 0750 /etc/converter-v2
 if [[ ! -f "$camera_env" ]]; then
     install -o root -g root -m 0640 \
@@ -290,7 +364,8 @@ install -o "$run_user" -g "$run_user" -m 0755 \
     "$release_dir/deploy/labwc-autostart" "$autostart_file"
 
 systemctl daemon-reload
-systemctl enable "$web_service" "$settings_service" "$camera_service" >/dev/null
+systemctl enable "$web_service" "$settings_service" "$camera_service" \
+    "$display_power_service" "$battery_guard_service" >/dev/null
 run_user_systemctl daemon-reload
 run_user_systemctl enable "$kiosk_service" >/dev/null
 start_services
@@ -304,6 +379,8 @@ for _ in $(seq 1 30); do
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/settings/status >/tmp/xytheta-hmi-health-settings-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/api/settings/screen-off >/tmp/xytheta-hmi-health-screen-off-proxy.json &&
+       curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/camera/status >/tmp/xytheta-hmi-health-camera-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8768/healthz >/tmp/xytheta-hmi-health-camera.json &&
@@ -311,8 +388,8 @@ for _ in $(seq 1 30); do
             http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8767/healthz >/tmp/xytheta-hmi-health-sender.json &&
-       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json")); a=json.load(open("/tmp/xytheta-hmi-health-camera.json")); c=json.load(open("/tmp/xytheta-hmi-health-camera-proxy.json")); assert a.get("status") == "ok" and isinstance(c.get("enabled"), bool) and c.get("connectionState")' &&
-       systemctl is-active --quiet "$web_service" "$settings_service" "$camera_service" &&
+       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); s=json.load(open("/tmp/xytheta-hmi-health-screen-off-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json")); a=json.load(open("/tmp/xytheta-hmi-health-camera.json")); c=json.load(open("/tmp/xytheta-hmi-health-camera-proxy.json")); assert type(s.get("minutes")) is int and a.get("status") == "ok" and isinstance(c.get("enabled"), bool) and c.get("connectionState")' &&
+       systemctl is-active --quiet "$web_service" "$settings_service" "$camera_service" "$display_power_service" "$battery_guard_service" &&
        run_user_systemctl is-active --quiet "$kiosk_service"; then
         health_ok=1
         break
@@ -378,6 +455,7 @@ EOF
 rm -f /tmp/xytheta-hmi-health-index.html \
     /tmp/xytheta-hmi-health-desktop.html \
     /tmp/xytheta-hmi-health-settings-proxy.json \
+    /tmp/xytheta-hmi-health-screen-off-proxy.json \
     /tmp/xytheta-hmi-health-camera-proxy.json \
     /tmp/xytheta-hmi-health-camera.json \
     /tmp/xytheta-hmi-health-status.json \

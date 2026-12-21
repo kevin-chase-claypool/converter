@@ -84,6 +84,19 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
     fetch:(cameraStatus||runtimeOptions)?function(url, options){
       options=options||{};
       requests.push({url,method:options.method||"GET",body:options.body||"",headers:options.headers||{}});
+      if(url==="/api/settings/status"){
+        return jsonResponse(200,runtime.settingsStatus||{
+          brightness:23,
+          wifi:{interface:"wlan0",state:"connected",connection:"Home",mode:"infrastructure",ipv4:["192.168.7.188/22"],gateway:"192.168.4.1",carrier:true},
+          ethernet:{interface:"eth0",state:"connected",connection:"converter-machine-eth0",mode:"manual",ipv4:["10.10.10.10/24"],gateway:"",carrier:true}
+        });
+      }
+      if(url==="/api/settings/timeout"){
+        return jsonResponse(200,{minutes:runtime.timeoutMinutes===undefined?5:runtime.timeoutMinutes});
+      }
+      if(url==="/api/settings/screen-off"){
+        return jsonResponse(200,{minutes:runtime.screenOffMinutes===undefined?30:runtime.screenOffMinutes});
+      }
       if(url==="/api/camera/status"){
         return cameraStatus?jsonResponse(200,cameraStatus):jsonResponse(404,{error:"No camera"});
       }
@@ -408,7 +421,9 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/Ethernet address/);
   assert.match(s.nodes.view.innerHTML,/SSH target/);
   assert.match(s.nodes.view.innerHTML,/Display brightness/);
-  assert.match(s.nodes.view.innerHTML,/Display inactivity/);
+  assert.match(s.nodes.view.innerHTML,/Touch-resume splash/);
+  assert.match(s.nodes.view.innerHTML,/Screen power off/);
+  assert.match(s.nodes.view.innerHTML,/data-choose="screenOff" data-value="30"[^>]+aria-pressed="true"/);
   assert.match(s.nodes.view.innerHTML,/System power/);
   s.action("feed-up","transport");
   assert.match(s.nodes.transport.innerHTML,/110%/);
@@ -466,6 +481,14 @@ function controllerSettingsSnapshot(options) {
 }
 
 (async function(){
+  const settingsUi=boot("","#/settings",null,{timeoutMinutes:5,screenOffMinutes:30});
+  await new Promise(setImmediate);
+  assert.match(settingsUi.nodes.view.innerHTML,/Touch-resume splash/);
+  assert.match(settingsUi.nodes.view.innerHTML,/Screen power off/);
+  assert.match(settingsUi.nodes.view.innerHTML,/data-choose="timeout" data-value="30"[^>]+aria-pressed="false"[^>]*>30 min/);
+  assert.match(settingsUi.nodes.view.innerHTML,/data-choose="screenOff" data-value="1"[^>]*disabled/);
+  assert.ok(settingsUi.requests.some((item)=>item.url==="/api/settings/screen-off"));
+
   const disabled=boot("","#/camera",{
     enabled:false,connectionState:"Disabled",endpoint:"10.10.10.20:80",
     sources:[],updatedAt:"2026-12-13T14:00:00Z",lastResponseAt:null,

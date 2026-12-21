@@ -1,13 +1,14 @@
 # Theta Turnstone Touch Display 2 HMI — navigable frontend
 
 **Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
-monitor and an installed, disabled-by-default camera adapter.** The fixed touch
-frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. A
-separate wide browser console is available at `/desktop/`. The Pi-local HMI
-server proxies the sender's authenticated SSE feed with a systemd credential,
-so neither browser receives the sender bearer token. There is still **no real
-motion authority, physical ESP32-P4 image source, calibration store, or Windows
-synchronization API** connected to these surfaces.
+monitor, live machine status, and an installed, disabled-by-default camera
+adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
+Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
+The Pi-local HMI server proxies the sender's authenticated SSE feed with a
+systemd credential, so neither browser receives the sender bearer token. The
+HMI itself still has **no direct motion authority, physical ESP32-P4 image
+source, calibration store, or Windows synchronization API** connected to these
+surfaces.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -28,12 +29,13 @@ allowlisted job-runtime proxy for feed override and active-job hold/resume/stop
 sender passthrough or bearer token, and does not enable Start, jogging,
 registration, macros, or persistent `$` controller-setting writes.
 
-A mock-only .NET 10 sender service contract is now staged in the repository at
-`127.0.0.1:8767`. It reports `hasHardwareAuthority=false` and cannot move
-hardware. When the HMI runtime proxy is explicitly enabled, its typed
-feed-override and hold/resume/stop routes exercise that mock sender contract.
-Start, registration execution, jog, and other motion-related controls remain
-disabled or simulation-only.
+The Pi-local .NET 10 sender at `127.0.0.1:8767` now owns the single real
+grblHAL Telnet transport. Its operator-authorized commissioning and print
+actions are available to the authenticated Windows client; the HMI server
+runtime proxy remains off, so browser Start, jog, registration, and macro
+controls remain disabled or simulation-only. The HMI still receives live
+controller state, position, freshness, and active operation through the
+authenticated monitor.
 
 The camera baseline is a stationary west-side ESP32-P4-ETH over the left radial
 half of the bed. The legacy Camera ZB/CoreZB jog and axis placeholders remain
@@ -114,16 +116,21 @@ The machine-side deployment on 2026-11-13 uses:
   `/home/rpi/xytheta-hmi-releases/<release-id>/`, which contains the static UI,
   settings service, and deployment units from one verified release.
 - Loopback URL **http://127.0.0.1:8766/**. The existing
-  `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, and timeout
-  settings, so it was left unchanged.
-- Chromium starts with both `--kiosk` and `--start-fullscreen` so a service
-  restart reliably maps the kiosk at the full 720×1280 display size.
+  `xytheta-settings.service` owns port 8765 for Wi-Fi, brightness, splash, and
+  screen-power settings.
+- Chromium starts with `--kiosk` at the full 720×1280 display size; the
+  display-power wake path reapplies fullscreen through `wlrctl` only when the
+  compositor reports that the kiosk lost that state.
 - System service `xytheta-hmi-web.service` for the Python static/proxy server,
   and user service `xytheta-hmi-kiosk.service` for Chromium.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
   settings and power API on port 8765.
 - System service `xytheta-camera.service` for the disabled-by-default camera
   adapter on loopback port 8768.
+- System service `xytheta-display-power.service` for two-stage inactivity
+  display power control.
+- System service `xytheta-battery-guard.service` for the X728 V2.5 75–80%
+  charge-hysteresis guard.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for
@@ -148,6 +155,7 @@ the allowlisted HMI files plus:
 /api/sender/storage/integrity
 /api/settings/status
 /api/settings/timeout
+/api/settings/screen-off
 /api/settings/brightness
 /api/settings/reboot
 /api/settings/poweroff
@@ -223,13 +231,14 @@ The HMI bundle has a repeatable root OTA sequence. From the repository root:
 ```
 
 The OTA packages the static UI, HMI proxy, root settings/power service,
-loopback camera adapter, system units, desktop browser console, proxy routes,
+loopback camera adapter, display-power and battery-guard helpers, their system
+units and module-load configuration, desktop browser console, proxy routes,
 kiosk unit, Labwc autostart, and assets. It preserves an existing camera
 configuration, creates a disabled default only when absent, verifies the archive
 and per-file SHA-256 sums, atomically switches a versioned release, health-checks
-the HMI/desktop/settings/sender/camera paths, and restores the prior release and
-units on failure. It does not modify Wi-Fi, Ethernet, SSH, Tailscale, sender
-binaries, or controller settings.
+the HMI/desktop/settings/screen-off/sender/camera paths and helper services,
+and restores the prior release and units on failure. It does not modify Wi-Fi,
+Ethernet, SSH, Tailscale, sender binaries, or controller settings.
 
 See [`deploy/OTA.md`](deploy/OTA.md).
 
@@ -240,6 +249,9 @@ The reproducible unit and autostart files are in
 /etc/systemd/system/xytheta-hmi-web.service
 /etc/systemd/system/xytheta-settings.service
 /etc/systemd/system/xytheta-camera.service
+/etc/systemd/system/xytheta-display-power.service
+/etc/systemd/system/xytheta-battery-guard.service
+/etc/modules-load.d/xytheta-battery.conf
 /etc/converter-v2/camera.env
 /home/rpi/.config/systemd/user/xytheta-hmi-kiosk.service
 /home/rpi/.config/labwc/autostart
@@ -309,8 +321,11 @@ storage. Do not run a second full HMI locally merely to provide remote access.
 **Tools → Pi settings & power** is a real local-control screen, not demo state:
 
 - Display brightness uses the existing allowlisted backlight endpoint.
-- The 0/1/5/10/30-minute inactivity setting displays the Theta Turnstone splash
-  with a touch-to-resume prompt.
+- The 0/1/5/10/30-minute **Touch-resume splash** setting displays the Theta
+  Turnstone splash over the current page; touch returns to that page.
+- The 0/1/5/15/30/60-minute **Screen power off** setting puts `DSI-1` and its
+  backlight to sleep; touch wakes directly to the current page. When both are
+  enabled, screen-off must be at least as long as the splash timeout.
 - **Network information** displays Wi-Fi and Ethernet separately. Each block
   reports interface, connection/profile, state, and every current IPv4 address;
   Ethernet also reports cable carrier, and Wi-Fi supplies the ready-to-use SSH
@@ -341,6 +356,21 @@ bound to `127.0.0.1:8765`. The HMI server exposes only fixed same-origin
 `/api/settings/*` proxy paths, enforces JSON size/origin checks, and does not
 allow arbitrary settings-service access. Do not bind this root service to
 `0.0.0.0`, expose port `8765` through Serve, or enable Funnel.
+
+The display-power service runs as `rpi` with passive access to non-HDMI input
+events. It uses `wlopm --off DSI-1` at the configured timeout and
+`wlopm --on DSI-1` on wake, preserving backlight brightness. After wake it
+state-guards the Chromium kiosk with:
+
+```text
+wlrctl toplevel fullscreen app_id:chrome-127.0.0.1__-Default state:-fullscreen
+```
+
+The battery guard reads the X728 V2.5 MAX17043 fuel gauge at I²C address
+`0x36`, disables charging at or above 80%, resumes at or below 75%, and holds
+the last valid state inside that band. A first boot or corrupt state inside the
+band fails closed with charging disabled. It publishes read-only state at
+`/run/xytheta-battery/status.json`; the HMI has no charger override.
 
 Power actions stop the HMI and its local services; they do not itself prove that
 the plotter is idle or the pen is parked. The operator confirmation says so,
@@ -521,6 +551,10 @@ The 2026-12-12 network-information deployment was rendered natively at
   and unreachable rendering without direct ESP32 image URLs.
 - A real loopback sender process returned `200` SSE and SVG preview responses
   with `hardwareAuthority=false`; the uploaded job parsed as `XYOnly`.
+- HMI smoke tests verify the two inactivity cards, allowlisted ordering, and
+  disabled invalid choices. The Python tests cover settings validation,
+  display timeout/wake/fullscreen repair, battery hysteresis/fail-closed state,
+  camera relay behavior, sender proxying, and systemd credential parsing.
 - The staged machine Ethernet keyfile test verifies manual `10.10.10.10/24`,
   no gateway/DNS/default route, IPv6 disabled, and autoconnect false. The
   separate 2026-12-21 bench run activated that profile and verified RP23CNC
@@ -528,12 +562,12 @@ The 2026-12-12 network-information deployment was rendered natively at
   controller probe.
 
 **Not yet tested:** physical ESP32-P4 status/still/MJPEG, camera PoE and switch
-port compatibility, real live-view latency and Pi load, camera field of view, cold-
-boot persistence of the new HMI proxy, physical finger/multitouch mapping, focus
-trapping, touchscreen multi-hour stability, photo transfer performance, Pi
-CPU/RAM during AprilTag detection, controller alarms, real transport progress,
-live motion state, any real jog/macro/feed control, or calibration accuracy.
-Never confuse a fake camera or mock transition with machine integration.
+port compatibility, real live-view latency and Pi load, camera field of view,
+physical finger/multitouch mapping, focus trapping, touchscreen multi-hour
+stability, photo transfer performance, Pi CPU/RAM during AprilTag detection,
+controller alarm recovery, real jog or HMI feed/hold/resume controls, or
+calibration accuracy. Never confuse a fake camera or mock transition with
+machine integration.
 
 ## Files
 
@@ -570,6 +604,13 @@ Never confuse a fake camera or mock transition with machine integration.
 - [`pi/xytheta-settings-service.py`](pi/xytheta-settings-service.py) —
   allowlisted local display, timeout, network-status, restart, and power-off
   endpoint.
+- [`pi/xytheta-display-power.py`](pi/xytheta-display-power.py) — passive input
+  watcher, `wlopm` power control, and wake fullscreen repair.
+- [`pi/xytheta-battery-guard.py`](pi/xytheta-battery-guard.py) — X728 V2.5
+  MAX17043 reader and GPIO16 75–80% charge-hysteresis service.
+- [`tests/test_display_power.py`](tests/test_display_power.py) and
+  [`tests/test_battery_guard.py`](tests/test_battery_guard.py) — dependency-free
+  timing, wake, fullscreen, decoding, hysteresis, and fail-closed tests.
 - [desktop/theta-turnstone-desktop.css](desktop/theta-turnstone-desktop.css) — wide browser-console
   theme over the existing five-section desktop layout.
 - [`assets/turnstone-frame.svg`](assets/turnstone-frame.svg) — original transparent-centre

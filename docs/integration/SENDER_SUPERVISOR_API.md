@@ -2,10 +2,10 @@
 
 ## Status
 
-This is the staged loopback contract for the future single Pi-local sender and
-motion supervisor. The current implementation uses
-`ConverterV2.Sender.Core.MockControllerTransport` for job state, read-only
-controller settings, and job-scoped runtime controls, and always reports:
+This is the loopback and tailnet contract for the single Pi-local sender and
+motion supervisor. The source supports a mock transport for deterministic tests
+and an explicit opt-in `GrblHalControllerTransport` for the real controller.
+The mock remains:
 
 ```json
 {
@@ -14,34 +14,29 @@ controller settings, and job-scoped runtime controls, and always reports:
 }
 ```
 
-It has an optional, disabled-by-default, read-only grblHAL Telnet probe. The
-probe can connect to RP23CNC, capture the banner, send only `?`, and parse
-status/alarm information. It remains a separate observation path until a real
-runtime-capable controller session is enabled; it cannot stream G-code, issue
-macros/jogs, or unlock controls.
-The mock service was deployed to the Pi4 under
-`converter-v2-sender.service` on 2026-12-12. It is enabled, listens only on the
-Pi loopback interface, and remained mock/no-authority after the OTA restart.
-On 2026-12-21 the isolated machine switch was installed and the Pi
-`converter-machine-eth0` profile was activated at `10.10.10.10/24`. RP23CNC
-at `10.10.10.2:23` returned `GrblHAL 1.1f` and fresh Idle zero position; the
-deployed sender's optional read-only probe was enabled and reported
-`Connected`, `Idle`, fresh, and error-free through `/api/sender/status`.
-`Pn:ZAP` was present in the raw status. The operator subsequently confirmed
-the carriage has no pen and is clear, so active `P` is consistent with the
-toolhead's deliberate clear-ready assertion; `Z` and `A` remain unexplained.
-The service still reports mock/no hardware authority and cannot start motion.
+The optional read-only grblHAL Telnet probe can connect to RP23CNC, capture the
+banner, send only `?`, and parse status/alarm information. It is mutually
+exclusive with the real transport and remains disabled on the Pi because the
+real transport owns the controller connection.
 
-The source now also includes `GrblHalControllerTransport`, an explicit opt-in
-single-connection grblHAL Telnet session with status/settings reads, lockstep
-`ok`-acknowledged G-code streaming, and realtime feed/hold/resume/reset bytes.
-It is mutually exclusive with the separate read-only probe and defaults off.
-When that source transport is selected, its volatile evidence ledger and
+`GrblHalControllerTransport` is a single-connection grblHAL Telnet session with
+status/settings reads, lockstep `ok`-acknowledged G-code streaming, and realtime
+feed/hold/resume/reset bytes. Its volatile evidence ledger and
 `ControllerMachineSafetyStateSource` replace the mock-only unsafe provider.
 Evidence is accepted only after exact `G65 P113` or `G65 P116` completion
-messages followed by fresh Idle status. The deployed Pi service now runs this
-transport only for read-only observation with hardware authority, runtime
-controls, and commissioning disabled; it cannot start motion.
+messages followed by fresh Idle status.
+
+On 2026-12-21 the isolated machine switch was installed and the Pi
+`converter-machine-eth0` profile was activated at `10.10.10.10/24`. RP23CNC at
+`10.10.10.2:23` returned `GrblHAL 1.1f`; the Pi service was moved from the mock
+and probe to `GrblHalControllerTransport` at
+`5a6d3599-dirty-20261221225203`. The deployed environment enables hardware
+authority, job-runtime controls, and guarded P113/P116 commissioning with
+expected asserted-input baseline `ZA` and active profile
+`converter-v2-python-bridge`. Evidence is volatile and cleared by restart, so
+the operator refreshes it with Home & Register followed by Pen Up & Park before
+starting a job. A supervised two-inch square completed automatically in 45.6 s,
+released the pen through full retract, and parked normally.
 
 ## Runtime boundary
 
@@ -55,13 +50,13 @@ controls, and commissioning disabled; it cannot start motion.
 | Minimum token length | 32 characters |
 | Job limit | 8 MiB by default |
 | Job storage | Atomic filesystem manifests + immutable G-code |
-| Controller | Deployed: real grblHAL Telnet transport in read-only observation mode |
-| Hardware authority | `false` by default and on the deployed Pi |
-| Read-only probe | disabled by default and disabled on the current Pi deployment because the real transport owns the single connection |
-| Real transport | opt-in `GrblHalControllerTransport`; deployed read-only on RPI4-HMI with hardware authority and commissioning off |
+| Controller | Deployed: real grblHAL Telnet transport |
+| Hardware authority | `false` by default; enabled on the Pi behind evidence, profile, lease, and action gates |
+| Read-only probe | disabled by default and disabled on the Pi because the real transport owns the single connection |
+| Real transport | opt-in `GrblHalControllerTransport`; deployed on RPI4-HMI for supervised jobs and guarded commissioning |
 | Safety evidence source | default mock: `UnsafeMachineSafetyStateSource`; opt-in real transport: `ControllerMachineSafetyStateSource` |
 | Asserted-input baseline | `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`, default empty; bench-supported RP23U5XBB setting is `ZA` |
-| Commissioning actions | source only, default off; require explicit hardware authority, owner lease, and exact confirmation header |
+| Commissioning actions | default off; deployed Pi enables them behind hardware authority, owner lease, exact confirmation header, Idle/no-job state, and `CanRunCommissioningActions` |
 | Serial access | none; `converter` is not in `dialout` and `PrivateDevices=true` |
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
@@ -444,13 +439,14 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 - no provider-supplied blocking reason.
 
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
-The default and deployed mock provider is deliberately unsafe/unavailable, so
-it cannot make a real job Ready. The opt-in real transport provider reads fresh
-observation plus unexpired in-memory evidence, verifies stored plan bytes
-against the job SHA-256, and requires `Sender:Safety:ActiveProfileId` to match.
-Evidence is invalidated by job start, stop/reset, alarm, disconnect, or service
-restart. Preflight is a non-motion evaluation and is available after validated
-upload under ADR-028; Start remains gated separately.
+The default mock provider is deliberately unsafe/unavailable, so it cannot
+make a real job Ready. The deployed service uses the opt-in real transport
+provider, which reads fresh observation plus unexpired in-memory evidence,
+verifies stored plan bytes against the job SHA-256, and requires
+`Sender:Safety:ActiveProfileId` to match. Evidence is invalidated by job start,
+stop/reset, alarm, disconnect, or service restart. Preflight is a non-motion
+evaluation and is available after validated upload under ADR-028; Start remains
+gated separately.
 
 ### POST `/api/v1/controller/home-register`
 
@@ -578,28 +574,31 @@ when either limit would be exceeded.
 | `413` | Upload body exceeds configured limit |
 | `507` | Persistent job count or storage quota exceeded |
 
-## Production requirements
+## Production configuration and remaining requirements
 
-Before replacing the mock transport:
+The Pi runs the real transport only with hardware authority,
+job-runtime controls, guarded commissioning, the bench-supported exact `ZA`
+baseline, and a matching active safety profile. The source defaults remain
+mock/off outside that reviewed configuration. Production work must preserve:
 
-1. Port only the selected job/transport/status classes from staged ioSender.
-2. Pin or replace all external ioSender binary references.
-3. Use the verified exact `ZA` baseline for RP23U5XBB, complete supervised
-   `P116` evidence, and configure a matching active profile before enabling
-   job authority. Keep hardware authority and commissioning disabled outside
-   reviewed tests.
-4. Keep controller status/event freshness and authoritative Idle/Alarm
-   invalidation, and add reconnect plus character-counting flow control.
-5. Add authenticated upload/start/pause/resume/stop with idempotency keys.
-6. Use the source transport completion monitor (normal M2, P115 after M5,
-   measured park) in the first live drawing and validate that it reaches
-   `Completed` without an external completion call.
-7. Validate P116/P100 evidence alongside that live completion result.
-8. Test with the grblHAL simulator and mock transport before real hardware.
-9. Consolidate status observation and runtime commands into one physical
-   controller-session instance before enabling a real transport.
-10. Keep the service loopback-only behind authenticated Tailscale Serve or an
-   equivalent proxy for Windows access.
+1. The selected job/transport/status classes from staged ioSender and pinned
+   external binary references.
+2. Volatile evidence: restart, start, stop/reset, alarm, or disconnect clears
+   it; P113 and P116 are refreshed explicitly before job authority is used.
+3. Controller status/event freshness and authoritative Idle/Alarm invalidation.
+   Disconnect/reconnect and character-counting flow control remain open.
+4. Authenticated upload/start/pause/resume/stop with idempotency keys and the
+   owner-lease boundary.
+5. Automatic completion from normal M2, P115 after M5, and measured park. The
+   first supervised live drawing reached `Completed` without an external
+   completion call after 45.6 s.
+6. P113/P116 evidence validation alongside normal job completion.
+7. Simulator/mock coverage before hardware changes and guarded real-hardware
+   tests for motion-affecting changes.
+8. One physical controller session for observation and runtime commands; the
+   read-only probe must stay off while the real transport owns that session.
+9. Loopback-only service authority behind authenticated tailnet access or an
+   equivalent proxy.
 
 The API must never expose raw shell commands, arbitrary macros, direct G-code
 socket access, or a path that bypasses this single authority.
