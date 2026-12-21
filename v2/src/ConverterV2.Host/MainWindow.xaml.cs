@@ -1883,7 +1883,8 @@ public partial class MainWindow : Window
             profile.Settings.Preview.PlaybackSpeedMmPerSecond);
         _viewModel.SetPlaybackProgram(
             program,
-            _playback.SpeedMillimetersPerSecond);
+            _playback.SpeedMillimetersPerSecond,
+            profile.Settings);
         UpdatePlaybackViewModel(isPlaying: false);
         UpdatePlaybackVisual(resetView: true);
     }

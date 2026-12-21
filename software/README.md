@@ -254,6 +254,13 @@ theme, CMYK ink colors, and saved commands are unchanged. Preview-only playback
 grants no upload or machine authority; playback never alters a saved file. See
 [`../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 
+Motion Review's **Projected print time** restores V1's calibrated controller-time
+projection. Modeled Draw/Travel motion is multiplied by the editable
+`Motion estimate scale`, and configured pen dwells are added unscaled. The
+projection and its model/draw/travel/pen breakdown are displayed prominently.
+It reflects the reviewed program and is not playback speed or measured machine
+completion.
+
 The native outline path now performs geometry post-processing between SVG
 flattening and motion planning: consecutive duplicate removal, RDP-style
 simplification within the existing tolerance, optional touching-endpoint joining,

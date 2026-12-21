@@ -1518,6 +1518,12 @@ in-memory cache. `plotropolis-1908.svg` improved from `8.9 s` exact Python to
 Release suites pass `446/446`. General cross-offset geometry caching and a
 persistent Python preview worker remain open. Evidence: `WSW-20261221-005`,
 ADR-103.
+Progress 2026-12-21: Motion Review restores V1's calibrated projected print
+time. Modeled Draw/Travel duration is scaled by the editable motion-estimate
+scale; configured pen dwells are added unscaled. The card shows projected
+total, model total, scale, draw, travel, and pen breakdown, while playback
+speed remains independent. Debug and Release suites pass `448/448`. Evidence:
+`WSW-20261221-006`, ADR-104.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered
   cyan coverage and preventing a more balanced separation from matching the

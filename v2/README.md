@@ -398,6 +398,16 @@ upright in the page/bed frame. Pen-up travel paths and the playback position
 marker are not drawn. The fast path is explicitly nominal and may differ from
 saved G-code in compensation-adjusted geometry and contour density.
 
+Motion Review also restores V1's calibrated projected print time. It sums
+modeled Draw/Travel event durations, multiplies that motion total by
+`Preview.MotionEstimateScale`, then adds configured pen-down/up dwells without
+scaling them. The card prominently shows the projected total and a smaller
+breakdown of model total, motion scale, draw, travel, and pen dwells. This is a
+projection for the currently reviewed program: fast nominal preview uses its
+native approximation, while exact Preview/Plan playback uses the reconstructed
+exact program. It is neither playback duration nor controller-measured
+completion time.
+
 Playback speed comes from the typed profile and does not alter G-code. The
 preview has no sender, controller, WebView, file-upload, or motion authority.
 `GCodeMotionReader` excludes `G53` park and controller macro execution from bed

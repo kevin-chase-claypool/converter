@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261221-projected-print-time"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore calibrated projected print time in Motion Review
+
+- Operator requested the projected printing timeframe V1 used to display.
+  V2 had been labeling raw `MotionProgram.EstimatedDuration` as a machine
+  estimate, without applying the profile's motion calibration or separating
+  pen dwell time.
+- `ProgramTimeEstimator` now sums modeled Draw/Travel durations, applies
+  `Preview.MotionEstimateScale` only to that motion, then adds configured pen
+  down/up dwells unscaled. G-code readback zero-duration pen markers substitute
+  configured first-down, normal-down, and up dwells in event order.
+- Motion Review prominently shows **Projected print time** plus model total,
+  `motion x<scale>`, draw, travel, and pen-dwell breakdown. Playback speed stays
+  separate in mm/s. The value is a projection for the currently reviewed
+  program, not playback timing or controller completion telemetry.
+- Live fast nominal `plotropolis-1908.svg` displayed projected `8h 49m 49s`,
+  model `9h 39m 10s`, scale `x0.467`, draw `1h 27m 10s`, travel `5m 30s`, and
+  pen dwells `8h 6m 30s`. The large pen share reflects the fast program's 8,338
+  contours; exact output may project differently.
+- Verification: synthetic estimator/ViewModel tests `2/2`, including a 60s draw
+  +120s travel +14.5s dwell case at scale0.5 giving 104.5s projected, 194.5s
+  model; full Debug and Release suites **448/448**; Release build `0`
+  warnings/errors.
+- Risk: calibration/dwell configuration controls accuracy; fast nominal and
+  exact programs can differ. Projection is not a countdown or measured machine
+  duration.
+- Evidence: `WSW-20261221-006`, `ADR-104`;
+  `2026-12-21-calibrated-motion-review-print-time.md`.
+- Category: software, windows-software, converter-v2, motion-review, print-time,
+  projection, calibration, pen-dwell, verification, documentation.
+
 <a id="elog-20261221-fast-native-preview"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore fast nominal in-memory Preview
 

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-006` | verified | [Restore calibrated projected print time in Motion Review](2026/2026-12-21-calibrated-motion-review-print-time.md) | `converter-v2`, `motion-review`, `print-time`, `projection`, `calibration`, `pen-dwell`, `verification` |
 | 2026-12-21 | `WSW-20261221-005` | verified | [Restore fast nominal native Preview in Converter V2](2026/2026-12-21-fast-native-nominal-preview.md) | `converter-v2`, `preview`, `performance`, `native-planner`, `nominal-motion`, `in-memory`, `cache`, `clipping` |
 | 2026-12-21 | `WSW-20261221-004` | verified | [Place artwork interactively in Converter V2 Prepare](2026/2026-12-21-prepare-bed-placement-drag.md) | `converter-v2`, `prepare`, `placement`, `drag`, `bed-guides`, `clipping`, `preview` |
 | 2026-12-21 | `WSW-20261221-003` | verified | [Present Convert preview as upright black ink on white paper](2026/2026-12-21-convert-preview-white-paper-upright.md) | `converter-v2`, `preview`, `white-paper`, `black-ink`, `orientation`, `travel-paths`, `opengl` |

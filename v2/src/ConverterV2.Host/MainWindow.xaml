@@ -1661,6 +1661,25 @@
                                     <TextBlock FontSize="10"
                                                Foreground="#7DD5E2"
                                                Text="PLANNED-MOTION PLAYBACK" />
+                                    <Border Margin="0,8,0,0"
+                                            Padding="8"
+                                            Background="#0A1822"
+                                            BorderBrush="#315069"
+                                            BorderThickness="1"
+                                            CornerRadius="5">
+                                        <StackPanel>
+                                            <TextBlock FontSize="13"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#8ED99E"
+                                                       TextWrapping="Wrap"
+                                                       Text="{Binding ProjectedPrintTime}" />
+                                            <TextBlock Margin="0,4,0,0"
+                                                       FontSize="9"
+                                                       Foreground="#9FB1C2"
+                                                       TextWrapping="Wrap"
+                                                       Text="{Binding ProjectedPrintDetail}" />
+                                        </StackPanel>
+                                    </Border>
                                     <TextBlock Margin="0,6,0,0"
                                                FontSize="11"
                                                Foreground="#AFC0CE"

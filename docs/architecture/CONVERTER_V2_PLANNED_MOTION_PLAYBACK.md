@@ -89,8 +89,20 @@ remain centered on the paper/bed origin. This is a Convert-preview-only visual
 contract: the surrounding WPF theme and CMYK's color/ink simulation are
 unchanged, and emitted G-code is untouched.
 
-Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond`. Its
-estimated machine duration remains a separate displayed value.
+Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond` and does
+not represent print time.
+
+`ProgramTimeEstimator` restores V1's projected print-time display. For the
+current `MotionProgram` it sums Draw and Travel `DurationMilliseconds`, scales
+only that modeled motion by `PlannerPreviewSettings.MotionEstimateScale`
+(default `75.05/160.58 = 0.467368...`), then adds configured pen dwells
+unscaled. Native pen events retain recorded dwells; G-code readback has
+zero-duration pen markers and substitutes configured first-down, normal-down,
+and up dwells. Motion Review shows projected total plus model total, motion
+scale, draw, travel, and pen breakdown. It is a projection for the reviewed
+program, not playback timing or measured completion. Fast nominal and exact
+programs can project different times when their geometry/contour counts
+differ.
 
 The shared renderer also owns the temporal coverage accumulator. Static scenes
 converge over 16 stratified subpixel samples; camera movement or active

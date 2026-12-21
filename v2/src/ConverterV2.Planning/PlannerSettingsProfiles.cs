@@ -188,6 +188,12 @@ public static class PlannerSettingsProfiles
             ?? throw new InvalidDataException("Compensation settings are required.");
         _ = settings.Preview
             ?? throw new InvalidDataException("Preview settings are required.");
+        RequirePositive(
+            settings.Preview.PlaybackSpeedMmPerSecond,
+            "preview.playbackSpeedMmPerSecond");
+        RequirePositive(
+            settings.Preview.MotionEstimateScale,
+            "preview.motionEstimateScale");
 
         RequirePositive(artwork.Scale, "artwork.scale");
         RequirePositive(artwork.ToleranceMm, "artwork.toleranceMm");
