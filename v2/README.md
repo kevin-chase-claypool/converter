@@ -499,8 +499,9 @@ The core project now also contains an explicit opt-in
 fresh status, `$$` settings, lockstep G-code line/`ok` streaming, and the
 realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
 separate read-only probe and defaults disabled. The current Pi deployment still
-runs the earlier mock release. In source, real-transport selection switches to
-`ControllerMachineSafetyStateSource`: exact controller acknowledgements for
+runs the real transport with the expected `ZA` baseline for wireless read-only
+observation and keeps hardware authority, runtime controls, and commissioning
+off. Real-transport selection also activates `ControllerMachineSafetyStateSource`: exact controller acknowledgements for
 `G65 P113` and `G65 P116`, followed by two consecutive fresh Idle status
 reports, create volatile home/P100/pen-clear/park evidence. Preflight also
 requires a configured matching

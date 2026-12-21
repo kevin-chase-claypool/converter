@@ -141,7 +141,8 @@ if [[ "$no_restart" != "1" ]]; then
     health_ok=0
     for _ in $(seq 1 30); do
         health=$(curl --silent --show-error --max-time 2 http://127.0.0.1:8767/healthz || true)
-        if [[ "$health" == *'"serviceMode":"mock"'* ]] &&
+        if { [[ "$health" == *'"serviceMode":"mock"'* ]] ||
+             [[ "$health" == *'"serviceMode":"grblhal-telnet"'* ]]; } &&
            [[ "$health" == *'"hasHardwareAuthority":false'* ]] &&
            [[ "$health" == *'"controllerProbe":'* ]]; then
             health_ok=1
@@ -170,5 +171,5 @@ else
 fi
 
 echo "Installed Converter V2 sender release $release_id."
-echo "Service remains mock-only: hardwareAuthority=false."
+echo "Service health verified with hardwareAuthority=false."
 echo "Token file: $env_file (mode 0600)"

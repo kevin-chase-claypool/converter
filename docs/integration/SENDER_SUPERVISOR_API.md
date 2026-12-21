@@ -39,8 +39,9 @@ It is mutually exclusive with the separate read-only probe and defaults off.
 When that source transport is selected, its volatile evidence ledger and
 `ControllerMachineSafetyStateSource` replace the mock-only unsafe provider.
 Evidence is accepted only after exact `G65 P113` or `G65 P116` completion
-messages followed by fresh Idle status. The deployed Pi service has not been
-upgraded or switched to it, remains mock/read-only, and cannot start motion.
+messages followed by fresh Idle status. The deployed Pi service now runs this
+transport only for read-only observation with hardware authority, runtime
+controls, and commissioning disabled; it cannot start motion.
 
 ## Runtime boundary
 
@@ -54,10 +55,10 @@ upgraded or switched to it, remains mock/read-only, and cannot start motion.
 | Minimum token length | 32 characters |
 | Job limit | 8 MiB by default |
 | Job storage | Atomic filesystem manifests + immutable G-code |
-| Controller | Deployed: mock transport with read-only probe. Source: default-off opt-in real transport |
+| Controller | Deployed: real grblHAL Telnet transport in read-only observation mode |
 | Hardware authority | `false` by default and on the deployed Pi |
-| Read-only probe | disabled by default; enabled on the current Pi deployment for Telnet `10.10.10.2:23` read-only status |
-| Real transport source | opt-in `GrblHalControllerTransport`; defaults off and not yet deployed |
+| Read-only probe | disabled by default and disabled on the current Pi deployment because the real transport owns the single connection |
+| Real transport | opt-in `GrblHalControllerTransport`; deployed read-only on RPI4-HMI with hardware authority and commissioning off |
 | Safety evidence source | default mock: `UnsafeMachineSafetyStateSource`; opt-in real transport: `ControllerMachineSafetyStateSource` |
 | Asserted-input baseline | `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`, default empty; bench-supported RP23U5XBB setting is `ZA` |
 | Commissioning actions | source only, default off; require explicit hardware authority, owner lease, and exact confirmation header |
@@ -460,8 +461,9 @@ X-Commissioning-Confirm: RUN_PEN_UP_AND_PARK
 It sends `G65 P116` and records home, pen-clear, and parked evidence only after
 `[MSG:P116 pen-up, home, and park complete]` followed by two consecutive fresh
 Idle status reports. It preserves prior P100 registration evidence. These
-routes are not mapped in mock mode or the current Pi deployment and have
-fake-controller verification only.
+routes are not mapped in mock mode. They are mapped by the current real
+transport deployment but remain disabled because commissioning and hardware
+authority are off; motion verification is still pending.
 
 ### POST `/api/v1/jobs/{id}/recover`
 

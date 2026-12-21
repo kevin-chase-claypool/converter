@@ -111,7 +111,8 @@ wait_sender() {
         local health
         health=$(curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8767/healthz || true)
-        if [[ "$health" == *'"serviceMode":"mock"'* ]] &&
+        if { [[ "$health" == *'"serviceMode":"mock"'* ]] ||
+             [[ "$health" == *'"serviceMode":"grblhal-telnet"'* ]]; } &&
            [[ "$health" == *'"hasHardwareAuthority":false'* ]] &&
            api_request "$token" http://127.0.0.1:8767/api/v1/status >/dev/null; then
             return 0

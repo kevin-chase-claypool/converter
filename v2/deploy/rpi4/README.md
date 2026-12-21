@@ -1,8 +1,10 @@
 # RPi4 Sender OTA Deployment
 
 This directory owns the repeatable Windows-to-Pi4 deployment path for the
-staged sender service. The deployed service is mock-only and must keep
-reporting `hardwareAuthority=false`.
+staged sender service. The deployed service must keep reporting
+`hardwareAuthority=false` until a separately reviewed motion deployment.
+It may run either the mock transport or the real grblHAL Telnet transport in
+read-only observation mode.
 
 Current ownership remains:
 
@@ -25,10 +27,10 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `4209fb12-20261213023344` |
+| Release | `ed3a7601-dirty-20261221214123` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
-| Health | mock job service, no hardware authority, read-only controller probe disabled |
+| Health | `grblhal-telnet`, no hardware authority, no runtime or commissioning controls, connected fresh Idle observation |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
 | Existing HMI | `xytheta-hmi-web.service` remained active |
@@ -54,18 +56,14 @@ The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
 HMI controls.
 
-The source tree also contains a default-off `GrblHalControllerTransport`, but
-these deployment artifacts and the active Pi release remain mock-only. Do not
-enable that source transport, hardware authority, or commissioning actions
-through OTA yet. Source now has typed home/register and pen-up/park routes and
-an evidence-backed safety provider, but they have only fake-controller
-verification. The current raw `Pn:ZAP` status still blocks commissioning by
-default because the expected asserted-input baseline is empty. Source supports
-the explicit bench-verified
-`Sender__ControllerTransport__ExpectedAssertedInputPinFlags=ZA`, which matches
-raw `Pn:ZAP` only when `P` is removed as the dynamic probe flag; an added or
-missing non-probe flag still blocks. This setting is not enabled or deployed
-on the Pi.
+The active release runs `GrblHalControllerTransport` in read-only observation
+mode. Its environment enables the transport with the bench-supported
+`ExpectedAssertedInputPinFlags=ZA`, disables the separate probe, and keeps
+`EnableHardwareAuthority`, `EnableRuntimeControls`, and
+`EnableCommissioningActions` false. It therefore observes and reads settings
+but cannot stream jobs, execute macros, or change controller settings. Do not
+enable authority or commissioning through OTA without the physical
+supervision and `$21` hard-limit review still required for motion.
 
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at
@@ -114,7 +112,8 @@ The normal deployment performs these steps:
 7. Create or preserve the root-owned token environment file and enforce mode
    `0600`.
 8. Atomically switch `/opt/converter-v2/sender` to the new release.
-9. Restart the service and require a fresh mock/no-authority health response.
+9. Restart the service and require a fresh mock or grblHAL-Telnet health
+   response with `hasHardwareAuthority=false` and controller observation.
 10. Roll back to the prior release if restart or health verification fails.
 11. Remove the temporary archive and installer from `/tmp`.
 
@@ -185,9 +184,9 @@ systemctl is-active xytheta-hmi-web.service
 id -nG converter
 ```
 
-Required result: active, enabled, `serviceMode":"mock"`,
-`hasHardwareAuthority":false`, listener `127.0.0.1:8767`, HMI still active,
-`PrivateDevices=yes`, and no `dialout` membership.
+Required result: active, enabled, `serviceMode` either `"mock"` or
+`"grblhal-telnet"`, `hasHardwareAuthority":false`, listener `127.0.0.1:8767`,
+HMI still active, `PrivateDevices=yes`, and no `dialout` membership.
 
 ## Rotate the sender bearer token
 

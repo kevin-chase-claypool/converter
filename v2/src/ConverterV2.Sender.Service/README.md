@@ -9,8 +9,9 @@ probe can connect to `10.10.10.2:23`, capture the banner, send only `?`, and
 parse fresh status/alarm information. It has no G-code, macro, jog, or motion
 command channel.
 
-Do not treat a connected probe as permission to print. Job start/stop and HMI
-transport controls remain mock-only until the separate sender/safety gates pass.
+Do not treat a connected controller as permission to print. Job start/stop and
+HMI transport controls remain authority-disabled until the separate
+sender/safety gates pass.
 
 The mock controller session exposes an authenticated read-only grblHAL settings
 snapshot and job-scoped runtime controls. Feed override is nonpersistent and
@@ -33,8 +34,8 @@ unavailable and fail-closed. The opt-in real transport instead uses
 `ControllerMachineSafetyStateSource`, which requires a fresh connected Idle
 controller, controller-bound home/P100/pen-clear/park evidence, a configured
 matching active profile, a verified immutable plan, and controller input flags
-matching the configured exact baseline. The deployed Pi release remains
-mock-only.
+matching the configured exact baseline. The deployed Pi release runs the real
+transport for read-only observation with hardware authority off.
 
 ## Opt-in grblHAL Telnet transport source
 
@@ -96,8 +97,9 @@ Sender__Safety__EvidenceMaxAgeMs=300000
 
 Missing or stale evidence, a profile mismatch, plan bytes that fail their
 stored SHA-256 check, a stale/non-Idle controller, or an asserted-input set
-that differs from the configured exact baseline block Preflight. This source
-slice is **not deployed or enabled on RPI4-HMI**.
+that differs from the configured exact baseline block Preflight. The RPI4-HMI
+deployment enables only read-only observation; hardware authority, runtime
+controls, and commissioning actions remain off.
 Reconnect, character-counting flow control, and trusted job-completion
 acknowledgement remain open before production motion.
 

@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261221-wireless-real-transport-readonly"></a>
+### 🟩 2026-12-21 - RP23CNC/SENDER/VERIFIED - Deploy real transport for wireless read-only observation
+
+- Deployed release `ed3a7601-dirty-20261221214123` to RPI4-HMI with archive
+  SHA-256 `e3b049...1df02`; the existing mock/no-authority health passed before
+  environment activation.
+- Backed up `/etc/converter-v2/sender.env` as
+  `sender.env.bak-transport-20261221T214157Z`, enabled real grblHAL Telnet
+  transport with exact `ZA` baseline, disabled the separate probe, and kept
+  hardware authority, runtime controls, and commissioning false.
+- Both Pi loopback and Windows Tailscale HTTPS `/healthz` reported
+  `serviceMode=grblhal-telnet`, connected fresh Idle at zero position,
+  `hasHardwareAuthority=false`, `canStartMotion=false`, and no error.
+- Updated OTA and token-rotation health gates to accept mock or grblHAL
+  Telnet only while `hasHardwareAuthority=false`; `bash -n` passed.
+- No controller setting, wiring, G-code, macro, job, or motion was sent.
+- Evidence: `RPSW-20261221-006`;
+  `2026-12-21-deploy-real-transport-readonly.md`;
+  `2026-12-21-wireless-real-transport-readonly-qualification.md`.
+- Category: rp23cnc-software, windows-software, raspi, sender, grblhal, telnet,
+  tailscale, readonly, ota, verification.
+
 <a id="elog-20261221-configure-exact-input-baseline"></a>
 ### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Configure exact asserted-input baseline
 

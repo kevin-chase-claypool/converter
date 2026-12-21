@@ -1792,8 +1792,15 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   empty `ExpectedAssertedInputPinFlags` baseline. Configuring `ZA` accepts
   only the bench-verified static Z/A set with dynamic probe `P` excluded;
   added or missing non-probe flags still block. Fake-controller/process tests
-  pass **481/481**, but the setting is not deployed and `$21=1` hard-limit
-  interaction still requires review. Evidence: `RPSW-20261221-005`.
+  pass **481/481**; subsequent read-only deployment is recorded below, while
+  `$21=1` hard-limit interaction still requires review. Evidence:
+  `RPSW-20261221-005`.
+  Progress 2026-12-21: release `ed3a7601-dirty-20261221214123` is deployed to
+  RPI4-HMI with real grblHAL Telnet transport, expected `ZA` baseline, and
+  hardware authority/runtime/commissioning disabled. Pi loopback and Windows
+  Tailscale HTTPS both report connected fresh Idle, zero position, and no
+  error. This qualifies wireless observation only; motion remains disabled.
+  Evidence: `RPSW-20261221-006`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
