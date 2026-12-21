@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - software/converter_core/gcode.py
   - v2/src/ConverterV2.NativePlanning/NativeGCodeWriter.cs
@@ -70,7 +70,10 @@ following `M64 P0` released Aux0 before the toolhead's three-second
 - Uploaded and validated the corrected plan as job
   `038d3fd03cb5-f9df97d3` (SHA-256
   `038d3fd03cb539c0c241d6ec7ffa7501c8fe0052d98ddc12df248a818b78bf6d`);
-  motion remains off pending a fresh supervised retry.
+  the supervised retry completed automatically in 45.6 s.
+- Operator visual confirmation after the corrected run: the square looked
+  perfect, the pen moved all the way up to the GP2 lift-home limit switch,
+  and then parked normally.
 
 ## Struggles and rejected approaches
 
@@ -81,8 +84,7 @@ success path could still release Aux0 immediately.
 
 ## Risks and follow-up
 
-- The corrected full-retract sequence needs live confirmation on the next
-  supervised run.
+- Live confirmation passed on the corrected wireless square.
 - Existing previously generated G-code retains the old epilogue until
   regenerated.
 - The seven unrelated legacy Python geometry failures remain open baseline

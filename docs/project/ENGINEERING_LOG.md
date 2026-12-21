@@ -16,8 +16,9 @@
 - Fresh status was connected Idle with no error at measured G53 park
   `X=-10,Y=-436,A=34654.984`. Authority/runtime/commissioning were disabled;
   service returned active read-only `grblhal-telnet` with no lease.
-- Operator confirmation of the corrected physical sheet and GP2 lift-home
-  switch remains pending. No controller setting or firmware changed.
+- Operator visual confirmation after the corrected run: the print looked
+  perfect, the pen moved all the way to the GP2 lift-home limit switch, then
+  parked normally. No controller setting or firmware changed.
 - Evidence: `RPSW-20261221-011`; `2026-12-21-verify-wireless-square-completion.md`;
   `2026-12-21-wireless-2in-square-print.md`.
 - Category: rp23cnc-software, windows-software, hardware, sender, grblhal,
@@ -40,8 +41,9 @@
   **484/484**; Release 0 warnings/errors. Full legacy Python discovery ran
   853 tests; three stale snapshot failures became green after regeneration,
   while seven unrelated CMYK/Wave geometry assertions remain.
-- Corrected 34-line plan uploaded and validated read-only as job
-  `038d3fd03cb5-f9df97d3`; no retry motion was started.
+- Corrected 34-line plan job `038d3fd03cb5-f9df97d3` later completed
+  automatically; operator confirmed perfect print, GP2 full retract, and
+  normal park.
 - Evidence: `WSW-20261221-016`; `2026-12-21-add-full-retract-dwell.md`;
   `2026-12-21-wireless-square-first-attempt-timeout.md`.
 - Category: windows-software, rp23cnc-software, converter, gcode, full-retract,

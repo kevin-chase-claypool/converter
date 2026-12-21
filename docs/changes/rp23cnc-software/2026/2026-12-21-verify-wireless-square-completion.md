@@ -62,8 +62,9 @@ job was started over the tailnet.
   `X=-10, Y=-436, A=34654.984`.
 - Service restored active `grblhal-telnet` with
   `hasHardwareAuthority=false`, `canStartMotion=false`, and no owner lease.
-- Operator visual confirmation of the second square and GP2 lift-home switch
-  remains to be reported.
+- Operator visual confirmation: the corrected square looked perfect; after
+  printing the pen moved all the way up to the GP2 lift-home limit switch,
+  then parked normally.
 
 ## Struggles and rejected approaches
 
@@ -76,8 +77,8 @@ detection. The error39 cause remains open.
 
 ## Risks and follow-up
 
-- Confirm the corrected sheet is exact and the GP2 full-retract switch was
-  reached.
+- Completed: operator confirmed the corrected physical result, GP2 full
+  retract, and final park.
 - Investigate the intermittent/unexplained P113 error39 recurrence; do not
   attribute it to paper presence.
 - Loaded tooth-skip and long-duration prints remain unqualified.

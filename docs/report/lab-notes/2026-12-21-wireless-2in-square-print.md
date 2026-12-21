@@ -53,15 +53,15 @@ magnet detection. The error39 root cause remains unresolved, and paper does
 not need to be removed for P113 on magnetic grounds.
 
 The generated corrected job contained the new `M65 P0 -> G4 P3.0 ->
-G65 P115 Q0 A3 W1 -> M64 P0` epilogue. Operator confirmation of the visible
-square and GP2 lift-home switch is still required for the physical full-retract
-claim; Sender completion and parked Idle are already verified.
+G65 P115 Q0 A3 W1 -> M64 P0` epilogue. Operator visual confirmation after the
+run: the corrected drawing looked perfect, the pen moved all the way up to
+the GP2 limit switch after printing, and then parked correctly.
 
 ## Decisions and next action
 
-Leave the Sender read-only and no job active. Ask the operator to inspect the
-new square and whether the pen reached the GP2 full-retract switch. Treat the
-error39 recurrence as unresolved rather than attributing it to paper.
+Leave the Sender read-only and no job active. The corrected print, GP2 full
+retract, and off-bed park are physically verified. Treat the error39
+recurrence as unresolved rather than attributing it to paper.
 
 ## Related records
 

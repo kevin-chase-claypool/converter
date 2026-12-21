@@ -8,7 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-21 | `WSW-20261221-016` | implemented | [Hold Aux0 for the full 3-second retract before release](2026/2026-12-21-add-full-retract-dwell.md) | `converter`, `gcode`, `full-retract`, `lifthome`, `gp2`, `m65`, `p115`, `parking` |
+| 2026-12-21 | `WSW-20261221-016` | verified | [Hold Aux0 for the full 3-second retract before release](2026/2026-12-21-add-full-retract-dwell.md) | `converter`, `gcode`, `full-retract`, `lifthome`, `gp2`, `m65`, `p115`, `parking` |
 | 2026-12-21 | `WSW-20261221-015` | verified | [Show M3 and M5 command counts at the top of Plan Status](2026/2026-12-21-plan-status-m3-m5-counts.md) | `converter-v2`, `preview`, `plan-status`, `motion-review`, `m3`, `m5`, `table` |
 | 2026-12-21 | `WSW-20261221-014` | verified | [Present Plan Status as a scrollable two-column metrics table](2026/2026-12-21-plan-status-metrics-table.md) | `converter-v2`, `preview`, `plan-status`, `motion-review`, `ui`, `table`, `readability` |
 | 2026-12-21 | `WSW-20261221-013` | verified | [Accelerate native Preview without changing routed output](2026/2026-12-21-accelerate-native-preview-geometry.md) | `converter-v2`, `preview`, `performance`, `geometry`, `join-touching`, `intersection-routing`, `spatial-index`, `cancellation`, `cache`, `equivalence` |

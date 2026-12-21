@@ -9,7 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-21 | `WSW-20261221-016` | implemented | [Hold Aux0 for the full 3-second retract before release](../windows-software/2026/2026-12-21-add-full-retract-dwell.md) | `converter`, `gcode`, `full-retract`, `lifthome`, `gp2`, `m65`, `p115`, `parking` |
+| 2026-12-21 | `WSW-20261221-016` | verified | [Hold Aux0 for the full 3-second retract before release](../windows-software/2026/2026-12-21-add-full-retract-dwell.md) | `converter`, `gcode`, `full-retract`, `lifthome`, `gp2`, `m65`, `p115`, `parking` |
 | 2026-12-21 | `RPSW-20261221-011` | verified | [Verify wireless square completion lifecycle](2026/2026-12-21-verify-wireless-square-completion.md) | `sender`, `grblhal`, `p113`, `p116`, `p115`, `completion`, `drawing`, `wireless` |
 | 2026-12-21 | `RPSW-20261221-010` | implemented | [Extend real job command and completion timeouts](2026/2026-12-21-extend-real-job-timeouts.md) | `sender`, `grblhal`, `timeout`, `p115`, `completion`, `drawing`, `failure` |
 | 2026-12-21 | `RPSW-20261221-009` | implemented | [Stage a converter-generated wireless 2-inch square job](2026/2026-12-21-stage-wireless-square-job.md) | `sender`, `grblhal`, `letter`, `2-inch`, `square`, `preview`, `validation`, `completion` |

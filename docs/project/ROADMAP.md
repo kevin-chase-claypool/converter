@@ -1824,24 +1824,24 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   about 25 s by the shared 10-second command timeout while P115 `B12` was
   still executing; controller was still Run at the start corner. Source now
   uses `JobCommandTimeoutMs=30000` and `JobCompletionTimeoutMs=600000`, with
-  Debug/Release **484/484**. Paper/pen state inspection and a fresh job retry
-  remain required; fixed release `e6ad3ff3-dirty-20261221221218` is deployed
-  read-only. Evidence: `RPSW-20261221-010`.
+  Debug/Release **484/484**. Fixed release
+  `e6ad3ff3-dirty-20261221221218` is deployed read-only; the fresh retry later
+  passed as recorded below. Evidence: `RPSW-20261221-010`.
   Progress 2026-12-21: operator confirmed the first live square was exact
   2×2 in and M5 lifted the pen, but the GP2 full retract did not occur.
   Generators now emit `G4 P3.0` after `M65 P0` before optional Q0/M64;
   affected Python suites **84/84**, .NET Debug/Release **484/484**, parity
-  oracle regenerated. A fresh corrected job and live GP2 retract check remain.
-  Corrected job `038d3fd03cb5-f9df97d3` is uploaded/Validated but not started.
-  Evidence: `WSW-20261221-016`.
+  oracle regenerated. Corrected job `038d3fd03cb5-f9df97d3` later completed
+  automatically; operator confirmed perfect print, GP2 full retract, and
+  normal park. Evidence: `WSW-20261221-016`.
   Progress 2026-12-21: P113/P116 refreshed evidence and corrected job
   `038d3fd03cb5-f9df97d3` reached automatic **Completed** in 45.6 s, then
   fresh Idle at `X=-10,Y=-436,A=34654.984`; authority returned off. One
   earlier P113 recurrence returned error39. Operator confirmed paper is
   nonmagnetic and does not affect Hall-effect magnet detection, so it is not
-  the cause and the recurrence remains open. Operator visual confirmation of
-  the corrected sheet and GP2 full retract remains. Evidence:
-  `RPSW-20261221-011`.
+  the cause and the recurrence remains open. Operator confirmed the corrected
+  print looked perfect, reached GP2 full retract, and parked normally.
+  Evidence: `RPSW-20261221-011`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
