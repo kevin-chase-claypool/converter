@@ -257,9 +257,10 @@ next channel, reads a fresh safety snapshot, and starts it only if Preflight
 and Start both pass. Safety failure, Stop, or Fault disarms continuation and
 sets the package to Blocked/terminal; an operator can explicitly retry.
 Continuation is never persisted across a sender restart, so reboot cannot
-resume motion from stale safety evidence. There is no HTTP completion route,
-and the current mock transport cannot produce completion evidence, so live
-Upload-and-print remains disabled and packages stay queued in mock mode.
+resume motion from stale safety evidence. There is no HTTP completion route.
+The real grblHAL transport now produces verified completion evidence and the
+supervisor consumes it automatically; mock mode still cannot produce it, so
+packages stay queued without an explicit test completion call.
 
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support

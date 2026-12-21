@@ -1808,6 +1808,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   settings and exact `ZA` baseline. Authority/commissioning were cleared and
   read-only observation restored. `P116`, job motion, completion, and loaded
   tooth-skip qualification remain open. Evidence: `RPSW-20261221-007`.
+  Progress 2026-12-21: real transport now produces per-job completion
+  evidence requiring terminal M2/M30, exact P115 clear after M5, fresh Idle,
+  sender drain, and measured G53 park. The supervisor consumes it through the
+  existing acknowledgement boundary; fake-controller Debug/Release suites pass
+  **483/483** after adding direct and automatic-completion coverage. Live
+  drawing validation and reconnect/flow control remain open. Evidence:
+  `RPSW-20261221-008`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

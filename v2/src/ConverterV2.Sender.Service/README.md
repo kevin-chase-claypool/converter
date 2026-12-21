@@ -105,8 +105,10 @@ stored SHA-256 check, a stale/non-Idle controller, or an asserted-input set
 that differs from the configured exact baseline block Preflight. The RPI4-HMI
 deployment enables only read-only observation; hardware authority, runtime
 controls, and commissioning actions remain off.
-Reconnect, character-counting flow control, and trusted job-completion
-acknowledgement remain open before production motion.
+Reconnect and character-counting flow control remain open. The real transport
+now supplies verified job-completion evidence to the supervisor after M2,
+P115-after-M5 clear, fresh Idle, and measured G53 park; live drawing
+qualification remains pending.
 
 ## Local run
 

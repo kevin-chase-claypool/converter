@@ -1,0 +1,17 @@
+{
+  "theta_mode": "fixed",
+  "theta_offset": 0.0,
+  "fit_mode": "manual",
+  "scale": 1.0,
+  "artwork_offset_x_mm": 0.0,
+  "artwork_offset_y_mm": 0.0,
+  "paper_preset": "letter_portrait",
+  "three_hole_punch_keepout": false,
+  "pen_diameter_mm": 0.15,
+  "feed_rate": 700.0,
+  "travel_rate": 3000.0,
+  "pen_up_command": "M5",
+  "pen_down_command": "M3",
+  "toolhead_status_handshake": true,
+  "toolhead_handshake_recover": true
+}

@@ -513,9 +513,10 @@ excluded because it asserts for both contact-ready and clear-ready toolhead
 states. Any added or missing expected non-probe flag still blocks.
 
 The real-transport commissioning routes are separately default-off and require
-explicit hardware authority plus lease and confirmation headers. Completion
-acknowledgement, reconnect, character-counting flow control, and live hardware
-qualification remain open before motion can be enabled.
+explicit hardware authority plus lease and confirmation headers. The real
+transport now supplies M2/P115/Parked completion evidence to the supervisor;
+reconnect, character-counting flow control, and live drawing qualification
+remain open.
 
 The mock controller session also exposes an authenticated read-only settings
 snapshot and nonpersistent runtime controls. Feed override is adjustable only

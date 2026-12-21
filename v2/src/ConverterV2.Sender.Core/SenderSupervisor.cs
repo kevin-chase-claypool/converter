@@ -481,6 +481,7 @@ public sealed partial class SenderSupervisor
                 }
             }
 
+            StartTransportCompletionMonitor(jobId);
             return running;
         }
         catch

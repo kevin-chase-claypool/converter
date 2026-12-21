@@ -373,11 +373,13 @@ preflights the first incomplete Y→C→M→K program and starts it. Continuatio
 armed only after that program reaches `Running`; a rejected preflight or start
 leaves the package `Blocked` with no motion.
 
-After each channel completes through the non-HTTP trusted core method
-`AcknowledgeJobCompletionAsync`, the supervisor validates the next channel,
+After each channel produces trusted completion evidence, the real grblHAL
+transport supplies normal-program-end, sender-drained, controller-Idle,
+P115-after-M5 full-pen-clear, and measured G53-park evidence to
+`AcknowledgeJobCompletionAsync`. The supervisor validates the next channel,
 takes a fresh safety snapshot, and starts it only when Preflight and Start both
-pass. Normal-program-end, sender-drained, controller-Idle, full-pen-clear, and
-parked evidence is required before completion is accepted. Stop, Fault, a
+pass. The mock transport still relies on an explicit test completion call.
+Stop, Fault, a
 safety rejection, or a Start failure disarms continuation. The continuation
 set is process-local and deliberately cleared at startup, so a sender restart
 never resumes a package from stale safety evidence; the operator must issue a
@@ -567,10 +569,10 @@ Before replacing the mock transport:
 4. Keep controller status/event freshness and authoritative Idle/Alarm
    invalidation, and add reconnect plus character-counting flow control.
 5. Add authenticated upload/start/pause/resume/stop with idempotency keys.
-6. Connect trusted transport completion to supervisor acknowledgement instead
-   of relying on an external completion call.
-7. Validate normal M2, pen-clear, park, and P100 evidence in that completion
-   path on hardware.
+6. Use the source transport completion monitor (normal M2, P115 after M5,
+   measured park) in the first live drawing and validate that it reaches
+   `Completed` without an external completion call.
+7. Validate P116/P100 evidence alongside that live completion result.
 8. Test with the grblHAL simulator and mock transport before real hardware.
 9. Consolidate status observation and runtime commands into one physical
    controller-session instance before enabling a real transport.

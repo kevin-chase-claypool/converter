@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261221-real-job-completion"></a>
+### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Connect verified real-controller completion to supervisor
+
+- Added `IControllerJobCompletionEvidenceSource`; the real grblHAL transport
+  creates a per-job completion task before streaming and completes it only
+  after all lines are acknowledged and a fresh Idle report arrives.
+- Completion requires terminal M2/M30, P115 exact clear acknowledgement bound
+  to M5 state, and fresh MPos matching the final G53 X/Y park target within
+  0.25 mm. Idle alone, M5 alone, and P115 Q1 contact-ready are not accepted as
+  clear proof.
+- `SenderSupervisor` now monitors evidence-producing transports and routes
+  verified evidence through existing `AcknowledgeJobCompletionAsync`, so a
+  physically completed real job reaches `Completed` and can advance package
+  continuation without an external completion call.
+- Verification: Debug and Release suites **483/483**; Release build
+  0 warnings/errors; direct evidence and automatic supervisor completion tests
+  pass over the loopback fake grblHAL controller.
+- Evidence: `RPSW-20261221-008`;
+  `2026-12-21-connect-real-job-completion.md`; `SENDER_SUPERVISOR_API.md`.
+- Category: rp23cnc-software, windows-software, grblhal, sender, completion,
+  p115, m2, park, work-queue, verification.
+
 <a id="elog-20261221-wireless-supervised-p113"></a>
 ### 🟩 2026-12-21 - RP23CNC/SENDER/HARDWARE/VERIFIED - Run supervised wireless P113 HOME + REGISTER
 

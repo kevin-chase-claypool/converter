@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace ConverterV2.Sender.Core;
 
 public sealed partial class GrblHalControllerTransport :
@@ -5,6 +8,7 @@ public sealed partial class GrblHalControllerTransport :
     IControllerObservationSource,
     IControllerSafetyEvidenceSource,
     IControllerCommissioningTransport,
+    IControllerJobCompletionEvidenceSource,
     IAsyncDisposable
 {
     private const byte FeedOverrideReset = 0x90;
@@ -26,6 +30,8 @@ public sealed partial class GrblHalControllerTransport :
     private CancellationTokenSource? _jobCancellation;
     private Task? _pollTask;
     private Task? _jobTask;
+    private TaskCompletionSource<SenderJobCompletionEvidence>? _jobCompletion;
+    private string? _jobCompletionId;
     private SenderControllerState _state = SenderControllerState.Disconnected;
     private ControllerConfigurationSnapshot _configuration;
     private int _feedOverridePercent = 100;
@@ -261,6 +267,8 @@ public sealed partial class GrblHalControllerTransport :
         var client = GetClient();
         var lifetime = GetLifetime();
         _safetyEvidence.RecordJobStarting();
+        var completion = new TaskCompletionSource<SenderJobCompletionEvidence>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationTokenSource jobCancellation;
         lock (_gate)
         {
@@ -269,6 +277,8 @@ public sealed partial class GrblHalControllerTransport :
             jobCancellation =
                 CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
             _jobCancellation = jobCancellation;
+            _jobCompletion = completion;
+            _jobCompletionId = job.Summary.Id;
             _state = SenderControllerState.Run;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -280,6 +290,7 @@ public sealed partial class GrblHalControllerTransport :
                 client,
                 lines,
                 started,
+                completion,
                 jobCancellation.Token),
             CancellationToken.None);
         try
@@ -422,6 +433,30 @@ public sealed partial class GrblHalControllerTransport :
         return _safetyEvidence.GetSnapshot();
     }
 
+    public Task<SenderJobCompletionEvidence> WaitForJobCompletionAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        Task<SenderJobCompletionEvidence> completion;
+        lock (_gate)
+        {
+            if (!string.Equals(
+                    _jobCompletionId,
+                    jobId,
+                    StringComparison.Ordinal) ||
+                _jobCompletion is null)
+            {
+                throw new SenderConflictException(
+                    $"Job {jobId} is not the active real-controller job.");
+            }
+
+            completion = _jobCompletion.Task;
+        }
+
+        return completion.WaitAsync(cancellationToken);
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -506,17 +541,29 @@ public sealed partial class GrblHalControllerTransport :
         GrblHalTelnetClient client,
         IReadOnlyList<string> lines,
         TaskCompletionSource started,
+        TaskCompletionSource<SenderJobCompletionEvidence> completion,
         CancellationToken cancellationToken)
     {
         try
         {
+            var penClear = false;
+            var penCommandClear = false;
+            GrblHalMachinePosition? parkTarget = null;
+            var finalCommand = string.Empty;
             for (var index = 0; index < lines.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                await client.SendCommandLineAsync(
+                var responses = await client.SendCommandLineAsync(
                     lines[index],
                     _options.CommandTimeoutMs,
                     cancellationToken);
+                ObserveJobCommand(
+                    lines[index],
+                    responses,
+                    ref penClear,
+                    ref penCommandClear,
+                    ref parkTarget);
+                finalCommand = lines[index];
                 if (index == 0)
                 {
                     started.TrySetResult();
@@ -527,6 +574,18 @@ public sealed partial class GrblHalControllerTransport :
                 candidate => candidate.State == GrblHalControllerState.Idle,
                 cancellationToken);
             ApplyStatus(report);
+            var parked = IsAtParkTarget(
+                report.MachinePosition,
+                parkTarget);
+            var completedAt = DateTimeOffset.UtcNow;
+            var evidence = new SenderJobCompletionEvidence(
+                ProgramEndedNormally: IsProgramEnd(finalCommand),
+                SenderDrained: true,
+                ControllerIdle: report.State == GrblHalControllerState.Idle,
+                PenClear: penClear,
+                Parked: parked,
+                completedAt);
+            completion.TrySetResult(evidence);
             lock (_gate)
             {
                 _feedOverridePercent = 100;
@@ -537,10 +596,12 @@ public sealed partial class GrblHalControllerTransport :
             cancellationToken.IsCancellationRequested)
         {
             started.TrySetCanceled(cancellationToken);
+            completion.TrySetCanceled(cancellationToken);
         }
         catch (Exception exception)
         {
             started.TrySetException(exception);
+            completion.TrySetException(exception);
             _safetyEvidence.InvalidateAll();
             lock (_gate)
             {
@@ -550,6 +611,179 @@ public sealed partial class GrblHalControllerTransport :
                     : SenderControllerState.Disconnected;
             }
         }
+    }
+
+    private static void ObserveJobCommand(
+        string line,
+        IReadOnlyList<string> responses,
+        ref bool penClear,
+        ref bool penCommandClear,
+        ref GrblHalMachinePosition? parkTarget)
+    {
+        var command = StripComments(line).Trim();
+        if (command.Length == 0)
+        {
+            return;
+        }
+
+        if (IsWord(command, 'M', 3))
+        {
+            penClear = false;
+            penCommandClear = false;
+        }
+
+        if (IsWord(command, 'M', 5))
+        {
+            penClear = false;
+            penCommandClear = true;
+        }
+
+        var p115Acknowledged = responses.Any(response =>
+            string.Equals(
+                response.Trim(),
+                "[MSG:P115 toolhead completion acknowledged]",
+                StringComparison.OrdinalIgnoreCase));
+        if (p115Acknowledged &&
+            IsWord(command, 'G', 65) &&
+            IsWord(command, 'P', 115))
+        {
+            if (IsWord(command, 'Q', 0) ||
+                (IsWord(command, 'Q', 1) && penCommandClear))
+            {
+                penClear = true;
+            }
+        }
+
+        if (TryGetG53ParkTarget(command, out var target))
+        {
+            parkTarget = target;
+        }
+    }
+
+    private static bool IsProgramEnd(string line)
+    {
+        var command = StripComments(line).Trim();
+        return IsWord(command, 'M', 2) ||
+               IsWord(command, 'M', 30);
+    }
+
+    private static bool TryGetG53ParkTarget(
+        string command,
+        out GrblHalMachinePosition? target)
+    {
+        target = null;
+        if (!IsWord(command, 'G', 53))
+        {
+            return false;
+        }
+
+        double? x = null;
+        double? y = null;
+        foreach (var token in command.Split(
+                     ' ',
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token.Length < 2 ||
+                !double.TryParse(
+                    token.AsSpan(1),
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out var value))
+            {
+                continue;
+            }
+
+            if (char.ToUpperInvariant(token[0]) == 'X')
+            {
+                x = value;
+            }
+            else if (char.ToUpperInvariant(token[0]) == 'Y')
+            {
+                y = value;
+            }
+        }
+
+        if (x is null || y is null)
+        {
+            return false;
+        }
+
+        target = new GrblHalMachinePosition(x, y, null, null, null);
+        return true;
+    }
+
+    private static bool IsAtParkTarget(
+        GrblHalMachinePosition? position,
+        GrblHalMachinePosition? target)
+    {
+        const double toleranceMm = 0.25;
+        return position?.X is { } x &&
+               position.Y is { } y &&
+               target?.X is { } targetX &&
+               target.Y is { } targetY &&
+               Math.Abs(x - targetX) <= toleranceMm &&
+               Math.Abs(y - targetY) <= toleranceMm;
+    }
+
+    private static bool IsWord(
+        string command,
+        char letter,
+        double value)
+    {
+        foreach (var token in command.Split(
+                     ' ',
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token.Length < 2 ||
+                char.ToUpperInvariant(token[0]) !=
+                    char.ToUpperInvariant(letter) ||
+                !double.TryParse(
+                    token.AsSpan(1),
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out var parsed))
+            {
+                continue;
+            }
+
+            if (Math.Abs(parsed - value) <= 1e-9)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string StripComments(string line)
+    {
+        var output = new StringBuilder(line.Length);
+        var depth = 0;
+        foreach (var character in line)
+        {
+            if (character == '(')
+            {
+                depth++;
+                continue;
+            }
+
+            if (character == ')')
+            {
+                if (depth > 0)
+                {
+                    depth--;
+                }
+
+                continue;
+            }
+
+            if (depth == 0)
+            {
+                output.Append(character);
+            }
+        }
+
+        return output.ToString();
     }
 
     private async Task<GrblHalStatusReport> PollUntilAsync(

@@ -249,6 +249,84 @@ public sealed class GrblHalControllerTransportTests
     }
 
     [Fact]
+    public async Task Job_completion_requires_exact_clear_park_and_program_end()
+    {
+        await using var controller = CreateCompletionController();
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-complete",
+            "complete.gcode",
+            "profile",
+            "hash",
+            8,
+            120,
+            SenderJobState.Running,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+        await transport.StartAsync(
+            new SenderJob(CompletionProgram, summary),
+            TestContext.Current.CancellationToken);
+
+        var evidence = await transport.WaitForJobCompletionAsync(
+            summary.Id,
+            TestContext.Current.CancellationToken).WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(evidence.MissingReasons);
+        Assert.True(evidence.ProgramEndedNormally);
+        Assert.True(evidence.SenderDrained);
+        Assert.True(evidence.ControllerIdle);
+        Assert.True(evidence.PenClear);
+        Assert.True(evidence.Parked);
+    }
+
+    [Fact]
+    public async Task Supervisor_automatically_completes_real_transport_job()
+    {
+        await using var controller = CreateCompletionController();
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: true);
+        var supervisor = new SenderSupervisor(
+            transport,
+            new InMemoryJobStore(),
+            new MachineSafetyTestSource());
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
+        await supervisor.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var upload = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "complete.gcode",
+                "profile",
+                CompletionProgram),
+            TestContext.Current.CancellationToken);
+        await supervisor.ValidateAsync(
+            upload.Id,
+            TestContext.Current.CancellationToken);
+        await supervisor.PreflightAsync(
+            upload.Id,
+            TestContext.Current.CancellationToken);
+        await supervisor.StartAsync(
+            upload.Id,
+            TestContext.Current.CancellationToken);
+
+        await WaitForAsync(() =>
+            supervisor.GetJob(upload.Id).State ==
+            SenderJobState.Completed);
+
+        Assert.Equal(
+            SenderJobState.Completed,
+            supervisor.GetJob(upload.Id).State);
+        Assert.Null(supervisor.GetStatus().ActiveJobId);
+    }
+
+    [Fact]
     public async Task Unsafe_safety_provider_still_blocks_preflight_with_real_transport()
     {
         await using var controller = new FakeGrblHalController();
@@ -290,6 +368,51 @@ public sealed class GrblHalControllerTransportTests
         Assert.DoesNotContain(
             controller.Requests,
             request => request.Payload == "M2");
+    }
+
+    private const string CompletionProgram =
+        "M5\n" +
+        "G65 P115 Q0 A1 W2\n" +
+        "M3\n" +
+        "G65 P115 Q1 A1 W2\n" +
+        "M5\n" +
+        "G65 P115 Q1 A1 W2\n" +
+        "G53 G1 X-10 Y-436 F3000\n" +
+        "M2\n";
+
+    private static FakeGrblHalController CreateCompletionController()
+    {
+        const string status =
+            "<Idle|MPos:-10.000,-436.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+        return new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line(status));
+                    }
+
+                    if (request.Kind ==
+                            FakeGrblHalRequestKind.CommandLine &&
+                        request.Payload.StartsWith(
+                            "G65 P115 ",
+                            StringComparison.Ordinal))
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.FromLines(
+                                "[MSG:P115 toolhead completion acknowledged]",
+                                "ok"));
+                    }
+
+                    return ValueTask.FromResult(
+                        FakeGrblHalResponse.Line("ok"));
+                }
+            });
     }
 
     private static GrblHalControllerTransport CreateTransport(
