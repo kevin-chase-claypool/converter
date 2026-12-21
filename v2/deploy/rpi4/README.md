@@ -67,8 +67,9 @@ leave authority or commissioning enabled. A supervised wireless `G65 P113`
 passed on 2026-12-21 with the operator's selected settings and exact `ZA`
 baseline, after which the deployment was returned to these read-only flags.
 `G65 P116` and a corrected wireless square job also passed; the job reached
-automatic `Completed` and parked Idle, then flags were cleared again. P113
-must run paper-free because paper on the bed caused P100 error39. Loaded
+automatic `Completed` and parked Idle, then flags were cleared again. One
+earlier P113 attempt returned unexplained error39; paper does not affect the
+Hall-effect magnet detection and is not the attributed cause. Loaded
 production limits remain separate reviews.
 
 The deployed release also contains verified job-completion monitoring and the

@@ -47,13 +47,14 @@ and regenerated 34-line job needed a complete live verification.
 No controller setting or firmware changed. The existing corrected release was
 configured with `JobCommandTimeoutMs=30000`,
 `JobCompletionTimeoutMs=600000`, exact `ZA` baseline, and active profile
-`simple-square-letter-0.15-xy`. P113 was run with the bed uncovered, P116
-confirmed clear/park, and the corrected job was started over the tailnet.
+`simple-square-letter-0.15-xy`. P116 confirmed clear/park and the corrected
+job was started over the tailnet.
 
 ## Verification
 
-- P113 with paper installed failed controller `error:39` at the magnetic
-  raster; paper-free P113 passed in 180.3 s.
+- One P113 attempt stopped with controller `error:39` after 20.4 s; the
+  subsequent P113 passed in 180.3 s. The exact P100 failure line was not
+  captured.
 - P116 passed in 17.1 s; Preflight passed; job Ready.
 - Corrected 34-line job `038d3fd03cb5-f9df97d3` started at `22:35:43Z` and
   reached automatic **Completed** at `22:36:29Z` (45.6 s).
@@ -66,15 +67,19 @@ confirmed clear/park, and the corrected job was started over the tailnet.
 
 ## Struggles and rejected approaches
 
-Running P113 with paper on the bed failed magnetic registration with error39;
-the paper is now removed for P113 and installed only after P116. Bypassing
-P113/P116 because the machine was physically homed was rejected because the
-Sender's volatile evidence is intentionally cleared on restart.
+Bypassing P113/P116 because the machine was physically homed was rejected
+because the Sender's volatile evidence is intentionally cleared on restart.
+The failed P113 occurred while paper was installed and the successful repeat
+occurred after paper removal, but the operator corrected the causal
+interpretation: paper is nonmagnetic and does not affect Hall-effect magnet
+detection. The error39 cause remains open.
 
 ## Risks and follow-up
 
 - Confirm the corrected sheet is exact and the GP2 full-retract switch was
   reached.
+- Investigate the intermittent/unexplained P113 error39 recurrence; do not
+  attribute it to paper presence.
 - Loaded tooth-skip and long-duration prints remain unqualified.
 - Reconnect and character-counting flow control remain open.
 

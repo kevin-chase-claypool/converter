@@ -3,9 +3,12 @@
 <a id="elog-20261221-wireless-square-completed"></a>
 ### 🟩 2026-12-21 - RP23CNC/SENDER/HARDWARE/VERIFIED - Corrected wireless square reaches Completed and parks
 
-- A P113 attempt with paper on the bed failed magnetic registration with
-  controller `error:39` after 20.4 s at scan corner `-280,-266`; authority was
-  cleared. With paper removed, P113 passed in 180.3 s and P116 in 17.1 s.
+- One P113 attempt stopped with controller `error:39` after 20.4 s at scan
+  corner `-280,-266`; authority was cleared. A later P113 passed in 180.3 s
+  and P116 in 17.1 s. The operator corrected the causal interpretation:
+  ordinary paper is nonmagnetic and does not affect Hall-effect magnet
+  detection, so the error39 recurrence remains unexplained rather than a
+  paper-removal requirement.
 - Preflight passed and corrected 34-line job `038d3fd03cb5-f9df97d3`
   started at `22:35:43Z`. Separate 30 s job-command/10 min completion timeouts
   retained the stream, and the trusted monitor marked the job **Completed**

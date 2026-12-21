@@ -85,9 +85,10 @@ messages followed by two consecutive fresh Idle status reports:
 expected `ZA` baseline and the operator's selected controller settings;
 authority was disabled again after the run. `G65 P116` also passed, and a
 corrected wireless 34-line square job reached automatic `Completed` with fresh
-Idle at measured G53 park; authority was disabled after completion. P113
-registration must run with the bed uncovered because paper on the bed
-triggered P100 error39.
+Idle at measured G53 park; authority was disabled after completion. One
+earlier P113 attempt returned controller error39; its exact cause remains
+unresolved. Paper presence is not a cause because paper does not affect the
+Hall-effect magnet detection.
 
 Those commands are available only when `Enabled`, `EnableHardwareAuthority`,
 and `EnableCommissioningActions` are all explicitly true. They are blocked

@@ -19,12 +19,13 @@ path after adding separate job timeouts and the three-second GP2 retract dwell.
 
 ## Sequence and results
 
-1. An attempted P113 with the paper installed failed at the magnetic
-   registration stage after 20.4 seconds with controller `error:39`. The
-   controller stopped Idle at the scan corner `X=-280, Y=-266`; authority was
-   cleared.
-2. With the paper removed and bed clear, P113 completed HTTP 200 in 180.3 s
-   with P100 outer/center registration and wrapper acknowledgements.
+1. An attempted P113 with the paper installed timed out inside controller
+   registration after 20.4 seconds with `error:39`. The controller stopped
+   Idle at the scan corner `X=-280, Y=-266`; authority was cleared. The
+   specific P100 failure message was not captured, so the cause remains
+   unresolved.
+2. A repeated P113 completed HTTP 200 in 180.3 s with P100 outer/center
+   registration and wrapper acknowledgements.
 3. P116 completed in 17.1 s with P115 clear and off-bed park.
 4. Preflight passed in 0.5 s and the corrected job reached Ready.
 5. With fresh paper installed, Start returned HTTP 200 and the job entered
@@ -45,9 +46,11 @@ validation, P113/P116 safety evidence, Preflight, Start, lockstep streaming,
 P115 transitions, M2, measured G53 park, automatic Completed state, and
 return to read-only operation.
 
-The P100 magnetic raster failed when run with the paper installed and passed
-with the bed uncovered. Keep P113 paper-free; install and secure paper only
-after P116 has cleared and parked the pen.
+One P113 attempt failed with error39 while paper was installed and a later
+attempt passed after the paper was removed. That is correlation, not cause:
+the operator confirms that ordinary paper does not affect the Hall-effect
+magnet detection. The error39 root cause remains unresolved, and paper does
+not need to be removed for P113 on magnetic grounds.
 
 The generated corrected job contained the new `M65 P0 -> G4 P3.0 ->
 G65 P115 Q0 A3 W1 -> M64 P0` epilogue. Operator confirmation of the visible
@@ -57,8 +60,8 @@ claim; Sender completion and parked Idle are already verified.
 ## Decisions and next action
 
 Leave the Sender read-only and no job active. Ask the operator to inspect the
-new square and whether the pen reached the GP2 full-retract switch. Keep P113
-paper-free for future runs.
+new square and whether the pen reached the GP2 full-retract switch. Treat the
+error39 recurrence as unresolved rather than attributing it to paper.
 
 ## Related records
 
