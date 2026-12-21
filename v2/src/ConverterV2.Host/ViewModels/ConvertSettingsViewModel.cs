@@ -284,6 +284,69 @@ public sealed partial class ConvertSettingsViewModel : ObservableObject
         return true;
     }
 
+    public bool MoveArtworkBy(
+        double deltaXmm,
+        double deltaYmm)
+    {
+        if (!double.IsFinite(deltaXmm) ||
+            !double.IsFinite(deltaYmm) ||
+            !TryGetProfile(
+                out var current,
+                out var error) ||
+            current is null)
+        {
+            return false;
+        }
+        var offsetX =
+            current.Settings.Artwork.OffsetXmm +
+            deltaXmm;
+        var offsetY =
+            current.Settings.Artwork.OffsetYmm +
+            deltaYmm;
+        var updated = current with
+        {
+            Settings = current.Settings with
+            {
+                Artwork = current.Settings.Artwork with
+                {
+                    OffsetXmm = offsetX,
+                    OffsetYmm = offsetY
+                }
+            }
+        };
+        try
+        {
+            PlannerSettingsProfiles.Validate(updated);
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException or
+                InvalidDataException)
+        {
+            ValidationMessage = exception.Message;
+            return false;
+        }
+        _profile = updated;
+        _loading = true;
+        try
+        {
+            Field("artwork_offset_x_mm").TextValue =
+                offsetX.ToString(
+                    "0.######",
+                    CultureInfo.InvariantCulture);
+            Field("artwork_offset_y_mm").TextValue =
+                offsetY.ToString(
+                    "0.######",
+                    CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _loading = false;
+        }
+        ValidationMessage = string.Empty;
+        ProfileChanged?.Invoke(updated);
+        return true;
+    }
+
     [RelayCommand]
     private void Reset()
     {

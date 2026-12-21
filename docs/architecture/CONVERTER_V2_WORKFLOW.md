@@ -40,11 +40,16 @@ Current implementation:
   remain artwork-only. An `8 x 8` rotated-grid temporal sequence accumulates 64
   subpixel samples before presenting a settled frame, preserving the color
   coverage of thin high-frequency ink ribbons at fit zoom.
+- Convert's Prepare scene is centered in the registered bed frame. Black source
+  geometry is laid out with the active Fill bed/Fit inside/Manual scale and
+  artwork X/Y offsets but remains unclipped. Left-drag moves the artwork and
+  updates both typed offset fields/fingerprint; Shift-drag pans and the wheel
+  zooms. Preview remains authoritative for clipping to the compensation- and
+  pen-aware planning envelope.
 - Lists the bounded migration map from the original converter.
-- Displays the V2 production defaults: `0.15 mm` non-CMYK pen width,
-  `1000/3000 mm/min` draw/travel rates, optimized rTheta motion, and remaining
-  representative settings. Pen width is editable and rebuilds the typed
-  profile and fingerprint before planning.
+- Displays the V2 production defaults and exposes the grouped 75-control
+  Convert settings editor plus pen width. Valid edits rebuild the typed profile
+  and fingerprint before planning.
 - Runs the capability-routed native planner with Python fallback through
   `IPlannerBackend`.
 - Produces a saved `.gcode` file without sending it anywhere.
@@ -53,9 +58,8 @@ Future implementation:
 
 - Remaining native/bridged generator tabs from the original 20-tool Python
   surface.
-- Editable geometry, fill, layer, machine, and theta settings profiles.
 - Side-by-side Python/native parity results during the planner port.
-- Draggable artwork placement handles and material/pen profiles.
+- Material/pen profiles and richer placement handles.
 
 #### CMYK tool
 

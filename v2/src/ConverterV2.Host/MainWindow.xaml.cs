@@ -48,6 +48,9 @@ public partial class MainWindow : Window
     private GpuScene? _pendingScene;
     private GpuScene? _activeScene;
     private GpuScene? _sourceGpuScene;
+    private GpuScene? _rawSourceGpuScene;
+    private SvgScene? _sourceSvgScene;
+    private PlannerSettingsProfile? _prepareSettingsProfile;
     private MotionPlayback? _playback;
     private DispatcherTimer? _playbackTimer;
     private DateTimeOffset _lastPlaybackTick;
@@ -55,6 +58,7 @@ public partial class MainWindow : Window
     private DispatcherTimer? _renderProbeTimer;
     private Point _lastMousePosition;
     private bool _isDragging;
+    private bool _isDraggingArtwork;
     private bool _viewportInitialized;
     private int _renderedFrames;
     private bool _renderEvidenceWritten;
@@ -73,6 +77,7 @@ public partial class MainWindow : Window
         {
             _plannerBridge = CreatePlannerBridge(out var settingsProfile);
             _plannerSettingsProfile = settingsProfile;
+            _prepareSettingsProfile = settingsProfile;
             _viewModel.SetSettingsProfile(settingsProfile);
         }
         catch (Exception exception)
@@ -133,6 +138,8 @@ public partial class MainWindow : Window
             ViewModel_CmykPreviewRequested;
         _viewModel.Cmyk.CancelPreviewRequested +=
             ViewModel_CmykCancelPreviewRequested;
+        _viewModel.SettingsProfileChanged +=
+            ViewModel_SettingsProfileChanged;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         DeviceBrowser.StatusChanged += DeviceBrowser_StatusChanged;
     }
@@ -235,8 +242,18 @@ public partial class MainWindow : Window
     {
         _motionPreviewCancellation?.Cancel();
         var scene = SvgSceneReader.ReadFile(path);
-        var gpuScene = GpuSceneBuilder.Build(scene, curveTolerance: 0.10);
+        var rawScene = GpuSceneBuilder.Build(
+            scene,
+            curveTolerance: 0.10);
+        var gpuScene =
+            _prepareSettingsProfile is null
+                ? rawScene
+                : PrepareArtworkSceneBuilder.Build(
+                    rawScene,
+                    _prepareSettingsProfile.Settings);
 
+        _sourceSvgScene = scene;
+        _rawSourceGpuScene = rawScene;
         _sourceGpuScene = gpuScene;
         SetPendingScene(gpuScene, resetView: true);
         StopPlayback();
@@ -247,10 +264,45 @@ public partial class MainWindow : Window
         GlControl.InvalidateVisual();
     }
 
+    private void ViewModel_SettingsProfileChanged(
+        PlannerSettingsProfile profile)
+    {
+        _prepareSettingsProfile = profile;
+        RebuildPrepareScene(resetView: false);
+    }
+
+    private void RebuildPrepareScene(bool resetView)
+    {
+        if (_sourceSvgScene is null ||
+            _rawSourceGpuScene is null ||
+            _prepareSettingsProfile is null)
+        {
+            return;
+        }
+        var placed = PrepareArtworkSceneBuilder.Build(
+            _rawSourceGpuScene,
+            _prepareSettingsProfile.Settings);
+        _sourceGpuScene = placed;
+        if (!_viewModel.IsSingleArtworkStage)
+        {
+            return;
+        }
+        SetPendingScene(placed, resetView);
+        if (resetView)
+        {
+            ResetView();
+        }
+        GlControl.InvalidateVisual();
+    }
+
     private void GlControl_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _lastMousePosition = e.GetPosition(GlControl);
         _isDragging = GlControl.CaptureMouse();
+        _isDraggingArtwork =
+            _isDragging &&
+            _viewModel.IsSingleArtworkStage &&
+            (Keyboard.Modifiers & ModifierKeys.Shift) == 0;
         GlControl.Focus();
         e.Handled = true;
     }
@@ -263,7 +315,21 @@ public partial class MainWindow : Window
         }
 
         var position = e.GetPosition(GlControl);
-        _viewport.PanByPixels(ToBottomOrigin(position) - ToBottomOrigin(_lastMousePosition));
+        var screenDelta =
+            ToBottomOrigin(position) -
+            ToBottomOrigin(_lastMousePosition);
+        if (_isDraggingArtwork)
+        {
+            if (_viewModel.ConvertSettings.MoveArtworkBy(
+                    screenDelta.X / _viewport.Scale,
+                    screenDelta.Y / _viewport.Scale))
+            {
+                _lastMousePosition = position;
+            }
+            e.Handled = true;
+            return;
+        }
+        _viewport.PanByPixels(screenDelta);
         _lastMousePosition = position;
         UpdateViewportStatus();
         GlControl.InvalidateVisual();
@@ -273,6 +339,7 @@ public partial class MainWindow : Window
     private void GlControl_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _isDragging = false;
+        _isDraggingArtwork = false;
         GlControl.ReleaseMouseCapture();
         e.Handled = true;
     }

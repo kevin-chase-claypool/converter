@@ -350,7 +350,7 @@
                             <TextBlock Foreground="{StaticResource MutedTextBrush}"
                                        FontSize="11"
                                        TextWrapping="Wrap"
-                                       Text="The shared OpenGL viewport shows source geometry before planning, then preview or saved-G-code motion after a successful build. Playback is visual only and grants no machine authority." />
+                                       Text="Prepare shows the fixed bed and drawable circles. Left-drag the artwork to position it; Shift-drag pans and the wheel zooms. Preview removes everything outside the drawable area and omits pen-up travel. Playback is visual only and grants no machine authority." />
                         </StackPanel>
                     </ScrollViewer>
 

@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261221-prepare-placement-drag"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Drag artwork inside Prepare bed and clip it in Preview
+
+- Operator requirement: Prepare must show the fixed bed/drawable circles and
+  allow the image to be positioned inside that view; Preview should then cut
+  away portions outside the drawable area.
+- Convert Prepare now centers guides at the bed origin and lays black source
+  geometry out in bed millimetres from the typed Fill bed/Fit inside/Manual
+  scale plus artwork offsets. Auto-fit uses the reach-, compensation-, and
+  pen-aware planning radius and `0.98` margin. Prepare intentionally shows
+  unclipped overflow.
+- Left-drag updates `Artwork offset X/Y mm` atomically, rebuilds the typed
+  profile/fingerprint, and refreshes the placed scene without resetting camera
+  pan/zoom. Shift-left-drag pans and wheel zoom is unchanged. Preview still
+  runs the authoritative planner, including clipping and final geometry.
+- Live Debug check dragged `plotropolis-1908.svg` to offsets
+  `X 63.30217`, `Y 35.167872 mm` and changed the fingerprint. Preview then
+  clipped overflow and reduced emitted contours from `2,192` to `1,844`.
+- Verification: targeted placement/settings tests `8/8`; Debug and Release
+  suites **443/443**; Release build `0` warnings/errors. No G-code, defaults,
+  registration, machine authority, CMYK preview, or white/black viewport rules
+  changed.
+- Risk/limits: Prepare is an unclipped source-placement view rather than a full
+  fill/stroke plan. Letter/three-hole paper composition remains
+  Preview-authoritative.
+- Evidence: `WSW-20261221-004`; `ADR-102`;
+  `2026-12-21-prepare-bed-placement-drag.md`;
+  `CONVERTER_V2_WORKFLOW.md`.
+- Category: software, windows-software, converter-v2, prepare, placement,
+  drag, bed-guides, clipping, preview, verification, documentation.
+
 <a id="elog-20261221-paper-preview-upright"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Show Convert preview upright in black on white paper
 

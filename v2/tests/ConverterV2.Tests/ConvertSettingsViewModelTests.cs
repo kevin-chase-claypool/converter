@@ -260,6 +260,37 @@ public sealed class ConvertSettingsViewModelTests
             profile.Settings.Preview.MotionEstimateScale);
     }
 
+    [Fact]
+    public void Dragging_updates_both_artwork_offset_fields_atomically()
+    {
+        var viewModel = CreateMainViewModel();
+        var originalFingerprint = viewModel.SettingsFingerprint;
+
+        Assert.True(
+            viewModel.ConvertSettings.MoveArtworkBy(
+                deltaXmm: 12.5,
+                deltaYmm: -4.0));
+
+        Assert.Equal(
+            "12.5",
+            viewModel.ConvertSettings
+                .Field("artwork_offset_x_mm")
+                .TextValue);
+        Assert.Equal(
+            "-4",
+            viewModel.ConvertSettings
+                .Field("artwork_offset_y_mm")
+                .TextValue);
+        Assert.True(
+            viewModel.TryCreatePlanningProfile(
+                out var profile,
+                out var error),
+            error);
+        Assert.Equal(12.5, profile!.Settings.Artwork.OffsetXmm);
+        Assert.Equal(-4.0, profile.Settings.Artwork.OffsetYmm);
+        Assert.NotEqual(originalFingerprint, viewModel.SettingsFingerprint);
+    }
+
     private static MainViewModel CreateMainViewModel()
     {
         var viewModel = new MainViewModel(

@@ -139,6 +139,25 @@ settings** restores the production profile loaded at startup. Profile
 save/load selection and per-artwork restoration remain separate migration
 work.
 
+### Interactive Prepare placement
+
+Convert's Prepare viewport is a placement surface in the registered bed frame.
+The gray 18.1-inch bed and green drawable circle stay centered on `(0,0)`.
+Black source artwork is shown at the active fit and offset without clipping:
+Fill bed and Fit inside use the same reach-, compensation-, and pen-aware
+planning radius as the typed planner with the 98% auto-fit margin; Manual uses
+the Scale field. This is a source-placement view, so it intentionally does not
+apply fill generation, stroke expansion, or reach clipping yet.
+
+Left-drag artwork in Prepare to move its center. The drag updates
+`Artwork offset X mm` and `Y mm` atomically in the settings editor and rebuilds
+the typed profile/fingerprint. Shift-drag pans the camera; the wheel zooms.
+Artwork may extend beyond the green drawable circle while being positioned.
+Press **Preview** to run the authoritative planner: portions outside the
+planning envelope are clipped, and the Preview tab shows the resulting motion.
+For example, moving `plotropolis-1908.svg` right/up in Prepare changed Preview
+from 2,192 to 1,844 emitted contours as overflow was removed.
+
 ## Native Convert slice
 
 The host now routes planning through:

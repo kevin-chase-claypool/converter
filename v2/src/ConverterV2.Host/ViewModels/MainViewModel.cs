@@ -77,6 +77,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? RestartPlaybackRequested;
 
+    public event Action<PlannerSettingsProfile>? SettingsProfileChanged;
+
     public IReadOnlyList<MigrationFeature> MigrationFeatures =>
         FeatureMigrationCatalog.Features;
 
@@ -546,6 +548,7 @@ public sealed partial class MainViewModel : ObservableObject
         SettingsFingerprint = resolved.Fingerprint;
         RegistrationPlanSummary =
             $"{registration.Kind}: {registration.MacroSequence}. {registration.Summary}";
+        SettingsProfileChanged?.Invoke(profile);
     }
 
     private static bool TryParsePenWidth(

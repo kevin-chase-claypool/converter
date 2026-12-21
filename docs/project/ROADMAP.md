@@ -1497,6 +1497,16 @@ baseline through Reset. Named profile save/load selection, per-artwork
 restoration, all 20 generator tabs, native parity for newly editable fallback
 settings, and unexplained-digest review remain open. Evidence:
 `WSW-20261221-002`.
+Progress 2026-12-21: Convert Prepare is now an interactive bed-placement
+surface. Fixed bed/drawable guides are centered on the registered bed, black
+source artwork is placed with the active Fill bed/Fit inside/Manual scale and
+offsets without clipping, and left-drag atomically updates both typed offset
+fields/fingerprint. Shift-drag pans and wheel zooms. Preview remains
+authoritative and clips overflow; moving `plotropolis-1908.svg` right/up reduced
+Preview from `2,192` to `1,844` contours. Debug and Release suites pass
+`443/443`; Release has zero warnings/errors. Letter/three-hole paper-frame
+placement, richer handles, and profile save/load restoration remain open.
+Evidence: `WSW-20261221-004`, ADR-102.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered
   cyan coverage and preventing a more balanced separation from matching the
