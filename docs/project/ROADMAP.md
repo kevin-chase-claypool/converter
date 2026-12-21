@@ -1825,7 +1825,8 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   still executing; controller was still Run at the start corner. Source now
   uses `JobCommandTimeoutMs=30000` and `JobCompletionTimeoutMs=600000`, with
   Debug/Release **484/484**. Paper/pen state inspection and a fresh job retry
-  remain required. Evidence: `RPSW-20261221-010`.
+  remain required; fixed release `e6ad3ff3-dirty-20261221221218` is deployed
+  read-only. Evidence: `RPSW-20261221-010`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

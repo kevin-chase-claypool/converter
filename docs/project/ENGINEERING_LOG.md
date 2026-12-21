@@ -17,6 +17,8 @@
   boundary. Authority was disabled and Sender restored read-only.
 - Verification: Debug and Release **484/484**; Release 0 warnings/errors;
   slow-P115 regression passes. No retry or controller setting change was made.
+- Deployed `e6ad3ff3-dirty-20261221221218`; health verified active
+  `grblhal-telnet` read-only with hardware authority and runtime controls off.
 - Evidence: `RPSW-20261221-010`;
   `2026-12-21-extend-real-job-timeouts.md`;
   `2026-12-21-wireless-square-first-attempt-timeout.md`.

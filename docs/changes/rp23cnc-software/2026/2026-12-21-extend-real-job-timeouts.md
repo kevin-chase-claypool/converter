@@ -58,6 +58,8 @@ before physical completion.
 - New regression test delays P115 by 250 ms under a 100 ms general command
   timeout with job timeouts of 1000/2000 ms and still obtains complete
   evidence.
+- Deployed release `e6ad3ff3-dirty-20261221221218` and verified active
+  real-transport read-only health with `hasHardwareAuthority=false`.
 - First-attempt evidence:
   `docs/report/lab-notes/2026-12-21-wireless-square-first-attempt-timeout.md`.
 
