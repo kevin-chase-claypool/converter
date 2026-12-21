@@ -8,7 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-21 | `WSW-20261221-007` | verified | [Never connect non-adjacent strokes during intersection routing](2026/2026-12-21-intersection-routing-no-invented-chords.md) | `converter-v2`, `geometry`, `intersection-routing`, `bug`, `retrace`, `euler-trail`, `pen-lifts` |
+| 2026-12-21 | `WSW-20261221-008` | verified | [Restore fast continuous native routing](2026/2026-12-21-restore-fast-continuous-routing.md) | `converter-v2`, `intersection-routing`, `rollback`, `performance`, `projected-print-time`, `operator-choice` |
 | 2026-12-21 | `WSW-20261221-006` | verified | [Restore calibrated projected print time in Motion Review](2026/2026-12-21-calibrated-motion-review-print-time.md) | `converter-v2`, `motion-review`, `print-time`, `projection`, `calibration`, `pen-dwell`, `verification` |
 | 2026-12-21 | `WSW-20261221-005` | verified | [Restore fast nominal native Preview in Converter V2](2026/2026-12-21-fast-native-nominal-preview.md) | `converter-v2`, `preview`, `performance`, `native-planner`, `nominal-motion`, `in-memory`, `cache`, `clipping` |
 | 2026-12-21 | `WSW-20261221-004` | verified | [Place artwork interactively in Converter V2 Prepare](2026/2026-12-21-prepare-bed-placement-drag.md) | `converter-v2`, `prepare`, `placement`, `drag`, `bed-guides`, `clipping`, `preview` |

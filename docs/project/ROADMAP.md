@@ -1524,17 +1524,13 @@ scale; configured pen dwells are added unscaled. The card shows projected
 total, model total, scale, draw, travel, and pen breakdown, while playback
 speed remains independent. Debug and Release suites pass `448/448`. Evidence:
 `WSW-20261221-006`, ADR-104.
-Progress 2026-12-21: native intersection routing was corrected twice. The first
-fix traversed only original edges but duplicated branches through a T-join;
-residual line artifacts remained at high zoom. Native routing now pairs odd
-nodes with temporary graph-only bridges, finds an Euler edge circuit, removes
-the bridges, and emits separate trails. Every post-processed segment is drawn
-at most once; no connector and no retrace is emitted. A four-branch chord
-regression, crossing regression, zero-retrace assertions, and native planner
-statistics coverage pass; suites pass `449/449`. Technical debt: intersection
-discovery remains quadratic, and more trails mean more pen lifts on highly
-branched graphs. Spatial indexing remains open. Evidence:
-`WSW-20261221-007`.
+Progress 2026-12-21: operator-directed rollback restored native intersection
+routing to `bdd1a21a`, favoring the earlier continuous route's lower projected
+print time over later chord-safe/no-retrace trails. The tradeoff is explicit:
+earlier routing may introduce non-SVG connectors or retrace/darken ink.
+Debug/Release suites pass `448/448`. Any future routing fix must preserve the
+earlier continuous-route time projection or ship as a separate opt-in mode.
+Evidence: `WSW-20261221-008`.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered
   cyan coverage and preventing a more balanced separation from matching the

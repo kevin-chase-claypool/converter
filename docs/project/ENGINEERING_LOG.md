@@ -1,41 +1,26 @@
 # Engineering Log
 
-<a id="elog-20261221-routing-no-chords"></a>
-### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Stop intersection router adding non-SVG chords
+<a id="elog-20261221-routing-rollback"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Roll back native routing corrections for faster continuous preview
 
-- Operator reported that **Route intersecting strokes** connected
-  non-adjacent lines and drew long connectors absent from the SVG. The live
-  Release showed routing 5,771 contours with visible cross-blank chords on
-  `plotropolis-1908.svg`.
-- A four-branch star reproduced the native defect. The old native router ran a
-  Hierholzer-style walk directly on a graph with more than two odd-degree
-  endpoints; backtracking could place two non-adjacent leaves consecutively,
-  creating a pen-down chord. The Python fallback already had parity correction.
-- Native routing now extracts connected components, computes odd-degree
-  vertices, pairs odd nodes with temporary graph-only bridges, finds an Euler
-  edge circuit, removes those bridges, and emits separate trails. Every
-  original post-processed segment is drawn at most once; native retraced
-  length is zero.
-- An intermediate parity-correct T-join retained existing-edge retracing but
-  the operator still saw residual line artifacts at high zoom. Roughly 20% of
-  the city route was duplicate traversal, which could rasterize slightly apart
-  through the rotating-bed solver. That approach was superseded by
-  bridge-split trails.
-- The four-leaf regression failed at leaf-to-leaf chord
-  `(10,-10) -> (0,-10)`. Final tests require two trails, exactly four branch
-  traversals, no non-branch segment, and zero retrace; the crossing case also
-  requires zero retrace. All six geometry-postprocess tests pass.
-- Performance/review tradeoff: no-retrace routing needs more pen lifts on
-  highly branched graphs but never redraws existing paths. Intersection search
-  remains quadratic; spatial indexing is follow-up work. Legacy Python exact
-  fallback retains its documented existing-edge retrace policy.
-- Verification: Debug and Release suites **449/449**; Release build `0`
-  warnings/errors.
-- Evidence: `WSW-20261221-007`;
-  `2026-12-21-intersection-routing-no-invented-chords.md`;
-  `CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`.
-- Category: software, windows-software, converter-v2, geometry,
-  intersection-routing, bug, retrace, Euler-trail, pen-lifts, verification.
+- Operator compared projected print time and requested returning to the state
+  immediately before the two routing-correction commits. The later corrective
+  routers produced more trails and pen cycles; the no-retrace version raised
+  the dense-city projection into the 5-7 hour range while the earlier
+  continuous behavior projected roughly half that time.
+- Reverted `0682ed89` and `4b9d1764`. Implementation and pre-existing
+  documentation/tests once again match rollback target `bdd1a21a` exactly.
+  Calibrated V1-style projected print time remains intact.
+- The rollback deliberately accepts the earlier router's known risks:
+  non-adjacent chord artifacts and overdraw/retrace. Leave Route intersecting
+  strokes off when visual fidelity matters; enable it only for the faster
+  continuous pen-cycle behavior.
+- Verification: working implementation/tests match `bdd1a21a`; Debug and
+  Release suites pass **448/448**; Release builds with `0` warnings/errors.
+- Evidence: `WSW-20261221-008`;
+  `2026-12-21-restore-fast-continuous-routing.md`.
+- Category: software, windows-software, converter-v2, intersection-routing,
+  rollback, performance, projected-print-time, operator-choice.
 
 <a id="elog-20261221-projected-print-time"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore calibrated projected print time in Motion Review

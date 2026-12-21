@@ -58,18 +58,10 @@ Enabled by `route_intersecting_contours`. The module:
 2. splits segments at intersection parameters;
 3. quantizes shared nodes within join tolerance;
 4. builds an undirected graph of existing edges;
-5. inspects odd-degree graph vertices;
-6. when more than two exist, pairs them with temporary graph-only bridges,
-   finds an Euler circuit, then removes those bridges and splits the circuit
-   into separate pen-down trails.
+5. walks each connected component once, retracing existing edges when required
+   to keep the graph connected.
 
 No connector is invented through blank paper. Closed contours remain unchanged.
-Temporary parity bridges are never emitted. Every consecutive output segment
-corresponds to an original graph edge in either direction, and each graph edge
-is drawn at most once. Removing a bridge inserts a normal pen-up/pen-down
-boundary instead of retracing an existing branch. Native routing therefore has
-zero retraced length; the legacy Python exact fallback retains its documented
-existing-edge retrace policy.
 
 ### Ordering and reversal
 

@@ -450,257 +450,50 @@ public static class GeometryPostProcessor
         {
             cancellationToken.ThrowIfCancellationRequested();
             var firstEdgeIndex = Array.IndexOf(visitedEdges, false);
-            var componentRoutes = RouteComponentTrails(
-                firstEdgeIndex,
-                edges,
-                adjacency,
-                visitedEdges,
-                cancellationToken);
-            var emittedComponent = false;
-            foreach (var componentRoute in componentRoutes)
+            var firstEdge = edges[firstEdgeIndex];
+            var startNode = firstEdge.Start;
+            var stack = new Stack<int>();
+            var circuit = new List<int>();
+            stack.Push(startNode);
+            while (stack.Count > 0)
             {
-                if (componentRoute.Count < 2)
+                var node = stack.Peek();
+                var nextEdge = adjacency.TryGetValue(node, out var candidates)
+                    ? candidates.FirstOrDefault(item => !visitedEdges[item.Edge])
+                    : default;
+                if (candidates is not null &&
+                    candidates.Any(item => !visitedEdges[item.Edge]))
                 {
-                    continue;
+                    visitedEdges[nextEdge.Edge] = true;
+                    stack.Push(nextEdge.To);
                 }
-                var route = new List<Point2>(componentRoute.Count);
-                foreach (var node in componentRoute)
+                else
                 {
-                    if (route.Count == 0 ||
-                        route[^1].DistanceTo(points[node]) > DuplicateTolerance)
-                    {
-                        route.Add(points[node]);
-                    }
+                    circuit.Add(stack.Pop());
                 }
-                if (route.Count < 2)
+            }
+            circuit.Reverse();
+            var route = new List<Point2>(circuit.Count);
+            foreach (var node in circuit)
+            {
+                if (route.Count == 0 ||
+                    route[^1].DistanceTo(points[node]) > DuplicateTolerance)
                 {
-                    continue;
+                    route.Add(points[node]);
                 }
+            }
+            if (route.Count >= 2)
+            {
                 for (var index = 1; index < route.Count; index++)
                 {
                     routeLength += route[index - 1].DistanceTo(route[index]);
                 }
                 routed.Add(route.ToArray());
-                emittedComponent = true;
-            }
-            if (emittedComponent)
-            {
                 components++;
             }
         }
         routed.AddRange(closed);
         return new RoutedResult(routed, components, sourceLength, routeLength);
-    }
-
-    private static List<List<int>> RouteComponentTrails(
-        int firstEdgeIndex,
-        IReadOnlyList<GraphEdge> edges,
-        IReadOnlyDictionary<int, List<(int To, int Edge)>>
-            sourceAdjacency,
-        bool[] visitedComponentEdges,
-        CancellationToken cancellationToken)
-    {
-        var firstEdge = edges[firstEdgeIndex];
-        var componentNodes = new List<int>();
-        var seenNodes = new HashSet<int>();
-        var pendingNodes = new Queue<int>();
-        pendingNodes.Enqueue(firstEdge.Start);
-        seenNodes.Add(firstEdge.Start);
-        while (pendingNodes.Count > 0)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var node = pendingNodes.Dequeue();
-            componentNodes.Add(node);
-            if (!sourceAdjacency.TryGetValue(
-                    node,
-                    out var incident))
-            {
-                continue;
-            }
-            foreach (var (other, _) in incident)
-            {
-                if (seenNodes.Add(other))
-                {
-                    pendingNodes.Enqueue(other);
-                }
-            }
-        }
-
-        var componentEdges = new List<GraphEdge>();
-        var nodeSet = seenNodes;
-        for (var edgeIndex = 0; edgeIndex < edges.Count; edgeIndex++)
-        {
-            var edge = edges[edgeIndex];
-            if (nodeSet.Contains(edge.Start) &&
-                nodeSet.Contains(edge.End))
-            {
-                componentEdges.Add(edge);
-                visitedComponentEdges[edgeIndex] = true;
-            }
-        }
-
-        var baseAdjacency = BuildAdjacency(componentEdges);
-        var oddNodes = componentNodes
-            .Where(node =>
-                baseAdjacency.TryGetValue(node, out var incident) &&
-                (incident.Count % 2) == 1)
-            .OrderBy(node => baseAdjacency[node].Count)
-            .ThenBy(node => node)
-            .ToList();
-        int routeStart;
-        if (oddNodes.Count <= 2)
-        {
-            routeStart = oddNodes.Count > 0
-                ? oddNodes[0]
-                : componentNodes.Min();
-            return
-            [
-                EulerRoute(
-                    routeStart,
-                    componentEdges,
-                    BuildAdjacency(componentEdges))
-            ];
-        }
-
-        var augmented = new List<GraphEdge>(componentEdges);
-        var artificialEdges = new HashSet<int>();
-        for (var index = 0; index + 1 < oddNodes.Count; index += 2)
-        {
-            artificialEdges.Add(augmented.Count);
-            augmented.Add(new GraphEdge(
-                oddNodes[index],
-                oddNodes[index + 1],
-                Length: 0.0,
-                Artificial: true));
-        }
-        var edgeCircuit = EulerEdgeCircuit(
-            oddNodes[0],
-            augmented,
-            BuildAdjacency(augmented));
-        var trails = new List<List<int>>();
-        var trail = new List<int> { oddNodes[0] };
-        var currentNode = oddNodes[0];
-        foreach (var edgeIndex in edgeCircuit)
-        {
-            var edge = augmented[edgeIndex];
-            var nextNode = edge.Start == currentNode
-                ? edge.End
-                : edge.Start;
-            if (artificialEdges.Contains(edgeIndex))
-            {
-                if (trail.Count >= 2)
-                {
-                    trails.Add(trail);
-                }
-                trail = [nextNode];
-            }
-            else
-            {
-                trail.Add(nextNode);
-            }
-            currentNode = nextNode;
-        }
-        if (trail.Count >= 2)
-        {
-            trails.Add(trail);
-        }
-        return trails;
-    }
-
-    private static Dictionary<int, List<(int To, int Edge)>>
-        BuildAdjacency(IReadOnlyList<GraphEdge> edges)
-    {
-        var adjacency =
-            new Dictionary<int, List<(int To, int Edge)>>();
-        for (var edgeIndex = 0;
-             edgeIndex < edges.Count;
-             edgeIndex++)
-        {
-            var edge = edges[edgeIndex];
-            AddAdjacency(
-                adjacency,
-                edge.Start,
-                edge.End,
-                edgeIndex);
-            AddAdjacency(
-                adjacency,
-                edge.End,
-                edge.Start,
-                edgeIndex);
-        }
-        return adjacency;
-    }
-
-    private static List<int> EulerRoute(
-        int start,
-        IReadOnlyList<GraphEdge> edges,
-        IReadOnlyDictionary<int, List<(int To, int Edge)>> adjacency)
-    {
-        var edgeCircuit = EulerEdgeCircuit(
-            start,
-            edges,
-            adjacency);
-        var nodes = new List<int>(edgeCircuit.Count + 1)
-        {
-            start
-        };
-        var current = start;
-        foreach (var edgeIndex in edgeCircuit)
-        {
-            var edge = edges[edgeIndex];
-            current = edge.Start == current
-                ? edge.End
-                : edge.Start;
-            nodes.Add(current);
-        }
-        return nodes;
-    }
-
-    private static List<int> EulerEdgeCircuit(
-        int start,
-        IReadOnlyList<GraphEdge> edges,
-        IReadOnlyDictionary<int, List<(int To, int Edge)>> adjacency)
-    {
-        var used = new bool[edges.Count];
-        var cursor = new Dictionary<int, int>();
-        var stack = new Stack<int>();
-        var incomingEdges = new Stack<int>();
-        var circuitEdges = new List<int>();
-        stack.Push(start);
-        while (stack.Count > 0)
-        {
-            var node = stack.Peek();
-            cursor.TryGetValue(node, out var nextIndex);
-            var incident = adjacency.TryGetValue(
-                node,
-                out var available)
-                ? available
-                : [];
-            while (nextIndex < incident.Count &&
-                   used[incident[nextIndex].Edge])
-            {
-                nextIndex++;
-            }
-            cursor[node] = nextIndex;
-            if (nextIndex < incident.Count)
-            {
-                var next = incident[nextIndex];
-                cursor[node] = nextIndex + 1;
-                used[next.Edge] = true;
-                stack.Push(next.To);
-                incomingEdges.Push(next.Edge);
-            }
-            else
-            {
-                stack.Pop();
-                if (incomingEdges.Count > 0)
-                {
-                    circuitEdges.Add(incomingEdges.Pop());
-                }
-            }
-        }
-        circuitEdges.Reverse();
-        return circuitEdges;
     }
 
     private static void AddAdjacency(
@@ -836,11 +629,7 @@ public static class GeometryPostProcessor
         public List<double> Splits { get; }
     }
 
-    private sealed record GraphEdge(
-        int Start,
-        int End,
-        double Length,
-        bool Artificial = false);
+    private sealed record GraphEdge(int Start, int End, double Length);
 
     private sealed record RoutedResult(
         List<Point2[]> Contours,
