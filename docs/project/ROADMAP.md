@@ -1820,6 +1820,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   fixed-A0 2-inch square on Letter portrait paper was uploaded and validated
   as job `58f6082b1daf-f9df97d3`; physical drawing remains gated on pen/paper
   setup and supervised fresh evidence. Evidence: `RPSW-20261221-009`.
+  Progress 2026-12-21: first live square reached Running but was faulted at
+  about 25 s by the shared 10-second command timeout while P115 `B12` was
+  still executing; controller was still Run at the start corner. Source now
+  uses `JobCommandTimeoutMs=30000` and `JobCompletionTimeoutMs=600000`, with
+  Debug/Release **484/484**. Paper/pen state inspection and a fresh job retry
+  remain required. Evidence: `RPSW-20261221-010`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

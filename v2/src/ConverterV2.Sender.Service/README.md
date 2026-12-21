@@ -50,6 +50,8 @@ Sender__ControllerTransport__EnableRuntimeControls=false
 Sender__ControllerTransport__EnableCommissioningActions=false
 Sender__ControllerTransport__ExpectedAssertedInputPinFlags=ZA
 Sender__ControllerTransport__CommandTimeoutMs=10000
+Sender__ControllerTransport__JobCommandTimeoutMs=30000
+Sender__ControllerTransport__JobCompletionTimeoutMs=600000
 Sender__ControllerTransport__CommissioningTimeoutMs=600000
 ```
 
@@ -61,6 +63,11 @@ When enabled, the transport reads status and `$$` settings on that connection,
 publishes fresh controller/probe snapshots, streams job lines one-at-a-time
 awaiting `ok`, and implements feed override plus feed-hold/cycle-start/soft-reset
 runtime bytes when runtime controls are separately enabled.
+
+Job lines use the 30-second `JobCommandTimeoutMs`, allowing P115's bounded
+`B12` toolhead waits. After the last line, `JobCompletionTimeoutMs` defaults
+to ten minutes while waiting for final Idle. The shorter `CommandTimeoutMs`
+continues to bound control operations rather than whole drawing moves.
 
 ### Controller evidence and commissioning actions
 

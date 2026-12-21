@@ -16,6 +16,10 @@ public sealed class GrblHalControllerTransportOptions
 
     public int CommandTimeoutMs { get; set; } = 10_000;
 
+    public int JobCommandTimeoutMs { get; set; } = 30_000;
+
+    public int JobCompletionTimeoutMs { get; set; } = 600_000;
+
     public int CommissioningTimeoutMs { get; set; } = 600_000;
 
     public void Validate()
@@ -47,6 +51,18 @@ public sealed class GrblHalControllerTransportOptions
         ArgumentOutOfRangeException.ThrowIfGreaterThan(
             CommandTimeoutMs,
             60_000);
+        ArgumentOutOfRangeException.ThrowIfLessThan(
+            JobCommandTimeoutMs,
+            100);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            JobCommandTimeoutMs,
+            600_000);
+        ArgumentOutOfRangeException.ThrowIfLessThan(
+            JobCompletionTimeoutMs,
+            1_000);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(
+            JobCompletionTimeoutMs,
+            3_600_000);
         ArgumentOutOfRangeException.ThrowIfLessThan(
             CommissioningTimeoutMs,
             1_000);

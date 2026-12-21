@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `RPSW-20261221-010` | implemented | [Extend real job command and completion timeouts](2026/2026-12-21-extend-real-job-timeouts.md) | `sender`, `grblhal`, `timeout`, `p115`, `completion`, `drawing`, `failure` |
 | 2026-12-21 | `RPSW-20261221-009` | implemented | [Stage a converter-generated wireless 2-inch square job](2026/2026-12-21-stage-wireless-square-job.md) | `sender`, `grblhal`, `letter`, `2-inch`, `square`, `preview`, `validation`, `completion` |
 | 2026-12-21 | `RPSW-20261221-008` | implemented | [Connect real grblHAL job completion to the supervisor](2026/2026-12-21-connect-real-job-completion.md) | `grblhal`, `sender`, `completion`, `p115`, `m2`, `park`, `work-queue` |
 | 2026-12-21 | `RPSW-20261221-007` | verified | [Verify supervised wireless P113 HOME + REGISTER](2026/2026-12-21-verify-wireless-supervised-p113.md) | `grblhal`, `sender`, `p113`, `home-register`, `p100`, `tailscale`, `wireless`, `commissioning` |

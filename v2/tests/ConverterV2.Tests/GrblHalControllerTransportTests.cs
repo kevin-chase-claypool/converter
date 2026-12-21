@@ -327,6 +327,47 @@ public sealed class GrblHalControllerTransportTests
     }
 
     [Fact]
+    public async Task Streaming_job_uses_extended_command_and_completion_timeouts()
+    {
+        await using var controller = CreateCompletionController(
+            TimeSpan.FromMilliseconds(250));
+        await using var transport = new GrblHalControllerTransport(
+            CreateConnectionOptions(controller.Port),
+            new GrblHalControllerTransportOptions
+            {
+                Enabled = true,
+                EnableHardwareAuthority = true,
+                CommandTimeoutMs = 100,
+                JobCommandTimeoutMs = 1_000,
+                JobCompletionTimeoutMs = 2_000
+            });
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-slow-p115",
+            "slow-p115.gcode",
+            "profile",
+            "hash",
+            8,
+            120,
+            SenderJobState.Running,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+        await transport.StartAsync(
+            new SenderJob(CompletionProgram, summary),
+            TestContext.Current.CancellationToken);
+
+        var evidence = await transport.WaitForJobCompletionAsync(
+            summary.Id,
+            TestContext.Current.CancellationToken).WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Empty(evidence.MissingReasons);
+        Assert.True(evidence.PenClear);
+    }
+
+    [Fact]
     public async Task Unsafe_safety_provider_still_blocks_preflight_with_real_transport()
     {
         await using var controller = new FakeGrblHalController();
@@ -380,7 +421,8 @@ public sealed class GrblHalControllerTransportTests
         "G53 G1 X-10 Y-436 F3000\n" +
         "M2\n";
 
-    private static FakeGrblHalController CreateCompletionController()
+    private static FakeGrblHalController CreateCompletionController(
+        TimeSpan? p115Delay = null)
     {
         const string status =
             "<Idle|MPos:-10.000,-436.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
@@ -404,9 +446,12 @@ public sealed class GrblHalControllerTransportTests
                             StringComparison.Ordinal))
                     {
                         return ValueTask.FromResult(
-                            FakeGrblHalResponse.FromLines(
+                            new FakeGrblHalResponse(
+                            [
                                 "[MSG:P115 toolhead completion acknowledged]",
-                                "ok"));
+                                "ok"
+                            ],
+                            Delay: p115Delay ?? default));
                     }
 
                     return ValueTask.FromResult(

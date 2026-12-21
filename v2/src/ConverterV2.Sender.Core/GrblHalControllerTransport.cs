@@ -555,7 +555,7 @@ public sealed partial class GrblHalControllerTransport :
                 cancellationToken.ThrowIfCancellationRequested();
                 var responses = await client.SendCommandLineAsync(
                     lines[index],
-                    _options.CommandTimeoutMs,
+                    _options.JobCommandTimeoutMs,
                     cancellationToken);
                 ObserveJobCommand(
                     lines[index],
@@ -572,7 +572,8 @@ public sealed partial class GrblHalControllerTransport :
 
             var report = await PollUntilAsync(
                 candidate => candidate.State == GrblHalControllerState.Idle,
-                cancellationToken);
+                cancellationToken,
+                _options.JobCompletionTimeoutMs);
             ApplyStatus(report);
             var parked = IsAtParkTarget(
                 report.MachinePosition,
@@ -788,11 +789,13 @@ public sealed partial class GrblHalControllerTransport :
 
     private async Task<GrblHalStatusReport> PollUntilAsync(
         Func<GrblHalStatusReport, bool> predicate,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? timeoutMs = null)
     {
         var client = GetClient();
         var deadline = DateTimeOffset.UtcNow +
-            TimeSpan.FromMilliseconds(_options.CommandTimeoutMs);
+            TimeSpan.FromMilliseconds(
+                timeoutMs ?? _options.CommandTimeoutMs);
         while (DateTimeOffset.UtcNow < deadline)
         {
             var report = await client.PollStatusAsync(cancellationToken);

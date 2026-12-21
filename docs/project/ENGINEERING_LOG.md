@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261221-square-timeout-fix"></a>
+### 🟨 2026-12-21 - RP23CNC/SENDER/FAILED-THEN-FIXED - First wireless square faulted by 10-second job timeout
+
+- Cleared a stale `HMI Queue Demo` queue entry after backing it up to
+  `/var/lib/converter-v2/sender/work-queue.json.bak-demo-20261221T220418Z`.
+  Its required restart cleared evidence, so P113 (180 s) and P116 (17.1 s)
+  were repeated successfully.
+- Preflight reached Ready and Start returned Running. At about 25 s the
+  supervisor marked the job Faulted while the controller was still Run near
+  the square start corner; it later returned Idle at
+  `MPos -254.850,-167.888` with no controller error shown.
+- Cause: `G65 P115 Q1 B12 A1 W2` and final motion can exceed the shared
+  10-second control timeout. Added default `JobCommandTimeoutMs=30000` and
+  `JobCompletionTimeoutMs=600000`; control operations keep their prior
+  boundary. Authority was disabled and Sender restored read-only.
+- Verification: Debug and Release **484/484**; Release 0 warnings/errors;
+  slow-P115 regression passes. No retry or controller setting change was made.
+- Evidence: `RPSW-20261221-010`;
+  `2026-12-21-extend-real-job-timeouts.md`;
+  `2026-12-21-wireless-square-first-attempt-timeout.md`.
+- Category: rp23cnc-software, windows-software, sender, grblhal, timeout, p115,
+  completion, drawing, failure, fix.
+
 <a id="elog-20261221-stage-wireless-square"></a>
 ### 🟨 2026-12-21 - RP23CNC/SENDER - Generate and stage wireless 2-inch square
 

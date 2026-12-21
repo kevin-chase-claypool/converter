@@ -385,6 +385,11 @@ set is process-local and deliberately cleared at startup, so a sender restart
 never resumes a package from stale safety evidence; the operator must issue a
 new guarded print request. After K completes, the package moves to `pastPrints`.
 
+Real job lines use `JobCommandTimeoutMs` (default 30 s) so bounded P115 B12
+toolhead waits can complete, and the final Idle wait uses
+`JobCompletionTimeoutMs` (default 10 min). `CommandTimeoutMs` remains the
+shorter timeout for control operations.
+
 The current mock transport has no hardware authority and cannot emit completion
 evidence, so live Upload-and-print calls fail closed and Upload only remains
 the usable mode.
