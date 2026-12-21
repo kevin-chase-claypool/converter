@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `RPSW-20261221-003` | implemented | [Accept the normal clear-probe flag without allowing limit inputs](2026/2026-12-21-accept-normal-clear-probe-flag.md) | `grblhal`, `sender`, `safety`, `pn`, `probe`, `pen-clear`, `z-limit`, `a-limit` |
 | 2026-12-21 | `RPSW-20261221-002` | implemented | [Add controller-bound commissioning and safety evidence](2026/2026-12-21-controller-bound-commissioning-safety-evidence.md) | `grblhal`, `sender`, `safety`, `commissioning`, `home-register`, `pen-up-park`, `p113`, `p116` |
 | 2026-12-21 | `RPSW-20261221-001` | implemented | [Add an opt-in real grblHAL controller transport](2026/2026-12-21-opt-in-real-grblhal-controller-transport.md) | `grblhal`, `telnet`, `sender`, `controller-transport`, `runtime-controls` |
 | 2026-12-21 | `HW-20261221-001` | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](../hardware/2026/2026-12-21-machine-network-and-readonly-probe.md) | `machine-network`, `ethernet`, `rp23cnc`, `raspberry-pi`, `grblhal`, `readonly-probe`, `commissioning` |

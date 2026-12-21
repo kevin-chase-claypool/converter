@@ -82,10 +82,12 @@ public sealed class ControllerMachineSafetyStateSource :
             reasons.Add("No active machine profile is configured.");
         }
 
-        if (!string.IsNullOrWhiteSpace(observation.InputPinFlags))
+        var blockingFlags = ControllerInputFlags.GetNonProbeFlags(
+            observation.InputPinFlags);
+        if (blockingFlags.Length > 0)
         {
             reasons.Add(
-                $"Controller input flags are active (Pn:{observation.InputPinFlags}); explain and clear them before motion.");
+                $"Non-probe controller input flags are active (Pn:{blockingFlags}); explain and clear them before motion.");
         }
 
         string? verifiedPlanSha256 = null;

@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261221-accept-normal-clear-probe-flag"></a>
+### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Accept normal clear-ready probe flag while retaining non-probe blocks
+
+- Operator confirmed the carriage has no pen and is physically clear. A
+  Pi-local read-only `?` query using the documented SSH deploy key returned
+  Idle, zero position, and raw `Pn:ZAP`.
+- The toolhead intentionally asserts GP27/U3 to `PRB` for both contact-ready
+  and clear-ready. Active `P` with no pen is therefore consistent with normal
+  clear-ready, but is not used alone as pen-clear proof. `P115`/`P116` exact
+  completion evidence remains required.
+- Sender now removes only `P` from the blocking `Pn:` set. Any unknown,
+  control, or axis flag still blocks; current `Pn:ZAP` reports blocking
+  `Pn:ZA` and sends no `G65` command.
+- The deployed sender had timed out during an earlier stop and was failed; it
+  was restored to active mock/read-only-probe mode with fresh Idle telemetry
+  and no hardware authority. No motion, wiring, controller setting, or
+  deployment change was made.
+- Verification: Debug and Release suites **473/473**; Release build
+  0 warnings/errors; tests cover complete P113/P116 evidence with `Pn:P` and
+  pre-send rejection of `Pn:ZA`.
+- Evidence: `RPSW-20261221-003`;
+  `2026-12-21-accept-normal-clear-probe-flag.md`;
+  `2026-12-21-removed-pen-probe-flag-interpretation.md`.
+- Category: rp23cnc-software, windows-software, hardware, grblhal, sender,
+  safety, pn, probe, pen-clear, z-limit, a-limit, verification.
+
 <a id="elog-20261221-controller-bound-commissioning-evidence"></a>
 ### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Add controller-bound commissioning evidence and safety provider
 

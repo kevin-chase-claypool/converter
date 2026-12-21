@@ -11,6 +11,8 @@ public sealed class ControllerCommissioningTests
 {
     private const string IdleStatus =
         "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+    private const string ClearProbeStatus =
+        "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100|Pn:P>";
     private const string HomeComplete =
         "[MSG:P113 HOME + REGISTER wrapper complete]";
     private const string ParkComplete =
@@ -89,6 +91,9 @@ public sealed class ControllerCommissioningTests
 
         Assert.Contains(
             exception.Reasons,
+            reason => reason.Contains("Pn:ZA", StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            exception.Reasons,
             reason => reason.Contains("Pn:ZAP", StringComparison.Ordinal));
         Assert.DoesNotContain(
             controller.Requests,
@@ -127,7 +132,7 @@ public sealed class ControllerCommissioningTests
     public async Task Exact_home_and_park_acknowledgements_build_bound_evidence()
     {
         await using var controller = CreateController(
-            IdleStatus,
+            ClearProbeStatus,
             command => command switch
             {
                 "G65 P113" => FakeGrblHalResponse.FromLines(
@@ -236,7 +241,7 @@ public sealed class ControllerCommissioningTests
             bytes,
             TestContext.Current.CancellationToken);
         await using var controller = CreateController(
-            IdleStatus,
+            ClearProbeStatus,
             command => command switch
             {
                 "G65 P113" => FakeGrblHalResponse.FromLines(HomeComplete, "ok"),

@@ -33,7 +33,7 @@ unavailable and fail-closed. The opt-in real transport instead uses
 `ControllerMachineSafetyStateSource`, which requires a fresh connected Idle
 controller, controller-bound home/P100/pen-clear/park evidence, a configured
 matching active profile, a verified immutable plan, and no active controller
-input flags. The deployed Pi release remains mock-only.
+non-probe input flags. The deployed Pi release remains mock-only.
 
 ## Opt-in grblHAL Telnet transport source
 
@@ -72,10 +72,14 @@ messages followed by two consecutive fresh Idle status reports:
   pen-clear, and parked state while preserving prior registration evidence.
 
 Those commands are available only when `Enabled`, `EnableHardwareAuthority`,
-and `EnableCommissioningActions` are all explicitly true. They are also
-blocked before transmission while the status contains any `Pn:` input flag,
-including the current unexplained `Pn:ZAP`. Evidence is held in memory and is
-invalidated by a job start, stop/reset, alarm, disconnect, or service restart.
+and `EnableCommissioningActions` are all explicitly true. They are blocked
+before transmission by any non-probe `Pn:` input flag. The probe flag `P` is
+not by itself a blocker because this toolhead deliberately asserts GP27/`PRB`
+for both `CONTACT_READY` and `CLEAR_READY`; both commissioning macros begin
+with M5 and `P116` additionally requires the exact `P115` clear completion.
+The current `Pn:ZAP` therefore blocks on `Z` and `A`, not on `P`. Evidence is
+held in memory and is invalidated by a job start, stop/reset, alarm, disconnect,
+or service restart.
 
 The safety source is configured by:
 
@@ -85,8 +89,9 @@ Sender__Safety__EvidenceMaxAgeMs=300000
 ```
 
 Missing or stale evidence, a profile mismatch, plan bytes that fail their
-stored SHA-256 check, a stale/non-Idle controller, or active `Pn:` flags block
-Preflight. This source slice is **not deployed or enabled on RPI4-HMI**.
+stored SHA-256 check, a stale/non-Idle controller, or active non-probe `Pn:`
+flags block Preflight. This source slice is **not deployed or enabled on
+RPI4-HMI**.
 Reconnect, character-counting flow control, and trusted job-completion
 acknowledgement remain open before production motion.
 

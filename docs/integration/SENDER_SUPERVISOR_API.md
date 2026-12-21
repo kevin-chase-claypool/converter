@@ -27,7 +27,9 @@ On 2026-12-21 the isolated machine switch was installed and the Pi
 at `10.10.10.2:23` returned `GrblHAL 1.1f` and fresh Idle zero position; the
 deployed sender's optional read-only probe was enabled and reported
 `Connected`, `Idle`, fresh, and error-free through `/api/sender/status`.
-`Pn:ZAP` was present in the raw status and remains physically unverified.
+`Pn:ZAP` was present in the raw status. The operator subsequently confirmed
+the carriage has no pen and is clear, so active `P` is consistent with the
+toolhead's deliberate clear-ready assertion; `Z` and `A` remain unexplained.
 The service still reports mock/no hardware authority and cannot start motion.
 
 The source now also includes `GrblHalControllerTransport`, an explicit opt-in
@@ -64,7 +66,7 @@ upgraded or switched to it, remains mock/read-only, and cannot start motion.
 | Persistent mutation ownership | one short-lived owner lease; 60 s default |
 | Runtime controls | job-scoped feed override and hold/resume/stop; no owner lease |
 | Persistent settings | read-only snapshot; writes disabled |
-| Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and cleared `Pn:` flags |
+| Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and no non-probe `Pn:` flags |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
 | HMI runtime proxy | typed feed/hold/resume/stop routes; disabled by default |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
@@ -413,7 +415,8 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 - post-clear off-bed park confirmed;
 - active profile matches the job;
 - loaded plan SHA-256 and revision match the job;
-- no active controller `Pn:` input flags, including `ZAP`;
+- no active non-probe controller `Pn:` input flags such as `Z` or `A`; `P` may
+  indicate the toolhead's normal contact-ready or clear-ready assertion;
 - no provider-supplied blocking reason.
 
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
@@ -435,8 +438,8 @@ the owner lease and:
 X-Commissioning-Confirm: RUN_HOME_AND_REGISTER
 ```
 
-The transport requires connected fresh Idle state with no active `Pn:` flags,
-sends `G65 P113`, and records home plus P100 registration only after observing
+The transport requires connected fresh Idle state with no active non-probe
+`Pn:` flags, sends `G65 P113`, and records home plus P100 registration only after observing
 `[MSG:P113 HOME + REGISTER wrapper complete]` and two consecutive fresh Idle
 status reports. It does not mark pen-clear or parked evidence. A missing
 acknowledgement times out without recording evidence.
@@ -552,7 +555,7 @@ Before replacing the mock transport:
 2. Pin or replace all external ioSender binary references.
 3. Qualify the source `ControllerMachineSafetyStateSource` and exact P113/P116
    evidence against RP23CNC, configure the matching active profile, and resolve
-   `Pn:ZAP` before deploying any authority flag.
+   the unexplained `Z` and `A` input flags before deploying any authority flag.
 4. Keep controller status/event freshness and authoritative Idle/Alarm
    invalidation, and add reconnect plus character-counting flow control.
 5. Add authenticated upload/start/pause/resume/stop with idempotency keys.

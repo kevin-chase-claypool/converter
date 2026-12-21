@@ -1773,10 +1773,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `ControllerMachineSafetyStateSource` requires unexpired home/registration/
   pen-clear/park evidence from exact macro completion followed by two
   consecutive fresh Idle reports, a configured matching profile, verified
-  stored plan bytes, and no active `Pn:` flags; the live
-  `Pn:ZAP` blocks commissioning before transmission. Fake-controller/process
-  tests pass, but live qualification, reconnect, flow-control streaming, and
-  trusted completion acknowledgement remain required before physical motion.
+  stored plan bytes, and no active non-probe `Pn:` flags. The operator
+  confirmed the carriage has no pen and is clear, so the active probe flag `P`
+  is accepted as a normal contact-ready/clear-ready indication; live `Z` and
+  `A` still block commissioning before transmission. Fake-controller/process
+  tests pass, but live qualification of `Z`/`A`, reconnect, flow-control
+  streaming, and trusted completion acknowledgement remain required before
+  physical motion.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -1850,8 +1853,10 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   answered ping (`0.31-0.68 ms`) and Telnet port `23` returned `GrblHAL 1.1f`
   Idle at zero position. The deployed sender's read-only probe was enabled and
   reported fresh `Connected/Idle` while retaining mock transport and
-  `hasHardwareAuthority=false`. Raw `Pn:ZAP` and the camera path remain
-  unverified; `autoconnect=false` remains. Evidence: `HW-20261221-001`.
+  `hasHardwareAuthority=false`. With the pen removed and carriage confirmed
+  clear, active `P` in raw `Pn:ZAP` is consistent with clear-ready; `Z` and `A`
+  and the camera path remain unverified; `autoconnect=false` remains.
+  Evidence: `HW-20261221-001`, `RPSW-20261221-003`.
 
 ### Focused Pi4 sender sequence
 

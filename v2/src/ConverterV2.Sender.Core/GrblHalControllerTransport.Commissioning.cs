@@ -45,11 +45,13 @@ public sealed partial class GrblHalControllerTransport
                 $"Commissioning action {action} requires a connected, fresh, Idle controller; observed {observation.State}.");
         }
 
-        if (!string.IsNullOrWhiteSpace(observation.InputPinFlags))
+        var blockingFlags = ControllerInputFlags.GetNonProbeFlags(
+            observation.InputPinFlags);
+        if (blockingFlags.Length > 0)
         {
             throw new SenderSafetyBlockedException(
             [
-                $"Controller input flags are active (Pn:{observation.InputPinFlags}); explain and clear them before commissioning motion."
+                $"Non-probe controller input flags are active (Pn:{blockingFlags}); explain and clear them before commissioning motion."
             ]);
         }
 

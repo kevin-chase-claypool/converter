@@ -313,8 +313,9 @@ configuration remains fail-closed. When the opt-in real grblHAL transport is
 selected, `ControllerMachineSafetyStateSource` accepts only unexpired evidence
 created by exact successful `G65 P113` and `G65 P116` completion messages
 followed by two consecutive fresh Idle status reports; it rejects stale state,
-plan-hash failures, and active `Pn:` flags. Its two typed commissioning routes
-require the owner lease,
+plan-hash failures, and active non-probe `Pn:` flags. The normal clear-ready
+probe assertion `P` is not a blocker; `Z` and `A` still are. Its two typed
+commissioning routes require the owner lease,
 an exact confirmation header, explicit hardware authority, and the separate
 commissioning flag. Interrupted recovery requires explicit `REVIEWED_SAFE`
 confirmation and moves to Stopped, never Running. See
