@@ -1848,8 +1848,9 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   source also restores the Pi's two-stage display-power settings and now
   packages its display-power/battery helpers and units into OTA. .NET
   Debug/Release pass **488/488**; HMI and desktop smoke and full HMI Python
-  **62/62** pass. Deployment and visual HMI verification remain. Evidence:
-  `WSW-20261221-017`.
+  **62/62** pass. HMI release `78468286-dirty-20261221230542` is live and
+  natively reviewed with Connected/Idle/fresh `/api/sender/monitor`, visible
+  Machine status, and matching X/Y/Z/A DRO. Evidence: `WSW-20261221-017`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -1886,12 +1887,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   completes through the transport adapter, C/M/K start automatically only
   after fresh safety checks, and the bounded ten-entry history populates;
   Upload and print remains gated on/off correctly at the live UI.
-- [ ] **Reconcile the deployed HMI with the v2 work-queue HMI before its next
+- [x] **Reconcile the deployed HMI with the v2 work-queue HMI before its next
   OTA.** RPI4-HMI currently carries the newer two-stage display-power UI plus
-  the queue renderers applied over it; the v2 HMI OTA bundle does not yet
-  contain the display-power changes and would regress them. Source
-  reconciliation is complete and the bundle now also carries the live battery
-  guard; close after OTA and native HMI verification.
+  the queue renderers applied over it; the reconciled OTA now carries the
+  display-power changes and the live battery guard as checksummed bundle files.
+  Release `78468286-dirty-20261221230542` passed its helper-service and
+  screen-off health gates and native HMI review. Evidence:
+  `WSW-20261221-017`.
 - [x] **Add and verify atomic OTA deployment for the Pi sender stage.**
   Publish a self-contained ARM64 bundle, verify its checksum remotely, install
   versioned releases, preserve a root-only token file, require mock/no-authority

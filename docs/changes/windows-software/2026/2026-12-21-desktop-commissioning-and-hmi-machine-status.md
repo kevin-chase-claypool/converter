@@ -6,7 +6,7 @@ affected_categories:
   - windows-software
   - rp23cnc-software
   - hardware
-status: implemented
+status: verified
 components:
   - v2/src/ConverterV2.Host
   - v2/src/ConverterV2.Sender.Client
@@ -97,6 +97,15 @@ disconnected data with no indication that a macro was running.
   credential isolation, network status, screen-off settings, display
   timeout/wake/fullscreen repair, battery hysteresis/fail-closed policy,
   camera relay behavior, and Ethernet-profile contracts.
+- Live OTA release `78468286-dirty-20261221230542` activated from archive
+  SHA-256 `a4831890649292d2b7aa5b34bb281e94e6b67cc5ca414d156100c4ba3d39c9da`.
+  HMI web/settings/camera/display-power/battery-guard and Sender services were
+  active; the two helper units were enabled, `/api/settings/screen-off`
+  returned `30`, and the battery guard reported a valid 77.16% snapshot.
+- Loopback `/api/sender/monitor` reported live `grblhal-telnet`,
+  Connected/Idle/fresh with `X=-10,Y=-436,Z=0,A=34654.984`. Native browser
+  review of the deployed HMI showed `IDLE · LIVE`, the Machine status card,
+  and persistent DRO `X -10.000 / Y -436.000 / Z 0.000 / A 34655.0`.
 
 ## Struggles and rejected approaches
 
@@ -116,8 +125,10 @@ monitor-only proxy boundary.
 
 ## Risks and follow-up
 
-- Source tests use fake controller/HMI DOM; live deployment and visual review
-  remain.
+- Live OTA visual review was performed at Idle; no new motion macro was run
+  during this HMI-only deployment. Active P113/P116 BUSY rendering is covered
+  by real-transport tests and the HMI DOM suite rather than another physical
+  macro run.
 - The desktop commissioning buttons require the deployed environment to keep
   hardware authority, runtime controls, and commissioning enabled; evidence
   still defaults empty after restart and gates job Start.

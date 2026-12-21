@@ -194,30 +194,31 @@ this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The camera-plumbing HMI OTA was deployed on 2026-12-13. Active release:
+The reconciled live-status HMI OTA was deployed on 2026-12-21. Active release:
 
 ```text
-3b7b1127-dirty-20261213143746
+78468286-dirty-20261221230542
 ```
 
 Previous rollback release:
 
 ```text
-3b7b1127-dirty-20261213142949
+fa2c7d9c-dirty-20261221230434
 ```
 
 The archive SHA-256 was
-`f28645a7abc6a6156c54aeda3a4bab3ce729d9701c0e8dafddebe359d9d9a051`.
+`a4831890649292d2b7aa5b34bb281e94e6b67cc5ca414d156100c4ba3d39c9da`.
 Exactly two HMI releases remain. The `dirty` suffix is caused only by unrelated
 untracked workspace items `G-code`, `host`, and `ioSender`, which are not in the
 HMI bundle.
 
-Post-deploy verification showed `xytheta-camera.service` active and enabled,
-`127.0.0.1:8768` as its only listener, root-owned mode `0640`
-`/etc/converter-v2/camera.env` with `CAMERA_ENABLED=false`, and both loopback and
-Tailscale HMI status responses reporting `Disabled`. The real browser rendered
-the touch and desktop camera pages as `DISABLED`/`Disabled`, the still button
-disabled, no stream image, and zero browser console errors.
+Post-deploy verification showed the HMI web/settings/camera/display-power/
+battery-guard and Sender services active, with both helper units enabled.
+`/api/settings/screen-off` returned `30`; the battery guard reported a valid
+77.16% hysteresis-band snapshot. Loopback `/api/sender/monitor` reported real
+`grblhal-telnet` Connected/Idle/fresh at
+`X=-10,Y=-436,Z=0,A=34654.984`, and native browser review showed
+`IDLE · LIVE`, the Machine status card, and the matching X/Y/Z/A DRO.
 
 ### HMI OTA
 

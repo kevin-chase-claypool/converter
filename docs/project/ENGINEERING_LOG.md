@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261221-desktop-commissioning-hmi-status"></a>
-### 🟨 2026-12-21 - CONVERTER V2/HMI/IMPLEMENTED - Add desktop commissioning controls and live machine status
+### 🟩 2026-12-21 - CONVERTER V2/HMI/VERIFIED - Add desktop commissioning controls and live machine status
 
 - Converter V2 Device now offers explicit-confirm Home & Register (`G65 P113`)
   and Pen Up & Park (`G65 P116`) actions through the Sender client. They enable
@@ -24,7 +24,14 @@
   proxies the allowlisted `/api/settings/screen-off` endpoint.
 - Verification: .NET Debug/Release **488/488**, Release 0 warnings/errors;
   HMI smoke and desktop smoke pass; full HMI Python suite **62/62**.
-  Live deployment/visual review pending.
+- Deployed HMI release `78468286-dirty-20261221230542` with archive SHA-256
+  `a4831890649292d2b7aa5b34bb281e94e6b67cc5ca414d156100c4ba3d39c9da`.
+  Web, settings, camera, display-power, battery-guard, and Sender services
+  are active. Live monitor is Connected/Idle/fresh at
+  `X=-10,Y=-436,Z=0,A=34654.984`; native visual review shows `IDLE · LIVE`,
+  Machine status, and the matching X/Y/Z/A DRO. Corrected the stale connected
+  banner after the first live visual pass so it reports Sender authority and
+  the monitor-only HMI proxy boundary.
 - Evidence: `WSW-20261221-017`;
   `2026-12-21-desktop-commissioning-and-hmi-machine-status.md`.
 - Category: windows-software, rp23cnc-software, hardware, converter-v2, hmi,

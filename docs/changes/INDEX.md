@@ -5,7 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-21 | `WSW-20261221-017` | windows-software, rp23cnc-software, hardware | implemented | [Add desktop commissioning and live HMI machine status](windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) |
+| 2026-12-21 | `WSW-20261221-017` | windows-software, rp23cnc-software, hardware | verified | [Add desktop commissioning and live HMI machine status](windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) |
 | 2026-12-21 | `WSW-20261221-016` | windows-software, rp23cnc-software | verified | [Hold Aux0 for the full 3-second retract before release](windows-software/2026/2026-12-21-add-full-retract-dwell.md) |
 | 2026-12-21 | `WSW-20261221-015` | windows-software | verified | [Show M3 and M5 command counts at the top of Plan Status](windows-software/2026/2026-12-21-plan-status-m3-m5-counts.md) |
 | 2026-12-21 | `WSW-20261221-014` | windows-software | verified | [Present Plan Status as a scrollable two-column metrics table](windows-software/2026/2026-12-21-plan-status-metrics-table.md) |
