@@ -75,6 +75,49 @@ public sealed class PrepareArtworkSceneBuilderTests
         Assert.Equal(80.0, manualScene.Bounds.Height, 5);
     }
 
+    [Fact]
+    public void Fast_preview_profile_fixes_auto_fit_and_removes_compensation()
+    {
+        var raw = RawSampleScene();
+        var profile = PlannerSettingsProfiles.CreateDefault() with
+        {
+            Settings = PlannerSettingsProfiles.CreateDefault().Settings with
+            {
+                Compensation =
+                    PlannerSettingsProfiles.CreateDefault()
+                        .Settings.Compensation with
+                    {
+                        ProfilePath = "not-loaded-for-nominal-preview.json"
+                    }
+            }
+        };
+
+        var fast =
+            PrepareArtworkSceneBuilder.CreateFastPreviewProfile(
+                raw,
+                profile);
+        var prepared =
+            PrepareArtworkSceneBuilder.Build(
+                raw,
+                profile.Settings);
+        var fastPrepared =
+            PrepareArtworkSceneBuilder.Build(
+                raw,
+                fast!.Settings);
+
+        Assert.NotNull(fast);
+        Assert.Equal(
+            PlannerFitMode.Manual,
+            fast.Settings.Artwork.FitMode);
+        Assert.Equal(string.Empty, fast.Settings.Compensation.ProfilePath);
+        Assert.False(fast.Settings.Compensation.RowLocked);
+        Assert.False(fast.Settings.Geometry.CompensatePenWidth);
+        Assert.Equal(
+            Math.Max(prepared.Bounds.Width, prepared.Bounds.Height),
+            Math.Max(fastPrepared.Bounds.Width, fastPrepared.Bounds.Height),
+            5);
+    }
+
     private static GpuScene RawSampleScene()
     {
         return GpuSceneBuilder.Build(

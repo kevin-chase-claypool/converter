@@ -683,6 +683,14 @@ public sealed partial class MainViewModel : ObservableObject
         var outputDetail = string.IsNullOrWhiteSpace(result.StandardOutput)
             ? string.Empty
             : $" | {result.StandardOutput}";
+        if (result.Backend.Contains(
+                "fast nominal preview",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return
+                $"{result.Backend} | in-memory motion | " +
+                $"{result.Elapsed.TotalSeconds:F2} s{outputDetail}";
+        }
         return
             $"{result.Backend} | {result.LineCount:N0} G-code lines | " +
             $"{result.FileSizeBytes / 1024.0:F1} KB | " +

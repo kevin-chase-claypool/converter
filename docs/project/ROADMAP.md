@@ -1507,6 +1507,17 @@ Preview from `2,192` to `1,844` contours. Debug and Release suites pass
 `443/443`; Release has zero warnings/errors. Letter/three-hole paper-frame
 placement, richer handles, and profile save/load restoration remain open.
 Evidence: `WSW-20261221-004`, ADR-102.
+Progress 2026-12-21: ordinary Convert Preview now takes a V1-style fast
+nominal native path. Fit is resolved to explicit scale, geometry/motion are
+planned in memory, over-range polylines are clipped for display, and G-code
+emission/readback plus bed/pen-width compensation are skipped. Exact
+compensated preview and unsupported native profiles use the exact temporary
+G-code fallback; Plan G-code remains authoritative. Unchanged repeats use an
+in-memory cache. `plotropolis-1908.svg` improved from `8.9 s` exact Python to
+`1.8-2.1 s` native nominal, with cached repeats reporting `0.00 s`. Debug and
+Release suites pass `446/446`. General cross-offset geometry caching and a
+persistent Python preview worker remain open. Evidence: `WSW-20261221-005`,
+ADR-103.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered
   cyan coverage and preventing a more balanced separation from matching the

@@ -197,6 +197,31 @@ public sealed class NativePlannerBackend : IPlannerBackend
         IProgress<PlanningProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        return await PlanNativeCoreAsync(
+            request,
+            progress,
+            cancellationToken,
+            writeGCode: true).ConfigureAwait(false);
+    }
+
+    public async Task<NativePlanningArtifact> PlanPreviewAsync(
+        PlanningRequest request,
+        IProgress<PlanningProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        return await PlanNativeCoreAsync(
+            request,
+            progress,
+            cancellationToken,
+            writeGCode: false).ConfigureAwait(false);
+    }
+
+    private async Task<NativePlanningArtifact> PlanNativeCoreAsync(
+        PlanningRequest request,
+        IProgress<PlanningProgress>? progress,
+        CancellationToken cancellationToken,
+        bool writeGCode)
+    {
         ArgumentNullException.ThrowIfNull(request);
         var capability = GetCapability(request.SettingsProfile);
         if (!capability.IsSupported)
@@ -221,18 +246,27 @@ public sealed class NativePlannerBackend : IPlannerBackend
                         : null);
         }
         var inputPath = RequireFile(request.InputPath);
-        var outputPath = Path.GetFullPath(request.OutputPath);
-        var outputDirectory = Path.GetDirectoryName(outputPath);
-        if (string.IsNullOrWhiteSpace(outputDirectory))
+        var outputPath = writeGCode
+            ? Path.GetFullPath(request.OutputPath)
+            : string.Empty;
+        if (writeGCode)
         {
-            throw new ArgumentException(
-                "The output path must include a directory.",
-                nameof(request));
+            var outputDirectory = Path.GetDirectoryName(outputPath);
+            if (string.IsNullOrWhiteSpace(outputDirectory))
+            {
+                throw new ArgumentException(
+                    "The output path must include a directory.",
+                    nameof(request));
+            }
+            Directory.CreateDirectory(outputDirectory);
         }
-        Directory.CreateDirectory(outputDirectory);
 
         var startedAt = Stopwatch.GetTimestamp();
-        progress?.Report(new PlanningProgress("Reading artwork", 0, 5));
+        var progressTotal = writeGCode ? 5 : 4;
+        progress?.Report(new PlanningProgress(
+            "Reading artwork",
+            0,
+            progressTotal));
         var toneSineGradientEnabled =
             settings.Fill.Pattern == PlannerFillPattern.SineGradient &&
             settings.Fill.Source == PlannerFillSource.Tone;
@@ -274,7 +308,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
                             $"{diagnostic.ElementType}: {diagnostic.Reason}")));
         }
 
-        progress?.Report(new PlanningProgress("Building contours", 1, 5));
+        progress?.Report(new PlanningProgress(
+            "Building contours",
+            1,
+            progressTotal));
         var prepared = BuildArtworkContours(
             scene,
             toneSurface,
@@ -290,7 +327,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 ? null
                 : prepared.Placement.CreateToneSource(
                     toneSurface);
-        progress?.Report(new PlanningProgress("Post-processing geometry", 2, 5));
+        progress?.Report(new PlanningProgress(
+            "Post-processing geometry",
+            2,
+            progressTotal));
         var postProcessed = GeometryPostProcessor.Process(
             prepared.Contours,
             settings,
@@ -302,6 +342,32 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 "Artwork and selected fill produced no drawable contours.");
         }
         var ordered = postProcessed.Contours;
+        if (!writeGCode)
+        {
+            var machineRadius = Math.Min(
+                (settings.Machine.BedDiameterMm / 2.0) -
+                settings.Machine.BedMarginMm,
+                settings.Machine.ReachRadiusMm);
+            var previewRadius =
+                machineRadius -
+                (compensation?.ReachReserveMm ?? 0.0) -
+                (settings.Pen.DiameterMm / 2.0);
+            if (previewRadius <= 0.0)
+            {
+                throw new InvalidDataException(
+                    "Compensation reserve, pen radius, and machine bounds leave no preview radius.");
+            }
+            ordered = CmykArtworkPlacement.ClipPolylinesToCircle(
+                ordered,
+                centreX: 0.0,
+                centreY: 0.0,
+                previewRadius);
+            if (ordered.Count == 0)
+            {
+                throw new InvalidDataException(
+                    "Artwork has no drawable geometry inside the preview envelope.");
+            }
+        }
         ValidateReach(
             ordered,
             settings,
@@ -314,7 +380,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
             _ => "rTheta"
         };
         progress?.Report(
-            new PlanningProgress($"Planning {motionLabel} motion", 3, 5));
+            new PlanningProgress(
+                $"Planning {motionLabel} motion",
+                3,
+                progressTotal));
         var program = BuildMotionProgram(
             inputPath,
             ordered,
@@ -331,18 +400,29 @@ public sealed class NativePlannerBackend : IPlannerBackend
             };
         }
 
-        progress?.Report(new PlanningProgress("Writing G-code", 4, 5));
-        var gcode = NativeGCodeWriter.Write(program, profile);
-        await File.WriteAllTextAsync(
-            outputPath,
-            gcode,
-            Utf8NoBom,
-            cancellationToken).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        var gcode = string.Empty;
+        if (writeGCode)
+        {
+            progress?.Report(new PlanningProgress(
+                "Writing G-code",
+                4,
+                progressTotal));
+            gcode = NativeGCodeWriter.Write(program, profile);
+            await File.WriteAllTextAsync(
+                outputPath,
+                gcode,
+                Utf8NoBom,
+                cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
 
         var elapsed = Stopwatch.GetElapsedTime(startedAt);
-        var lineCount = gcode.Count(character => character == '\n');
-        var fileSize = new FileInfo(outputPath).Length;
+        var lineCount = writeGCode
+            ? gcode.Count(character => character == '\n')
+            : 0;
+        var fileSize = writeGCode
+            ? new FileInfo(outputPath).Length
+            : 0;
         var resolved = PlannerSettingsProfiles.ResolveForPython(profile);
         var result = new PlanningResult(
             Name,
@@ -370,7 +450,10 @@ public sealed class NativePlannerBackend : IPlannerBackend
             StandardError: string.Empty,
             SettingsProfileId: resolved.ProfileId,
             SettingsFingerprint: resolved.Fingerprint);
-        progress?.Report(new PlanningProgress("Native plan ready", 5, 5));
+        progress?.Report(new PlanningProgress(
+            writeGCode ? "Native plan ready" : "Native preview ready",
+            progressTotal,
+            progressTotal));
         return new NativePlanningArtifact(
             program,
             result,

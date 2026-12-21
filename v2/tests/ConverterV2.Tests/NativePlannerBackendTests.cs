@@ -17,6 +17,61 @@ namespace ConverterV2.Tests;
 public sealed partial class NativePlannerBackendTests
 {
     [Fact]
+    public async Task Preview_returns_motion_in_memory_without_creating_gcode()
+    {
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-preview-{Guid.NewGuid():N}.gcode");
+        var backend = new NativePlannerBackend();
+
+        var artifact = await backend.PlanPreviewAsync(
+            new PlanningRequest(
+                FixturePaths.Svg("sample.svg"),
+                outputPath,
+                SettingsProfile: CreateNativeSliceProfile()),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(artifact.Result.Succeeded);
+        Assert.Equal(string.Empty, artifact.Result.OutputPath);
+        Assert.Equal(0, artifact.Result.LineCount);
+        Assert.Equal(0, artifact.Result.FileSizeBytes);
+        Assert.False(File.Exists(outputPath));
+        Assert.Equal(3, artifact.Program.ContourCount);
+        Assert.Contains(
+            artifact.Program.Events,
+            motion => motion.Kind == MotionEventKind.Draw);
+    }
+
+    [Fact]
+    public async Task Preview_clips_overflow_that_the_saved_planner_rejects()
+    {
+        var profile = CreateNativeSliceProfile(scale: 6.0);
+        var backend = new NativePlannerBackend();
+        var outputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-native-preview-clipped-{Guid.NewGuid():N}.gcode");
+
+        var preview = await backend.PlanPreviewAsync(
+            new PlanningRequest(
+                FixturePaths.Svg("sample.svg"),
+                outputPath,
+                SettingsProfile: profile),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.True(preview.Result.Succeeded);
+        Assert.False(File.Exists(outputPath));
+        Assert.NotEmpty(preview.Program.Events);
+        await Assert.ThrowsAsync<InvalidDataException>(
+            () => backend.PlanNativeAsync(
+                new PlanningRequest(
+                    FixturePaths.Svg("sample.svg"),
+                    outputPath,
+                    SettingsProfile: profile),
+                cancellationToken: TestContext.Current.CancellationToken));
+        Assert.False(File.Exists(outputPath));
+    }
+
+    [Fact]
     public async Task Fixed_bed_outline_slice_emits_the_machine_contract_and_motion_events()
     {
         var profile = CreateNativeSliceProfile();
@@ -1095,7 +1150,8 @@ public sealed partial class NativePlannerBackendTests
         bool thetaWrap = true,
         string compensationPath = "",
         bool rowLocked = false,
-        double rowLockScreenAngleDegrees = 0.0)
+        double rowLockScreenAngleDegrees = 0.0,
+        double scale = 1.0)
     {
         var profile = PlannerSettingsProfiles.CreateDefault();
         return profile with
@@ -1107,7 +1163,7 @@ public sealed partial class NativePlannerBackendTests
                 Artwork = profile.Settings.Artwork with
                 {
                     FitMode = PlannerFitMode.Manual,
-                    Scale = 1.0,
+                    Scale = scale,
                     ToleranceMm = 0.25,
                     FlipY = true
                 },

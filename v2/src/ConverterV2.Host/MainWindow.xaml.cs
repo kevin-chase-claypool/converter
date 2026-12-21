@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private CmykWorkspacePreviewSnapshot? _cmykPreviewSnapshot;
 
     private readonly IPlannerBackend? _plannerBridge;
+    private readonly NativePlannerBackend? _nativePlannerBackend;
     private readonly PlannerSettingsProfile? _plannerSettingsProfile;
     private readonly string? _plannerInitializationError;
     private ISenderApiClient? _senderClient;
@@ -51,6 +52,8 @@ public partial class MainWindow : Window
     private GpuScene? _rawSourceGpuScene;
     private SvgScene? _sourceSvgScene;
     private PlannerSettingsProfile? _prepareSettingsProfile;
+    private string? _fastPreviewCacheKey;
+    private MotionPreviewPlan? _cachedFastPreview;
     private MotionPlayback? _playback;
     private DispatcherTimer? _playbackTimer;
     private DateTimeOffset _lastPlaybackTick;
@@ -75,7 +78,10 @@ public partial class MainWindow : Window
                     SenderApiClientOptions.TokenEnvironmentVariable)));
         try
         {
-            _plannerBridge = CreatePlannerBridge(out var settingsProfile);
+            _plannerBridge = CreatePlannerBridge(
+                out var settingsProfile,
+                out var nativePlannerBackend);
+            _nativePlannerBackend = nativePlannerBackend;
             _plannerSettingsProfile = settingsProfile;
             _prepareSettingsProfile = settingsProfile;
             _viewModel.SetSettingsProfile(settingsProfile);
@@ -434,18 +440,98 @@ public partial class MainWindow : Window
                 GlControl.InvalidateVisual();
             }
 
-            var preview = await new MotionPreviewPlanner(
-                    _plannerBridge)
-                .PlanAsync(
-                    _viewModel.SourcePath,
-                    planningProfile,
-                    token,
-                    TimeSpan.FromMinutes(10),
-                    new Progress<PlanningProgress>(
-                        update => _viewModel.SetPreviewPlanningStatus(
-                            update.Total > 0
-                                ? $"{update.Stage} ({update.Completed}/{update.Total})"
-                                : update.Stage)));
+            IProgress<PlanningProgress> previewProgress =
+                new Progress<PlanningProgress>(
+                    update => _viewModel.SetPreviewPlanningStatus(
+                        update.Total > 0
+                            ? $"{update.Stage} ({update.Completed}/{update.Total})"
+                            : update.Stage));
+            MotionPreviewPlan? preview = null;
+            var fastProfile =
+                planningProfile.Settings.Compensation.ExactPreview ||
+                _rawSourceGpuScene is null ||
+                _nativePlannerBackend is null
+                    ? null
+                    : PrepareArtworkSceneBuilder.CreateFastPreviewProfile(
+                        _rawSourceGpuScene,
+                        planningProfile);
+            if (fastProfile is not null &&
+                _nativePlannerBackend is not null)
+            {
+                var sourceInfo = new FileInfo(
+                    _viewModel.SourcePath);
+                var cacheKey =
+                    $"{sourceInfo.FullName}|" +
+                    $"{sourceInfo.Length}|" +
+                    $"{sourceInfo.LastWriteTimeUtc.Ticks}|" +
+                    $"{PlannerSettingsProfiles.ResolveForPython(fastProfile).Fingerprint}";
+                if (string.Equals(
+                        cacheKey,
+                        _fastPreviewCacheKey,
+                        StringComparison.Ordinal) &&
+                    _cachedFastPreview is not null)
+                {
+                    previewProgress.Report(new PlanningProgress(
+                        "Fast preview cache hit",
+                        1,
+                        1));
+                    preview = _cachedFastPreview with
+                    {
+                        Result = _cachedFastPreview.Result with
+                        {
+                            Elapsed = TimeSpan.Zero,
+                            StandardOutput =
+                                "Cached " +
+                                _cachedFastPreview.Result.StandardOutput
+                        }
+                    };
+                }
+                else
+                {
+                    try
+                    {
+                        var artifact =
+                            await _nativePlannerBackend.PlanPreviewAsync(
+                                new PlanningRequest(
+                                    _viewModel.SourcePath,
+                                    string.Empty,
+                                    TimeSpan.FromMinutes(10),
+                                    fastProfile),
+                                previewProgress,
+                                token);
+                        preview = new MotionPreviewPlan(
+                            artifact.Program,
+                            artifact.Result with
+                            {
+                                Backend =
+                                    "Converter V2 native fast nominal preview",
+                                StandardOutput =
+                                    "Fast nominal preview; no G-code file was generated; bed and pen-width compensation are omitted. " +
+                                    artifact.Result.StandardOutput
+                            });
+                        _fastPreviewCacheKey = cacheKey;
+                        _cachedFastPreview = preview;
+                    }
+                    catch (NativePlanningNotSupportedException exception)
+                    {
+                        previewProgress.Report(new PlanningProgress(
+                            $"Exact preview fallback: {exception.Message}",
+                            0,
+                            1));
+                    }
+                }
+            }
+            if (preview is null)
+            {
+                preview = await new MotionPreviewPlanner(
+                        _plannerBridge)
+                    .PlanAsync(
+                        _viewModel.SourcePath,
+                        planningProfile,
+                        token,
+                        TimeSpan.FromMinutes(10),
+                        previewProgress);
+            }
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(
                     _motionPreviewCancellation,
@@ -1941,7 +2027,8 @@ public partial class MainWindow : Window
     }
 
     private static IPlannerBackend CreatePlannerBridge(
-        out PlannerSettingsProfile settingsProfile)
+        out PlannerSettingsProfile settingsProfile,
+        out NativePlannerBackend nativePlannerBackend)
     {
         var repositoryRoot = FindRepositoryRoot();
         var pythonExecutable =
@@ -1958,8 +2045,9 @@ public partial class MainWindow : Window
                 repositoryRoot,
                 PlannerSettingsProfiles.DefaultCompensationProfile));
 
+        nativePlannerBackend = new NativePlannerBackend();
         return new HybridPlannerBackend(
-            new NativePlannerBackend(),
+            nativePlannerBackend,
             new PythonPlannerBridge(
                 pythonExecutable,
                 Path.Combine(softwareRoot, "svg_to_gcode.pyw"),

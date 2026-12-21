@@ -31,31 +31,10 @@ public static class PrepareArtworkSceneBuilder
         var rawBounds = source.Bounds;
         var rawCenterX = rawBounds.Center.X;
         var rawCenterY = rawBounds.Center.Y;
-        var rawWidth = rawBounds.Width;
-        var rawHeight = rawBounds.Height;
-        var fitFactor = settings.Artwork.FitMode switch
-        {
-            PlannerFitMode.Fill when
-                radius > 0.0 &&
-                Math.Max(rawWidth, rawHeight) > 1e-9 =>
-                    (2.0 * radius * AutoFitMargin) /
-                    Math.Max(rawWidth, rawHeight),
-            PlannerFitMode.Inside when
-                radius > 0.0 &&
-                RawArtworkRadius(
-                    source,
-                    rawCenterX,
-                    rawCenterY) > 1e-9 =>
-                    (radius * AutoFitMargin) /
-                    RawArtworkRadius(
-                        source,
-                        rawCenterX,
-                        rawCenterY),
-            _ => 1.0
-        };
-        var artworkScale =
-            settings.Artwork.Scale *
-            fitFactor;
+        var artworkScale = ArtworkScale(
+            source,
+            settings,
+            radius);
         var offsetX = settings.Artwork.OffsetXmm;
         var offsetY = settings.Artwork.OffsetYmm;
 
@@ -88,6 +67,49 @@ public static class PrepareArtworkSceneBuilder
             paths,
             guideCenter: Vector2.Zero,
             backgroundColor: Vector3.One);
+    }
+
+    public static PlannerSettingsProfile? CreateFastPreviewProfile(
+        GpuScene source,
+        PlannerSettingsProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        ArgumentNullException.ThrowIfNull(profile);
+        var settings = profile.Settings;
+        if (settings.Artwork.PaperPreset != PlannerPaperPreset.Source ||
+            settings.Artwork.FrameCenterMm is not null ||
+            settings.Artwork.FitFrameMm is not null ||
+            settings.Compensation.RowLocked)
+        {
+            return null;
+        }
+        var artworkScale = ArtworkScale(
+            source,
+            settings,
+            PlanningRadiusMm(settings));
+        var fast = profile with
+        {
+            Settings = settings with
+            {
+                Artwork = settings.Artwork with
+                {
+                    FitMode = PlannerFitMode.Manual,
+                    Scale = artworkScale
+                },
+                Geometry = settings.Geometry with
+                {
+                    CompensatePenWidth = false
+                },
+                Compensation = settings.Compensation with
+                {
+                    ProfilePath = string.Empty,
+                    RowLocked = false,
+                    ExactPreview = false
+                }
+            }
+        };
+        PlannerSettingsProfiles.Validate(fast);
+        return fast;
     }
 
     public static double PlanningRadiusMm(
@@ -127,6 +149,39 @@ public static class PrepareArtworkSceneBuilder
                 Math.Pow(vertex.Y - centerY, 2.0)))
             .DefaultIfEmpty(0.0)
             .Max();
+    }
+
+    private static double ArtworkScale(
+        GpuScene source,
+        PlannerSettings settings,
+        double radius)
+    {
+        if (settings.Artwork.FitMode == PlannerFitMode.Manual)
+        {
+            return settings.Artwork.Scale;
+        }
+        if (radius <= 0.0)
+        {
+            return settings.Artwork.Scale;
+        }
+        if (settings.Artwork.FitMode == PlannerFitMode.Fill)
+        {
+            var longest = Math.Max(
+                source.Bounds.Width,
+                source.Bounds.Height);
+            return longest <= 1e-9
+                ? settings.Artwork.Scale
+                : settings.Artwork.Scale *
+                  ((2.0 * radius * AutoFitMargin) / longest);
+        }
+        var rawRadius = RawArtworkRadius(
+            source,
+            source.Bounds.Center.X,
+            source.Bounds.Center.Y);
+        return rawRadius <= 1e-9
+            ? settings.Artwork.Scale
+            : settings.Artwork.Scale *
+              ((radius * AutoFitMargin) / rawRadius);
     }
 
     private static double CompensationReserveMm(

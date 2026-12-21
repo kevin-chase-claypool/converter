@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261221-fast-native-preview"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore fast nominal in-memory Preview
+
+- Operator asked why V2 Preview was much slower than V1. V1 used an in-process
+  nominal preview path, skipped exact bed compensation by default, emitted no
+  G-code during Preview, shared one plan, and cached fitted geometry. V2 had
+  routed normal Preview through exact native/Python planning plus temporary
+  G-code write/readback; `plotropolis-1908.svg` took roughly `6-10.6 s`.
+- `NativePlannerBackend.PlanPreviewAsync` now returns the motion artifact in
+  memory and never calls `NativeGCodeWriter`. The fast profile converts
+  Fill bed/Fit inside into explicit fitted Manual placement, clears bed and
+  pen-width compensation for nominal display, and clips post-processed
+  polylines to the preview circle. Saved native planning remains strict.
+- Normal Convert Preview tries native fast nominal first. Unsupported profiles
+  and Exact compensated preview fall back to `MotionPreviewPlanner` exact
+  temporary-G-code readback. Plan G-code remains exact. A path/length/mtime and
+  fitted-profile-fingerprint cache makes unchanged repeats immediate.
+- Benchmark on `plotropolis-1908.svg`: exact Python/G-code route `8.9 s`;
+  native fast nominal first runs `2.08 s` and `1.82 s` (**4-5x faster**);
+  final Release `0.55 s`; immediate unchanged repeat `0.00 s`, cached. Native result had 8,338
+  contours / 40,206 points, stayed inside the green drawable circle, and wrote
+  no file. UI explicitly identifies nominal preview and omitted compensation.
+- Tradeoff: fast native geometry differs from exact output (8,338 versus 2,192
+  contours for this profile), so it is for placement/clipping/route review.
+  Exact compensated preview and Plan G-code remain authoritative for final
+  density, line count, compensation, and machine coordinates.
+- Verification: targeted native preview/profile tests `5/5`; Debug and Release
+  suites **446/446**; Release build `0` warnings/errors. The first Release run
+  hit one transient teardown race in unchanged `GrblHalProbeTests`; immediate
+  full Release rerun passed all `446`. Unsupported native settings still use
+  the slower exact fallback; persistent Python preview worker and cross-offset
+  geometry caching remain open.
+- Evidence: `WSW-20261221-005`; `ADR-103`;
+  `2026-12-21-fast-native-nominal-preview.md`.
+- Category: software, windows-software, converter-v2, preview, performance,
+  native-planner, nominal-motion, in-memory, cache, clipping, verification.
+
 <a id="elog-20261221-prepare-placement-drag"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Drag artwork inside Prepare bed and clip it in Preview
 

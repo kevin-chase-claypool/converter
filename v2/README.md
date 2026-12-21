@@ -380,13 +380,23 @@ owner and a four-pen paper overlay is still required. See
 
 ## Planned-motion playback
 
-Motion preview is re-read from executable G-code into the shared motion model.
-For **Preview**, that G-code is temporary and removed after readback; for
-**Plan G-code...**, it is the saved output. The Preview stage can play, pause,
-restart, and display current X/Y/A, progress, active strategy, and the current
-command. Its single-pen viewport is a white paper surface with black drawing
-marks. Source and generated views are upright in the page/bed frame. Pen-up
-travel paths and the playback position marker are not drawn.
+The normal single-artwork **Preview** uses a V1-style fast nominal path. The
+host converts Fill bed/Fit inside into an explicit fitted manual placement and
+asks `NativePlannerBackend.PlanPreviewAsync` for an in-memory `MotionProgram`.
+It omits bed compensation, pen-width geometry compensation, G-code writing, and
+G-code readback. The native preview clips over-range polylines to the preview
+planning circle. Identical repeated Preview requests reuse the in-memory result.
+Unsupported native profiles, source-paper/frame modes, row-locked compensation,
+and **Exact compensated preview (slow)** route to `MotionPreviewPlanner`, which
+generates temporary executable G-code, reads it back, and removes it.
+**Plan G-code...** always uses the authoritative retained-output path.
+
+The Preview stage can play, pause, restart, and display current X/Y/A,
+progress, active strategy, and current command. Its single-pen viewport is a
+white paper surface with black drawing marks. Source and generated views are
+upright in the page/bed frame. Pen-up travel paths and the playback position
+marker are not drawn. The fast path is explicitly nominal and may differ from
+saved G-code in compensation-adjusted geometry and contour density.
 
 Playback speed comes from the typed profile and does not alter G-code. The
 preview has no sender, controller, WebView, file-upload, or motion authority.

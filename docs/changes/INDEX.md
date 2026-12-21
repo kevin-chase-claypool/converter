@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-005` | windows-software | verified | [Restore fast nominal native Preview in Converter V2](windows-software/2026/2026-12-21-fast-native-nominal-preview.md) |
 | 2026-12-21 | `WSW-20261221-004` | windows-software | verified | [Place artwork interactively in Converter V2 Prepare](windows-software/2026/2026-12-21-prepare-bed-placement-drag.md) |
 | 2026-12-21 | `WSW-20261221-003` | windows-software | verified | [Present Convert preview as upright black ink on white paper](windows-software/2026/2026-12-21-convert-preview-white-paper-upright.md) |
 | 2026-12-21 | `WSW-20261221-002` | windows-software | verified | [Restore the V1 Convert settings in Converter V2](windows-software/2026/2026-12-21-converter-v2-convert-settings-editor.md) |

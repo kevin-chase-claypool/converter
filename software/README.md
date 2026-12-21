@@ -239,9 +239,15 @@ redacts the temporary path, and removes the directory before showing playback.
 It does not prompt for an output path or create a saved Planned job. Only Plan
 G-code records an output path and makes upload eligibility possible.
 
-Native and Python plan output is reconstructed from executable G-code before
-playback. The Preview stage provides read-only play/pause/restart, progress,
-current X/Y/A, and active command. Convert's Preview viewport alone is styled as
+Normal Convert Preview now uses a fast nominal native path: fitted manual
+placement is planned in memory, over-range polylines are clipped for display,
+and bed/pen-width compensation plus G-code write/readback are skipped. Repeated
+unchanged Preview requests use the cache. Unsupported native profiles and
+Exact compensated preview use the authoritative temporary-G-code readback path;
+Plan G-code always saves the exact job. This restores the V1 distinction
+between fast visualization and exact output. The Preview stage provides
+read-only play/pause/restart, progress, current X/Y/A, and active command.
+Convert's Preview viewport alone is styled as
 white paper with black pen-down marks, upright in the page/bed frame; pen-up
 travel paths and the position marker are omitted. The surrounding application
 theme, CMYK ink colors, and saved commands are unchanged. Preview-only playback

@@ -2,28 +2,35 @@
 
 ## Status
 
-Planned-motion playback and G-code readback are implemented for native and
-Python-produced motion. **Preview** reads back temporary G-code that is removed
-before playback starts; **Plan G-code...** reads back the retained output.
-Playback is read-only and does not represent live machine position.
+Planned-motion playback is implemented from both direct native preview
+programs and G-code readback. Normal single-artwork **Preview** plans a nominal
+native `MotionProgram` in memory without writing or reading G-code; unsupported
+profiles and Exact compensated preview use temporary-G-code readback that is
+removed before playback. **Plan G-code...** reads back the retained exact
+output. Playback is read-only and does not represent live machine position.
 
 ## Data path
 
 ```text
-                         +-> Preview: temporary .gcode -> remove after readback
-native planner --+       |
-                 +-> GCodeMotionReader -> MotionProgram -> MotionPlayback
-Python planner --+       |                         |
-                         +-> Plan: saved .gcode   v
-                                      GPU completed/pending paths
+Convert profile -> fitted nominal native preview -> MotionProgram
+                                                        |
+exact fallback -> temporary .gcode -> GCodeMotionReader +
+                                                        v
+Plan G-code -> saved .gcode -> GCodeMotionReader -> MotionPlayback
 ```
 
-Preview and playback both use the executable G-code reconstruction. Preview
-generation uses `MotionPreviewPlanner`, which owns a unique temporary directory,
-reads its output into `MotionProgram`, replaces the temporary path in reported
-backend output, and deletes the directory before returning. Only a successful
-**Plan G-code...** operation records a `Planned job`, output path, or upload
-eligibility.
+The fast profile converts Fill bed/Fit inside to explicit Manual scale using
+the compensation- and pen-aware planning radius. It clears compensation and
+pen-width stroke compensation for nominal display. `PlanPreviewAsync` skips
+`NativeGCodeWriter` and returns the in-memory artifact; preview-only clipping
+uses `CmykArtworkPlacement.ClipPolylinesToCircle`. A file path, content length,
+modification time, and profile fingerprint key an in-memory cache for identical
+repeat requests.
+
+`MotionPreviewPlanner` remains the exact fallback: it owns a unique temporary
+directory, writes executable G-code, reads it into `MotionProgram`, redacts the
+temporary path, and deletes the directory. Only **Plan G-code...** records a
+Planned job, output path, or upload eligibility.
 
 ## MotionProgram
 

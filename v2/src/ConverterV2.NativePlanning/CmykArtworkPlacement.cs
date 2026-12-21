@@ -155,6 +155,51 @@ public static class CmykArtworkPlacement
         };
     }
 
+    public static IReadOnlyList<Point2[]> ClipPolylinesToCircle(
+        IReadOnlyList<Point2[]> polylines,
+        double centreX,
+        double centreY,
+        double radiusMm)
+    {
+        ArgumentNullException.ThrowIfNull(polylines);
+        if (!double.IsFinite(centreX) ||
+            !double.IsFinite(centreY) ||
+            !double.IsFinite(radiusMm) ||
+            radiusMm <= 0.0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(radiusMm),
+                "Polyline clip center and radius must be finite and the radius positive.");
+        }
+        var result = new List<Point2[]>();
+        foreach (var polyline in polylines)
+        {
+            if (polyline.Length == 0)
+            {
+                continue;
+            }
+            if (polyline.Length == 1)
+            {
+                var dx = polyline[0].X - centreX;
+                var dy = polyline[0].Y - centreY;
+                if ((dx * dx) + (dy * dy) <=
+                    (radiusMm + Epsilon) *
+                    (radiusMm + Epsilon))
+                {
+                    result.Add([polyline[0]]);
+                }
+                continue;
+            }
+            ClipPolylineToDrawableArea(
+                polyline,
+                centreX,
+                centreY,
+                radiusMm,
+                result);
+        }
+        return result.ToArray();
+    }
+
     private static void ClipPolylineToDrawableArea(
         IReadOnlyList<Point2> mapped,
         double centreX,
