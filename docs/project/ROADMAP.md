@@ -1524,14 +1524,16 @@ scale; configured pen dwells are added unscaled. The card shows projected
 total, model total, scale, draw, travel, and pen breakdown, while playback
 speed remains independent. Debug and Release suites pass `448/448`. Evidence:
 `WSW-20261221-006`, ADR-104.
-Progress 2026-12-21: native intersection routing was corrected to traverse only
-original graph edges. Odd-degree components now retrace existing branches via
-a minimum-tree T-join before the Euler walk; the old shortcut had emitted
-non-SVG chords across blank paper. A four-branch regression and the routed
-`plotropolis` preview verify the invariant. Suites pass `449/449`. Technical
-debt: intersection discovery remains quadratic and the valid city route took
-about `60 s` in Debug with heavy retracing; spatial indexing/pruning and
-operator guidance for dense artwork remain open. Evidence:
+Progress 2026-12-21: native intersection routing was corrected twice. The first
+fix traversed only original edges but duplicated branches through a T-join;
+residual line artifacts remained at high zoom. Native routing now pairs odd
+nodes with temporary graph-only bridges, finds an Euler edge circuit, removes
+the bridges, and emits separate trails. Every post-processed segment is drawn
+at most once; no connector and no retrace is emitted. A four-branch chord
+regression, crossing regression, zero-retrace assertions, and native planner
+statistics coverage pass; suites pass `449/449`. Technical debt: intersection
+discovery remains quadratic, and more trails mean more pen lifts on highly
+branched graphs. Spatial indexing remains open. Evidence:
 `WSW-20261221-007`.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered

@@ -158,7 +158,7 @@ internal static class ConvertSettingsCatalog
                 "Geometry",
                 "route_intersecting_contours",
                 "Route intersecting strokes",
-                "Traverse crossings and T-junctions as connected pen-down paths. This may retrace ink and make crossings darker.",
+                "Traverse crossings and T-junctions using existing segments only. Native preview draws every segment once and lifts between separate trails; the exact Python fallback may retrace existing ink.",
                 settings => settings.Geometry.RouteIntersectingContours,
                 (settings, value) => settings with
                 {

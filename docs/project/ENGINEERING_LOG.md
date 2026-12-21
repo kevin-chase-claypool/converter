@@ -12,18 +12,23 @@
   endpoints; backtracking could place two non-adjacent leaves consecutively,
   creating a pen-down chord. The Python fallback already had parity correction.
 - Native routing now extracts connected components, computes odd-degree
-  vertices, duplicates only existing paths via a deterministic minimum-tree
-  T-join when parity requires retracing, and performs an Euler walk on that
-  augmented edge set. Added route length is existing-edge retrace only.
-- New regression failed before the fix at leaf-to-leaf chord
-  `(10,-10) -> (0,-10)` and passes afterward; all six geometry-postprocess
-  tests pass. With join+route enabled, the city artwork completed with 2,817
-  contours / 88,174 points and 5,730 routed contours, without invented chords.
-- Performance warning: valid routing on the city file took about `59.87 s` in
-  Debug because it retraces heavily and raises native motion-planning work;
-  the faulty shortcut had taken `3.43 s`. Routing remains opt-in and is not
-  recommended for dense artwork unless fewer pen lifts justify retraced/darkened
-  ink. Spatial indexing of intersections remains follow-up work.
+  vertices, pairs odd nodes with temporary graph-only bridges, finds an Euler
+  edge circuit, removes those bridges, and emits separate trails. Every
+  original post-processed segment is drawn at most once; native retraced
+  length is zero.
+- An intermediate parity-correct T-join retained existing-edge retracing but
+  the operator still saw residual line artifacts at high zoom. Roughly 20% of
+  the city route was duplicate traversal, which could rasterize slightly apart
+  through the rotating-bed solver. That approach was superseded by
+  bridge-split trails.
+- The four-leaf regression failed at leaf-to-leaf chord
+  `(10,-10) -> (0,-10)`. Final tests require two trails, exactly four branch
+  traversals, no non-branch segment, and zero retrace; the crossing case also
+  requires zero retrace. All six geometry-postprocess tests pass.
+- Performance/review tradeoff: no-retrace routing needs more pen lifts on
+  highly branched graphs but never redraws existing paths. Intersection search
+  remains quadratic; spatial indexing is follow-up work. Legacy Python exact
+  fallback retains its documented existing-edge retrace policy.
 - Verification: Debug and Release suites **449/449**; Release build `0`
   warnings/errors.
 - Evidence: `WSW-20261221-007`;

@@ -59,7 +59,7 @@ public sealed class GeometryPostProcessorTests
     }
 
     [Fact]
-    public void Routing_splits_crossings_and_retraces_only_graph_edges_when_needed()
+    public void Routing_splits_crossings_without_retracing_or_inventing_edges()
     {
         Point2[][] contours =
         [
@@ -77,12 +77,23 @@ public sealed class GeometryPostProcessorTests
             settings,
             TestContext.Current.CancellationToken);
 
-        var route = Assert.Single(result.Contours);
-        Assert.Contains(route, point => point.DistanceTo(Point2.Origin) < 1e-9);
-        Assert.True(route.Length >= 5);
-        Assert.Equal(1, result.Stats.RoutedContours);
+        Assert.Equal(2, result.Contours.Count);
+        Assert.All(
+            result.Contours,
+            route =>
+            {
+                Assert.Contains(
+                    route,
+                    point => point.DistanceTo(Point2.Origin) < 1e-9);
+                for (var index = 1; index < route.Length; index++)
+                {
+                    Assert.True(
+                        Math.Abs(route[index - 1].Y - route[index].Y) < 1e-9 ||
+                        Math.Abs(route[index - 1].X - route[index].X) < 1e-9);
+                }
+            });
         Assert.Equal(1, result.Stats.IntersectionComponents);
-        Assert.True(result.Stats.RetracedLengthMm > 0.0);
+        Assert.Equal(0.0, result.Stats.RetracedLengthMm, 6);
     }
 
     [Fact]
@@ -110,18 +121,25 @@ public sealed class GeometryPostProcessorTests
             settings,
             TestContext.Current.CancellationToken);
 
-        var route = Assert.Single(result.Contours);
-        for (var index = 1; index < route.Length; index++)
+        Assert.Equal(2, result.Contours.Count);
+        foreach (var route in result.Contours)
         {
-            var start = route[index - 1];
-            var end = route[index];
-            Assert.True(
-                start.DistanceTo(center) < 1e-9 &&
-                leaves.Any(leaf => leaf.DistanceTo(end) < 1e-9) ||
-                end.DistanceTo(center) < 1e-9 &&
-                leaves.Any(leaf => leaf.DistanceTo(start) < 1e-9),
-                $"Route segment {index} ({start.X},{start.Y}) -> ({end.X},{end.Y}) is not an original branch.");
+            for (var index = 1; index < route.Length; index++)
+            {
+                var start = route[index - 1];
+                var end = route[index];
+                Assert.True(
+                    start.DistanceTo(center) < 1e-9 &&
+                    leaves.Any(leaf => leaf.DistanceTo(end) < 1e-9) ||
+                    end.DistanceTo(center) < 1e-9 &&
+                    leaves.Any(leaf => leaf.DistanceTo(start) < 1e-9),
+                    $"Route segment {index} ({start.X},{start.Y}) -> ({end.X},{end.Y}) is not an original branch.");
+            }
         }
+        Assert.Equal(
+            leaves.Length,
+            result.Contours.Sum(route => route.Length - 1));
+        Assert.Equal(0.0, result.Stats.RetracedLengthMm, 6);
     }
 
     [Fact]

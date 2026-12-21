@@ -311,7 +311,10 @@ public sealed partial class NativePlannerBackendTests
                     route: true,
                     joinTolerance: 0.001),
                 Verify = (Action<GeometryPostProcessStats>)(stats =>
-                    Assert.Equal(1, stats.RoutedContours))
+                {
+                    Assert.Equal(1, stats.IntersectionComponents);
+                    Assert.Equal(0.0, stats.RetracedLengthMm, 6);
+                })
             }
         };
 
