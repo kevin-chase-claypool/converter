@@ -1653,11 +1653,44 @@
                                                FontSize="16"
                                                FontWeight="SemiBold"
                                                Text="{Binding PlanStatus}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontSize="11"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding PlanSummary}" />
+                                    <Border Margin="0,9,0,0"
+                                            Height="246"
+                                            Background="#0D1D29"
+                                            BorderBrush="#29465A"
+                                            BorderThickness="1"
+                                            CornerRadius="6">
+                                        <ScrollViewer Padding="8,4"
+                                                      HorizontalScrollBarVisibility="Disabled"
+                                                      VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding PlanSummaryRows}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Padding="0,6"
+                                                                BorderBrush="#20384A"
+                                                                BorderThickness="0,0,0,1">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="102" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0"
+                                                                           Margin="0,0,8,0"
+                                                                           FontSize="10"
+                                                                           Foreground="#8FA4B5"
+                                                                           TextWrapping="Wrap"
+                                                                           Text="{Binding Label}" />
+                                                                <TextBlock Grid.Column="1"
+                                                                           FontSize="11"
+                                                                           Foreground="#DCE8F0"
+                                                                           TextWrapping="Wrap"
+                                                                           Text="{Binding Value}" />
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 

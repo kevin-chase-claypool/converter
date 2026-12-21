@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ConverterV2.Domain.Scene;
@@ -13,6 +14,19 @@ namespace ConverterV2.Host.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private const double MaximumPenDiameterMm = 6.0;
+    private static readonly Regex NativeArtworkMetricsPattern = new(
+        @"Native\s+(?<motion>[A-Za-z][A-Za-z-]*)\s+artwork:\s*" +
+        @"(?<contours>\d+)\s+contours,\s*" +
+        @"(?<points>\d+)\s+points,\s*" +
+        @"(?<draw>[0-9]+(?:\.[0-9]+)?)\s+mm draw,\s*" +
+        @"(?<travel>[0-9]+(?:\.[0-9]+)?)\s+mm travel;\s*" +
+        @"(?<simplified>\d+)\s+simplified points,\s*" +
+        @"(?<joined>\d+)\s+joined,\s*" +
+        @"(?<routed>\d+)\s+routed,\s*" +
+        @"(?<reversed>\d+)\s+reversed;\s*" +
+        @"(?<hatchSegments>\d+)\s+hatch segments,\s*" +
+        @"(?<hatchLength>[0-9]+(?:\.[0-9]+)?)\s+mm hatch\.",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private PreparationToolChoice _selectedPreparationTool =
         PreparationToolCatalog.SingleArtwork;
@@ -168,6 +182,12 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private string _planSummary =
         "Supported profiles use the native planner; unsupported profiles fall back to Python 3.13.";
+
+    [ObservableProperty]
+    private IReadOnlyList<PlanSummaryRow> _planSummaryRows =
+    [
+        new("Status", "No plan loaded")
+    ];
 
     [ObservableProperty]
     private string _settingsProfileSummary =
@@ -433,6 +453,11 @@ public sealed partial class MainViewModel : ObservableObject
         IsPreviewPlanning = false;
         PlanStatus = "Artwork loaded";
         PlanSummary = "Plan this artwork to create G-code from the native planner or its Python fallback.";
+        PlanSummaryRows =
+        [
+            new("Status", "Artwork loaded"),
+            new("Next", "Run Preview or Plan G-code.")
+        ];
         PathSummary = $"{gpuPathCount} GPU paths | {vertexCount:N0} vertices";
         Diagnostics = scene.Diagnostics.Count == 0
             ? "No parser diagnostics."
@@ -464,6 +489,10 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlanning = true;
         PlanStatus = "Planning";
         PlanSummary = status;
+        PlanSummaryRows =
+        [
+            new("Progress", status)
+        ];
         UpdateGate();
     }
 
@@ -694,11 +723,23 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlanning = false;
         HasPlannedJob = result.Succeeded;
         PlanStatus = result.Succeeded ? "Plan ready" : "Planning failed";
-        PlanSummary = result.Succeeded
-            ? FormatPlanSummary(result)
-            : string.IsNullOrWhiteSpace(result.StandardError)
+        if (result.Succeeded)
+        {
+            PlanSummary = FormatPlanSummary(result);
+            PlanSummaryRows =
+                CreatePlanSummaryRows(result, isPreview: false);
+        }
+        else
+        {
+            var error = string.IsNullOrWhiteSpace(result.StandardError)
                 ? $"Planner exited with code {result.ExitCode}."
                 : result.StandardError;
+            PlanSummary = error;
+            PlanSummaryRows =
+            [
+                new("Error", error)
+            ];
+        }
         GcodePath = result.OutputPath;
         HasMatchingJobProfile =
             result.Succeeded &&
@@ -720,6 +761,10 @@ public sealed partial class MainViewModel : ObservableObject
         SenderJobStatus = "No sender job selected.";
         PlanStatus = "Planning failed";
         PlanSummary = message;
+        PlanSummaryRows =
+        [
+            new("Error", message)
+        ];
         UpdateGate();
     }
 
@@ -731,6 +776,10 @@ public sealed partial class MainViewModel : ObservableObject
         }
         PlanStatus = "Building motion preview";
         PlanSummary = status;
+        PlanSummaryRows =
+        [
+            new("Progress", status)
+        ];
     }
 
     public void SetMotionPreviewReady(PlanningResult result)
@@ -741,6 +790,8 @@ public sealed partial class MainViewModel : ObservableObject
         PlanSummary =
             "Preview only; no G-code file was saved. " +
             FormatPlanSummary(result);
+        PlanSummaryRows =
+            CreatePlanSummaryRows(result, isPreview: true);
         UpdateGate();
         SetStage(WorkflowStage.Preview);
     }
@@ -750,7 +801,150 @@ public sealed partial class MainViewModel : ObservableObject
         IsPreviewPlanning = false;
         PlanStatus = "Preview failed";
         PlanSummary = message;
+        PlanSummaryRows =
+        [
+            new("Error", message)
+        ];
         UpdateGate();
+    }
+
+    private static IReadOnlyList<PlanSummaryRow>
+        CreatePlanSummaryRows(
+            PlanningResult result,
+            bool isPreview)
+    {
+        var rows = new List<PlanSummaryRow>();
+        var cached = result.StandardOutput.StartsWith(
+            "Cached ",
+            StringComparison.OrdinalIgnoreCase);
+        if (isPreview)
+        {
+            rows.Add(new(
+                "Result",
+                "Preview only — no G-code file saved"));
+            rows.Add(new("Backend", result.Backend));
+            rows.Add(new("Mode", "In-memory motion"));
+            rows.Add(new(
+                "Elapsed",
+                $"{result.Elapsed.TotalSeconds:F2} s" +
+                (cached ? " (cached)" : string.Empty)));
+            rows.Add(new("Output", "No G-code file was generated"));
+            if (result.Backend.Contains(
+                    "fast nominal preview",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                rows.Add(new("Preview mode", "Fast nominal"));
+                rows.Add(new(
+                    "Compensation",
+                    "Bed and pen-width compensation omitted"));
+            }
+            if (cached)
+            {
+                rows.Add(new(
+                    "Cache",
+                    "Reused in-memory result"));
+            }
+        }
+        else
+        {
+            rows.Add(new("Result", "G-code planned"));
+            rows.Add(new("Backend", result.Backend));
+            rows.Add(new(
+                "Elapsed",
+                $"{result.Elapsed.TotalSeconds:F1} s"));
+            rows.Add(new(
+                "G-code lines",
+                result.LineCount.ToString(
+                    "N0",
+                    CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "File size",
+                $"{result.FileSizeBytes / 1024.0:F1} KB"));
+            if (!string.IsNullOrWhiteSpace(result.OutputPath))
+            {
+                rows.Add(new(
+                    "File",
+                    Path.GetFileName(result.OutputPath)));
+            }
+        }
+
+        var metrics = NativeArtworkMetricsPattern.Match(
+            result.StandardOutput);
+        if (metrics.Success)
+        {
+            rows.Add(new(
+                "Motion",
+                $"{metrics.Groups["motion"].Value} artwork"));
+            rows.Add(new(
+                "Contours",
+                int.Parse(
+                        metrics.Groups["contours"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Points",
+                int.Parse(
+                        metrics.Groups["points"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Draw length",
+                FormatMetricLength(metrics.Groups["draw"].Value)));
+            rows.Add(new(
+                "Travel length",
+                FormatMetricLength(metrics.Groups["travel"].Value)));
+            rows.Add(new(
+                "Simplified",
+                $"{int.Parse(
+                    metrics.Groups["simplified"].Value,
+                    CultureInfo.InvariantCulture):N0} points"));
+            rows.Add(new(
+                "Joined",
+                int.Parse(
+                        metrics.Groups["joined"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Routed",
+                int.Parse(
+                        metrics.Groups["routed"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Reversed",
+                int.Parse(
+                        metrics.Groups["reversed"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Hatch segments",
+                int.Parse(
+                        metrics.Groups["hatchSegments"].Value,
+                        CultureInfo.InvariantCulture)
+                    .ToString("N0", CultureInfo.InvariantCulture)));
+            rows.Add(new(
+                "Hatch length",
+                FormatMetricLength(
+                    metrics.Groups["hatchLength"].Value)));
+        }
+        else if (!string.IsNullOrWhiteSpace(result.StandardOutput))
+        {
+            rows.Add(new(
+                "Planner output",
+                result.StandardOutput.Trim()));
+        }
+
+        return rows;
+    }
+
+    private static string FormatMetricLength(string value)
+    {
+        return double.Parse(
+                   value,
+                   NumberStyles.Float,
+                   CultureInfo.InvariantCulture)
+               .ToString("N1", CultureInfo.InvariantCulture) +
+               " mm";
     }
 
     private static string FormatPlanSummary(PlanningResult result)
@@ -1011,6 +1205,10 @@ public sealed partial class MainViewModel : ObservableObject
         PlanStatus = "Building motion preview";
         PlanSummary =
             "Planning artwork for preview; no G-code file will be saved.";
+        PlanSummaryRows =
+        [
+            new("Progress", PlanSummary)
+        ];
         PreviewPlanRequested?.Invoke(
             this,
             EventArgs.Empty);
@@ -1047,6 +1245,11 @@ public sealed partial class MainViewModel : ObservableObject
         IsPreviewPlanning = false;
         PlanStatus = "Motion preview cancelled.";
         PlanSummary = "Preview cancelled; no G-code file was saved.";
+        PlanSummaryRows =
+        [
+            new("Status", "Motion preview cancelled"),
+            new("Output", "No G-code file was saved")
+        ];
         CancelPreviewPlanRequested?.Invoke(
             this,
             EventArgs.Empty);

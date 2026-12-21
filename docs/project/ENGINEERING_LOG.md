@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261221-plan-status-table"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Present Plan Status as scrollable two-column table
+
+- Operator identified the right-hand Plan Status paragraph as hard to read and
+  requested a scrollable two-column table.
+- `PlanSummaryRows` now supplies label/value rows for result, backend, preview
+  or saved-output state, elapsed/cache state, output metadata, motion mode,
+  contours, points, formatted draw/travel lengths, simplification/join/route/
+  reversal counts, and hatch totals.
+- The right Plan Status card uses a fixed-height bounded `ScrollViewer` with a
+  `102,*` two-column row template. The original `PlanSummary` string remains
+  intact for other status surfaces; unknown planner output falls back to a
+  wrapped Planner output row.
+- Verification: cached-fast and saved-plan metadata row tests; Debug and
+  Release suites **458/458**; builds 0 warnings/errors; live Release inspection
+  confirmed the table columns, formatted values, and independent scrollbar.
+- Evidence: `WSW-20261221-014`;
+  `2026-12-21-plan-status-metrics-table.md`;
+  `CONVERTER_V2_WORKFLOW.md`.
+- Category: software, windows-software, converter-v2, preview, motion-review,
+  plan-status, table, readability, verification.
+
 <a id="elog-20261221-accelerate-native-preview-geometry"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Accelerate Preview without changing routed output
 

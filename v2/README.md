@@ -441,6 +441,15 @@ native approximation, while exact Preview/Plan playback uses the reconstructed
 exact program. It is neither playback duration nor controller-measured
 completion time.
 
+The right-hand **Plan Status** card formats `PlanningResult` into a bounded
+scrollable two-column label/value table instead of one wrapped paragraph.
+Rows cover result, backend, preview/save mode, elapsed/cache state, G-code
+line/size/file metadata, motion mode, contours, points, draw/travel length,
+simplified/joined/routed/reversed counts, and hatch segments/length. Cached
+preview repeats explicitly show `0.00 s (cached)` and a cache-hit row.
+Unrecognized planner output remains available in a wrapped `Planner output`
+row, and `PlanSummary` is retained for other status consumers.
+
 Playback speed comes from the typed profile and does not alter G-code. The
 preview has no sender, controller, WebView, file-upload, or motion authority.
 `GCodeMotionReader` excludes `G53` park and controller macro execution from bed

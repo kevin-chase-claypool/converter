@@ -67,6 +67,88 @@ public sealed class WorkflowTests
     }
 
     [Fact]
+    public void Preview_summary_rows_expose_metrics_and_cache_state()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SetMotionPreviewReady(
+            new PlanningResult(
+                "Converter V2 native fast nominal preview",
+                "artwork.svg",
+                string.Empty,
+                Succeeded: true,
+                ExitCode: 0,
+                LineCount: 0,
+                FileSizeBytes: 0,
+                Elapsed: TimeSpan.Zero,
+                StandardOutput:
+                    "Cached Fast nominal preview; no G-code file was generated; " +
+                    "bed and pen-width compensation are omitted. Native rTheta artwork: " +
+                    "4070 contours, 109878 points, 380814.8 mm draw, 15167.3 mm travel; " +
+                    "18824 simplified points, 349 joined, 11029 routed, 1758 reversed; " +
+                    "0 hatch segments, 0.0 mm hatch.",
+                StandardError: string.Empty));
+
+        var rows = viewModel.PlanSummaryRows.ToDictionary(
+            row => row.Label,
+            row => row.Value);
+
+        Assert.Equal(
+            "Preview only — no G-code file saved",
+            rows["Result"]);
+        Assert.Equal(
+            "Converter V2 native fast nominal preview",
+            rows["Backend"]);
+        Assert.Equal("0.00 s (cached)", rows["Elapsed"]);
+        Assert.Equal("Reused in-memory result", rows["Cache"]);
+        Assert.Equal("rTheta artwork", rows["Motion"]);
+        Assert.Equal("4,070", rows["Contours"]);
+        Assert.Equal("109,878", rows["Points"]);
+        Assert.Equal("380,814.8 mm", rows["Draw length"]);
+        Assert.Equal("15,167.3 mm", rows["Travel length"]);
+        Assert.Equal("18,824 points", rows["Simplified"]);
+        Assert.Equal("349", rows["Joined"]);
+        Assert.Equal("11,029", rows["Routed"]);
+        Assert.Equal("1,758", rows["Reversed"]);
+        Assert.Equal("0", rows["Hatch segments"]);
+        Assert.Equal("0.0 mm", rows["Hatch length"]);
+    }
+
+    [Fact]
+    public void Saved_plan_summary_rows_include_gcode_and_motion_metadata()
+    {
+        var viewModel = CreateViewModel();
+        viewModel.SetPlanResult(
+            new PlanningResult(
+                "Converter V2 native outline planner",
+                "artwork.svg",
+                "job.gcode",
+                Succeeded: true,
+                ExitCode: 0,
+                LineCount: 1200,
+                FileSizeBytes: 4096,
+                Elapsed: TimeSpan.FromSeconds(1.25),
+                StandardOutput:
+                    "Native fixed-bed artwork: 12 contours, 80 points, " +
+                    "125.0 mm draw, 20.0 mm travel; 3 simplified points, " +
+                    "1 joined, 0 routed, 2 reversed; 4 hatch segments, " +
+                    "9.5 mm hatch.",
+                StandardError: string.Empty));
+
+        var rows = viewModel.PlanSummaryRows.ToDictionary(
+            row => row.Label,
+            row => row.Value);
+
+        Assert.Equal("G-code planned", rows["Result"]);
+        Assert.Equal("1.2 s", rows["Elapsed"]);
+        Assert.Equal("1,200", rows["G-code lines"]);
+        Assert.Equal("4.0 KB", rows["File size"]);
+        Assert.Equal("job.gcode", rows["File"]);
+        Assert.Equal("fixed-bed artwork", rows["Motion"]);
+        Assert.Equal("12", rows["Contours"]);
+        Assert.Equal("4", rows["Hatch segments"]);
+    }
+
+    [Fact]
     public void Upload_and_start_remain_disabled_without_a_motion_supervisor()
     {
         var gate = WorkflowGateEvaluator.Evaluate(

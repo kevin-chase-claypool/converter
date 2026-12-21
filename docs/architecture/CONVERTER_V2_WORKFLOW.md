@@ -402,6 +402,10 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   changes. Spatial join/routing acceleration preserves the complete routed
   traversal digest while reducing the dense `plotropolis` live preview from
   `15.66 s` to `1.73 s`.
+- Motion Review exposes planner results in the right-hand Plan Status card as
+  a fixed-height scrollable two-column label/value table. Structured rows keep
+  cache state, output metadata, motion geometry, lengths, and post-processing
+  counts scannable; `PlanSummary` remains intact for other status surfaces.
 - Preview tests verify exact 18.1-inch bed and 14.0-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork
