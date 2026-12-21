@@ -58,10 +58,15 @@ Enabled by `route_intersecting_contours`. The module:
 2. splits segments at intersection parameters;
 3. quantizes shared nodes within join tolerance;
 4. builds an undirected graph of existing edges;
-5. walks each connected component once, retracing existing edges when required
-   to keep the graph connected.
+5. inspects odd-degree graph vertices; when more than two exist, duplicates
+   paths made only from existing graph edges to leave a valid Euler trail;
+6. walks the augmented connected component without jumping between
+   non-adjacent nodes.
 
 No connector is invented through blank paper. Closed contours remain unchanged.
+The invariant is stronger than "keeps the pen down": every consecutive output
+segment must correspond to an original graph edge in either direction. Duplicate
+traversals are reported as retraced length and can darken that existing ink.
 
 ### Ordering and reversal
 
