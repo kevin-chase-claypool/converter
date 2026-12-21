@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261221-process-feature-layout-header-actions"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Separate Process/Feature panels and add header action menus
+
+- Operator asked to remove the visible migration list, place Process settings
+  on the left and Feature settings on the right, and replace the upper-right
+  planner/authority text with OrcaSlicer-style action dropdowns: **Preview /
+  Plan G-code** and **Send to printer / Send and print**.
+- `SplitActionMenu` is now a reusable dark split button with a primary action
+  and two-option menu. `MainViewModel` dispatches Preview and Plan G-code to
+  the active Convert or CMYK feature and maps the send actions to the existing
+  upload-only or upload-and-print intent without weakening any sender,
+  planned-job, manifest, safe-state, or hardware-authority gate.
+- Prepare now uses a single panel contract: left **Process settings** owns the
+  typed profile/fingerprint/backend/authority summary, pen width, and full
+  Convert editor (or CMYK publication scope/status); right **Feature settings**
+  owns the Convert/CMYK selector and source artwork/image plus CMYK feature
+  controls. The selector exposes only available tools while
+  `FeatureMigrationCatalog` remains internal.
+- The duplicate Device send dropdown was removed. Device retains sender setup,
+  diagnostics, controller settings, and Start print for an uploaded Ready job.
+  The viewport shows only Cancel preview while preview work is active.
+- Live WPF inspection found that closing the popup synchronously inside a menu
+  item `Click` handler detached the visual tree before command dispatch.
+  Deferring closure with `Dispatcher.BeginInvoke` fixed it; live menu Preview
+  completed in `0.02 s` and opened Motion Review, and menu Plan G-code opened
+  the expected save dialog (cancelled without writing).
+- Verification: Debug and Release suites **453/453**; Release build `0`
+  warnings/errors. Live Release inspection confirmed both popup menus, aligned
+  styling, Convert/CMYK-only selector, Process-left/Feature-right layout,
+  disabled unauthenticated sends, and Device without a duplicate send menu.
+- Evidence: `WSW-20261221-010`;
+  `2026-12-21-process-feature-layout-header-actions.md`;
+  `CONVERTER_V2_WORKFLOW.md`.
+- Category: software, windows-software, converter-v2, prepare, layout,
+  process-settings, feature-settings, dropdown, preview, plan-gcode, send,
+  migration-catalog, verification.
+
 <a id="elog-20261221-preview-visibility-paths"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Add drawing, red XYθ draw, and light-blue pen-up preview overlays
 

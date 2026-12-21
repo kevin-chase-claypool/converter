@@ -244,6 +244,73 @@ public sealed class WorkflowTests
                 .Select(tool => tool.Title));
     }
 
+    [Fact]
+    public void Header_preview_and_plan_actions_dispatch_to_the_active_feature()
+    {
+        var viewModel = CreateViewModel();
+        var previewRequests = 0;
+        var planRequests = 0;
+        var cmykPreviewRequests = 0;
+        var cmykGenerateRequests = 0;
+        viewModel.PreviewPlanRequested +=
+            (_, _) => previewRequests++;
+        viewModel.PlanWithPythonRequested +=
+            (_, _) => planRequests++;
+        viewModel.Cmyk.PreviewRequested +=
+            (_, _) => cmykPreviewRequests++;
+        viewModel.Cmyk.GenerateRequested +=
+            (_, _) => cmykGenerateRequests++;
+
+        Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
+        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+
+        viewModel.HasSource = true;
+
+        Assert.True(viewModel.PreviewActionCommand.CanExecute(null));
+        Assert.True(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        viewModel.PlanGcodeActionCommand.Execute(null);
+        Assert.Equal(1, planRequests);
+        viewModel.PreviewActionCommand.Execute(null);
+        Assert.Equal(1, previewRequests);
+        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        viewModel.CancelPreviewPlanCommand.Execute(null);
+
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
+
+        Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
+        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        viewModel.Cmyk.SetImage("sample.png");
+        Assert.True(viewModel.PreviewActionCommand.CanExecute(null));
+        Assert.True(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        viewModel.PreviewActionCommand.Execute(null);
+        viewModel.PlanGcodeActionCommand.Execute(null);
+        Assert.Equal(2, cmykPreviewRequests);
+        Assert.Equal(1, cmykGenerateRequests);
+
+        viewModel.Cmyk.SetGenerating("exporting");
+        Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
+        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Available_preparation_tools_hide_planned_work_but_migration_tracking_remains()
+    {
+        var viewModel = CreateViewModel();
+
+        Assert.Equal(
+            ["Convert", "CMYK"],
+            viewModel.AvailablePreparationTools
+                .Select(tool => tool.Title));
+        Assert.Contains(
+            viewModel.PreparationTools,
+            tool => !tool.IsAvailable);
+        Assert.NotEmpty(viewModel.MigrationFeatures);
+        Assert.Same(
+            FeatureMigrationCatalog.Features,
+            viewModel.MigrationFeatures);
+    }
+
     private static MainViewModel CreateViewModel()
     {
         return new MainViewModel(

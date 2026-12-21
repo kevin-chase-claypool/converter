@@ -103,18 +103,22 @@ Python merges the validated settings over `default_settings()`, rejects unknown
 or derived fields, runs the existing `validate_settings()`, and emits G-code.
 The legacy two-argument converter CLI remains compatible.
 
-The single-artwork **Preview** button uses the same capability-routed backend
+The single-artwork **Preview** action uses the same capability-routed backend
 without asking for an output path or creating a saved Planned job.
 `MotionPreviewPlanner` writes to a unique directory under the OS temporary
 path, reads the generated G-code back into the shared motion model, and removes
 that temporary directory before returning. The preview therefore shows the
 same executable motion that planning would produce, while `HasPlannedJob`,
 `GcodePath`, upload eligibility, and the saved-file record remain empty or
-unchanged. Only **Plan G-code...** creates a saved G-code output.
+unchanged. Only **Plan G-code** creates a saved G-code output.
 
-The Prepare screen displays the active profile, settings fingerprint, and
-registration contract. Its Convert settings editor exposes the V1 process
-controls over the typed profile:
+Prepare uses a left **Process settings** panel and a right **Feature settings**
+panel. The right panel selects only the available Convert or CMYK feature and
+owns its source artwork or image; the full migration catalog remains available
+internally without appearing as UI entries. For Convert, the left panel displays
+the active profile, settings fingerprint, planner backend/authority summary,
+pen width, and V1 process controls. The Convert settings editor exposes the
+typed profile:
 
 - Geometry placement, fit, tolerance, stroke compensation, stroke expansion,
   wide-stroke fill, endpoint joining/intersection routing, and their
@@ -524,27 +528,29 @@ The client:
 - changes feed override and requests active-job hold/resume/stop without taking
   the owner lease.
 
-The Device send control is an Orca-style dropdown with **Upload only** and
-**Upload and print**, followed by one workflow-specific action button. Results
-left from the other preparation workflow cannot activate the hidden action.
+The persistent upper-right send menu is an Orca-style split action with **Send
+to printer** and **Send and print**. Results left from the other preparation
+workflow cannot activate either action. Device retains sender setup,
+diagnostics, controller status, and **Start print** for an already uploaded
+Ready job without duplicating the send menu.
 
-For **Convert**, Upload only becomes available with an authenticated sender and
-matching planned profile; it uploads, validates, and attempts non-motion
-Preflight. Upload and print requires `hasHardwareAuthority=true` and performs a
+For **Convert**, Send to printer becomes available with an authenticated sender
+and matching planned profile; it uploads, validates, and attempts non-motion
+Preflight. Send and print requires `hasHardwareAuthority=true` and performs a
 new upload → validate → preflight → start sequence without reusing older safety
-evidence. Start print remains available for an already prepared Ready job.
+evidence.
 
 For **CMYK**, the client verifies the passed audited manifest and four hashes,
-then sends one package request. Upload only creates the four immutable jobs and
-queues them without motion. Upload and print additionally calls the leased
+then sends one package request. Send to printer creates the four immutable jobs
+and queues them without motion. Send and print additionally calls the leased
 `POST /api/v1/work-queue/packages/{packageId}/print` route. The sender
 validates/preflights/starts Y and advances C → M → K only after verified
 controller completion and a fresh safety check for each next channel. Safety,
 Start, Stop, or Fault terminates automatic continuation; restart never resumes
 it from stale evidence. The work queue exposes queued packages plus persisted
 last-10 history through the monitor stream and `/api/v1/work-queue`. The mock
-sender has no hardware authority or completion source, so Upload and print is
-disabled there and Upload only remains usable.
+sender has no hardware authority or completion source, so Send and print is
+disabled there and Send to printer remains usable.
 
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command
@@ -598,9 +604,13 @@ Guide paths are renderer overlays and are not counted as artwork paths.
 
 ### Prepare
 
-Prepare shows the source artwork, GPU preview, migration map, and
-operator-relevant planner defaults. Both **Preview** and **Plan G-code...** run
-through `HybridPlannerBackend`:
+Prepare shows Process settings on the left, the shared GPU viewport in the
+center, and Feature settings on the right. The upper-right header replaces the
+earlier planner-status block with split action menus: **Preview / Plan
+G-code** and **Send to printer / Send and print**. Preview and Plan G-code use
+the active Convert or CMYK feature; the send actions retain the existing
+workflow and motion-authority gates. Both Preview and Plan G-code run through
+`HybridPlannerBackend`:
 
 ```text
 supported profile -> native planner -----------------------+
@@ -618,7 +628,7 @@ and fingerprint used by either backend.
 
 ### CMYK
 
-Select **CMYK** from the **Converter feature** selector in **Prepare** to use
+Select **CMYK** from the **Feature settings** selector in **Prepare** to use
 the native four-plate desktop export. The top workflow bar remains **Prepare**,
 **Preview**, and **Device**; Convert and CMYK are tools inside Prepare. Choose
 one raster image, review the live four-ink screen preview or switch back to
@@ -748,14 +758,14 @@ flip. Preview and export therefore share one upright page orientation. The
 live preview remains page-space screen guidance, not
 saved-G-code playback or machine authority.
 
-The bottom-center of the shared preview box has **Preview** and **Cancel
-preview** controls for both single-pen Convert and CMYK. For single-pen
-Convert, **Preview** plans with the current settings into temporary storage,
-reads the result back, removes it, and opens the Preview stage with playback
-controls; it does not prompt for or save a `.gcode` file. For CMYK, Preview
-requests a fresh four-ink screen and remains a live page-space preview. Cancel
-preview stops the active planning or viewport work. It is separate from
-**Cancel export**; cancelled work cannot publish stale scenes or G-code.
+The upper-right **Preview** menu action is the shared preview entry point for
+single-pen Convert and CMYK. For single-pen Convert, it plans with the current
+settings into temporary storage, reads the result back, removes it, and opens
+the Preview stage with playback controls; it does not prompt for or save a
+`.gcode` file. For CMYK, Preview requests a fresh four-ink screen and remains a
+live page-space preview. The shared preview box shows **Cancel preview** only
+while preview work is active; it stops that work and is separate from **Cancel
+export**. Cancelled work cannot publish stale scenes or G-code.
 
 ### Preview
 

@@ -11,8 +11,9 @@ Prepare (Convert or CMYK) -> Preview -> Device
 ```
 
 Prepare owns feature selection. CMYK is one available tool alongside Convert,
-not a separate top-level workflow stage; Picture2Plotter and the remaining
-generator families appear in the same selector as disabled migration entries.
+not a separate top-level workflow stage. Conversion tooling retains the wider
+migration catalog internally, while the visible selector exposes only the
+available Convert and CMYK entries.
 
 The visual similarity does not redefine machine ownership. The existing Python
 converter, grblHAL, P100, toolhead, ioSender, and future single motion supervisor
@@ -28,8 +29,9 @@ which process settings apply, and what plan will be produced?
 Current implementation:
 
 - Loads SVG into the typed domain model.
-- Exposes the **Converter feature** selector with available Convert and CMYK
-  tools plus planned feature names from the Python/migration surface.
+- Exposes the **Feature settings** selector with available Convert and CMYK
+  tools. The wider migration catalog remains internal rather than appearing as
+  a visible migration list.
 - Keeps CMYK inside Prepare as a switchable tool with its own source, live
   four-ink preview, settings, presets, and publication status while the top
   stage bar remains Prepare, Preview, Device.
@@ -46,10 +48,18 @@ Current implementation:
   updates both typed offset fields/fingerprint; Shift-drag pans and the wheel
   zooms. Preview remains authoritative for clipping to the compensation- and
   pen-aware planning envelope.
-- Lists the bounded migration map from the original converter.
-- Displays the V2 production defaults and exposes the grouped 75-control
-  Convert settings editor plus pen width. Valid edits rebuild the typed profile
-  and fingerprint before planning.
+- Splits Prepare into **Process settings** on the left and **Feature settings**
+  on the right. The right panel owns the feature selector and source artwork or
+  image. For Convert, the left panel displays the V2 production defaults,
+  typed profile/fingerprint, planner backend and motion-authority summary, and
+  the grouped 75-control Convert settings editor plus pen width. Valid edits
+  rebuild the typed profile and fingerprint before planning.
+- Keeps the shared upper-right header actions visible across stages:
+  **Preview** with **Plan G-code**, and **Send to printer** with **Send and
+  print**. Preview and Plan G-code dispatch to the active Convert or CMYK
+  feature. The send actions set the existing upload-only or upload-and-print
+  intent and retain all sender, profile, safe-state, and hardware-authority
+  gates.
 - Runs the capability-routed native planner with Python fallback through
   `IPlannerBackend`.
 - Produces a saved `.gcode` file without sending it anywhere.
@@ -378,9 +388,11 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   offscreen readback.
 - Interactive WPF verification covers the Prepare, CMYK progress/cancellation,
   and Device stages.
-- The shared viewport exposes bottom-center **Preview** and **Cancel preview**
-  actions for both single-artwork and CMYK preparation. Preview cancellation
-  is separate from export cancellation and is covered in both view models.
+- The shared header exposes **Preview / Plan G-code** and **Send to printer /
+  Send and print** split menus; cancellation remains a bottom-center viewport
+  action shown only while preview work is active for Convert or CMYK. Preview
+  cancellation is separate from export cancellation and is covered in both
+  view models.
 - Preview tests verify exact 18.1-inch bed and 14.0-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork

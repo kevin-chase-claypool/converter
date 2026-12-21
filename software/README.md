@@ -30,10 +30,12 @@ Prepare (Convert or CMYK) -> Preview -> Device
 ```
 
 Prepare and Preview share one native GPU viewport. Device lazily embeds the
-configured operator HMI through WebView2. Prepare's **Converter feature**
-selector places CMYK alongside Convert and disabled entries for Picture2Plotter
-and the remaining planned generator families. The CMYK tool provides a
-native raster-to-four-program export with a live four-ink screen preview,
+configured operator HMI through WebView2. Prepare's **Feature settings**
+selector exposes the available Convert and CMYK tools. The broader migration
+catalog remains tracked internally rather than rendered as a migration list.
+Prepare separates **Process settings** on the left from **Feature settings** on
+the right. The CMYK tool provides a native raster-to-four-program export with a
+live four-ink screen preview,
 source comparison and ink visibility, image tone and separation controls,
 per-ink registration offsets, versioned workspace presets,
 context-specific Wave/dot/overdraw/crosshatch/field controls, core
@@ -74,10 +76,12 @@ the native preparation, screening, fixed-angle G-code generator, and publisher
 directly and exposes native screen-specific tuning. Its live
 four-ink screen preview uses the same native screen path and angle contract
 as export and includes the same per-ink paper-space offsets. The preview is
-bounded and non-authoritative. The shared preview box has bottom-center
-**Preview** and **Cancel preview** controls in both Convert and CMYK contexts;
-preview cancellation is separate from export cancellation. Artwork placement
-defaults to fitting the full
+bounded and non-authoritative. The upper-right action area carries two
+Orca-style split menus: **Preview** with **Plan G-code**, and **Send to
+printer** with **Send and print**. The shared preview box shows **Cancel
+preview** only while a preview is running in either Convert or CMYK; preview
+cancellation is separate from export cancellation. Artwork placement defaults
+to fitting the full
 image inside the page margins; Fill crops centrally to the page aspect, while
 Manual scale multiplies the fitted screened artwork around page center by
 10-1000%. Bounded X/Y artwork offsets move only the artwork in the Y-up page
@@ -232,12 +236,13 @@ The native compensation loader, angular interpolation, subdivision, and reach
 reserve are documented in
 [`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
 
-The single-artwork **Preview** button is separate from **Plan G-code...**.
+The single-artwork **Preview** menu action is separate from **Plan G-code**.
 Preview runs the same capability-routed backend into a unique temporary
 directory, reads the generated G-code back into the shared motion model,
 redacts the temporary path, and removes the directory before showing playback.
-It does not prompt for an output path or create a saved Planned job. Only Plan
-G-code records an output path and makes upload eligibility possible.
+It does not prompt for an output path or create a saved Planned job. Only the
+**Plan G-code** menu action records an output path and makes upload eligibility
+possible.
 
 Normal Convert Preview now uses a fast nominal native path: fitted manual
 placement is planned in memory, over-range polylines are clipped for display,
@@ -366,26 +371,28 @@ The webview itself has no host bridge or motion authority. No controller
 streaming, calibration execution, homing, or physical motion is implemented in
 V2 yet.
 
-The Device stage presents one workflow-aware send control with a dropdown:
+The persistent upper-right send menu presents two workflow-aware actions:
 
-- **Upload only** stores the selected result without starting motion.
-- **Upload and print** uses the same upload path and immediately requests
-  printing with fresh sender safety checks.
+- **Send to printer** stores the selected result without starting motion.
+- **Send and print** uses the same upload path and immediately requests printing
+  with fresh sender safety checks.
 
-In **Convert** (single-pen/single-program output), Upload only uploads,
-validates, and attempts non-motion Preflight; Upload and print requires
-hardware authority and performs a new upload → validate → preflight → start
-sequence. Start print remains available for an already uploaded Ready job.
-Results left from the other preparation workflow cannot enable this action.
+The Device stage keeps sender connection, diagnostics, controller settings, and
+the **Start print** action for an already uploaded Ready job; it no longer
+duplicates the send dropdown. In **Convert** (single-pen/single-program output),
+Send to printer uploads, validates, and attempts non-motion Preflight; Send and
+print requires hardware authority and performs a new upload → validate →
+preflight → start sequence. Results left from the other preparation workflow
+cannot enable either action.
 
-In **CMYK**, Upload only verifies the four manifest paths/hashes and queues one
-package in Yellow → Cyan → Magenta → Black order without starting it. Upload
+In **CMYK**, Send to printer verifies the four manifest paths/hashes and queues
+one package in Yellow → Cyan → Magenta → Black order without starting it. Send
 and print additionally asks the sender to validate/preflight/start Y and to
 advance C → M → K only after verified controller completion and a fresh safety
 check for each channel. A blocked safety check leaves the package Blocked for
 operator retry. The Pi sender persists the queue and last-10 completed history
 shown by the HMI. The deployed mock transport has no hardware authority or
-completion source, so Upload and print remains disabled there and Upload only
+completion source, so Send and print remains disabled there and Send to printer
 leaves packages queued.
 
 Sender configuration is environment-only:

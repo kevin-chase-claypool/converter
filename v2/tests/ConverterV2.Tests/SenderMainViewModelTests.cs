@@ -256,6 +256,55 @@ public sealed class SenderMainViewModelTests
         Assert.Contains("Queued", viewModel.CmykPackageStatus);
     }
 
+    [Fact]
+    public void Header_send_menu_dispatches_upload_only_and_upload_and_print()
+    {
+        var viewModel = CreateViewModelWithPlan();
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+        var requested = new List<DeviceSendIntent>();
+        viewModel.SendToDeviceRequested +=
+            (_, args) => requested.Add(args.Intent);
+
+        Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
+        viewModel.SendToPrinterCommand.Execute(null);
+        viewModel.SendAndPrintCommand.Execute(null);
+
+        Assert.Equal(
+            [
+                DeviceSendIntent.UploadOnly,
+                DeviceSendIntent.UploadAndPrint
+            ],
+            requested);
+        Assert.Same(
+            DeviceSendChoices.UploadAndPrint,
+            viewModel.SelectedDeviceSendChoice);
+    }
+
+    [Fact]
+    public void Header_send_menu_keeps_print_gated_when_authority_is_missing()
+    {
+        var viewModel = CreateViewModelWithPlan();
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "mock",
+            HasHardwareAuthority: false,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+
+        Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+    }
+
     private static CmykWorkspaceExportResult CreateCmykResult()
     {
         return new CmykWorkspaceExportResult(

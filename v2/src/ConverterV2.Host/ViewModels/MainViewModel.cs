@@ -33,14 +33,16 @@ public sealed partial class MainViewModel : ObservableObject
             : $"API token not configured. Set {SenderApiClientOptions.TokenEnvironmentVariable} for this Windows user.";
         Cmyk.PropertyChanged += (_, args) =>
         {
-            if (args.PropertyName is nameof(CmykWorkspaceViewModel.HasResult) or
-                nameof(CmykWorkspaceViewModel.ManifestPath))
+            if (args.PropertyName is nameof(CmykWorkspaceViewModel.HasImage) or
+                nameof(CmykWorkspaceViewModel.IsBusy))
             {
-                OnPropertyChanged(nameof(CanUploadCmykPackage));
-                OnPropertyChanged(nameof(CanUploadAndPrintCmykPackage));
-                OnPropertyChanged(nameof(CanSendToDevice));
-                OnPropertyChanged(nameof(DeviceGateSummary));
-                SendToDeviceCommand.NotifyCanExecuteChanged();
+                NotifyOutputCommandStates();
+            }
+            if (args.PropertyName is nameof(CmykWorkspaceViewModel.HasResult) or
+                nameof(CmykWorkspaceViewModel.ManifestPath) or
+                nameof(CmykWorkspaceViewModel.IsBusy))
+            {
+                NotifySenderCommandStates();
             }
         };
         ConvertSettings.ProfileChanged +=
@@ -84,6 +86,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     public IReadOnlyList<PreparationToolChoice> PreparationTools =>
         PreparationToolCatalog.Tools;
+
+    public IReadOnlyList<PreparationToolChoice> AvailablePreparationTools { get; } =
+        PreparationToolCatalog.Tools
+            .Where(tool => tool.IsAvailable)
+            .ToArray();
 
     public IReadOnlyList<DeviceSendChoice> SendChoices =>
         DeviceSendChoices.All;
@@ -294,6 +301,16 @@ public sealed partial class MainViewModel : ObservableObject
         !IsPlanning &&
         !IsPreviewPlanning;
 
+    public bool CanRunPreviewAction =>
+        IsCmykWorkflow
+            ? Cmyk.CanPreview
+            : CanPreviewPlan;
+
+    public bool CanRunPlanGcodeAction =>
+        IsCmykWorkflow
+            ? Cmyk.CanGenerate
+            : CanPlan;
+
     public bool CanCancelPreviewPlan =>
         IsPreviewPlanning;
 
@@ -359,6 +376,16 @@ public sealed partial class MainViewModel : ObservableObject
             : IsUploadAndPrintSelected
                 ? CanUploadAndStart
                 : CanUploadGcode;
+
+    public bool CanSendToPrinter =>
+        IsCmykWorkflow
+            ? CanUploadCmykPackage
+            : CanUploadGcode;
+
+    public bool CanSendAndPrint =>
+        IsCmykWorkflow
+            ? CanUploadAndPrintCmykPackage
+            : CanUploadAndStart;
 
     public string DeviceSendButtonLabel =>
         IsCmykWorkflow
@@ -857,6 +884,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanPreviewPlan));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
+        NotifyOutputCommandStates();
     }
 
     partial void OnIsPlanningChanged(bool value)
@@ -865,6 +893,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanPreviewPlan));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
+        NotifyOutputCommandStates();
     }
 
     partial void OnIsPreviewPlanningChanged(bool value)
@@ -875,6 +904,7 @@ public sealed partial class MainViewModel : ObservableObject
         PlanWithPythonCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
         CancelPreviewPlanCommand.NotifyCanExecuteChanged();
+        NotifyOutputCommandStates();
     }
 
     partial void OnIsSenderBusyChanged(bool value)
@@ -986,6 +1016,27 @@ public sealed partial class MainViewModel : ObservableObject
             EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanRunPreviewAction))]
+    private void PreviewAction()
+    {
+        if (!CanRunPreviewAction)
+        {
+            return;
+        }
+        if (IsCmykWorkflow)
+        {
+            if (Cmyk.PreviewCommand.CanExecute(null))
+            {
+                Cmyk.PreviewCommand.Execute(null);
+            }
+            return;
+        }
+        if (PreviewPlanCommand.CanExecute(null))
+        {
+            PreviewPlanCommand.Execute(null);
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanCancelPreviewPlan))]
     private void CancelPreviewPlan()
     {
@@ -1013,6 +1064,27 @@ public sealed partial class MainViewModel : ObservableObject
         PlanWithPythonRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanRunPlanGcodeAction))]
+    private void PlanGcodeAction()
+    {
+        if (!CanRunPlanGcodeAction)
+        {
+            return;
+        }
+        if (IsCmykWorkflow)
+        {
+            if (Cmyk.GenerateCommand.CanExecute(null))
+            {
+                Cmyk.GenerateCommand.Execute(null);
+            }
+            return;
+        }
+        if (PlanWithPythonCommand.CanExecute(null))
+        {
+            PlanWithPythonCommand.Execute(null);
+        }
+    }
+
     [RelayCommand]
     private void NavigateDevice()
     {
@@ -1032,6 +1104,34 @@ public sealed partial class MainViewModel : ObservableObject
             this,
             new DeviceSendRequestedEventArgs(
                 SelectedDeviceSendChoice.Intent));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSendToPrinter))]
+    private void SendToPrinter()
+    {
+        if (!CanSendToPrinter)
+        {
+            return;
+        }
+        SelectedDeviceSendChoice = DeviceSendChoices.UploadOnly;
+        if (SendToDeviceCommand.CanExecute(null))
+        {
+            SendToDeviceCommand.Execute(null);
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanSendAndPrint))]
+    private void SendAndPrint()
+    {
+        if (!CanSendAndPrint)
+        {
+            return;
+        }
+        SelectedDeviceSendChoice = DeviceSendChoices.UploadAndPrint;
+        if (SendToDeviceCommand.CanExecute(null))
+        {
+            SendToDeviceCommand.Execute(null);
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CanStartPrintAction))]
@@ -1077,6 +1177,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsSingleArtworkWorkflow));
         OnPropertyChanged(nameof(IsCmykWorkflow));
         OnPropertyChanged(nameof(WorkflowBreadcrumb));
+        NotifyOutputCommandStates();
         NotifySenderCommandStates();
     }
 
@@ -1165,6 +1266,8 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUploadCmykPackage));
         OnPropertyChanged(nameof(CanUploadAndPrintCmykPackage));
         OnPropertyChanged(nameof(CanSendToDevice));
+        OnPropertyChanged(nameof(CanSendToPrinter));
+        OnPropertyChanged(nameof(CanSendAndPrint));
         OnPropertyChanged(nameof(DeviceSendButtonLabel));
         OnPropertyChanged(nameof(DeviceGateSummary));
         OnPropertyChanged(nameof(CanStartPrintAction));
@@ -1172,10 +1275,20 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
         CheckSenderCommand.NotifyCanExecuteChanged();
         SendToDeviceCommand.NotifyCanExecuteChanged();
+        SendToPrinterCommand.NotifyCanExecuteChanged();
+        SendAndPrintCommand.NotifyCanExecuteChanged();
         StartPrintCommand.NotifyCanExecuteChanged();
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();
         DownloadSupportBundleCommand.NotifyCanExecuteChanged();
+    }
+
+    private void NotifyOutputCommandStates()
+    {
+        OnPropertyChanged(nameof(CanRunPreviewAction));
+        OnPropertyChanged(nameof(CanRunPlanGcodeAction));
+        PreviewActionCommand.NotifyCanExecuteChanged();
+        PlanGcodeActionCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyPlaybackCommandStates()

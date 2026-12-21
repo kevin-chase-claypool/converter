@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:gl="clr-namespace:OpenTK.Wpf;assembly=GLWpfControl"
         xmlns:views="clr-namespace:ConverterV2.Host.Views"
+        xmlns:controls="clr-namespace:ConverterV2.Host.Controls"
         mc:Ignorable="d"
         Title="Converter V2 - Workflow"
         Width="1440"
@@ -66,19 +67,21 @@
 
                 <StackPanel Grid.Column="2"
                             HorizontalAlignment="Right"
-                            VerticalAlignment="Center">
-                    <TextBlock HorizontalAlignment="Right"
-                               FontSize="10"
-                               Foreground="#8FC8D2"
-                               Text="PLANNER" />
-                    <TextBlock HorizontalAlignment="Right"
-                               FontFamily="Cascadia Mono"
-                               FontSize="12"
-                               Text="Hybrid native / Python fallback" />
-                    <TextBlock HorizontalAlignment="Right"
-                               FontSize="10"
-                               Foreground="#F1B261"
-                               Text="{Binding MotionAuthorityLabel}" />
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal">
+                    <controls:SplitActionMenu PrimaryLabel="Preview"
+                                              PrimaryCommand="{Binding PreviewActionCommand}"
+                                              PrimaryToolTip="Build the active feature preview without saving output."
+                                              SecondaryLabel="Plan G-code"
+                                              SecondaryCommand="{Binding PlanGcodeActionCommand}"
+                                              SecondaryToolTip="Plan the current artwork using the active feature's authoritative output path." />
+                    <controls:SplitActionMenu Margin="10,0,0,0"
+                                              PrimaryLabel="Send to printer"
+                                              PrimaryCommand="{Binding SendToPrinterCommand}"
+                                              PrimaryToolTip="Upload the ready output without starting motion."
+                                              SecondaryLabel="Send and print"
+                                              SecondaryCommand="{Binding SendAndPrintCommand}"
+                                              SecondaryToolTip="Upload and start printing when the sender reports hardware authority and fresh safety checks." />
                 </StackPanel>
             </Grid>
         </Border>
@@ -103,79 +106,71 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="PREPARE / ARTWORK" />
+                                       Text="PREPARE / PROCESS" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Object list" />
+                                       Text="Process settings" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
-                                               Foreground="#7DD5E2"
-                                               Text="CURRENT SVG" />
-                                    <TextBlock Margin="0,5,0,0"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding SourceName}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontFamily="Cascadia Mono"
-                                               FontSize="10"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding SourcePath}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontFamily="Cascadia Mono"
-                                               FontSize="11"
                                                Foreground="#8ED99E"
-                                               Text="{Binding PathSummary}" />
-                                    <Button Margin="0,12,0,0"
-                                            HorizontalAlignment="Left"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Command="{Binding OpenSvgCommand}"
-                                            Content="Open SVG..." />
+                                               Text="TYPED PROFILE" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#C4D3DF"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SettingsProfileSummary}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="9"
+                                               Foreground="#7F95A7"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding SettingsFingerprint, StringFormat=Fingerprint {0}}" />
+                                    <Border Margin="0,10,0,0"
+                                            Padding="8"
+                                            Background="#0D1D29"
+                                            BorderBrush="#29465A"
+                                            BorderThickness="1"
+                                            CornerRadius="5">
+                                        <StackPanel>
+                                            <TextBlock FontSize="9"
+                                                       Foreground="#7DD5E2"
+                                                       Text="PLANNING BACKEND" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontSize="11"
+                                                       FontWeight="SemiBold"
+                                                       Text="Hybrid native / Python fallback" />
+                                            <TextBlock Margin="0,3,0,0"
+                                                       FontSize="9"
+                                                       Foreground="#F1B261"
+                                                       Text="{Binding MotionAuthorityLabel}" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Margin="0,8,0,8"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Text="Migration map" />
-                            <ItemsControl ItemsSource="{Binding MigrationFeatures}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Margin="0,0,0,7"
-                                                Padding="10"
-                                                Background="#111F2C"
-                                                BorderBrush="#263E51"
-                                                BorderThickness="1"
-                                                CornerRadius="6">
-                                            <StackPanel>
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Right"
-                                                               FontSize="10"
-                                                               Foreground="#F0B466"
-                                                               Text="{Binding Status}" />
-                                                    <TextBlock FontSize="10"
-                                                               Foreground="#76C8D7"
-                                                               Text="{Binding Area}" />
-                                                </DockPanel>
-                                                <TextBlock Margin="0,4,0,0"
-                                                           FontSize="12"
-                                                           FontWeight="SemiBold"
-                                                           TextWrapping="Wrap"
-                                                           Text="{Binding Feature}" />
-                                                <TextBlock Margin="0,3,0,0"
-                                                           FontSize="10"
-                                                           Foreground="#8FA4B5"
-                                                           TextWrapping="Wrap"
-                                                           Text="{Binding Note}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Text="Pen width" />
+                                    <TextBlock Margin="0,8,0,3"
+                                               FontSize="10"
+                                               Foreground="#9FB1C2"
+                                               Text="Pen width (mm)" />
+                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
+                                             Text="{Binding PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               FontSize="9"
+                                               Foreground="#6F879A"
+                                               TextWrapping="Wrap"
+                                               Text="Default 0.15 mm for non-CMYK tools; editable here and in CMYK separately. Theta axis is fixed to A in motor-shaft degrees." />
+                                </StackPanel>
+                            </Border>
+
+                            <views:ConvertSettingsView DataContext="{Binding ConvertSettings}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -185,98 +180,11 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="CMYK / SOURCE" />
+                                       Text="PREPARE / PROCESS" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Four-plate export" />
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="10"
-                                               Foreground="#7DD5E2"
-                                               Text="CURRENT IMAGE" />
-                                    <TextBlock Margin="0,5,0,0"
-                                               FontSize="14"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.ImageName}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontFamily="Cascadia Mono"
-                                               FontSize="10"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.ImagePath}" />
-                                    <Button Margin="0,12,0,0"
-                                            HorizontalAlignment="Left"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Command="{Binding Cmyk.ChooseImageCommand}"
-                                            Content="Choose image..." />
-                                    <Grid Margin="0,10,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="8" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Command="{Binding Cmyk.LoadPresetCommand}"
-                                                Content="Load preset..." />
-                                        <Button Grid.Column="2"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Command="{Binding Cmyk.SavePresetCommand}"
-                                                Content="Save preset..." />
-                                    </Grid>
-                                    <Button Margin="0,8,0,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding Cmyk.SaveImageDefaultsCommand}"
-                                            Content="Save defaults for this image" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="10"
-                                               Foreground="#7DD5E2"
-                                               Text="SCREEN PREVIEW" />
-                                    <CheckBox Margin="0,8,0,0"
-                                              Foreground="#C4D3DF"
-                                              IsChecked="{Binding Cmyk.ShowSourceImage}"
-                                              IsEnabled="{Binding Cmyk.HasScreenedPreview}"
-                                              Content="Show source photo instead" />
-                                    <CheckBox Margin="0,8,0,0"
-                                              Foreground="#C4D3DF"
-                                              IsChecked="{Binding Cmyk.InkSimulationEnabled}"
-                                              Content="Subtractive ink simulation"
-                                              ToolTip="Preview the four ink layers at physical pen width, multiplied over white paper in plot order." />
-                                    <CheckBox Margin="0,6,0,0"
-                                              Foreground="#8ECFF5"
-                                              IsChecked="{Binding Cmyk.ShowPenMotion}"
-                                              Content="Red pen-motion lines"
-                                              ToolTip="Optionally overlay the screened pen-down draw path in red. Off by default." />
-                                    <CheckBox Margin="0,7,0,0"
-                                              Foreground="#35C9EF"
-                                              IsChecked="{Binding Cmyk.ShowCyan}"
-                                              Content="Cyan ink" />
-                                    <CheckBox Margin="0,5,0,0"
-                                              Foreground="#F35FA7"
-                                              IsChecked="{Binding Cmyk.ShowMagenta}"
-                                              Content="Magenta ink" />
-                                    <CheckBox Margin="0,5,0,0"
-                                              Foreground="#F4D43C"
-                                              IsChecked="{Binding Cmyk.ShowYellow}"
-                                              Content="Yellow ink" />
-                                    <CheckBox Margin="0,5,0,0"
-                                              Foreground="#D2DCE2"
-                                              IsChecked="{Binding Cmyk.ShowBlack}"
-                                              Content="Black ink" />
-                                    <TextBlock Margin="0,8,0,0"
-                                               FontSize="10"
-                                               Foreground="#8FA4B5"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.PreviewStatus}" />
-                                </StackPanel>
-                            </Border>
+                                       Text="Process settings" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
@@ -298,6 +206,62 @@
                                                Foreground="#F0B466"
                                                TextWrapping="Wrap"
                                                Text="One G65 P113 registration followed by the four files on one unchanged sheet is still required for physical overlay validation." />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#8ED99E"
+                                               Text="PUBLICATION STATUS" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.StatusText}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ResultSummary}" />
+                                    <ProgressBar Margin="0,9,0,0"
+                                                 Height="8"
+                                                 Minimum="0"
+                                                 Maximum="1"
+                                                 Value="{Binding Cmyk.ExportProgress}"
+                                                 Foreground="#42D8EA"
+                                                 Background="#10202C"
+                                                 BorderThickness="0"
+                                                 Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Cmyk.CancelExportCommand}"
+                                            Content="{Binding Cmyk.CancelExportLabel}"
+                                            ToolTip="Stop at the next safe checkpoint without replacing existing output files."
+                                            Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="9"
+                                               Foreground="#7F95A7"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ManifestPath}" />
+                                    <ItemsControl Margin="0,7,0,0"
+                                                  ItemsSource="{Binding Cmyk.GeneratedFiles}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Margin="0,0,0,3"
+                                                           FontFamily="Cascadia Mono"
+                                                           FontSize="9"
+                                                           Foreground="#9FB1C2"
+                                                           TextWrapping="Wrap"
+                                                           Text="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Cmyk.OpenOutputFolderCommand}"
+                                            Content="Open output folder" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
@@ -621,24 +585,10 @@
                             Background="#E608131E"
                             BorderBrush="#355169"
                             BorderThickness="1"
-                            CornerRadius="8">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
+                            CornerRadius="8"
+                            Visibility="{Binding Cmyk.CanCancelPreview, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
-                            <Button MinWidth="92"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding Cmyk.PreviewCommand}"
-                                    Content="Preview" />
-                            <Button Margin="8,0,0,0"
-                                    MinWidth="112"
+                            <Button MinWidth="112"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Command="{Binding Cmyk.CancelPreviewCommand}"
                                     Content="Cancel preview" />
@@ -652,25 +602,10 @@
                             Background="#E608131E"
                             BorderBrush="#355169"
                             BorderThickness="1"
-                            CornerRadius="8">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsSingleArtworkStage}" Value="True">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
+                            CornerRadius="8"
+                            Visibility="{Binding CanCancelPreviewPlan, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel Orientation="Horizontal">
-                            <Button MinWidth="92"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding PreviewPlanCommand}"
-                                    ToolTip="Build the motion preview without saving G-code"
-                                    Content="Preview" />
-                            <Button Margin="8,0,0,0"
-                                    MinWidth="112"
+                            <Button MinWidth="112"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Command="{Binding CancelPreviewPlanCommand}"
                                     Content="Cancel preview" />
@@ -696,36 +631,20 @@
                         <TextBlock FontSize="10"
                                    FontWeight="SemiBold"
                                    Foreground="#7DD5E2"
-                                   Text="CONVERTER FEATURE" />
+                                   Text="FEATURE SETTINGS" />
                         <ComboBox Margin="0,6,0,0"
                                   Style="{StaticResource FieldComboBoxStyle}"
-                                  ItemsSource="{Binding PreparationTools}"
+                                  ItemsSource="{Binding AvailablePreparationTools}"
                                   SelectedItem="{Binding SelectedPreparationTool, Mode=TwoWay}">
                             <ComboBox.ItemContainerStyle>
                                 <Style TargetType="ComboBoxItem">
-                                    <Setter Property="IsEnabled"
-                                            Value="{Binding IsAvailable}" />
                                     <Setter Property="ToolTip"
                                             Value="{Binding Description}" />
-                                    <Style.Triggers>
-                                        <Trigger Property="IsEnabled"
-                                                 Value="False">
-                                            <Setter Property="Opacity"
-                                                    Value="0.55" />
-                                        </Trigger>
-                                    </Style.Triggers>
                                 </Style>
                             </ComboBox.ItemContainerStyle>
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
-                                    <DockPanel LastChildFill="True">
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   Margin="12,0,0,0"
-                                                   FontSize="10"
-                                                   Foreground="#496575"
-                                                   Text="{Binding Status}" />
-                                        <TextBlock Text="{Binding Title}" />
-                                    </DockPanel>
+                                    <TextBlock Text="{Binding Title}" />
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
@@ -734,11 +653,6 @@
                                    Foreground="#AFC0CE"
                                    TextWrapping="Wrap"
                                    Text="{Binding SelectedPreparationTool.Description}" />
-                        <TextBlock Margin="0,4,0,0"
-                                   FontSize="9"
-                                   Foreground="#6F879A"
-                                   TextWrapping="Wrap"
-                                   Text="Planned entries show migration scope; only Available tools can be selected." />
                     </StackPanel>
                     <Grid Grid.Row="1">
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
@@ -747,73 +661,40 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="PROCESS / PLANNER" />
+                                       Text="FEATURE / ARTWORK" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Process settings" />
+                                       Text="Source artwork" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
-                                               Foreground="#8ED99E"
-                                               Text="CAPABILITY-ROUTED BACKEND" />
+                                               Foreground="#7DD5E2"
+                                               Text="CURRENT SVG" />
                                     <TextBlock Margin="0,5,0,0"
                                                FontSize="14"
                                                FontWeight="SemiBold"
-                                               Text="Native planner with Python fallback" />
-                                    <TextBlock Margin="0,5,0,0"
-                                               FontSize="11"
-                                               Foreground="#AFC0CE"
                                                TextWrapping="Wrap"
-                                               Text="Supported geometry, fill, motion, and compensation use native planning. Unsupported profiles fall back to the Python 3.13 converter through IPlannerBackend." />
-                                    <Button Margin="0,12,0,0"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Command="{Binding PlanWithPythonCommand}"
-                                            Content="Plan G-code..." />
-                                    <TextBlock Margin="0,9,0,0"
-                                               FontSize="11"
-                                               Foreground="#F0B466"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding PlanSummary}" />
-                                    <TextBlock Margin="0,10,0,0"
-                                               FontSize="10"
-                                               Foreground="#7DD5E2"
-                                               Text="TYPED PROFILE" />
-                                    <TextBlock Margin="0,5,0,0"
-                                               FontSize="11"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding SettingsProfileSummary}" />
-                                    <TextBlock Margin="0,5,0,0"
+                                               Text="{Binding SourceName}" />
+                                    <TextBlock Margin="0,6,0,0"
                                                FontFamily="Cascadia Mono"
-                                               FontSize="9"
-                                               Foreground="#6F879A"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding SettingsFingerprint, StringFormat=Fingerprint {0}}" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Text="Pen width" />
-                                    <TextBlock Margin="0,8,0,3"
                                                FontSize="10"
-                                               Foreground="#9FB1C2"
-                                               Text="Pen width (mm)" />
-                                    <TextBox Style="{StaticResource FieldTextBoxStyle}"
-                                             Text="{Binding PenWidthText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Margin="0,4,0,0"
-                                               FontSize="9"
-                                               Foreground="#6F879A"
+                                               Foreground="#AFC0CE"
                                                TextWrapping="Wrap"
-                                               Text="Default 0.15 mm for non-CMYK tools; editable here and in CMYK separately. Theta axis is fixed to A in motor-shaft degrees." />
+                                               Text="{Binding SourcePath}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="11"
+                                               Foreground="#8ED99E"
+                                               Text="{Binding PathSummary}" />
+                                    <Button Margin="0,12,0,0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding OpenSvgCommand}"
+                                            Content="Open SVG..." />
                                 </StackPanel>
                             </Border>
-
-                            <views:ConvertSettingsView DataContext="{Binding ConvertSettings}" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -823,11 +704,98 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="CMYK / NATIVE EXPORT" />
+                                       Text="FEATURE / CMYK" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Prepare four plates" />
+                                       Text="Image and output" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="CURRENT IMAGE" />
+                                    <TextBlock Margin="0,5,0,0"
+                                               FontSize="14"
+                                               FontWeight="SemiBold"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ImageName}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.ImagePath}" />
+                                    <Button Margin="0,12,0,0"
+                                            HorizontalAlignment="Left"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding Cmyk.ChooseImageCommand}"
+                                            Content="Choose image..." />
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="8" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding Cmyk.LoadPresetCommand}"
+                                                Content="Load preset..." />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding Cmyk.SavePresetCommand}"
+                                                Content="Save preset..." />
+                                    </Grid>
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding Cmyk.SaveImageDefaultsCommand}"
+                                            Content="Save defaults for this image" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="SCREEN PREVIEW" />
+                                    <CheckBox Margin="0,8,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.ShowSourceImage}"
+                                              IsEnabled="{Binding Cmyk.HasScreenedPreview}"
+                                              Content="Show source photo instead" />
+                                    <CheckBox Margin="0,8,0,0"
+                                              Foreground="#C4D3DF"
+                                              IsChecked="{Binding Cmyk.InkSimulationEnabled}"
+                                              Content="Subtractive ink simulation"
+                                              ToolTip="Preview the four ink layers at physical pen width, multiplied over white paper in plot order." />
+                                    <CheckBox Margin="0,6,0,0"
+                                              Foreground="#8ECFF5"
+                                              IsChecked="{Binding Cmyk.ShowPenMotion}"
+                                              Content="Red pen-motion lines"
+                                              ToolTip="Optionally overlay the screened pen-down draw path in red. Off by default." />
+                                    <CheckBox Margin="0,7,0,0"
+                                              Foreground="#35C9EF"
+                                              IsChecked="{Binding Cmyk.ShowCyan}"
+                                              Content="Cyan ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#F35FA7"
+                                              IsChecked="{Binding Cmyk.ShowMagenta}"
+                                              Content="Magenta ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#F4D43C"
+                                              IsChecked="{Binding Cmyk.ShowYellow}"
+                                              Content="Yellow ink" />
+                                    <CheckBox Margin="0,5,0,0"
+                                              Foreground="#D2DCE2"
+                                              IsChecked="{Binding Cmyk.ShowBlack}"
+                                              Content="Black ink" />
+                                    <TextBlock Margin="0,8,0,0"
+                                               FontSize="10"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Cmyk.PreviewStatus}" />
+                                </StackPanel>
+                            </Border>
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
@@ -1581,66 +1549,6 @@
                                 </Border>
                             </Expander>
 
-                            <Button Margin="0,0,0,10"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding Cmyk.GenerateCommand}"
-                                    Content="Generate CMYK set..." />
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="10"
-                                               Foreground="#8ED99E"
-                                               Text="PUBLICATION STATUS" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.StatusText}" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontSize="10"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.ResultSummary}" />
-                                    <ProgressBar Margin="0,9,0,0"
-                                                 Height="8"
-                                                 Minimum="0"
-                                                 Maximum="1"
-                                                 Value="{Binding Cmyk.ExportProgress}"
-                                                 Foreground="#42D8EA"
-                                                 Background="#10202C"
-                                                 BorderThickness="0"
-                                                 Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                                    <Button Margin="0,8,0,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding Cmyk.CancelExportCommand}"
-                                            Content="{Binding Cmyk.CancelExportLabel}"
-                                            ToolTip="Stop at the next safe checkpoint without replacing existing output files."
-                                            Visibility="{Binding Cmyk.IsBusy, Converter={StaticResource BoolToVisibility}}" />
-                                    <TextBlock Margin="0,7,0,0"
-                                               FontFamily="Cascadia Mono"
-                                               FontSize="9"
-                                               Foreground="#7F95A7"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding Cmyk.ManifestPath}" />
-                                    <ItemsControl Margin="0,7,0,0"
-                                                  ItemsSource="{Binding Cmyk.GeneratedFiles}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Margin="0,0,0,3"
-                                                           FontFamily="Cascadia Mono"
-                                                           FontSize="9"
-                                                           Foreground="#9FB1C2"
-                                                           TextWrapping="Wrap"
-                                                           Text="{Binding}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                    <Button Margin="0,8,0,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding Cmyk.OpenOutputFolderCommand}"
-                                            Content="Open output folder" />
-                                </StackPanel>
-                            </Border>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -1745,10 +1653,6 @@
                                                Foreground="#AFC0CE"
                                                TextWrapping="Wrap"
                                                Text="{Binding PlanSummary}" />
-                                    <Button Margin="0,12,0,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding PlanWithPythonCommand}"
-                                            Content="Plan G-code..." />
                                 </StackPanel>
                             </Border>
 
@@ -1887,20 +1791,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Margin="0,0,0,5"
-                                       FontSize="10"
-                                       Foreground="#9FB1C2"
-                                       Text="SEND ACTION" />
-                            <ComboBox Margin="0,0,0,8"
-                                      MinHeight="34"
-                                      ItemsSource="{Binding SendChoices}"
-                                      SelectedItem="{Binding SelectedDeviceSendChoice, Mode=TwoWay}"
-                                      DisplayMemberPath="Label" />
-                            <Button Margin="0,0,0,8"
-                                    Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding SendToDeviceCommand}"
-                                    Content="{Binding DeviceSendButtonLabel}" />
-
                             <StackPanel Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
                                 <Button Style="{StaticResource PrimaryButtonStyle}"
                                         Command="{Binding StartPrintCommand}"
@@ -1909,7 +1799,7 @@
                                            FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="Convert mode sends the current single planned G-code file as one immutable job. Upload only stores it without starting motion. Upload and print requires hardware authority and performs fresh preflight and start checks. Start Print remains available for an already uploaded Ready job." />
+                                           Text="Convert mode uses the upper-right action menu. Send to printer stores the current single planned G-code file as one immutable job without starting motion. Send and print requires hardware authority and performs fresh preflight and start checks. Start print remains available for an already uploaded Ready job." />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsCmykWorkflow, Converter={StaticResource BoolToVisibility}}">
@@ -1921,7 +1811,7 @@
                                 <TextBlock FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Upload only queues it without starting motion. Upload and print starts Y and advances C → M → K only after verified completion and a fresh safety check for each channel." />
+                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Send to printer queues it without starting motion. Send and print starts Y and advances C → M → K only after verified completion and a fresh safety check for each channel." />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
