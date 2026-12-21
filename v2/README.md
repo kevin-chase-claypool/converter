@@ -364,8 +364,10 @@ owner and a four-pen paper overlay is still required. See
 Motion preview is re-read from executable G-code into the shared motion model.
 For **Preview**, that G-code is temporary and removed after readback; for
 **Plan G-code...**, it is the saved output. The Preview stage can play, pause,
-restart, and display current X/Y/A, progress, active strategy, completed
-draw/travel paths, pending geometry, and a position marker.
+restart, and display current X/Y/A, progress, active strategy, and the current
+command. Its single-pen viewport is a white paper surface with black drawing
+marks. Source and generated views are upright in the page/bed frame. Pen-up
+travel paths and the playback position marker are not drawn.
 
 Playback speed comes from the typed profile and does not alter G-code. The
 preview has no sender, controller, WebView, file-upload, or motion authority.

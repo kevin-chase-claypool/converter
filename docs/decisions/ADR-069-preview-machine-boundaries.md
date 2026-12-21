@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-14
 - Related: ADR-012, ADR-019, ADR-020, ADR-038
+- Refined by: ADR-101 (Convert paper presentation and playback frame)
 - Refines: ADR-012 preview-circle values only
 
 ## Context

@@ -249,7 +249,12 @@ public sealed class OpenGlSceneRenderer : IDisposable
             0,
             framebufferWidth,
             framebufferHeight);
-        GL.ClearColor(0.012f, 0.023f, 0.038f, 1.0f);
+        var background = _scene.BackgroundColor;
+        GL.ClearColor(
+            background.X,
+            background.Y,
+            background.Z,
+            1.0f);
         GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
         GL.Enable(EnableCap.Blend);

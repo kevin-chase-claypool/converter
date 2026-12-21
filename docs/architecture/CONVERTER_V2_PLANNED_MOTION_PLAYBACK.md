@@ -68,13 +68,19 @@ CurrentPosition / CurrentCommand
 BuildScene
 ```
 
-The UI provides Play/Pause and Restart, a progress bar, current X/Y/A, and the
-active strategy. Completed draw and travel segments use distinct colors;
-remaining geometry is dimmed; a red cross marks the current position.
+The UI provides Play/Pause and Restart, a progress bar, current X/Y/A, active
+strategy, and current command. The Convert viewport renders a white paper
+surface with black pen-down drawing marks. It omits pen-up travel geometry and
+the former colored position cross. Travel still contributes to playback time
+and progress but does not appear as a visible path.
 
-The playback scene centers the shared 18.1-inch bed and 14.5-inch draw-area
-guides on machine origin. This keeps the saved X/Y motion in the same physical
-frame as the reference circles while remaining inside the same OpenGL scene.
+`GCodeMotionReader` inverse-projects each machine X/Y/A endpoint into the
+bed/paper frame. Playback draws the resulting nominal bed coordinates, so
+rotating-bed moves appear as an upright printable image rather than a rotating
+machine-space trace. The shared 18.1-inch bed and 14.5-inch draw-area guides
+remain centered on the paper/bed origin. This is a Convert-preview-only visual
+contract: the surrounding WPF theme and CMYK's color/ink simulation are
+unchanged, and emitted G-code is untouched.
 
 Playback defaults to the profile's `Preview.PlaybackSpeedMmPerSecond`. Its
 estimated machine duration remains a separate displayed value.
@@ -99,6 +105,11 @@ view settles.
 ## Verification
 
 - G-code readback reconstructs contour, pen, travel, and drawing events.
+- Source SVG scenes map authored downward Y into the upright Y-up paper view.
+- Playback geometry uses each event's inverse-projected bed endpoint instead of
+  machine X/Y, remains white/black, and contains only pen-down draw paths.
+- Regression tests reject travel paths and playback-head markers and check the
+  white scene background.
 - Rotating moves retain their emitted feed and bed angle through readback.
 - Compensated playback uses the saved machine X/Y path; the reconstructed bed
   point remains a nominal inverse projection when a correction field was

@@ -1,4 +1,5 @@
 using System.IO;
+using ConverterV2.Domain.Primitives;
 using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
@@ -8,6 +9,58 @@ namespace ConverterV2.Tests;
 
 public sealed class GCodeMotionReaderTests
 {
+    [Fact]
+    public void Playback_draws_the_upright_bed_frame_not_rotating_machine_xy()
+    {
+        var origin = new MachinePosition(0.0, 0.0, 0.0);
+        var program = new MotionProgram(
+            "upright.gcode",
+            [
+                new MotionEvent(
+                    MotionEventKind.PenDown,
+                    origin,
+                    origin,
+                    Point2.Origin,
+                    0.0,
+                    0,
+                    700.0,
+                    0.0,
+                    "M3"),
+                new MotionEvent(
+                    MotionEventKind.Draw,
+                    origin,
+                    new MachinePosition(0.0, 10.0, 90.0),
+                    new Point2(3.0, 7.0),
+                    90.0,
+                    0,
+                    700.0,
+                    1000.0,
+                    "fixed")
+            ],
+            [],
+            ContourCount: 1,
+            PointCount: 1,
+            DrawLengthMm: 10.0,
+            TravelLengthMm: 0.0,
+            TimeSpan.FromSeconds(1.0),
+            new PlannerRegistrationPlan(
+                PlannerRegistrationPlanKind.CenterAndOuterIndex,
+                true,
+                "G65 P113",
+                "test"));
+
+        var path = Assert.Single(
+            new MotionPlayback(
+                program,
+                speedMillimetersPerSecond: 10.0)
+            .BuildScene().Paths);
+
+        Assert.Equal(0.0f, path.Vertices[0].X);
+        Assert.Equal(0.0f, path.Vertices[0].Y);
+        Assert.Equal(3.0f, path.Vertices[1].X);
+        Assert.Equal(7.0f, path.Vertices[1].Y);
+    }
+
     [Fact]
     public void Readback_reconstructs_pen_travel_and_draw_events()
     {
@@ -123,14 +176,27 @@ public sealed class GCodeMotionReaderTests
         var playback = new MotionPlayback(program, speedMillimetersPerSecond: 10.0);
 
         Assert.Equal(0.0, playback.Progress);
-        Assert.True(playback.BuildScene().Paths.Count >= 2);
-        Assert.Equal(0.0f, playback.BuildScene().GuideCenter.X);
-        Assert.Equal(0.0f, playback.BuildScene().GuideCenter.Y);
+        var initialScene = playback.BuildScene();
+        var draw = Assert.Single(initialScene.Paths);
+        Assert.StartsWith("draw-", draw.Name, StringComparison.Ordinal);
+        Assert.Equal(0.0f, draw.Color.X);
+        Assert.Equal(0.0f, draw.Color.Y);
+        Assert.Equal(0.0f, draw.Color.Z);
+        Assert.Equal(1.0f, initialScene.BackgroundColor.X);
+        Assert.Equal(1.0f, initialScene.BackgroundColor.Y);
+        Assert.Equal(1.0f, initialScene.BackgroundColor.Z);
+        Assert.Equal(0.0f, initialScene.GuideCenter.X);
+        Assert.Equal(0.0f, initialScene.GuideCenter.Y);
         Assert.True(playback.Advance(TimeSpan.FromSeconds(0.5)));
         Assert.InRange(playback.Progress, 0.30, 0.36);
-        Assert.Contains(
-            playback.BuildScene().Paths,
-            path => path.Name.StartsWith("playback-head", StringComparison.Ordinal));
+        var playingScene = playback.BuildScene();
+        var playingDraw = Assert.Single(playingScene.Paths);
+        Assert.Equal(draw.Name, playingDraw.Name);
+        Assert.DoesNotContain(
+            playingScene.Paths,
+            path =>
+                path.Name.StartsWith("travel-", StringComparison.Ordinal) ||
+                path.Name.StartsWith("playback-head", StringComparison.Ordinal));
 
         playback.Seek(1.0);
         Assert.True(playback.IsComplete);

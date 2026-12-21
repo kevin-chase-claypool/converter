@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261221-paper-preview-upright"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Show Convert preview upright in black on white paper
+
+- Operator feedback: the dark preview with cyan marks and colored movement
+  routes did not resemble a one-black-pen result, the image was inverted, and
+  the white-paper treatment must apply only to the preview.
+- Convert source scenes now flip authored SVG Y into the Y-up paper frame and
+  render every path black on a white viewport. Playback now uses the
+  inverse-projected bed endpoints from G-code readback, so rotating machine
+  coordinates are presented as the upright printable image. Emitted G-code is
+  unchanged.
+- `MotionPlayback.BuildScene` emits only black pen-down Draw paths. Travel
+  still contributes to timing and progress but is no longer visible; the
+  colored completed/pending split and red head cross were removed.
+- The background belongs to each `GpuScene`: Convert scenes set white, while
+  the default dark background preserves CMYK scenes. No WPF theme resource or
+  surrounding panel changed.
+- Verification: targeted renderer/readback tests pass `9/9`; Debug and Release
+  suites pass **440/440**; Release build has `0` warnings/errors. Debug and
+  final Release inspection of `plotropolis-1908.svg` showed upright black
+  artwork on a white preview-only surface, unchanged dark panels, no travel
+  route or marker, and generated Preview ready with 2,192 contours.
+- Risk: playback is nominal bed-frame reconstruction rather than a compensated
+  machine-X/Y trace; travel-routing diagnostics are no longer visible.
+- Evidence: `WSW-20261221-003`; `ADR-101`;
+  `2026-12-21-convert-preview-white-paper-upright.md`;
+  `CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`.
+- Category: software, windows-software, converter-v2, preview, white-paper,
+  black-ink, orientation, travel-paths, opengl, verification, documentation.
+
 <a id="elog-20261221-convert-settings-editor"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore V1 Convert settings editor
 

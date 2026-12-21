@@ -232,9 +232,11 @@ G-code records an output path and makes upload eligibility possible.
 
 Native and Python plan output is reconstructed from executable G-code before
 playback. The Preview stage provides read-only play/pause/restart, progress,
-current X/Y/A, and completed/pending travel and drawing paths. Preview-only
-playback grants no upload or machine authority; playback never alters a saved
-file. See
+current X/Y/A, and active command. Convert's Preview viewport alone is styled as
+white paper with black pen-down marks, upright in the page/bed frame; pen-up
+travel paths and the position marker are omitted. The surrounding application
+theme, CMYK ink colors, and saved commands are unchanged. Preview-only playback
+grants no upload or machine authority; playback never alters a saved file. See
 [`../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 
 The native outline path now performs geometry post-processing between SVG

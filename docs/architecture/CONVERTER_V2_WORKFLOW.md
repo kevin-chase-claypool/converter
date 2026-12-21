@@ -211,10 +211,14 @@ Current implementation:
 - Reuses the same source-geometry viewport without re-uploading it.
 - Shows the motion-authority gate and remaining migration boundary.
 - Reads preview or saved G-code back into the shared motion model and provides
-  read-only Play/Pause/Restart playback with current X/Y/A, progress, and
-  completed versus pending travel/draw geometry.
-- Keeps the bed/draw reference circles centered on machine origin during
-  playback so readback motion can be judged against the same physical limits.
+  read-only Play/Pause/Restart playback with current X/Y/A, progress, active
+  strategy, and current command.
+- Renders the single-pen viewport as white paper with black drawing marks,
+  upright in the page/bed frame. Pen-up travel paths and the position marker
+  are omitted; the surrounding UI theme and CMYK preview styling are unchanged.
+- Keeps the bed/draw reference circles centered on the page/bed origin during
+  playback so the inverse-projected image can be judged against the physical
+  limits.
 
 Future implementation:
 

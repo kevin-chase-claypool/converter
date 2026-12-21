@@ -21,6 +21,7 @@ public sealed class MotionPlayback
         SpeedMillimetersPerSecond = speedMillimetersPerSecond;
         var segments = new List<PlaybackSegment>();
         var position = 0.0;
+        var previousBedPoint = Point2.Origin;
         foreach (var motion in program.Events)
         {
             if (motion.Kind is MotionEventKind.Travel or MotionEventKind.Draw)
@@ -32,11 +33,14 @@ public sealed class MotionPlayback
                 {
                     segments.Add(new PlaybackSegment(
                         motion,
+                        previousBedPoint,
+                        motion.BedPoint,
                         position,
                         position + length));
                     position += length;
                 }
             }
+            previousBedPoint = motion.BedPoint;
         }
         _segments = segments.ToArray();
         TotalDistanceMillimeters = position;
@@ -106,80 +110,26 @@ public sealed class MotionPlayback
 
     public GpuScene BuildScene()
     {
-        var paths = new List<GpuPath>(Math.Max(1, _segments.Length * 2));
+        var paths = new List<GpuPath>(_segments.Length);
         var boundsSource = new List<Point2>(_segments.Length * 2);
-        var completedDraw = new Vector3(0.12f, 0.82f, 0.92f);
-        var completedTravel = new Vector3(0.78f, 0.51f, 0.16f);
-        var pendingDraw = new Vector3(0.20f, 0.28f, 0.35f);
-        var pendingTravel = new Vector3(0.10f, 0.15f, 0.21f);
-        var headColor = new Vector3(1.0f, 0.12f, 0.06f);
 
         foreach (var segment in _segments)
         {
-            var start = ToPoint(segment.Motion.Start);
-            var end = ToPoint(segment.Motion.End);
+            if (segment.Motion.Kind != MotionEventKind.Draw)
+            {
+                continue;
+            }
+            var start = segment.StartBedPoint;
+            var end = segment.EndBedPoint;
             boundsSource.Add(start);
             boundsSource.Add(end);
-            var completedColor = segment.Motion.Kind == MotionEventKind.Draw
-                ? completedDraw
-                : completedTravel;
-            var pending = segment.Motion.Kind == MotionEventKind.Draw
-                ? pendingDraw
-                : pendingTravel;
-
-            if (PositionMillimeters >= segment.EndDistance - 1e-9)
-            {
-                AddSegment(paths, segment.Motion, start, end, completedColor);
-            }
-            else if (PositionMillimeters <= segment.StartDistance + 1e-9)
-            {
-                AddSegment(paths, segment.Motion, start, end, pending);
-            }
-            else
-            {
-                var fraction =
-                    (PositionMillimeters - segment.StartDistance) /
-                    (segment.EndDistance - segment.StartDistance);
-                var currentPoint = ToPoint(Interpolate(segment.Motion, fraction));
-                AddSegment(
-                    paths,
-                    segment.Motion,
-                    start,
-                    currentPoint,
-                    completedColor);
-                AddSegment(
-                    paths,
-                    segment.Motion,
-                    currentPoint,
-                    end,
-                    pending);
-            }
+            AddSegment(
+                paths,
+                segment.Motion,
+                start,
+                end,
+                Vector3.Zero);
         }
-
-        var currentVector = new Vector2(
-            (float)CurrentPosition.X,
-            (float)CurrentPosition.Y);
-        var markerRadius = (float)(_segments.Length == 0
-            ? 1.0
-            : Math.Max(
-                0.35,
-                Math.Max(
-                    boundsSource.Max(point => Math.Abs(point.X)),
-                    boundsSource.Max(point => Math.Abs(point.Y))) * 0.012));
-        paths.Add(new GpuPath(
-            "playback-head-x",
-            [
-                currentVector - new Vector2(markerRadius, 0.0f),
-                currentVector + new Vector2(markerRadius, 0.0f)
-            ],
-            headColor));
-        paths.Add(new GpuPath(
-            "playback-head-y",
-            [
-                currentVector - new Vector2(0.0f, markerRadius),
-                currentVector + new Vector2(0.0f, markerRadius)
-            ],
-            headColor));
 
         if (boundsSource.Count == 0)
         {
@@ -199,7 +149,8 @@ public sealed class MotionPlayback
             "Planned motion",
             bounds,
             paths,
-            guideCenter: Vector2.Zero);
+            guideCenter: Vector2.Zero,
+            backgroundColor: Vector3.One);
     }
 
     private void UpdateState()
@@ -264,13 +215,10 @@ public sealed class MotionPlayback
             color));
     }
 
-    private static Point2 ToPoint(MachinePosition position)
-    {
-        return new Point2(position.X, position.Y);
-    }
-
     private sealed record PlaybackSegment(
         MotionEvent Motion,
+        Point2 StartBedPoint,
+        Point2 EndBedPoint,
         double StartDistance,
         double EndDistance);
 }

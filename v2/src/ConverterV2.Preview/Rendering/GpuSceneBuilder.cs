@@ -26,8 +26,12 @@ public static class GpuSceneBuilder
             bounds.Add(GeometryBounds.FromPoints(flattened));
             gpuPaths.Add(new GpuPath(
                 path.Name,
-                flattened.Select(point => new Vector2((float)point.X, (float)point.Y)).ToArray(),
-                ToUnitColor(path.Color)));
+                flattened
+                    .Select(point => new Vector2(
+                        (float)point.X,
+                        (float)(scene.PageHeight - point.Y)))
+                    .ToArray(),
+                Vector3.Zero));
         }
 
         if (gpuPaths.Count == 0)
@@ -37,20 +41,10 @@ public static class GpuSceneBuilder
 
         var mergedBounds = GeometryBounds.Union(bounds)
             ?? throw new InvalidOperationException("The SVG scene has no geometry bounds.");
-        return new GpuScene(scene.SourceName, mergedBounds, gpuPaths);
-    }
-
-    private static Vector3 ToUnitColor(RgbColor color)
-    {
-        var value = new Vector3(
-            (float)(color.Red / 255.0),
-            (float)(color.Green / 255.0),
-            (float)(color.Blue / 255.0));
-
-        // The SVG domain preserves its authored color. Near-black line art is
-        // promoted only for this dark preview surface so it remains visible.
-        return Math.Max(value.X, Math.Max(value.Y, value.Z)) <= 0.12f
-            ? new Vector3(0.46f, 0.92f, 1.0f)
-            : value;
+        return new GpuScene(
+            scene.SourceName,
+            mergedBounds,
+            gpuPaths,
+            backgroundColor: Vector3.One);
     }
 }

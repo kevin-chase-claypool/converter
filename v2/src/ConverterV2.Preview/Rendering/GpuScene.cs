@@ -25,13 +25,17 @@ public sealed record GpuPath(
 
 public sealed class GpuScene
 {
+    public static readonly Vector3 DefaultBackgroundColor =
+        new(0.012f, 0.023f, 0.038f);
+
     private readonly GpuPath[] _paths;
 
     public GpuScene(
         string sourceName,
         GeometryBounds bounds,
         IEnumerable<GpuPath> paths,
-        Vector2? guideCenter = null)
+        Vector2? guideCenter = null,
+        Vector3? backgroundColor = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(paths);
@@ -47,6 +51,9 @@ public sealed class GpuScene
             PreviewMachineGeometry.IncludeReferenceBounds(
                 bounds,
                 GuideCenter);
+        BackgroundColor =
+            backgroundColor ??
+            DefaultBackgroundColor;
         _paths = paths.ToArray();
     }
 
@@ -57,6 +64,8 @@ public sealed class GpuScene
     public GeometryBounds ViewBounds { get; }
 
     public Vector2 GuideCenter { get; }
+
+    public Vector3 BackgroundColor { get; }
 
     public IReadOnlyList<GpuPath> Paths => _paths;
 
