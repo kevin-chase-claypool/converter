@@ -137,7 +137,35 @@ Prepare displays:
 - the full planner-settings fingerprint;
 - the registration plan derived from bed motion.
 
-The Convert profile remains mostly read-only apart from the editable pen width.
+The single-artwork Convert editor now exposes the V1 operator controls through
+the typed `PlannerSettings` record. It has seven expandable groups:
+
+| Group | Editable fields |
+|---|---:|
+| Geometry | 13 |
+| Fill | 21 |
+| Motion | 3 |
+| Theta kinematics | 14 |
+| Pen | 11 |
+| Machine | 11 |
+| Preview settings | 2 |
+
+The 75 grouped fields are in addition to Convert's dedicated pen-width input.
+The editor uses typed getters/setters and `PlannerSettingsProfiles.Validate`
+rather than a free-form JSON editor. Each valid change raises the active profile
+and immediately rebuilds the fingerprint; an invalid string or dependency
+combination remains visible as a validation message and blocks both Preview
+and Plan G-code until corrected. **Reset Convert settings** reloads the
+production profile captured at startup.
+
+Theta axis is intentionally displayed as the fixed `A` contract rather than an
+editable choice. Controller A-rate/acceleration limits remain in the typed
+profile for controller parity but are not exposed by V1's Convert sidebar;
+they are not part of the 75 controls. Preview playback speed and motion
+estimate scale are editable display settings but are omitted from the planning
+fingerprint. The editor does not yet provide named profile save/load selection
+or V1's per-artwork layout restoration; those remain follow-up migration work.
+
 The native CMYK tool owns a separate validated `CmykWorkspaceSettings` record
 for its screen, image/separation, registration, and artwork-placement controls
 and persists it in strict versioned `*.cmyk-preset.json` files. Artwork

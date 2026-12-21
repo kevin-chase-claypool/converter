@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261221-convert-settings-editor"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore V1 Convert settings editor
+
+- Owner correction: although Preview now worked independently from Plan
+  G-code, Converter V2 exposed almost none of the settings used in V1's Convert
+  feature. Source inspection confirmed the typed profile already carried the
+  settings and the Python flattened mapping, while Prepare showed read-only
+  summaries and exposed only pen width.
+- Prepare now has seven expandable typed groups with 75 controls plus pen
+  width: Geometry `13`, Fill `21`, Motion `3`, Theta `14`, Pen `11`, Machine
+  `11`, and Preview settings `2`. They route through typed records,
+  labels/options, validation, fingerprint propagation, and Reset to startup
+  defaults. Theta axis remains fixed to the `A` contract.
+- Valid edits immediately rebuild the fingerprint. Invalid numbers or
+  dependency combinations show a specific error and block Preview and Plan
+  G-code instead of silently using the last valid value. Display-only playback
+  and motion-estimate settings do not change the planning fingerprint.
+- Interactive Debug WPF verification changed Tolerance `0.25 -> 0.10` and saw
+  fingerprint `01a44f96... -> 88be6840...`; zero displayed the typed positive
+  validation error; Reset restored `0.25` and `01a44f96...`. The complete
+  Debug suite passed **438/438** including exact 75-key coverage and invalid
+  state regressions.
+- Open scope: named profile save/load selection, per-artwork restoration, the
+  20 generator tabs, native parity claims for every fallback setting, and
+  operator review of changed-settings G-code digests. Defaults and existing
+  planning behavior were not changed.
+- Evidence: `WSW-20261221-002`;
+  `2026-12-21-converter-v2-convert-settings-editor.md`;
+  `CONVERTER_V2_SETTINGS_PROFILES.md`; `v2/README.md`.
+- Category: software, windows-software, converter-v2, convert, settings,
+  typed-profile, validation, gui, migration, verification, documentation.
+
 <a id="elog-20261221-motion-preview-separate"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Preview motion without saving G-code
 

@@ -154,11 +154,18 @@ offered in the CMYK workspace because it is unsuitable for this plotter;
 styles remain selectable.
 
 Converter V2's non-CMYK production defaults are a `0.15 mm` pen width and
-`1000/3000 mm/min` draw/travel rates; Convert exposes the pen width as an
-editable typed input. CMYK defaults to an editable `0.95 mm` Tombow watercolor
-pen and previews the screened layers with subtractive multiply ink simulation
-over white paper. Opaque channel colours remain available, and optional red
-pen-motion lines are off by default.
+`1000/3000 mm/min` draw/travel rates. Prepare's grouped Convert settings editor
+now exposes 75 V1 process controls over the typed profile, plus the dedicated
+pen-width field: geometry/fit/placement/stroke handling, fill, motion, theta
+kinematics, pen comms/dwells, machine/compensation, and display-only playback
+controls. Valid edits update the profile fingerprint immediately; invalid edits
+block Preview and Plan G-code until corrected or Reset restores the startup
+profile. Theta axis remains fixed to `A` in motor-shaft degrees. Profile
+save/load selection and per-artwork restoration remain follow-up work. CMYK
+defaults to an editable `0.95 mm` Tombow watercolor pen and previews the
+screened layers with subtractive multiply ink simulation over white paper.
+Opaque channel colours remain available, and optional red pen-motion lines are
+off by default.
 
 Converter V2 can also bind one complete CMYK workspace recipe to one source
 image. **Save defaults for this image** atomically writes the adjacent

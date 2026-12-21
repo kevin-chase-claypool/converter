@@ -1483,6 +1483,20 @@ fidelity. However, a temporary test giving cyan all `4 mm` bands improved
 source-image correlation at 2/3/6/12 px while increasing cyan coverage
 `0.078 -> 0.146`. The experiment was reverted; no production behavior
 changed. Evidence: `elog-20261215-yellow-channel-equity-investigation`.
+Progress 2026-12-21 phase 3BD: operator identified that Convert V2 Preview had
+been separated from saved planning but almost none of V1 Convert's operator
+settings were editable. Prepare now exposes 75 typed controls plus pen width
+across geometry, fill, motion, theta kinematics, pen, machine/compensation, and
+display-only preview settings. Valid edits rebuild the fingerprint
+immediately; invalid numbers and dependency violations block Preview and Plan
+G-code; Reset restores the startup production profile. Theta axis remains the
+fixed `A` contract. The complete Debug suite passes `438/438`; interactive WPF
+inspection changed Tolerance from `0.25` to `0.10`, observed the fingerprint
+change, rejected zero with the typed validation message, and restored the
+baseline through Reset. Named profile save/load selection, per-artwork
+restoration, all 20 generator tabs, native parity for newly editable fallback
+settings, and unexplained-digest review remain open. Evidence:
+`WSW-20261221-002`.
 - [x] **Use one fixed nominal-band Wave lattice for every CMYK channel.**
   Problem: cyan previously used every second `4 mm` band, limiting rendered
   cyan coverage and preventing a more balanced separation from matching the

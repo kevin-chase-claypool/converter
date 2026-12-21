@@ -112,9 +112,32 @@ same executable motion that planning would produce, while `HasPlannedJob`,
 `GcodePath`, upload eligibility, and the saved-file record remain empty or
 unchanged. Only **Plan G-code...** creates a saved G-code output.
 
-The Prepare screen currently displays the active profile, bed mode, feed/travel,
-settings fingerprint, and registration contract, and exposes editable pen
-width. Remaining SVG controls and profile selection are the next UI phase.
+The Prepare screen displays the active profile, settings fingerprint, and
+registration contract. Its Convert settings editor exposes the V1 process
+controls over the typed profile:
+
+- Geometry placement, fit, tolerance, stroke compensation, stroke expansion,
+  wide-stroke fill, endpoint joining/intersection routing, and their
+  tolerances;
+- Fill source, pattern, spacing, angle, pattern-size controls, shade levels,
+  gradient/tone controls, raster sampling, and pen-down fill bridging;
+- draw/travel rates and contour order;
+- bed motion, theta resolver/weight, maximum bed step, reversal parking, center
+  hold, curve/smoothing controls, monotonic motion, and revolution wrapping;
+- pen width, Z compatibility, cycle/up/down/first-down dwells, M3/M5 commands,
+  GP27 handshake, and timeout recovery;
+- bed diameter/margin, reach, paper preset, three-hole keepout, compensation
+  JSON, machine park coordinates, and exact compensated preview;
+- display-only playback speed and motion-estimate scale.
+
+There are 75 controls in the grouped editor plus the dedicated pen-width field.
+Theta axis remains fixed to `A` in motor-shaft degrees. Valid edits rebuild the
+typed profile and fingerprint immediately. Invalid edits display their
+validation error and block Preview and Plan G-code until corrected or reset.
+Preview-only controls remain outside the planning fingerprint. **Reset Convert
+settings** restores the production profile loaded at startup. Profile
+save/load selection and per-artwork restoration remain separate migration
+work.
 
 ## Native Convert slice
 

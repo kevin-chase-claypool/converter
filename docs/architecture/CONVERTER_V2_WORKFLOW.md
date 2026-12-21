@@ -290,7 +290,12 @@ Future implementation:
   settings-file round-trip, and derived registration contract are implemented;
   see [`CONVERTER_V2_SETTINGS_PROFILES.md`](CONVERTER_V2_SETTINGS_PROFILES.md)
   and ADR-036.
-- Add editable process controls and profile selection over the typed model.
+- The Prepare Convert editor now exposes 75 V1 geometry, fill, motion, theta,
+  pen, machine, compensation, and preview controls plus pen width. Valid edits
+  update the typed profile/fingerprint, invalid edits block planning, and Reset
+  restores the loaded production profile.
+- Add named profile save/load selection and per-artwork restoration over the
+  typed model.
 - Add profiles for source artwork, fill, pen, motion, theta, compensation, and
   registration.
 - Route settings through the Python bridge first and compare equivalent output.

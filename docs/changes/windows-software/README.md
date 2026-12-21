@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-002` | verified | [Restore the V1 Convert settings in Converter V2](2026/2026-12-21-converter-v2-convert-settings-editor.md) | `converter-v2`, `convert`, `settings`, `typed-profile`, `validation`, `gui`, `migration` |
 | 2026-12-21 | `WSW-20261221-001` | verified | [Preview Converter V2 motion without saving G-code](2026/2026-12-21-motion-preview-separate-from-gcode-plan.md) | `converter-v2`, `preview`, `planned-motion`, `gcode-readback`, `workflow`, `temporary-output`, `motion-authority` |
 | 2026-12-18 | `WSW-20261218-001` | implemented | [Restore Converter V2 CMYK defaults for the selected image](2026/2026-12-18-cmyk-image-defaults.md) | `converter-v2`, `cmyk`, `image-defaults`, `sidecar`, `preset`, `artwork-recipe`, `restore` |
 | 2026-12-17 | `WSW-20261217-004` | implemented | [Emit CMYK row-based screens in serpentine order](2026/2026-12-17-serpentine-cmyk-row-traversal.md) | `converter-v2`, `cmyk`, `serpentine`, `wave-screen`, `line-screen`, `travel-optimization`, `python-parity` |

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-002` | windows-software | verified | [Restore the V1 Convert settings in Converter V2](windows-software/2026/2026-12-21-converter-v2-convert-settings-editor.md) |
 | 2026-12-21 | `WSW-20261221-001` | windows-software | verified | [Preview Converter V2 motion without saving G-code](windows-software/2026/2026-12-21-motion-preview-separate-from-gcode-plan.md) |
 | 2026-12-18 | `WSW-20261218-001` | windows-software | implemented | [Restore Converter V2 CMYK defaults for the selected image](windows-software/2026/2026-12-18-cmyk-image-defaults.md) |
 | 2026-12-17 | `WSW-20261217-004` | windows-software | implemented | [Emit CMYK row-based screens in serpentine order](windows-software/2026/2026-12-17-serpentine-cmyk-row-traversal.md) |

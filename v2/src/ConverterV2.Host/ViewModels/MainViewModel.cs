@@ -43,6 +43,8 @@ public sealed partial class MainViewModel : ObservableObject
                 SendToDeviceCommand.NotifyCanExecuteChanged();
             }
         };
+        ConvertSettings.ProfileChanged +=
+            OnConvertSettingsProfileChanged;
         UpdateGate();
     }
 
@@ -85,6 +87,8 @@ public sealed partial class MainViewModel : ObservableObject
         DeviceSendChoices.All;
 
     public CmykWorkspaceViewModel Cmyk { get; } = new();
+
+    public ConvertSettingsViewModel ConvertSettings { get; } = new();
 
     public DeviceControllerSettingsViewModel ControllerSettings { get; } =
         new();
@@ -424,6 +428,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         ArgumentNullException.ThrowIfNull(profile);
         _baseSettingsProfile = profile;
+        ConvertSettings.LoadProfile(profile);
         _syncingPenWidthText = true;
         try
         {
@@ -450,6 +455,13 @@ public sealed partial class MainViewModel : ObservableObject
                 "The production planner profile is unavailable.";
             return false;
         }
+        if (!ConvertSettings.TryGetProfile(
+                out var editedProfile,
+                out error) ||
+            editedProfile is null)
+        {
+            return false;
+        }
         if (!TryParsePenWidth(
                 PenWidthText,
                 out var penDiameterMm))
@@ -462,7 +474,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             profile =
                 PlannerSettingsProfiles.WithPenDiameter(
-                    _baseSettingsProfile,
+                    editedProfile,
                     penDiameterMm);
         }
         catch (Exception exception) when (
@@ -486,10 +498,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
         try
         {
-            ApplySettingsProfile(
-                PlannerSettingsProfiles.WithPenDiameter(
-                    _baseSettingsProfile,
-                    penDiameterMm));
+            var current = ConvertSettings.CurrentProfile ??
+                          _baseSettingsProfile;
+            var updated = PlannerSettingsProfiles.WithPenDiameter(
+                current,
+                penDiameterMm);
+            _baseSettingsProfile = updated;
+            ConvertSettings.ReplaceProfile(updated);
+            ApplySettingsProfile(updated);
         }
         catch (Exception exception) when (
             exception is ArgumentException or
@@ -497,6 +513,25 @@ public sealed partial class MainViewModel : ObservableObject
         {
             // Keep the last valid fingerprint while the field is edited.
         }
+    }
+
+    private void OnConvertSettingsProfileChanged(
+        PlannerSettingsProfile profile)
+    {
+        _baseSettingsProfile = profile;
+        _syncingPenWidthText = true;
+        try
+        {
+            PenWidthText = profile.Settings.Pen.DiameterMm
+                .ToString(
+                    "0.##########",
+                    CultureInfo.InvariantCulture);
+        }
+        finally
+        {
+            _syncingPenWidthText = false;
+        }
+        ApplySettingsProfile(profile);
     }
 
     private void ApplySettingsProfile(
