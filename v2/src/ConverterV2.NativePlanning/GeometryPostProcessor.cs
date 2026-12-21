@@ -29,6 +29,7 @@ public sealed record GeometryPostProcessResult(
 public static class GeometryPostProcessor
 {
     private const double DuplicateTolerance = 1e-7;
+    private const double IntersectionBroadPhaseMarginMm = 1e-4;
 
     public static GeometryPostProcessResult Process(
         IEnumerable<IReadOnlyList<Point2>> sourceContours,
@@ -194,6 +195,13 @@ public static class GeometryPostProcessor
         var open = contours.Where(contour => !IsClosed(contour)).ToList();
         var used = new bool[open.Count];
         var joined = new List<Point2[]>(contours.Count);
+        var endpointCellSize = EndpointCellSize(tolerance);
+        var endpointGrid = BuildEndpointGrid(
+            open,
+            endpointCellSize);
+        var candidateIndexes = new List<int>();
+        var candidateMarks = new int[open.Count];
+        var candidateStamp = 0;
 
         for (var start = 0; start < open.Count; start++)
         {
@@ -207,6 +215,7 @@ public static class GeometryPostProcessor
             var grew = true;
             while (grew)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 grew = false;
                 var tail = chain[^1];
                 var tailIncoming = ChainDirection(chain, fromTail: true);
@@ -217,7 +226,25 @@ public static class GeometryPostProcessor
                 var headCandidate = default((int Index, bool Reverse, double Distance, double Turn));
                 var headFound = false;
 
-                for (var index = 0; index < open.Count; index++)
+                candidateIndexes.Clear();
+                candidateStamp++;
+                AddNearbyCandidates(
+                    endpointGrid,
+                    tail,
+                    endpointCellSize,
+                    candidateStamp,
+                    candidateMarks,
+                    candidateIndexes);
+                AddNearbyCandidates(
+                    endpointGrid,
+                    head,
+                    endpointCellSize,
+                    candidateStamp,
+                    candidateMarks,
+                    candidateIndexes);
+                candidateIndexes.Sort();
+
+                foreach (var index in candidateIndexes)
                 {
                     if (used[index])
                     {
@@ -282,6 +309,76 @@ public static class GeometryPostProcessor
         }
         joined.AddRange(closed);
         return joined;
+    }
+
+    private static double EndpointCellSize(double tolerance)
+    {
+        return Math.Max(tolerance * 2.0, 1e-6);
+    }
+
+    private static Dictionary<(long X, long Y), List<int>>
+        BuildEndpointGrid(
+            IReadOnlyList<Point2[]> contours,
+            double cellSize)
+    {
+        var grid =
+            new Dictionary<(long X, long Y), List<int>>();
+        for (var index = 0; index < contours.Count; index++)
+        {
+            AddEndpoint(grid, contours[index][0], cellSize, index);
+            AddEndpoint(grid, contours[index][^1], cellSize, index);
+        }
+        return grid;
+    }
+
+    private static void AddEndpoint(
+        IDictionary<(long X, long Y), List<int>> grid,
+        Point2 point,
+        double cellSize,
+        int contourIndex)
+    {
+        var key = (
+            (long)Math.Floor(point.X / cellSize),
+            (long)Math.Floor(point.Y / cellSize));
+        if (!grid.TryGetValue(key, out var bucket))
+        {
+            bucket = [];
+            grid[key] = bucket;
+        }
+        bucket.Add(contourIndex);
+    }
+
+    private static void AddNearbyCandidates(
+        IReadOnlyDictionary<(long X, long Y), List<int>> grid,
+        Point2 point,
+        double cellSize,
+        int stamp,
+        int[] marks,
+        ICollection<int> candidates)
+    {
+        var centerX = (long)Math.Floor(point.X / cellSize);
+        var centerY = (long)Math.Floor(point.Y / cellSize);
+        for (var offsetX = -1; offsetX <= 1; offsetX++)
+        {
+            for (var offsetY = -1; offsetY <= 1; offsetY++)
+            {
+                if (!grid.TryGetValue(
+                        (centerX + offsetX, centerY + offsetY),
+                        out var bucket))
+                {
+                    continue;
+                }
+                foreach (var index in bucket)
+                {
+                    if (marks[index] == stamp)
+                    {
+                        continue;
+                    }
+                    marks[index] = stamp;
+                    candidates.Add(index);
+                }
+            }
+        }
     }
 
     private static Point2 ChainDirection(
@@ -361,26 +458,70 @@ public static class GeometryPostProcessor
         }
         cancellationToken.ThrowIfCancellationRequested();
 
-        for (var first = 0; first < segments.Count; first++)
+        // Sweep by minimum X so only segments with overlapping expanded
+        // bounding boxes reach the exact parametric intersection test. The
+        // lower original segment index always drives TryIntersection, keeping
+        // split parameters bit-for-bit compatible with the all-pairs form.
+        var sweepOrder = Enumerable.Range(0, segments.Count)
+            .OrderBy(index => segments[index].MinX)
+            .ThenBy(index => index)
+            .ToArray();
+        var maximumSegmentLength = segments.Count == 0
+            ? 0.0
+            : segments.Max(
+                segment => segment.Start.DistanceTo(segment.End));
+        var broadPhaseMargin = Math.Max(
+            IntersectionBroadPhaseMarginMm,
+            maximumSegmentLength * 2e-9);
+        var active = new List<int>();
+        for (var sweepIndex = 0;
+             sweepIndex < sweepOrder.Length;
+             sweepIndex++)
         {
-            for (var second = first + 1; second < segments.Count; second++)
+            if ((sweepIndex & 255) == 0)
             {
-                if (segments[first].ContourIndex == segments[second].ContourIndex &&
-                    Math.Abs(segments[first].End.DistanceTo(segments[second].Start)) <=
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            var currentIndex = sweepOrder[sweepIndex];
+            var current = segments[currentIndex];
+            active.RemoveAll(
+                activeIndex =>
+                    segments[activeIndex].MaxX +
+                    broadPhaseMargin <
+                    current.MinX);
+            foreach (var activeIndex in active)
+            {
+                var activeSegment = segments[activeIndex];
+                if (activeSegment.MaxY +
+                        broadPhaseMargin <
+                        current.MinY ||
+                    current.MaxY +
+                        broadPhaseMargin <
+                        activeSegment.MinY)
+                {
+                    continue;
+                }
+                var firstIndex = Math.Min(activeIndex, currentIndex);
+                var secondIndex = Math.Max(activeIndex, currentIndex);
+                var first = segments[firstIndex];
+                var second = segments[secondIndex];
+                if (first.ContourIndex == second.ContourIndex &&
+                    Math.Abs(first.End.DistanceTo(second.Start)) <=
                     DuplicateTolerance)
                 {
                     continue;
                 }
                 if (TryIntersection(
-                        segments[first],
-                        segments[second],
+                        first,
+                        second,
                         out var firstT,
                         out var secondT))
                 {
-                    segments[first].Splits.Add(firstT);
-                    segments[second].Splits.Add(secondT);
+                    first.Splits.Add(firstT);
+                    second.Splits.Add(secondT);
                 }
             }
+            active.Add(currentIndex);
         }
 
         var nodeIds = new Dictionary<(long X, long Y), int>();
@@ -446,12 +587,21 @@ public static class GeometryPostProcessor
         var routed = new List<Point2[]>();
         var components = 0;
         var routeLength = 0.0;
-        while (visitedEdges.Any(visited => !visited))
+        var nextUnvisitedEdge = 0;
+        while (true)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var firstEdgeIndex = Array.IndexOf(visitedEdges, false);
+            while (nextUnvisitedEdge < visitedEdges.Length &&
+                   visitedEdges[nextUnvisitedEdge])
+            {
+                nextUnvisitedEdge++;
+            }
+            if (nextUnvisitedEdge >= visitedEdges.Length)
+            {
+                break;
+            }
             var componentRoute = RouteComponent(
-                firstEdgeIndex,
+                nextUnvisitedEdge,
                 edges,
                 adjacency,
                 visitedEdges,
@@ -495,6 +645,7 @@ public static class GeometryPostProcessor
         var componentNodes = new List<int>();
         var seenNodes = new HashSet<int>();
         var pendingNodes = new Queue<int>();
+        var componentEdgeIndexes = new List<int>();
         pendingNodes.Enqueue(firstEdge.Start);
         seenNodes.Add(firstEdge.Start);
         while (pendingNodes.Count > 0)
@@ -508,8 +659,13 @@ public static class GeometryPostProcessor
             {
                 continue;
             }
-            foreach (var (other, _) in incident)
+            foreach (var (other, edgeIndex) in incident)
             {
+                if (!visitedComponentEdges[edgeIndex])
+                {
+                    visitedComponentEdges[edgeIndex] = true;
+                    componentEdgeIndexes.Add(edgeIndex);
+                }
                 if (seenNodes.Add(other))
                 {
                     pendingNodes.Enqueue(other);
@@ -517,17 +673,12 @@ public static class GeometryPostProcessor
             }
         }
 
-        var componentEdges = new List<GraphEdge>();
-        var nodeSet = seenNodes;
-        for (var edgeIndex = 0; edgeIndex < edges.Count; edgeIndex++)
+        componentEdgeIndexes.Sort();
+        var componentEdges =
+            new List<GraphEdge>(componentEdgeIndexes.Count);
+        foreach (var edgeIndex in componentEdgeIndexes)
         {
-            var edge = edges[edgeIndex];
-            if (nodeSet.Contains(edge.Start) &&
-                nodeSet.Contains(edge.End))
-            {
-                componentEdges.Add(edge);
-                visitedComponentEdges[edgeIndex] = true;
-            }
+            componentEdges.Add(edges[edgeIndex]);
         }
 
         var baseAdjacency = BuildAdjacency(componentEdges);
@@ -888,6 +1039,14 @@ public static class GeometryPostProcessor
         public Point2 End { get; }
 
         public int ContourIndex { get; }
+
+        public double MinX => Math.Min(Start.X, End.X);
+
+        public double MaxX => Math.Max(Start.X, End.X);
+
+        public double MinY => Math.Min(Start.Y, End.Y);
+
+        public double MaxY => Math.Max(Start.Y, End.Y);
 
         public List<double> Splits { get; }
     }

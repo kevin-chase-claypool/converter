@@ -396,6 +396,12 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   action shown only while preview work is active for Convert or CMYK. Preview
   cancellation is separate from export cancellation and is covered in both
   view models.
+- Native Convert Preview runs CPU-bound planning off the WPF dispatcher,
+  reports stage progress while active, and observes cancellation between
+  geometry chunks. The same parsed SVG scene is reused until its file identity
+  changes. Spatial join/routing acceleration preserves the complete routed
+  traversal digest while reducing the dense `plotropolis` live preview from
+  `15.66 s` to `1.73 s`.
 - Preview tests verify exact 18.1-inch bed and 14.0-inch draw-area guide
   diameters, closed circle geometry, source/CMYK/playback centers, and
   `ViewBounds` that include the full outer boundary without changing artwork

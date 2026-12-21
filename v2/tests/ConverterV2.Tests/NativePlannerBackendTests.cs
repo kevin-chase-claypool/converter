@@ -10,6 +10,7 @@ using System.Text.RegularExpressions;
 using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
+using ConverterV2.Svg;
 
 namespace ConverterV2.Tests;
 
@@ -69,6 +70,68 @@ public sealed partial class NativePlannerBackendTests
                     SettingsProfile: profile),
                 cancellationToken: TestContext.Current.CancellationToken));
         Assert.False(File.Exists(outputPath));
+    }
+
+    [Fact]
+    public async Task Cached_svg_scene_is_invalidated_when_the_source_file_changes()
+    {
+        var inputPath = Path.Combine(
+            Path.GetTempPath(),
+            $"converter-v2-scene-cache-{Guid.NewGuid():N}.svg");
+        try
+        {
+            var sample = await File.ReadAllTextAsync(
+                FixturePaths.Svg("sample.svg"),
+                TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(
+                inputPath,
+                sample,
+                TestContext.Current.CancellationToken);
+            var backend = new NativePlannerBackend();
+            backend.CacheSvgScene(
+                inputPath,
+                SvgSceneReader.ReadFile(inputPath));
+            var profile = CreateNativeSliceProfile();
+            var before = await backend.PlanPreviewAsync(
+                new PlanningRequest(
+                    inputPath,
+                    string.Empty,
+                    SettingsProfile: profile),
+                cancellationToken:
+                    TestContext.Current.CancellationToken);
+
+            await File.WriteAllTextAsync(
+                inputPath,
+                """
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="10mm"
+                     height="10mm"
+                     viewBox="0 0 10 10">
+                  <path d="M 0 0 L 9 9" fill="none" stroke="black" />
+                </svg>
+                """,
+                TestContext.Current.CancellationToken);
+            File.SetLastWriteTimeUtc(
+                inputPath,
+                DateTime.UtcNow.AddSeconds(5));
+            var after = await backend.PlanPreviewAsync(
+                new PlanningRequest(
+                    inputPath,
+                    string.Empty,
+                    SettingsProfile: profile),
+                cancellationToken:
+                    TestContext.Current.CancellationToken);
+
+            Assert.True(before.Program.ContourCount > 1);
+            Assert.Equal(1, after.Program.ContourCount);
+        }
+        finally
+        {
+            if (File.Exists(inputPath))
+            {
+                File.Delete(inputPath);
+            }
+        }
     }
 
     [Fact]

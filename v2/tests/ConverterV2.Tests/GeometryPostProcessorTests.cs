@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using ConverterV2.Domain.Primitives;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
@@ -156,6 +159,52 @@ public sealed class GeometryPostProcessorTests
         Assert.True(capability.IsSupported, capability.Reason);
     }
 
+    [Fact]
+    public void Optimized_postprocessing_preserves_exact_routed_output_for_dense_fixture()
+    {
+        var contours = CreateDenseRoutingFixture();
+        var settings = CreateSettings(
+            tolerance: 0.25,
+            join: true,
+            route: true,
+            joinTolerance: 0.08);
+
+        var result = GeometryPostProcessor.Process(
+            contours,
+            settings,
+            TestContext.Current.CancellationToken);
+
+        var canonical = new StringBuilder();
+        Append(canonical, result.Stats.InputContours);
+        Append(canonical, result.Stats.OutputContours);
+        Append(canonical, result.Stats.InputPoints);
+        Append(canonical, result.Stats.OutputPoints);
+        Append(canonical, result.Stats.JoinedContours);
+        Append(canonical, result.Stats.RoutedContours);
+        Append(canonical, result.Stats.IntersectionComponents);
+        Append(canonical, result.Stats.ReversedContours);
+        Append(canonical, result.Stats.RouteLengthMm);
+        foreach (var contour in result.Contours)
+        {
+            canonical.Append("C|").Append(contour.Length).Append('\n');
+            foreach (var point in contour)
+            {
+                canonical
+                    .Append(point.X.ToString("R", CultureInfo.InvariantCulture))
+                    .Append('|')
+                    .Append(point.Y.ToString("R", CultureInfo.InvariantCulture))
+                    .Append('\n');
+            }
+        }
+
+        var digest = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
+
+        Assert.Equal(
+            "87B17C3DBD0ECBE202DA7A1E25ED9E2C782063C89B8B578988E08869B001A84A",
+            digest);
+    }
+
     private static PlannerSettings CreateSettings(
         double tolerance,
         bool join,
@@ -200,5 +249,75 @@ public sealed class GeometryPostProcessorTests
                 }
             }
         };
+    }
+
+    private static Point2[][] CreateDenseRoutingFixture()
+    {
+        var random = new Random(20261221);
+        var contours = new List<Point2[]>();
+        const int columns = 10;
+        const int rows = 8;
+        const double pitch = 2.0;
+        const double jitter = 0.03;
+
+        for (var row = 0; row <= rows; row++)
+        {
+            for (var column = 0; column < columns; column++)
+            {
+                if (random.NextDouble() < 0.18)
+                {
+                    continue;
+                }
+                var y = (row * pitch) +
+                    ((random.NextDouble() * 2.0) - 1.0) * jitter;
+                contours.Add(
+                [
+                    new Point2(
+                        (column * pitch) +
+                        ((random.NextDouble() * 2.0) - 1.0) * jitter,
+                        y),
+                    new Point2(
+                        ((column + 1) * pitch) +
+                        ((random.NextDouble() * 2.0) - 1.0) * jitter,
+                        y + (((random.NextDouble() * 2.0) - 1.0) * jitter))
+                ]);
+            }
+        }
+
+        for (var column = 0; column <= columns; column++)
+        {
+            for (var row = 0; row < rows; row++)
+            {
+                if (random.NextDouble() < 0.18)
+                {
+                    continue;
+                }
+                var x = (column * pitch) +
+                    ((random.NextDouble() * 2.0) - 1.0) * jitter;
+                contours.Add(
+                [
+                    new Point2(
+                        x,
+                        (row * pitch) +
+                        ((random.NextDouble() * 2.0) - 1.0) * jitter),
+                    new Point2(
+                        x + (((random.NextDouble() * 2.0) - 1.0) * jitter),
+                        ((row + 1) * pitch) +
+                        ((random.NextDouble() * 2.0) - 1.0) * jitter)
+                ]);
+            }
+        }
+
+        return contours.ToArray();
+    }
+
+    private static void Append(StringBuilder builder, int value)
+    {
+        builder.Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+    }
+
+    private static void Append(StringBuilder builder, double value)
+    {
+        builder.Append(value.ToString("R", CultureInfo.InvariantCulture)).Append('\n');
     }
 }

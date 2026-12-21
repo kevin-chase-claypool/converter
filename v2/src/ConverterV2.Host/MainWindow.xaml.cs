@@ -256,6 +256,7 @@ public partial class MainWindow : Window
     {
         _motionPreviewCancellation?.Cancel();
         var scene = SvgSceneReader.ReadFile(path);
+        _nativePlannerBackend?.CacheSvgScene(path, scene);
         var rawScene = GpuSceneBuilder.Build(
             scene,
             curveTolerance: 0.10);
@@ -498,14 +499,20 @@ public partial class MainWindow : Window
                 {
                     try
                     {
+                        // The native preview path is CPU-bound and completes
+                        // synchronously before returning its task. Run it off
+                        // the WPF dispatcher so progress paints and Cancel
+                        // preview can signal the cancellation token.
                         var artifact =
-                            await _nativePlannerBackend.PlanPreviewAsync(
-                                new PlanningRequest(
-                                    _viewModel.SourcePath,
-                                    string.Empty,
-                                    TimeSpan.FromMinutes(10),
-                                    fastProfile),
-                                previewProgress,
+                            await Task.Run(
+                                () => _nativePlannerBackend.PlanPreviewAsync(
+                                    new PlanningRequest(
+                                        _viewModel.SourcePath,
+                                        string.Empty,
+                                        TimeSpan.FromMinutes(10),
+                                        fastProfile),
+                                    previewProgress,
+                                    token),
                                 token);
                         preview = new MotionPreviewPlan(
                             artifact.Program,
@@ -531,14 +538,16 @@ public partial class MainWindow : Window
             }
             if (preview is null)
             {
-                preview = await new MotionPreviewPlanner(
-                        _plannerBridge)
-                    .PlanAsync(
-                        _viewModel.SourcePath,
-                        planningProfile,
-                        token,
-                        TimeSpan.FromMinutes(10),
-                        previewProgress);
+                preview = await Task.Run(
+                    () => new MotionPreviewPlanner(
+                            _plannerBridge)
+                        .PlanAsync(
+                            _viewModel.SourcePath,
+                            planningProfile,
+                            token,
+                            TimeSpan.FromMinutes(10),
+                            previewProgress),
+                    token);
             }
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(

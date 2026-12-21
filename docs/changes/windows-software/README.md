@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-013` | verified | [Accelerate native Preview without changing routed output](2026/2026-12-21-accelerate-native-preview-geometry.md) | `converter-v2`, `preview`, `performance`, `geometry`, `join-touching`, `intersection-routing`, `spatial-index`, `cancellation`, `cache`, `equivalence` |
 | 2026-12-21 | `WSW-20261221-012` | verified | [Match the Converter V2 title bar to the dark application header](2026/2026-12-21-dark-converter-v2-title-bar.md) | `converter-v2`, `windows`, `wpf`, `title-bar`, `dwm`, `dark-theme`, `chrome` |
 | 2026-12-21 | `WSW-20261221-011` | verified | [Split Convert Geometry and Fill into Feature settings](2026/2026-12-21-split-convert-feature-process-groups.md) | `converter-v2`, `prepare`, `convert`, `feature-settings`, `process-settings`, `geometry`, `fill`, `layout` |
 | 2026-12-21 | `WSW-20261221-010` | verified | [Separate Prepare process/feature panels and add header action menus](2026/2026-12-21-process-feature-layout-header-actions.md) | `converter-v2`, `prepare`, `layout`, `process-settings`, `feature-settings`, `header-actions`, `dropdown`, `preview`, `plan-gcode`, `send`, `migration-catalog` |

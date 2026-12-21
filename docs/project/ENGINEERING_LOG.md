@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261221-accelerate-native-preview-geometry"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Accelerate Preview without changing routed output
+
+- Operator approved performance changes only if the visual/traversal result
+  stayed identical.
+- Measurement on `plotropolis-1908 (2).svg` found Join + Route took 15.66 s live
+  because routing compared ~33,000 segments all-pairs, joining scanned all open
+  endpoints repeatedly, and native preview ran synchronously on the WPF UI
+  thread. Playback scene construction was only 29-36 ms.
+- `GeometryPostProcessor` now uses a tolerance-grid endpoint index for joining,
+  an X-axis sweep plus expanded AABB filter for exact intersection candidates,
+  and adjacency-collected components restored to edge-index order before the
+  unchanged T-join/Euler walk. The lower original segment index still drives
+  `TryIntersection`, and join candidates retain original ascending index order.
+- `MainWindow.PlanMotionPreviewAsync` runs native/fallback planning on a worker
+  task so progress paints and Cancel can signal. `NativePlannerBackend` caches
+  the scene parsed by the host keyed by path, length, and last-write time.
+- Equivalence: dense synthetic join/route digest stayed
+  `87B17C3D...B001A84A`; the full 97,348-event `plotropolis` traversal digest
+  stayed
+  `1A0CD2C3618A5EFB6FB5095901908390FEB8520642BD79626C7975A9DF15C4A8`
+  with identical contours, points, route counts, lengths, and event order.
+- Timing: cold harness 23.695 s -> 3.949 s after spatial acceleration -> 2.342 s
+  with host-equivalent scene cache reuse; final Release UI **15.66 s -> 1.73 s**
+  with the `.63` Manual profile. Live Debug Cancel stopped a heavier workload in
+  under one second; progress repainted while planning.
+- Verification: Debug and Release suites **456/456**; Release build `0`
+  warnings/errors. Evidence: `WSW-20261221-013`;
+  `2026-12-21-accelerate-native-preview-geometry.md`;
+  `CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`.
+- Category: software, windows-software, converter-v2, preview, performance,
+  geometry, spatial-index, cancellation, cache, equivalence, verification.
+
 <a id="elog-20261221-dark-title-bar"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Match native title bar to dark app header
 

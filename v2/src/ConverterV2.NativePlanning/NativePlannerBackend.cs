@@ -13,8 +13,26 @@ public sealed class NativePlannerBackend : IPlannerBackend
 {
     private static readonly UTF8Encoding Utf8NoBom =
         new(encoderShouldEmitUTF8Identifier: false);
+    private readonly object _svgSceneCacheLock = new();
+    private SvgSceneCacheEntry? _svgSceneCache;
 
     public string Name => "Converter V2 native outline planner";
+
+    public void CacheSvgScene(string path, SvgScene scene)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(scene);
+        var fullPath = Path.GetFullPath(path);
+        var file = new FileInfo(fullPath);
+        lock (_svgSceneCacheLock)
+        {
+            _svgSceneCache = new SvgSceneCacheEntry(
+                fullPath,
+                file.Length,
+                file.LastWriteTimeUtc.Ticks,
+                scene);
+        }
+    }
 
     public NativePlanningCapability GetCapability(
         PlannerSettingsProfile? profile)
@@ -283,7 +301,7 @@ public sealed class NativePlannerBackend : IPlannerBackend
                 ".svg",
                 StringComparison.OrdinalIgnoreCase))
         {
-            scene = SvgSceneReader.ReadFile(inputPath);
+            scene = ReadSvgScene(inputPath);
         }
         else if (toneSurface is null ||
                  !SvgToneSurfaceReader.IsSupportedRaster(inputPath))
@@ -459,6 +477,43 @@ public sealed class NativePlannerBackend : IPlannerBackend
             result,
             postProcessed.Stats);
     }
+
+    private SvgScene ReadSvgScene(string inputPath)
+    {
+        var fullPath = Path.GetFullPath(inputPath);
+        var file = new FileInfo(fullPath);
+        lock (_svgSceneCacheLock)
+        {
+            if (_svgSceneCache is { } cached &&
+                string.Equals(
+                    cached.FullPath,
+                    fullPath,
+                    StringComparison.OrdinalIgnoreCase) &&
+                cached.Length == file.Length &&
+                cached.LastWriteTimeUtcTicks ==
+                    file.LastWriteTimeUtc.Ticks)
+            {
+                return cached.Scene;
+            }
+        }
+
+        var scene = SvgSceneReader.ReadFile(fullPath);
+        lock (_svgSceneCacheLock)
+        {
+            _svgSceneCache = new SvgSceneCacheEntry(
+                fullPath,
+                file.Length,
+                file.LastWriteTimeUtc.Ticks,
+                scene);
+        }
+        return scene;
+    }
+
+    private sealed record SvgSceneCacheEntry(
+        string FullPath,
+        long Length,
+        long LastWriteTimeUtcTicks,
+        SvgScene Scene);
 
     private static PreparedArtwork BuildArtworkContours(
         SvgScene? scene,

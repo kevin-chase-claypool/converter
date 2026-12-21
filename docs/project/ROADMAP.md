@@ -1518,6 +1518,16 @@ in-memory cache. `plotropolis-1908.svg` improved from `8.9 s` exact Python to
 Release suites pass `446/446`. General cross-offset geometry caching and a
 persistent Python preview worker remain open. Evidence: `WSW-20261221-005`,
 ADR-103.
+Progress 2026-12-21: dense native Preview no longer uses exhaustive geometry
+scans. Endpoint joining uses a tolerance grid, routing uses an X-axis sweep
+with AABB broad-phase filtering before the unchanged exact intersection test,
+and connected components are gathered through adjacency before edge-index
+ordering, T-join, and Euler routing. Native planning runs off the WPF
+dispatcher with live progress and working cancellation; the parsed SVG scene is
+cached by path/length/last-write identity. On `plotropolis-1908 (2).svg` with
+Join + Route and Manual `.63`, the complete 97,348-event traversal digest stayed
+identical while live Release Preview improved from `15.66 s` to `1.73 s`.
+Debug and Release suites pass `456/456`. Evidence: `WSW-20261221-013`.
 Progress 2026-12-21: Motion Review restores V1's calibrated projected print
 time. Modeled Draw/Travel duration is scaled by the editable motion-estimate
 scale; configured pen dwells are added unscaled. The card shows projected
@@ -1684,6 +1694,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Evidence: `WSW-20261213-011`, `ADR-038`,
   [`../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md),
   and workflow/readback tests.
+- [ ] **Batch dense planned-motion playback scenes.**
+  Motion Review currently rebuilds `GpuScene` and uploads paths every 33 ms,
+  producing one draw range per motion segment. On dense routed plans this can
+  exceed 80,000 paths and make playback choppy even though initial Preview is
+  fast. Acceptance: preallocate/batch drawing and path layers into bounded GPU
+  draws, preserve exact visibility toggles and playback motion coordinates, and
+  compare dense-plan frame cost and rendered output before/after.
 - [x] **Show physical bed and draw-area boundaries in the shared preview.**
   Draw a gray 18.1-inch (`459.74 mm`) bed boundary and green 14.0-inch
   (`355.6 mm`) draw-area boundary around source, CMYK, and playback geometry;

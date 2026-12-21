@@ -47,6 +47,10 @@ maximum permitted chord deviation.
 Enabled by `join_touching_contours`. Only open contours participate. Both the
 head and tail of each chain can connect to the nearest compatible endpoint
 within `path_join_tolerance_mm`; distance and turn penalty select orientation.
+Candidate discovery uses a grid sized to twice the join tolerance, querying the
+current endpoint cell and its eight neighbours. Candidate indices are evaluated
+in their original ascending order, so distance/turn tie-breaking and contour
+order remain identical to the exhaustive scan.
 
 Closed contours remain unchanged.
 
@@ -54,7 +58,8 @@ Closed contours remain unchanged.
 
 Enabled by `route_intersecting_contours`. The module:
 
-1. detects pair intersections among open segments;
+1. detects pair intersections among open segments (an X-axis sweep rejects
+   non-overlapping expanded AABBs before calling the exact parametric test);
 2. splits segments at intersection parameters;
 3. quantizes shared nodes within join tolerance;
 4. builds an undirected graph of existing edges;
@@ -67,6 +72,10 @@ No connector is invented through blank paper. Closed contours remain unchanged.
 The invariant is stronger than "keeps the pen down": every consecutive output
 segment must correspond to an original graph edge in either direction. Duplicate
 traversals are reported as retraced length and can darken that existing ink.
+The sweep always evaluates a candidate pair with the lower original segment
+index first, preserving split parameters bit-for-bit. Connected components are
+collected through adjacency traversal, then restored to ascending edge-index
+order before the unchanged T-join duplicate selection and Euler walk.
 
 ### Ordering and reversal
 
@@ -99,8 +108,8 @@ The native planning result includes these values and a
 - The path-join tolerance remains bounded by typed validation, including pen
   width when joining/routing is enabled.
 - Closed contours are not merged or rerouted by this outline slice.
-- Cancellation is checked during graph detection, edge construction, and route
-  traversal.
+- Cancellation is checked during graph detection, sweep filtering, edge
+  construction, and route traversal.
 - Advanced fill families, stroke expansion, pen-width compensation, Z, and
   rotating-bed motion remain explicit Python fallbacks.
 
@@ -112,4 +121,10 @@ The native planning result includes these values and a
 - Ordering starts at the nearest endpoint and reverses when appropriate.
 - Native planner capability accepts join/route settings.
 - Native planner artifacts expose joined/routed statistics for SVG fixtures.
-- Complete .NET suite: `235/235`.
+- A deterministic dense join/route fixture pins the complete routed coordinate
+  and contour-order SHA-256 digest.
+- On `plotropolis-1908 (2).svg`, pre- and post-optimization runs produced the
+  same `1A0CD2C3618A5EFB6FB5095901908390FEB8520642BD79626C7975A9DF15C4A8`
+  traversal digest over 97,348 motion events; Release Preview time fell from
+  `15.66 s` to `1.73 s`.
+- Complete .NET suite: `456/456`.

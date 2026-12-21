@@ -254,10 +254,17 @@ possible.
 Normal Convert Preview now uses a fast nominal native path: fitted manual
 placement is planned in memory, over-range polylines are clipped for display,
 and bed/pen-width compensation plus G-code write/readback are skipped. Repeated
-unchanged Preview requests use the cache. Unsupported native profiles and
-Exact compensated preview use the authoritative temporary-G-code readback path;
-Plan G-code always saves the exact job. This restores the V1 distinction
-between fast visualization and exact output. The Preview stage provides
+unchanged Preview requests use the cache. Native preview planning runs on a
+worker thread so progress repaints and **Cancel preview** can stop the active
+plan. The SVG parsed for Prepare is reused until its path, length, or
+last-write time changes. Endpoint joining uses a tolerance spatial grid, and
+intersection routing uses an X-axis sweep with expanded AABB filtering before
+the unchanged exact intersection, tie-breaking, retrace, and ordering rules.
+These accelerations preserve the complete routed traversal exactly.
+Unsupported native profiles and Exact compensated preview use the authoritative
+temporary-G-code readback path; Plan G-code always saves the exact job. This
+restores the V1 distinction between fast visualization and exact output. The
+Preview stage provides
 read-only play/pause/restart, progress, current X/Y/A, and active command.
 Convert's Preview viewport alone is styled as
 white paper with black pen-down marks, upright in the page/bed frame; pen-up

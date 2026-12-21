@@ -395,11 +395,24 @@ host converts Fill bed/Fit inside into an explicit fitted manual placement and
 asks `NativePlannerBackend.PlanPreviewAsync` for an in-memory `MotionProgram`.
 It omits bed compensation, pen-width geometry compensation, G-code writing, and
 G-code readback. The native preview clips over-range polylines to the preview
-planning circle. Identical repeated Preview requests reuse the in-memory result.
+planning circle. Planning runs off the WPF dispatcher, so progress updates and
+**Cancel preview** remain responsive. The parsed SVG scene is cached by path,
+file length, and last-write time for reuse across setting changes. Identical
+unchanged Preview requests reuse the in-memory result.
 Unsupported native profiles, source-paper/frame modes, row-locked compensation,
 and **Exact compensated preview (slow)** route to `MotionPreviewPlanner`, which
 generates temporary executable G-code, reads it back, and removes it.
 **Plan G-code...** always uses the authoritative retained-output path.
+
+Native geometry acceleration is output-preserving. Endpoint joining indexes
+open-contour endpoints in a tolerance-sized grid while evaluating candidates in
+their original ascending index order. Intersection routing sweeps segments by
+minimum X and sends only AABB-overlapping candidates to the same exact
+parametric test with the lower original segment index first. Connected
+components are collected through adjacency traversal and sorted back to edge
+index order before the same T-join and Euler walk. On `plotropolis-1908 (2).svg`
+with Join + Route enabled, the full 97,348-event traversal digest is unchanged
+while live Release Preview time dropped from `15.66 s` to `1.73 s`.
 
 The Preview stage can play, pause, restart, and display current X/Y/A,
 progress, active strategy, and current command. Its single-pen viewport is a
@@ -957,7 +970,8 @@ with the explicit Python 3.13 executable:
   progress, scene generation, and ViewModel command gating.
 - Geometry tests cover tolerance-bounded simplification, touching joins,
   intersection splitting/routing/retracing, contour reversal/order, native
-  capability acceptance, and native-plan statistics.
+  capability acceptance, native-plan statistics, and an exact SHA-256 digest
+  over a dense join/route fixture that pins output order and coordinates.
 - Fill tests cover linear clipping, crosshatch passes, nested holes, density and
   pattern rejection, closed-region requirements, and native-plan generation.
 - Planner bridge: the real Python planner creates valid modal G-code from
