@@ -1,26 +1,36 @@
 # Engineering Log
 
-<a id="elog-20261221-routing-rollback"></a>
-### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Roll back native routing corrections for faster continuous preview
+<a id="elog-20261221-routing-no-chords"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Stop intersection router adding non-SVG chords
 
-- Operator compared projected print time and requested returning to the state
-  immediately before the two routing-correction commits. The later corrective
-  routers produced more trails and pen cycles; the no-retrace version raised
-  the dense-city projection into the 5-7 hour range while the earlier
-  continuous behavior projected roughly half that time.
-- Reverted `0682ed89` and `4b9d1764`. Implementation and pre-existing
-  documentation/tests once again match rollback target `bdd1a21a` exactly.
-  Calibrated V1-style projected print time remains intact.
-- The rollback deliberately accepts the earlier router's known risks:
-  non-adjacent chord artifacts and overdraw/retrace. Leave Route intersecting
-  strokes off when visual fidelity matters; enable it only for the faster
-  continuous pen-cycle behavior.
-- Verification: working implementation/tests match `bdd1a21a`; Debug and
-  Release suites pass **448/448**; Release builds with `0` warnings/errors.
-- Evidence: `WSW-20261221-008`;
-  `2026-12-21-restore-fast-continuous-routing.md`.
-- Category: software, windows-software, converter-v2, intersection-routing,
-  rollback, performance, projected-print-time, operator-choice.
+- Operator reported that **Route intersecting strokes** connected
+  non-adjacent lines and drew long connectors absent from the SVG. The live
+  Release showed routing 5,771 contours with visible cross-blank chords on
+  `plotropolis-1908.svg`.
+- A four-branch star reproduced the native defect. The old native router ran a
+  Hierholzer-style walk directly on a graph with more than two odd-degree
+  endpoints; backtracking could place two non-adjacent leaves consecutively,
+  creating a pen-down chord. The Python fallback already had parity correction.
+- Native routing now extracts connected components, computes odd-degree
+  vertices, duplicates only existing paths via a deterministic minimum-tree
+  T-join when parity requires retracing, and performs an Euler walk on that
+  augmented edge set. Added route length is existing-edge retrace only.
+- New regression failed before the fix at leaf-to-leaf chord
+  `(10,-10) -> (0,-10)` and passes afterward; all six geometry-postprocess
+  tests pass. With join+route enabled, the city artwork completed with 2,817
+  contours / 88,174 points and 5,730 routed contours, without invented chords.
+- Performance warning: valid routing on the city file took about `59.87 s` in
+  Debug because it retraces heavily and raises native motion-planning work;
+  the faulty shortcut had taken `3.43 s`. Routing remains opt-in and is not
+  recommended for dense artwork unless fewer pen lifts justify retraced/darkened
+  ink. Spatial indexing of intersections remains follow-up work.
+- Verification: Debug and Release suites **449/449**; Release build `0`
+  warnings/errors.
+- Evidence: `WSW-20261221-007`;
+  `2026-12-21-intersection-routing-no-invented-chords.md`;
+  `CONVERTER_V2_GEOMETRY_POSTPROCESSING.md`.
+- Category: software, windows-software, converter-v2, geometry,
+  intersection-routing, bug, retrace, Euler-trail, pen-lifts, verification.
 
 <a id="elog-20261221-projected-print-time"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Restore calibrated projected print time in Motion Review

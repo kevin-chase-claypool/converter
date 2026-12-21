@@ -86,6 +86,45 @@ public sealed class GeometryPostProcessorTests
     }
 
     [Fact]
+    public void Routing_never_draws_chords_between_non_adjacent_branches()
+    {
+        var center = new Point2(0.0, 0.0);
+        Point2[] leaves =
+        [
+            new(10.0, 10.0),
+            new(-10.0, 10.0),
+            new(0.0, -10.0),
+            new(10.0, -10.0)
+        ];
+        var contours = leaves
+            .Select(leaf => new[] { center, leaf })
+            .ToArray();
+        var settings = CreateSettings(
+            tolerance: 0.01,
+            join: false,
+            route: true,
+            joinTolerance: 0.001);
+
+        var result = GeometryPostProcessor.Process(
+            contours,
+            settings,
+            TestContext.Current.CancellationToken);
+
+        var route = Assert.Single(result.Contours);
+        for (var index = 1; index < route.Length; index++)
+        {
+            var start = route[index - 1];
+            var end = route[index];
+            Assert.True(
+                start.DistanceTo(center) < 1e-9 &&
+                leaves.Any(leaf => leaf.DistanceTo(end) < 1e-9) ||
+                end.DistanceTo(center) < 1e-9 &&
+                leaves.Any(leaf => leaf.DistanceTo(start) < 1e-9),
+                $"Route segment {index} ({start.X},{start.Y}) -> ({end.X},{end.Y}) is not an original branch.");
+        }
+    }
+
+    [Fact]
     public void Ordering_starts_near_origin_and_reverses_when_endpoint_is_closer()
     {
         Point2[][] contours =
