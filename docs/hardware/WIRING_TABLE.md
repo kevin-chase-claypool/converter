@@ -170,6 +170,14 @@ date.
 | SAF-010 | HCDC `HD064RT` | `OUT4` / fused pair | Pololu D36V50F6 | `VIN/GND` | Toolhead motor supply source | Remains powered when SW1 is pressed | Branch wire/fuse TBD | planned | Owner intends 3 A; confirm fitted marking and characterize E-15 |
 | SAF-011 | HCDC `HD064RT` | `OUT1` / fused pair | RP23CNC | 12 V main input TBD | Controller/control-input supply | Remains powered when SW1 is pressed | Branch wire/fuse TBD | planned | 2 A selected; confirm fitted marking, terminal labels, and E-19 behavior before power |
 
+On 2026-12-21, read-only `$pins` mapped the RP23U5XBB `Z limit min` input to
+GPIO 4 and `A limit min` to GPIO 3. Both unconnected/unused limit channels
+have repeatedly reported active in `Pn:` status (`Pn:ZA`), including during
+the successful 2026-09-06 X/Y physical homing run and earlier probe captures.
+The electrical reason remains unresolved; do not add or move conductors based
+on the letters alone. See
+[`2026-12-21-controller-input-map-and-settings-readback.md`](../report/lab-notes/2026-12-21-controller-input-map-and-settings-readback.md).
+
 ## Magnetic bed registration interface
 
 The implemented magnetic registration candidate uses the toolhead SparkFun

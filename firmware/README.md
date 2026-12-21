@@ -8,6 +8,15 @@ Primary RP23CNC hardware and board-support reference:
 Current motion-controller tasks are maintained in
 [`../docs/project/ROADMAP.md`](../docs/project/ROADMAP.md).
 
+The 2026-12-21 read-only controller capture mapped Z-min to GPIO 4 and A-min
+to GPIO 3. Steady `Pn:ZA` was already present during successful historical
+X/Y homing, but the live `$1=25`, `$37=10`, `$21=1`, and `$121=300` readback
+is the operator's intentional tooth-skip mitigation selection rather than
+accidental drift; preserve it and record the loaded before/after result. Keep
+real motion locked until that validation and hard-limit handling for the Z/A
+baseline are complete. See
+[`2026-12-21-controller-input-map-and-settings-readback.md`](../docs/report/lab-notes/2026-12-21-controller-input-map-and-settings-readback.md).
+
 | Folder | Role | Target |
 |---|---|---|
 | [`grblhal/`](grblhal/) | Motion control - parses the host G-code and drives the X/Y/A steppers | RP23CNC / RP23U5XBB running grblHAL on RP2350 |

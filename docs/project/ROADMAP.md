@@ -1780,6 +1780,14 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   tests pass, but live qualification of `Z`/`A`, reconnect, flow-control
   streaming, and trusted completion acknowledgement remain required before
   physical motion.
+  Progress 2026-12-21: read-only `$pins` confirmed Z-min=GPIO4 and A-min=GPIO3;
+  historical successful homing already carried steady `Pn:ZA`, so the letters
+  are a pre-existing board baseline rather than a new switch fault. The
+  operator confirmed live `$1=25`, `$37=10`, `$21=1`, and `$121=300` are
+  intentional tooth-skip mitigation settings; preserve them and record the
+  loaded before/after result. Hard-limit handling of the steady Z/A baseline
+  still requires review before commissioning motion. Evidence:
+  `RPSW-20261221-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

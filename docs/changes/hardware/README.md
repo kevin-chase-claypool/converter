@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `RPSW-20261221-004` | verified | [Record controller input mapping and selected tooth-skip settings](../rp23cnc-software/2026/2026-12-21-record-controller-input-map-and-selected-motion-settings.md) | `grblhal`, `inputs`, `pn`, `z-limit`, `a-limit`, `settings`, `tooth-skip`, `commissioning` |
 | 2026-12-21 | `RPSW-20261221-003` | implemented | [Accept the normal clear-probe flag without allowing limit inputs](../rp23cnc-software/2026/2026-12-21-accept-normal-clear-probe-flag.md) | `grblhal`, `sender`, `safety`, `pn`, `probe`, `pen-clear`, `z-limit`, `a-limit` |
 | 2026-12-21 | `HW-20261221-001` | verified | [Bring up isolated machine Ethernet and read-only RP23CNC probe](2026/2026-12-21-machine-network-and-readonly-probe.md) | `machine-network`, `ethernet`, `rp23cnc`, `raspberry-pi`, `grblhal`, `readonly-probe`, `commissioning` |
 | 2026-12-17 | `RPSW-20261217-001` | verified | [Keep steppers enabled to eliminate loaded idle creep](../rp23cnc-software/2026/2026-12-17-stepper-idle-shutdown-fix.md) | `grblhal`, `stepper`, `idle-delay`, `holding-torque`, `cmyk`, `cyan`, `registration` |

@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261221-controller-input-map-selected-motion-settings"></a>
+### 🟨 2026-12-21 - RP23CNC/HARDWARE/VERIFIED - Map RP23U5XBB inputs and record selected tooth-skip settings
+
+- A Pi-local read-only sequence sent only `$I`, `$$`, `$pins`, and `?` while
+  the sender probe was temporarily stopped. The sender was restored active in
+  mock/read-only mode.
+- `$pins` mapped Probe to GPIO 7, X-min to 6, Y-min to 5, Z-min to 4, and
+  A-min to 3. Live settings reported `$5=0`, `$18=0`, and `$21=1`; status was
+  Idle at zero with `Pn:ZAP`.
+- Historical successful X/Y homing (`Pn:ZA|H:1,3`) and F-05A captures
+  establish that steady Z/A assertion predates this session. Prior homing ran
+  with hard/soft limits disabled, so that evidence does not authorize motion
+  with current `$21=1`.
+- The operator confirmed the live `$1=25`, `$37=10`, `$21=1`, and
+  `$121=300` selection was intentional tooth-skip mitigation following the
+  earlier settings. Preserve these values; record the before/after loaded
+  result rather than restoring the older baseline automatically.
+- No motion, macro, reset, setting write, or deployment was performed.
+- Evidence: `RPSW-20261221-004`;
+  `2026-12-21-record-controller-input-map-and-selected-motion-settings.md`;
+  `2026-12-21-controller-input-map-and-settings-readback.md`.
+- Category: rp23cnc-software, hardware, grblhal, inputs, pn, z-limit, a-limit,
+  settings, commissioning, verification.
+
 <a id="elog-20261221-accept-normal-clear-probe-flag"></a>
 ### 🟨 2026-12-21 - RP23CNC/CONVERTER V2/IMPLEMENTED - Accept normal clear-ready probe flag while retaining non-probe blocks
 

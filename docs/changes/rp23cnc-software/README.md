@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `RPSW-20261221-004` | verified | [Record controller input mapping and selected tooth-skip settings](2026/2026-12-21-record-controller-input-map-and-selected-motion-settings.md) | `grblhal`, `inputs`, `pn`, `z-limit`, `a-limit`, `settings`, `tooth-skip`, `commissioning` |
 | 2026-12-21 | `RPSW-20261221-003` | implemented | [Accept the normal clear-probe flag without allowing limit inputs](2026/2026-12-21-accept-normal-clear-probe-flag.md) | `grblhal`, `sender`, `safety`, `pn`, `probe`, `pen-clear`, `z-limit`, `a-limit` |
 | 2026-12-21 | `RPSW-20261221-002` | implemented | [Add controller-bound commissioning and safety evidence](2026/2026-12-21-controller-bound-commissioning-safety-evidence.md) | `grblhal`, `sender`, `safety`, `commissioning`, `home-register`, `pen-up-park`, `p113`, `p116` |
 | 2026-12-21 | `RPSW-20261221-001` | implemented | [Add an opt-in real grblHAL controller transport](2026/2026-12-21-opt-in-real-grblhal-controller-transport.md) | `grblhal`, `telnet`, `sender`, `controller-transport`, `runtime-controls` |

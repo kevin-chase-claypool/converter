@@ -57,6 +57,19 @@ A. Keep the setting unchanged during a production job. A future thermal
 optimization may test `$1=25` with `$37=3` (Y + A selected) or another explicit
 axis mask, but that targeted alternative has not yet been qualified.
 
+### 2026-12-21 operator-selected tooth-skip mitigation
+
+A read-only `$$` capture on 2026-12-21 reported `$1=25`, `$37=10`, `$21=1`,
+and `$121=300.000`. The operator confirmed these changes were intentional
+after the earlier settings produced tooth skipping; do not automatically
+restore the older values above. Other observed motion values matched
+(`$110=5600`, `$111=5600`, `$113=30000`, `$120=420`, `$123=6000`, `$376=1`,
+`$701=0`). Keep real motion locked until the tooth-skip before/after result is
+recorded, the earlier `$1=25` loaded-creep risk is checked, and hard-limit
+handling of the steady Z/A baseline is reviewed.
+See the
+[`2026-12-21 input-map and settings readback`](../../../docs/report/lab-notes/2026-12-21-controller-input-map-and-settings-readback.md).
+
 ## Probe
 
 | Setting | Value | Meaning | Evidence |
