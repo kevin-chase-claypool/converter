@@ -463,7 +463,8 @@ It sends `G65 P116` and records home, pen-clear, and parked evidence only after
 Idle status reports. It preserves prior P100 registration evidence. These
 routes are not mapped in mock mode. They are mapped by the current real
 transport deployment but remain disabled because commissioning and hardware
-authority are off; motion verification is still pending.
+authority are off. `G65 P113` has passed a supervised wireless run with the
+exact `ZA` baseline; `G65 P116` and job motion remain to be verified.
 
 ### POST `/api/v1/jobs/{id}/recover`
 
@@ -559,9 +560,10 @@ Before replacing the mock transport:
 
 1. Port only the selected job/transport/status classes from staged ioSender.
 2. Pin or replace all external ioSender binary references.
-3. Qualify the source `ControllerMachineSafetyStateSource` and exact P113/P116
-   evidence against RP23CNC, configure the matching active profile, and resolve
-   the unexplained `Z` and `A` input flags before deploying any authority flag.
+3. Use the verified exact `ZA` baseline for RP23U5XBB, complete supervised
+   `P116` evidence, and configure a matching active profile before enabling
+   job authority. Keep hardware authority and commissioning disabled outside
+   reviewed tests.
 4. Keep controller status/event freshness and authoritative Idle/Alarm
    invalidation, and add reconnect plus character-counting flow control.
 5. Add authenticated upload/start/pause/resume/stop with idempotency keys.

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261221-wireless-supervised-p113"></a>
+### 🟩 2026-12-21 - RP23CNC/SENDER/HARDWARE/VERIFIED - Run supervised wireless P113 HOME + REGISTER
+
+- Operator confirmed bed/travel clear, no pen installed, and E-stop ready.
+  Hardware authority and commissioning were enabled only for the single typed
+  request; runtime controls stayed off and live ioSender settings were
+  unchanged.
+- Windows claimed the owner lease over Tailscale HTTPS and submitted
+  authenticated `/api/v1/controller/home-register` with exact
+  `RUN_HOME_AND_REGISTER` confirmation. The Pi Sender owned the only grblHAL
+  connection and sent only `G65 P113`.
+- HTTP 200 returned after 176.6 s with PRB raster/A capture rows and exact
+  `[MSG:P100 outer magnet registered as G54 A0]`,
+  `[MSG:P100 center registered so G54 X0 Y0 is pen-at-center]`,
+  `[MSG:P100 HOME + REGISTER complete]`, and
+  `[MSG:P113 HOME + REGISTER wrapper complete]` acknowledgements.
+- Post-move observation was connected fresh Idle with no error at
+  `MPos X=-229.825 Y=-193.450 Z=0.000 A=8662.959`. No alarm occurred with the
+  selected `$1=25`, `$37=10`, `$21=1`, `$121=300` and steady `ZA` baseline.
+- Hardware authority and commissioning were cleared and the service restarted
+  read-only; health reports `hasHardwareAuthority=false`,
+  `canStartMotion=false`, `canRunCommissioningActions=false`, and no active
+  job or lease.
+- Evidence: `RPSW-20261221-007`;
+  `2026-12-21-verify-wireless-supervised-p113.md`;
+  `2026-12-21-wireless-supervised-p113.md`.
+- Category: rp23cnc-software, windows-software, hardware, grblhal, sender,
+  p113, p100, home-register, tailscale, wireless, commissioning, verification.
+
 <a id="elog-20261221-wireless-real-transport-readonly"></a>
 ### 🟩 2026-12-21 - RP23CNC/SENDER/VERIFIED - Deploy real transport for wireless read-only observation
 

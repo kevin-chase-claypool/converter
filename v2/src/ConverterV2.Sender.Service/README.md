@@ -74,6 +74,11 @@ messages followed by two consecutive fresh Idle status reports:
 - `G65 P116` + `[MSG:P116 pen-up, home, and park complete]` records home,
   pen-clear, and parked state while preserving prior registration evidence.
 
+`G65 P113` passed a supervised wireless tailnet run on 2026-12-21 with the
+expected `ZA` baseline and the operator's selected controller settings;
+authority was disabled again after the run. `G65 P116` and job motion remain
+unverified on hardware.
+
 Those commands are available only when `Enabled`, `EnableHardwareAuthority`,
 and `EnableCommissioningActions` are all explicitly true. They are blocked
 before transmission unless the observed non-probe `Pn:` set exactly matches

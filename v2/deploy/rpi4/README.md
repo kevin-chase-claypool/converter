@@ -62,8 +62,10 @@ mode. Its environment enables the transport with the bench-supported
 `EnableHardwareAuthority`, `EnableRuntimeControls`, and
 `EnableCommissioningActions` false. It therefore observes and reads settings
 but cannot stream jobs, execute macros, or change controller settings. Do not
-enable authority or commissioning through OTA without the physical
-supervision and `$21` hard-limit review still required for motion.
+leave authority or commissioning enabled. A supervised wireless `G65 P113`
+passed on 2026-12-21 with the operator's selected settings and exact `ZA`
+baseline, after which the deployment was returned to these read-only flags.
+`G65 P116`, job motion, and production limits remain separate reviews.
 
 On 2026-12-21 the plotter switch was installed, `converter-machine-eth0` was
 manually activated at `10.10.10.10/24`, and RP23CNC answered at

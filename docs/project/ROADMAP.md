@@ -1801,6 +1801,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Tailscale HTTPS both report connected fresh Idle, zero position, and no
   error. This qualifies wireless observation only; motion remains disabled.
   Evidence: `RPSW-20261221-006`.
+  Progress 2026-12-21: a supervised Windows-tailnet request enabled hardware
+  authority/commissioning only for typed `G65 P113`. RP23CNC completed HOME +
+  REGISTER and P100 outer-magnet/center registration in 176.6 s (HTTP 200) at
+  `MPos X=-229.825 Y=-193.450 A=8662.959`, with no alarm under the selected
+  settings and exact `ZA` baseline. Authority/commissioning were cleared and
+  read-only observation restored. `P116`, job motion, completion, and loaded
+  tooth-skip qualification remain open. Evidence: `RPSW-20261221-007`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
