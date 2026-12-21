@@ -443,10 +443,12 @@ completion time.
 
 The right-hand **Plan Status** card formats `PlanningResult` into a bounded
 scrollable two-column label/value table instead of one wrapped paragraph.
-Rows cover result, backend, preview/save mode, elapsed/cache state, G-code
-line/size/file metadata, motion mode, contours, points, draw/travel length,
-simplified/joined/routed/reversed counts, and hatch segments/length. Cached
-preview repeats explicitly show `0.00 s (cached)` and a cache-hit row.
+The first two rows report actual emitted M3 and M5 command counts derived from
+`MotionProgram` pen-down/pen-up events. Rows then cover result, backend,
+preview/save mode, elapsed/cache state, G-code line/size/file metadata, motion
+mode, contours, points, draw/travel length, simplified/joined/routed/reversed
+counts, and hatch segments/length. Cached preview repeats explicitly show
+`0.00 s (cached)` and a cache-hit row.
 Unrecognized planner output remains available in a wrapped `Planner output`
 row, and `PlanSummary` is retained for other status consumers.
 

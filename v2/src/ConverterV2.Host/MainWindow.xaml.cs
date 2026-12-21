@@ -560,7 +560,11 @@ public partial class MainWindow : Window
             LoadPlaybackProgram(
                 preview.Program,
                 planningProfile);
-            _viewModel.SetMotionPreviewReady(preview.Result);
+            var commandCounts = CountPenCommands(preview.Program);
+            _viewModel.SetMotionPreviewReady(
+                preview.Result,
+                commandCounts.M3,
+                commandCounts.M5);
         }
         catch (OperationCanceledException)
         {
@@ -1252,9 +1256,9 @@ public partial class MainWindow : Window
                         update.Total > 0
                             ? $"{update.Stage} ({update.Completed}/{update.Total})"
                             : update.Stage)));
-            _viewModel.SetPlanResult(result);
             if (!result.Succeeded)
             {
+                _viewModel.SetPlanResult(result);
                 MessageBox.Show(
                     this,
                     result.StandardError.Length == 0
@@ -1266,7 +1270,22 @@ public partial class MainWindow : Window
             }
             else
             {
-                TryLoadPlayback(result);
+                var program = TryReadPlanProgram(result);
+                if (program is null)
+                {
+                    _viewModel.SetPlanResult(result);
+                }
+                else
+                {
+                    var commandCounts = CountPenCommands(program);
+                    _viewModel.SetPlanResult(
+                        result,
+                        commandCounts.M3,
+                        commandCounts.M5);
+                    LoadPlaybackProgram(
+                        program,
+                        _plannerSettingsProfile!);
+                }
             }
         }
         catch (Exception exception)
@@ -1871,21 +1890,18 @@ public partial class MainWindow : Window
             $"probe {diagnostics.ControllerProbe.ConnectionState}";
     }
 
-    private void TryLoadPlayback(PlanningResult result)
+    private MotionProgram? TryReadPlanProgram(PlanningResult result)
     {
         if (_plannerSettingsProfile is null)
         {
             _viewModel.SetPlaybackFailure(
                 "No typed settings profile is available for G-code readback.");
-            return;
+            return null;
         }
         try
         {
-            var program = GCodeMotionReader.ReadFile(
+            return GCodeMotionReader.ReadFile(
                 result.OutputPath,
-                _plannerSettingsProfile);
-            LoadPlaybackProgram(
-                program,
                 _plannerSettingsProfile);
         }
         catch (Exception exception)
@@ -1899,7 +1915,27 @@ public partial class MainWindow : Window
                 SetPendingScene(_sourceGpuScene, resetView: true);
                 GlControl.InvalidateVisual();
             }
+            return null;
         }
+    }
+
+    private static (int M3, int M5) CountPenCommands(
+        MotionProgram program)
+    {
+        var m3 = 0;
+        var m5 = 0;
+        foreach (var motion in program.Events)
+        {
+            if (motion.Kind == MotionEventKind.PenDown)
+            {
+                m3++;
+            }
+            else if (motion.Kind == MotionEventKind.PenUp)
+            {
+                m5++;
+            }
+        }
+        return (m3, m5);
     }
 
     private void LoadPlaybackProgram(

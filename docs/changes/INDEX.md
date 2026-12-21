@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-015` | windows-software | verified | [Show M3 and M5 command counts at the top of Plan Status](windows-software/2026/2026-12-21-plan-status-m3-m5-counts.md) |
 | 2026-12-21 | `WSW-20261221-014` | windows-software | verified | [Present Plan Status as a scrollable two-column metrics table](windows-software/2026/2026-12-21-plan-status-metrics-table.md) |
 | 2026-12-21 | `WSW-20261221-013` | windows-software | verified | [Accelerate native Preview without changing routed output](windows-software/2026/2026-12-21-accelerate-native-preview-geometry.md) |
 | 2026-12-21 | `WSW-20261221-012` | windows-software | verified | [Match the Converter V2 title bar to the dark application header](windows-software/2026/2026-12-21-dark-converter-v2-title-bar.md) |

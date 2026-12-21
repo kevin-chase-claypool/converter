@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261221-plan-status-m3-m5"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Show M3/M5 command counts in Plan Status
+
+- Operator requested M3 and M5 counts at the top of the Plan Status table.
+- `MainWindow.CountPenCommands` counts `MotionEventKind.PenDown` as M3 and
+  `PenUp` as M5 over the actual playback `MotionProgram`. Native fast Preview
+  passes counts from its in-memory program; saved plans pass counts from
+  `GCodeMotionReader` readback.
+- `MainViewModel` inserts formatted **M3 commands** and **M5 commands** as the
+  first two rows before result/backend/geometry metadata; absent counts show
+  `Unavailable`.
+- Verification: row-order/value tests for cached Preview and saved-plan paths;
+  Debug and Release suites **458/458**; builds 0 warnings/errors. Live routed
+  Release Preview displayed `M3 commands 3,568` and `M5 commands 3,568`.
+- Evidence: `WSW-20261221-015`;
+  `2026-12-21-plan-status-m3-m5-counts.md`;
+  `CONVERTER_V2_WORKFLOW.md`.
+- Category: software, windows-software, converter-v2, preview, motion-review,
+  plan-status, m3, m5, table, verification.
+
 <a id="elog-20261221-plan-status-table"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Present Plan Status as scrollable two-column table
 

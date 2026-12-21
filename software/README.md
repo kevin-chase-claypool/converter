@@ -281,11 +281,12 @@ It reflects the reviewed program and is not playback speed or measured machine
 completion.
 
 Motion Review's right-hand **Plan Status** card presents the planner result as
-a fixed-height scrollable two-column table. Rows separate result/backend,
-mode/elapsed/cache state, G-code output metadata, motion mode, contour/point
-counts, formatted draw/travel lengths, simplification/join/route/reversal
-counts, and hatch statistics. The full `PlanSummary` string remains available
-for other status surfaces.
+a fixed-height scrollable two-column table. Its first two rows report the
+actual M3 and M5 command counts from the reviewed motion program; remaining
+rows separate result/backend, mode/elapsed/cache state, G-code output metadata,
+motion mode, contour/point counts, formatted draw/travel lengths,
+simplification/join/route/reversal counts, and hatch statistics. The full
+`PlanSummary` string remains available for other status surfaces.
 
 Motion Review also restores V1-style preview visibility checkmarks: **Show
 drawing** toggles the black artwork, and **Show paths (red draw, blue pen-up)**

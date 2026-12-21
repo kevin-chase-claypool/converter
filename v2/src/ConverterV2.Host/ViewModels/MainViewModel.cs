@@ -718,7 +718,10 @@ public sealed partial class MainViewModel : ObservableObject
         PlaybackStatus = message;
     }
 
-    public void SetPlanResult(PlanningResult result)
+    public void SetPlanResult(
+        PlanningResult result,
+        int? m3CommandCount = null,
+        int? m5CommandCount = null)
     {
         IsPlanning = false;
         HasPlannedJob = result.Succeeded;
@@ -727,7 +730,11 @@ public sealed partial class MainViewModel : ObservableObject
         {
             PlanSummary = FormatPlanSummary(result);
             PlanSummaryRows =
-                CreatePlanSummaryRows(result, isPreview: false);
+                CreatePlanSummaryRows(
+                    result,
+                    isPreview: false,
+                    m3CommandCount,
+                    m5CommandCount);
         }
         else
         {
@@ -782,7 +789,10 @@ public sealed partial class MainViewModel : ObservableObject
         ];
     }
 
-    public void SetMotionPreviewReady(PlanningResult result)
+    public void SetMotionPreviewReady(
+        PlanningResult result,
+        int? m3CommandCount = null,
+        int? m5CommandCount = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         IsPreviewPlanning = false;
@@ -791,7 +801,11 @@ public sealed partial class MainViewModel : ObservableObject
             "Preview only; no G-code file was saved. " +
             FormatPlanSummary(result);
         PlanSummaryRows =
-            CreatePlanSummaryRows(result, isPreview: true);
+            CreatePlanSummaryRows(
+                result,
+                isPreview: true,
+                m3CommandCount,
+                m5CommandCount);
         UpdateGate();
         SetStage(WorkflowStage.Preview);
     }
@@ -811,9 +825,15 @@ public sealed partial class MainViewModel : ObservableObject
     private static IReadOnlyList<PlanSummaryRow>
         CreatePlanSummaryRows(
             PlanningResult result,
-            bool isPreview)
+            bool isPreview,
+            int? m3CommandCount,
+            int? m5CommandCount)
     {
-        var rows = new List<PlanSummaryRow>();
+        var rows = new List<PlanSummaryRow>
+        {
+            new("M3 commands", FormatCommandCount(m3CommandCount)),
+            new("M5 commands", FormatCommandCount(m5CommandCount))
+        };
         var cached = result.StandardOutput.StartsWith(
             "Cached ",
             StringComparison.OrdinalIgnoreCase);
@@ -935,6 +955,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         return rows;
+    }
+
+    private static string FormatCommandCount(int? count)
+    {
+        return count?.ToString(
+                   "N0",
+                   CultureInfo.InvariantCulture) ??
+               "Unavailable";
     }
 
     private static string FormatMetricLength(string value)

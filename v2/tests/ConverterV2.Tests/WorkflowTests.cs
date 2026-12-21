@@ -86,7 +86,14 @@ public sealed class WorkflowTests
                     "4070 contours, 109878 points, 380814.8 mm draw, 15167.3 mm travel; " +
                     "18824 simplified points, 349 joined, 11029 routed, 1758 reversed; " +
                     "0 hatch segments, 0.0 mm hatch.",
-                StandardError: string.Empty));
+                StandardError: string.Empty),
+            m3CommandCount: 4070,
+            m5CommandCount: 4071);
+        Assert.Equal(
+            ["M3 commands", "M5 commands", "Result"],
+            viewModel.PlanSummaryRows
+                .Take(3)
+                .Select(row => row.Label));
 
         var rows = viewModel.PlanSummaryRows.ToDictionary(
             row => row.Label,
@@ -95,6 +102,8 @@ public sealed class WorkflowTests
         Assert.Equal(
             "Preview only — no G-code file saved",
             rows["Result"]);
+        Assert.Equal("4,070", rows["M3 commands"]);
+        Assert.Equal("4,071", rows["M5 commands"]);
         Assert.Equal(
             "Converter V2 native fast nominal preview",
             rows["Backend"]);
@@ -132,13 +141,17 @@ public sealed class WorkflowTests
                     "125.0 mm draw, 20.0 mm travel; 3 simplified points, " +
                     "1 joined, 0 routed, 2 reversed; 4 hatch segments, " +
                     "9.5 mm hatch.",
-                StandardError: string.Empty));
+                StandardError: string.Empty),
+            m3CommandCount: 1200,
+            m5CommandCount: 1201);
 
         var rows = viewModel.PlanSummaryRows.ToDictionary(
             row => row.Label,
             row => row.Value);
 
         Assert.Equal("G-code planned", rows["Result"]);
+        Assert.Equal("1,200", rows["M3 commands"]);
+        Assert.Equal("1,201", rows["M5 commands"]);
         Assert.Equal("1.2 s", rows["Elapsed"]);
         Assert.Equal("1,200", rows["G-code lines"]);
         Assert.Equal("4.0 KB", rows["File size"]);
