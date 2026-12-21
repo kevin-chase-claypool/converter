@@ -2,25 +2,28 @@
 
 ## Status
 
-Planned-motion playback and saved-G-code readback are implemented for native and
-Python-produced jobs. Playback is read-only and does not represent live machine
-position.
+Planned-motion playback and G-code readback are implemented for native and
+Python-produced motion. **Preview** reads back temporary G-code that is removed
+before playback starts; **Plan G-code...** reads back the retained output.
+Playback is read-only and does not represent live machine position.
 
 ## Data path
 
 ```text
-native planner --+
-                 +-> saved .gcode -> GCodeMotionReader -> MotionProgram
-Python planner --+                                      |
-                                                        v
-                                                MotionPlayback
-                                                        |
-                                                        v
-                                             GPU completed/pending paths
+                         +-> Preview: temporary .gcode -> remove after readback
+native planner --+       |
+                 +-> GCodeMotionReader -> MotionProgram -> MotionPlayback
+Python planner --+       |                         |
+                         +-> Plan: saved .gcode   v
+                                      GPU completed/pending paths
 ```
 
-The uploaded and previewed identity is the saved G-code. Native in-memory motion
-is still tested, but playback is always reconstructed from the file.
+Preview and playback both use the executable G-code reconstruction. Preview
+generation uses `MotionPreviewPlanner`, which owns a unique temporary directory,
+reads its output into `MotionProgram`, replaces the temporary path in reported
+backend output, and deletes the directory before returning. Only a successful
+**Plan G-code...** operation records a `Planned job`, output path, or upload
+eligibility.
 
 ## MotionProgram
 
@@ -83,7 +86,12 @@ view settles.
 
 ## Safety and ownership
 
-- Playback requires a successfully saved and readable G-code file.
+- Playback requires a successfully generated and readable G-code
+  reconstruction. Preview-only G-code is temporary and removed before the
+  playback is exposed.
+- Preview-only motion does not set `HasPlannedJob`, populate `GcodePath`, or
+  satisfy upload and Start gates. Saving requires the explicit **Plan
+  G-code...** action and destination dialog.
 - It has no controller, sender, upload, Start/Stop, jog, or macro interface.
 - Park and macro commands are not treated as bed artwork motion.
 - Physical execution still requires the sender and controller safety gates.
@@ -99,6 +107,13 @@ view settles.
   `0.001 mm`.
 - Playback advances, completes, reports position, and builds completed/pending
   scene geometry.
+- `MotionPreviewPlannerTests` verifies temporary G-code readback, motion
+  reconstruction, path redaction, and directory removal.
+- Workflow tests verify Preview and cancel commands do not create a Planned job
+  or G-code path and that successful preview enters the Preview stage.
+- The rebuilt host previewed `plotropolis-1908.svg` through the Python fallback:
+  27,056 lines reconstructed as 2,192 contours, temp path redacted, playback
+  advanced from X/Y/A zero, and upload remained locked with no Planned job.
 - Playback scenes center both machine-reference circles on `(0, 0)` and use
   view bounds covering the full bed.
 - ViewModel commands remain disabled without a parsed program.

@@ -124,7 +124,7 @@ public static class FeatureMigrationCatalog
             "Preview",
             "Generated G-code review and playback",
             "Available",
-            "Saved G-code is read back into the shared motion model and projected as read-only completed/pending path playback with X/Y/A position and progress."),
+            "Preview or saved G-code is read back into the shared motion model and projected as read-only completed/pending path playback with X/Y/A position and progress."),
         new(
             "Device",
             "Embedded web HMI",

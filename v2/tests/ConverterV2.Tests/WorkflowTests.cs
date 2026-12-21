@@ -1,4 +1,5 @@
 using ConverterV2.Host.ViewModels;
+using ConverterV2.Planning;
 using ConverterV2.Workflow;
 
 namespace ConverterV2.Tests;
@@ -6,48 +7,63 @@ namespace ConverterV2.Tests;
 public sealed class WorkflowTests
 {
     [Fact]
-    public void Single_artwork_preview_and_cancel_commands_control_state()
+    public void Motion_preview_is_separate_from_saved_plan_state()
     {
         var viewModel = CreateViewModel();
         var requested = 0;
         var cancelled = 0;
-        viewModel.PreviewArtworkRequested +=
+        viewModel.PreviewPlanRequested +=
             (_, _) => requested++;
-        viewModel.CancelArtworkPreviewRequested +=
+        viewModel.CancelPreviewPlanRequested +=
             (_, _) => cancelled++;
 
         Assert.False(
-            viewModel.PreviewArtworkCommand.CanExecute(null));
+            viewModel.PreviewPlanCommand.CanExecute(null));
         Assert.False(
-            viewModel.CancelArtworkPreviewCommand.CanExecute(null));
+            viewModel.CancelPreviewPlanCommand.CanExecute(null));
 
         viewModel.HasSource = true;
         Assert.True(
-            viewModel.PreviewArtworkCommand.CanExecute(null));
+            viewModel.PreviewPlanCommand.CanExecute(null));
 
-        viewModel.PreviewArtworkCommand.Execute(null);
-        Assert.True(viewModel.IsArtworkPreviewing);
+        viewModel.PreviewPlanCommand.Execute(null);
+        Assert.True(viewModel.IsPreviewPlanning);
+        Assert.False(viewModel.HasPlannedJob);
         Assert.Equal(1, requested);
         Assert.False(
-            viewModel.PreviewArtworkCommand.CanExecute(null));
+            viewModel.PreviewPlanCommand.CanExecute(null));
         Assert.True(
-            viewModel.CancelArtworkPreviewCommand.CanExecute(null));
+            viewModel.CancelPreviewPlanCommand.CanExecute(null));
 
-        viewModel.CancelArtworkPreviewCommand.Execute(null);
-        Assert.False(viewModel.IsArtworkPreviewing);
+        viewModel.CancelPreviewPlanCommand.Execute(null);
+        Assert.False(viewModel.IsPreviewPlanning);
         Assert.Equal(1, cancelled);
         Assert.Equal(
-            "Artwork preview cancelled.",
+            "Motion preview cancelled.",
             viewModel.PlanStatus);
 
-        viewModel.PreviewArtworkCommand.Execute(null);
-        viewModel.SetArtworkPreviewReady();
-        Assert.False(viewModel.IsArtworkPreviewing);
+        viewModel.PreviewPlanCommand.Execute(null);
+        viewModel.SetMotionPreviewReady(
+            new PlanningResult(
+                "test planner",
+                "artwork.svg",
+                string.Empty,
+                Succeeded: true,
+                ExitCode: 0,
+                LineCount: 20,
+                FileSizeBytes: 400,
+                Elapsed: TimeSpan.FromSeconds(1),
+                StandardOutput: "preview generated",
+                StandardError: string.Empty));
+        Assert.False(viewModel.IsPreviewPlanning);
         Assert.Equal(
-            "Artwork preview refreshed.",
+            "Preview ready",
             viewModel.PlanStatus);
+        Assert.Equal(WorkflowStage.Preview, viewModel.SelectedStage);
+        Assert.False(viewModel.HasPlannedJob);
+        Assert.Equal(string.Empty, viewModel.GcodePath);
         Assert.True(
-            viewModel.PreviewArtworkCommand.CanExecute(null));
+            viewModel.PreviewPlanCommand.CanExecute(null));
     }
 
     [Fact]

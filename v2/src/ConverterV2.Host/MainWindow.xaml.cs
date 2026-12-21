@@ -36,7 +36,7 @@ public partial class MainWindow : Window
     private readonly CmykWorkspacePreviewService _cmykPreviewService = new();
     private CancellationTokenSource? _cmykPreviewCancellation;
     private CancellationTokenSource? _cmykExportCancellation;
-    private CancellationTokenSource? _artworkPreviewCancellation;
+    private CancellationTokenSource? _motionPreviewCancellation;
     private CmykWorkspacePreviewSnapshot? _cmykPreviewSnapshot;
 
     private readonly IPlannerBackend? _plannerBridge;
@@ -86,10 +86,10 @@ public partial class MainWindow : Window
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
         _viewModel.OpenSvgRequested += ViewModel_OpenSvgRequested;
-        _viewModel.PreviewArtworkRequested +=
-            ViewModel_PreviewArtworkRequested;
-        _viewModel.CancelArtworkPreviewRequested +=
-            ViewModel_CancelArtworkPreviewRequested;
+        _viewModel.PreviewPlanRequested +=
+            ViewModel_PreviewPlanRequested;
+        _viewModel.CancelPreviewPlanRequested +=
+            ViewModel_CancelPreviewPlanRequested;
         _viewModel.ResetViewRequested += ViewModel_ResetViewRequested;
         _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
         _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
@@ -233,6 +233,7 @@ public partial class MainWindow : Window
 
     private void LoadSvg(string path)
     {
+        _motionPreviewCancellation?.Cancel();
         var scene = SvgSceneReader.ReadFile(path);
         var gpuScene = GpuSceneBuilder.Build(scene, curveTolerance: 0.10);
 
@@ -317,65 +318,79 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ViewModel_PreviewArtworkRequested(
+    private void ViewModel_PreviewPlanRequested(
         object? sender,
         EventArgs e)
     {
-        _artworkPreviewCancellation?.Cancel();
-        _artworkPreviewCancellation?.Dispose();
+        _motionPreviewCancellation?.Cancel();
+        _motionPreviewCancellation?.Dispose();
         var cancellation = new CancellationTokenSource();
-        _artworkPreviewCancellation = cancellation;
-        _ = RefreshArtworkPreviewAsync(cancellation);
+        _motionPreviewCancellation = cancellation;
+        _ = PlanMotionPreviewAsync(cancellation);
     }
 
-    private void ViewModel_CancelArtworkPreviewRequested(
+    private void ViewModel_CancelPreviewPlanRequested(
         object? sender,
         EventArgs e)
     {
-        _artworkPreviewCancellation?.Cancel();
+        _motionPreviewCancellation?.Cancel();
     }
 
-    private async Task RefreshArtworkPreviewAsync(
+    private async Task PlanMotionPreviewAsync(
         CancellationTokenSource cancellation)
     {
         var token = cancellation.Token;
         try
         {
-            var sourcePath = _viewModel.SourcePath;
-            var rendered = await Task.Run(
-                () =>
-                {
-                    var scene =
-                        SvgSceneReader.ReadFile(sourcePath);
-                    var gpuScene =
-                        GpuSceneBuilder.Build(
-                            scene,
-                            curveTolerance: 0.10);
-                    return (scene, gpuScene);
-                },
-                token);
+            if (_plannerBridge is null)
+            {
+                throw new InvalidOperationException(
+                    _plannerInitializationError ??
+                    "The authoritative planner bridge is unavailable.");
+            }
+            if (!_viewModel.TryCreatePlanningProfile(
+                    out var planningProfile,
+                    out var profileError) ||
+                planningProfile is null)
+            {
+                throw new InvalidOperationException(profileError);
+            }
+
+            StopPlayback();
+            _playback = null;
+            _viewModel.ClearPlayback();
+            if (_sourceGpuScene is not null)
+            {
+                SetPendingScene(
+                    _sourceGpuScene,
+                    resetView: false);
+                GlControl.InvalidateVisual();
+            }
+
+            var preview = await new MotionPreviewPlanner(
+                    _plannerBridge)
+                .PlanAsync(
+                    _viewModel.SourcePath,
+                    planningProfile,
+                    token,
+                    TimeSpan.FromMinutes(10),
+                    new Progress<PlanningProgress>(
+                        update => _viewModel.SetPreviewPlanningStatus(
+                            update.Total > 0
+                                ? $"{update.Stage} ({update.Completed}/{update.Total})"
+                                : update.Stage)));
             token.ThrowIfCancellationRequested();
             if (!ReferenceEquals(
-                    _artworkPreviewCancellation,
+                    _motionPreviewCancellation,
                     cancellation))
             {
                 return;
             }
-            _sourceGpuScene = rendered.gpuScene;
-            SetPendingScene(
-                rendered.gpuScene,
-                resetView: true);
-            StopPlayback();
-            _playback = null;
-            _viewModel.ClearPlayback();
-            _viewModel.SetScene(
-                rendered.scene,
-                sourcePath,
-                rendered.gpuScene.Paths.Count,
-                rendered.gpuScene.VertexCount);
-            _viewModel.SetArtworkPreviewReady();
-            ResetView();
-            GlControl.InvalidateVisual();
+
+            LoadPlaybackProgram(
+                preview.Program,
+                planningProfile);
+            _viewModel.SetMotionPreviewReady(preview.Result);
         }
         catch (OperationCanceledException)
         {
@@ -384,20 +399,35 @@ public partial class MainWindow : Window
         {
             if (!token.IsCancellationRequested &&
                 ReferenceEquals(
-                    _artworkPreviewCancellation,
+                    _motionPreviewCancellation,
                     cancellation))
             {
-                _viewModel.SetArtworkPreviewFailure(
+                _playback = null;
+                StopPlayback();
+                _viewModel.SetMotionPreviewFailure(
                     exception.Message);
+                if (_sourceGpuScene is not null)
+                {
+                    SetPendingScene(
+                        _sourceGpuScene,
+                        resetView: false);
+                    GlControl.InvalidateVisual();
+                }
+                MessageBox.Show(
+                    this,
+                    exception.Message,
+                    "Preview failed",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
             }
         }
         finally
         {
             if (ReferenceEquals(
-                    _artworkPreviewCancellation,
+                    _motionPreviewCancellation,
                     cancellation))
             {
-                _artworkPreviewCancellation = null;
+                _motionPreviewCancellation = null;
                 cancellation.Dispose();
             }
         }
@@ -1673,14 +1703,9 @@ public partial class MainWindow : Window
             var program = GCodeMotionReader.ReadFile(
                 result.OutputPath,
                 _plannerSettingsProfile);
-            _playback = new MotionPlayback(
+            LoadPlaybackProgram(
                 program,
-                _plannerSettingsProfile.Settings.Preview.PlaybackSpeedMmPerSecond);
-            _viewModel.SetPlaybackProgram(
-                program,
-                _playback.SpeedMillimetersPerSecond);
-            UpdatePlaybackViewModel(isPlaying: false);
-            UpdatePlaybackVisual(resetView: true);
+                _plannerSettingsProfile);
         }
         catch (Exception exception)
         {
@@ -1694,6 +1719,20 @@ public partial class MainWindow : Window
                 GlControl.InvalidateVisual();
             }
         }
+    }
+
+    private void LoadPlaybackProgram(
+        MotionProgram program,
+        PlannerSettingsProfile profile)
+    {
+        _playback = new MotionPlayback(
+            program,
+            profile.Settings.Preview.PlaybackSpeedMmPerSecond);
+        _viewModel.SetPlaybackProgram(
+            program,
+            _playback.SpeedMillimetersPerSecond);
+        UpdatePlaybackViewModel(isPlaying: false);
+        UpdatePlaybackVisual(resetView: true);
     }
 
     private void ViewModel_TogglePlaybackRequested(object? sender, EventArgs e)
@@ -1775,6 +1814,10 @@ public partial class MainWindow : Window
             return;
         }
         SetPendingScene(_playback.BuildScene(), resetView);
+        if (resetView)
+        {
+            ResetView();
+        }
         GlControl.InvalidateVisual();
     }
 
@@ -2001,9 +2044,9 @@ public partial class MainWindow : Window
         _cmykPreviewCancellation?.Cancel();
         _cmykPreviewCancellation?.Dispose();
         _cmykPreviewCancellation = null;
-        _artworkPreviewCancellation?.Cancel();
-        _artworkPreviewCancellation?.Dispose();
-        _artworkPreviewCancellation = null;
+        _motionPreviewCancellation?.Cancel();
+        _motionPreviewCancellation?.Dispose();
+        _motionPreviewCancellation = null;
         _cmykLifetime.Dispose();
         _senderClient?.Dispose();
         _renderer?.Dispose();

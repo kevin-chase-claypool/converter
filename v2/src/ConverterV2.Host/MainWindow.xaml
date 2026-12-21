@@ -313,13 +313,13 @@
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Planned job" />
+                                       Text="Motion review" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
                                                Foreground="#7DD5E2"
-                                               Text="G-CODE OUTPUT" />
+                                               Text="MOTION OUTPUT" />
                                     <TextBlock Margin="0,6,0,0"
                                                FontSize="14"
                                                FontWeight="SemiBold"
@@ -350,7 +350,7 @@
                             <TextBlock Foreground="{StaticResource MutedTextBrush}"
                                        FontSize="11"
                                        TextWrapping="Wrap"
-                                       Text="The shared OpenGL viewport shows source geometry before planning and saved-G-code motion after a successful plan. Playback is visual only and grants no machine authority." />
+                                       Text="The shared OpenGL viewport shows source geometry before planning, then preview or saved-G-code motion after a successful build. Playback is visual only and grants no machine authority." />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -666,12 +666,13 @@
                         <StackPanel Orientation="Horizontal">
                             <Button MinWidth="92"
                                     Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding PreviewArtworkCommand}"
+                                    Command="{Binding PreviewPlanCommand}"
+                                    ToolTip="Build the motion preview without saving G-code"
                                     Content="Preview" />
                             <Button Margin="8,0,0,0"
                                     MinWidth="112"
                                     Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding CancelArtworkPreviewCommand}"
+                                    Command="{Binding CancelPreviewPlanCommand}"
                                     Content="Cancel preview" />
                         </StackPanel>
                     </Border>
@@ -790,52 +791,6 @@
                                                Foreground="#6F879A"
                                                TextWrapping="Wrap"
                                                Text="{Binding SettingsFingerprint, StringFormat=Fingerprint {0}}" />
-                                </StackPanel>
-                            </Border>
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="10"
-                                               Foreground="#7DD5E2"
-                                               Text="PLANNED-MOTION PLAYBACK" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontSize="11"
-                                               Foreground="#AFC0CE"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding PlaybackSummary}" />
-                                    <ProgressBar Margin="0,10,0,0"
-                                                 Height="8"
-                                                 Minimum="0"
-                                                 Maximum="1"
-                                                 Value="{Binding PlaybackProgress}"
-                                                 Foreground="#42D8EA"
-                                                 Background="#10202C"
-                                                 BorderThickness="0" />
-                                    <TextBlock Margin="0,7,0,0"
-                                               FontFamily="Cascadia Mono"
-                                               FontSize="10"
-                                               Foreground="#F0B466"
-                                               Text="{Binding PlaybackPosition}" />
-                                    <TextBlock Margin="0,4,0,0"
-                                               FontSize="10"
-                                               Foreground="#8FA4B5"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding PlaybackStatus}" />
-                                    <Grid Margin="0,10,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="10" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Button Grid.Column="0"
-                                                Style="{StaticResource PrimaryButtonStyle}"
-                                                Command="{Binding TogglePlaybackCommand}"
-                                                Content="{Binding PlaybackButtonLabel}" />
-                                        <Button Grid.Column="2"
-                                                Style="{StaticResource SecondaryButtonStyle}"
-                                                Command="{Binding RestartPlaybackCommand}"
-                                                Content="Restart" />
-                                    </Grid>
                                 </StackPanel>
                             </Border>
 
@@ -1733,7 +1688,53 @@
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Plan review" />
+                                       Text="Motion review" />
+
+                            <Border Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#7DD5E2"
+                                               Text="PLANNED-MOTION PLAYBACK" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#AFC0CE"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding PlaybackSummary}" />
+                                    <ProgressBar Margin="0,10,0,0"
+                                                 Height="8"
+                                                 Minimum="0"
+                                                 Maximum="1"
+                                                 Value="{Binding PlaybackProgress}"
+                                                 Foreground="#42D8EA"
+                                                 Background="#10202C"
+                                                 BorderThickness="0" />
+                                    <TextBlock Margin="0,7,0,0"
+                                               FontFamily="Cascadia Mono"
+                                               FontSize="10"
+                                               Foreground="#F0B466"
+                                               Text="{Binding PlaybackPosition}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               FontSize="10"
+                                               Foreground="#8FA4B5"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding PlaybackStatus}" />
+                                    <Grid Margin="0,10,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="10" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0"
+                                                Style="{StaticResource PrimaryButtonStyle}"
+                                                Command="{Binding TogglePlaybackCommand}"
+                                                Content="{Binding PlaybackButtonLabel}" />
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource SecondaryButtonStyle}"
+                                                Command="{Binding RestartPlaybackCommand}"
+                                                Content="Restart" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
@@ -1752,7 +1753,7 @@
                                     <Button Margin="0,12,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding PlanWithPythonCommand}"
-                                            Content="Re-plan G-code..." />
+                                            Content="Plan G-code..." />
                                 </StackPanel>
                             </Border>
 
@@ -1794,7 +1795,7 @@
                             <TextBlock FontSize="11"
                                        Foreground="{StaticResource MutedTextBrush}"
                                        TextWrapping="Wrap"
-                                       Text="The OpenGL viewport shows source geometry and saved-G-code playback. Additional generator, compensation, and full-fidelity multi-ink machine previews remain migration work." />
+                                       Text="The OpenGL viewport shows source geometry plus preview or saved-G-code playback. Additional generator, compensation, and full-fidelity multi-ink machine previews remain migration work." />
                         </StackPanel>
                     </ScrollViewer>
 

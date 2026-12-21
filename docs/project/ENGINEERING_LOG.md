@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261221-motion-preview-separate"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Preview motion without saving G-code
+
+- Owner correction: Converter V2 Preview must be independent from **Plan
+  G-code...**. Live inspection of `plotropolis-1908.svg` confirmed the artwork
+  was loaded (`8,738` GPU paths; `53,098` vertices), but the old Preview action
+  refreshed only source geometry and playback required a retained plan.
+- `MotionPreviewPlanner` now runs the same capability-routed planner to a
+  unique temporary directory, reads the executable G-code back into the
+  shared motion model, redacts that path, and removes the directory. The
+  separate preview state never sets `HasPlannedJob` or `GcodePath`, so it
+  cannot unlock upload; Plan G-code remains the only save and Planned-job
+  action.
+- Playback controls moved into the Preview stage reached after successful
+  Preview or Plan work. Playback initialization now resets directly to machine
+  origin so the entire bed and path are visible; Cancel preview stops active
+  planning.
+- Verification: Debug suite **433/433**, Release build **0 warnings / 0
+  errors**, Release suite **433/433**. Live Release Preview of the owner's SVG
+  used the Python fallback to produce `27,056` lines / `856.0 KB` in `6.5 s`,
+  reconstructed `2,192` contours, enabled Play at machine-origin framing, and
+  moved to `X -8.66 | Y -5.04 | A 0.00` during playback while upload stayed
+  locked and no G-code path was recorded.
+- Risk: Preview does real planning work and can take as long as Plan for large
+  artwork. Cleanup is best-effort; an externally locked temp file could remain
+  under `%TEMP%\ConverterV2` but is never a Planned job.
+- Evidence: `WSW-20261221-001`;
+  `2026-12-21-motion-preview-separate-from-gcode-plan.md`; `v2/README.md`;
+  `docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`.
+- Category: software, windows-software, converter-v2, preview, planned-motion,
+  gcode-readback, workflow, motion-authority, verification, documentation.
+
 <a id="elog-20261218-cmyk-image-defaults"></a>
 ### 🟨 2026-12-18 - CONVERTER V2/IMPLEMENTED - Restore CMYK defaults for the selected image
 

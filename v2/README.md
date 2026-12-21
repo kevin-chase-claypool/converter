@@ -103,6 +103,15 @@ Python merges the validated settings over `default_settings()`, rejects unknown
 or derived fields, runs the existing `validate_settings()`, and emits G-code.
 The legacy two-argument converter CLI remains compatible.
 
+The single-artwork **Preview** button uses the same capability-routed backend
+without asking for an output path or creating a saved Planned job.
+`MotionPreviewPlanner` writes to a unique directory under the OS temporary
+path, reads the generated G-code back into the shared motion model, and removes
+that temporary directory before returning. The preview therefore shows the
+same executable motion that planning would produce, while `HasPlannedJob`,
+`GcodePath`, upload eligibility, and the saved-file record remain empty or
+unchanged. Only **Plan G-code...** creates a saved G-code output.
+
 The Prepare screen currently displays the active profile, bed mode, feed/travel,
 settings fingerprint, and registration contract, and exposes editable pen
 width. Remaining SVG controls and profile selection are the next UI phase.
@@ -329,10 +338,11 @@ owner and a four-pen paper overlay is still required. See
 
 ## Planned-motion playback
 
-Every successful job is re-read from its saved G-code into the shared motion
-model. The Preview stage can play, pause, restart, and display current X/Y/A,
-progress, active strategy, completed draw/travel paths, pending geometry, and a
-position marker.
+Motion preview is re-read from executable G-code into the shared motion model.
+For **Preview**, that G-code is temporary and removed after readback; for
+**Plan G-code...**, it is the saved output. The Preview stage can play, pause,
+restart, and display current X/Y/A, progress, active strategy, completed
+draw/travel paths, pending geometry, and a position marker.
 
 Playback speed comes from the typed profile and does not alter G-code. The
 preview has no sender, controller, WebView, file-upload, or motion authority.
@@ -515,12 +525,15 @@ Guide paths are renderer overlays and are not counted as artwork paths.
 ### Prepare
 
 Prepare shows the source artwork, GPU preview, migration map, and
-operator-relevant planner defaults. **Plan G-code...** runs through
-`HybridPlannerBackend`:
+operator-relevant planner defaults. Both **Preview** and **Plan G-code...** run
+through `HybridPlannerBackend`:
 
 ```text
-supported profile -> native planner
-unsupported profile -> Python 3.13 bridge -> selected .gcode output
+supported profile -> native planner -----------------------+
+unsupported profile -> Python 3.13 bridge -> G-code output -+
+                                                            |
+                         Preview: temporary -> readback -> remove
+                         Plan:    selected .gcode path -> retained
 ```
 
 Python remains the fallback and behavioral oracle while native coverage grows.
@@ -662,18 +675,23 @@ live preview remains page-space screen guidance, not
 saved-G-code playback or machine authority.
 
 The bottom-center of the shared preview box has **Preview** and **Cancel
-preview** controls for both single-pen Convert and CMYK. Preview applies the
-currently open feature's settings: it rebuilds the current SVG for Convert or
-requests a fresh four-ink screen for CMYK. Cancel preview stops only viewport
-work and is separate from **Cancel export**; cancelled SVG rebuilds cannot
-publish stale GPU scenes.
+preview** controls for both single-pen Convert and CMYK. For single-pen
+Convert, **Preview** plans with the current settings into temporary storage,
+reads the result back, removes it, and opens the Preview stage with playback
+controls; it does not prompt for or save a `.gcode` file. For CMYK, Preview
+requests a fresh four-ink screen and remains a live page-space preview. Cancel
+preview stops the active planning or viewport work. It is separate from
+**Cancel export**; cancelled work cannot publish stale scenes or G-code.
 
 ### Preview
 
-A successful plan switches to Preview and displays the output path, line count,
-file size, elapsed planner time, and current motion-authority gate. Planned
-motion playback is available for both native and Python-produced G-code;
-native files are also checked against the saved-G-code motion guard.
+Successful **Preview** or **Plan G-code...** work switches to Preview. Preview
+reports “Preview only; no G-code file was saved,” while planning reports the
+saved output path; both show line count, file size, elapsed planner time, and
+the current motion-authority gate. Playback is available for native and
+Python-produced motion, and native results retain the saved-G-code motion
+guard. Preview-only playback does not satisfy the Planned-job gate for upload
+or Start.
 
 ### Device
 

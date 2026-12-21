@@ -195,16 +195,24 @@ exported G-code orientation.
 
 ### Preview
 
-Preview answers: is the planned job valid and what will the machine execute?
+Preview answers: what motion does this artwork generate, and when a file has
+been saved, is that Planned job valid and ready for later device gates?
 
 Current implementation:
 
-- Shows plan status, line count, output size, elapsed time, and output path.
+- The single-artwork **Preview** action plans with the current typed profile
+  into temporary storage, reads the result back, removes it, and reports
+  “Preview only; no G-code file was saved.” It does not create a Planned job,
+  populate the output path, or unlock upload.
+- **Plan G-code...** separately saves the selected output and records the
+  Planned job. A successful Preview or Plan operation enters this stage.
+- Shows plan status, line count, output size, elapsed time, and either the
+  preview-only disposition or the saved output path.
 - Reuses the same source-geometry viewport without re-uploading it.
 - Shows the motion-authority gate and remaining migration boundary.
-- Reads saved G-code back into the shared motion model and provides read-only
-  Play/Pause/Restart playback with current X/Y/A, progress, and completed versus
-  pending travel/draw geometry.
+- Reads preview or saved G-code back into the shared motion model and provides
+  read-only Play/Pause/Restart playback with current X/Y/A, progress, and
+  completed versus pending travel/draw geometry.
 - Keeps the bed/draw reference circles centered on machine origin during
   playback so readback motion can be judged against the same physical limits.
 
@@ -212,7 +220,7 @@ Future implementation:
 
 - Planner warnings for reach, bed-step, A-rate, path tolerance, toolhead
   handshake, compensation, and registration identities.
-- Layer/fill/generator inspection and saved G-code readback.
+- Layer/fill/generator inspection.
 - Expected time, pen cycles, and parsed command summary.
 
 ### Device

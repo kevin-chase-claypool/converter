@@ -48,9 +48,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? OpenSvgRequested;
 
-    public event EventHandler? PreviewArtworkRequested;
+    public event EventHandler? PreviewPlanRequested;
 
-    public event EventHandler? CancelArtworkPreviewRequested;
+    public event EventHandler? CancelPreviewPlanRequested;
 
     public event EventHandler? ResetViewRequested;
 
@@ -147,7 +147,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _isPlanning;
 
     [ObservableProperty]
-    private bool _isArtworkPreviewing;
+    private bool _isPreviewPlanning;
 
     [ObservableProperty]
     private string _planStatus = "No planned job";
@@ -185,7 +185,7 @@ public sealed partial class MainViewModel : ObservableObject
     private string _playbackSummary = "No planned motion loaded.";
 
     [ObservableProperty]
-    private string _playbackStatus = "Plan G-code to enable playback.";
+    private string _playbackStatus = "Use Preview or Plan G-code to enable playback.";
 
     [ObservableProperty]
     private string _playbackPosition = "X — | Y — | A —";
@@ -264,15 +264,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     public string SenderProfileId { get; }
 
-    public bool CanPlan => HasSource && !IsPlanning;
-
-    public bool CanPreviewArtwork =>
+    public bool CanPlan =>
         HasSource &&
         !IsPlanning &&
-        !IsArtworkPreviewing;
+        !IsPreviewPlanning;
 
-    public bool CanCancelArtworkPreview =>
-        IsArtworkPreviewing;
+    public bool CanPreviewPlan =>
+        HasSource &&
+        !IsPlanning &&
+        !IsPreviewPlanning;
+
+    public bool CanCancelPreviewPlan =>
+        IsPreviewPlanning;
 
     public bool IsSingleArtworkStage =>
         IsPrepareStage &&
@@ -380,6 +383,7 @@ public sealed partial class MainViewModel : ObservableObject
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
         GcodePath = string.Empty;
+        IsPreviewPlanning = false;
         PlanStatus = "Artwork loaded";
         PlanSummary = "Plan this artwork to create G-code from the native planner or its Python fallback.";
         PathSummary = $"{gpuPathCount} GPU paths | {vertexCount:N0} vertices";
@@ -535,7 +539,7 @@ public sealed partial class MainViewModel : ObservableObject
             $"{program.TravelLengthMm:F1} mm travel | " +
             $"{program.EstimatedDuration.TotalMinutes:F1} min machine estimate | " +
             $"{speedMmPerSecond:F0} mm/s preview";
-        PlaybackStatus = "Ready to preview from saved G-code.";
+        PlaybackStatus = "Ready to preview generated motion.";
         PlaybackPosition = "X 0 | Y 0 | A 0";
         NotifyPlaybackCommandStates();
     }
@@ -561,7 +565,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlaybackPlaying = false;
         PlaybackProgress = 0.0;
         PlaybackSummary = "No planned motion loaded.";
-        PlaybackStatus = "Plan G-code to enable playback.";
+        PlaybackStatus = "Use Preview or Plan G-code to enable playback.";
         PlaybackPosition = "X — | Y — | A —";
         NotifyPlaybackCommandStates();
     }
@@ -577,13 +581,8 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlanning = false;
         HasPlannedJob = result.Succeeded;
         PlanStatus = result.Succeeded ? "Plan ready" : "Planning failed";
-        var outputDetail = string.IsNullOrWhiteSpace(result.StandardOutput)
-            ? string.Empty
-            : $" | {result.StandardOutput}";
         PlanSummary = result.Succeeded
-            ? $"{result.Backend} | {result.LineCount:N0} G-code lines | " +
-              $"{result.FileSizeBytes / 1024.0:F1} KB | " +
-              $"{result.Elapsed.TotalSeconds:F1} s{outputDetail}"
+            ? FormatPlanSummary(result)
             : string.IsNullOrWhiteSpace(result.StandardError)
                 ? $"Planner exited with code {result.ExitCode}."
                 : result.StandardError;
@@ -609,6 +608,47 @@ public sealed partial class MainViewModel : ObservableObject
         PlanStatus = "Planning failed";
         PlanSummary = message;
         UpdateGate();
+    }
+
+    public void SetPreviewPlanningStatus(string status)
+    {
+        if (!IsPreviewPlanning)
+        {
+            return;
+        }
+        PlanStatus = "Building motion preview";
+        PlanSummary = status;
+    }
+
+    public void SetMotionPreviewReady(PlanningResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        IsPreviewPlanning = false;
+        PlanStatus = "Preview ready";
+        PlanSummary =
+            "Preview only; no G-code file was saved. " +
+            FormatPlanSummary(result);
+        UpdateGate();
+        SetStage(WorkflowStage.Preview);
+    }
+
+    public void SetMotionPreviewFailure(string message)
+    {
+        IsPreviewPlanning = false;
+        PlanStatus = "Preview failed";
+        PlanSummary = message;
+        UpdateGate();
+    }
+
+    private static string FormatPlanSummary(PlanningResult result)
+    {
+        var outputDetail = string.IsNullOrWhiteSpace(result.StandardOutput)
+            ? string.Empty
+            : $" | {result.StandardOutput}";
+        return
+            $"{result.Backend} | {result.LineCount:N0} G-code lines | " +
+            $"{result.FileSizeBytes / 1024.0:F1} KB | " +
+            $"{result.Elapsed.TotalSeconds:F1} s{outputDetail}";
     }
 
     public void SetDeviceStatus(string message, string? url = null)
@@ -720,25 +760,27 @@ public sealed partial class MainViewModel : ObservableObject
     partial void OnHasSourceChanged(bool value)
     {
         OnPropertyChanged(nameof(CanPlan));
-        OnPropertyChanged(nameof(CanPreviewArtwork));
+        OnPropertyChanged(nameof(CanPreviewPlan));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
-        PreviewArtworkCommand.NotifyCanExecuteChanged();
+        PreviewPlanCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsPlanningChanged(bool value)
     {
         OnPropertyChanged(nameof(CanPlan));
-        OnPropertyChanged(nameof(CanPreviewArtwork));
+        OnPropertyChanged(nameof(CanPreviewPlan));
         PlanWithPythonCommand.NotifyCanExecuteChanged();
-        PreviewArtworkCommand.NotifyCanExecuteChanged();
+        PreviewPlanCommand.NotifyCanExecuteChanged();
     }
 
-    partial void OnIsArtworkPreviewingChanged(bool value)
+    partial void OnIsPreviewPlanningChanged(bool value)
     {
-        OnPropertyChanged(nameof(CanPreviewArtwork));
-        OnPropertyChanged(nameof(CanCancelArtworkPreview));
-        PreviewArtworkCommand.NotifyCanExecuteChanged();
-        CancelArtworkPreviewCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanPlan));
+        OnPropertyChanged(nameof(CanPreviewPlan));
+        OnPropertyChanged(nameof(CanCancelPreviewPlan));
+        PlanWithPythonCommand.NotifyCanExecuteChanged();
+        PreviewPlanCommand.NotifyCanExecuteChanged();
+        CancelPreviewPlanCommand.NotifyCanExecuteChanged();
     }
 
     partial void OnIsSenderBusyChanged(bool value)
@@ -834,45 +876,35 @@ public sealed partial class MainViewModel : ObservableObject
         OpenSvgRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    [RelayCommand(CanExecute = nameof(CanPreviewArtwork))]
-    private void PreviewArtwork()
+    [RelayCommand(CanExecute = nameof(CanPreviewPlan))]
+    private void PreviewPlan()
     {
-        if (!CanPreviewArtwork)
+        if (!CanPreviewPlan)
         {
             return;
         }
-        IsArtworkPreviewing = true;
-        PlanStatus = "Building source preview...";
-        PreviewArtworkRequested?.Invoke(
+        IsPreviewPlanning = true;
+        PlanStatus = "Building motion preview";
+        PlanSummary =
+            "Planning artwork for preview; no G-code file will be saved.";
+        PreviewPlanRequested?.Invoke(
             this,
             EventArgs.Empty);
     }
 
-    [RelayCommand(CanExecute = nameof(CanCancelArtworkPreview))]
-    private void CancelArtworkPreview()
+    [RelayCommand(CanExecute = nameof(CanCancelPreviewPlan))]
+    private void CancelPreviewPlan()
     {
-        if (!CanCancelArtworkPreview)
+        if (!CanCancelPreviewPlan)
         {
             return;
         }
-        IsArtworkPreviewing = false;
-        PlanStatus = "Artwork preview cancelled.";
-        CancelArtworkPreviewRequested?.Invoke(
+        IsPreviewPlanning = false;
+        PlanStatus = "Motion preview cancelled.";
+        PlanSummary = "Preview cancelled; no G-code file was saved.";
+        CancelPreviewPlanRequested?.Invoke(
             this,
             EventArgs.Empty);
-    }
-
-    public void SetArtworkPreviewReady()
-    {
-        IsArtworkPreviewing = false;
-        PlanStatus = "Artwork preview refreshed.";
-    }
-
-    public void SetArtworkPreviewFailure(string message)
-    {
-        IsArtworkPreviewing = false;
-        PlanStatus =
-            $"Artwork preview failed: {message}";
     }
 
     [RelayCommand]

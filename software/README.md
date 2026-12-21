@@ -216,10 +216,18 @@ The native compensation loader, angular interpolation, subdivision, and reach
 reserve are documented in
 [`../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md`](../docs/architecture/CONVERTER_V2_BED_COMPENSATION.md).
 
-Successful native and Python plans are read back from saved G-code into the
-shared motion model. The Preview stage provides read-only play/pause/restart,
-progress, current X/Y/A, and completed/pending travel and drawing paths. Playback
-does not alter the saved file or grant machine authority. See
+The single-artwork **Preview** button is separate from **Plan G-code...**.
+Preview runs the same capability-routed backend into a unique temporary
+directory, reads the generated G-code back into the shared motion model,
+redacts the temporary path, and removes the directory before showing playback.
+It does not prompt for an output path or create a saved Planned job. Only Plan
+G-code records an output path and makes upload eligibility possible.
+
+Native and Python plan output is reconstructed from executable G-code before
+playback. The Preview stage provides read-only play/pause/restart, progress,
+current X/Y/A, and completed/pending travel and drawing paths. Preview-only
+playback grants no upload or machine authority; playback never alters a saved
+file. See
 [`../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md`](../docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md).
 
 The native outline path now performs geometry post-processing between SVG
