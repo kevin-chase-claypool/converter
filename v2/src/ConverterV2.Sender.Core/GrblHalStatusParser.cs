@@ -28,6 +28,8 @@ public static class GrblHalStatusParser
 
         var rawState = fields[0].Trim();
         GrblHalMachinePosition? position = null;
+        GrblHalMachinePosition? workCoordinateOffset = null;
+        GrblHalMachinePosition? workPosition = null;
         int? feedOverridePercent = null;
         string? inputPinFlags = null;
         foreach (var field in fields.Skip(1))
@@ -43,6 +45,18 @@ public static class GrblHalStatusParser
             if (string.Equals(key, "MPos", StringComparison.OrdinalIgnoreCase))
             {
                 position = ParsePosition(value);
+                continue;
+            }
+
+            if (string.Equals(key, "WCO", StringComparison.OrdinalIgnoreCase))
+            {
+                workCoordinateOffset = ParsePosition(value);
+                continue;
+            }
+
+            if (string.Equals(key, "WPos", StringComparison.OrdinalIgnoreCase))
+            {
+                workPosition = ParsePosition(value);
                 continue;
             }
 
@@ -66,7 +80,9 @@ public static class GrblHalStatusParser
             position,
             line.Trim(),
             feedOverridePercent,
-            inputPinFlags);
+            inputPinFlags,
+            workCoordinateOffset,
+            workPosition);
         return true;
     }
 

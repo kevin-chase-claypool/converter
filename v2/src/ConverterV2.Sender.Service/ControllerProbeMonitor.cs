@@ -104,6 +104,8 @@ public sealed class ControllerProbeMonitor : BackgroundService
                             ControllerState = report.State,
                             RawControllerState = report.RawState,
                             MachinePosition = report.MachinePosition,
+                            WorkCoordinateOffset = report.WorkCoordinateOffset,
+                            WorkPosition = report.WorkPosition,
                             UpdatedAt = now,
                             LastStatusAt = now,
                             IsFresh = true,

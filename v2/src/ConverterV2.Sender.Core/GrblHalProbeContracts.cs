@@ -37,7 +37,9 @@ public sealed record GrblHalStatusReport(
     GrblHalMachinePosition? MachinePosition,
     string Raw,
     int? FeedOverridePercent = null,
-    string? InputPinFlags = null);
+    string? InputPinFlags = null,
+    GrblHalMachinePosition? WorkCoordinateOffset = null,
+    GrblHalMachinePosition? WorkPosition = null);
 
 public sealed record ControllerProbeSnapshot(
     string Mode,
@@ -53,6 +55,8 @@ public sealed record ControllerProbeSnapshot(
     bool IsFresh,
     string? LastError,
     string? ActiveOperation = null,
-    DateTimeOffset? OperationStartedAt = null);
+    DateTimeOffset? OperationStartedAt = null,
+    GrblHalMachinePosition? WorkCoordinateOffset = null,
+    GrblHalMachinePosition? WorkPosition = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

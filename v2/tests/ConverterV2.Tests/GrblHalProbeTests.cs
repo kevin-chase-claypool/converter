@@ -54,6 +54,21 @@ public sealed class GrblHalProbeTests
     }
 
     [Fact]
+    public void Status_parser_reads_work_offset_and_work_position()
+    {
+        var parsed = GrblHalStatusParser.TryParse(
+            "<Run|MPos:-312.500,-171.250,0.000,40.000|FS:350,0|WCO:-232.900,-191.200,0.000,0.000|WPos:-79.600,19.950,0.000,40.000>",
+            out var report);
+
+        Assert.True(parsed);
+        Assert.NotNull(report);
+        Assert.Equal(-232.9, report.WorkCoordinateOffset?.X);
+        Assert.Equal(-191.2, report.WorkCoordinateOffset?.Y);
+        Assert.Equal(-79.6, report.WorkPosition?.X);
+        Assert.Equal(19.95, report.WorkPosition?.Y);
+    }
+
+    [Fact]
     public async Task Telnet_client_captures_banner_and_reads_only_status_query()
     {
         const string banner = "GrblHAL 1.1f ['$' or '$HELP' for help]";

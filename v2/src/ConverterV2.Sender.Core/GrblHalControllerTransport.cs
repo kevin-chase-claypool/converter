@@ -410,7 +410,9 @@ public sealed partial class GrblHalControllerTransport :
                 fresh,
                 _lastError,
                 _activeOperation,
-                _operationStartedAt);
+                _operationStartedAt,
+                _lastReport?.WorkCoordinateOffset,
+                _lastReport?.WorkPosition);
         }
     }
 

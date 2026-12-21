@@ -659,6 +659,17 @@ class MonitorProxyTests(unittest.TestCase):
             css,
         )
 
+    def test_live_preview_module_is_served_and_loaded(self):
+        with urlopen(self.proxy_url("/"), timeout=5) as response:
+            html = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
+            script = response.read().decode("utf-8")
+
+        self.assertIn('src="./live-preview.js"', html)
+        self.assertIn("workCoordinateOffset", script)
+        self.assertIn("live-completed-path", script)
+        self.assertIn("live-pen-marker", script)
+
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             touch_html = response.read().decode("utf-8")

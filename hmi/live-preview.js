@@ -1,0 +1,238 @@
+/* Inline live job preview: completed motion trail and current X/Y marker. */
+(function (global) {
+  "use strict";
+
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var ACTIVE_STATES = { Starting: true, Running: true, Held: true };
+  var MAX_TRAIL_POINTS = 50000;
+
+  function finite(value) {
+    var number = Number(value);
+    return isFinite(number) ? number : null;
+  }
+
+  function readTransform(svg) {
+    if (!svg || typeof svg.getAttribute !== "function") return null;
+    var minX = finite(svg.getAttribute("data-machine-min-x"));
+    var maxY = finite(svg.getAttribute("data-machine-max-y"));
+    var scale = finite(svg.getAttribute("data-machine-scale"));
+    var offsetX = finite(svg.getAttribute("data-offset-x"));
+    var offsetY = finite(svg.getAttribute("data-offset-y"));
+    if (minX === null || maxY === null || scale === null || scale <= 0 ||
+        offsetX === null || offsetY === null) {
+      return null;
+    }
+    return {minX:minX, maxY:maxY, scale:scale, offsetX:offsetX, offsetY:offsetY};
+  }
+
+  function validXY(position) {
+    if (!position) return null;
+    var x = finite(position.x !== undefined ? position.x : position.X);
+    var y = finite(position.y !== undefined ? position.y : position.Y);
+    return x === null || y === null ? null : {x:x, y:y};
+  }
+
+  function workPosition(probe) {
+    if (!probe) return null;
+    var direct = validXY(probe.workPosition || probe.WorkPosition);
+    if (direct) return direct;
+    var machine = validXY(probe.machinePosition || probe.MachinePosition);
+    var offset = validXY(
+      probe.workCoordinateOffset || probe.WorkCoordinateOffset
+    );
+    if (!machine || !offset) return null;
+    return {x:machine.x - offset.x, y:machine.y - offset.y};
+  }
+
+  function mapPosition(transform, position) {
+    if (!transform || !position) return null;
+    return {
+      x: transform.offsetX + ((position.x - transform.minX) * transform.scale),
+      y: transform.offsetY + ((transform.maxY - position.y) * transform.scale)
+    };
+  }
+
+  function units(value) {
+    return value.toFixed(2).replace(/\.?0+$/, "");
+  }
+
+  function create(options) {
+    var settings = options || {};
+    var doc = settings.document;
+    var win = settings.window || global;
+    var fetcher = settings.fetch ||
+      (typeof win.fetch === "function" ? win.fetch.bind(win) : null);
+    var previewUrl = settings.previewUrl;
+    var state = resetState("");
+
+    function resetState(nextKey) {
+      return {
+        key: nextKey,
+        host: null,
+        source: "",
+        svg: null,
+        marker: null,
+        trail: null,
+        trailData: "",
+        transform: null,
+        points: [],
+        lastProbe: null,
+        lastJob: null,
+        loadingKey: "",
+        attemptedKey: ""
+      };
+    }
+
+    function caption(svg) {
+      var text = svg.querySelector(".live-preview-caption");
+      if (text) {
+        text.textContent = "X/Y path · gold pending · red completed · live dot";
+      }
+    }
+
+    function replayTrail() {
+      if (!state.trail || !state.transform) return;
+      var data = "";
+      for (var index = 0; index < state.points.length; index++) {
+        var mapped = mapPosition(state.transform, state.points[index]);
+        if (!mapped) continue;
+        data += (index === 0 ? "M" : " L") +
+          units(mapped.x) + " " + units(mapped.y);
+      }
+      state.trailData = data;
+      state.trail.setAttribute("d", data);
+    }
+
+    function mount(source) {
+      if (!state.host || typeof doc.importNode !== "function" ||
+          typeof win.DOMParser !== "function") {
+        return;
+      }
+      var parsed = new win.DOMParser().parseFromString(
+        source,
+        "image/svg+xml"
+      );
+      var root = parsed && parsed.documentElement;
+      if (!root || String(root.nodeName).toLowerCase() !== "svg") return;
+      var svg = doc.importNode(root, true);
+      svg.classList.add("job-preview-svg");
+      state.svg = svg;
+      state.transform = readTransform(svg);
+      state.marker = svg.querySelector(".live-pen-marker");
+      state.trail = null;
+      state.trailData = "";
+      if (state.transform && state.marker) {
+        var trail = doc.createElementNS(SVG_NS, "path");
+        trail.setAttribute("class", "live-completed-path");
+        trail.setAttribute("fill", "none");
+        trail.setAttribute("d", "");
+        state.marker.parentNode.insertBefore(trail, state.marker);
+        state.trail = trail;
+        svg.classList.add("live-preview-interactive");
+        caption(svg);
+        replayTrail();
+      }
+      state.host.replaceChildren(svg);
+    }
+
+    function load(key, url) {
+      if (state.loadingKey === key || state.attemptedKey === key ||
+          typeof fetcher !== "function") {
+        return;
+      }
+      state.loadingKey = key;
+      state.attemptedKey = key;
+      Promise.resolve(fetcher(url, {cache:"no-store"}))
+        .then(function (response) {
+          if (!response || !response.ok) {
+            throw new Error("Job preview unavailable");
+          }
+          return response.text();
+        })
+        .then(function (source) {
+          if (state.key !== key || !source) return;
+          state.source = source;
+          state.loadingKey = "";
+          mount(source);
+          draw(state.lastProbe, state.lastJob);
+        })
+        .catch(function () {
+          if (state.loadingKey === key) state.loadingKey = "";
+        });
+    }
+
+    function appendPoint(mapped) {
+      if (!state.trail) return;
+      var segment = (state.trailData ? " L" : "M") +
+        units(mapped.x) + " " + units(mapped.y);
+      state.trailData += segment;
+      state.trail.setAttribute("d", state.trailData);
+    }
+
+    function draw(probe, job) {
+      state.lastProbe = probe || null;
+      state.lastJob = job || null;
+      if (!state.svg || !state.transform || !state.marker || !probe) return;
+      var active = job && ACTIVE_STATES[job.state] &&
+        probe.isFresh !== false;
+      var position = active ? workPosition(probe) : null;
+      var mapped = mapPosition(state.transform, position);
+      if (!active && state.points.length) {
+        position = state.points[state.points.length - 1];
+        mapped = mapPosition(state.transform, position);
+      }
+      if (!mapped) {
+        state.marker.setAttribute("visibility", "hidden");
+        return;
+      }
+      var visible = mapped.x >= -4 && mapped.x <= 324 &&
+        mapped.y >= -4 && mapped.y <= 224;
+      state.marker.setAttribute("visibility", visible ? "visible" : "hidden");
+      state.marker.setAttribute("cx", units(mapped.x));
+      state.marker.setAttribute("cy", units(mapped.y));
+      if (!active || !position || state.points.length >= MAX_TRAIL_POINTS) {
+        return;
+      }
+      var last = state.points.length ?
+        state.points[state.points.length - 1] : null;
+      if (last) {
+        var dx = position.x - last.x;
+        var dy = position.y - last.y;
+        if (Math.sqrt((dx * dx) + (dy * dy)) < 0.03) return;
+      }
+      state.points.push(position);
+      appendPoint(mapped);
+    }
+
+    function update(host, job, probe) {
+      if (!doc || !host || !job || !job.id) return;
+      var key = String(job.id) + "@" + String(job.revision);
+      if (key !== state.key) {
+        state = resetState(key);
+      }
+      if (host !== state.host) {
+        state.host = host;
+        if (state.source) {
+          mount(state.source);
+          draw(probe, job);
+          return;
+        }
+      }
+      if (!state.source && typeof previewUrl === "function") {
+        load(key, previewUrl(job));
+      }
+      draw(probe, job);
+    }
+
+    return {update: update};
+  }
+
+  global.XYThetaLivePreview = {
+    create: create,
+    _test: {
+      readTransform: readTransform,
+      workPosition: workPosition,
+      mapPosition: mapPosition
+    }
+  };
+})(window);

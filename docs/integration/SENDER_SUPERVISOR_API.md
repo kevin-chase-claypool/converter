@@ -122,6 +122,8 @@ state, and the separate `controllerProbe` observation.
     "controllerState": "Unknown",
     "rawControllerState": null,
     "machinePosition": null,
+    "workCoordinateOffset": null,
+    "workPosition": null,
     "updatedAt": "2026-12-12T...",
     "lastStatusAt": null,
     "isFresh": false,
@@ -215,6 +217,8 @@ Returns the current `SenderMonitorSnapshot`:
     "connectionState": "Connected",
     "controllerState": "Run",
     "machinePosition": {"x": -25.0, "y": 12.0, "z": 0.0, "a": 0.0},
+    "workCoordinateOffset": {"x": -232.9, "y": -191.2, "z": 0.0, "a": 0.0},
+    "workPosition": {"x": 207.9, "y": 203.2, "z": 0.0, "a": 0.0},
     "isFresh": true,
     "activeOperation": "Running square.gcode",
     "operationStartedAt": "2026-12-12T..."
@@ -228,7 +232,10 @@ CMYK packages in canonical Y→C→M→K program order and at most 10 completed
 packages. The snapshot is a complete read model; no mutation authority is
 encoded in it. `controllerProbe` is composed from the live transport/probe and
 may be stale or disconnected during a long commissioning macro; its
-`activeOperation` identifies why the command gate is busy.
+`activeOperation` identifies why the command gate is busy. Optional
+`workCoordinateOffset` (`WCO`) and `workPosition` (`WPos`) let the HMI map live
+`MPos - WCO` coordinates into the G54 artwork frame without a second controller
+connection.
 
 ### GET `/api/v1/events`
 
@@ -407,10 +414,12 @@ the usable mode.
 ### GET `/api/v1/jobs/{id}/preview.svg`
 
 Returns a bounded, locally generated X/Y trace from the immutable stored
-G-code. Drawing moves after `M3` are blue, pen-up moves are light gray, and the
-bed center is marked in red. The route requires the bearer token, returns
-`image/svg+xml`, applies a content security policy, and never includes the
-token. This is a toolpath preview, not the source SVG or a camera image.
+G-code. Drawing moves after `M3` are gold, pen-up moves are grey, and the red
+marker starts at the bed center. Stable element classes and data attributes
+publish the exact work-millimetre-to-SVG transform for host telemetry overlays.
+The route requires the bearer token, returns `image/svg+xml`, applies a content
+security policy, and never includes the token. This is a toolpath preview, not
+the source SVG or a camera image.
 
 ### POST `/api/v1/jobs/{id}/validate`
 

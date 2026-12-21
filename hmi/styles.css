@@ -95,6 +95,11 @@ h3{font-size:16px}
 .camera .crosshair:before{height:1px;left:-24px;right:-24px;top:29px}.camera .crosshair:after{width:1px;top:-24px;bottom:-24px;left:29px}
 .camera .camera-label{z-index:1;background:#ffffffdf;padding:8px 16px;border-radius:12px}
 .job-preview{display:block;width:100%;aspect-ratio:320/220;border:1px solid #d4dfec;border-radius:13px;background:#f4f7fb;object-fit:contain}
+.job-preview.live-preview{position:relative;padding:0;overflow:hidden;background:#050403}
+.live-preview-placeholder{position:absolute;inset:0;display:grid;place-items:center;color:#8b7c61;font-size:13px}
+.live-preview svg{display:block;width:100%;height:100%}
+.live-completed-path{fill:none;stroke:#e04f35;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.live-pen-marker{fill:#ff5a3d;stroke:#ffe4b0;stroke-width:1.1;filter:drop-shadow(0 0 2px #d84b2f)}
 .progress{height:12px;background:#e3eaf5;border-radius:99px;overflow:hidden}
 .progress div{height:100%;background:#1766d8;border-radius:99px;transition:width .2s}
 .progress.unknown div{width:38%;background:linear-gradient(90deg,#7ea7df,#1766d8,#7ea7df);animation:progress-wait 1.8s ease-in-out infinite}

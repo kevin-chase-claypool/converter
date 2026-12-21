@@ -105,6 +105,12 @@ public sealed class SenderMonitorTests
         Assert.DoesNotContain("<title>art & study.svg</title>", svg);
         Assert.Contains("stroke=\"#d7b769\"", svg);
         Assert.Contains("stroke=\"#756b58\"", svg);
+        Assert.Contains("class=\"draw-path\"", svg);
+        Assert.Contains("class=\"rapid-path\"", svg);
+        Assert.Contains("class=\"live-pen-marker\"", svg);
+        Assert.Contains("data-machine-min-x=", svg);
+        Assert.Contains("data-machine-max-y=", svg);
+        Assert.Contains("data-machine-scale=", svg);
         Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
     }
 

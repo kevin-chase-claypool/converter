@@ -70,15 +70,20 @@ public static partial class GCodePreviewRenderer
         var bedRadius = Math.Min(
             ViewWidth - (2 * ViewPadding),
             ViewHeight - (2 * ViewPadding)) / 2.0;
+        var machineMinX = minX.ToString("R", CultureInfo.InvariantCulture);
+        var machineMaxY = maxY.ToString("R", CultureInfo.InvariantCulture);
+        var machineScale = scale.ToString("R", CultureInfo.InvariantCulture);
+        var machineOffsetX = offsetX.ToString("R", CultureInfo.InvariantCulture);
+        var machineOffsetY = offsetY.ToString("R", CultureInfo.InvariantCulture);
         return $"""
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}" data-machine-min-x="{machineMinX}" data-machine-max-y="{machineMaxY}" data-machine-scale="{machineScale}" data-offset-x="{machineOffsetX}" data-offset-y="{machineOffsetY}">
               <title>{safeTitle}</title>
               <rect width="100%" height="100%" rx="2" fill="#050403"/>
               <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="{bedRadius:F2}" fill="none" stroke="#493c26" stroke-width="1"/>
-              <path d="{rapidPath}" fill="none" stroke="#756b58" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
-              <path d="{drawPath}" fill="none" stroke="#d7b769" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="2.2" fill="#d84b2f"/>
-              <text x="10" y="18" fill="#b9a57c" font-family="Georgia,serif" font-size="10">X/Y path · red = bed center</text>
+              <path class="rapid-path" d="{rapidPath}" fill="none" stroke="#756b58" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+              <path class="draw-path" d="{drawPath}" fill="none" stroke="#d7b769" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle class="live-pen-marker" cx="{centerParts[0]}" cy="{centerParts[1]}" r="2.2" fill="#d84b2f"/>
+              <text class="live-preview-caption" x="10" y="18" fill="#b9a57c" font-family="Georgia,serif" font-size="10">X/Y path · red = bed center</text>
             </svg>
             """;
     }

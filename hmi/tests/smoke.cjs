@@ -5,8 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.js"), "utf8");
+const livePreviewSource = fs.readFileSync(path.join(__dirname, "..", "live-preview.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
+new vm.Script(livePreviewSource, {filename:"live-preview.js"});
 new vm.Script(source, {filename:"app.js"});
 
 function boot(search, hash, cameraStatus, runtimeOptions) {
@@ -32,7 +34,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
   ["app-bar", "dro", "view", "transport", "dialog-root", "splash-overlay", "splash-title", "splash-message", "splash-mode", "toast"].forEach((id) => {
     nodes[id] = {
       innerHTML: "", textContent: "", scrollTop: 0, hidden: false, focus() {}, addEventListener(event, callback) {events[id+":"+event]=callback;},
-      classList:{add(){},remove(){}}, querySelector(){return {focus(){}}}
+      classList:{add(){},remove(){}}, querySelector(selector){return selector==="[data-live-preview]" ? null : {focus(){}};}
     };
   });
   const location = {search:search||"",hash:hash||""};
@@ -133,6 +135,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
     setInterval(callback, milliseconds){intervals.push({callback,milliseconds});return intervals.length;}
   });
   vm.runInContext(monitorSource,context,{filename:"sender-client.js"});
+  vm.runInContext(livePreviewSource,context,{filename:"live-preview.js"});
   vm.runInContext(source,context,{filename:"app.js"});
   function click(id, attr, value){
     const element={disabled:false,dataset:{[attr]:value}};
@@ -300,6 +303,30 @@ function controllerSettingsSnapshot(options) {
   for (const axis of ["X","Y","A","Z","B"]) {
     assert.match(s.nodes.dro.innerHTML,new RegExp("<small>"+axis+"(?: °| mm)</small>"),"Missing "+axis+" axis in the persistent DRO");
   }
+}
+{
+  const api=boot("").window.XYThetaLivePreview._test;
+  const attributes={
+    "data-machine-min-x":"-100",
+    "data-machine-max-y":"50",
+    "data-machine-scale":"2",
+    "data-offset-x":"10",
+    "data-offset-y":"20"
+  };
+  const transform=api.readTransform({getAttribute:(name)=>attributes[name]});
+  const mapped=api.mapPosition(transform,{x:0,y:5});
+  assert.equal(mapped.x,210);
+  assert.equal(mapped.y,110);
+  const work=api.workPosition({
+    machinePosition:{x:-50,y:30},
+    workCoordinateOffset:{x:-230,y:-190}
+  });
+  assert.equal(work.x,180);
+  assert.equal(work.y,220);
+  assert.equal(api.workPosition({
+    workPosition:{x:7,y:8},
+    machinePosition:{x:999,y:999}
+  }).x,7);
 }
 {
   const s=boot("","#/home");

@@ -81,6 +81,9 @@ The browser console monitors:
   periods while the single controller command gate is busy;
 - current job progress, elapsed/estimated time, profile, bed mode, revision,
   immutable identity, line count, size, and timestamps;
+- inline Run-page X/Y preview with a live red work-position marker and a red
+  completed-motion trail over the pending gold/grey path, driven by fresh
+  Sender controller snapshots and G54 work coordinates;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
   **Auto-print blocked** execution notes, and a last-10 completed-package
@@ -548,6 +551,9 @@ The 2026-12-12 network-information deployment was rendered natively at
   page DOM and scroll position while refreshing the DRO; state/progress changes
   preserve scroll and navigation resets it. CSS contract checks lock document
   overflow and hide `.view` scrollbars.
+- Live-preview tests cover the published SVG transform and `MPos - WCO`
+  conversion; the HMI proxy serves only the fixed `live-preview.js` asset and
+  the existing authenticated preview route.
 - Both registration plans are covered: XY-only produces `P111 + P100 Q3` and
   Xθ/Yθ produces `P113 → P111 + P100 Q0`.
 - The HMI proxy passes the sender bearer token upstream, never returns it, and
@@ -586,6 +592,8 @@ machine integration.
   Cinzel typography, stone borders, readable touch-scale overrides, and the
   XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
+- [live-preview.js](live-preview.js) — inline SVG live marker and completed
+  motion trail for the active/latest job.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
 - [server.py](server.py) — allowlisted static server plus token-isolated
   sender proxy and fixed loopback camera proxy.

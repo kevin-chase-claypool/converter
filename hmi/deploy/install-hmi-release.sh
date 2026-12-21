@@ -84,6 +84,7 @@ fi
 
 for required in \
     app.js \
+    live-preview.js \
     index.html \
     styles.css \
     theta-turnstone-theme.css \

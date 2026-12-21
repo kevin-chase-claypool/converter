@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261221-live-print-preview-progress"></a>
+### 🟨 2026-12-21 - HMI/SENDER/IMPLEMENTED - Animate live position and completed motion on job preview
+
+- HMI Run preview now imports the Sender SVG inline and overlays the red marker
+  at live G54 work coordinates plus a red trail over actual completed motion.
+  Pending draw/rapid geometry remains gold/grey; position updates patch SVG
+  attributes incrementally and never rebuild the page.
+- `GCodePreviewRenderer` publishes its exact work-mm-to-SVG transform and
+  stable element classes. grblHAL status parsing now exposes optional `WCO`
+  and `WPos`; the HMI uses `WPos` or computes `MPos - WCO` to map into the G54
+  artwork frame while retaining `MPos` for the persistent machine DRO.
+- Observation records fresh Starting/Running/Held samples, ignores duplicate
+  positions below 0.03 mm, freezes on terminal state, clears on job/revision
+  change, and is bounded to 50,000 points. It is observed geometric progress,
+  not fabricated transport percentage.
+- Verification: `node --check`, touch/desktop smoke and mapping tests passed;
+  .NET Debug 0 warnings/errors with **489/489** tests; full HMI Python
+  **64/64** passed, including serving the fixed live-preview module.
+- Deployment is held while `plotropolis-1908.gcode` is running. That pre-fix
+  job cannot be retroactively coloured; new jobs opened from their first
+  active snapshot receive the complete trail.
+- Evidence: `WSW-20261221-019`;
+  `2026-12-21-live-print-preview-progress.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi,
+  live-preview, print-progress, machine-position, work-coordinate-offset,
+  sender.
+
 <a id="elog-20261221-hmi-scroll-upload-estimate"></a>
 ### 🟨 2026-12-21 - HMI/WINDOWS SOFTWARE/IMPLEMENTED - Stabilize touch viewport and upload projected print time
 

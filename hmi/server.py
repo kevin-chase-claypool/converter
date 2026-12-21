@@ -62,6 +62,7 @@ STATIC_FILES = {
     "/",
     "/index.html",
     "/app.js",
+    "/live-preview.js",
     "/sender-client.js",
     "/styles.css",
     "/theta-turnstone-theme.css",

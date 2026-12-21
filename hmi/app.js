@@ -79,6 +79,12 @@
   };
   if (!app.demo) app.loaded = false;
   var root = document.getElementById("view");
+  var livePreview = window.XYThetaLivePreview ?
+    window.XYThetaLivePreview.create({
+      document:document,
+      window:window,
+      previewUrl:previewUrl
+    }) : null;
   var statusNames = {
     ready:"Ready",drawing:"Drawing",held:"Feed hold",registering:"Registering",
     scanning:"Scanning",awaiting_windows:"Awaiting Windows",evaluating:"Evaluating"
@@ -789,7 +795,7 @@
 
     return '<div class="stack">'+motionBanner()+
       card('<div class="split"><h2>'+escapeHtml(job.name)+'</h2><span>'+badge(jobBadge,"blue")+badge(jobStateNames[job.state]||job.state,stateBadge)+'</span></div>'+
-        '<img class="job-preview" src="'+escapeHtml(previewUrl(job))+'" alt="X/Y preview generated from '+escapeHtml(job.name)+'">'+
+        '<div class="job-preview live-preview" data-live-preview role="img" aria-label="Live X/Y preview generated from '+escapeHtml(job.name)+'"><div class="live-preview-placeholder">Loading live path…</div></div>'+
         meta([["Profile",escapeHtml(job.profileId)],["Bed motion",motionModeLabel(job.motionMode)],["Revision",String(job.revision)],["Lines",String(job.lineCount)]])+
         '<div class="metrics">'+
           metric("Progress",progressLabel)+
@@ -1261,16 +1267,18 @@
   }
   function updateMachineReadout(){
     updateDro();
-    if(typeof root.querySelectorAll!=="function")return;
-    var labels=root.querySelectorAll("[data-machine-position]");
-    var text=formatMachinePosition();
-    for(var i=0;i<labels.length;i++)labels[i].textContent=text;
-    var sequences=root.querySelectorAll("[data-sender-sequence]");
-    var sequence=String(app.sender.sequence);
-    for(var j=0;j<sequences.length;j++)sequences[j].textContent=sequence;
-    var controllers=root.querySelectorAll("[data-controller-state]");
-    var controllerState=controllerStatusView().state;
-    for(var k=0;k<controllers.length;k++)controllers[k].textContent=controllerState;
+    if(typeof root.querySelectorAll==="function"){
+      var labels=root.querySelectorAll("[data-machine-position]");
+      var text=formatMachinePosition();
+      for(var i=0;i<labels.length;i++)labels[i].textContent=text;
+      var sequences=root.querySelectorAll("[data-sender-sequence]");
+      var sequence=String(app.sender.sequence);
+      for(var j=0;j<sequences.length;j++)sequences[j].textContent=sequence;
+      var controllers=root.querySelectorAll("[data-controller-state]");
+      var controllerState=controllerStatusView().state;
+      for(var k=0;k<controllers.length;k++)controllers[k].textContent=controllerState;
+    }
+    syncLivePreview();
   }
   function setMarkup(node,markup){
     if(node.__hmiMarkup===markup)return false;
@@ -1314,6 +1322,7 @@
     if(pageChanged)bindCameraMedia();
     renderTransport();
     if(pageChanged||resetScroll===true)root.scrollTop=resetScroll===true?0:previousScroll;
+    syncLivePreview();
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);
   }
   function bindCameraMedia(){
@@ -1327,6 +1336,15 @@
     if(still&&typeof still.addEventListener==="function"){
       still.addEventListener("error",cameraStillFailed);
     }
+  }
+  function syncLivePreview(){
+    if(!livePreview||typeof root.querySelector!=="function")return;
+    var host=root.querySelector("[data-live-preview]");
+    livePreview.update(
+      host,
+      app.page==="run"?senderJob():null,
+      app.page==="run"?senderControllerProbe():null
+    );
   }
   function go(page) {
     if(!pages[page])return;

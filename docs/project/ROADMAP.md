@@ -1858,6 +1858,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   and .NET **488/488** pass. Live installation is held while
   `plotropolis-1908.gcode` is running; that pre-fix job keeps a null stored
   estimate. Evidence: `WSW-20261221-018`.
+  Progress 2026-12-21: HMI Run preview source now renders the Sender SVG inline
+  with a live red marker mapped through published transform metadata and
+  controller WCO/WPos, plus a bounded red trail over controller-observed
+  completed motion. Pending draw/rapid geometry remains gold/grey. .NET
+  **489/489** and full HMI Python **64/64** pass. Deployment is held for the
+  active print; new jobs receive the full trail. Evidence:
+  `WSW-20261221-019`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

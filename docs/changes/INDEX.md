@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-019` | windows-software, rp23cnc-software | implemented | [Animate completed motion and live position on the HMI job preview](windows-software/2026/2026-12-21-live-print-preview-progress.md) |
 | 2026-12-21 | `WSW-20261221-018` | windows-software, rp23cnc-software | implemented | [Stabilize the touch HMI and upload projected print time](windows-software/2026/2026-12-21-hmi-scroll-stability-and-upload-estimate.md) |
 | 2026-12-21 | `WSW-20261221-017` | windows-software, rp23cnc-software, hardware | verified | [Add desktop commissioning and live HMI machine status](windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) |
 | 2026-12-21 | `WSW-20261221-016` | windows-software, rp23cnc-software | verified | [Hold Aux0 for the full 3-second retract before release](windows-software/2026/2026-12-21-add-full-retract-dwell.md) |
