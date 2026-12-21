@@ -68,13 +68,19 @@ browser windows.
 The browser console monitors:
 
 - live connection, controller, job, authority, sender build, and event state;
+- a persistent machine-state badge, Home **Machine status** card, and live
+  X/Y/Z/A DRO sourced from the Sender controller observation;
+- explicit active-operation text for commissioning macros (`BUSY · Home &
+  Register`, `BUSY · Pen Up & Park`) and running jobs, including stale-link
+  periods while the single controller command gate is busy;
 - current job progress, elapsed/estimated time, profile, bed mode, revision,
   immutable identity, line count, size, and timestamps;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
   **Auto-print blocked** execution notes, and a last-10 completed-package
   **Past prints** history;
-- read-only controller-probe health;
+- controller connection/freshness/state, machine position, active operation,
+  and read-only controller-probe health;
 - a compact read-only controller-settings subset on **System status**,
   including controller identity, firmware, freshness, configuration
   fingerprint, homing enable/cycle flags, and X/Y steps, max rates, and

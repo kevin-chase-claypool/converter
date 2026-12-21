@@ -60,6 +60,7 @@
       eventKind: "",
       timestamp: "",
       status: null,
+      controllerProbe: null,
       activeJob: null,
       latestJob: null,
       workQueue: { queue: [], pastPrints: [], maximumPastPrints: 10 },
@@ -100,6 +101,43 @@
   function senderConnected() { return app.sender.connection === "connected"; }
   function senderJob() { return app.sender.activeJob || app.sender.latestJob; }
   function senderActiveJob() { return app.sender.activeJob; }
+  function senderControllerProbe() {
+    return app.sender.controllerProbe || null;
+  }
+  function controllerStatusView() {
+    if (app.demo) {
+      return {label:"SIMULATION",kind:"blue",state:app.machine,connection:"Simulated",fresh:true,operation:"",position:app.positions,authority:"Simulation"};
+    }
+    var probe = senderControllerProbe();
+    var status = app.sender.status || {};
+    if (!senderConnected()) {
+      return {label:"OFFLINE",kind:"warn",state:status.controllerState||"Unknown",connection:"Sender monitor offline",fresh:false,operation:"",position:probe&&probe.machinePosition,authority:status.hasHardwareAuthority?"Reported true":"Unknown"};
+    }
+    if (!probe) {
+      return {label:(status.controllerState||"MONITOR").toUpperCase(),kind:"warn",state:status.controllerState||"Unknown",connection:"Controller state only",fresh:false,operation:"",position:null,authority:status.hasHardwareAuthority?"Reported true":"Locked / false"};
+    }
+    var operation = String(probe.activeOperation||"");
+    var state = String(probe.controllerState||"Unknown");
+    var fresh = !!probe.isFresh;
+    var label = operation ? ("BUSY · " + operation.replace(/ \(G65.*$/,"")) : (state.toUpperCase() + " · " + (fresh?"LIVE":"STALE"));
+    var kind = state === "Alarm" ? "danger" : operation || state === "Run" || state === "Hold" ? "blue" : fresh && state === "Idle" ? "good" : "warn";
+    var connection = String(probe.connectionState||"Unknown") + (fresh?" · fresh":" · stale");
+    return {label:label,kind:kind,state:state,connection:connection,fresh:fresh,operation:operation,position:probe.machinePosition,authority:status.hasHardwareAuthority?"Reported true":"Locked / false",error:probe.lastError||""};
+  }
+  function machinePositionValue(axis) {
+    var view = controllerStatusView();
+    var value = view.position && (view.position[String(axis).toLowerCase()] !== undefined ? view.position[String(axis).toLowerCase()] : view.position[String(axis).toUpperCase()]);
+    return typeof value === "number" ? value : null;
+  }
+  function formatMachinePosition() {
+    var view = controllerStatusView();
+    var p = view.position;
+    if (!p) return "Unavailable";
+    return ["x","y","z","a"].map(function(axis){
+      var value = p[axis] !== undefined ? p[axis] : p[axis.toUpperCase()];
+      return axis.toUpperCase()+(typeof value === "number" ? " "+(axis==="a"?value.toFixed(1):value.toFixed(3)) : " —");
+    }).join(" · ");
+  }
   function senderWorkQueue() {
     var queue=app.sender.workQueue;
     if(!queue||!Array.isArray(queue.queue)||!Array.isArray(queue.pastPrints)){
@@ -578,14 +616,30 @@
       render();
     });
   }
+  function renderMachineStatusCard(){
+    var view=controllerStatusView();
+    var active=app.demo?null:senderActiveJob();
+    var operation=view.operation||(active?jobStateNames[active.state]+" · "+active.name:"None");
+    return card('<div class="split"><h2>Machine status</h2>'+badge(escapeHtml(view.label),view.kind)+'</div>'+
+      meta([
+        ["Controller",escapeHtml(view.state)],
+        ["Connection",escapeHtml(view.connection)],
+        ["Current operation",escapeHtml(operation)],
+        ["Position",escapeHtml(formatMachinePosition())],
+        ["Hardware authority",escapeHtml(view.authority)]
+      ])+
+      (view.error?strip('<b>Controller error.</b> '+escapeHtml(view.error),"danger"):""),true);
+  }
   function renderHome(){
     var job=senderJob();
     var jobName=app.demo?"calibration_test.gcode":(job?job.name:"No job loaded");
-    var motion=app.demo?(app.machine==="idle"?"Idle":app.machine):(senderConnected()?"Read-only monitor":"Sender unavailable");
+    var machineView=controllerStatusView();
+    var motion=app.demo?(app.machine==="idle"?"Idle":app.machine):machineView.label;
     var role=app.sender.activeJob?"Active job":app.sender.latestJob?"Latest job":"Job";
     return '<div class="stack">'+
       '<div class="section-head"><h1>Machine overview</h1>'+badge(status(),app.demo||senderConnected()?"blue":"warn")+'</div>'+
       (!app.demo?motionBanner():strip("Simulation enabled. The interface is interactive; no machine is being controlled."))+
+      renderMachineStatusCard()+
       card('<div class="split"><h2>XY-Theta</h2>'+badge(app.demo?"Controller (demo)":senderConnected()?"READ ONLY":"Controller offline",app.demo?"good":senderConnected()?"blue":"warn")+'</div>'+
         meta([[role,app.demo?"calibration_test.gcode":jobName],["Bed motion",app.demo?"Xθ / Yθ":motionModeLabel(job&&job.motionMode)],["State",status()],["Machine authority",app.demo?"Simulation":senderConnected()?"Locked":"Unknown"]]),true)+
       '<div class="home-grid">'+
@@ -930,7 +984,7 @@
     var senderState=app.demo?"Simulation":app.sender.connection;
     var streamId=app.sender.streamId?app.sender.streamId.slice(0,12)+"…":"—";
     return '<div class="stack">'+card('<h2>Connection health</h2>'+
-      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Sender transport",app.demo?"Simulated":app.sender.status?app.sender.status.controllerState:"Unknown"],["RP23CNC probe",app.demo?"Simulated Idle":"Independent probe not included in monitor snapshot"],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",app.demo?"None (simulation)":app.sender.status&&app.sender.status.hasHardwareAuthority?"Reported true":"Locked / false"],["Emergency stop","External physical circuit"]])+
+      meta([["Sender monitor",senderState],["Event stream",streamId],["Sequence",app.demo?"—":String(app.sender.sequence)],["Controller state",escapeHtml(controllerStatusView().state)],["Controller link",escapeHtml(controllerStatusView().connection)],["Current operation",escapeHtml(controllerStatusView().operation||"None")],["Position",escapeHtml(formatMachinePosition())],["ESP32-P4 camera",app.demo?"Simulated endpoint":cameraStateLabel(cameraState())],["Hardware authority",escapeHtml(controllerStatusView().authority)],["Emergency stop","External physical circuit"]])+
       (app.demo?strip("This frontend does not send G-code or control motors. Demo transitions are synthetic.","warn"):motionBanner()),false)+
       renderControllerSettingsCard()+
       card('<h2>Preview controls</h2>'+
@@ -1038,6 +1092,7 @@
     app.sender.eventKind=String(snapshot.eventKind||"");
     app.sender.timestamp=String(snapshot.timestamp||"");
     app.sender.status=snapshot.status||null;
+    app.sender.controllerProbe=snapshot.controllerProbe||null;
     app.sender.activeJob=snapshot.activeJob||null;
     app.sender.latestJob=snapshot.latestJob||null;
     app.sender.workQueue=snapshot.workQueue||{queue:[],pastPrints:[],maximumPastPrints:10};
@@ -1095,14 +1150,17 @@
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
     if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
     var runtimeMode=!app.demo&&runtimeChannelAvailable();
+    var machineView=controllerStatusView();
     var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     document.getElementById("app-bar").innerHTML=bar+
       '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
-      badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn");
+      badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
+      (app.demo?"":badge(escapeHtml(machineView.label),machineView.kind));
     var ax=app.positions;
     document.getElementById("dro").innerHTML=["X","Y","A","Z","B"].map(function(a){
-      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(app.demo?ax[a].toFixed(a==="A"?1:2):"—")+'</strong></div>';
+      var value=app.demo?ax[a]:machinePositionValue(a);
+      return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(value!==null?value.toFixed(a==="A"?1:3):"—")+'</strong></div>';
     }).join("");
     root.innerHTML=renderers[page]();
     bindCameraMedia();

@@ -1,3 +1,5 @@
+using ConverterV2.Sender.Core;
+
 namespace ConverterV2.Host.ViewModels;
 
 public enum DeviceSendIntent
@@ -29,4 +31,10 @@ public sealed class DeviceSendRequestedEventArgs(
     DeviceSendIntent intent) : EventArgs
 {
     public DeviceSendIntent Intent { get; } = intent;
+}
+
+public sealed class ControllerCommissioningRequestedEventArgs(
+    ControllerCommissioningAction action) : EventArgs
+{
+    public ControllerCommissioningAction Action { get; } = action;
 }

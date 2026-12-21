@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261221-desktop-commissioning-hmi-status"></a>
+### 🟨 2026-12-21 - CONVERTER V2/HMI/IMPLEMENTED - Add desktop commissioning controls and live machine status
+
+- Converter V2 Device now offers explicit-confirm Home & Register (`G65 P113`)
+  and Pen Up & Park (`G65 P116`) actions through the Sender client. They enable
+  only with authenticated sender, hardware authority, commissioning
+  capability, Idle controller, no active job, and non-busy UI.
+- Client commissioning requests use the owner lease, exact confirmation
+  headers, and a 12-minute request timeout; normal requests remain bounded at
+  20 seconds.
+- Real transport publishes `activeOperation`/start time for jobs and macros.
+  Monitor REST/SSE snapshots now include controllerProbe and emit on changed
+  state, position, freshness, or active operation.
+- HMI adds a Machine status card, live X/Y/Z/A DRO, persistent state/BUSY badge,
+  and controller fields in System status. P113 displays
+  `BUSY · Home & Register` even while its command gate suppresses normal
+  status polling.
+- Verification: .NET Debug/Release **488/488**, Release 0 warnings/errors;
+  HMI smoke and desktop smoke pass. Live deployment/visual review pending.
+- Evidence: `WSW-20261221-017`;
+  `2026-12-21-desktop-commissioning-and-hmi-machine-status.md`.
+- Category: windows-software, rp23cnc-software, hardware, converter-v2, hmi,
+  commissioning, p113, p116, machine-status, live-position, sender.
+
 <a id="elog-20261221-wireless-square-completed"></a>
 ### 🟩 2026-12-21 - RP23CNC/SENDER/HARDWARE/VERIFIED - Corrected wireless square reaches Completed and parks
 

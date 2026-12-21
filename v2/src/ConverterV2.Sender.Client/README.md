@@ -21,6 +21,10 @@ Tailscale Serve URL may be configured once that route exists.
   integrity, and support-bundle calls. It also reads controller settings and
   runtime capabilities and sends job-scoped feed override, pause, resume, and
   stop without an owner lease.
+- `HomeAndRegisterAsync` and `PenUpAndParkAsync` send the two guarded
+  controller commissioning routes with the owner lease and exact confirmation
+  headers. They use a 12-minute request timeout so P113's roughly three-minute
+  registration macro is not cut off by the normal 20-second client timeout.
 - `SenderPackageUploadPlan.FromFilesAsync` reads four strict-UTF-8 programs in
   canonical Y→C→M→K order, hashes each file, and builds one package upload.
   `UploadPackageAsync` sends that package with the owner lease and returns the
@@ -36,7 +40,8 @@ Tailscale Serve URL may be configured once that route exists.
 - Persistent controller-setting writes are not implemented.
 
 The client never opens the RP23CNC connection and cannot create motion
-authority. The current sender transport is mock-only.
+authority. The deployed Sender may use the real grblHAL transport while
+remaining authority/evidence gated.
 
 Diagnostics and support bundles are authenticated read-only calls. Support
 bundles exclude raw G-code and bearer/lease secrets. Token rotation remains a

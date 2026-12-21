@@ -270,6 +270,38 @@ public sealed class ControllerCommissioningTests
     }
 
     [Fact]
+    public async Task Commissioning_exposes_active_operation_while_command_is_running()
+    {
+        await using var controller = CreateController(
+            ClearProbeStatus,
+            command => command == "G65 P113"
+                ? new FakeGrblHalResponse(
+                    [HomeComplete, "ok"],
+                    Delay: TimeSpan.FromMilliseconds(300))
+                : null);
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var action = transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        await WaitForAsync(() => controller.Requests.Any(request =>
+            request.Payload == "G65 P113"));
+
+        var running = transport.GetProbeSnapshot();
+        Assert.Equal(
+            "Home & Register (G65 P113)",
+            running.ActiveOperation);
+        Assert.NotNull(running.OperationStartedAt);
+
+        await action;
+
+        Assert.Null(transport.GetProbeSnapshot().ActiveOperation);
+    }
+
+    [Fact]
     public async Task Controller_alarm_invalidates_all_recorded_evidence()
     {
         var status = IdleStatus;

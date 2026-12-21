@@ -56,28 +56,39 @@ public sealed partial class GrblHalControllerTransport
             ]);
         }
 
-        var client = GetClient();
-        client.DrainProtocolMessages();
-        var responses = new List<string>(
-            await client.SendCommandLineAsync(
+        BeginOperation(
+            action == ControllerCommissioningAction.HomeAndRegister
+                ? "Home & Register (G65 P113)"
+                : "Pen Up & Park (G65 P116)");
+        try
+        {
+            var client = GetClient();
+            client.DrainProtocolMessages();
+            var responses = new List<string>(
+                await client.SendCommandLineAsync(
+                    command,
+                    _options.CommissioningTimeoutMs,
+                    cancellationToken));
+            await WaitForCommissioningCompletionAsync(
+                client,
                 command,
-                _options.CommissioningTimeoutMs,
-                cancellationToken));
-        await WaitForCommissioningCompletionAsync(
-            client,
-            command,
-            expectedMessage,
-            responses,
-            cancellationToken);
+                expectedMessage,
+                responses,
+                cancellationToken);
 
-        var observedAt = DateTimeOffset.UtcNow;
-        _safetyEvidence.RecordCommissioningResult(action, observedAt);
-        return new ControllerCommissioningResult(
-            action,
-            command,
-            SenderControllerState.Idle,
-            observedAt,
-            responses);
+            var observedAt = DateTimeOffset.UtcNow;
+            _safetyEvidence.RecordCommissioningResult(action, observedAt);
+            return new ControllerCommissioningResult(
+                action,
+                command,
+                SenderControllerState.Idle,
+                observedAt,
+                responses);
+        }
+        finally
+        {
+            ClearActiveOperation();
+        }
     }
 
     private async Task WaitForCommissioningCompletionAsync(

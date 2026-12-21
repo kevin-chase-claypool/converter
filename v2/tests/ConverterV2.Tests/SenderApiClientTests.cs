@@ -414,6 +414,51 @@ public sealed class SenderApiClientTests
     }
 
     [Fact]
+    public async Task Commissioning_actions_are_leased_and_send_exact_confirmation()
+    {
+        var handler = new RecordingHandler(
+            ClaimResponse(),
+            CommissioningResponse(
+                "HomeAndRegister",
+                "G65 P113"),
+            CommissioningResponse(
+                "PenUpAndPark",
+                "G65 P116"));
+        using var client = CreateClient(handler);
+
+        var home = await client.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        var park = await client.PenUpAndParkAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("G65 P113", home.Command);
+        Assert.Equal("G65 P116", park.Command);
+        Assert.Equal(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/controller/home-register",
+                "/api/v1/controller/pen-up-park"
+            ],
+            handler.Requests.Select(request => request.Path));
+        Assert.Equal(
+            "RUN_HOME_AND_REGISTER",
+            handler.Requests[1].CommissioningConfirm);
+        Assert.Equal(
+            "RUN_PEN_UP_AND_PARK",
+            handler.Requests[2].CommissioningConfirm);
+        Assert.All(
+            handler.Requests.Skip(1),
+            request =>
+            {
+                Assert.Equal(HttpMethod.Post, request.Method);
+                Assert.Equal(
+                    "lease-token-0123456789abcdef0123456789abcdef",
+                    request.OwnerLease);
+                Assert.Null(request.Body);
+            });
+    }
+
+    [Fact]
     public async Task Upload_plan_hashes_the_exact_utf8_file()
     {
         var directory = Path.Combine(
@@ -635,6 +680,23 @@ public sealed class SenderApiClientTests
             """);
     }
 
+    private static HttpResponseMessage CommissioningResponse(
+        string action,
+        string command)
+    {
+        return JsonResponse(
+            HttpStatusCode.OK,
+            $$"""
+            {
+              "action": "{{action}}",
+              "command": "{{command}}",
+              "controllerState": "Idle",
+              "observedAt": "2026-12-21T22:31:45Z",
+              "responses": ["ok"]
+            }
+            """);
+    }
+
     private static HttpResponseMessage PackageResponse()
     {
         var now = new DateTimeOffset(
@@ -715,6 +777,7 @@ public sealed class SenderApiClientTests
                 ReadHeader(request, "X-Job-Name"),
                 ReadHeader(request, "X-Profile-Id"),
                 ReadHeader(request, "Idempotency-Key"),
+                ReadHeader(request, "X-Commissioning-Confirm"),
                 body));
             if (_responses.Count == 0)
             {
@@ -743,5 +806,6 @@ public sealed class SenderApiClientTests
         string? JobName,
         string? ProfileId,
         string? IdempotencyKey,
+        string? CommissioningConfirm,
         string? Body);
 }

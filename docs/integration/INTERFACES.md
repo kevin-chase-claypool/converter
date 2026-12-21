@@ -325,6 +325,14 @@ confirmation and moves to Stopped, never Running. See
 [`SENDER_SUPERVISOR_API.md`](SENDER_SUPERVISOR_API.md) and
 [`ADR-026`](../decisions/ADR-026-single-owner-safety-gate.md).
 
+Sender monitor snapshots and SSE events include the live `controllerProbe`
+observation plus optional `activeOperation` and start time. Emit-on-change
+covers controller state, position, freshness, and active operation even when
+the sender job sequence is unchanged. Converter V2 uses the same commissioning
+routes for guarded operator controls; the HMI renders machine state and DRO
+from the probe and labels P113/P116 as BUSY while their single-session command
+gate intentionally suppresses ordinary polling.
+
 | Endpoint | Contract |
 |---|---|
 | `GET /status` | Read display brightness plus separate Wi-Fi and Ethernet interface, connection/profile, state, carrier, gateways where present, and all IPv4 addresses |

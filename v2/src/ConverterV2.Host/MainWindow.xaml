@@ -1816,6 +1816,33 @@
                                 Margin="0,0,0,10"
                                 DataContext="{Binding ControllerSettings}" />
 
+                            <Border Margin="0,0,0,10"
+                                    Style="{StaticResource CardBorderStyle}">
+                                <StackPanel>
+                                    <TextBlock FontSize="10"
+                                               Foreground="#6FD8C6"
+                                               Text="CONTROLLER SAFETY EVIDENCE" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="11"
+                                               Foreground="#C4D3DF"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding CommissioningStatus}" />
+                                    <Button Margin="0,8,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding HomeAndRegisterCommand}"
+                                            Content="Home &amp; Register (G65 P113)" />
+                                    <Button Margin="0,6,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding PenUpAndParkCommand}"
+                                            Content="Pen Up &amp; Park (G65 P116)" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               FontSize="10"
+                                               Foreground="#6F879A"
+                                               TextWrapping="Wrap"
+                                               Text="Run Home &amp; Register after a Sender restart, then Pen Up &amp; Park. These actions require hardware authority, controller commissioning capability, an owner lease, and explicit confirmation." />
+                                </StackPanel>
+                            </Border>
+
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"

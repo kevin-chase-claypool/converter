@@ -244,6 +244,12 @@ public interface ISenderApiClient : IDisposable
     Task<SenderRuntimeControlSnapshot> StopActiveJobAsync(
         CancellationToken cancellationToken);
 
+    Task<ControllerCommissioningResult> HomeAndRegisterAsync(
+        CancellationToken cancellationToken);
+
+    Task<ControllerCommissioningResult> PenUpAndParkAsync(
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyList<SenderJobSummary>> ListJobsAsync(CancellationToken cancellationToken);
 
     Task<SenderDiagnosticsSnapshot> GetDiagnosticsAsync(

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -192,17 +193,23 @@ app.MapGet("/api/v1/status", (
     });
 });
 
-app.MapGet("/api/v1/monitor", (SenderSupervisor supervisor) =>
-    Results.Ok(supervisor.GetMonitorSnapshot()));
+app.MapGet(
+    "/api/v1/monitor",
+    (SenderSupervisor supervisor, ControllerProbeMonitor controllerProbe) =>
+        Results.Ok(CreateMonitorSnapshot(supervisor, controllerProbe)));
 
 app.MapGet("/api/v1/work-queue", (SenderSupervisor supervisor) =>
     Results.Ok(supervisor.GetWorkQueueSnapshot()));
 
 app.MapGet("/api/v1/events", async (
     HttpContext context,
-    SenderSupervisor supervisor) =>
+    SenderSupervisor supervisor,
+    ControllerProbeMonitor controllerProbe) =>
 {
-    await StreamSenderEventsAsync(context, supervisor);
+    await StreamSenderEventsAsync(
+        context,
+        supervisor,
+        controllerProbe);
 });
 
 app.MapGet("/api/v1/controller", (ControllerProbeMonitor controllerProbe) =>
@@ -899,7 +906,8 @@ static bool IsLoopbackHost(Uri uri)
 
 static async Task StreamSenderEventsAsync(
     HttpContext context,
-    SenderSupervisor supervisor)
+    SenderSupervisor supervisor,
+    ControllerProbeMonitor controllerProbe)
 {
     var cancellationToken = context.RequestAborted;
     context.Response.StatusCode = StatusCodes.Status200OK;
@@ -910,6 +918,7 @@ static async Task StreamSenderEventsAsync(
     var serializerOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
     serializerOptions.Converters.Add(new JsonStringEnumConverter());
     long lastSequence = -1;
+    var lastProbeFingerprint = string.Empty;
     var lastHeartbeat = DateTimeOffset.MinValue;
     await context.Response.WriteAsync("retry: 2000\n\n", cancellationToken);
     await context.Response.Body.FlushAsync(cancellationToken);
@@ -917,9 +926,17 @@ static async Task StreamSenderEventsAsync(
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var snapshot = supervisor.GetMonitorSnapshot();
+            var snapshot = CreateMonitorSnapshot(
+                supervisor,
+                controllerProbe);
+            var probeFingerprint = CreateProbeFingerprint(
+                snapshot.ControllerProbe);
             var now = DateTimeOffset.UtcNow;
-            if (snapshot.Sequence != lastSequence)
+            if (snapshot.Sequence != lastSequence ||
+                !string.Equals(
+                    probeFingerprint,
+                    lastProbeFingerprint,
+                    StringComparison.Ordinal))
             {
                 var data = JsonSerializer.Serialize(snapshot, serializerOptions);
                 await context.Response.WriteAsync(
@@ -929,6 +946,7 @@ static async Task StreamSenderEventsAsync(
                     cancellationToken);
                 await context.Response.Body.FlushAsync(cancellationToken);
                 lastSequence = snapshot.Sequence;
+                lastProbeFingerprint = probeFingerprint;
                 lastHeartbeat = now;
             }
             else if (now - lastHeartbeat >= TimeSpan.FromSeconds(10))
@@ -946,6 +964,49 @@ static async Task StreamSenderEventsAsync(
     catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
     {
     }
+}
+
+static SenderMonitorSnapshot CreateMonitorSnapshot(
+    SenderSupervisor supervisor,
+    ControllerProbeMonitor controllerProbe)
+{
+    return supervisor.GetMonitorSnapshot() with
+    {
+        ControllerProbe = controllerProbe.GetSnapshot()
+    };
+}
+
+static string CreateProbeFingerprint(ControllerProbeSnapshot? probe)
+{
+    if (probe is null)
+    {
+        return string.Empty;
+    }
+
+    static string Position(double? value)
+    {
+        return value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
+    }
+
+    return string.Join(
+        '|',
+        new[]
+        {
+            probe.Mode,
+            probe.Enabled.ToString(CultureInfo.InvariantCulture),
+            probe.ConnectionState.ToString(),
+            probe.ControllerState.ToString(),
+            probe.RawControllerState ?? "",
+        Position(probe.MachinePosition?.X),
+        Position(probe.MachinePosition?.Y),
+        Position(probe.MachinePosition?.Z),
+        Position(probe.MachinePosition?.A),
+        Position(probe.MachinePosition?.B),
+            probe.IsFresh.ToString(CultureInfo.InvariantCulture),
+            probe.LastError ?? "",
+            probe.ActiveOperation ?? "",
+            probe.OperationStartedAt?.ToString("O", CultureInfo.InvariantCulture) ?? ""
+        });
 }
 
 static string DefaultStateDirectory()

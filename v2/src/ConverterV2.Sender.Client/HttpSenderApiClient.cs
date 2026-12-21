@@ -28,7 +28,7 @@ public sealed class HttpSenderApiClient : ISenderApiClient
         _ownsHttpClient = httpClient is null;
         _httpClient = httpClient ?? new HttpClient
         {
-            Timeout = TimeSpan.FromSeconds(20)
+            Timeout = Timeout.InfiniteTimeSpan
         };
     }
 
@@ -125,6 +125,24 @@ public sealed class HttpSenderApiClient : ISenderApiClient
     {
         return SendRuntimeActionAsync(
             "stop",
+            cancellationToken);
+    }
+
+    public Task<ControllerCommissioningResult> HomeAndRegisterAsync(
+        CancellationToken cancellationToken)
+    {
+        return RunCommissioningActionAsync(
+            "home-register",
+            "RUN_HOME_AND_REGISTER",
+            cancellationToken);
+    }
+
+    public Task<ControllerCommissioningResult> PenUpAndParkAsync(
+        CancellationToken cancellationToken)
+    {
+        return RunCommissioningActionAsync(
+            "pen-up-park",
+            "RUN_PEN_UP_AND_PARK",
             cancellationToken);
     }
 
@@ -428,6 +446,26 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             cancellationToken);
     }
 
+    private async Task<ControllerCommissioningResult>
+        RunCommissioningActionAsync(
+            string action,
+            string confirmation,
+            CancellationToken cancellationToken)
+    {
+        await EnsureOwnershipAsync(cancellationToken);
+        using var request = CreateRequest(
+            HttpMethod.Post,
+            $"api/v1/controller/{action}",
+            includeLease: true);
+        request.Headers.TryAddWithoutValidation(
+            "X-Commissioning-Confirm",
+            confirmation);
+        return await SendJsonAsync<ControllerCommissioningResult>(
+            request,
+            cancellationToken,
+            TimeSpan.FromMinutes(12));
+    }
+
     private async Task<SenderRuntimeControlSnapshot>
         SendRuntimeActionAsync(
             string action,
@@ -472,9 +510,13 @@ public sealed class HttpSenderApiClient : ISenderApiClient
 
     private async Task<T> SendJsonAsync<T>(
         HttpRequestMessage request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeSpan? requestTimeout = null)
     {
-        using var response = await SendCoreAsync(request, cancellationToken);
+        using var response = await SendCoreAsync(
+            request,
+            cancellationToken,
+            requestTimeout);
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
         var result = JsonSerializer.Deserialize<T>(content, JsonOptions);
         return result ??
@@ -491,12 +533,17 @@ public sealed class HttpSenderApiClient : ISenderApiClient
 
     private async Task<HttpResponseMessage> SendCoreAsync(
         HttpRequestMessage request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TimeSpan? requestTimeout = null)
     {
+        using var requestCancellation =
+            CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        requestCancellation.CancelAfter(
+            requestTimeout ?? TimeSpan.FromSeconds(20));
         var response = await _httpClient.SendAsync(
             request,
             HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
+            requestCancellation.Token);
         if (response.IsSuccessStatusCode)
         {
             return response;

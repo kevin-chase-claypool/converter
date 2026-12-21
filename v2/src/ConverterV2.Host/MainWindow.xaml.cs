@@ -115,6 +115,8 @@ public partial class MainWindow : Window
         _viewModel.SendToDeviceRequested +=
             ViewModel_SendToDeviceRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
+        _viewModel.CommissioningRequested +=
+            ViewModel_CommissioningRequested;
         _viewModel.RefreshSenderDiagnosticsRequested +=
             ViewModel_RefreshSenderDiagnosticsRequested;
         _viewModel.InspectSenderStorageRequested +=
@@ -1772,6 +1774,78 @@ public partial class MainWindow : Window
         {
             _viewModel.SetSenderOperationStatus(
                 "Start Print failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_CommissioningRequested(
+        object? sender,
+        ControllerCommissioningRequestedEventArgs e)
+    {
+        if (!_viewModel.CanRunCommissioning)
+        {
+            return;
+        }
+
+        var (title, confirmation, running) = e.Action switch
+        {
+            ControllerCommissioningAction.HomeAndRegister =>
+                (
+                    "Home & Register",
+                    "Run G65 P113 HOME + REGISTER now?\n\nThe carriage will home and perform the magnetic registration raster. Confirm the bed is clear and the pen is lifted.",
+                    "Running G65 P113 HOME + REGISTER..."
+                ),
+            ControllerCommissioningAction.PenUpAndPark =>
+                (
+                    "Pen Up & Park",
+                    "Run G65 P116 PEN UP + PARK now?\n\nThe toolhead will confirm pen-clear, retract to GP2, home X/Y, and park off-bed.",
+                    "Running G65 P116 PEN UP + PARK..."
+                ),
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(e),
+                e.Action,
+                "Unknown controller commissioning action.")
+        };
+        if (MessageBox.Show(
+                confirmation,
+                title,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No) != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        _viewModel.SetSenderBusy(true, running);
+        _viewModel.SetCommissioningStatus(running);
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var result = e.Action switch
+            {
+                ControllerCommissioningAction.HomeAndRegister =>
+                    await client.HomeAndRegisterAsync(_senderLifetime.Token),
+                ControllerCommissioningAction.PenUpAndPark =>
+                    await client.PenUpAndParkAsync(_senderLifetime.Token),
+                _ => throw new ArgumentOutOfRangeException(nameof(e))
+            };
+            var status = await client.GetStatusAsync(_senderLifetime.Token);
+            _viewModel.SetSenderConnection(status);
+            var message =
+                $"{title} completed: {result.Command} returned {result.ControllerState}. Safety evidence is fresh.";
+            _viewModel.SetCommissioningStatus(message);
+            _viewModel.SetSenderOperationStatus(message);
+            await RefreshControllerSettingsAsync(client);
+        }
+        catch (Exception exception)
+        {
+            var message =
+                $"{title} failed: {FormatSenderError(exception)}";
+            _viewModel.SetCommissioningStatus(message);
+            _viewModel.SetSenderOperationStatus(message);
         }
         finally
         {

@@ -1842,6 +1842,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   the cause and the recurrence remains open. Operator confirmed the corrected
   print looked perfect, reached GP2 full retract, and parked normally.
   Evidence: `RPSW-20261221-011`.
+  Progress 2026-12-21: Converter V2 Device source now exposes confirmed P113
+  and P116 commissioning actions, and Sender REST/SSE plus HMI source carry
+  live controller state, positions, freshness, and active operation. .NET
+  Debug/Release pass **488/488**; HMI and desktop smoke pass. Deployment and
+  visual HMI verification remain. Evidence: `WSW-20261221-017`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

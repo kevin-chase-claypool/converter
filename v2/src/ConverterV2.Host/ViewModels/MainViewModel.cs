@@ -83,6 +83,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? StartPrintRequested;
 
+    public event EventHandler<ControllerCommissioningRequestedEventArgs>?
+        CommissioningRequested;
+
     public event EventHandler? RefreshSenderDiagnosticsRequested;
 
     public event EventHandler? InspectSenderStorageRequested;
@@ -248,6 +251,17 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _canStartPrint;
+
+    [ObservableProperty]
+    private bool _canRunCommissioningActions;
+
+    [ObservableProperty]
+    private string _commissioningStatus =
+        "Controller commissioning actions are unavailable.";
+
+    private SenderControllerState _senderControllerState =
+        SenderControllerState.Disconnected;
+    private string? _activeSenderJobId;
 
     [ObservableProperty]
     private string _gateSummary =
@@ -430,6 +444,18 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool CanUseSenderDiagnostics =>
         HasAuthenticatedSender && !IsSenderBusy;
+
+    public bool CanRunCommissioning =>
+        HasAuthenticatedSender &&
+        HasHardwareAuthority &&
+        CanRunCommissioningActions &&
+        _senderControllerState == SenderControllerState.Idle &&
+        string.IsNullOrWhiteSpace(_activeSenderJobId) &&
+        !IsSenderBusy;
+
+    public bool CanHomeAndRegister => CanRunCommissioning;
+
+    public bool CanPenUpAndPark => CanRunCommissioning;
 
     public string PlaybackButtonLabel =>
         IsPlaybackPlaying ? "Pause preview" : "Play preview";
@@ -1017,6 +1043,10 @@ public sealed partial class MainViewModel : ObservableObject
         ArgumentNullException.ThrowIfNull(status);
         HasAuthenticatedSender = true;
         HasHardwareAuthority = status.HasHardwareAuthority;
+        CanRunCommissioningActions =
+            status.Capabilities?.CanRunCommissioningActions == true;
+        _senderControllerState = status.ControllerState;
+        _activeSenderJobId = status.ActiveJobId;
         HasFreshSafeState = false;
         SenderTokenStatus =
             "API token accepted from the Windows user environment.";
@@ -1028,6 +1058,9 @@ public sealed partial class MainViewModel : ObservableObject
             : $"active job {status.ActiveJobId}";
         SenderConnectionStatus =
             $"{status.ServiceMode} | {status.ControllerState} | {authority} | {activeJob}";
+        CommissioningStatus = CanRunCommissioning
+            ? "Controller is Idle. Refresh home/register and clear/park evidence before Preflight."
+            : "Commissioning requires hardware authority, the commissioning capability, and an Idle controller with no active job.";
         ControllerSettings.ApplyServiceStatus(status);
         UpdateGate();
     }
@@ -1036,8 +1069,12 @@ public sealed partial class MainViewModel : ObservableObject
     {
         HasAuthenticatedSender = false;
         HasHardwareAuthority = false;
+        CanRunCommissioningActions = false;
+        _senderControllerState = SenderControllerState.Disconnected;
+        _activeSenderJobId = null;
         HasFreshSafeState = false;
         SenderConnectionStatus = message;
+        CommissioningStatus = "Controller commissioning actions are unavailable.";
         ControllerSettings.SetUnavailable(message);
         UpdateGate();
     }
@@ -1080,6 +1117,11 @@ public sealed partial class MainViewModel : ObservableObject
     public void SetSenderOperationStatus(string message)
     {
         SenderJobStatus = message;
+    }
+
+    public void SetCommissioningStatus(string message)
+    {
+        CommissioningStatus = message;
     }
 
     public void SetSenderDiagnosticsStatus(string message)
@@ -1185,9 +1227,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         HasAuthenticatedSender = false;
         HasHardwareAuthority = false;
+        CanRunCommissioningActions = false;
+        _senderControllerState = SenderControllerState.Disconnected;
+        _activeSenderJobId = null;
         HasFreshSafeState = false;
         SenderConnectionStatus =
             "Sender URL changed. Check the sender again before device actions.";
+        CommissioningStatus = "Controller commissioning actions are unavailable.";
     }
 
     [RelayCommand]
@@ -1371,6 +1417,24 @@ public sealed partial class MainViewModel : ObservableObject
         StartPrintRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanHomeAndRegister))]
+    private void HomeAndRegister()
+    {
+        CommissioningRequested?.Invoke(
+            this,
+            new ControllerCommissioningRequestedEventArgs(
+                ControllerCommissioningAction.HomeAndRegister));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanPenUpAndPark))]
+    private void PenUpAndPark()
+    {
+        CommissioningRequested?.Invoke(
+            this,
+            new ControllerCommissioningRequestedEventArgs(
+                ControllerCommissioningAction.PenUpAndPark));
+    }
+
     [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
     private void RefreshSenderDiagnostics()
     {
@@ -1504,11 +1568,16 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
+        OnPropertyChanged(nameof(CanRunCommissioning));
+        OnPropertyChanged(nameof(CanHomeAndRegister));
+        OnPropertyChanged(nameof(CanPenUpAndPark));
         CheckSenderCommand.NotifyCanExecuteChanged();
         SendToDeviceCommand.NotifyCanExecuteChanged();
         SendToPrinterCommand.NotifyCanExecuteChanged();
         SendAndPrintCommand.NotifyCanExecuteChanged();
         StartPrintCommand.NotifyCanExecuteChanged();
+        HomeAndRegisterCommand.NotifyCanExecuteChanged();
+        PenUpAndParkCommand.NotifyCanExecuteChanged();
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();
         DownloadSupportBundleCommand.NotifyCanExecuteChanged();

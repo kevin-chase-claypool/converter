@@ -192,7 +192,8 @@ function senderSnapshot(options) {
     },
     activeJob:active?job:null,
     latestJob:job,
-    workQueue:options.workQueue||null
+    workQueue:options.workQueue||null,
+    controllerProbe:options.controllerProbe===undefined?null:options.controllerProbe
   };
 }
 function queuePackageSummary(options) {
@@ -318,6 +319,36 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/Xθ \/ Yθ · full registration/);
   assert.match(s.nodes.view.innerHTML,/P113 → P111 \+ P100 Q0/);
   assert.match(s.nodes.view.innerHTML,/Outer A index<\/small><b>Required/);
+}
+{
+  const s=boot("","#/home");
+  s.emitSnapshot(senderSnapshot({
+    state:"Completed",
+    active:false,
+    sequence:41,
+    controllerProbe:{
+      mode:"grblhal-telnet-controller",
+      enabled:true,
+      connectionState:"Disconnected",
+      endpoint:"10.10.10.2:23",
+      banner:"GrblHAL 1.1f",
+      controllerState:"Idle",
+      rawControllerState:"Idle",
+      machinePosition:{x:-229.825,y:-193.45,z:0,a:8662.959,b:null},
+      updatedAt:"2026-12-21T22:31:45Z",
+      lastStatusAt:"2026-12-21T22:31:39Z",
+      isFresh:false,
+      lastError:null,
+      activeOperation:"Home & Register (G65 P113)",
+      operationStartedAt:"2026-12-21T22:31:40Z"
+    }
+  }));
+  assert.match(s.nodes["app-bar"].innerHTML,/BUSY · Home &amp; Register/);
+  assert.match(s.nodes.view.innerHTML,/Machine status/);
+  assert.match(s.nodes.view.innerHTML,/Current operation/);
+  assert.match(s.nodes.view.innerHTML,/Home &amp; Register \(G65 P113\)/);
+  assert.match(s.nodes.view.innerHTML,/X -229\.825 · Y -193\.450/);
+  assert.match(s.nodes.dro.innerHTML,/<small>X mm<\/small><strong>-229\.825<\/strong>/);
 }
 {
   const s=boot("?demo=1");

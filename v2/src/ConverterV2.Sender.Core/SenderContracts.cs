@@ -68,7 +68,8 @@ public sealed record SenderMonitorSnapshot(
     SenderStatusSnapshot Status,
     SenderJobSummary? ActiveJob,
     SenderJobSummary? LatestJob,
-    SenderWorkQueueSnapshot? WorkQueue = null);
+    SenderWorkQueueSnapshot? WorkQueue = null,
+    ControllerProbeSnapshot? ControllerProbe = null);
 
 public sealed record JobUploadRequest(
     string Name,

@@ -213,6 +213,16 @@ Returns the current `SenderMonitorSnapshot`:
     "queue": [],
     "pastPrints": [],
     "maximumPastPrints": 10
+  },
+  "controllerProbe": {
+    "mode": "grblhal-telnet-controller",
+    "enabled": true,
+    "connectionState": "Connected",
+    "controllerState": "Run",
+    "machinePosition": {"x": -25.0, "y": 12.0, "z": 0.0, "a": 0.0},
+    "isFresh": true,
+    "activeOperation": "Running square.gcode",
+    "operationStartedAt": "2026-12-12T..."
   }
 }
 ```
@@ -221,15 +231,18 @@ Returns the current `SenderMonitorSnapshot`:
 Stop/Fault so the HMI can display the terminal state. `workQueue` carries FIFO
 CMYK packages in canonical Y→C→M→K program order and at most 10 completed
 packages. The snapshot is a complete read model; no mutation authority is
-encoded in it.
+encoded in it. `controllerProbe` is composed from the live transport/probe and
+may be stale or disconnected during a long commissioning macro; its
+`activeOperation` identifies why the command gate is busy.
 
 ### GET `/api/v1/events`
 
 Authenticated `text/event-stream`. Each `sender-state` event carries a complete
 `SenderMonitorSnapshot`; the SSE ID is `<streamId>:<sequence>`. A new connection
 immediately receives the latest snapshot, making reconnect restoration
-independent of durable event history. The service sends a keepalive comment
-every ten seconds.
+independent of durable event history. The service emits on job sequence changes
+and on controller connection/state/position/freshness/active-operation changes,
+and sends a keepalive comment every ten seconds.
 
 The HMI does not connect directly. Its Python server on `127.0.0.1:8766`
 proxies the stream, adds the bearer token from

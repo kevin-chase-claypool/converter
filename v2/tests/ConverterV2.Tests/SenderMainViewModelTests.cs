@@ -305,6 +305,94 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
     }
 
+    [Fact]
+    public void Commissioning_commands_require_authority_capability_and_idle_state()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var capabilities = new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+
+        var requested = new List<ControllerCommissioningAction>();
+        viewModel.CommissioningRequested +=
+            (_, args) => requested.Add(args.Action);
+        Assert.True(viewModel.CanRunCommissioning);
+        Assert.True(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.True(viewModel.PenUpAndParkCommand.CanExecute(null));
+
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        viewModel.PenUpAndParkCommand.Execute(null);
+
+        Assert.Equal(
+            [
+                ControllerCommissioningAction.HomeAndRegister,
+                ControllerCommissioningAction.PenUpAndPark
+            ],
+            requested);
+
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: "active-job",
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+        Assert.False(viewModel.CanRunCommissioning);
+        Assert.False(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.False(viewModel.PenUpAndParkCommand.CanExecute(null));
+
+        viewModel.SenderUrl = "https://different-sender.example";
+        Assert.False(viewModel.CanRunCommissioningActions);
+    }
+
+    [Fact]
+    public void Mock_commissioning_capability_remains_locked()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "mock",
+            HasHardwareAuthority: false,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            Capabilities: new SenderControllerCapabilities(
+                true,
+                true,
+                false,
+                true,
+                false,
+                false)));
+
+        Assert.False(viewModel.CanRunCommissioning);
+        Assert.False(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.False(viewModel.PenUpAndParkCommand.CanExecute(null));
+    }
+
     private static CmykWorkspaceExportResult CreateCmykResult()
     {
         return new CmykWorkspaceExportResult(

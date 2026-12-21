@@ -40,6 +40,8 @@ public sealed partial class GrblHalControllerTransport :
     private GrblHalStatusReport? _lastReport;
     private string? _banner;
     private string? _lastError;
+    private string? _activeOperation;
+    private DateTimeOffset? _operationStartedAt;
     private bool _disposed;
     private long _configurationRevision;
 
@@ -279,6 +281,8 @@ public sealed partial class GrblHalControllerTransport :
             _jobCancellation = jobCancellation;
             _jobCompletion = completion;
             _jobCompletionId = job.Summary.Id;
+            _activeOperation = $"Running {job.Summary.Name}";
+            _operationStartedAt = DateTimeOffset.UtcNow;
             _state = SenderControllerState.Run;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -374,6 +378,8 @@ public sealed partial class GrblHalControllerTransport :
         _safetyEvidence.InvalidateAll();
         lock (_gate)
         {
+            _activeOperation = null;
+            _operationStartedAt = null;
             _feedOverridePercent = 100;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -402,7 +408,9 @@ public sealed partial class GrblHalControllerTransport :
                 DateTimeOffset.UtcNow,
                 _lastStatusAt,
                 fresh,
-                _lastError);
+                _lastError,
+                _activeOperation,
+                _operationStartedAt);
         }
     }
 
@@ -589,6 +597,8 @@ public sealed partial class GrblHalControllerTransport :
             completion.TrySetResult(evidence);
             lock (_gate)
             {
+                _activeOperation = null;
+                _operationStartedAt = null;
                 _feedOverridePercent = 100;
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
@@ -598,12 +608,14 @@ public sealed partial class GrblHalControllerTransport :
         {
             started.TrySetCanceled(cancellationToken);
             completion.TrySetCanceled(cancellationToken);
+            ClearActiveOperation();
         }
         catch (Exception exception)
         {
             started.TrySetException(exception);
             completion.TrySetException(exception);
             _safetyEvidence.InvalidateAll();
+            ClearActiveOperation();
             lock (_gate)
             {
                 _lastError = exception.Message;
@@ -785,6 +797,24 @@ public sealed partial class GrblHalControllerTransport :
         }
 
         return output.ToString();
+    }
+
+    private void BeginOperation(string operation)
+    {
+        lock (_gate)
+        {
+            _activeOperation = operation;
+            _operationStartedAt = DateTimeOffset.UtcNow;
+        }
+    }
+
+    private void ClearActiveOperation()
+    {
+        lock (_gate)
+        {
+            _activeOperation = null;
+            _operationStartedAt = null;
+        }
     }
 
     private async Task<GrblHalStatusReport> PollUntilAsync(

@@ -51,6 +51,8 @@ public sealed record ControllerProbeSnapshot(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? LastStatusAt,
     bool IsFresh,
-    string? LastError);
+    string? LastError,
+    string? ActiveOperation = null,
+    DateTimeOffset? OperationStartedAt = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

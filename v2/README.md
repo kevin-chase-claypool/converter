@@ -622,6 +622,15 @@ IDs, fingerprint/freshness, and live feed-override plus pause/resume/stop
 controls gated by the sender-reported runtime capabilities. Persistent
 controller-setting writes remain desktop-only future work.
 
+When the sender reports commissioning capability with hardware authority,
+Idle state, and no active job, Device exposes explicitly confirmed **Home &
+Register (G65 P113)** and **Pen Up & Park (G65 P116)** actions. Each requires a
+warning confirmation, takes an owner lease, and refreshes controller
+status/settings afterward. Because restart clears volatile safety evidence,
+the normal operator sequence is Home & Register → Pen Up & Park → Send and
+print. The Client uses a 12-minute commissioning request timeout while other
+requests keep their normal 20-second bound.
+
 ## Build and test
 
 Use the user-local .NET 10 SDK explicitly:
