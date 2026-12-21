@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261221-wireless-square-completed"></a>
+### 🟩 2026-12-21 - RP23CNC/SENDER/HARDWARE/VERIFIED - Corrected wireless square reaches Completed and parks
+
+- A P113 attempt with paper on the bed failed magnetic registration with
+  controller `error:39` after 20.4 s at scan corner `-280,-266`; authority was
+  cleared. With paper removed, P113 passed in 180.3 s and P116 in 17.1 s.
+- Preflight passed and corrected 34-line job `038d3fd03cb5-f9df97d3`
+  started at `22:35:43Z`. Separate 30 s job-command/10 min completion timeouts
+  retained the stream, and the trusted monitor marked the job **Completed**
+  at `22:36:29Z` after 45.6 s.
+- Fresh status was connected Idle with no error at measured G53 park
+  `X=-10,Y=-436,A=34654.984`. Authority/runtime/commissioning were disabled;
+  service returned active read-only `grblhal-telnet` with no lease.
+- Operator confirmation of the corrected physical sheet and GP2 lift-home
+  switch remains pending. No controller setting or firmware changed.
+- Evidence: `RPSW-20261221-011`; `2026-12-21-verify-wireless-square-completion.md`;
+  `2026-12-21-wireless-2in-square-print.md`.
+- Category: rp23cnc-software, windows-software, hardware, sender, grblhal,
+  p113, p116, p115, completion, drawing, wireless, verification.
+
 <a id="elog-20261221-full-retract-dwell"></a>
 ### 🟨 2026-12-21 - WINDOWS SOFTWARE/RP23CNC/VERIFIED - Fix missed GP2 full retract and confirm exact first square
 

@@ -1834,6 +1834,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   oracle regenerated. A fresh corrected job and live GP2 retract check remain.
   Corrected job `038d3fd03cb5-f9df97d3` is uploaded/Validated but not started.
   Evidence: `WSW-20261221-016`.
+  Progress 2026-12-21: paper-free P113/P116 refreshed evidence and corrected
+  job `038d3fd03cb5-f9df97d3` reached automatic **Completed** in 45.6 s,
+  then fresh Idle at `X=-10,Y=-436,A=34654.984`; authority returned off.
+  P113 with paper present failed P100/error39, so registration stays
+  paper-free. Operator visual confirmation of the corrected sheet and GP2
+  full retract remains. Evidence: `RPSW-20261221-011`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

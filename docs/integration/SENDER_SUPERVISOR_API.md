@@ -471,7 +471,10 @@ Idle status reports. It preserves prior P100 registration evidence. These
 routes are not mapped in mock mode. They are mapped by the current real
 transport deployment but remain disabled because commissioning and hardware
 authority are off. `G65 P113` has passed a supervised wireless run with the
-exact `ZA` baseline; `G65 P116` and job motion remain to be verified.
+exact `ZA` baseline and `G65 P116` has passed clear/park evidence. A corrected
+wireless square job also reached automatic `Completed` and measured G53 park.
+Keep the bed uncovered for P113; paper installed on the bed produced P100
+error39 in the live test.
 
 ### POST `/api/v1/jobs/{id}/recover`
 

@@ -66,7 +66,10 @@ but cannot stream jobs, execute macros, or change controller settings. Do not
 leave authority or commissioning enabled. A supervised wireless `G65 P113`
 passed on 2026-12-21 with the operator's selected settings and exact `ZA`
 baseline, after which the deployment was returned to these read-only flags.
-`G65 P116`, job motion, and production limits remain separate reviews.
+`G65 P116` and a corrected wireless square job also passed; the job reached
+automatic `Completed` and parked Idle, then flags were cleared again. P113
+must run paper-free because paper on the bed caused P100 error39. Loaded
+production limits remain separate reviews.
 
 The deployed release also contains verified job-completion monitoring and the
 separated job command/completion timeouts. Job `58f6082b1daf-f9df97d3` was the
