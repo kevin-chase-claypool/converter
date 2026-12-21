@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261221-preview-visibility-paths"></a>
+### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Add drawing, red XYθ draw, and light-blue pen-up preview overlays
+
+- Operator requested the V1-style drawing/path visibility checkmarks in Motion
+  Review: show or hide the drawing, show the commanded X/Y pen-down path in
+  translucent red, and show pen-up travel in light blue.
+- `GpuPath` now carries per-path opacity through an RGBA OpenGL vertex and
+  standard alpha blending. Motion Review adds independent **Show drawing**
+  (default on) and **Show paths (red draw, blue pen-up)** (default off).
+- Black artwork uses inverse-projected bed endpoints and remains upright. Red
+  draw paths use Draw-event commanded machine `Start.X/Y/End.X/Y`; light-blue
+  travel paths use Travel-event machine endpoints. Both are 50% alpha and
+  therefore expose x_theta/y_theta machine motion rather than merely recoloring
+  the bed image. Position marker remains absent.
+- Changes rebuild only the displayed playback scene without planning, file
+  readback, G-code changes, or camera reset.
+- Verification: playback tests cover red `(1,0,0)` draw opacity0.5 differing
+  from bed endpoint, light-blue `(0.15,0.55,1.0)` travel X0→X5, independent
+  layers, and both-hidden empty paths. Live Debug inspection confirmed black
+  drawing, red translucent overlay, and light-red path-only with drawing hidden.
+- Evidence: `WSW-20261221-009`;
+  `2026-12-21-preview-drawing-and-red-path-toggles.md`.
+- Category: software, windows-software, converter-v2, preview, visibility,
+  drawing-path, red-overlay, pen-up, opacity, opengl, verification.
+
 <a id="elog-20261221-routing-no-chords"></a>
 ### 🟩 2026-12-21 - CONVERTER V2/VERIFIED - Stop intersection router adding non-SVG chords
 

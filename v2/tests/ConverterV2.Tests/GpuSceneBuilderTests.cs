@@ -41,6 +41,7 @@ public sealed class GpuSceneBuilderTests
                 Assert.Equal(0.0f, path.Color.X);
                 Assert.Equal(0.0f, path.Color.Y);
                 Assert.Equal(0.0f, path.Color.Z);
+                Assert.Equal(1.0f, path.Opacity);
             });
         Assert.Equal(1.0f, gpuScene.BackgroundColor.X);
         Assert.Equal(1.0f, gpuScene.BackgroundColor.Y);

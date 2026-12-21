@@ -81,6 +81,20 @@ surface with black pen-down drawing marks. It omits pen-up travel geometry and
 the former colored position cross. Travel still contributes to playback time
 and progress but does not appear as a visible path.
 
+Two display-only checkboxes control the Convert playback scene. **Show
+drawing** defaults on and renders black pen-down artwork. **Show drawing path
+(red, 50%)** defaults off and overlays the commanded machine X/Y pen-down draw
+path in red with `0.5` alpha and commanded machine X/Y pen-up travel in light
+blue `(0.15,0.55,1.0)` with `0.5` alpha. Black artwork uses inverse-projected
+bed endpoints; red and blue use each Draw/Travel event's machine
+`Start.X/Y/End.X/Y`, so x_theta and y_theta motion visibly includes the
+rotating-bed X/Y trajectory.
+`GpuPath.Opacity` is carried through the OpenGL vertex
+attribute and standard alpha blending, so the red overlay is translucent over
+white paper or black artwork. Changes rebuild only the current scene; they do
+not plan, read back files, or change emitted commands. They can show or hide
+travel as part of the path option; the position marker is never shown.
+
 `GCodeMotionReader` inverse-projects each machine X/Y/A endpoint into the
 bed/paper frame. Playback draws the resulting nominal bed coordinates, so
 rotating-bed moves appear as an upright printable image rather than a rotating

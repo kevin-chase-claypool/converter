@@ -108,13 +108,37 @@ public sealed class MotionPlayback
         UpdateState();
     }
 
-    public GpuScene BuildScene()
+    public GpuScene BuildScene(
+        bool showDrawing = true,
+        bool showDrawingPath = false)
     {
         var paths = new List<GpuPath>(_segments.Length);
         var boundsSource = new List<Point2>(_segments.Length * 2);
 
         foreach (var segment in _segments)
         {
+            if (segment.Motion.Kind == MotionEventKind.Travel)
+            {
+                if (showDrawingPath)
+                {
+                    var machineStart = new Point2(
+                        segment.Motion.Start.X,
+                        segment.Motion.Start.Y);
+                    var machineEnd = new Point2(
+                        segment.Motion.End.X,
+                        segment.Motion.End.Y);
+                    boundsSource.Add(machineStart);
+                    boundsSource.Add(machineEnd);
+                    AddSegment(
+                        paths,
+                        $"travel-path-{segment.Motion.ContourIndex}",
+                        machineStart,
+                        machineEnd,
+                        new Vector3(0.15f, 0.55f, 1.0f),
+                        opacity: 0.5f);
+                }
+                continue;
+            }
             if (segment.Motion.Kind != MotionEventKind.Draw)
             {
                 continue;
@@ -123,12 +147,34 @@ public sealed class MotionPlayback
             var end = segment.EndBedPoint;
             boundsSource.Add(start);
             boundsSource.Add(end);
-            AddSegment(
-                paths,
-                segment.Motion,
-                start,
-                end,
-                Vector3.Zero);
+            if (showDrawing)
+            {
+                AddSegment(
+                    paths,
+                    $"draw-{segment.Motion.ContourIndex}",
+                    start,
+                    end,
+                    Vector3.Zero,
+                    opacity: 1.0f);
+            }
+            if (showDrawingPath)
+            {
+                var machineStart = new Point2(
+                    segment.Motion.Start.X,
+                    segment.Motion.Start.Y);
+                var machineEnd = new Point2(
+                    segment.Motion.End.X,
+                    segment.Motion.End.Y);
+                boundsSource.Add(machineStart);
+                boundsSource.Add(machineEnd);
+                AddSegment(
+                    paths,
+                    $"draw-path-{segment.Motion.ContourIndex}",
+                    machineStart,
+                    machineEnd,
+                    new Vector3(1.0f, 0.0f, 0.0f),
+                    opacity: 0.5f);
+            }
         }
 
         if (boundsSource.Count == 0)
@@ -197,22 +243,24 @@ public sealed class MotionPlayback
 
     private static void AddSegment(
         ICollection<GpuPath> paths,
-        MotionEvent motion,
+        string name,
         Point2 start,
         Point2 end,
-        Vector3 color)
+        Vector3 color,
+        float opacity)
     {
         if (start.DistanceTo(end) <= 1e-9)
         {
             return;
         }
         paths.Add(new GpuPath(
-            $"{motion.Kind.ToString().ToLowerInvariant()}-{motion.ContourIndex}",
+            name,
             [
                 new Vector2((float)start.X, (float)start.Y),
                 new Vector2((float)end.X, (float)end.Y)
             ],
-            color));
+            color,
+            Opacity: opacity));
     }
 
     private sealed record PlaybackSegment(

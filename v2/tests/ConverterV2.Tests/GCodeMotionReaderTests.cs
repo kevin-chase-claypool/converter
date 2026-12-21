@@ -49,16 +49,49 @@ public sealed class GCodeMotionReaderTests
                 "G65 P113",
                 "test"));
 
-        var path = Assert.Single(
-            new MotionPlayback(
-                program,
-                speedMillimetersPerSecond: 10.0)
-            .BuildScene().Paths);
+        var playback = new MotionPlayback(
+            program,
+            speedMillimetersPerSecond: 10.0);
+        var path = Assert.Single(playback.BuildScene().Paths);
 
         Assert.Equal(0.0f, path.Vertices[0].X);
         Assert.Equal(0.0f, path.Vertices[0].Y);
         Assert.Equal(3.0f, path.Vertices[1].X);
         Assert.Equal(7.0f, path.Vertices[1].Y);
+
+        var pathOnly = playback.BuildScene(
+            showDrawing: false,
+            showDrawingPath: true);
+        var overlay = Assert.Single(pathOnly.Paths);
+        Assert.StartsWith("draw-path-", overlay.Name, StringComparison.Ordinal);
+        Assert.Equal(1.0f, overlay.Color.X);
+        Assert.Equal(0.0f, overlay.Color.Y);
+        Assert.Equal(0.0f, overlay.Color.Z);
+        Assert.Equal(0.5f, overlay.Opacity, 6);
+        Assert.Equal(0.0f, overlay.Vertices[0].X);
+        Assert.Equal(0.0f, overlay.Vertices[0].Y);
+        Assert.Equal(0.0f, overlay.Vertices[1].X);
+        Assert.Equal(10.0f, overlay.Vertices[1].Y);
+
+        var both = playback.BuildScene(
+            showDrawing: true,
+            showDrawingPath: true);
+        Assert.Equal(2, both.Paths.Count);
+        Assert.Contains(
+            both.Paths,
+            candidate =>
+                candidate.Name.StartsWith("draw-", StringComparison.Ordinal) &&
+                candidate.Opacity == 1.0f);
+        Assert.Contains(
+            both.Paths,
+            candidate =>
+                candidate.Name.StartsWith("draw-path-", StringComparison.Ordinal) &&
+                candidate.Opacity == 0.5f);
+
+        Assert.Empty(
+            playback.BuildScene(
+                showDrawing: false,
+                showDrawingPath: false).Paths);
     }
 
     [Fact]
@@ -197,6 +230,29 @@ public sealed class GCodeMotionReaderTests
             path =>
                 path.Name.StartsWith("travel-", StringComparison.Ordinal) ||
                 path.Name.StartsWith("playback-head", StringComparison.Ordinal));
+
+        var machinePaths = playback.BuildScene(
+            showDrawing: false,
+            showDrawingPath: true);
+        var travelPath = Assert.Single(
+            machinePaths.Paths,
+            candidate =>
+                candidate.Name.StartsWith(
+                    "travel-path-",
+                    StringComparison.Ordinal));
+        Assert.Equal(0.15f, travelPath.Color.X);
+        Assert.Equal(0.55f, travelPath.Color.Y);
+        Assert.Equal(1.0f, travelPath.Color.Z);
+        Assert.Equal(0.5f, travelPath.Opacity, 6);
+        Assert.Equal(0.0f, travelPath.Vertices[0].X);
+        Assert.Equal(5.0f, travelPath.Vertices[1].X);
+        Assert.Contains(
+            machinePaths.Paths,
+            candidate =>
+                candidate.Name.StartsWith(
+                    "draw-path-",
+                    StringComparison.Ordinal) &&
+                candidate.Opacity == 0.5f);
 
         playback.Seek(1.0);
         Assert.True(playback.IsComplete);

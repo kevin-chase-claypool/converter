@@ -261,6 +261,12 @@ projection and its model/draw/travel/pen breakdown are displayed prominently.
 It reflects the reviewed program and is not playback speed or measured machine
 completion.
 
+Motion Review also restores V1-style preview visibility checkmarks: **Show
+drawing** toggles the black artwork, and **Show paths (red draw, blue pen-up)**
+overlays commanded machine X/Y motion: translucent red pen-down drawing and
+light-blue pen-up travel, including Xθ/Yθ rotary moves. Both update the current
+view without replanning.
+
 The native outline path now performs geometry post-processing between SVG
 flattening and motion planning: consecutive duplicate removal, RDP-style
 simplification within the existing tolerance, optional touching-endpoint joining,

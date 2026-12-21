@@ -250,7 +250,7 @@
                                               Content="Subtractive ink simulation"
                                               ToolTip="Preview the four ink layers at physical pen width, multiplied over white paper in plot order." />
                                     <CheckBox Margin="0,6,0,0"
-                                              Foreground="#E8798B"
+                                              Foreground="#8ECFF5"
                                               IsChecked="{Binding Cmyk.ShowPenMotion}"
                                               Content="Red pen-motion lines"
                                               ToolTip="Optionally overlay the screened pen-down draw path in red. Off by default." />
@@ -1718,6 +1718,16 @@
                                                 Command="{Binding RestartPlaybackCommand}"
                                                 Content="Restart" />
                                     </Grid>
+                                    <CheckBox Margin="0,8,0,0"
+                                              Foreground="#D2DCE2"
+                                              IsChecked="{Binding ShowPreviewDrawing}"
+                                              Content="Show drawing"
+                                              ToolTip="Show or hide the black pen-down drawing on the white preview." />
+                                    <CheckBox Margin="0,6,0,0"
+                                              Foreground="#E8798B"
+                                              IsChecked="{Binding ShowPreviewPath}"
+                                              Content="Show paths (red draw, blue pen-up)"
+                                              ToolTip="Overlay commanded X/Y machine paths: red at 50% for pen-down drawing, light blue at 50% for pen-up travel, including the Xθ/Yθ rotating-bed trajectory." />
                                 </StackPanel>
                             </Border>
 

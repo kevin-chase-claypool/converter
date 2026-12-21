@@ -20,7 +20,7 @@ public sealed record RenderProbeResult(
 
 public sealed class OpenGlSceneRenderer : IDisposable
 {
-    private const int VertexStride = 5 * sizeof(float);
+    private const int VertexStride = 6 * sizeof(float);
     public const int TemporalSampleGridSize = 8;
     public const int TemporalSampleCount =
         TemporalSampleGridSize *
@@ -565,7 +565,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
     private void UploadPaths()
     {
-        var vertices = new List<float>(VertexCount * 5);
+        var vertices = new List<float>(VertexCount * 6);
         var firstVertex = 0;
 
         foreach (var path in _scene.Paths)
@@ -577,6 +577,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
                 vertices.Add(path.Color.X);
                 vertices.Add(path.Color.Y);
                 vertices.Add(path.Color.Z);
+                vertices.Add(path.Opacity);
             }
 
             _drawRanges.Add(
@@ -598,6 +599,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
                 vertices.Add(guide.Color.X);
                 vertices.Add(guide.Color.Y);
                 vertices.Add(guide.Color.Z);
+                vertices.Add(guide.Opacity);
             }
             _drawRanges.Add(
                 new DrawRange(
@@ -626,7 +628,7 @@ public sealed class OpenGlSceneRenderer : IDisposable
         GL.EnableVertexAttribArray(1);
         GL.VertexAttribPointer(
             1,
-            3,
+            4,
             VertexAttribPointerType.Float,
             false,
             VertexStride,
@@ -758,9 +760,9 @@ public sealed class OpenGlSceneRenderer : IDisposable
     private const string LineVertexShader = """
         #version 330 core
         layout (location = 0) in vec2 aPosition;
-        layout (location = 1) in vec3 aColor;
+        layout (location = 1) in vec4 aColor;
         uniform mat4 uProjection;
-        out vec3 vColor;
+        out vec4 vColor;
         void main()
         {
             gl_Position = uProjection * vec4(aPosition, 0.0, 1.0);
@@ -770,11 +772,11 @@ public sealed class OpenGlSceneRenderer : IDisposable
 
     private const string LineFragmentShader = """
         #version 330 core
-        in vec3 vColor;
+        in vec4 vColor;
         out vec4 FragColor;
         void main()
         {
-            FragColor = vec4(vColor, 1.0);
+            FragColor = vColor;
         }
         """;
 

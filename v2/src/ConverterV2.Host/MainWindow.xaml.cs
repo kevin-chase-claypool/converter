@@ -1750,6 +1750,17 @@ public partial class MainWindow : Window
 
     private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName is
+            nameof(MainViewModel.ShowPreviewDrawing) or
+            nameof(MainViewModel.ShowPreviewPath))
+        {
+            if (_playback is not null &&
+                _viewModel.SelectedStage == WorkflowStage.Preview)
+            {
+                UpdatePlaybackVisual(resetView: false);
+            }
+            return;
+        }
         if (e.PropertyName !=
                 nameof(MainViewModel.SelectedStage) &&
             e.PropertyName !=
@@ -1967,7 +1978,11 @@ public partial class MainWindow : Window
         {
             return;
         }
-        SetPendingScene(_playback.BuildScene(), resetView);
+        SetPendingScene(
+            _playback.BuildScene(
+                showDrawing: _viewModel.ShowPreviewDrawing,
+                showDrawingPath: _viewModel.ShowPreviewPath),
+            resetView);
         if (resetView)
         {
             ResetView();

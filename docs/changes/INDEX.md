@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-009` | windows-software | verified | [Add drawing and translucent red path toggles to Motion Review](windows-software/2026/2026-12-21-preview-drawing-and-red-path-toggles.md) |
 | 2026-12-21 | `WSW-20261221-007` | windows-software | verified | [Never connect non-adjacent strokes during intersection routing](windows-software/2026/2026-12-21-intersection-routing-no-invented-chords.md) |
 | 2026-12-21 | `WSW-20261221-006` | windows-software | verified | [Restore calibrated projected print time in Motion Review](windows-software/2026/2026-12-21-calibrated-motion-review-print-time.md) |
 | 2026-12-21 | `WSW-20261221-005` | windows-software | verified | [Restore fast nominal native Preview in Converter V2](windows-software/2026/2026-12-21-fast-native-nominal-preview.md) |

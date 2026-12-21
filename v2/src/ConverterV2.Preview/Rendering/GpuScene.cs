@@ -21,7 +21,8 @@ public sealed record GpuPath(
     Vector2[] Vertices,
     Vector3 Color,
     GpuPrimitive Primitive = GpuPrimitive.LineStrip,
-    GpuBlendMode BlendMode = GpuBlendMode.Alpha);
+    GpuBlendMode BlendMode = GpuBlendMode.Alpha,
+    float Opacity = 1.0f);
 
 public sealed class GpuScene
 {

@@ -398,6 +398,16 @@ upright in the page/bed frame. Pen-up travel paths and the playback position
 marker are not drawn. The fast path is explicitly nominal and may differ from
 saved G-code in compensation-adjusted geometry and contour density.
 
+Motion Review has two independent visibility checkboxes. **Show drawing** is on
+by default and controls the black pen-down artwork. **Show paths (red draw,
+blue pen-up)** is off by default and overlays commanded machine X/Y paths: translucent
+red for pen-down drawing and light blue for pen-up travel, including the
+Xθ/Yθ rotating-bed trajectory. With the bed stationary draw paths coincide
+with the upright drawing; with the bed rotating red/blue machine geometry
+intentionally differs from the black bed-frame artwork. Toggles rebuild only
+the display scene; they do not replan or alter G-code. The position marker
+remains hidden.
+
 Motion Review also restores V1's calibrated projected print time. It sums
 modeled Draw/Travel event durations, multiplies that motion total by
 `Preview.MotionEstimateScale`, then adds configured pen-down/up dwells without

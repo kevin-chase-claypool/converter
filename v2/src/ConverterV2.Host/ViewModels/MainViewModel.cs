@@ -199,6 +199,12 @@ public sealed partial class MainViewModel : ObservableObject
         "V1-style projection scales modeled motion and leaves pen dwells unscaled.";
 
     [ObservableProperty]
+    private bool _showPreviewDrawing = true;
+
+    [ObservableProperty]
+    private bool _showPreviewPath;
+
+    [ObservableProperty]
     private string _playbackStatus = "Use Preview or Plan G-code to enable playback.";
 
     [ObservableProperty]

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-009` | verified | [Add drawing and translucent red path toggles to Motion Review](2026/2026-12-21-preview-drawing-and-red-path-toggles.md) | `converter-v2`, `preview`, `visibility`, `drawing-path`, `red-overlay`, `opacity`, `opengl` |
 | 2026-12-21 | `WSW-20261221-007` | verified | [Never connect non-adjacent strokes during intersection routing](2026/2026-12-21-intersection-routing-no-invented-chords.md) | `converter-v2`, `geometry`, `intersection-routing`, `bug`, `retrace`, `euler-trail`, `pen-lifts` |
 | 2026-12-21 | `WSW-20261221-006` | verified | [Restore calibrated projected print time in Motion Review](2026/2026-12-21-calibrated-motion-review-print-time.md) | `converter-v2`, `motion-review`, `print-time`, `projection`, `calibration`, `pen-dwell`, `verification` |
 | 2026-12-21 | `WSW-20261221-005` | verified | [Restore fast nominal native Preview in Converter V2](2026/2026-12-21-fast-native-nominal-preview.md) | `converter-v2`, `preview`, `performance`, `native-planner`, `nominal-motion`, `in-memory`, `cache`, `clipping` |
