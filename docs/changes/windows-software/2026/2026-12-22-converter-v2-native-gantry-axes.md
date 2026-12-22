@@ -65,8 +65,11 @@ in the Windows Planned Motion preview.
   counted or emitted as drawing geometry.
 - Debug build completed with zero warnings/errors and the full Debug suite
   passed **504/504**.
-- Release rebuild/relaunch and live viewport inspection are recorded with the
-  deployment evidence.
+- Release build completed with zero warnings/errors and was relaunched as PID
+  `33468` at 12:49:27. The first in-place attempt was correctly blocked by an
+  older Windows Converter process holding the Release binaries; that frontend
+  closed cleanly and the second build succeeded. The Pi Sender was not changed
+  and the Plasma job remained `Running`.
 
 ## Struggles and rejected approaches
 
@@ -85,6 +88,8 @@ in the Windows Planned Motion preview.
   it is not a live controller position or machine-authority signal.
 - The overlay applies to planned-motion playback, not the Prepare source
   placement viewport or CMYK ink-preview scenes.
+- Only the Windows planned-motion renderer received the native overlay. The
+  embedded Device view continues to use the browser/phone WebGL renderer.
 
 ## Files
 

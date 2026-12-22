@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-converter-v2-native-gantry-axes"></a>
-### 🟨 2026-12-22 - CONVERTER V2/OPENGL/PLAYBACK/IMPLEMENTED - Draw native full-gantry XY axes
+### 🟩 2026-12-22 - CONVERTER V2/OPENGL/PLAYBACK/DEPLOYED - Draw native full-gantry XY axes
 
 - Added optional `GpuScene.Overlays`, uploaded after artwork paths by the
   native OpenGL renderer. Playback now exposes an interpolated
@@ -14,6 +14,10 @@
   overlay, opacity, edge-spanning length, and exact intersection with the
   interpolated bed point while existing path assertions remain unchanged.
   Debug build is clean and Debug tests pass **504/504**.
+- Deployment: the Windows Release rebuilt with zero warnings/errors and
+  relaunched as PID `33468` at 12:49:27. An older Windows Converter process
+  initially held the binaries; only that independent frontend was closed
+  cleanly. The Pi Sender stayed unchanged and the Plasma job kept `Running`.
 - Evidence: `WSW-20261222-014`;
   `docs/changes/windows-software/2026/2026-12-22-converter-v2-native-gantry-axes.md`.
 - Category: windows-software, converter-v2, opengl, playback, gantry, xy,

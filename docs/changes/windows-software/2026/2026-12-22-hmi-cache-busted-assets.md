@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi/server.py
   - hmi/index.html
@@ -63,6 +63,14 @@ visibility even when the origin files are current.
   contains `no-store`.
 - HMI/desktop smoke and renderer contract suites are unchanged by URL query
   routing and remain green.
+- HMI OTA `4179ce26-dirty-20261222184630` installed over rollback
+  `5b324ed6-dirty-20261222184346`, archive SHA-256
+  `db6994faaf9dd5a2fbb75287196c34f0531397d342b1b0cb0fa1fc7a6b285e9f`.
+  The tailnet-served HTML contains versioned `plasma-renderer.js` and `app.js`
+  URLs, returns the full no-cache header set plus `Clear-Site-Data: "cache"`,
+  and the versioned renderer contains the full-gantry axes. The Sender stayed
+  PID `311654` with the job still `Running` and active operation
+  `Running plotropolis-1908.gcode`.
 
 ## Struggles and rejected approaches
 
@@ -80,7 +88,8 @@ visibility even when the origin files are current.
 
 - No HTTP header can replace JavaScript already executing in an open phone
   document. The user must close/reopen or fully reload the phone HMI once after
-  this release.
+  this release; the deployed origin now makes that reload fetch versioned
+  renderer/app URLs.
 - The version token is manual. Automating it from `BUILD_ID` during bundling
   would prevent a future deploy from forgetting to advance it.
 
