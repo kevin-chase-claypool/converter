@@ -4,6 +4,48 @@
 
   var FLOATS_PER_POINT = 8;
   var MAX_POINTS = 24;
+  var TOOL_PALETTES = {
+    unknown: {
+      cross:[0.55, 0.66, 0.74, 0.16],
+      marker:[0.70, 0.78, 0.84, 0.86],
+      outer:[0.45, 0.58, 0.68, 0.22],
+      inner:[0.68, 0.78, 0.86, 0.42],
+      spark:[0.76, 0.84, 0.90, 0.50]
+    },
+    clear: {
+      cross:[0.34, 0.72, 1.00, 0.18],
+      marker:[0.55, 0.84, 1.00, 0.90],
+      outer:[0.22, 0.62, 1.00, 0.22],
+      inner:[0.48, 0.80, 1.00, 0.42],
+      spark:[0.64, 0.88, 1.00, 0.46]
+    },
+    engaging: {
+      cross:[1.00, 0.70, 0.24, 0.22],
+      marker:[1.00, 0.80, 0.34, 0.96],
+      outer:[1.00, 0.52, 0.12, 0.28],
+      inner:[1.00, 0.74, 0.24, 0.58],
+      spark:[1.00, 0.84, 0.42, 0.72]
+    },
+    engaged: {
+      cross:[0.48, 0.84, 1.00, 0.22],
+      marker:[1.00, 1.00, 1.00, 1.00],
+      outer:[0.22, 0.70, 1.00, 0.28],
+      inner:[0.52, 0.88, 1.00, 0.58],
+      spark:[0.66, 0.91, 1.00, 0.78]
+    },
+    clearing: {
+      cross:[1.00, 0.48, 0.22, 0.22],
+      marker:[1.00, 0.64, 0.32, 0.96],
+      outer:[1.00, 0.34, 0.12, 0.30],
+      inner:[1.00, 0.58, 0.24, 0.60],
+      spark:[1.00, 0.72, 0.38, 0.76]
+    }
+  };
+
+  function paletteFor(state) {
+    var key = String(state || "unknown").toLowerCase();
+    return TOOL_PALETTES[key] || TOOL_PALETTES.unknown;
+  }
 
   var VERTEX_SHADER = [
     "attribute vec2 a_position;",
@@ -187,6 +229,7 @@
       var zoomScale = Math.sqrt(Math.max(0.01, zoom.scale));
       var pixelScale = Math.min(scaleX, scaleY) * zoomScale;
       var time = Number(frame.now) || 0;
+      var palette = paletteFor(frame.toolState);
       var count = 0;
       var crossCount = 0;
 
@@ -201,10 +244,14 @@
         crossCount++;
       }
 
-      crossVertex(0, y, 0.48, 0.84, 1.0, 0.22);
-      crossVertex(canvas.width, y, 0.48, 0.84, 1.0, 0.22);
-      crossVertex(x, 0, 0.48, 0.84, 1.0, 0.22);
-      crossVertex(x, canvas.height, 0.48, 0.84, 1.0, 0.22);
+      crossVertex(0, y, palette.cross[0], palette.cross[1],
+        palette.cross[2], palette.cross[3]);
+      crossVertex(canvas.width, y, palette.cross[0], palette.cross[1],
+        palette.cross[2], palette.cross[3]);
+      crossVertex(x, 0, palette.cross[0], palette.cross[1],
+        palette.cross[2], palette.cross[3]);
+      crossVertex(x, canvas.height, palette.cross[0], palette.cross[1],
+        palette.cross[2], palette.cross[3]);
 
       gl.useProgram(crossProgram);
       gl.uniform2f(crossViewportUniform, canvas.width, canvas.height);
@@ -229,24 +276,35 @@
         2 * 4
       );
       gl.drawArrays(gl.LINES, 0, crossCount);
-      if (!frame.active) return;
+      if (!frame.active) {
+        writePoint(data, count++, x, y, 6 * pixelScale,
+          palette.marker[0], palette.marker[1],
+          palette.marker[2], palette.marker[3], 0.9);
+      } else {
+        writePoint(data, count++, x, y, 42 * pixelScale,
+          palette.outer[0], palette.outer[1],
+          palette.outer[2], palette.outer[3], 0.1);
+        writePoint(data, count++, x, y, 21 * pixelScale,
+          palette.inner[0], palette.inner[1],
+          palette.inner[2], palette.inner[3], 0.4);
+        writePoint(data, count++, x, y, 9 * pixelScale,
+          palette.marker[0], palette.marker[1],
+          palette.marker[2], palette.marker[3], 0.9);
 
-      writePoint(data, count++, x, y, 42 * pixelScale,
-        0.22, 0.70, 1.0, 0.28, 0.1);
-      writePoint(data, count++, x, y, 21 * pixelScale,
-        0.52, 0.88, 1.0, 0.58, 0.4);
-      writePoint(data, count++, x, y, 9 * pixelScale,
-        1.0, 1.0, 1.0, 1.0, 0.9);
-
-      for (var index = 0; index < 14; index++) {
-        var phase = time * (1.7 + (index % 5) * 0.23) + index * 2.399;
-        var radius = (4.5 + (index % 4) * 2.1) * pixelScale;
-        var sparkX = x + Math.cos(phase) * radius;
-        var sparkY = y + Math.sin(phase * 1.31) * radius;
-        var sparkSize = (2.0 + ((index * 7) % 5) * 0.42) * pixelScale;
-        var alpha = 0.42 + ((index * 3) % 5) * 0.10;
-        writePoint(data, count++, sparkX, sparkY, sparkSize,
-          0.66, 0.91, 1.0, alpha, 1.0 + index * 0.37);
+        for (var index = 0; index < 14; index++) {
+          var phase =
+            time * (1.7 + (index % 5) * 0.23) + index * 2.399;
+          var radius = (4.5 + (index % 4) * 2.1) * pixelScale;
+          var sparkX = x + Math.cos(phase) * radius;
+          var sparkY = y + Math.sin(phase * 1.31) * radius;
+          var sparkSize =
+            (2.0 + ((index * 7) % 5) * 0.42) * pixelScale;
+          var alpha =
+            palette.spark[3] - (((index * 3) % 5) * 0.04);
+          writePoint(data, count++, sparkX, sparkY, sparkSize,
+            palette.spark[0], palette.spark[1],
+            palette.spark[2], alpha, 1.0 + index * 0.37);
+        }
       }
 
       gl.useProgram(program);
@@ -291,7 +349,8 @@
       vertexShader: VERTEX_SHADER,
       fragmentShader: FRAGMENT_SHADER,
       crossVertexShader: CROSS_VERTEX_SHADER,
-      crossFragmentShader: CROSS_FRAGMENT_SHADER
+      crossFragmentShader: CROSS_FRAGMENT_SHADER,
+      paletteFor: paletteFor
     }
   };
 })(window);

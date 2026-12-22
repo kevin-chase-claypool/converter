@@ -99,7 +99,10 @@ The browser console monitors:
   artwork. When the Sender publishes `activeJobToolState`, the plasma glow and
   sparks appear only after the engaged toolhead acknowledgement and remain
   until clear completes; during clear/engaging travel the XY axes remain but
-  the glow is quiet. Older telemetry without this field keeps the previous
+  the glow is quiet. The center marker and matching axis tint encode state:
+  neutral gray `Unknown`, cool blue `Clear`, amber `Engaging`, white-hot
+  `Engaged`, and orange until acknowledged `Clearing`. Older telemetry without
+  this field keeps the previous
   continuous active-job glow fallback. A `requestAnimationFrame`
   motion clock interpolates and
   bounds velocity prediction between the Sender's roughly 500 ms telemetry

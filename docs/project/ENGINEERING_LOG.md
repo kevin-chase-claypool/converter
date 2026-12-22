@@ -12,6 +12,10 @@
   full-gantry axes remain during clear/engaging travel; glow/sparks are active
   only for engaged or clearing-until-acknowledged states. Older telemetry
   without the field keeps the prior continuous-glow fallback.
+- Center marker/axis palette: neutral gray unknown, blue clear, amber
+  engaging, white-hot engaged, orange clearing. Clear/travel keeps the colored
+  center point and full axes but omits glow/sparks; fallback SVG uses matching
+  `currentColor` selectors.
 - Desktop Remaining/Projected finish now blend calibrated remaining plan time
   with measured acknowledgement throughput after 100 commands/60 seconds;
   Engaged/Clearing raises confidence slightly, Clear/Engaging lowers it, Held

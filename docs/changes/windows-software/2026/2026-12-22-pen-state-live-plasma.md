@@ -66,6 +66,12 @@ show the actual pen cycle.
   full XY axes remain during clear/engaging travel; only glow and sparks are
   gated. The SVG/CSS fallback uses a quiet `pen-clear` head class. Missing
   state from an older Sender retains the previous continuous-glow fallback.
+- The always-visible center marker and matching translucent axis tint encode
+  tool state: neutral gray `Unknown`, cool blue `Clear`, amber `Engaging`,
+  white-hot `Engaged`, and orange `Clearing`. A clear/inactive frame draws the
+  two axes plus only the colored center marker; Engaged/Clearing draws the
+  full glow/spark set. The SVG fallback carries a `currentColor` center dot and
+  matching state selectors.
 - Added `eta-estimator.js`. Desktop Remaining/Projected finish blend the
   calibrated remaining duration with measured throughput after 100 accepted
   commands and 60 seconds; Engaged/Clearing increases confidence slightly,
@@ -89,6 +95,9 @@ show the actual pen cycle.
   draws only the XY axes and hidden heads draw nothing.
 - New ETA estimator tests cover calibrated fallback, 10,000 acknowledged
   commands, engaged versus clear confidence, Held behavior, and completed jobs.
+- Renderer tests assert inactive clear still uploads one state-colored center
+  point, hidden heads draw neither axes nor marker, and all five tool-state
+  marker palettes differ.
 
 ## Struggles and rejected approaches
 

@@ -113,7 +113,8 @@ renderer.render({
   visible: true,
   zoom: {scale: 2, x: -160, y: -110},
   viewport: {width: 320, height: 220},
-  now: 1.25
+  now: 1.25,
+  toolState: "engaged"
 });
 
 assert.equal(canvas.width, 640);
@@ -139,11 +140,18 @@ renderer.render({
   visible: true,
   zoom: {scale: 1, x: 0, y: 0},
   viewport: {width: 320, height: 220},
-  now: 1.5
+  now: 1.5,
+  toolState: "clear"
 });
-assert.equal(fake.calls.draws.length, 3);
+assert.equal(fake.calls.draws.length, 4);
 assert.equal(fake.calls.draws[2].mode, fake.gl.LINES);
 assert.equal(fake.calls.draws[2].count, 4);
+assert.equal(fake.calls.draws[3].mode, fake.gl.POINTS);
+assert.equal(fake.calls.draws[3].count, 1);
+const clearMarker = fake.calls.bufferUploads[3];
+[0.55, 0.84, 1.0, 0.90].forEach((expected, index) => {
+  assert.ok(Math.abs(clearMarker[3 + index] - expected) < 1e-6);
+});
 renderer.render({
   x: 160,
   y: 110,
@@ -151,9 +159,15 @@ renderer.render({
   visible: false,
   zoom: {scale: 1, x: 0, y: 0},
   viewport: {width: 320, height: 220},
-  now: 1.6
+  now: 1.6,
+  toolState: "clear"
 });
-assert.equal(fake.calls.draws.length, 3, "hidden pen must suppress glow and cross");
+assert.equal(fake.calls.draws.length, 4, "hidden pen must suppress glow and cross");
+const palettes = context.window.XYThetaPlasmaRenderer._test.paletteFor;
+assert.notDeepEqual(palettes("clear").marker, palettes("engaging").marker);
+assert.notDeepEqual(palettes("engaging").marker, palettes("engaged").marker);
+assert.notDeepEqual(palettes("engaged").marker, palettes("clearing").marker);
+assert.notDeepEqual(palettes("clearing").marker, palettes("clear").marker);
 renderer.dispose();
 
 console.log("WebGL plasma renderer checks passed.");

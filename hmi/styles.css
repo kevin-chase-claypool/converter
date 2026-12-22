@@ -118,6 +118,11 @@ h3{font-size:16px}
 .plasma-preview .plasma-xy-cross line{vector-effect:non-scaling-stroke;stroke-linecap:round}
 .plasma-preview .plasma-xy-cross-axis{stroke:#79cfff;stroke-width:.7;opacity:.22}
 .plasma-preview .plasma-head.pen-clear>circle{opacity:.08}
+.plasma-preview .plasma-head{color:#b3cedb}
+.plasma-preview .plasma-head[data-tool-state="clear"]{color:#8dd6ff}
+.plasma-preview .plasma-head[data-tool-state="engaging"]{color:#ffcc57}
+.plasma-preview .plasma-head[data-tool-state="engaged"]{color:#fff}
+.plasma-preview .plasma-head[data-tool-state="clearing"]{color:#ff9b52}
 .live-preview.preview-interactive{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none}
 .live-preview.preview-interactive.preview-zoomed{cursor:grab}
 .live-preview.preview-interactive.preview-zoomed:active{cursor:grabbing}

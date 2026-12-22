@@ -226,6 +226,7 @@
         plasmaLastFrameAt: 0,
         plasmaActive: false,
         plasmaGlowActive: false,
+        plasmaToolState: "unknown",
         plasmaVisible: false,
         plasmaCanvas: null,
         plasmaWebgl: null,
@@ -583,6 +584,11 @@
             line.setAttribute("class", "plasma-xy-cross-axis");
             cross.appendChild(line);
           });
+          var stateDot = doc.createElementNS(SVG_NS, "circle");
+          stateDot.setAttribute("class", "plasma-state-dot");
+          stateDot.setAttribute("r", "2.2");
+          stateDot.setAttribute("fill", "currentColor");
+          cross.appendChild(stateDot);
           state.plasma.head.appendChild(cross);
         }
         var rendererFactory =
@@ -762,7 +768,8 @@
           visible:visible,
           zoom:state.zoom,
           viewport:state.viewport,
-          now:now
+          now:now,
+          toolState:state.plasmaToolState
         });
       } else if (state.plasma.head && mapped) {
         state.plasma.head.setAttribute(
@@ -775,6 +782,10 @@
         state.plasma.head.classList[
           state.plasmaGlowActive ? "add" : "remove"
         ]("active");
+        state.plasma.head.setAttribute(
+          "data-tool-state",
+          state.plasmaToolState
+        );
         state.plasma.head.style.transition = "none";
         state.plasma.head.style.transformBox = "view-box";
         state.plasma.head.style.transform =
@@ -852,6 +863,8 @@
       }
       state.plasmaActive = active;
       state.plasmaGlowActive = glowActive;
+      state.plasmaToolState = toolState === null ?
+        "engaged" : toolState;
 
       var percent = progressValue(probe, job);
       for (var index = 0; index < plasma.bands.length; index++) {
