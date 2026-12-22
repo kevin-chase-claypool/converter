@@ -819,7 +819,7 @@
 
     return '<div class="stack">'+motionBanner()+
       card('<div class="split"><h2>'+escapeHtml(job.name)+'</h2><span>'+badge(jobBadge,"blue")+badge(jobStateNames[job.state]||job.state,stateBadge)+'</span></div>'+
-        '<div class="job-preview live-preview" data-live-preview role="img" aria-label="Live X/Y preview generated from '+escapeHtml(job.name)+'"><div class="live-preview-placeholder">Loading live path…</div></div>'+
+        '<div class="job-preview live-preview" data-live-preview role="group" aria-label="Interactive live preview generated from '+escapeHtml(job.name)+'. Use the mouse wheel or pinch to zoom and drag to pan."><div class="live-preview-placeholder">Loading live path…</div></div>'+
         meta([["Profile",escapeHtml(job.profileId)],["Bed motion",motionModeLabel(job.motionMode)],["Revision",String(job.revision)],["Lines",String(job.lineCount)]])+
         '<div class="metrics">'+
           metric("Progress",progressLabel,"data-job-progress-value")+

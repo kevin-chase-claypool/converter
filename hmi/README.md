@@ -81,7 +81,10 @@ The browser console monitors:
 - inline Run-page plasma-style preview: graphite pending strokes turn white
   with glow as Sender command progress advances, the white-hot/spark head
   follows live G54 X/Y, and the A-aware bed-frame artwork rotates from live
-  work-A motor degrees;
+  work-A motor degrees. The vector preview supports mouse-wheel or trackpad
+  zoom, phone pinch zoom, drag panning, double-click reset, and a fixed
+  − / percentage / + overlay. Its SVG camera group zooms to 16× with
+  non-scaling strokes so detail stays sharp;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
   **Auto-print blocked** execution notes, and a last-10 completed-package
@@ -105,7 +108,8 @@ time, projected finish, and the same rotating plasma progress preview. It retain
 camera view only when the camera is enabled and available. An operator deck at
 the top of Overview and on the Jobs page provides feed −10/+10/100/slider and
 Start or Resume, Pause, and Stop. Start and Stop require a second confirmation
-click. Sender build,
+click. The current-print preview supports the same wheel/pinch zoom, drag pan,
+reset control, and sharp vector rendering as the touch view. Sender build,
 runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
@@ -118,6 +122,7 @@ uses three equal-width Start/Pause/Stop buttons with a flexible feed slider.
 Only the content region scrolls vertically. This breakpoint was verified at
 390×844, 360×800, and 320×700 without document or transport horizontal
 overflow; the physical 720×1280 kiosk retains its original layout.
+The shortened preview caption leaves the top-right zoom controls unobstructed.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -230,20 +235,20 @@ unavailable through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The operator-controls HMI OTA was deployed on 2026-12-22. Active release:
+The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-529b73ac-dirty-20261222133931
+49b8f7f3-dirty-20261222135334
 ```
 
 Previous rollback release:
 
 ```text
-097e7618-dirty-20261222004744
+49b8f7f3-dirty-20261222134956
 ```
 
 The archive SHA-256 was
-`f7068673c1a3f6050cfc510642f564cb718d92111e389a2feea69932ab629feb`.
+`75a0ffe0178d7bc73c07ab078524c95b9953e164924bde4f6298cce78363d2f9`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

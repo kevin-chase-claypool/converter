@@ -567,8 +567,8 @@
   function jobPreview(job, live) {
     if (!job || !job.id) return "";
     if (live) {
-      return '<div class="job-preview live-preview" data-live-preview role="img" aria-label="Live toolpath preview for ' +
-        escapeHtml(job.name) + '"><div class="live-preview-placeholder">Loading live path…</div></div>';
+      return '<div class="job-preview live-preview" data-live-preview role="group" aria-label="Interactive live toolpath preview for ' +
+        escapeHtml(job.name) + '. Use the mouse wheel or pinch to zoom and drag to pan."><div class="live-preview-placeholder">Loading live path…</div></div>';
     }
     return '<img class="job-preview" alt="Toolpath preview for ' +
       escapeHtml(job.name) + '" src="' + escapeHtml(previewUrl(job)) + '">';

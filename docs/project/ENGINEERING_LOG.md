@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-preview-wheel-pinch-zoom"></a>
+### 🟩 2026-12-22 - HMI/LIVE PREVIEW/DEPLOYED - Add wheel and pinch zoom
+
+- Refactored the shared live-preview SVG into a nested camera group so vector
+  geometry zooms without moving the fixed background/caption or changing live
+  bed/head coordinates.
+- Added 1–16× cursor-centred mouse-wheel/trackpad zoom, two-pointer pinch,
+  drag pan, bounded translation, double-click reset, and fixed − / percentage
+  / + controls on both phone and laptop views. Strokes use non-scaling vector
+  effects so dense detail remains thin and sharp.
+- Verification: syntax, touch/desktop smoke, zoom math, and full HMI Python
+  **68/68** passed. OTA `49b8f7f3-dirty-20261222135334` is live with rollback
+  `49b8f7f3-dirty-20261222134956`.
+- Live Chromium review: real wheel input zoomed 100% -> 146% without moving
+  page scroll; buttons reached 182%; drag changed only translation; paths
+  stayed sharp; phone and laptop controls did not overlap the shortened
+  caption. Two-finger physical pinch remains to be exercised on the phone.
+- Evidence: `WSW-20261222-002`;
+  `2026-12-22-hmi-preview-wheel-pinch-zoom.md`.
+- Category: windows-software, rp23cnc-software, hmi, live-preview, vector,
+  zoom, pinch.
+
 <a id="elog-20261222-hmi-phone-laptop-operator-controls"></a>
 ### 🟩 2026-12-22 - HMI/SENDER/DEPLOYED - Add phone and laptop operator controls
 

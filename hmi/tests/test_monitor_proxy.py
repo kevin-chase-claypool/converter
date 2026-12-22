@@ -740,6 +740,11 @@ class MonitorProxyTests(unittest.TestCase):
     def test_desktop_browser_shell_is_served(self):
         with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
             body = response.read().decode("utf-8")
+        with urlopen(
+            self.proxy_url("/desktop/desktop.css"),
+            timeout=5,
+        ) as response:
+            css = response.read().decode("utf-8")
 
         self.assertIn("Theta Turnstone Browser Console", body)
         self.assertIn("desktop.js", body)
@@ -747,6 +752,9 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("theta-turnstone-desktop.css", body)
         self.assertIn('id="runtime-policy-badge"', body)
         self.assertIn('id="browser-policy-text"', body)
+        self.assertIn("touch-action: none", css)
+        self.assertIn("vector-effect: non-scaling-stroke", css)
+        self.assertIn(".preview-zoom-controls", css)
 
     def test_hmi_service_enables_the_typed_operator_proxy(self):
         unit = (
@@ -827,6 +835,9 @@ class MonitorProxyTests(unittest.TestCase):
             "grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px",
             css,
         )
+        self.assertIn("touch-action:none;cursor:zoom-in", css)
+        self.assertIn("vector-effect:non-scaling-stroke", css)
+        self.assertIn(".preview-zoom-controls", css)
         with urlopen(
             self.proxy_url("/theta-turnstone-theme.css"),
             timeout=5,
@@ -855,6 +866,11 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("plasma-head", script)
         self.assertIn("live-completed-path", script)
         self.assertIn("live-pen-marker", script)
+        self.assertIn("MAX_ZOOM", script)
+        self.assertIn("pointerdown", script)
+        self.assertIn('addEventListener("wheel"', script)
+        self.assertIn("preview-zoom-controls", script)
+        self.assertIn("zoomAt", script)
         self.assertIn("requestStartJob", operators)
         self.assertIn("/api/sender/controller/runtime/", operators)
         self.assertIn('controllerState === "Idle"', operators)

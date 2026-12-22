@@ -340,6 +340,26 @@ function controllerSettingsSnapshot(options) {
     workPosition:{x:7,y:8},
     machinePosition:{x:999,y:999}
   }).x,7);
+  const viewport=api.readViewport({getAttribute:()=>"0 0 320 220"});
+  const zoomed=api.zoomAt(
+    {scale:1,x:0,y:0},
+    viewport,
+    {x:160,y:110},
+    2
+  );
+  assert.equal(zoomed.scale,2);
+  assert.equal(zoomed.x,-160);
+  assert.equal(zoomed.y,-110);
+  const bounded=api.clampView(
+    {scale:2,x:500,y:-999},
+    viewport
+  );
+  assert.equal(bounded.x,0);
+  assert.equal(bounded.y,-220);
+  assert.equal(
+    api.zoomAt(zoomed,viewport,{x:160,y:110},100).scale,
+    16
+  );
   assert.equal(api.workPosition({
     machinePosition:{x:10,y:20,a:4331.97},
     workCoordinateOffset:{x:0,y:0,a:0}

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-002` | windows-software, rp23cnc-software | implemented | [Add wheel and pinch zoom to the live preview](windows-software/2026/2026-12-22-hmi-preview-wheel-pinch-zoom.md) |
 | 2026-12-22 | `WSW-20261222-001` | windows-software, rp23cnc-software | implemented | [Add phone and laptop operator controls to the HMI](windows-software/2026/2026-12-22-phone-and-laptop-operator-controls.md) |
 | 2026-12-21 | `WSW-20261221-022` | windows-software, rp23cnc-software | implemented | [Render a rotating-bed plasma-style live print preview](windows-software/2026/2026-12-21-plasma-bed-progress-preview.md) |
 | 2026-12-21 | `WSW-20261221-021` | windows-software, rp23cnc-software | implemented | [Fit the touch HMI to narrow phone viewports](windows-software/2026/2026-12-21-phone-hmi-responsive-layout.md) |

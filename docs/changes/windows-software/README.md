@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-002` | implemented | [Add wheel and pinch zoom to the live preview](2026/2026-12-22-hmi-preview-wheel-pinch-zoom.md) | `converter-v2`, `hmi`, `live-preview`, `zoom`, `pinch`, `vector` |
 | 2026-12-22 | `WSW-20261222-001` | implemented | [Add phone and laptop operator controls to the HMI](2026/2026-12-22-phone-and-laptop-operator-controls.md) | `converter-v2`, `hmi`, `phone`, `laptop`, `operator-controls`, `start`, `pause`, `resume`, `stop`, `feed-override`, `tailscale` |
 | 2026-12-21 | `WSW-20261221-022` | implemented | [Render a rotating-bed plasma-style live print preview](2026/2026-12-21-plasma-bed-progress-preview.md) | `converter-v2`, `hmi`, `live-preview`, `plasma`, `rotating-bed`, `print-progress`, `a-axis`, `sender` |
 | 2026-12-21 | `WSW-20261221-021` | implemented | [Fit the touch HMI to narrow phone viewports](2026/2026-12-21-phone-hmi-responsive-layout.md) | `converter-v2`, `hmi`, `phone`, `responsive`, `mobile-browser`, `tailscale` |

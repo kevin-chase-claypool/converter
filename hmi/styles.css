@@ -104,6 +104,14 @@ h3{font-size:16px}
 .plasma-preview .completed-band.revealed{opacity:1}
 .plasma-preview .live-pen-marker{fill:#fff;stroke:#dff7ff;stroke-width:.8;filter:none}
 .plasma-preview .bed-layer,.plasma-head{pointer-events:none;will-change:transform}
+.live-preview.preview-interactive{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none}
+.live-preview.preview-interactive.preview-zoomed{cursor:grab}
+.live-preview.preview-interactive.preview-zoomed:active{cursor:grabbing}
+.preview-camera path,.preview-camera circle.bed-envelope{vector-effect:non-scaling-stroke}
+.preview-zoom-controls{position:absolute;right:8px;top:8px;z-index:4;display:flex;gap:3px;padding:3px;border:1px solid #57482e;border-radius:4px;background:#050403e8;box-shadow:0 2px 10px #000a}
+.preview-zoom-controls button{min-width:36px;min-height:32px;padding:0 7px;border:1px solid #57482e;border-radius:2px;background:#120b07;color:#e7d6ac;font-weight:800;font-variant-numeric:tabular-nums;cursor:pointer}
+.preview-zoom-controls button:hover,.preview-zoom-controls button:focus-visible{background:#2a2115;color:#fff;outline:1px solid #d6b56b;outline-offset:1px}
+.preview-zoom-controls button:active{transform:translateY(1px)}
 .plasma-spark{fill:#bcecff;filter:drop-shadow(0 0 1.5px #58c8ff);transform-box:fill-box;transform-origin:center}
 .plasma-head.active>circle:first-child{animation:plasma-pulse .48s ease-in-out infinite alternate}
 .plasma-head.active .plasma-spark-a{animation:plasma-spark-a .34s linear infinite alternate}

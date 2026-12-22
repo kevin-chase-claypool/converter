@@ -6,6 +6,7 @@
   var ACTIVE_STATES = { Starting: true, Running: true, Held: true };
   var MAX_TRAIL_POINTS = 50000;
   var MOTOR_DEGREES_PER_BED_REVOLUTION = 4331.97;
+  var MAX_ZOOM = 16;
 
   function finite(value) {
     var number = Number(value);
@@ -72,6 +73,46 @@
     return value.toFixed(2).replace(/\.?0+$/, "");
   }
 
+  function clamp(value, minimum, maximum) {
+    return Math.max(minimum, Math.min(maximum, value));
+  }
+
+  function clampView(view, viewport) {
+    var scale = clamp(Number(view && view.scale) || 1, 1, MAX_ZOOM);
+    return {
+      scale:scale,
+      x:clamp(Number(view && view.x) || 0, viewport.width - (viewport.width * scale), 0),
+      y:clamp(Number(view && view.y) || 0, viewport.height - (viewport.height * scale), 0)
+    };
+  }
+
+  function zoomAt(view, viewport, point, factor) {
+    var current = clampView(view, viewport);
+    var nextScale = clamp(current.scale * factor, 1, MAX_ZOOM);
+    var contentX = (point.x - current.x) / current.scale;
+    var contentY = (point.y - current.y) / current.scale;
+    return clampView({
+      scale:nextScale,
+      x:point.x - (contentX * nextScale),
+      y:point.y - (contentY * nextScale)
+    }, viewport);
+  }
+
+  function readViewport(svg) {
+    var raw = svg && typeof svg.getAttribute === "function" ?
+      svg.getAttribute("viewBox") : "";
+    var parts = String(raw || "").trim().split(/\s+/);
+    if (parts.length === 4) {
+      var x = finite(parts[0]), y = finite(parts[1]);
+      var width = finite(parts[2]), height = finite(parts[3]);
+      if (x !== null && y !== null && width !== null && height !== null &&
+          width > 0 && height > 0) {
+        return {width:width, height:height};
+      }
+    }
+    return {width:320, height:220};
+  }
+
   function create(options) {
     var settings = options || {};
     var doc = settings.document;
@@ -80,6 +121,8 @@
       (typeof win.fetch === "function" ? win.fetch.bind(win) : null);
     var previewUrl = settings.previewUrl;
     var state = resetState("");
+    var interactionHost = null;
+    var interactionHandlers = null;
 
     function resetState(nextKey) {
       return {
@@ -87,6 +130,12 @@
         host: null,
         source: "",
         svg: null,
+        camera: null,
+        viewport: {width:320, height:220},
+        zoom: {scale:1, x:0, y:0},
+        pointers: [],
+        gesture: null,
+        zoomControls: null,
         marker: null,
         trail: null,
         trailData: "",
@@ -104,11 +153,276 @@
       };
     }
 
+    function localPoint(event) {
+      var width = state.viewport.width;
+      var height = state.viewport.height;
+      var rect = interactionHost &&
+        typeof interactionHost.getBoundingClientRect === "function" ?
+        interactionHost.getBoundingClientRect() : null;
+      if (!rect || !rect.width || !rect.height) {
+        return {x:width / 2, y:height / 2};
+      }
+      return {
+        x:(Number(event.clientX) - rect.left) * width / rect.width,
+        y:(Number(event.clientY) - rect.top) * height / rect.height
+      };
+    }
+
+    function applyView(next) {
+      state.zoom = clampView(next || state.zoom, state.viewport);
+      if (state.camera) {
+        state.camera.setAttribute(
+          "transform",
+          "matrix(" + state.zoom.scale.toFixed(6) + " 0 0 " +
+            state.zoom.scale.toFixed(6) + " " +
+            state.zoom.x.toFixed(3) + " " +
+            state.zoom.y.toFixed(3) + ")"
+        );
+      }
+      if (state.host && state.host.classList) {
+        state.host.classList[state.zoom.scale > 1.001 ? "add" : "remove"](
+          "preview-zoomed"
+        );
+      }
+      if (state.zoomControls && typeof state.zoomControls.querySelector === "function") {
+        var reset = state.zoomControls.querySelector("[data-preview-zoom-reset]");
+        if (reset) reset.textContent = Math.round(state.zoom.scale * 100) + "%";
+      }
+    }
+
+    function resetZoom() {
+      applyView({scale:1, x:0, y:0});
+    }
+
+    function zoomBy(factor, point) {
+      var focus = point || {
+        x:state.viewport.width / 2,
+        y:state.viewport.height / 2
+      };
+      applyView(zoomAt(state.zoom, state.viewport, focus, factor));
+    }
+
+    function zoomButton(label, title, onClick) {
+      var button = doc.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      button.addEventListener("click", function (event) {
+        if (event) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+        onClick();
+      });
+      return button;
+    }
+
+    function createZoomControls() {
+      if (typeof doc.createElement !== "function") return;
+      var controls = doc.createElement("div");
+      controls.className = "preview-zoom-controls";
+      controls.setAttribute("role", "group");
+      controls.setAttribute("aria-label", "Preview zoom controls");
+      controls.appendChild(zoomButton("−", "Zoom out", function () {
+        zoomBy(1 / 1.35);
+      }));
+      var reset = zoomButton("100%", "Fit preview", resetZoom);
+      reset.setAttribute("data-preview-zoom-reset", "");
+      controls.appendChild(reset);
+      controls.appendChild(zoomButton("+", "Zoom in", function () {
+        zoomBy(1.35);
+      }));
+      controls.addEventListener("pointerdown", function (event) {
+        event.stopPropagation();
+      });
+      state.host.appendChild(controls);
+      state.zoomControls = controls;
+      applyView(state.zoom);
+    }
+
+    function wrapCamera(svg) {
+      if (typeof doc.createElementNS !== "function") return null;
+      var camera = doc.createElementNS(SVG_NS, "g");
+      camera.setAttribute("class", "preview-camera");
+      var caption = svg.querySelector(".live-preview-caption");
+      var geometry = [];
+      for (var index = 0; index < svg.children.length; index++) {
+        var child = svg.children[index];
+        var tag = String(child.nodeName || "").toLowerCase();
+        if (tag === "title" || tag === "desc" || tag === "defs" ||
+            tag === "text" || tag === "rect") {
+          continue;
+        }
+        geometry.push(child);
+      }
+      svg.insertBefore(
+        camera,
+        caption && caption.parentNode === svg ? caption : null
+      );
+      for (var item = 0; item < geometry.length; item++) {
+        camera.appendChild(geometry[item]);
+      }
+      return camera;
+    }
+
+    function pointerIndex(pointerId) {
+      for (var index = 0; index < state.pointers.length; index++) {
+        if (state.pointers[index].id === pointerId) return index;
+      }
+      return -1;
+    }
+
+    function beginPinch() {
+      if (state.pointers.length < 2) {
+        state.gesture = null;
+        return;
+      }
+      var first = state.pointers[0].point;
+      var second = state.pointers[1].point;
+      var distance = Math.hypot(
+        second.x - first.x,
+        second.y - first.y
+      );
+      var center = {
+        x:(first.x + second.x) / 2,
+        y:(first.y + second.y) / 2
+      };
+      state.gesture = {
+        type:"pinch",
+        startDistance:Math.max(distance, 0.001),
+        startScale:state.zoom.scale,
+        contentX:(center.x - state.zoom.x) / state.zoom.scale,
+        contentY:(center.y - state.zoom.y) / state.zoom.scale
+      };
+    }
+
+    function onPointerDown(event) {
+      if (!state.camera) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      if (event.preventDefault) event.preventDefault();
+      var point = localPoint(event);
+      var existing = pointerIndex(event.pointerId);
+      if (existing >= 0) state.pointers.splice(existing, 1);
+      state.pointers.push({id:event.pointerId, point:point});
+      if (interactionHost.setPointerCapture) {
+        try {
+          interactionHost.setPointerCapture(event.pointerId);
+        } catch (_error) {
+          // Pointer capture is optional for older embedded browsers.
+        }
+      }
+      if (state.pointers.length === 1) {
+        state.gesture = {type:"pan", last:point};
+      } else {
+        beginPinch();
+      }
+    }
+
+    function onPointerMove(event) {
+      var index = pointerIndex(event.pointerId);
+      if (index < 0 || !state.gesture) return;
+      if (event.preventDefault) event.preventDefault();
+      var point = localPoint(event);
+      state.pointers[index].point = point;
+      if (state.pointers.length >= 2 && state.gesture.type === "pinch") {
+        var first = state.pointers[0].point;
+        var second = state.pointers[1].point;
+        var distance = Math.hypot(
+          second.x - first.x,
+          second.y - first.y
+        );
+        var center = {
+          x:(first.x + second.x) / 2,
+          y:(first.y + second.y) / 2
+        };
+        var scale = clamp(
+          state.gesture.startScale *
+            (distance / state.gesture.startDistance),
+          1,
+          MAX_ZOOM
+        );
+        applyView({
+          scale:scale,
+          x:center.x - (state.gesture.contentX * scale),
+          y:center.y - (state.gesture.contentY * scale)
+        });
+        return;
+      }
+      if (state.pointers.length === 1 && state.gesture.type === "pan" &&
+          state.zoom.scale > 1.001) {
+        applyView({
+          scale:state.zoom.scale,
+          x:state.zoom.x + (point.x - state.gesture.last.x),
+          y:state.zoom.y + (point.y - state.gesture.last.y)
+        });
+      }
+      state.gesture.last = point;
+    }
+
+    function onPointerEnd(event) {
+      var index = pointerIndex(event.pointerId);
+      if (index >= 0) state.pointers.splice(index, 1);
+      if (interactionHost.releasePointerCapture) {
+        try {
+          interactionHost.releasePointerCapture(event.pointerId);
+        } catch (_error) {
+          // Ignore capture cleanup when the browser already released it.
+        }
+      }
+      if (state.pointers.length === 1) {
+        state.gesture = {
+          type:"pan",
+          last:state.pointers[0].point
+        };
+      } else if (!state.pointers.length) {
+        state.gesture = null;
+      } else {
+        beginPinch();
+      }
+    }
+
+    function onWheel(event) {
+      if (!state.camera) return;
+      if (event.preventDefault) event.preventDefault();
+      var delta = Number(event.deltaY) || 0;
+      if (event.deltaMode === 1) delta *= 16;
+      if (event.deltaMode === 2) delta *= state.viewport.height;
+      var factor = clamp(Math.exp(-delta * 0.0015), 0.25, 4);
+      zoomBy(factor, localPoint(event));
+    }
+
+    function attachInteraction(host) {
+      if (interactionHost === host) return;
+      if (interactionHost && interactionHandlers) {
+        interactionHost.removeEventListener("wheel", interactionHandlers.wheel);
+        interactionHost.removeEventListener("pointerdown", interactionHandlers.down);
+        interactionHost.removeEventListener("pointermove", interactionHandlers.move);
+        interactionHost.removeEventListener("pointerup", interactionHandlers.up);
+        interactionHost.removeEventListener("pointercancel", interactionHandlers.up);
+        interactionHost.removeEventListener("dblclick", interactionHandlers.reset);
+      }
+      interactionHost = host;
+      interactionHandlers = {
+        wheel:onWheel,
+        down:onPointerDown,
+        move:onPointerMove,
+        up:onPointerEnd,
+        reset:resetZoom
+      };
+      host.addEventListener("wheel", interactionHandlers.wheel, {passive:false});
+      host.addEventListener("pointerdown", interactionHandlers.down);
+      host.addEventListener("pointermove", interactionHandlers.move);
+      host.addEventListener("pointerup", interactionHandlers.up);
+      host.addEventListener("pointercancel", interactionHandlers.up);
+      host.addEventListener("dblclick", interactionHandlers.reset);
+    }
+
     function caption(svg) {
       var text = svg.querySelector(".live-preview-caption");
       if (text) {
         text.textContent = svg.classList.contains("plasma-preview") ?
-          "LIVE PLASMA · graphite pending · white completed" :
+          "LIVE PLASMA · pending → completed" :
           "X/Y path · gold pending · red completed · live dot";
       }
     }
@@ -140,6 +454,11 @@
       var svg = doc.importNode(root, true);
       svg.classList.add("job-preview-svg");
       state.svg = svg;
+      state.camera = wrapCamera(svg);
+      state.viewport = readViewport(svg);
+      state.zoom = {scale:1, x:0, y:0};
+      state.pointers = [];
+      state.gesture = null;
       state.transform = readTransform(svg);
       state.marker = svg.querySelector(".live-pen-marker");
       state.trail = null;
@@ -173,6 +492,10 @@
         replayTrail();
       }
       state.host.replaceChildren(svg);
+      if (state.host.classList) state.host.classList.add("preview-interactive");
+      attachInteraction(state.host);
+      createZoomControls();
+      applyView(state.zoom);
     }
 
     function load(key, url) {
@@ -338,7 +661,10 @@
     _test: {
       readTransform: readTransform,
       workPosition: workPosition,
-      mapPosition: mapPosition
+      mapPosition: mapPosition,
+      readViewport: readViewport,
+      clampView: clampView,
+      zoomAt: zoomAt
     }
   };
 })(window);

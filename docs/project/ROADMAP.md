@@ -1901,6 +1901,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   **68/68**, phone smoke, laptop smoke, and live authenticated UI review
   passed. First live HMI-originated motion-control exercise remains open.
   Evidence: `WSW-20261222-001`, `ADR-105`.
+  Progress 2026-12-22: shared phone/laptop plasma preview now supports
+  mouse-wheel/trackpad and two-pointer pinch zoom to 16×, drag pan, reset, and
+  fixed overlay controls through a native SVG camera group with non-scaling
+  strokes. HMI release `49b8f7f3-dirty-20261222135334` is live; wheel, button,
+  drag, sharpness, and layout checks passed. Physical two-finger phone pinch
+  remains to be exercised. Evidence: `WSW-20261222-002`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
