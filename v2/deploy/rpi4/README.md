@@ -1,22 +1,22 @@
 # RPi4 Sender OTA Deployment
 
 This directory owns the repeatable Windows-to-Pi4 deployment path for the
-staged sender service. The deployed service must keep reporting
-`hardwareAuthority=false` until a separately reviewed motion deployment.
-It may run either the mock transport or the real grblHAL Telnet transport in
-read-only observation mode.
+sender service. The installer preserves the root-owned environment file and
+accepts the configured `hasHardwareAuthority` boolean while still requiring a
+supported service mode and controller observation. It does not grant or remove
+authority; action-level gates remain in the service.
 
 Current ownership remains:
 
 ```text
 Windows Converter V2
+    -> authenticated tailnet Sender API
     -> no direct controller connection
-    -> Device webview/client only
 
 RPi4 sender service
-    -> authenticated loopback job API
-    -> optional read-only grblHAL status observation
-    -> future sole controller transport and motion supervisor
+    -> authenticated loopback job API / SSE monitor
+    -> sole grblHAL Telnet transport
+    -> guarded jobs, commissioning, runtime controls, and fresh evidence
 ```
 
 ## Current Pi4 state
@@ -27,18 +27,24 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `e6ad3ff3-dirty-20261221221218` |
+| Release | `5a6d3599-dirty-20261221225203` at staging time |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
-| Health | `grblhal-telnet`, no hardware authority, no runtime or commissioning controls, connected fresh Idle observation |
-| Active safety profile | `simple-square-letter-0.15-xy` |
+| Health | `grblhal-telnet`, fresh connected Idle, with the desktop-ready environment preserved |
+| Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
 | Existing HMI | `xytheta-hmi-web.service` remained active |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-The exact release target can be reset by a later deployment; the service,
-ownership, and authority facts are the stable acceptance criteria.
+On 2026-12-21 the environment was backed up to
+`/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured
+with hardware authority, job-runtime controls, guarded commissioning, exact
+`ZA` baseline, and `converter-v2-python-bridge` profile. The clean two-inch
+square and later operator print were run under that configuration. Restarting
+the service clears volatile evidence, so operators refresh P113 then P116
+before job authority is used. The exact release target can change; preserving
+the reviewed environment and retaining explicit gates is the stable contract.
 
 The Task 5 deployment on 2026-12-12 also replaced the HMI static server with
 `hmi/server.py`. `xytheta-hmi-web.service` now loads
@@ -57,19 +63,15 @@ The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or
 HMI controls.
 
-The active release runs `GrblHalControllerTransport` in read-only observation
-mode. Its environment enables the transport with the bench-supported
-`ExpectedAssertedInputPinFlags=ZA`, disables the separate probe, and keeps
-`EnableHardwareAuthority`, `EnableRuntimeControls`, and
-`EnableCommissioningActions` false. It therefore observes and reads settings
-but cannot stream jobs, execute macros, or change controller settings. Do not
-leave authority or commissioning enabled. A supervised wireless `G65 P113`
-passed on 2026-12-21 with the operator's selected settings and exact `ZA`
-baseline, after which the deployment was returned to these read-only flags.
-`G65 P116` and a corrected wireless square job also passed; the job reached
-automatic `Completed` and parked Idle, then flags were cleared again. One
-earlier P113 attempt returned unexplained error39; paper does not affect the
-Hall-effect magnet detection and is not the attributed cause. Loaded
+The current deployment runs `GrblHalControllerTransport` with the isolated
+machine Ethernet profile and the bench-supported `ZA` baseline. Its
+desktop-ready environment enables hardware authority, job-runtime controls,
+and commissioning behind the service's action gates; the separate probe is
+disabled because the real transport owns the single connection. `G65 P113`,
+`G65 P116`, and a corrected wireless square passed, including automatic
+completion and full-retract park under that configuration. One earlier P113
+attempt returned unexplained error39; paper does not affect Hall-effect magnet
+detection and is not the attributed cause. Controller settings and loaded
 production limits remain separate reviews.
 
 The deployed release also contains verified job-completion monitoring and the
@@ -124,8 +126,9 @@ The normal deployment performs these steps:
 7. Create or preserve the root-owned token environment file and enforce mode
    `0600`.
 8. Atomically switch `/opt/converter-v2/sender` to the new release.
-9. Restart the service and require a fresh mock or grblHAL-Telnet health
-   response with `hasHardwareAuthority=false` and controller observation.
+9. Restart the service and require a mock or grblHAL-Telnet response with
+   boolean `hasHardwareAuthority`, a present controller observation, and the
+   preserved environment configuration.
 10. Roll back to the prior release if restart or health verification fails.
 11. Remove the temporary archive and installer from `/tmp`.
 
@@ -197,8 +200,9 @@ id -nG converter
 ```
 
 Required result: active, enabled, `serviceMode` either `"mock"` or
-`"grblhal-telnet"`, `hasHardwareAuthority":false`, listener `127.0.0.1:8767`,
-HMI still active, `PrivateDevices=yes`, and no `dialout` membership.
+`"grblhal-telnet"`, a boolean `hasHardwareAuthority` matching the preserved
+environment, listener `127.0.0.1:8767`, HMI still active,
+`PrivateDevices=yes`, and no `dialout` membership.
 
 ## Rotate the sender bearer token
 

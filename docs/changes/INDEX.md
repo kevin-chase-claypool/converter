@@ -23,6 +23,7 @@ Newest changes appear first.
 | 2026-12-21 | `WSW-20261221-003` | windows-software | verified | [Present Convert preview as upright black ink on white paper](windows-software/2026/2026-12-21-convert-preview-white-paper-upright.md) |
 | 2026-12-21 | `WSW-20261221-002` | windows-software | verified | [Restore the V1 Convert settings in Converter V2](windows-software/2026/2026-12-21-converter-v2-convert-settings-editor.md) |
 | 2026-12-21 | `WSW-20261221-001` | windows-software | verified | [Preview Converter V2 motion without saving G-code](windows-software/2026/2026-12-21-motion-preview-separate-from-gcode-plan.md) |
+| 2026-12-21 | `RPSW-20261221-012` | rp23cnc-software, windows-software | implemented | [Preserve desktop-ready Sender authority through staged OTA health checks](rp23cnc-software/2026/2026-12-21-staged-sender-update-health-gate.md) |
 | 2026-12-21 | `RPSW-20261221-011` | rp23cnc-software, windows-software, hardware | verified | [Verify wireless square completion lifecycle](rp23cnc-software/2026/2026-12-21-verify-wireless-square-completion.md) |
 | 2026-12-21 | `RPSW-20261221-010` | rp23cnc-software, windows-software | implemented | [Extend real job command and completion timeouts](rp23cnc-software/2026/2026-12-21-extend-real-job-timeouts.md) |
 | 2026-12-21 | `RPSW-20261221-009` | rp23cnc-software, windows-software | implemented | [Stage a converter-generated wireless 2-inch square job](rp23cnc-software/2026/2026-12-21-stage-wireless-square-job.md) |

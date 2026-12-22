@@ -143,7 +143,8 @@ if [[ "$no_restart" != "1" ]]; then
         health=$(curl --silent --show-error --max-time 2 http://127.0.0.1:8767/healthz || true)
         if { [[ "$health" == *'"serviceMode":"mock"'* ]] ||
              [[ "$health" == *'"serviceMode":"grblhal-telnet"'* ]]; } &&
-           [[ "$health" == *'"hasHardwareAuthority":false'* ]] &&
+           { [[ "$health" == *'"hasHardwareAuthority":false'* ]] ||
+             [[ "$health" == *'"hasHardwareAuthority":true'* ]]; } &&
            [[ "$health" == *'"controllerProbe":'* ]]; then
             health_ok=1
             break
@@ -171,5 +172,5 @@ else
 fi
 
 echo "Installed Converter V2 sender release $release_id."
-echo "Service health verified with hardwareAuthority=false."
+echo "Service health verified with the preserved environment configuration."
 echo "Token file: $env_file (mode 0600)"
