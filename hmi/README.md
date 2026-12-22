@@ -100,6 +100,15 @@ The browser console monitors:
 - camera adapter/device health, MJPEG preview, bounded stills, and explicit
   disabled/unreachable/stale states.
 
+The `/desktop/` **Overview** is intentionally an away-operator dashboard rather
+than a technical status dump: it shows an operator summary, print status, job
+state, reported/live-path progress, elapsed time, estimated total, remaining
+time, projected finish, and the same live X/Y progress preview. It retains a
+camera view only when the camera is enabled and available. Sender build,
+runtime, storage, probe details, persistence diagnostics, and network
+configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
+competing with print status on Overview.
+
 Start remains disabled with the sender authority lock reason. Pause, Resume,
 Stop, and the feed controls become available only when the HMI runtime proxy
 is explicitly enabled and the sender reports the matching job-scoped runtime

@@ -1867,6 +1867,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `WSW-20261221-019`. Local dry-run staging at `07fbe842` produced HMI
   `07fbe842-dirty-20261222000544` and ARM64 Sender
   `07fbe842-dirty-20261222000546`; both await operator apply signal.
+  Progress 2026-12-21: `/desktop/` Overview was refocused for operators away
+  from the plotter: operator summary, print status/job/progress/elapsed/
+  remaining metrics, current print with projected finish and live trail,
+  optional enabled camera, and no runtime/storage/probe/network/disabled
+  control clutter. Desktop smoke passes; HMI must be restaged before apply.
+  Evidence: `WSW-20261221-020`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

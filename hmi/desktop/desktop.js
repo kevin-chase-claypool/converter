@@ -40,6 +40,18 @@
   var connectionPill = document.getElementById("connection-pill");
   var lastUpdated = document.getElementById("last-updated");
   var toastTimer;
+  var livePreview = window.XYThetaLivePreview ?
+    window.XYThetaLivePreview.create({
+      document:document,
+      window:window,
+      previewUrl:previewUrl
+    }) : null;
+
+  function previewUrl(job) {
+    if (!job || !job.id) return "";
+    return "/api/sender/jobs/" + encodeURIComponent(job.id) +
+      "/preview.svg?revision=" + encodeURIComponent(job.revision || 0);
+  }
 
   function escapeHtml(value) {
     return String(value === undefined || value === null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -332,11 +344,14 @@
       normalized + '% reported</span>';
   }
 
-  function jobPreview(job) {
+  function jobPreview(job, live) {
     if (!job || !job.id) return "";
-    return '<img class="job-preview" alt="Toolpath preview for ' + escapeHtml(job.name) +
-      '" src="/api/sender/jobs/' + encodeURIComponent(job.id) +
-      '/preview.svg?revision=' + encodeURIComponent(job.revision || 0) + '">';
+    if (live) {
+      return '<div class="job-preview live-preview" data-live-preview role="img" aria-label="Live toolpath preview for ' +
+        escapeHtml(job.name) + '"><div class="live-preview-placeholder">Loading live path…</div></div>';
+    }
+    return '<img class="job-preview" alt="Toolpath preview for ' +
+      escapeHtml(job.name) + '" src="' + escapeHtml(previewUrl(job)) + '">';
   }
 
   function jobCard(job) {
@@ -377,22 +392,220 @@
     '</div>';
   }
 
-  function metric(label, value) {
-    return '<div class="live-metric"><small>' + escapeHtml(label) + '</small><b>' + escapeHtml(value) + '</b></div>';
+  function metric(label, value, attribute) {
+    return '<div class="live-metric"><small>' + escapeHtml(label) + '</small><b' +
+      (attribute ? " " + attribute : "") + '>' + escapeHtml(value) + '</b></div>';
   }
 
-  function liveMetrics() {
+  function controllerProbe() {
     var snapshot = readySnapshot();
-    var diagnostics = app.diagnostics || {};
-    var status = snapshot.status || {};
+    return snapshot.controllerProbe ||
+      (app.diagnostics && app.diagnostics.controllerProbe) || {};
+  }
+
+  function remainingLabel(job) {
+    if (!job) return "—";
+    if (job.state === "Completed") return "Done";
+    if (job.state !== "Starting" && job.state !== "Running" &&
+        job.state !== "Held") {
+      return "—";
+    }
+    var estimate = Number(job.estimatedDurationSeconds);
+    var elapsed = elapsedSeconds(job);
+    if (!job.estimatedDurationSeconds || !isFinite(estimate) ||
+        estimate <= 0 || elapsed === null) {
+      return "Unavailable";
+    }
+    var remaining = estimate - elapsed;
+    return remaining > 0 ? durationLabel(remaining) : "Estimate reached";
+  }
+
+  function projectedFinishLabel(job) {
+    if (!job) return "Unavailable";
+    if (job.state === "Completed") return dateLabel(job.finishedAt);
+    if (!job.startedAt || !job.estimatedDurationSeconds) return "Unavailable";
+    var started = new Date(job.startedAt).getTime();
+    var estimate = Number(job.estimatedDurationSeconds);
+    if (!isFinite(started) || !isFinite(estimate) || estimate <= 0) {
+      return "Unavailable";
+    }
+    var finish = new Date(started + (estimate * 1000));
+    return finish.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  }
+
+  function overviewProgressLabel(job) {
+    if (!job) return "—";
+    if (job.state === "Completed") return "Complete";
+    if (typeof job.progressPercent === "number") {
+      return job.progressPercent + "%";
+    }
+    if (job.state === "Starting" || job.state === "Running" ||
+        job.state === "Held") {
+      return "Live path";
+    }
+    return "Not reported";
+  }
+
+  function overviewSummary() {
+    var snapshot = readySnapshot();
     var job = currentJob();
+    var probe = controllerProbe();
+    if (app.connection !== "connected") {
+      return {
+        style:"warn",
+        title:"Monitor connection interrupted",
+        message:"The display may be showing the last known state. Reconnecting automatically."
+      };
+    }
+    if (job && job.state === "Faulted") {
+      return {
+        style:"bad",
+        title:"Print stopped with a fault",
+        message:job.name + " needs attention at the plotter."
+      };
+    }
+    if (job && job.state === "Interrupted") {
+      return {
+        style:"bad",
+        title:"Print was interrupted",
+        message:job.name + " did not finish normally and requires recovery at the plotter."
+      };
+    }
+    if (job && job.state === "Held") {
+      return {
+        style:"warn",
+        title:"Print is paused",
+        message:job.name + " is in feed hold and has not completed."
+      };
+    }
+    if (snapshot.activeJob &&
+        (job.state === "Starting" || job.state === "Running")) {
+      if (probe.controllerState === "Alarm") {
+        return {
+          style:"bad",
+          title:"Controller alarm during print",
+          message:job.name + " is still the active job, but the controller reports Alarm."
+        };
+      }
+      if (!probe.isFresh || probe.connectionState === "Disconnected") {
+        return {
+          style:"warn",
+          title:"Print active; telemetry is stale",
+          message:job.name + " has not been released by the Sender, but current controller feedback is unavailable."
+        };
+      }
+      return {
+        style:"good",
+        title:"Printing now",
+        message:(probe.activeOperation || ("Running " + job.name)) +
+          ". Controller telemetry is fresh."
+      };
+    }
+    if (probe.activeOperation) {
+      return {
+        style:"waiting",
+        title:"Machine operation in progress",
+        message:probe.activeOperation + ". No print job is active."
+      };
+    }
+    if (job && job.state === "Completed") {
+      return {
+        style:"good",
+        title:"Latest print completed",
+        message:job.name + " finished " + dateLabel(job.finishedAt) + "."
+      };
+    }
+    if (job && (job.state === "Uploaded" || job.state === "Validated" ||
+        job.state === "Ready")) {
+      return {
+        style:"waiting",
+        title:"Job is staged, not printing",
+        message:job.name + " is " + stateLabel(job.state).toLowerCase() + "."
+      };
+    }
+    if (!job) {
+      return {
+        style:"",
+        title:"No current print",
+        message:"The Sender has not published an active or recent job."
+      };
+    }
+    return {
+      style:"",
+      title:"Machine is not printing",
+      message:"Latest job state: " + stateLabel(job.state) + "."
+    };
+  }
+
+  function overviewMetrics() {
+    var job = currentJob();
+    var summary = overviewSummary();
     return '<div class="metric-strip">' +
-      metric("Connection", statusLabel()) +
-      metric("Controller", status.controllerState || diagnostics.controllerState || "Unknown") +
-      metric("Current job", job ? stateLabel(job.state) : "None") +
-      metric("Hardware authority", status.hasHardwareAuthority || diagnostics.hasHardwareAuthority ? "Enabled" : "Locked") +
-      metric("Sender build", diagnostics.runtime && diagnostics.runtime.buildId || "Unknown") +
+      metric("Print status", summary.title) +
+      metric("Job", job ? stateLabel(job.state) : "None") +
+      metric("Progress", overviewProgressLabel(job)) +
+      metric("Elapsed", durationLabel(elapsedSeconds(job)), "data-overview-elapsed") +
+      metric("Remaining", remainingLabel(job), "data-overview-remaining") +
     '</div>';
+  }
+
+  function overviewBrief() {
+    var summary = overviewSummary();
+    return '<section class="overview-brief ' + summary.style + '">' +
+      '<div><small>Operator summary</small><h2>' + escapeHtml(summary.title) +
+      '</h2><p>' + escapeHtml(summary.message) + '</p></div>' +
+      badge(summary.title, summary.style) + '</section>';
+  }
+
+  function overviewProgress(job) {
+    if (!job) return "";
+    if (job.state === "Completed") {
+      return '<p class="small muted">Program completed.</p>';
+    }
+    if (typeof job.progressPercent === "number") {
+      return progress(job.progressPercent);
+    }
+    if (job.state === "Starting" || job.state === "Running" ||
+        job.state === "Held") {
+      return '<p class="small muted">Exact percentage is not reported; the red trail shows completed motion.</p>';
+    }
+    return "";
+  }
+
+  function overviewJobCard(job) {
+    if (!job) {
+      return '<div class="empty-state"><div><b>No current print</b><br><span>Active and most recently uploaded jobs appear here.</span></div></div>';
+    }
+    var stateStyle = job.state === "Faulted" || job.state === "Interrupted" ? "bad" :
+      job.state === "Held" ? "waiting" : "good";
+    return '<div class="job-heading"><div><h3>' + escapeHtml(job.name) + '</h3>' +
+      '<span class="small muted">' + (job.startedAt
+        ? "Started " + escapeHtml(dateLabel(job.startedAt))
+        : "Not started") + '</span></div>' +
+      badge(stateLabel(job.state), stateStyle) + '</div>' +
+      '<div class="metric-strip compact">' +
+        metric("Progress", overviewProgressLabel(job)) +
+        metric("Elapsed", durationLabel(elapsedSeconds(job)), "data-overview-elapsed") +
+        metric("Estimated total", durationLabel(job.estimatedDurationSeconds)) +
+        metric("Projected finish", projectedFinishLabel(job), "data-overview-finish") +
+      '</div>' +
+      overviewProgress(job) +
+      jobPreview(job, true) +
+      '<p class="small muted overview-context">' +
+        escapeHtml(modeLabel(job.motionMode)) + ' · ' +
+        escapeHtml(job.profileId) + '</p>';
+  }
+
+  function overviewCameraCard() {
+    if (!app.camera.status || !app.camera.status.enabled) return "";
+    var state = cameraState();
+    if (["Ready", "Streaming", "Capturing"].indexOf(state) >= 0) {
+      return card("Machine camera", cameraView(), "wide");
+    }
+    return card("Machine camera",
+      '<div class="notice"><b>Camera unavailable.</b> ' +
+      escapeHtml(app.camera.error || app.camera.status.lastError || cameraStateLabel(state)) +
+      '</div>', "wide");
   }
 
   function controllerCard() {
@@ -493,15 +706,9 @@
 
   function renderOverview() {
     var job = currentJob();
-    return liveMetrics() + '<div class="dashboard-grid">' +
-      card("Current job", jobCard(job), "wide") +
-      card("Controller and probe", controllerCard(), "third") +
-      card("Sender runtime", runtimeCard(), "third") +
-      card("Storage", storageCard(), "third") +
-      card("Network", networkState(app.network), "wide") +
-      card("Monitoring boundary",
-        '<div class="notice">This browser is a live read-only monitor. Upload happens in Converter V2. Start, jog, registration, and macro execution remain locked until the Pi sender owns verified controller safety authority.</div>',
-        "wide") +
+    return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
+      card("Current print", overviewJobCard(job), "wide") +
+      overviewCameraCard() +
     '</div>';
   }
 
@@ -621,12 +828,85 @@
   }
 
   function renderNav() {
-    nav.innerHTML = Object.keys(sections).map(function (key) {
+    var markup = Object.keys(sections).map(function (key) {
       var section = sections[key];
       return '<button type="button" class="nav-button' + (app.section === key ? ' active' : '') +
         '" data-section="' + key + '"><span aria-hidden="true">' + section.icon +
         '</span><span>' + section.label + '</span></button>';
     }).join("");
+    setMarkup(nav, markup);
+  }
+
+  function setMarkup(node, markup) {
+    if (node.__desktopMarkup === markup) return false;
+    node.__desktopMarkup = markup;
+    node.innerHTML = markup;
+    return true;
+  }
+
+  function overviewSnapshotSignature(snapshot) {
+    if (!snapshot) return "";
+    var job = snapshot.activeJob || snapshot.latestJob;
+    var probe = snapshot.controllerProbe || {};
+    return JSON.stringify({
+      section:app.section,
+      job:job?{
+        id:job.id,
+        name:job.name,
+        profileId:job.profileId,
+        state:job.state,
+        revision:job.revision,
+        motionMode:job.motionMode,
+        estimatedDurationSeconds:job.estimatedDurationSeconds,
+        progressPercent:job.progressPercent,
+        startedAt:job.startedAt,
+        finishedAt:job.finishedAt
+      }:null,
+      activeJobId:snapshot.activeJob && snapshot.activeJob.id || null,
+      controller:{
+        connectionState:probe.connectionState,
+        isFresh:probe.isFresh,
+        alarm:probe.controllerState === "Alarm",
+        activeOperation:probe.activeOperation || null,
+        lastError:probe.lastError || null
+      },
+      cameraEnabled:!!(app.camera.status && app.camera.status.enabled),
+      cameraState:cameraState(),
+      cameraError:app.camera.error || ""
+    });
+  }
+
+  function updateOverviewClock() {
+    if (app.section !== "overview" ||
+        typeof content.querySelectorAll !== "function") return;
+    var job = currentJob();
+    var elapsed = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-elapsed]") : [];
+    var remaining = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-remaining]") : [];
+    var finish = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-finish]") : [];
+    var elapsedText = durationLabel(elapsedSeconds(job));
+    var remainingText = remainingLabel(job);
+    var finishText = projectedFinishLabel(job);
+    for (var index = 0; index < elapsed.length; index++) {
+      elapsed[index].textContent = elapsedText;
+    }
+    for (var second = 0; second < remaining.length; second++) {
+      remaining[second].textContent = remainingText;
+    }
+    for (var third = 0; third < finish.length; third++) {
+      finish[third].textContent = finishText;
+    }
+  }
+
+  function syncLivePreview() {
+    if (!livePreview || typeof content.querySelector !== "function") return;
+    livePreview.update(
+      content.querySelector("[data-live-preview]"),
+      app.section === "overview" ? currentJob() : null,
+      app.section === "overview" ? controllerProbe() : null
+    );
   }
 
   function render() {
@@ -641,7 +921,9 @@
     pageTitle.textContent = sections[app.section].title;
     connectionPill.textContent = statusLabel();
     connectionPill.className = "status-pill " + statusClass();
-    content.innerHTML = renderers[app.section]();
+    setMarkup(content, renderers[app.section]());
+    updateOverviewClock();
+    syncLivePreview();
     lastUpdated.textContent = app.snapshot && app.snapshot.timestamp
       ? "Last sender update " + dateLabel(app.snapshot.timestamp)
       : "Waiting for sender data";
@@ -756,11 +1038,20 @@
       },
       onSnapshot: function (snapshot) {
         if (!snapshot) return;
+        var previousSignature = overviewSnapshotSignature(app.snapshot);
         app.snapshot = snapshot;
         app.connection = "connected";
         app.connectionError = "";
+        if (app.section === "overview" && previousSignature &&
+            previousSignature === overviewSnapshotSignature(snapshot)) {
+          lastUpdated.textContent = snapshot.timestamp
+            ? "Last sender update " + dateLabel(snapshot.timestamp)
+            : "Waiting for sender data";
+          updateOverviewClock();
+          syncLivePreview();
+          return;
+        }
         render();
-        loadSenderDiagnostics();
       }
     });
   }
@@ -768,9 +1059,15 @@
   render();
   loadSettings();
   loadSenderDiagnostics();
+  loadCameraStatus(false);
   if (typeof setInterval === "function") {
     setInterval(function () {
-      if (app.section === "camera") loadCameraStatus(false);
+      updateOverviewClock();
+      if (app.section === "camera" ||
+          (app.section === "overview" && app.camera.status &&
+           app.camera.status.enabled)) {
+        loadCameraStatus(false);
+      }
     }, 5000);
   }
 })();

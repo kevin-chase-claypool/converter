@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261221-desktop-overview-away-operator"></a>
+### 🟨 2026-12-21 - HMI/DESKTOP/IMPLEMENTED - Focus Overview on away-operator print status
+
+- Desktop Overview now leads with an Operator summary (printing normally,
+  paused, faulted/interrupted, stale telemetry, commissioning, completed,
+  staged-only, or no current print) and five metrics: Print status, Job,
+  Progress, Elapsed, Remaining.
+- Current print shows job/state, elapsed, estimated total, projected finish,
+  concise progress, and the shared live X/Y marker/completed trail. A camera
+  card is included only when the camera is enabled; technical probe, runtime,
+  storage, authority, sender-build, network, monitoring-boundary, file-hash,
+  and disabled-control details were removed from Overview and remain in their
+  dedicated tabs.
+- Elapsed/remaining/finish and SVG trail update in place without rebuilding
+  unchanged desktop regions; normal controller Run/Idle gaps do not refresh
+  the dashboard structure.
+- Verification: desktop smoke asserts the focused Overview and absence of
+  technical cards; Jobs/Network/Diagnostics/Camera regression checks pass;
+  touch/desktop scripts load the allowlisted live-preview module.
+- Deployment is pending HMI restaging and the operator's apply signal.
+- Evidence: `WSW-20261221-020`;
+  `2026-12-21-desktop-overview-away-operator-focus.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi, desktop,
+  overview, remote-monitoring, live-preview, print-progress.
+
 <a id="elog-20261221-live-print-preview-progress"></a>
 ### 🟨 2026-12-21 - HMI/SENDER/IMPLEMENTED - Animate live position and completed motion on job preview
 

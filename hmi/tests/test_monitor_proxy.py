@@ -662,10 +662,13 @@ class MonitorProxyTests(unittest.TestCase):
     def test_live_preview_module_is_served_and_loaded(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             html = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
+            desktop_html = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
             script = response.read().decode("utf-8")
 
         self.assertIn('src="./live-preview.js"', html)
+        self.assertIn('src="../live-preview.js"', desktop_html)
         self.assertIn("workCoordinateOffset", script)
         self.assertIn("live-completed-path", script)
         self.assertIn("live-pen-marker", script)

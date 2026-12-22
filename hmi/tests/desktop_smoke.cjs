@@ -160,10 +160,12 @@ vm.runInContext(source, context, {filename:"desktop.js"});
 async function verify() {
   await new Promise(setImmediate);
 
-  assert.match(nodes.content.innerHTML, /Hardware authority/);
-  assert.match(nodes.content.innerHTML, /No job loaded/);
-  assert.match(nodes.content.innerHTML, /Monitoring boundary/);
-  assert.match(nodes.content.innerHTML, /<button type="button" disabled>Start<\/button>/);
+  assert.match(nodes.content.innerHTML, /Operator summary/);
+  assert.match(nodes.content.innerHTML, /No current print/);
+  assert.match(nodes.content.innerHTML, /Current print/);
+  assert.doesNotMatch(nodes.content.innerHTML, /Hardware authority/);
+  assert.doesNotMatch(nodes.content.innerHTML, /Sender runtime|Storage|Controller and probe|Monitoring boundary/);
+  assert.doesNotMatch(nodes.content.innerHTML, /<button type="button" disabled>Start<\/button>/);
   assert.doesNotMatch(nodes.content.innerHTML, /data-action="start"/);
   assert.equal((nodes["desktop-nav"].innerHTML.match(/class="nav-button/g)||[]).length,5);
 
@@ -204,6 +206,50 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Xθ \/ Yθ/);
   assert.equal(nodes["connection-pill"].textContent, "Live");
 
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:8,
+    eventKind:"controller-position",
+    timestamp:"2026-12-13T03:00:02Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Run"
+    },
+    activeJob:{
+      id:"job-1",
+      name:"browser-test.gcode",
+      profileId:"desktop-profile",
+      state:"Running",
+      revision:3,
+      lineCount:42,
+      motionMode:"XThetaYTheta",
+      estimatedDurationSeconds:600,
+      progressPercent:null,
+      startedAt:new Date().toISOString()
+    },
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Run",
+      isFresh:true,
+      activeOperation:"Running browser-test.gcode"
+    },
+    workQueue:{
+      queue:[
+        queuePackage("sunset","InProgress",1,{autoPrintArmed:true}),
+        queuePackage("night","Blocked",1,{autoPrintBlockedReason:"Safety snapshot unavailable."}),
+        queuePackage("draft","Queued",0)
+      ],
+      pastPrints:[queuePackage("portrait","Completed",4)],
+      maximumPastPrints:10
+    }
+  });
+  assert.match(nodes.content.innerHTML, /Printing now/);
+  assert.match(nodes.content.innerHTML, /Estimated total/);
+  assert.match(nodes.content.innerHTML, /Projected finish/);
+  assert.match(nodes.content.innerHTML, /data-live-preview/);
+
   const navEvent = events["desktop-nav:click"];
   assert.ok(navEvent, "Desktop navigation handler is missing");
   navEvent({
@@ -218,7 +264,7 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Awaiting installation/);
 
   const sectionCases = {
-    overview:[/Current job/, /Controller and probe/, /Sender runtime/, /Storage/, /Monitoring boundary/],
+    overview:[/Operator summary/, /Current print/, /Print status/, /Printing now/, /data-live-preview/],
     jobs:[/Work queue/, /Past prints · last 10/, /Y → C → M → K/, /sunset/, /portrait/, /Auto-print armed/, /Auto-print blocked: Safety snapshot unavailable/, /Upload only · waiting for a print request/, /Browser policy/],
     network:[/Pi network interfaces/, /Pi display settings/, /Remote access/, /Machine Ethernet/],
     diagnostics:[/Monitor stream/, /Configuration/, /Persisted program records/, /Read-only integrity inspection/, /Support workflow/],
@@ -238,7 +284,7 @@ async function verify() {
     }
   }
 
-  console.log("Desktop browser smoke checks passed: five-section feature inventory, live metrics, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
+  console.log("Desktop browser smoke checks passed: away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
 }
 
 verify().catch(function (error) {
