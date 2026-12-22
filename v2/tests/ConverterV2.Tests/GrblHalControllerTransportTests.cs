@@ -290,6 +290,105 @@ public sealed class GrblHalControllerTransportTests
     }
 
     [Fact]
+    public async Task Probe_publishes_acknowledged_pen_tool_state_changes()
+    {
+        const string program =
+            "M5\n" +
+            "G65 P115 Q0 A1 W2\n" +
+            "M3\n" +
+            "G65 P115 Q1 A1 W2\n" +
+            "G1 X1 Y0 A0 F1000\n" +
+            "M5\n" +
+            "G65 P115 Q1 A1 W2\n" +
+            "M2\n";
+        const string status =
+            "<Idle|MPos:0.000,0.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = async (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return FakeGrblHalResponse.Line(status);
+                    }
+                    if (request.Kind ==
+                            FakeGrblHalRequestKind.CommandLine &&
+                        (request.Payload.StartsWith(
+                                "G65 P115 Q1 ",
+                                StringComparison.Ordinal) ||
+                            request.Payload.StartsWith(
+                                "G1 X1 ",
+                                StringComparison.Ordinal) ||
+                            string.Equals(
+                                request.Payload,
+                                "M2",
+                                StringComparison.Ordinal)))
+                    {
+                        await Task.Delay(
+                            TimeSpan.FromMilliseconds(250),
+                            cancellationToken);
+                    }
+                    if (request.Kind ==
+                            FakeGrblHalRequestKind.CommandLine &&
+                        request.Payload.StartsWith(
+                            "G65 P115 ",
+                            StringComparison.Ordinal))
+                    {
+                        return new FakeGrblHalResponse(
+                            [
+                                "[MSG:P115 toolhead completion acknowledged]",
+                                "ok"
+                            ]);
+                    }
+                    return FakeGrblHalResponse.Line("ok");
+                }
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableHardwareAuthority: true);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var summary = new SenderJobSummary(
+            "job-tool-state",
+            "tool-state.gcode",
+            "profile",
+            "hash",
+            8,
+            120,
+            SenderJobState.Running,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+
+        await transport.StartAsync(
+            new SenderJob(program, summary),
+            TestContext.Current.CancellationToken);
+
+        await WaitForAsync(() =>
+            transport.GetProbeSnapshot().ActiveJobToolState ==
+            ControllerToolState.Engaging);
+        await WaitForAsync(() =>
+            transport.GetProbeSnapshot().ActiveJobToolState ==
+            ControllerToolState.Engaged);
+        await WaitForAsync(() =>
+            transport.GetProbeSnapshot().ActiveJobToolState ==
+            ControllerToolState.Clearing);
+        await WaitForAsync(() =>
+            transport.GetProbeSnapshot().ActiveJobToolState ==
+            ControllerToolState.Clear);
+
+        await transport.WaitForJobCompletionAsync(
+            summary.Id,
+            TestContext.Current.CancellationToken).WaitAsync(
+            TimeSpan.FromSeconds(5),
+            TestContext.Current.CancellationToken);
+
+        Assert.Null(transport.GetProbeSnapshot().ActiveJobToolState);
+    }
+
+    [Fact]
     public async Task Supervisor_automatically_completes_real_transport_job()
     {
         await using var controller = CreateCompletionController();

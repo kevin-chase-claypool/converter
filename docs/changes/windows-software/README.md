@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-015` | implemented | [Drive live plasma glow from acknowledged M3/M5 tool state](2026/2026-12-22-pen-state-live-plasma.md) | `sender`, `telemetry`, `plasma`, `m3`, `m5`, `p115`, `webgl`, `hmi` |
 | 2026-12-22 | `WSW-20261222-014` | verified | [Draw full gantry X/Y axes in the native Converter V2 preview](2026/2026-12-22-converter-v2-native-gantry-axes.md) | `converter-v2`, `opengl`, `playback`, `gantry`, `xy`, `visualization` |
 | 2026-12-22 | `WSW-20261222-013` | verified | [Cache-bust HMI assets and clear stale mobile cache](2026/2026-12-22-hmi-cache-busted-assets.md) | `hmi`, `cache`, `pwa`, `deployment`, `phone`, `desktop` |
 | 2026-12-22 | `WSW-20261222-012` | verified | [Add full-gantry translucent XY axes to the live plasma preview](2026/2026-12-22-hmi-translucent-xy-reticle.md) | `hmi`, `plasma`, `webgl`, `xy`, `reticle`, `visualization` |

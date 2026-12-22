@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261222-pen-state-live-plasma"></a>
+### 🟨 2026-12-22 - SENDER/HMI/PLASMA/IMPLEMENTED - Publish acknowledged M3/M5 tool state
+
+- Added optional `ControllerProbeSnapshot.ActiveJobToolState` with
+  `Unknown`, `Clear`, `Engaging`, `Engaged`, and `Clearing`. The real
+  transport updates it after accepted M3/M5 and exact P115 completion
+  acknowledgements; monitor fingerprints include it so SSE publishes each
+  transition.
+- HMI WebGL now separates head/cross visibility from plasma glow. The
+  full-gantry axes remain during clear/engaging travel; glow/sparks are active
+  only for engaged or clearing-until-acknowledged states. Older telemetry
+  without the field keeps the prior continuous-glow fallback.
+- Verification: new fake-controller transport test observed
+  `Engaging -> Engaged -> Clearing -> Clear -> null`. Debug build is clean;
+  full suite passed 503 including the new test, two existing loopback process
+  tests timed out under load and both passed focused rerun (505 total).
+  JavaScript syntax, renderer contract, HMI smoke, and desktop smoke pass.
+- Safety/deployment: display-only, derived from commands already streamed by
+  the single controller transport; no new polling or authority. Requires a
+  Sender restart, so it is not deployed while the Plasma print is active.
+  Deploy after completion and observe P115 cycles live.
+- Evidence: `WSW-20261222-015`;
+  `docs/changes/windows-software/2026/2026-12-22-pen-state-live-plasma.md`.
+- Category: windows-software, rp23cnc-software, sender, telemetry, plasma,
+  m3, m5, p115, webgl, hmi.
+
 <a id="elog-20261222-converter-v2-native-gantry-axes"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/OPENGL/PLAYBACK/DEPLOYED - Draw native full-gantry XY axes
 

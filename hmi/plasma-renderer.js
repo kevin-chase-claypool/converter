@@ -174,7 +174,7 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      if (!frame || !frame.active || !frame.visible) return;
+      if (!frame || !frame.visible) return;
       var zoom = frame.zoom || {scale: 1, x: 0, y: 0};
       var viewport = frame.viewport || {
         width: Math.max(1, canvas.width),
@@ -229,6 +229,7 @@
         2 * 4
       );
       gl.drawArrays(gl.LINES, 0, crossCount);
+      if (!frame.active) return;
 
       writePoint(data, count++, x, y, 42 * pixelScale,
         0.22, 0.70, 1.0, 0.28, 0.1);

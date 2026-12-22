@@ -672,6 +672,7 @@ button { cursor: pointer; }
   stroke-width: 0.7;
   opacity: 0.22;
 }
+.plasma-preview .plasma-head.pen-clear > circle { opacity: 0.08; }
 .live-preview.preview-interactive {
   touch-action: none;
   cursor: zoom-in;

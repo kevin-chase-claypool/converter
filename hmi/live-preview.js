@@ -61,6 +61,14 @@
     };
   }
 
+  function toolOutputState(probe) {
+    if (!probe) return null;
+    var raw = probe.activeJobToolState !== undefined ?
+      probe.activeJobToolState : probe.ActiveJobToolState;
+    if (raw === undefined || raw === null || raw === "") return null;
+    return String(raw).toLowerCase();
+  }
+
   function mapPosition(transform, position) {
     if (!transform || !position) return null;
     return {
@@ -217,6 +225,7 @@
         plasmaFrame: null,
         plasmaLastFrameAt: 0,
         plasmaActive: false,
+        plasmaGlowActive: false,
         plasmaVisible: false,
         plasmaCanvas: null,
         plasmaWebgl: null,
@@ -749,7 +758,7 @@
         state.plasmaWebgl.render({
           x:mapped ? mapped.x : 0,
           y:mapped ? mapped.y : 0,
-          active:state.plasmaActive,
+          active:state.plasmaGlowActive,
           visible:visible,
           zoom:state.zoom,
           viewport:state.viewport,
@@ -761,7 +770,10 @@
           visible ? "visible" : "hidden"
         );
         state.plasma.head.classList[
-          state.plasmaActive ? "add" : "remove"
+          state.plasmaGlowActive ? "remove" : "add"
+        ]("pen-clear");
+        state.plasma.head.classList[
+          state.plasmaGlowActive ? "add" : "remove"
         ]("active");
         state.plasma.head.style.transition = "none";
         state.plasma.head.style.transformBox = "view-box";
@@ -786,6 +798,11 @@
       var active = !!(job &&
         ACTIVE_STATES[job.state] &&
         fresh);
+      var toolState = toolOutputState(probe);
+      var glowActive = active &&
+        (toolState === null ||
+          toolState === "engaged" ||
+          toolState === "clearing");
       var sampledAt = plasmaClockMilliseconds() / 1000;
 
       if (fresh && plasma.bedLayer &&
@@ -834,6 +851,7 @@
         state.followerAngle.velocity = 0;
       }
       state.plasmaActive = active;
+      state.plasmaGlowActive = glowActive;
 
       var percent = progressValue(probe, job);
       for (var index = 0; index < plasma.bands.length; index++) {
@@ -919,7 +937,8 @@
       zoomAt: zoomAt,
       createFollower: createFollower,
       observeFollower: observeFollower,
-      advanceFollower: advanceFollower
+      advanceFollower: advanceFollower,
+      toolOutputState: toolOutputState
     }
   };
 })(window);

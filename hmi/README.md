@@ -96,7 +96,11 @@ The browser console monitors:
   as point sprites. The same WebGL frame draws two full-viewport translucent
   gantry axes, one horizontal at the interpolated pen Y and one vertical at
   pen X, intersecting at the live pen point without covering the completed
-  artwork. A `requestAnimationFrame`
+  artwork. When the Sender publishes `activeJobToolState`, the plasma glow and
+  sparks appear only after the engaged toolhead acknowledgement and remain
+  until clear completes; during clear/engaging travel the XY axes remain but
+  the glow is quiet. Older telemetry without this field keeps the previous
+  continuous active-job glow fallback. A `requestAnimationFrame`
   motion clock interpolates and
   bounds velocity prediction between the Sender's roughly 500 ms telemetry
   samples, driving bed rotation and head position from the same frame clock.

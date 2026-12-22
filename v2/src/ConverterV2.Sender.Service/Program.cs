@@ -1034,7 +1034,8 @@ static string CreateProbeFingerprint(ControllerProbeSnapshot? probe)
             Position(probe.WorkPosition?.A),
             probe.ActiveJobProgressPercent?.ToString(CultureInfo.InvariantCulture) ?? "",
             probe.ActiveJobCompletedCommands?.ToString(CultureInfo.InvariantCulture) ?? "",
-            probe.ActiveJobTotalCommands?.ToString(CultureInfo.InvariantCulture) ?? ""
+            probe.ActiveJobTotalCommands?.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.ActiveJobToolState?.ToString() ?? ""
         });
 }
 

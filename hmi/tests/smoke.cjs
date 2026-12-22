@@ -529,6 +529,9 @@ function controllerSettingsSnapshot(options) {
   api.observeFollower(follower,100,1.0,{maximumVelocity:900});
   const settled=api.advanceFollower(follower,1.2,0.016);
   assert.ok(Number.isFinite(settled));
+  assert.equal(api.toolOutputState({activeJobToolState:"Engaged"}),"engaged");
+  assert.equal(api.toolOutputState({ActiveJobToolState:"Clear"}),"clear");
+  assert.equal(api.toolOutputState({}),null);
 }
 {
   const s=boot("","#/home");

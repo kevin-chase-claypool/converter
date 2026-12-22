@@ -15,6 +15,15 @@ public enum GrblHalControllerState
     Tool
 }
 
+public enum ControllerToolState
+{
+    Unknown,
+    Clear,
+    Engaging,
+    Engaged,
+    Clearing
+}
+
 public enum ControllerProbeConnectionState
 {
     Disabled,
@@ -60,6 +69,7 @@ public sealed record ControllerProbeSnapshot(
     GrblHalMachinePosition? WorkPosition = null,
     int? ActiveJobProgressPercent = null,
     long? ActiveJobCompletedCommands = null,
-    long? ActiveJobTotalCommands = null);
+    long? ActiveJobTotalCommands = null,
+    ControllerToolState? ActiveJobToolState = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

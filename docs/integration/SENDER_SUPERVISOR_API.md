@@ -235,6 +235,7 @@ Returns the current `SenderMonitorSnapshot`:
     "activeJobProgressPercent": 37,
     "activeJobCompletedCommands": 3400,
     "activeJobTotalCommands": 9189,
+    "activeJobToolState": "Engaged",
     "isFresh": true,
     "activeOperation": "Running square.gcode",
     "operationStartedAt": "2026-12-12T..."
@@ -252,6 +253,18 @@ may be stale or disconnected during a long commissioning macro; its
 `workCoordinateOffset` (`WCO`) and `workPosition` (`WPos`) let the HMI map live
 `MPos - WCO` coordinates into the G54 artwork frame without a second controller
 connection.
+
+`activeJobToolState` is optional display telemetry derived solely from job
+commands already acknowledged by the Sender: `Unknown`, `Clear`, `Engaging`,
+`Engaged`, or `Clearing`. It is present only while an active operation owns
+the probe. `M3` acknowledgement advances to `Engaging`; the exact
+`[MSG:P115 toolhead completion acknowledged]` response to the following
+pen-down handshake advances to `Engaged`. `M5` acknowledgement advances to
+`Clearing`, while the completion handshake advances to `Clear`. Clearing stays
+engaged for visualization until the clear acknowledgement arrives. Probe
+fingerprints include this state so SSE emits the transition. It is not
+controller feedback independent of the command stream and grants no motion or
+safety authority.
 
 ### GET `/api/v1/events`
 

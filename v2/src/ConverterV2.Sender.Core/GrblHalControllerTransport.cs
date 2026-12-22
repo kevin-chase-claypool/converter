@@ -44,6 +44,8 @@ public sealed partial class GrblHalControllerTransport :
     private DateTimeOffset? _operationStartedAt;
     private long _activeJobCompletedCommands;
     private long _activeJobTotalCommands;
+    private ControllerToolState _activeJobToolState =
+        ControllerToolState.Unknown;
     private bool _disposed;
     private long _configurationRevision;
 
@@ -287,6 +289,7 @@ public sealed partial class GrblHalControllerTransport :
             _operationStartedAt = DateTimeOffset.UtcNow;
             _activeJobCompletedCommands = 0;
             _activeJobTotalCommands = lines.Length;
+            _activeJobToolState = ControllerToolState.Unknown;
             _state = SenderControllerState.Run;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -384,6 +387,7 @@ public sealed partial class GrblHalControllerTransport :
         {
             _activeOperation = null;
             _operationStartedAt = null;
+            _activeJobToolState = ControllerToolState.Unknown;
             _feedOverridePercent = 100;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -429,7 +433,10 @@ public sealed partial class GrblHalControllerTransport :
                     : null,
                 _activeJobTotalCommands > 0
                     ? _activeJobTotalCommands
-                    : null);
+                    : null,
+                _activeOperation is null
+                    ? null
+                    : _activeJobToolState);
         }
     }
 
@@ -575,6 +582,7 @@ public sealed partial class GrblHalControllerTransport :
         {
             var penClear = false;
             var penCommandClear = false;
+            var toolState = ControllerToolState.Unknown;
             GrblHalMachinePosition? parkTarget = null;
             var finalCommand = string.Empty;
             for (var index = 0; index < lines.Count; index++)
@@ -589,10 +597,12 @@ public sealed partial class GrblHalControllerTransport :
                     responses,
                     ref penClear,
                     ref penCommandClear,
+                    ref toolState,
                     ref parkTarget);
                 lock (_gate)
                 {
                     _activeJobCompletedCommands = index + 1;
+                    _activeJobToolState = toolState;
                 }
                 finalCommand = lines[index];
                 if (index == 0)
@@ -623,6 +633,7 @@ public sealed partial class GrblHalControllerTransport :
                 _activeJobCompletedCommands = lines.Count;
                 _activeOperation = null;
                 _operationStartedAt = null;
+                _activeJobToolState = ControllerToolState.Unknown;
                 _feedOverridePercent = 100;
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
@@ -655,6 +666,7 @@ public sealed partial class GrblHalControllerTransport :
         IReadOnlyList<string> responses,
         ref bool penClear,
         ref bool penCommandClear,
+        ref ControllerToolState toolState,
         ref GrblHalMachinePosition? parkTarget)
     {
         var command = StripComments(line).Trim();
@@ -667,12 +679,14 @@ public sealed partial class GrblHalControllerTransport :
         {
             penClear = false;
             penCommandClear = false;
+            toolState = ControllerToolState.Engaging;
         }
 
         if (IsWord(command, 'M', 5))
         {
             penClear = false;
             penCommandClear = true;
+            toolState = ControllerToolState.Clearing;
         }
 
         var p115Acknowledged = responses.Any(response =>
@@ -684,10 +698,22 @@ public sealed partial class GrblHalControllerTransport :
             IsWord(command, 'G', 65) &&
             IsWord(command, 'P', 115))
         {
-            if (IsWord(command, 'Q', 0) ||
-                (IsWord(command, 'Q', 1) && penCommandClear))
+            if (IsWord(command, 'Q', 0))
             {
                 penClear = true;
+                toolState = ControllerToolState.Clear;
+            }
+            else if (IsWord(command, 'Q', 1))
+            {
+                if (penCommandClear)
+                {
+                    penClear = true;
+                    toolState = ControllerToolState.Clear;
+                }
+                else
+                {
+                    toolState = ControllerToolState.Engaged;
+                }
             }
         }
 
@@ -838,6 +864,7 @@ public sealed partial class GrblHalControllerTransport :
         {
             _activeOperation = null;
             _operationStartedAt = null;
+            _activeJobToolState = ControllerToolState.Unknown;
         }
     }
 

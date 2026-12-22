@@ -141,7 +141,19 @@ renderer.render({
   viewport: {width: 320, height: 220},
   now: 1.5
 });
-assert.equal(fake.calls.draws.length, 2, "inactive preview must not draw particles or cross");
+assert.equal(fake.calls.draws.length, 3);
+assert.equal(fake.calls.draws[2].mode, fake.gl.LINES);
+assert.equal(fake.calls.draws[2].count, 4);
+renderer.render({
+  x: 160,
+  y: 110,
+  active: false,
+  visible: false,
+  zoom: {scale: 1, x: 0, y: 0},
+  viewport: {width: 320, height: 220},
+  now: 1.6
+});
+assert.equal(fake.calls.draws.length, 3, "hidden pen must suppress glow and cross");
 renderer.dispose();
 
 console.log("WebGL plasma renderer checks passed.");
