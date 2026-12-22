@@ -1864,9 +1864,9 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   completed motion. Pending draw/rapid geometry remains gold/grey. .NET
   **489/489** and full HMI Python **64/64** pass. Deployment is held for the
   active print; new jobs receive the full trail. Evidence:
-  `WSW-20261221-019`. Current dry-run staging at `076073c5` produced HMI
-  `076073c5-dirty-20261222003950` and ARM64 Sender
-  `076073c5-dirty-20261222003938`; both await operator apply signal.
+  `WSW-20261221-019`. Current dry-run staging at `097e7618` produced HMI
+  `097e7618-dirty-20261222004744` and ARM64 Sender
+  `097e7618-dirty-20261222004726`; both await operator apply signal.
   Progress 2026-12-21: `/desktop/` Overview was refocused for operators away
   from the plotter: operator summary, print status/job/progress/elapsed/
   remaining metrics, current print with projected finish and live trail,

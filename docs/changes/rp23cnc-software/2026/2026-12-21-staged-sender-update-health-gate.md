@@ -62,9 +62,9 @@ health assertion.
 - `bash -n` passes for installer, token-rotation helper, and release pruner.
 - Static inspection confirms both helpers accept either boolean while still
   requiring a supported mode and `controllerProbe`.
-- Current HMI `076073c5-dirty-20261222003950`
-  (`6e2ee701…3e68`) and Linux-ARM64 Sender
-  `076073c5-dirty-20261222003938` (`fefee2ce…2591`) OTA bundles are staged by
+- Current HMI `097e7618-dirty-20261222004744`
+  (`690f3155…3024`) and Linux-ARM64 Sender
+  `097e7618-dirty-20261222004726` (`89bd21e4…97b3`) OTA bundles are staged by
   dry run only; no file was uploaded and no service was restarted.
 - Live deployment waits for operator signal after the active print finishes.
 

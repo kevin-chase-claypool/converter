@@ -91,13 +91,13 @@ pending strokes while the bed turns.
   rerenders in the real browser paths.
 - This update is staged with both Sender and HMI; the active print and Pi
   remain untouched until the operator apply signal.
-- Current local dry-run OTA artifacts at `076073c5`:
-  - Sender `076073c5-dirty-20261222003938`, SHA-256
-    `fefee2ce994e4489e0a49859bcc4f396155a2129a933669f925b05bd09772591`,
-    45,339,002 bytes.
-  - HMI `076073c5-dirty-20261222003950`, SHA-256
-    `6e2ee7014434085533515563181fb7ef51e27887e903b97d9f579897fe8f3e68`,
-    261,596 bytes.
+- Current local dry-run OTA artifacts at `097e7618`:
+  - Sender `097e7618-dirty-20261222004726`, SHA-256
+    `89bd21e482f32a56662f9b4d905c4c70e5aeb7333ec1e05716e07af54f6697b3`,
+    45,338,892 bytes.
+  - HMI `097e7618-dirty-20261222004744`, SHA-256
+    `690f315586927f0b444daf00f6596d66c843ba0010c0ba436e2d154eb5a73024`,
+    262,976 bytes.
 
 ## Struggles and rejected approaches
 
