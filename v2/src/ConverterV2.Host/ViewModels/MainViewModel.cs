@@ -16,6 +16,8 @@ public sealed partial class MainViewModel : ObservableObject
     private const double MaximumPenDiameterMm = 6.0;
     private static readonly TimeSpan SafetyEvidenceLifetime =
         TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan CommissioningConfirmationLifetime =
+        TimeSpan.FromSeconds(12);
     private static readonly Regex NativeArtworkMetricsPattern = new(
         @"Native\s+(?<motion>[A-Za-z][A-Za-z-]*)\s+artwork:\s*" +
         @"(?<contours>\d+)\s+contours,\s*" +
@@ -39,6 +41,10 @@ public sealed partial class MainViewModel : ObservableObject
     private DateTimeOffset? _penClearParkEvidenceExpiresAt;
     private int? _displayedHomeFreshnessMinutes;
     private int? _displayedPenFreshnessMinutes;
+    private ControllerCommissioningAction? _armedCommissioningAction;
+    private DateTimeOffset? _commissioningConfirmationExpiresAt;
+    private ControllerCommissioningAction? _runningCommissioningAction;
+    private ControllerCommissioningAction? _remoteRunningCommissioningAction;
 
     public MainViewModel(
         string deviceUrl,
@@ -427,12 +433,24 @@ public sealed partial class MainViewModel : ObservableObject
         ? "HARDWARE CONTROL / REPORTED"
         : "DEVICE MOTION / LOCKED";
 
-    public bool CanCheckSender => !IsSenderBusy;
+    public bool HasArmedCommissioningAction =>
+        _armedCommissioningAction is not null;
+
+    public bool IsCommissioningActionInProgress =>
+        _runningCommissioningAction is not null ||
+        _remoteRunningCommissioningAction is not null;
+
+    public bool HasActiveCommissioningAction =>
+        HasArmedCommissioningAction || IsCommissioningActionInProgress;
+
+    public bool CanCheckSender =>
+        !IsSenderBusy && !HasActiveCommissioningAction;
 
     public bool CanUploadGcode =>
         IsSingleArtworkWorkflow &&
         CanUpload &&
         !IsSenderBusy &&
+        !HasActiveCommissioningAction &&
         !IsPlanning &&
         !IsPreviewPlanning;
 
@@ -447,6 +465,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsCmykWorkflow &&
         HasAuthenticatedSender &&
         !IsSenderBusy &&
+        !HasActiveCommissioningAction &&
         Cmyk.HasResult &&
         !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
 
@@ -490,6 +509,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsSingleArtworkWorkflow &&
         CanStartPrint &&
         !IsSenderBusy &&
+        !HasActiveCommissioningAction &&
         !string.IsNullOrWhiteSpace(SenderJobId);
 
     public bool HasFreshCommissioningEvidence =>
@@ -502,11 +522,14 @@ public sealed partial class MainViewModel : ObservableObject
         HasHardwareAuthority &&
         (HasFreshSafeState || HasFreshCommissioningEvidence) &&
         !IsSenderBusy &&
+        !HasActiveCommissioningAction &&
         !IsPlanning &&
         !IsPreviewPlanning;
 
     public bool CanUseSenderDiagnostics =>
-        HasAuthenticatedSender && !IsSenderBusy;
+        HasAuthenticatedSender &&
+        !IsSenderBusy &&
+        !HasActiveCommissioningAction;
 
     public bool CanRunCommissioning =>
         HasAuthenticatedSender &&
@@ -514,11 +537,17 @@ public sealed partial class MainViewModel : ObservableObject
         CanRunCommissioningActions &&
         _senderControllerState == SenderControllerState.Idle &&
         string.IsNullOrWhiteSpace(_activeSenderJobId) &&
-        !IsSenderBusy;
+        !IsSenderBusy &&
+        !IsCommissioningActionInProgress;
 
     public bool CanHomeAndRegister => CanRunCommissioning;
 
     public bool CanPenUpAndPark => CanRunCommissioning;
+
+    public bool IsCommissioningActionRunning(
+        ControllerCommissioningAction action) =>
+        _runningCommissioningAction == action ||
+        _remoteRunningCommissioningAction == action;
 
     public string PlaybackButtonLabel =>
         IsPlaybackPlaying ? "Pause preview" : "Play preview";
@@ -1230,6 +1259,9 @@ public sealed partial class MainViewModel : ObservableObject
     public void SetSenderConnection(SenderServiceStatus status)
     {
         ArgumentNullException.ThrowIfNull(status);
+        _armedCommissioningAction = null;
+        _commissioningConfirmationExpiresAt = null;
+        _remoteRunningCommissioningAction = null;
         var isNewConnection = !HasAuthenticatedSender;
         HasAuthenticatedSender = true;
         HasHardwareAuthority = status.HasHardwareAuthority;
@@ -1265,6 +1297,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void SetSenderConnectionFailure(string message)
     {
+        _armedCommissioningAction = null;
+        _commissioningConfirmationExpiresAt = null;
+        _remoteRunningCommissioningAction = null;
         HasAuthenticatedSender = false;
         HasHardwareAuthority = false;
         CanRunCommissioningActions = false;
@@ -1392,6 +1427,21 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void RefreshSafetyEvidence(DateTimeOffset now)
     {
+        var commissioningConfirmationChanged = false;
+        if (_armedCommissioningAction is not null &&
+            (!CanRunCommissioning ||
+             _commissioningConfirmationExpiresAt is not { } confirmationExpiry ||
+             confirmationExpiry <= now))
+        {
+            var message = CanRunCommissioning
+                ? "Commissioning confirmation timed out. Click the action again to restart confirmation."
+                : "Commissioning confirmation was cancelled because sender conditions changed.";
+            _armedCommissioningAction = null;
+            _commissioningConfirmationExpiresAt = null;
+            CommissioningStatus = message;
+            commissioningConfirmationChanged = true;
+        }
+
         var evidenceExpired = false;
         if (_preflightEvidenceExpiresAt is { } preflightExpiry &&
             preflightExpiry <= now &&
@@ -1424,7 +1474,8 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (GetRemainingFreshnessMinutes(
+        if (commissioningConfirmationChanged ||
+            GetRemainingFreshnessMinutes(
                 _homeRegistrationEvidenceExpiresAt,
                 now) != _displayedHomeFreshnessMinutes ||
             GetRemainingFreshnessMinutes(
@@ -1433,6 +1484,56 @@ public sealed partial class MainViewModel : ObservableObject
         {
             RefreshPrintReadiness(now);
         }
+    }
+
+    public bool ApplyRemoteCommissioningOperation(string? activeOperation)
+    {
+        var previousRemoteAction = _remoteRunningCommissioningAction;
+        var action = activeOperation switch
+        {
+            "Home & Register (G65 P113)" =>
+                ControllerCommissioningAction.HomeAndRegister,
+            "Pen Up & Park (G65 P116)" =>
+                ControllerCommissioningAction.PenUpAndPark,
+            _ => (ControllerCommissioningAction?)null
+        };
+        var armedChanged = action is not null &&
+            _armedCommissioningAction is not null;
+        if (_remoteRunningCommissioningAction == action && !armedChanged)
+        {
+            return false;
+        }
+
+        _remoteRunningCommissioningAction = action;
+        if (action is not null)
+        {
+            _armedCommissioningAction = null;
+            _commissioningConfirmationExpiresAt = null;
+            CommissioningStatus =
+                $"{CommissioningActionTitle(action.Value)} is running through " +
+                "another authorized operator surface. Waiting for completion.";
+        }
+        else if (previousRemoteAction is not null &&
+                 !IsCommissioningActionInProgress)
+        {
+            CommissioningStatus = CanRunCommissioning
+                ? "Controller is Idle. Refresh home/register and clear/park evidence before Preflight."
+                : "Commissioning requires hardware authority, the commissioning capability, and an Idle controller with no active job.";
+        }
+        NotifySenderCommandStates();
+        return true;
+    }
+
+    public bool CompleteCommissioningAction(
+        ControllerCommissioningAction action)
+    {
+        if (_runningCommissioningAction != action)
+        {
+            return false;
+        }
+        _runningCommissioningAction = null;
+        NotifySenderCommandStates();
+        return true;
     }
 
     public bool ApplyRemoteCommissioningEvidence(
@@ -1572,6 +1673,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsSenderBusyChanged(bool value)
     {
+        if (value && _armedCommissioningAction is not null)
+        {
+            _armedCommissioningAction = null;
+            _commissioningConfirmationExpiresAt = null;
+            CommissioningStatus =
+                "Commissioning confirmation was cancelled because another sender operation started.";
+        }
         NotifySenderCommandStates();
     }
 
@@ -1629,6 +1737,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnSenderUrlChanged(string value)
     {
+        _armedCommissioningAction = null;
+        _commissioningConfirmationExpiresAt = null;
+        _remoteRunningCommissioningAction = null;
         HasAuthenticatedSender = false;
         HasHardwareAuthority = false;
         CanRunCommissioningActions = false;
@@ -1638,6 +1749,7 @@ public sealed partial class MainViewModel : ObservableObject
         SenderConnectionStatus =
             "Sender URL changed. Check the sender again before device actions.";
         CommissioningStatus = "Controller commissioning actions are unavailable.";
+        NotifySenderCommandStates();
     }
 
     [RelayCommand]
@@ -1821,20 +1933,68 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanHomeAndRegister))]
     private void HomeAndRegister()
     {
-        CommissioningRequested?.Invoke(
-            this,
-            new ControllerCommissioningRequestedEventArgs(
-                ControllerCommissioningAction.HomeAndRegister));
+        RequestCommissioning(ControllerCommissioningAction.HomeAndRegister);
     }
 
     [RelayCommand(CanExecute = nameof(CanPenUpAndPark))]
     private void PenUpAndPark()
     {
-        CommissioningRequested?.Invoke(
-            this,
-            new ControllerCommissioningRequestedEventArgs(
-                ControllerCommissioningAction.PenUpAndPark));
+        RequestCommissioning(ControllerCommissioningAction.PenUpAndPark);
     }
+
+    private void RequestCommissioning(ControllerCommissioningAction action)
+    {
+        if (!CanRunCommissioning)
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (_armedCommissioningAction == action &&
+            _commissioningConfirmationExpiresAt is { } expiresAt &&
+            expiresAt > now)
+        {
+            _armedCommissioningAction = null;
+            _commissioningConfirmationExpiresAt = null;
+            _runningCommissioningAction = action;
+            CommissioningStatus =
+                $"Running {CommissioningActionCode(action)} " +
+                $"{CommissioningActionTitle(action)}...";
+            NotifySenderCommandStates();
+            CommissioningRequested?.Invoke(
+                this,
+                new ControllerCommissioningRequestedEventArgs(action));
+            return;
+        }
+
+        _armedCommissioningAction = action;
+        _commissioningConfirmationExpiresAt =
+            now + CommissioningConfirmationLifetime;
+        CommissioningStatus =
+            $"Confirm {CommissioningActionTitle(action)}: click " +
+            $"Confirm {CommissioningActionTitle(action)} again within " +
+            $"{(int)CommissioningConfirmationLifetime.TotalSeconds} seconds. " +
+            "No command has been sent yet.";
+        RefreshPrintReadiness(now);
+    }
+
+    private static string CommissioningActionTitle(
+        ControllerCommissioningAction action) =>
+        action switch
+        {
+            ControllerCommissioningAction.HomeAndRegister => "Home & Register",
+            ControllerCommissioningAction.PenUpAndPark => "Pen Up & Park",
+            _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
+
+    private static string CommissioningActionCode(
+        ControllerCommissioningAction action) =>
+        action switch
+        {
+            ControllerCommissioningAction.HomeAndRegister => "G65 P113",
+            ControllerCommissioningAction.PenUpAndPark => "G65 P116",
+            _ => throw new ArgumentOutOfRangeException(nameof(action))
+        };
 
     [RelayCommand(CanExecute = nameof(CanUseSenderDiagnostics))]
     private void RefreshSenderDiagnostics()
@@ -1971,6 +2131,9 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanStartPrintAction));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
+        OnPropertyChanged(nameof(HasArmedCommissioningAction));
+        OnPropertyChanged(nameof(IsCommissioningActionInProgress));
+        OnPropertyChanged(nameof(HasActiveCommissioningAction));
         OnPropertyChanged(nameof(CanRunCommissioning));
         OnPropertyChanged(nameof(CanHomeAndRegister));
         OnPropertyChanged(nameof(CanPenUpAndPark));
@@ -2026,6 +2189,16 @@ public sealed partial class MainViewModel : ObservableObject
         var penComplete =
             HasFreshPenClearAndParkEvidence ||
             HasFreshSafeState;
+        var homeArmed =
+            _armedCommissioningAction ==
+            ControllerCommissioningAction.HomeAndRegister;
+        var penArmed =
+            _armedCommissioningAction ==
+            ControllerCommissioningAction.PenUpAndPark;
+        var homeRunning = IsCommissioningActionRunning(
+            ControllerCommissioningAction.HomeAndRegister);
+        var penRunning = IsCommissioningActionRunning(
+            ControllerCommissioningAction.PenUpAndPark);
 
         var sliceState = sliceComplete
             ? PrintReadinessStepState.Complete
@@ -2055,22 +2228,32 @@ public sealed partial class MainViewModel : ObservableObject
                         ? "Next · authenticate sender"
                         : "Waiting for slice";
 
-        var homeState = homeComplete
-            ? PrintReadinessStepState.Complete
-            : sliceComplete && senderComplete
-                ? PrintReadinessStepState.Current
-                : PrintReadinessStepState.Waiting;
-        var homeStatus = homeComplete
-            ? FormatFreshness(
-                "Confirmed",
-                _homeRegistrationEvidenceExpiresAt,
-                now)
-            : sliceComplete && senderComplete
-                ? "Next · bed clear, pen lifted"
-                : !senderComplete
-                    ? "Waiting for sender"
-                    : "Waiting for Slice plate";
+        var homeState = homeRunning
+            ? PrintReadinessStepState.Running
+            : homeArmed
+                ? PrintReadinessStepState.Confirming
+                : homeComplete
+                    ? PrintReadinessStepState.Complete
+                    : sliceComplete && senderComplete
+                        ? PrintReadinessStepState.Current
+                        : PrintReadinessStepState.Waiting;
+        var homeStatus = homeRunning
+            ? "Running · wait for controller acknowledgement"
+            : homeArmed
+                ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
+                : homeComplete
+                    ? FormatFreshness(
+                        "Confirmed",
+                        _homeRegistrationEvidenceExpiresAt,
+                        now)
+                    : sliceComplete && senderComplete
+                        ? "Next · bed clear, pen lifted"
+                        : !senderComplete
+                            ? "Waiting for sender"
+                            : "Waiting for Slice plate";
         if (!homeComplete &&
+            !homeArmed &&
+            !homeRunning &&
             HasAuthenticatedSender &&
             HasHardwareAuthority &&
             !CanRunCommissioningActions)
@@ -2079,24 +2262,34 @@ public sealed partial class MainViewModel : ObservableObject
             homeState = PrintReadinessStepState.Blocked;
         }
 
-        var penState = penComplete
-            ? PrintReadinessStepState.Complete
-            : homeComplete && senderComplete
-                ? PrintReadinessStepState.Current
-                : PrintReadinessStepState.Waiting;
-        var penStatus = penComplete
-            ? FormatFreshness(
-                "Confirmed",
-                _penClearParkEvidenceExpiresAt,
-                now)
-            : homeComplete && senderComplete
-                ? "Next · confirm clear and park"
-                : !senderComplete
-                    ? "Waiting for sender"
-                    : !sliceComplete
-                        ? "Waiting for Slice plate"
-                        : "Waiting for Home & Register";
+        var penState = penRunning
+            ? PrintReadinessStepState.Running
+            : penArmed
+                ? PrintReadinessStepState.Confirming
+                : penComplete
+                    ? PrintReadinessStepState.Complete
+                    : homeComplete && senderComplete
+                        ? PrintReadinessStepState.Current
+                        : PrintReadinessStepState.Waiting;
+        var penStatus = penRunning
+            ? "Running · wait for controller acknowledgement"
+            : penArmed
+                ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
+                : penComplete
+                    ? FormatFreshness(
+                        "Confirmed",
+                        _penClearParkEvidenceExpiresAt,
+                        now)
+                    : homeComplete && senderComplete
+                        ? "Next · confirm clear and park"
+                        : !senderComplete
+                            ? "Waiting for sender"
+                            : !sliceComplete
+                                ? "Waiting for Slice plate"
+                                : "Waiting for Home & Register";
         if (!penComplete &&
+            !penArmed &&
+            !penRunning &&
             HasAuthenticatedSender &&
             HasHardwareAuthority &&
             !CanRunCommissioningActions)
@@ -2110,10 +2303,12 @@ public sealed partial class MainViewModel : ObservableObject
             senderComplete &&
             homeComplete &&
             penComplete;
-        var printState = printReady
+        var printState = printReady && !HasActiveCommissioningAction
             ? PrintReadinessStepState.Current
             : PrintReadinessStepState.Waiting;
-        var printStatus = printReady
+        var printStatus = HasActiveCommissioningAction
+            ? "Waiting for commissioning action"
+            : printReady
             ? "Next · Send and print"
             : "Waiting for steps above";
 
@@ -2137,14 +2332,22 @@ public sealed partial class MainViewModel : ObservableObject
                 3,
                 "Home + register",
                 homeStatus,
-                "Home & Register",
+                homeRunning
+                    ? "Running..."
+                    : homeArmed
+                        ? "Confirm Home & Register"
+                        : "Home & Register",
                 HomeAndRegisterCommand,
                 homeState),
             new(
                 4,
                 "Pen clear + park",
                 penStatus,
-                "Pen Up & Park",
+                penRunning
+                    ? "Running..."
+                    : penArmed
+                        ? "Confirm Pen Up & Park"
+                        : "Pen Up & Park",
                 PenUpAndParkCommand,
                 penState),
             new(
@@ -2156,22 +2359,33 @@ public sealed partial class MainViewModel : ObservableObject
                 printState)
         ];
 
+        var runningAction =
+            _runningCommissioningAction ??
+            _remoteRunningCommissioningAction;
         PrintReadinessSummary =
-            !HasSource
-                ? "Load artwork to begin."
-                : IsPlanning
-                    ? "Slicing the current artwork."
-                    : !sliceComplete
-                        ? "Next: Slice plate."
-                        : !HasAuthenticatedSender
-                            ? "Next: connect to the Pi sender."
-                            : !HasHardwareAuthority
-                                ? "Sender connected, but hardware control is unavailable."
-                                : !homeComplete
-                                    ? "Next: Home & Register with the bed clear and pen lifted."
-                                    : !penComplete
-                                        ? "Next: Pen Up & Park to confirm the toolhead is clear and parked."
-                                        : "Ready. Choose Send and print.";
+            runningAction is { } running
+                ? $"Running {CommissioningActionTitle(running)} " +
+                  $"({CommissioningActionCode(running)}) - waiting for " +
+                  "controller acknowledgement."
+                : _armedCommissioningAction is { } armed
+                    ? $"Confirm {CommissioningActionTitle(armed)}: click " +
+                      $"Confirm {CommissioningActionTitle(armed)} again " +
+                      $"within {(int)CommissioningConfirmationLifetime.TotalSeconds} seconds."
+                    : !HasSource
+                        ? "Load artwork to begin."
+                        : IsPlanning
+                            ? "Slicing the current artwork."
+                            : !sliceComplete
+                                ? "Next: Slice plate."
+                                : !HasAuthenticatedSender
+                                    ? "Next: connect to the Pi sender."
+                                    : !HasHardwareAuthority
+                                        ? "Sender connected, but hardware control is unavailable."
+                                        : !homeComplete
+                                            ? "Next: Home & Register with the bed clear and pen lifted."
+                                            : !penComplete
+                                                ? "Next: Pen Up & Park to confirm the toolhead is clear and parked."
+                                                : "Ready. Choose Send and print.";
     }
 
     private static string FormatFreshness(

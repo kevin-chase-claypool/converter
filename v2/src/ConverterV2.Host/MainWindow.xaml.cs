@@ -1987,23 +1987,21 @@ public partial class MainWindow : Window
         object? sender,
         ControllerCommissioningRequestedEventArgs e)
     {
-        if (!_viewModel.CanRunCommissioning)
+        if (!_viewModel.IsCommissioningActionRunning(e.Action))
         {
             return;
         }
 
-        var (title, confirmation, running) = e.Action switch
+        var (title, running) = e.Action switch
         {
             ControllerCommissioningAction.HomeAndRegister =>
                 (
                     "Home & Register",
-                    "Run G65 P113 HOME + REGISTER now?\n\nThe carriage will home and perform the magnetic registration raster. Confirm the bed is clear and the pen is lifted.",
                     "Running G65 P113 HOME + REGISTER..."
                 ),
             ControllerCommissioningAction.PenUpAndPark =>
                 (
                     "Pen Up & Park",
-                    "Run G65 P116 PEN UP + PARK now?\n\nThe toolhead will confirm pen-clear, retract to GP2, home X/Y, and park off-bed.",
                     "Running G65 P116 PEN UP + PARK..."
                 ),
             _ => throw new ArgumentOutOfRangeException(
@@ -2011,15 +2009,6 @@ public partial class MainWindow : Window
                 e.Action,
                 "Unknown controller commissioning action.")
         };
-        if (MessageBox.Show(
-                confirmation,
-                title,
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            return;
-        }
 
         _viewModel.SetSenderBusy(true, running);
         _viewModel.SetCommissioningStatus(running);
@@ -2061,6 +2050,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            _viewModel.CompleteCommissioningAction(e.Action);
             _viewModel.SetSenderBusy(false);
         }
     }
@@ -2628,6 +2618,8 @@ public partial class MainWindow : Window
         {
             var snapshot = await _senderClient.GetMonitorAsync(
                 _senderLifetime.Token);
+            _viewModel.ApplyRemoteCommissioningOperation(
+                snapshot.ControllerProbe?.ActiveOperation);
             _viewModel.ApplyRemoteCommissioningEvidence(
                 snapshot.ControllerProbe?.CommissioningEvidence,
                 DateTimeOffset.UtcNow);

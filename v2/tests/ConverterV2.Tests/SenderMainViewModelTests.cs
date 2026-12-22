@@ -662,14 +662,44 @@ public sealed class SenderMainViewModelTests
         Assert.True(viewModel.PenUpAndParkCommand.CanExecute(null));
 
         viewModel.HomeAndRegisterCommand.Execute(null);
-        viewModel.PenUpAndParkCommand.Execute(null);
+        Assert.Empty(requested);
+        Assert.Equal(
+            PrintReadinessStepState.Confirming,
+            viewModel.PrintReadinessSteps[2].State);
+        Assert.Equal(
+            "Confirm Home & Register",
+            viewModel.PrintReadinessSteps[2].ActionLabel);
 
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        Assert.Equal(
+            [ControllerCommissioningAction.HomeAndRegister],
+            requested);
+        Assert.Equal(
+            PrintReadinessStepState.Running,
+            viewModel.PrintReadinessSteps[2].State);
+        Assert.False(viewModel.CanRunCommissioning);
+        Assert.False(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.True(viewModel.CompleteCommissioningAction(
+            ControllerCommissioningAction.HomeAndRegister));
+
+        viewModel.PenUpAndParkCommand.Execute(null);
+        Assert.Single(requested);
+        Assert.Equal(
+            PrintReadinessStepState.Confirming,
+            viewModel.PrintReadinessSteps[3].State);
+
+        viewModel.PenUpAndParkCommand.Execute(null);
         Assert.Equal(
             [
                 ControllerCommissioningAction.HomeAndRegister,
                 ControllerCommissioningAction.PenUpAndPark
             ],
             requested);
+        Assert.Equal(
+            PrintReadinessStepState.Running,
+            viewModel.PrintReadinessSteps[3].State);
+        Assert.True(viewModel.CompleteCommissioningAction(
+            ControllerCommissioningAction.PenUpAndPark));
 
         viewModel.SetSenderConnection(new SenderServiceStatus(
             "grblhal-telnet",
@@ -686,6 +716,127 @@ public sealed class SenderMainViewModelTests
 
         viewModel.SenderUrl = "https://different-sender.example";
         Assert.False(viewModel.CanRunCommissioningActions);
+    }
+
+    [Fact]
+    public void Native_commissioning_click_arms_checklist_before_sending()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var capabilities = new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
+        viewModel.HasSource = true;
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+        var requested = new List<ControllerCommissioningAction>();
+        viewModel.CommissioningRequested +=
+            (_, args) => requested.Add(args.Action);
+
+        viewModel.PenUpAndParkCommand.Execute(null);
+
+        Assert.Empty(requested);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsConfirming);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal(
+            "Confirm Pen Up & Park",
+            viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.Equal(
+            "Confirm · click again within 12 s",
+            viewModel.PrintReadinessSteps[3].Status);
+        Assert.Contains(
+            "Confirm Pen Up & Park",
+            viewModel.PrintReadinessSummary,
+            StringComparison.Ordinal);
+
+        viewModel.RefreshSafetyEvidence(
+            DateTimeOffset.UtcNow.AddSeconds(13));
+
+        Assert.Empty(requested);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsConfirming);
+        Assert.Equal("Pen Up & Park", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
+        Assert.Contains(
+            "timed out",
+            viewModel.CommissioningStatus,
+            StringComparison.OrdinalIgnoreCase);
+
+        viewModel.PenUpAndParkCommand.Execute(null);
+        viewModel.PenUpAndParkCommand.Execute(null);
+
+        Assert.Equal(
+            [ControllerCommissioningAction.PenUpAndPark],
+            requested);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsRunning);
+        Assert.Equal("Running...", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.Equal(
+            "Running Pen Up & Park (G65 P116) - waiting for controller acknowledgement.",
+            viewModel.PrintReadinessSummary);
+
+        Assert.True(viewModel.CompleteCommissioningAction(
+            ControllerCommissioningAction.PenUpAndPark));
+
+        Assert.False(viewModel.PrintReadinessSteps[3].IsRunning);
+        Assert.Equal("Pen Up & Park", viewModel.PrintReadinessSteps[3].ActionLabel);
+    }
+
+    [Fact]
+    public void Remote_commissioning_operation_updates_checklist_running_state()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var capabilities = new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
+        viewModel.HasSource = true;
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+
+        Assert.True(viewModel.ApplyRemoteCommissioningOperation(
+            "Pen Up & Park (G65 P116)"));
+
+        Assert.True(viewModel.PrintReadinessSteps[3].IsRunning);
+        Assert.Equal("Running...", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.Equal(
+            "Running Pen Up & Park (G65 P116) - waiting for controller acknowledgement.",
+            viewModel.PrintReadinessSummary);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.False(viewModel.CanRunCommissioning);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningOperation(null));
+
+        Assert.False(viewModel.PrintReadinessSteps[3].IsRunning);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
+        Assert.True(viewModel.CanRunCommissioning);
     }
 
     [Fact]

@@ -7,6 +7,8 @@ public enum PrintReadinessStepState
 {
     Waiting,
     Current,
+    Confirming,
+    Running,
     Complete,
     Blocked
 }
@@ -20,15 +22,25 @@ public sealed record PrintReadinessStep(
     PrintReadinessStepState State)
 {
     public string Badge =>
-        State == PrintReadinessStepState.Complete
-            ? "✓"
-            : Number.ToString(CultureInfo.InvariantCulture);
+        State switch
+        {
+            PrintReadinessStepState.Complete => "✓",
+            PrintReadinessStepState.Confirming => "!",
+            PrintReadinessStepState.Running => "…",
+            _ => Number.ToString(CultureInfo.InvariantCulture)
+        };
 
     public bool IsComplete =>
         State == PrintReadinessStepState.Complete;
 
     public bool IsCurrent =>
         State == PrintReadinessStepState.Current;
+
+    public bool IsConfirming =>
+        State == PrintReadinessStepState.Confirming;
+
+    public bool IsRunning =>
+        State == PrintReadinessStepState.Running;
 
     public bool IsBlocked =>
         State == PrintReadinessStepState.Blocked;

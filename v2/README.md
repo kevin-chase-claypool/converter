@@ -615,12 +615,16 @@ Completed steps turn green, the current step is outlined in cyan, waiting or
 blocked steps retain their reason, and the two commissioning confirmations show
 their remaining five-minute freshness window. A blocked Preflight uses its
 structured safety reasons to mark already-confirmed homing/registration while
-highlighting only the missing toolhead step. The checklist buttons call the
-same guarded commands and confirmation dialogs as Device; they do not add a
-second controller path. **Send and print** stays disabled until the current
-slice, sender authority, and either fresh commissioning evidence or a current
-Ready Preflight are present. A blocked combined action now raises a visible
-dialog and updates the checklist.
+highlighting only the missing toolhead step. **Home & Register** and
+**Pen Up & Park** use an inline two-click confirmation: the first click turns
+that card amber, changes its button to **Confirm ...**, and starts a
+twelve-second window; only the second click sends. While the guarded request
+runs, the card is cyan and reads **Running...**. The checklist buttons call the
+same guarded commands and routes as Device; they do not add a second controller
+path. **Send and print** stays disabled until the current slice, sender
+authority, and either fresh commissioning evidence or a current Ready Preflight
+are present. A blocked combined action now raises a visible dialog and updates
+the checklist.
 
 While authenticated, the Host also polls the read-only Sender monitor every
 1.5 seconds for `controllerProbe.commissioningEvidence`. Fresh P113/P116
@@ -628,7 +632,10 @@ timestamps update Home + register and Pen clear + park even when the macro was
 run from Converter's embedded Device console, phone HMI, or another authorized
 client. Completed physical steps therefore turn green out of order while the
 Next instruction still points to Slice plate; stale or invalidated evidence
-turns them off again.
+turns them off again. The same poll maps Sender `controllerProbe.activeOperation`
+for P113/P116 so a macro started from another operator surface displays the
+top card's **Running...** state before its acknowledged evidence turns it
+green.
 
 The client:
 

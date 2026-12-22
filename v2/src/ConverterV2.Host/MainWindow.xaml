@@ -144,6 +144,14 @@
                                                 <Setter Property="Background" Value="#102C39" />
                                                 <Setter Property="BorderBrush" Value="#43D3E8" />
                                             </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsConfirming}" Value="True">
+                                                <Setter Property="Background" Value="#352819" />
+                                                <Setter Property="BorderBrush" Value="#F0B65A" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                                <Setter Property="Background" Value="#123646" />
+                                                <Setter Property="BorderBrush" Value="#6EE4F2" />
+                                            </DataTrigger>
                                             <DataTrigger Binding="{Binding IsComplete}" Value="True">
                                                 <Setter Property="Background" Value="#10291F" />
                                                 <Setter Property="BorderBrush" Value="#397D5A" />
@@ -178,6 +186,14 @@
                                                     <Setter Property="BorderBrush" Value="#5C7487" />
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                            <Setter Property="Background" Value="#127D90" />
+                                                            <Setter Property="BorderBrush" Value="#6EE4F2" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsConfirming}" Value="True">
+                                                            <Setter Property="Background" Value="#8B5C16" />
+                                                            <Setter Property="BorderBrush" Value="#FFD27A" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
                                                             <Setter Property="Background" Value="#127D90" />
                                                             <Setter Property="BorderBrush" Value="#6EE4F2" />
                                                         </DataTrigger>

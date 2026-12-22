@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261222-checklist-commissioning-confirmation-state"></a>
+### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/COMMISSIONING/DEPLOYED - Show confirm and running state
+
+- The top **Pen Up & Park** button opened a native modal while the checklist
+  stayed unchanged; live Sender showed Idle, no operation, false evidence, and
+  no commissioning POST. The first click therefore looked like a no-op even
+  though it was only the confirmation gate.
+- Added inline twelve-second two-click confirmation to the native checklist.
+  The target card turns amber, shows `!`, changes its button to **Confirm ...**,
+  and updates the Next summary without sending. Expiry, busy transitions,
+  disconnects, URL changes, and active jobs cancel the arm.
+- The second click enters a cyan **Running...** state and invokes the existing
+  guarded P113/P116 request. Sender `activeOperation` maps into the same running
+  state when an embedded HMI or another authorized surface starts the macro.
+  Fresh Sender evidence remains the only path to green completion.
+- Regression first failed with the first command immediately emitting
+  `PenUpAndPark`; after the fix, tests verify first-click arming, timeout,
+  second-click send, running state, and remote operation state. Release build is
+  clean and the full suite passes **508/508**.
+- Live Host PID `20160` verified the amber `Confirm Pen Up & Park` state and
+  automatic twelve-second reversion. Sender logs had no POST, controller stayed
+  Idle, and no motion was sent. The final clean Release build and 508/508 run
+  was relaunched as PID `35600`.
+- Evidence: `WSW-20261222-019`;
+  `docs/changes/windows-software/2026/2026-12-22-checklist-commissioning-confirmation-state.md`.
+- Category: windows-software, converter-v2, print-order, checklist,
+  commissioning, confirmation, p113, p116.
+
 <a id="elog-20261222-converter-v2-application-icon"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/UI/DEPLOYED - Replace generic Host application icon
 
