@@ -27,9 +27,10 @@
   `screen.width` is also page-zoom-affected rather than a stable physical
   target. Automatic fit is now disabled by default; candidates require
   `?hmiFit=1`, and `?hmiDiag=1` renders all runtime dimensions for calibration.
-- Fallback/diagnostic OTA `01f445ba-dirty-20261222150349` is live with rollback
-  `a83b9e6d-dirty-20261222150221`; diagnostic mode accepts query parameters
-  before or after the hash route and desktop IAB remains untransformed.
+- Fallback/diagnostic OTA `f8099c4c-dirty-20261222150610` is live with rollback
+  `01f445ba-dirty-20261222150349`; fixed full-URL matching for a trailing
+  `#/run`, and Chromium reproduction confirmed the overlay renders and desktop
+  IAB remains untransformed.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.
 - Category: windows-software, rp23cnc-software, hmi, phone, viewport,

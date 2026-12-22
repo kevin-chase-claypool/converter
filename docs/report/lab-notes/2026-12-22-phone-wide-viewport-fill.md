@@ -51,15 +51,19 @@ breakpoint, then prevent the wide-layout gutter.
 - 980×1740 coarse wide phone: 480 logical width at scale `2.041667`, scaled
   logical height `852.245`, which fills the phone width after browser scaling.
 - Fine-pointer desktop, 720×1280 kiosk, and landscape cases: no transform.
+- Chromium reproduction of `/?hmiDiag=1#/run` displayed the diagnostic overlay
+  and reported plan=null, inner 1280×720, visual 1280×720 at scale 1, DPR 1,
+  fine pointer, and touch-point enumeration; this verifies the route/query
+  trigger itself.
 - Layout 606×1080 / visible 480×900: visible-fit mode at scale 1, width 480,
   height 900; apply path sets those CSS variables and mode attribute.
 - Layout 606×1080 / visible 480×900 on screen 360×800: device mode, width 360,
   height 800, scale 1.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
 - Diagnostic/fallback HMI OTA release:
-  `01f445ba-dirty-20261222150349`.
+  `f8099c4c-dirty-20261222150610`.
 - Corrected archive SHA-256:
-  `b81c38b61190dd5069c984ed2828129ac95519d455f200ae5519712ea425050a`.
+  `95a170a9dcd4a6347d8b3e53ceb5ac54ef022c376409a768c506805ebe43ea40`.
 
 ## Interpretation
 

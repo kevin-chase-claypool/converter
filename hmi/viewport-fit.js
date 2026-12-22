@@ -103,7 +103,7 @@
       env.location && (env.location.href || env.location.search) || ""
     );
     var diagnosticRequested =
-      /[?&#]hmiDiag=1(?:&|$)/.test(locationText);
+      /[?&#]hmiDiag=1(?:[&#]|$)/.test(locationText);
     var plan = planFor(
       layoutWidth,
       layoutHeight,
@@ -155,7 +155,7 @@
       });
       return plan;
     }
-    if (!/[?&#]hmiFit=1(?:&|$)/.test(locationText)) {
+    if (!/[?&#]hmiFit=1(?:[&#]|$)/.test(locationText)) {
       clear(doc);
       return plan;
     }

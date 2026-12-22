@@ -405,6 +405,28 @@ function controllerSettingsSnapshot(options) {
   });
   assert.equal(classes.has("phone-fit-active"),false);
   assert.equal(attributes["data-phone-fit-mode"],undefined);
+  const diagnosticNode={id:"",style:{cssText:""},textContent:""};
+  const diagnosticDocument={
+    documentElement:{
+      classList:{add(){},remove(){}},
+      style:{setProperty(){},removeProperty(){}},
+      setAttribute(){},removeAttribute(){},
+      clientWidth:1280,clientHeight:720
+    },
+    body:{appendChild(node){diagnosticNode.id=node.id;}},
+    getElementById(){return null;},
+    createElement(){return diagnosticNode;}
+  };
+  viewportFitApi.apply({
+    document:diagnosticDocument,
+    location:{href:"https://example/?hmiDiag=1#/run",search:"?hmiDiag=1"},
+    matchMedia:()=>({matches:false}),
+    innerWidth:1280,
+    innerHeight:720
+  });
+  assert.equal(diagnosticNode.id,"viewport-fit-diagnostics");
+  assert.match(diagnosticNode.textContent,/"inner"/);
+  assert.match(diagnosticNode.textContent,/"plan": null/);
 }
 {
   const api=boot("").window.XYThetaLivePreview._test;
