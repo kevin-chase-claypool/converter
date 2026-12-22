@@ -494,6 +494,25 @@ public sealed class SenderApiClientTests
     }
 
     [Fact]
+    public void Upload_plan_accepts_in_memory_gcode_without_a_file()
+    {
+        var plan = SenderJobUploadPlan.FromGCode(
+            @"C:\temporary\planned.gcode",
+            "G21\nM2\n",
+            " plotter-profile ",
+            estimatedDurationSeconds: 42);
+
+        Assert.Equal("planned.gcode", plan.Name);
+        Assert.Equal("plotter-profile", plan.ProfileId);
+        Assert.Equal("G21\nM2\n", plan.GCode);
+        Assert.Matches("^[0-9a-f]{64}$", plan.Sha256);
+        Assert.Equal(
+            "plotter-profile:" + plan.Sha256,
+            plan.IdempotencyKey);
+        Assert.Equal(42, plan.EstimatedDurationSeconds);
+    }
+
+    [Fact]
     public async Task Package_upload_uses_one_leased_json_request_in_ycmk_order()
     {
         var handler = new RecordingHandler(

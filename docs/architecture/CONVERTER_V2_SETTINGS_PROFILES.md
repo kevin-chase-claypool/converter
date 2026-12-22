@@ -155,7 +155,7 @@ The editor uses typed getters/setters and `PlannerSettingsProfiles.Validate`
 rather than a free-form JSON editor. Each valid change raises the active profile
 and immediately rebuilds the fingerprint; an invalid string or dependency
 combination remains visible as a validation message and blocks both Preview
-and Plan G-code until corrected. **Reset Convert settings** reloads the
+and Slice/Export until corrected. **Reset Convert settings** reloads the
 production profile captured at startup.
 
 Theta axis is intentionally displayed as the fixed `A` contract rather than an

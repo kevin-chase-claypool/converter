@@ -1,5 +1,3 @@
-using System.IO;
-
 namespace ConverterV2.Planning;
 
 public sealed record MotionPreviewPlan(
@@ -17,7 +15,8 @@ public sealed class MotionPreviewPlanner
 
     public MotionPreviewPlanner(IPlannerBackend backend)
     {
-        _backend = backend ?? throw new ArgumentNullException(nameof(backend));
+        _backend = backend ??
+            throw new ArgumentNullException(nameof(backend));
     }
 
     public async Task<MotionPreviewPlan> PlanAsync(
@@ -27,69 +26,18 @@ public sealed class MotionPreviewPlanner
         TimeSpan? timeout = null,
         IProgress<PlanningProgress>? progress = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
-        ArgumentNullException.ThrowIfNull(settingsProfile);
-
-        var previewDirectory = Path.Combine(
-            Path.GetTempPath(),
-            "ConverterV2",
-            $"motion-preview-{Guid.NewGuid():N}");
-        var outputPath = Path.Combine(previewDirectory, "preview.gcode");
-        Directory.CreateDirectory(previewDirectory);
-        try
-        {
-            var result = await _backend.PlanAsync(
-                new PlanningRequest(
-                    inputPath,
-                    outputPath,
-                    timeout,
-                    settingsProfile),
-                cancellationToken,
-                progress).ConfigureAwait(false);
-            if (!result.Succeeded)
-            {
-                var detail = string.IsNullOrWhiteSpace(
-                    result.StandardError)
-                    ? $"Planner exited with code {result.ExitCode}."
-                    : result.StandardError;
-                throw new InvalidOperationException(
-                    $"Motion preview failed: {detail}");
-            }
-
-            var program = GCodeMotionReader.ReadFile(
-                outputPath,
-                settingsProfile);
-            return new MotionPreviewPlan(
-                program,
-                result with
-                {
-                    OutputPath = string.Empty,
-                    StandardOutput = result.StandardOutput.Replace(
-                        outputPath,
-                        "temporary preview G-code (removed)",
-                        StringComparison.OrdinalIgnoreCase)
-                });
-        }
-        finally
-        {
-            TryDeleteDirectory(previewDirectory);
-        }
-    }
-
-    private static void TryDeleteDirectory(string path)
-    {
-        try
-        {
-            if (Directory.Exists(path))
-            {
-                Directory.Delete(path, recursive: true);
-            }
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
+        var plan = await TransientGcodePlanner.PlanTransientAsync(
+            _backend,
+            inputPath,
+            settingsProfile,
+            cancellationToken,
+            "preview.gcode",
+            "temporary preview G-code (removed)",
+            "Motion preview failed",
+            timeout,
+            progress).ConfigureAwait(false);
+        return new MotionPreviewPlan(
+            plan.Program,
+            plan.Result);
     }
 }

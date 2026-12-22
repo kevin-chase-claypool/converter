@@ -340,52 +340,61 @@ public sealed class WorkflowTests
     }
 
     [Fact]
-    public void Header_preview_and_plan_actions_dispatch_to_the_active_feature()
+    public void Header_slice_export_and_preview_actions_dispatch_to_the_active_feature()
     {
         var viewModel = CreateViewModel();
         var previewRequests = 0;
-        var planRequests = 0;
+        var sliceRequests = 0;
+        var exportRequests = 0;
         var cmykPreviewRequests = 0;
         var cmykGenerateRequests = 0;
         viewModel.PreviewPlanRequested +=
             (_, _) => previewRequests++;
-        viewModel.PlanWithPythonRequested +=
-            (_, _) => planRequests++;
+        viewModel.SlicePlateRequested +=
+            (_, _) => sliceRequests++;
+        viewModel.ExportGcodeRequested +=
+            (_, _) => exportRequests++;
         viewModel.Cmyk.PreviewRequested +=
             (_, _) => cmykPreviewRequests++;
         viewModel.Cmyk.GenerateRequested +=
             (_, _) => cmykGenerateRequests++;
 
         Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
-        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        Assert.False(viewModel.SlicePlateActionCommand.CanExecute(null));
+        Assert.False(viewModel.ExportGcodeCommand.CanExecute(null));
 
         viewModel.HasSource = true;
 
         Assert.True(viewModel.PreviewActionCommand.CanExecute(null));
-        Assert.True(viewModel.PlanGcodeActionCommand.CanExecute(null));
-        viewModel.PlanGcodeActionCommand.Execute(null);
-        Assert.Equal(1, planRequests);
+        Assert.True(viewModel.SlicePlateActionCommand.CanExecute(null));
+        Assert.True(viewModel.ExportGcodeCommand.CanExecute(null));
+        viewModel.SlicePlateActionCommand.Execute(null);
+        Assert.Equal(1, sliceRequests);
+        viewModel.ExportGcodeCommand.Execute(null);
+        Assert.Equal(1, exportRequests);
         viewModel.PreviewActionCommand.Execute(null);
         Assert.Equal(1, previewRequests);
-        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        Assert.False(viewModel.SlicePlateActionCommand.CanExecute(null));
         viewModel.CancelPreviewPlanCommand.Execute(null);
 
         viewModel.SelectedPreparationTool =
             PreparationToolCatalog.Cmyk;
 
         Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
-        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        Assert.False(viewModel.SlicePlateActionCommand.CanExecute(null));
+        Assert.False(viewModel.ExportGcodeCommand.CanExecute(null));
         viewModel.Cmyk.SetImage("sample.png");
         Assert.True(viewModel.PreviewActionCommand.CanExecute(null));
-        Assert.True(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        Assert.True(viewModel.SlicePlateActionCommand.CanExecute(null));
+        Assert.False(viewModel.ExportGcodeCommand.CanExecute(null));
         viewModel.PreviewActionCommand.Execute(null);
-        viewModel.PlanGcodeActionCommand.Execute(null);
+        viewModel.SlicePlateActionCommand.Execute(null);
         Assert.Equal(2, cmykPreviewRequests);
         Assert.Equal(1, cmykGenerateRequests);
 
         viewModel.Cmyk.SetGenerating("exporting");
         Assert.False(viewModel.PreviewActionCommand.CanExecute(null));
-        Assert.False(viewModel.PlanGcodeActionCommand.CanExecute(null));
+        Assert.False(viewModel.SlicePlateActionCommand.CanExecute(null));
     }
 
     [Fact]

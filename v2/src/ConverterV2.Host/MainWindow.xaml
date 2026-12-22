@@ -69,19 +69,19 @@
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             Orientation="Horizontal">
-                    <controls:SplitActionMenu PrimaryLabel="Preview"
-                                              PrimaryCommand="{Binding PreviewActionCommand}"
-                                              PrimaryToolTip="Build the active feature preview without saving output."
-                                              SecondaryLabel="Plan G-code"
-                                              SecondaryCommand="{Binding PlanGcodeActionCommand}"
-                                              SecondaryToolTip="Plan the current artwork using the active feature's authoritative output path." />
+                    <controls:SplitActionMenu PrimaryLabel="{Binding SliceActionLabel}"
+                                              PrimaryCommand="{Binding SlicePlateActionCommand}"
+                                              PrimaryToolTip="{Binding SliceActionToolTip}"
+                                              SecondaryLabel="Preview only"
+                                              SecondaryCommand="{Binding PreviewActionCommand}"
+                                              SecondaryToolTip="Build the active feature's fast, non-authoritative preview without producing G-code." />
                     <controls:SplitActionMenu Margin="10,0,0,0"
                                               PrimaryLabel="Send to printer"
                                               PrimaryCommand="{Binding SendToPrinterCommand}"
-                                              PrimaryToolTip="Upload the ready output without starting motion."
+                                              PrimaryToolTip="Upload the current slice without starting motion; no G-code save dialog is required."
                                               SecondaryLabel="Send and print"
                                               SecondaryCommand="{Binding SendAndPrintCommand}"
-                                              SecondaryToolTip="Upload and start printing when the sender reports hardware authority and fresh safety checks." />
+                                              SecondaryToolTip="Upload the current slice and start printing when the sender reports hardware authority and fresh safety checks." />
                 </StackPanel>
             </Grid>
         </Border>
@@ -301,6 +301,12 @@
                                                Foreground="#7F95A7"
                                                TextWrapping="Wrap"
                                                Text="{Binding GcodePath}" />
+                                    <Button Margin="0,12,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding ExportGcodeCommand}"
+                                            Content="Export G-code..."
+                                            ToolTip="Optionally save an exact G-code copy to this computer. Sending does not require this step."
+                                            Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}" />
                                 </StackPanel>
                             </Border>
 
@@ -1864,7 +1870,7 @@
                                            FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="Convert mode uses the upper-right action menu. Send to printer stores the current single planned G-code file as one immutable job without starting motion. Send and print requires hardware authority and performs fresh preflight and start checks. Start print remains available for an already uploaded Ready job." />
+                                           Text="Convert mode uses the upper-right action menu. Slice plate builds exact executable G-code in memory without a save dialog. Send to printer sends that current slice as one immutable job without starting motion. Send and print requires hardware authority and performs fresh preflight and start checks. Export G-code is optional. Start print remains available for an already uploaded Ready job." />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding IsCmykWorkflow, Converter={StaticResource BoolToVisibility}}">

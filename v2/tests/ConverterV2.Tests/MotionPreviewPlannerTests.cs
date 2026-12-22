@@ -48,6 +48,36 @@ public sealed class MotionPreviewPlannerTests
             StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Slice_plan_returns_executable_gcode_without_leaving_a_file()
+    {
+        var backend = new WritingPlannerBackend(PreviewGCode);
+        var planner = new TransientGcodePlanner(backend);
+
+        var slice = await planner.PlanAsync(
+            FixturePaths.Svg("sample.svg"),
+            CreateNativeSliceProfile(),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, backend.CallCount);
+        Assert.NotNull(backend.OutputPath);
+        Assert.False(File.Exists(backend.OutputPath));
+        Assert.False(
+            Directory.Exists(Path.GetDirectoryName(backend.OutputPath)));
+        Assert.Equal("sample.gcode", slice.Name);
+        Assert.Equal(PreviewGCode, slice.GCode);
+        Assert.Equal(1, slice.Program.ContourCount);
+        Assert.Equal(string.Empty, slice.Result.OutputPath);
+        Assert.DoesNotContain(
+            slice.Result.StandardOutput,
+            backend.OutputPath,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            "transient in-memory G-code (removed)",
+            slice.Result.StandardOutput,
+            StringComparison.Ordinal);
+    }
+
     private static PlannerSettingsProfile CreateNativeSliceProfile()
     {
         var profile = PlannerSettingsProfiles.CreateDefault();

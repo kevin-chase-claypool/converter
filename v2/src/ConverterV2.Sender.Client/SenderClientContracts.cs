@@ -60,6 +60,65 @@ public sealed record SenderJobUploadPlan(
         var gcode = new UTF8Encoding(
             encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true).GetString(bytes);
+        return Create(
+            Path.GetFileName(fullPath),
+            gcode,
+            bytes,
+            profileId,
+            idempotencyKey,
+            estimatedDurationSeconds);
+    }
+
+    public static SenderJobUploadPlan FromGCode(
+        string name,
+        string gcode,
+        string profileId,
+        string? idempotencyKey = null,
+        int? estimatedDurationSeconds = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(gcode);
+        ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
+        var resolvedName = Path.GetFileName(name);
+        if (string.IsNullOrWhiteSpace(resolvedName))
+        {
+            throw new ArgumentException(
+                "The G-code upload name is invalid.",
+                nameof(name));
+        }
+
+        var bytes = new UTF8Encoding(
+            encoderShouldEmitUTF8Identifier: false,
+            throwOnInvalidBytes: true).GetBytes(gcode);
+        if (bytes.Length == 0)
+        {
+            throw new InvalidDataException(
+                "The planned G-code is empty.");
+        }
+
+        if (bytes.Length > MaximumPlanBytes)
+        {
+            throw new InvalidDataException(
+                $"The planned G-code exceeds the {MaximumPlanBytes} byte sender limit.");
+        }
+
+        return Create(
+            resolvedName,
+            gcode,
+            bytes,
+            profileId,
+            idempotencyKey,
+            estimatedDurationSeconds);
+    }
+
+    private static SenderJobUploadPlan Create(
+        string name,
+        string gcode,
+        byte[] bytes,
+        string profileId,
+        string? idempotencyKey,
+        int? estimatedDurationSeconds)
+    {
         var sha256 = Convert.ToHexString(SHA256.HashData(bytes))
             .ToLowerInvariant();
         var profile = profileId.Trim();
@@ -74,7 +133,7 @@ public sealed record SenderJobUploadPlan(
         }
 
         return new SenderJobUploadPlan(
-            Path.GetFileName(fullPath),
+            name,
             profile,
             gcode,
             sha256,

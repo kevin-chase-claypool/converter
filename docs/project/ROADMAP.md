@@ -1518,6 +1518,16 @@ in-memory cache. `plotropolis-1908.svg` improved from `8.9 s` exact Python to
 Release suites pass `446/446`. General cross-offset geometry caching and a
 persistent Python preview worker remain open. Evidence: `WSW-20261221-005`,
 ADR-103.
+Progress 2026-12-22: the Convert send workflow no longer treats a computer
+save as the prerequisite to printing. **Slice plate** keeps exact
+authoritative G-code and readback motion in memory after removing its isolated
+temporary backend output, and **Send to printer / Send and print** upload that
+text directly through the existing authenticated, hardware-authority, and
+fresh-safety gates. A settings/source identity change invalidates the slice;
+**Export G-code...** is the optional retained-file path. Debug and isolated
+Release suites pass `499/499`; the live WPF slice smoke check showed no save
+dialog. An authenticated no-save network send remains for Pi integration
+testing. Evidence: `WSW-20261222-007`, ADR-107.
 Progress 2026-12-21: dense native Preview no longer uses exhaustive geometry
 scans. Endpoint joining uses a tolerance grid, routing uses an X-axis sweep
 with AABB broad-phase filtering before the unchanged exact intersection test,

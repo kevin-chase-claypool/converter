@@ -55,6 +55,8 @@ public partial class MainWindow : Window
     private PlannerSettingsProfile? _prepareSettingsProfile;
     private string? _fastPreviewCacheKey;
     private MotionPreviewPlan? _cachedFastPreview;
+    private TransientGcodePlan? _transientSlice;
+    private string? _singleArtworkOutputFingerprint;
     private MotionPlayback? _playback;
     private DispatcherTimer? _playbackTimer;
     private DateTimeOffset _lastPlaybackTick;
@@ -103,7 +105,8 @@ public partial class MainWindow : Window
         _viewModel.CancelPreviewPlanRequested +=
             ViewModel_CancelPreviewPlanRequested;
         _viewModel.ResetViewRequested += ViewModel_ResetViewRequested;
-        _viewModel.PlanWithPythonRequested += ViewModel_PlanWithPythonRequested;
+        _viewModel.ExportGcodeRequested += ViewModel_ExportGcodeRequested;
+        _viewModel.SlicePlateRequested += ViewModel_SlicePlateRequested;
         _viewModel.NavigateDeviceRequested += ViewModel_NavigateDeviceRequested;
         _viewModel.CheckSenderRequested += ViewModel_CheckSenderRequested;
         _viewModel.ControllerSettings.RefreshRequested +=
@@ -276,6 +279,8 @@ public partial class MainWindow : Window
         StopPlayback();
         _playback = null;
         _viewModel.ClearPlayback();
+        _transientSlice = null;
+        _singleArtworkOutputFingerprint = null;
         _viewModel.SetScene(scene, path, gpuScene.Paths.Count, gpuScene.VertexCount);
         ResetView();
         GlControl.InvalidateVisual();
@@ -284,6 +289,20 @@ public partial class MainWindow : Window
     private void ViewModel_SettingsProfileChanged(
         PlannerSettingsProfile profile)
     {
+        if (_singleArtworkOutputFingerprint is not null &&
+            !string.Equals(
+                _singleArtworkOutputFingerprint,
+                _viewModel.SettingsFingerprint,
+                StringComparison.Ordinal))
+        {
+            _transientSlice = null;
+            _singleArtworkOutputFingerprint = null;
+            StopPlayback();
+            _playback = null;
+            _viewModel.ClearPlayback();
+            _viewModel.DiscardPreparedOutput(
+                "Settings changed after slicing. Slice plate again before sending.");
+        }
         _prepareSettingsProfile = profile;
         RebuildPrepareScene(resetView: false);
     }
@@ -1186,7 +1205,102 @@ public partial class MainWindow : Window
         GlControl.InvalidateVisual();
     }
 
-    private async void ViewModel_PlanWithPythonRequested(object? sender, EventArgs e)
+    private async void ViewModel_SlicePlateRequested(object? sender, EventArgs e)
+    {
+        if (!_viewModel.HasSource ||
+            string.IsNullOrWhiteSpace(_viewModel.SourcePath))
+        {
+            return;
+        }
+
+        if (_plannerBridge is null)
+        {
+            var message = _plannerInitializationError ??
+                          "The authoritative planner bridge is unavailable.";
+            _viewModel.SetPlanFailure(message);
+            MessageBox.Show(
+                this,
+                message,
+                "Planner unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return;
+        }
+        if (!_viewModel.TryCreatePlanningProfile(
+                out var planningProfile,
+                out var profileError) ||
+            planningProfile is null)
+        {
+            _viewModel.SetPlanFailure(profileError);
+            MessageBox.Show(
+                this,
+                profileError,
+                "Check production settings",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            return;
+        }
+
+        var plannedFingerprint = _viewModel.SettingsFingerprint;
+        var sourcePath = _viewModel.SourcePath;
+        var plannerBridge = _plannerBridge;
+        _transientSlice = null;
+        _singleArtworkOutputFingerprint = null;
+        StopPlayback();
+        _playback = null;
+        _viewModel.ClearPlayback();
+        if (_sourceGpuScene is not null)
+        {
+            SetPendingScene(_sourceGpuScene, resetView: false);
+            GlControl.InvalidateVisual();
+        }
+        _viewModel.SetPlanning(
+            "Slicing authoritative G-code into memory...");
+        try
+        {
+            IProgress<PlanningProgress> progress =
+                new Progress<PlanningProgress>(
+                    update => _viewModel.SetPlanning(
+                        update.Total > 0
+                            ? $"{update.Stage} ({update.Completed}/{update.Total})"
+                            : update.Stage));
+            var plan = await Task.Run(
+                () => new TransientGcodePlanner(plannerBridge)
+                    .PlanAsync(
+                        sourcePath,
+                        planningProfile,
+                        CancellationToken.None,
+                        TimeSpan.FromMinutes(10),
+                        progress));
+            var commandCounts = CountPenCommands(plan.Program);
+            _viewModel.SetTransientSliceResult(
+                plan.Result,
+                plannedFingerprint,
+                commandCounts.M3,
+                commandCounts.M5);
+            if (_viewModel.HasTransientSlice)
+            {
+                _transientSlice = plan;
+                _singleArtworkOutputFingerprint =
+                    plannedFingerprint;
+                LoadPlaybackProgram(
+                    plan.Program,
+                    planningProfile);
+            }
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetPlanFailure(exception.Message);
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Slicing failed",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
+    }
+
+    private async void ViewModel_ExportGcodeRequested(object? sender, EventArgs e)
     {
         if (!_viewModel.HasSource || string.IsNullOrWhiteSpace(_viewModel.SourcePath))
         {
@@ -1224,7 +1338,7 @@ public partial class MainWindow : Window
         var sourceBaseName = Path.GetFileNameWithoutExtension(_viewModel.SourcePath);
         var dialog = new SaveFileDialog
         {
-            Title = "Create planned G-code",
+            Title = "Export G-code",
             Filter = "G-code files (*.gcode)|*.gcode|All files (*.*)|*.*",
             FileName = $"{sourceBaseName}.gcode",
             DefaultExt = ".gcode",
@@ -1235,6 +1349,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        var plannedFingerprint = _viewModel.SettingsFingerprint;
         StopPlayback();
         _playback = null;
         _viewModel.ClearPlayback();
@@ -1272,10 +1387,23 @@ public partial class MainWindow : Window
             }
             else
             {
+                var outputIsCurrent = string.Equals(
+                    plannedFingerprint,
+                    _viewModel.SettingsFingerprint,
+                    StringComparison.Ordinal);
+                if (outputIsCurrent)
+                {
+                    _transientSlice = null;
+                }
+                _singleArtworkOutputFingerprint = outputIsCurrent
+                    ? plannedFingerprint
+                    : null;
                 var program = TryReadPlanProgram(result);
                 if (program is null)
                 {
-                    _viewModel.SetPlanResult(result);
+                    _viewModel.SetPlanResult(
+                        result,
+                        settingsFingerprint: plannedFingerprint);
                 }
                 else
                 {
@@ -1283,10 +1411,16 @@ public partial class MainWindow : Window
                     _viewModel.SetPlanResult(
                         result,
                         commandCounts.M3,
-                        commandCounts.M5);
+                        commandCounts.M5,
+                        plannedFingerprint);
                     LoadPlaybackProgram(
                         program,
                         _plannerSettingsProfile!);
+                }
+                if (!outputIsCurrent)
+                {
+                    _viewModel.DiscardPreparedOutput(
+                        "The exported copy uses the settings active when export began. Settings changed during export; Slice plate again before sending.");
                 }
             }
         }
@@ -1601,8 +1735,7 @@ public partial class MainWindow : Window
 
     private async Task UploadSingleGcodeAsync()
     {
-        if (!_viewModel.CanUploadGcode ||
-            string.IsNullOrWhiteSpace(_viewModel.GcodePath))
+        if (!_viewModel.CanUploadGcode)
         {
             return;
         }
@@ -1612,11 +1745,7 @@ public partial class MainWindow : Window
         {
             var client = GetOrCreateSenderClient();
             var actions = new SenderWorkflowActions(client);
-            var plan = await SenderJobUploadPlan.FromFileAsync(
-                _viewModel.GcodePath,
-                _viewModel.SenderProfileId,
-                estimatedDurationSeconds: _viewModel.EstimatedDurationSeconds,
-                cancellationToken: _senderLifetime.Token);
+            var plan = await CreateSingleArtworkUploadPlanAsync();
             var job = await actions.UploadAndValidateAsync(
                 _viewModel.CurrentGate,
                 plan,
@@ -1714,8 +1843,7 @@ public partial class MainWindow : Window
 
     private async Task UploadAndPrintSingleGcodeAsync()
     {
-        if (!_viewModel.CanUploadAndStart ||
-            string.IsNullOrWhiteSpace(_viewModel.GcodePath))
+        if (!_viewModel.CanUploadAndStart)
         {
             return;
         }
@@ -1725,11 +1853,7 @@ public partial class MainWindow : Window
         {
             var client = GetOrCreateSenderClient();
             var actions = new SenderWorkflowActions(client);
-            var plan = await SenderJobUploadPlan.FromFileAsync(
-                _viewModel.GcodePath,
-                _viewModel.SenderProfileId,
-                estimatedDurationSeconds: _viewModel.EstimatedDurationSeconds,
-                cancellationToken: _senderLifetime.Token);
+            var plan = await CreateSingleArtworkUploadPlanAsync();
             var job = await actions.UploadAndStartAsync(
                 _viewModel.CurrentGate,
                 plan,
@@ -1748,6 +1872,33 @@ public partial class MainWindow : Window
         {
             _viewModel.SetSenderBusy(false);
         }
+    }
+
+    private async Task<SenderJobUploadPlan> CreateSingleArtworkUploadPlanAsync()
+    {
+        if (_viewModel.HasTransientSlice &&
+            _transientSlice is not null)
+        {
+            return SenderJobUploadPlan.FromGCode(
+                _transientSlice.Name,
+                _transientSlice.GCode,
+                _viewModel.SenderProfileId,
+                estimatedDurationSeconds:
+                    _viewModel.EstimatedDurationSeconds);
+        }
+
+        if (!string.IsNullOrWhiteSpace(_viewModel.GcodePath))
+        {
+            return await SenderJobUploadPlan.FromFileAsync(
+                _viewModel.GcodePath,
+                _viewModel.SenderProfileId,
+                estimatedDurationSeconds:
+                    _viewModel.EstimatedDurationSeconds,
+                cancellationToken: _senderLifetime.Token);
+        }
+
+        throw new InvalidOperationException(
+            "No current G-code is ready. Use Slice plate before sending.");
     }
 
     private async void ViewModel_StartPrintRequested(object? sender, EventArgs e)

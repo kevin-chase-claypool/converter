@@ -58,14 +58,16 @@ Current implementation:
   grouped editor and validation state. Valid edits rebuild the typed profile
   and fingerprint before planning.
 - Keeps the shared upper-right header actions visible across stages:
-  **Preview** with **Plan G-code**, and **Send to printer** with **Send and
-  print**. Preview and Plan G-code dispatch to the active Convert or CMYK
-  feature. The send actions set the existing upload-only or upload-and-print
-  intent and retain all sender, profile, safe-state, and hardware-authority
-  gates.
+  **Slice plate** with **Preview only**, and **Send to printer** with **Send
+  and print**. Slice and Preview dispatch to the active Convert or CMYK
+  feature. Convert Slice creates exact executable G-code in memory without a
+  save dialog; CMYK retains its audited package publication action. The send
+  actions set the existing upload-only or upload-and-print intent and retain
+  all sender, profile, safe-state, and hardware-authority gates.
 - Runs the capability-routed native planner with Python fallback through
   `IPlannerBackend`.
-- Produces a saved `.gcode` file without sending it anywhere.
+- Holds a Convert slice in memory for optional sending, while a separate
+  **Export G-code...** action provides deliberate retained `.gcode` output.
 
 Future implementation:
 
@@ -212,24 +214,32 @@ exported G-code orientation.
 
 ### Preview
 
-Preview answers: what motion does this artwork generate, and when a file has
-been saved, is that Planned job valid and ready for later device gates?
+Preview answers: what exact motion does this artwork generate, and is the
+current in-memory slice or retained export valid and ready for later device
+gates?
 
 Current implementation:
 
-- The single-artwork **Preview** action plans with the current typed profile
+- The single-artwork **Preview only** action plans with the current typed profile
   into temporary storage, reads the result back, removes it, and reports
   “Preview only; no G-code file was saved.” It does not create a Planned job,
   populate the output path, or unlock upload.
-- **Plan G-code...** separately saves the selected output and records the
-  Planned job. A successful Preview or Plan operation enters this stage.
+- **Slice plate** uses `TransientGcodePlanner` to read strict UTF-8 executable
+  G-code and the shared motion model from an isolated backend output, removes
+  that output, and retains the executable text in memory. It sets
+  `HasTransientSlice`, leaves `HasPlannedJob` and `GcodePath` empty, and
+  unlocks upload without a file-save dialog.
+- **Export G-code...** separately saves a selected output and records the
+  retained Planned job. It is optional and is not required before Send to
+  printer or Send and print. A successful Preview, Slice, or Export operation
+  enters this stage.
 - Shows plan status, line count, output size, elapsed time, and either the
-  preview-only disposition or the saved output path.
+  preview-only disposition, in-memory slice disposition, or saved output path.
 - Reuses the same source-geometry viewport without re-uploading it.
 - Shows the motion-authority gate and remaining migration boundary.
-- Reads preview or saved G-code back into the shared motion model and provides
-  read-only Play/Pause/Restart playback with current X/Y/A, progress, active
-  strategy, and current command.
+- Reads preview, slice, or exported G-code back into the shared motion model
+  and provides read-only Play/Pause/Restart playback with current X/Y/A,
+  progress, active strategy, and current command.
 - Renders the single-pen viewport as white paper with black drawing marks,
   upright in the page/bed frame. Pen-up travel paths and the position marker
   are omitted; the surrounding UI theme and CMYK preview styling are unchanged.
@@ -258,8 +268,9 @@ Current implementation:
 - Provides a typed Windows sender client with bearer authentication, read-only
   controller settings, job-scoped runtime controls, owner-lease upload,
   validation, preflight, and lifecycle routes.
-- Enables disk-only Upload after one authenticated sender and a matching planned
-  job/profile are present.
+- Accepts either a retained export or current in-memory slice directly into
+  `SenderJobUploadPlan`, then enables Upload after one authenticated sender and
+  a matching profile/fingerprint are present.
 - Disables Start Print until hardware authority and fresh safe state exist.
 - Parses sender safety rejection reasons without enabling motion.
 - Shows grouped read-only controller settings, unknown IDs, freshness and
@@ -358,7 +369,9 @@ Future implementation:
 The workflow gate is intentionally stricter than UI connectivity:
 
 ```text
-plan ready
+current slice or retained export
+    AND
+planned settings fingerprint = active settings fingerprint
     AND
 authenticated single sender
     AND
@@ -391,11 +404,11 @@ only if that new preflight returns Ready. A loaded web page is never authority.
   offscreen readback.
 - Interactive WPF verification covers the Prepare, CMYK progress/cancellation,
   and Device stages.
-- The shared header exposes **Preview / Plan G-code** and **Send to printer /
-  Send and print** split menus; cancellation remains a bottom-center viewport
-  action shown only while preview work is active for Convert or CMYK. Preview
-  cancellation is separate from export cancellation and is covered in both
-  view models.
+- The shared header exposes **Slice plate / Preview only** and **Send to
+  printer / Send and print** split menus; cancellation remains a bottom-center
+  viewport action shown only while preview work is active for Convert or CMYK.
+  Preview cancellation is separate from export cancellation and is covered in
+  both view models.
 - Native Convert Preview runs CPU-bound planning off the WPF dispatcher,
   reports stage progress while active, and observes cancellation between
   geometry chunks. The same parsed SVG scene is reused until its file identity

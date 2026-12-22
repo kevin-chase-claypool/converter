@@ -17,10 +17,11 @@ SVG input -> typed geometry -> GPU-ready paths -> embedded OpenGL preview
 ```
 
 The Python/PySide6 converter remains the authoritative production planner in
-this phase. The C# planner bridge saves its G-code and the Device stage can now
-use a typed, authenticated Pi sender client. The desktop still has no controller
-connection, G-code streaming transport, calibration execution, or motion
-authority.
+this phase. The C# planner bridge can retain exact output in memory for a
+no-save **Slice plate -> Send to printer / Send and print** flow, or write an
+explicit optional export. The Device stage uses a typed, authenticated Pi
+sender client. The desktop still has no controller connection, G-code streaming
+transport, calibration execution, or motion authority.
 
 ## Project boundaries
 
@@ -93,7 +94,8 @@ Converter V2 now owns the editable planning contract in C#:
 - profile id and planner-settings fingerprint in `PlanningResult`;
 - registration requirements derived from bed motion rather than duplicated.
 
-`Plan G-code...` sends the typed production profile to:
+`Slice plate`, optional `Export G-code...`, and exact Python-fallback preview
+send the typed production profile to:
 
 ```text
 software/svg_to_gcode.pyw input.svg output.gcode --settings-file <temporary.json>
@@ -103,14 +105,21 @@ Python merges the validated settings over `default_settings()`, rejects unknown
 or derived fields, runs the existing `validate_settings()`, and emits G-code.
 The legacy two-argument converter CLI remains compatible.
 
-The single-artwork **Preview** action uses the same capability-routed backend
-without asking for an output path or creating a saved Planned job.
-`MotionPreviewPlanner` writes to a unique directory under the OS temporary
-path, reads the generated G-code back into the shared motion model, and removes
-that temporary directory before returning. The preview therefore shows the
-same executable motion that planning would produce, while `HasPlannedJob`,
-`GcodePath`, upload eligibility, and the saved-file record remain empty or
-unchanged. Only **Plan G-code** creates a saved G-code output.
+The single-artwork **Preview only** action uses the same capability-routed
+backend without asking for an output path or creating a saved Planned job.
+`MotionPreviewPlanner` uses the shared transient planner to read generated
+G-code back into the motion model and removes its unique OS-temporary directory
+before returning. Fast nominal Preview normally avoids G-code entirely.
+
+**Slice plate** uses `TransientGcodePlanner` with that same exact output path:
+the backend receives an isolated temporary directory, strict UTF-8 executable
+G-code and the shared motion program are read back, and the directory is
+removed before the UI receives the result. `HasTransientSlice` unlocks the
+ordinary sender gates, `GcodePath` and `HasPlannedJob` remain empty/false, and
+the upload client hashes the in-memory G-code directly. **Export G-code...** is
+the separate explicit save action and is the only single-artwork path that
+creates a retained local `.gcode` file. The current slice is invalidated when
+the source or settings fingerprint changes.
 
 Prepare uses a left **Process settings** panel and a right **Feature settings**
 panel. The right panel selects only the available Convert or CMYK feature and
@@ -143,7 +152,8 @@ state or validation. There are 75 controls total plus the dedicated pen-width
 field.
 Theta axis remains fixed to `A` in motor-shaft degrees. Valid edits rebuild the
 typed profile and fingerprint immediately. Invalid edits display their
-validation error and block Preview and Plan G-code until corrected or reset.
+validation error and block Preview, Slice plate, and Export G-code until
+corrected or reset.
 Preview-only controls remain outside the planning fingerprint. **Reset Convert
 settings** restores the production profile loaded at startup. Profile
 save/load selection and per-artwork restoration remain separate migration
@@ -402,7 +412,11 @@ unchanged Preview requests reuse the in-memory result.
 Unsupported native profiles, source-paper/frame modes, row-locked compensation,
 and **Exact compensated preview (slow)** route to `MotionPreviewPlanner`, which
 generates temporary executable G-code, reads it back, and removes it.
-**Plan G-code...** always uses the authoritative retained-output path.
+**Slice plate** uses the same exact backend output through
+`TransientGcodePlanner`; it keeps strict UTF-8 G-code and the motion program in
+memory after removing the temporary directory. **Export G-code...** uses the
+authoritative retained-output path and is the only single-artwork action that
+creates a local output file.
 
 Native geometry acceleration is output-preserving. Endpoint joining indexes
 open-contour endpoints in a tolerance-sized grid while evaluating candidates in
@@ -419,7 +433,7 @@ progress, active strategy, and current command. Its single-pen viewport is a
 white paper surface with black drawing marks. Source and generated views are
 upright in the page/bed frame. Pen-up travel paths and the playback position
 marker are not drawn. The fast path is explicitly nominal and may differ from
-saved G-code in compensation-adjusted geometry and contour density.
+exact executable G-code in compensation-adjusted geometry and contour density.
 
 Motion Review has two independent visibility checkboxes. **Show drawing** is on
 by default and controls the black pen-down artwork. **Show paths (red draw,
@@ -577,10 +591,11 @@ The client:
   and A-aware preview metadata so the HMI can animate the rotating-bed plasma
   view without a second controller connection;
 - claims/renews one owner lease;
-- reads planned G-code as strict UTF-8 and computes its SHA-256;
+- accepts strict UTF-8 G-code either from a retained planned file or directly
+  from the active in-memory slice, and computes its SHA-256;
 - uploads with exact profile and idempotency identity;
 - carries the calibrated Motion Review projected duration from **Preview** or
-  **Plan G-code** as `estimatedDurationSeconds` / `X-Estimated-Duration-Seconds`
+  **Slice plate** as `estimatedDurationSeconds` / `X-Estimated-Duration-Seconds`
   so Sender and HMI **Estimated** stay populated for new single-G-code jobs;
 - validates the stored program;
 - evaluates Preflight and surfaces `reasons`.
@@ -594,11 +609,13 @@ workflow cannot activate either action. Device retains sender setup,
 diagnostics, controller status, and **Start print** for an already uploaded
 Ready job without duplicating the send menu.
 
-For **Convert**, Send to printer becomes available with an authenticated sender
-and matching planned profile; it uploads, validates, and attempts non-motion
-Preflight. Send and print requires `hasHardwareAuthority=true` and performs a
-new upload → validate → preflight → start sequence without reusing older safety
-evidence.
+For **Convert**, **Slice plate** first creates a current in-memory exact output
+without a save dialog. Send to printer then becomes available with an
+authenticated sender and matching profile; it uploads that text directly,
+validates it, and attempts non-motion Preflight. Send and print requires
+`hasHardwareAuthority=true` and performs a new upload → validate → preflight →
+start sequence without reusing older safety evidence. Changing the source or
+settings fingerprint invalidates the slice before either send action.
 
 For **CMYK**, the client verifies the passed audited manifest and four hashes,
 then sends one package request. Send to printer creates the four immutable jobs
@@ -679,18 +696,20 @@ mode.
 
 Prepare shows Process settings on the left, the shared GPU viewport in the
 center, and Feature settings on the right. The upper-right header replaces the
-earlier planner-status block with split action menus: **Preview / Plan
-G-code** and **Send to printer / Send and print**. Preview and Plan G-code use
-the active Convert or CMYK feature; the send actions retain the existing
-workflow and motion-authority gates. Both Preview and Plan G-code run through
-`HybridPlannerBackend`:
+earlier planner-status block with split action menus: **Slice plate / Preview
+only** and **Send to printer / Send and print**. Slice plate and Preview only
+use the active Convert or CMYK feature; the send actions retain the existing
+workflow and motion-authority gates. Slice, Preview, and optional Export run
+through `HybridPlannerBackend`:
 
 ```text
 supported profile -> native planner -----------------------+
 unsupported profile -> Python 3.13 bridge -> G-code output -+
                                                             |
-                         Preview: temporary -> readback -> remove
-                         Plan:    selected .gcode path -> retained
+                         Preview only: temporary -> readback -> remove
+                         Slice plate:  temporary -> readback/remove
+                                       -> executable text retained in memory
+                         Export:       selected .gcode path -> retained
 ```
 
 Python remains the fallback and behavioral oracle while native coverage grows.
@@ -842,13 +861,14 @@ export**. Cancelled work cannot publish stale scenes or G-code.
 
 ### Preview
 
-Successful **Preview** or **Plan G-code...** work switches to Preview. Preview
-reports “Preview only; no G-code file was saved,” while planning reports the
-saved output path; both show line count, file size, elapsed planner time, and
-the current motion-authority gate. Playback is available for native and
-Python-produced motion, and native results retain the saved-G-code motion
-guard. Preview-only playback does not satisfy the Planned-job gate for upload
-or Start.
+Successful **Preview only**, **Slice plate**, or **Export G-code...** work
+switches to Preview. Preview reports “Preview only; no G-code file was saved,”
+slicing reports “Held in memory for sending; no G-code file was saved,” and
+export reports the saved output path. All show line count, file size, elapsed
+planner time, and the current motion-authority gate. Exact slices and exports
+retain G-code-readback motion guards. Memory-only Preview does not satisfy the
+upload gate; Slice plate or Export does, and Start still requires fresh sender
+safety evidence.
 
 ### Device
 

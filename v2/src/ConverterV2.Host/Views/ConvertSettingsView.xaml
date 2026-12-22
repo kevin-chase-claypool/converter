@@ -45,7 +45,7 @@
                            FontSize="9"
                            Foreground="#8FA4B5"
                            TextWrapping="Wrap"
-                           Text="Values apply to Preview and Plan G-code. Invalid edits are rejected before planning." />
+                           Text="Values apply to Preview and Slice plate. Invalid edits are rejected before planning." />
                 <Button Margin="0,8,0,0"
                         HorizontalAlignment="Left"
                         Style="{StaticResource SecondaryButtonStyle}"

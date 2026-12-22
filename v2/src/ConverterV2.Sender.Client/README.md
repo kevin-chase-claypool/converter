@@ -32,8 +32,11 @@ Tailscale Serve URL may be configured once that route exists.
   continuation of the FIFO-head package; `GetWorkQueueAsync` reads the
   queue/last-10 history snapshot.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
-- Disk-only Upload requires a planned job, authenticated sender, and matching
-  profile.
+- `SenderJobUploadPlan.FromGCode` accepts the active slice directly from memory;
+  `FromFileAsync` remains the retained-export path. Both produce the same
+  strict UTF-8 content, SHA-256, idempotency identity, and size limit.
+- Upload requires a current retained export or in-memory slice, authenticated
+  sender, and matching profile.
 - Start requires sender hardware authority and fresh Ready safety.
 - Combined Upload + Start always performs a new upload, validation, and
   Preflight before calling Start.

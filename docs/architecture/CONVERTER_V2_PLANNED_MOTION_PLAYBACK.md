@@ -6,8 +6,10 @@ Planned-motion playback is implemented from both direct native preview
 programs and G-code readback. Normal single-artwork **Preview** plans a nominal
 native `MotionProgram` in memory without writing or reading G-code; unsupported
 profiles and Exact compensated preview use temporary-G-code readback that is
-removed before playback. **Plan G-code...** reads back the retained exact
-output. Playback is read-only and does not represent live machine position.
+removed before playback. **Slice plate** keeps the exact readback G-code text
+in memory for sending without retaining a file; optional **Export G-code...**
+reads back a retained exact output. Playback is read-only and does not
+represent live machine position.
 
 ## Data path
 
@@ -16,7 +18,8 @@ Convert profile -> fitted nominal native preview -> MotionProgram
                                                         |
 exact fallback -> temporary .gcode -> GCodeMotionReader +
                                                         v
-Plan G-code -> saved .gcode -> GCodeMotionReader -> MotionPlayback
+Slice plate -> temporary/readback/remove -> G-code text in memory +
+Export G-code -> saved .gcode -> GCodeMotionReader -> MotionPlayback
 ```
 
 The fast profile converts Fill bed/Fit inside to explicit Manual scale using
@@ -27,10 +30,13 @@ uses `CmykArtworkPlacement.ClipPolylinesToCircle`. A file path, content length,
 modification time, and profile fingerprint key an in-memory cache for identical
 repeat requests.
 
-`MotionPreviewPlanner` remains the exact fallback: it owns a unique temporary
-directory, writes executable G-code, reads it into `MotionProgram`, redacts the
-temporary path, and deletes the directory. Only **Plan G-code...** records a
-Planned job, output path, or upload eligibility.
+`MotionPreviewPlanner` remains the exact fallback. It and
+`TransientGcodePlanner` share one temporary-output sequence: create a unique
+directory, write executable G-code, read strict UTF-8 text into `MotionProgram`,
+redact the temporary path, and delete the directory. Preview discards the
+G-code text; Slice plate retains it in memory and unlocks upload while
+`HasPlannedJob` and `GcodePath` stay false/empty. Only **Export G-code...**
+records a retained Planned job and output path.
 
 ## MotionProgram
 
@@ -126,11 +132,14 @@ view settles.
 ## Safety and ownership
 
 - Playback requires a successfully generated and readable G-code
-  reconstruction. Preview-only G-code is temporary and removed before the
-  playback is exposed.
+  reconstruction. Preview-only and exact fallback G-code is removed before
+  playback is exposed; Slice plate removes the backend output and retains only
+  the returned in-memory text.
 - Preview-only motion does not set `HasPlannedJob`, populate `GcodePath`, or
-  satisfy upload and Start gates. Saving requires the explicit **Plan
-  G-code...** action and destination dialog.
+  satisfy upload and Start gates. Slice plate satisfies upload only while its
+  settings fingerprint remains current and still does not claim a saved file;
+  Start retains all sender safety gates. Saving requires the explicit
+  **Export G-code...** action and destination dialog.
 - It has no controller, sender, upload, Start/Stop, jog, or macro interface.
 - Park and macro commands are not treated as bed artwork motion.
 - Physical execution still requires the sender and controller safety gates.
@@ -152,9 +161,12 @@ view settles.
 - Playback advances, completes, reports position, and builds completed/pending
   scene geometry.
 - `MotionPreviewPlannerTests` verifies temporary G-code readback, motion
-  reconstruction, path redaction, and directory removal.
+  reconstruction, path redaction, and directory removal for both preview and
+  the in-memory slice.
 - Workflow tests verify Preview and cancel commands do not create a Planned job
-  or G-code path and that successful preview enters the Preview stage.
+  or G-code path and that successful preview enters the Preview stage. Sender
+  tests verify a current slice unlocks upload without a path and a settings
+  change or stale completion does not.
 - The rebuilt host previewed `plotropolis-1908.svg` through the Python fallback:
   27,056 lines reconstructed as 2,192 contours, temp path redacted, playback
   advanced from X/Y/A zero, and upload remained locked with no Planned job.

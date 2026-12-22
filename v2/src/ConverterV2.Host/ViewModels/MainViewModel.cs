@@ -72,7 +72,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? ResetViewRequested;
 
-    public event EventHandler? PlanWithPythonRequested;
+    public event EventHandler? ExportGcodeRequested;
+
+    public event EventHandler? SlicePlateRequested;
 
     public event EventHandler? NavigateDeviceRequested;
 
@@ -237,7 +239,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _showPreviewPath;
 
     [ObservableProperty]
-    private string _playbackStatus = "Use Preview or Plan G-code to enable playback.";
+    private string _playbackStatus = "Use Preview or Slice plate to enable playback.";
 
     [ObservableProperty]
     private string _playbackPosition = "X — | Y — | A —";
@@ -247,6 +249,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _hasPlannedJob;
+
+    [ObservableProperty]
+    private bool _hasTransientSlice;
+
+    private string? _preparedOutputFingerprint;
 
     [ObservableProperty]
     private bool _canUpload;
@@ -342,10 +349,26 @@ public sealed partial class MainViewModel : ObservableObject
             ? Cmyk.CanPreview
             : CanPreviewPlan;
 
-    public bool CanRunPlanGcodeAction =>
+    public bool CanRunSlicePlateAction =>
         IsCmykWorkflow
             ? Cmyk.CanGenerate
             : CanPlan;
+
+    public bool CanExportGcode =>
+        IsSingleArtworkWorkflow &&
+        HasSource &&
+        !IsPlanning &&
+        !IsPreviewPlanning;
+
+    public string SliceActionLabel =>
+        IsCmykWorkflow
+            ? "Generate CMYK"
+            : "Slice plate";
+
+    public string SliceActionToolTip =>
+        IsCmykWorkflow
+            ? "Generate the audited CMYK package."
+            : "Slice the current artwork and show its motion preview without asking where to save G-code.";
 
     public bool CanCancelPreviewPlan =>
         IsPreviewPlanning;
@@ -387,7 +410,16 @@ public sealed partial class MainViewModel : ObservableObject
     public bool CanUploadGcode =>
         IsSingleArtworkWorkflow &&
         CanUpload &&
-        !IsSenderBusy;
+        !IsSenderBusy &&
+        !IsPlanning &&
+        !IsPreviewPlanning;
+
+    public bool HasCurrentUploadableOutput =>
+        (HasPlannedJob || HasTransientSlice) &&
+        string.Equals(
+            _preparedOutputFingerprint,
+            SettingsFingerprint,
+            StringComparison.Ordinal);
 
     public bool CanUploadCmykPackage =>
         IsCmykWorkflow &&
@@ -442,7 +474,9 @@ public sealed partial class MainViewModel : ObservableObject
         IsSingleArtworkWorkflow &&
         CanUpload &&
         HasHardwareAuthority &&
-        !IsSenderBusy;
+        !IsSenderBusy &&
+        !IsPlanning &&
+        !IsPreviewPlanning;
 
     public bool CanUseSenderDiagnostics =>
         HasAuthenticatedSender && !IsSenderBusy;
@@ -473,6 +507,8 @@ public sealed partial class MainViewModel : ObservableObject
         SourcePath = sourcePath;
         HasSource = true;
         HasPlannedJob = false;
+        HasTransientSlice = false;
+        _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
@@ -484,7 +520,7 @@ public sealed partial class MainViewModel : ObservableObject
         PlanSummaryRows =
         [
             new("Status", "Artwork loaded"),
-            new("Next", "Run Preview or Plan G-code.")
+            new("Next", "Run Preview or Slice plate.")
         ];
         PathSummary = $"{gpuPathCount} GPU paths | {vertexCount:N0} vertices";
         Diagnostics = scene.Diagnostics.Count == 0
@@ -723,7 +759,7 @@ public sealed partial class MainViewModel : ObservableObject
         ProjectedPrintDetail =
             "V1-style projection scales modeled motion and leaves pen dwells unscaled.";
         EstimatedDurationSeconds = null;
-        PlaybackStatus = "Use Preview or Plan G-code to enable playback.";
+        PlaybackStatus = "Use Preview or Slice plate to enable playback.";
         PlaybackPosition = "X — | Y — | A —";
         NotifyPlaybackCommandStates();
     }
@@ -765,10 +801,15 @@ public sealed partial class MainViewModel : ObservableObject
     public void SetPlanResult(
         PlanningResult result,
         int? m3CommandCount = null,
-        int? m5CommandCount = null)
+        int? m5CommandCount = null,
+        string? settingsFingerprint = null)
     {
         IsPlanning = false;
         HasPlannedJob = result.Succeeded;
+        HasTransientSlice = false;
+        _preparedOutputFingerprint = result.Succeeded
+            ? settingsFingerprint ?? SettingsFingerprint
+            : null;
         PlanStatus = result.Succeeded ? "Plan ready" : "Planning failed";
         if (result.Succeeded)
         {
@@ -802,14 +843,103 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public void SetPlanFailure(string message)
+    public void SetTransientSliceResult(
+        PlanningResult result,
+        string expectedSettingsFingerprint,
+        int? m3CommandCount = null,
+        int? m5CommandCount = null)
     {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentException.ThrowIfNullOrWhiteSpace(
+            expectedSettingsFingerprint);
         IsPlanning = false;
         HasPlannedJob = false;
+        var isCurrent =
+            result.Succeeded &&
+            string.Equals(
+                expectedSettingsFingerprint,
+                SettingsFingerprint,
+                StringComparison.Ordinal);
+        HasTransientSlice = isCurrent;
+        _preparedOutputFingerprint = isCurrent
+            ? expectedSettingsFingerprint
+            : null;
+        GcodePath = string.Empty;
+        if (isCurrent)
+        {
+            HasFreshSafeState = false;
+            HasMatchingJobProfile =
+                !string.IsNullOrWhiteSpace(SenderProfileId);
+            SenderJobId = string.Empty;
+            SenderJobStatus =
+                "No sender job selected for the current in-memory slice.";
+            PlanStatus = "Slice ready";
+            PlanSummary =
+                "Held in memory for sending; no G-code file was saved. " +
+                FormatPlanSummary(result);
+            PlanSummaryRows =
+                CreatePlanSummaryRows(
+                    result,
+                    isPreview: false,
+                    m3CommandCount,
+                    m5CommandCount,
+                    isTransientSlice: true);
+        }
+        else
+        {
+            HasMatchingJobProfile = false;
+            PlanStatus = result.Succeeded
+                ? "Settings changed"
+                : "Slicing failed";
+            var error = result.Succeeded
+                ? "The settings changed while slicing. Slice again before sending."
+                : string.IsNullOrWhiteSpace(result.StandardError)
+                    ? $"Planner exited with code {result.ExitCode}."
+                    : result.StandardError;
+            PlanSummary = error;
+            PlanSummaryRows =
+            [
+                new("Error", error)
+            ];
+        }
+        UpdateGate();
+        if (isCurrent)
+        {
+            SetStage(WorkflowStage.Preview);
+        }
+    }
+
+    public void DiscardPreparedOutput(string message)
+    {
+        HasPlannedJob = false;
+        HasTransientSlice = false;
+        _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
+        GcodePath = string.Empty;
+        PlanStatus = "Slice required";
+        PlanSummary = message;
+        PlanSummaryRows =
+        [
+            new("Status", "No current G-code is ready"),
+            new("Next", "Slice plate again before sending.")
+        ];
+        UpdateGate();
+    }
+
+    public void SetPlanFailure(string message)
+    {
+        IsPlanning = false;
+        HasPlannedJob = false;
+        HasTransientSlice = false;
+        _preparedOutputFingerprint = null;
+        HasFreshSafeState = false;
+        HasMatchingJobProfile = false;
+        SenderJobId = string.Empty;
+        SenderJobStatus = "No sender job selected.";
+        GcodePath = string.Empty;
         PlanStatus = "Planning failed";
         PlanSummary = message;
         PlanSummaryRows =
@@ -871,7 +1001,8 @@ public sealed partial class MainViewModel : ObservableObject
             PlanningResult result,
             bool isPreview,
             int? m3CommandCount,
-            int? m5CommandCount)
+            int? m5CommandCount,
+            bool isTransientSlice = false)
     {
         var rows = new List<PlanSummaryRow>
         {
@@ -911,7 +1042,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
         else
         {
-            rows.Add(new("Result", "G-code planned"));
+            rows.Add(new(
+                "Result",
+                isTransientSlice
+                    ? "Slice ready — held in memory"
+                    : "G-code planned"));
             rows.Add(new("Backend", result.Backend));
             rows.Add(new(
                 "Elapsed",
@@ -924,7 +1059,13 @@ public sealed partial class MainViewModel : ObservableObject
             rows.Add(new(
                 "File size",
                 $"{result.FileSizeBytes / 1024.0:F1} KB"));
-            if (!string.IsNullOrWhiteSpace(result.OutputPath))
+            if (isTransientSlice)
+            {
+                rows.Add(new(
+                    "Output",
+                    "No G-code file was saved"));
+            }
+            else if (!string.IsNullOrWhiteSpace(result.OutputPath))
             {
                 rows.Add(new(
                     "File",
@@ -1164,18 +1305,20 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanPlan));
         OnPropertyChanged(nameof(CanPreviewPlan));
-        PlanWithPythonCommand.NotifyCanExecuteChanged();
+        ExportGcodeCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
         NotifyOutputCommandStates();
+        NotifySenderCommandStates();
     }
 
     partial void OnIsPlanningChanged(bool value)
     {
         OnPropertyChanged(nameof(CanPlan));
         OnPropertyChanged(nameof(CanPreviewPlan));
-        PlanWithPythonCommand.NotifyCanExecuteChanged();
+        ExportGcodeCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
         NotifyOutputCommandStates();
+        NotifySenderCommandStates();
     }
 
     partial void OnIsPreviewPlanningChanged(bool value)
@@ -1183,10 +1326,11 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(CanPlan));
         OnPropertyChanged(nameof(CanPreviewPlan));
         OnPropertyChanged(nameof(CanCancelPreviewPlan));
-        PlanWithPythonCommand.NotifyCanExecuteChanged();
+        ExportGcodeCommand.NotifyCanExecuteChanged();
         PreviewPlanCommand.NotifyCanExecuteChanged();
         CancelPreviewPlanCommand.NotifyCanExecuteChanged();
         NotifyOutputCommandStates();
+        NotifySenderCommandStates();
     }
 
     partial void OnIsSenderBusyChanged(bool value)
@@ -1232,6 +1376,11 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     partial void OnHasMatchingJobProfileChanged(bool value)
+    {
+        UpdateGate();
+    }
+
+    partial void OnSettingsFingerprintChanged(string value)
     {
         UpdateGate();
     }
@@ -1353,16 +1502,16 @@ public sealed partial class MainViewModel : ObservableObject
         ResetViewRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    [RelayCommand(CanExecute = nameof(CanPlan))]
-    private void PlanWithPython()
+    [RelayCommand(CanExecute = nameof(CanExportGcode))]
+    private void ExportGcode()
     {
-        PlanWithPythonRequested?.Invoke(this, EventArgs.Empty);
+        ExportGcodeRequested?.Invoke(this, EventArgs.Empty);
     }
 
-    [RelayCommand(CanExecute = nameof(CanRunPlanGcodeAction))]
-    private void PlanGcodeAction()
+    [RelayCommand(CanExecute = nameof(CanRunSlicePlateAction))]
+    private void SlicePlateAction()
     {
-        if (!CanRunPlanGcodeAction)
+        if (!CanRunSlicePlateAction)
         {
             return;
         }
@@ -1374,10 +1523,7 @@ public sealed partial class MainViewModel : ObservableObject
             }
             return;
         }
-        if (PlanWithPythonCommand.CanExecute(null))
-        {
-            PlanWithPythonCommand.Execute(null);
-        }
+        SlicePlateRequested?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]
@@ -1490,6 +1636,8 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(IsSingleArtworkWorkflow));
         OnPropertyChanged(nameof(IsCmykWorkflow));
         OnPropertyChanged(nameof(WorkflowBreadcrumb));
+        OnPropertyChanged(nameof(SliceActionLabel));
+        OnPropertyChanged(nameof(SliceActionToolTip));
         NotifyOutputCommandStates();
         NotifySenderCommandStates();
     }
@@ -1541,7 +1689,7 @@ public sealed partial class MainViewModel : ObservableObject
     private void UpdateGate()
     {
         var gate = WorkflowGateEvaluator.Evaluate(
-            HasPlannedJob,
+            HasCurrentUploadableOutput,
             HasAuthenticatedSender,
             hasFreshSafeState: HasFreshSafeState,
             hasMatchingJobProfile: HasMatchingJobProfile,
@@ -1604,9 +1752,11 @@ public sealed partial class MainViewModel : ObservableObject
     private void NotifyOutputCommandStates()
     {
         OnPropertyChanged(nameof(CanRunPreviewAction));
-        OnPropertyChanged(nameof(CanRunPlanGcodeAction));
+        OnPropertyChanged(nameof(CanRunSlicePlateAction));
+        OnPropertyChanged(nameof(CanExportGcode));
         PreviewActionCommand.NotifyCanExecuteChanged();
-        PlanGcodeActionCommand.NotifyCanExecuteChanged();
+        SlicePlateActionCommand.NotifyCanExecuteChanged();
+        ExportGcodeCommand.NotifyCanExecuteChanged();
     }
 
     private void NotifyPlaybackCommandStates()

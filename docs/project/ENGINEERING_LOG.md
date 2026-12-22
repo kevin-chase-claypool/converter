@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-transient-slice-send"></a>
+### 🟩 2026-12-22 - CONVERTER V2/SENDER/VERIFIED - Slice directly for sending without saving G-code
+
+- Replaced the Convert send-path dependency on **Plan G-code...** and its save
+  dialog with **Slice plate -> Send to printer / Send and print**. The exact
+  native/Python result is read back from an isolated temporary backend output;
+  strict UTF-8 executable G-code and `MotionProgram` stay in memory and the
+  temporary directory is removed before the UI receives the result.
+- Kept `HasTransientSlice` distinct from retained `HasPlannedJob` and
+  `GcodePath`. The sender's new `FromGCode` upload plan hashes the in-memory
+  text with the same byte limit, profile, duration, and idempotency identity as
+  a file upload. Authenticated sender, owner lease, validation, Preflight,
+  hardware authority, and fresh Start safety gates are unchanged.
+- A slice is bound to the active planner-settings fingerprint. Source or
+  settings changes stop stale playback and invalidate upload eligibility; a
+  slice completed against old settings is rejected. Optional **Export
+  G-code...** remains available for a deliberate local save. CMYK keeps its
+  audited four-program package flow.
+- Verification: Debug and isolated Release builds each completed with zero
+  warnings/errors; Debug and Release suites each passed **499/499**. New tests
+  cover temporary-output removal and exact text, direct in-memory upload
+  identity, no-path upload eligibility, settings invalidation, and stale slice
+  completion. A live Debug WPF check on `sample.svg` moved directly from
+  **Slice plate** to Motion Review with “Slice ready — held in memory” and no
+  save dialog; Send stayed disabled without an authenticated sender.
+- Deployment boundary: no authenticated sender was available for this WPF
+  smoke check, so no real no-save network upload or machine motion was
+  performed. The in-place Release build was blocked only by the already-running
+  Release Host process; the isolated Release artifacts build and suite passed.
+- Evidence: `WSW-20261222-007`; `ADR-107`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-transient-slice-send.md`.
+- Category: windows-software, converter-v2, sender, slice, gcode,
+  in-memory, orcaslicer, no-save, workflow.
+
 <a id="elog-20261222-hmi-reprint-history"></a>
 ### 🟩 2026-12-22 - HMI/SENDER/HISTORY/DEPLOYED - Reprint completed CMYK history as fresh work
 

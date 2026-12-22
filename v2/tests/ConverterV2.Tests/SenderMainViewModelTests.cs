@@ -306,6 +306,115 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
+    public void In_memory_slice_unlocks_send_without_a_saved_gcode_file()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        viewModel.HasSource = true;
+        viewModel.SetTransientSliceResult(
+            CreateSliceResult(),
+            viewModel.SettingsFingerprint,
+            m3CommandCount: 2,
+            m5CommandCount: 3);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+
+        Assert.True(viewModel.HasTransientSlice);
+        Assert.False(viewModel.HasPlannedJob);
+        Assert.True(viewModel.HasCurrentUploadableOutput);
+        Assert.Equal(string.Empty, viewModel.GcodePath);
+        Assert.Equal("Slice ready", viewModel.PlanStatus);
+        Assert.Contains(
+            "no G-code file was saved",
+            viewModel.PlanSummary,
+            StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(
+            new PlanSummaryRow("Output", "No G-code file was saved"),
+            viewModel.PlanSummaryRows);
+        Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Settings_change_invalidates_the_in_memory_slice_before_send()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var profile = PlannerSettingsProfiles.CreateDefault();
+        viewModel.SetSettingsProfile(profile);
+        var slicedFingerprint = viewModel.SettingsFingerprint;
+        viewModel.SetTransientSliceResult(
+            CreateSliceResult(),
+            slicedFingerprint);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null));
+        Assert.True(viewModel.CanUploadGcode);
+
+        viewModel.SetSettingsProfile(
+            PlannerSettingsProfiles.WithPenDiameter(
+                profile,
+                0.25));
+
+        Assert.NotEqual(
+            slicedFingerprint,
+            viewModel.SettingsFingerprint);
+        Assert.False(viewModel.HasCurrentUploadableOutput);
+        Assert.False(viewModel.CanUploadGcode);
+        Assert.False(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+
+        viewModel.DiscardPreparedOutput(
+            "Settings changed after slicing.");
+
+        Assert.False(viewModel.HasTransientSlice);
+        Assert.Equal("Slice required", viewModel.PlanStatus);
+        Assert.Equal(string.Empty, viewModel.GcodePath);
+    }
+
+    [Fact]
+    public void Slice_completed_with_stale_settings_is_not_uploadable()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var profile = PlannerSettingsProfiles.CreateDefault();
+        viewModel.SetSettingsProfile(profile);
+        var plannedFingerprint = viewModel.SettingsFingerprint;
+        viewModel.SetSettingsProfile(
+            PlannerSettingsProfiles.WithPenDiameter(
+                profile,
+                0.25));
+
+        viewModel.SetTransientSliceResult(
+            CreateSliceResult(),
+            plannedFingerprint);
+
+        Assert.False(viewModel.HasTransientSlice);
+        Assert.False(viewModel.HasCurrentUploadableOutput);
+        Assert.Equal("Settings changed", viewModel.PlanStatus);
+    }
+
+    [Fact]
     public void Commissioning_commands_require_authority_capability_and_idle_state()
     {
         var viewModel = new MainViewModel(
@@ -447,5 +556,20 @@ public sealed class SenderMainViewModelTests
             now,
             Revision: 2,
             SenderMotionMode.XYOnly);
+    }
+
+    private static PlanningResult CreateSliceResult()
+    {
+        return new PlanningResult(
+            "test slice planner",
+            "sample.svg",
+            "temporary.gcode",
+            Succeeded: true,
+            ExitCode: 0,
+            LineCount: 10,
+            FileSizeBytes: 200,
+            TimeSpan.FromMilliseconds(25),
+            StandardOutput: "slice generated",
+            StandardError: string.Empty);
     }
 }
