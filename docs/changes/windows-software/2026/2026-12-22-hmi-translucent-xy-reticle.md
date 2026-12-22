@@ -64,6 +64,13 @@ obscuring fine completed strokes or implying a new measurement.
 - JavaScript syntax, HMI smoke, desktop smoke, and renderer contract tests pass.
 - The packaged HMI asset list already includes `plasma-renderer.js`; no Sender
   code or service is changed.
+- HMI OTA `5b324ed6-dirty-20261222184346` installed successfully over rollback
+  `83a04a8d-dirty-20261222183855`, archive SHA-256
+  `db40d4991829ef915848d9cc92be0c7b823ae0e3067040ade55437db9fcbc4cc`.
+  The tailnet-served renderer contains the edge-to-edge horizontal/vertical
+  spans and 0.22 cyan alpha. The Sender stayed at build
+  `7e1796f4-dirty-20261222172326`, PID `311654`, and the print remained
+  `Running` with `Running plotropolis-1908.gcode`.
 
 ## Struggles and rejected approaches
 
@@ -82,6 +89,8 @@ obscuring fine completed strokes or implying a new measurement.
 - The axes span the entire visible viewport and intersect at the predicted pen
   point; their opacity and 0.7-1 CSS-pixel stroke should be checked on the
   phone/kiosk during the supervised visual acceptance pass.
+- Browsers that still have the prior page loaded need one refresh to receive
+  the no-store full-gantry renderer.
 
 ## Files
 

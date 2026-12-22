@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-hmi-translucent-xy-reticle"></a>
-### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/VERIFIED - Add a translucent XY reticle
+### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/DEPLOYED - Add full-gantry XY axes
 
 - Added both full-viewport translucent XY gantry axes: a horizontal line at
   predicted pen Y and vertical line at pen X intersect exactly at the live pen
@@ -15,6 +15,11 @@
   17 point sprites on active frames and no draw when inactive; all vertex
   values are finite. JavaScript syntax, renderer contract, HMI smoke, desktop
   smoke, and served-asset checks pass.
+- Deployment: HMI OTA `5b324ed6-dirty-20261222184346` is active over rollback
+  `83a04a8d-dirty-20261222183855`; the served renderer contains both full-span
+  axes. The unchanged Sender PID `311654` continued `Running
+  plotropolis-1908.gcode` throughout. Existing phone/browser pages need one
+  refresh.
 - Evidence: `WSW-20261222-012`;
   `docs/changes/windows-software/2026/2026-12-22-hmi-translucent-xy-reticle.md`.
 - Category: windows-software, rp23cnc-software, hmi, plasma, webgl, xy,
