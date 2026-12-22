@@ -23,7 +23,7 @@ breakpoint, then prevent the wide-layout gutter.
    600 CSS pixels.
 2. Normalize to a 480 px logical width using a bounded scale that preserves at
    least 600 logical vertical pixels.
-3. Transform the body to fill the reported viewport and size the shell,
+3. Expand the body layout with CSS `zoom` and size the shell,
    splash, and scrim against the normalized dimensions.
 4. Exclude the exact 720×1280 kiosk and all landscape viewports.
 5. Run Node smoke tests for 390×844, 980×1740, 720×1280, 1280×720, and 800×360
@@ -48,6 +48,12 @@ breakpoint, then prevent the wide-layout gutter.
     current module. Add automatic same-origin reporting for coarse-pointer
     clients so a normal handset refresh writes `HMI_CLIENT_VIEWPORT` to the Pi
     journal without requiring a special link.
+12. The ordinary handset refresh logged the measured report:
+    `inner/client 980×1783`, `outer/screen 412×919`,
+    `available 412×806`, `visual 979.81×1782.71` at scale `0.4199`,
+    DPR `2.625`, coarse pointer, hover none, 5 touch points. Apply the original
+    480-logical-width scale to the layout viewport using CSS `zoom` rather than
+    a body transform.
 
 ## Results
 
@@ -59,29 +65,25 @@ breakpoint, then prevent the wide-layout gutter.
   and reported plan=null, inner 1280×720, visual 1280×720 at scale 1, DPR 1,
   fine pointer, and touch-point enumeration; this verifies the route/query
   trigger itself.
-- Layout 606×1080 / visible 480×900: visible-fit mode at scale 1, width 480,
-  height 900; apply path sets those CSS variables and mode attribute.
-- Layout 606×1080 / visible 480×900 on screen 360×800: device mode, width 360,
-  height 800, scale 1.
+- Measured handset report: plan `scaled`, width 480, scale about `2.041`,
+  height about `873`; body CSS `zoom` expands to the 980 px layout viewport,
+  which Chrome visually maps to the 412 px screen.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
-- Diagnostic/fallback HMI OTA release:
-  `165e5337-dirty-20261222150846`.
+- Measured-fit HMI OTA release:
+  `984a8b75-dirty-20261222151112`.
 - Corrected archive SHA-256:
-  `7730047535bdfc42517764a908b1511ac1c83f8ba2d2ec4e5c583d59f759d5d9`.
+  `c2e4d034ead4ea9f25b108167c83fe6d278ea9e8a390177b7a323eaf88c5f831`.
 
 ## Interpretation
 
-Three guessed bounds proved unreliable under the handset's page zoom:
-layout width over-magnified, visual width still clipped, and `screen.width`
-under-sized to one-third. The safe default is therefore the normal responsive
-layout until `?hmiDiag=1` supplies the actual runtime dimensions.
+The handset uses a 980 px desktop layout viewport with browser visual scale
+0.4199 to fit a 412 px screen. Transform-based fitting changed the painted box
+without participating correctly in layout. CSS `zoom` at 980/480 expands the
+normalized 480 px phone layout to the full layout viewport, after which the
+browser's existing visual scale maps it exactly to the handset.
 
 ## Decisions and next action
 
-Open `https://rpi4-hmi.tail9c7564.ts.net/?hmiDiag=1#/run` on the phone and send
-the diagnostic screenshot. It prints inner/outer/screen/available dimensions,
-visual viewport and scale, DPR, client size, pointer media, and touch count.
-
-Alternatively, a normal refresh now posts the same fields to the Pi service log;
-the operator only needs to refresh the ordinary HMI URL and report that it was
-reloaded.
+Reload the ordinary HMI URL on the handset and confirm the themed frame reaches
+both screen edges at readable phone scale. A fresh `HMI_CLIENT_VIEWPORT` row
+should show the same measurements and `plan.mode="scaled"`.

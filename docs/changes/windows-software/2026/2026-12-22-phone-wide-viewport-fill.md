@@ -49,23 +49,18 @@ browser accessibility override) selecting the capped 720 px centered shell.
 - Normalizes that layout to 480 CSS pixels wide and computes
   `scale = min(width / 480, height / 600)` so text and controls become readable
   rather than merely stretching the wide desktop layout.
-- Uses `visualViewport.width/height` as the visible bounds. When browser page
-  zoom makes the visible width narrower than the layout viewport (for example
-  layout 606 / visible 480), the app fits the visible width at scale 1 rather
-  than magnifying past the right edge.
-- Uses the physical CSS short edge from `screen.width/height` as the final
-  authority when the browser still reports a wider viewport than the handset
-  (for example layout/visible 480+ with a 360 px device), fitting that actual
-  device width at scale 1.
-- The physical-screen branch shrank one real handset to about one-third width,
-  proving that browser's `screen.width` is also affected by page zoom. Automatic
-  application is disabled by default pending calibration; candidates require
-  `?hmiFit=1`, and `?hmiDiag=1` renders the complete viewport dimensions.
+- Reads actual layout, visual viewport, outer window, screen, and DPR values.
+  The measured handset reports layout `980×1783`, outer/screen `412×919`,
+  visual `979.81×1782.71` at scale `0.4199`, and DPR `2.625`.
+- Applies the normalized 480 px logical layout with CSS `zoom` at
+  `scale = min(width / 480, height / 600)`. For the measured handset this is
+  about `2.041`, expanding the body to Chrome's 980 px layout viewport while
+  Chrome's existing visual scale maps it to the 412 px display.
 - Coarse-pointer clients now also POST the same bounded numeric report to
   same-origin `/api/client-diagnostics`; the Pi logs one canonical
   `HMI_CLIENT_VIEWPORT` line. This allows measured diagnosis from an ordinary
   page refresh without relying on the phone following a query URL.
-- Sets explicit transformed body dimensions and shell width/height through
+- Sets explicit zoomed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
   qualifying range.
@@ -80,18 +75,16 @@ browser accessibility override) selecting the capped 720 px centered shell.
   - normal 390×844 phone: no normalization;
   - coarse 980×1740 wide phone: 480 px logical width, scale `980/480`,
     matching scaled height;
-  - layout 606×1080 with visible 480×900: visible-fit mode, scale 1,
-    480×900 logical dimensions, avoiding right-edge clipping;
-  - the same viewport with physical screen 360×800: device mode, scale 1,
-    360×800 logical dimensions;
+  - measured handset layout 980×1783 / visual 979.81×1782.71: 480 px logical
+    width at scale about `2.041`, with CSS `zoom` rather than a body transform;
   - fine-pointer 980×1740: excluded;
   - 720×1280 kiosk: excluded;
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
-  touch interface and the transformed-shell CSS selector.
-- Diagnostic/fallback HMI OTA `165e5337-dirty-20261222150846` is live with
-  rollback `f8099c4c-dirty-20261222150610`. Default normal pages no longer
-  auto-apply a transform.
+  touch interface, the zoomed-shell CSS selector, same-origin diagnostic POST,
+  and cross-origin rejection.
+- Measured-fit HMI OTA `984a8b75-dirty-20261222151112` is live with rollback
+  `165e5337-dirty-20261222150846`.
 - Diagnostic trigger accepts parameters before or after the hash route, so both
   `/?hmiDiag=1#/run` and `/#/run?hmiDiag=1` display the measurement overlay.
 - Fixed full-URL matching so a trailing `#/run` after `hmiDiag=1` is accepted;

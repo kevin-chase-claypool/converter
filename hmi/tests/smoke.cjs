@@ -341,15 +341,6 @@ function controllerSettingsSnapshot(options) {
     width:480,
     height:900
   });
-  const deviceFit=viewportFit.planFor(
-    606,1080,true,480,900,360,800
-  );
-  assert.deepEqual(JSON.parse(JSON.stringify(deviceFit)),{
-    mode:"device",
-    scale:1,
-    width:360,
-    height:800
-  });
   assert.equal(viewportFit.planFor(980,1740,false),null);
   assert.equal(viewportFit.planFor(720,1280,true),null);
   assert.equal(viewportFit.planFor(1280,720,true),null);
@@ -389,27 +380,30 @@ function controllerSettingsSnapshot(options) {
   assert.equal(reported.url,"/api/client-diagnostics");
   assert.equal(reported.body.inner[0],606);
   assert.equal(reported.body.visual[0],480);
-  const appliedDevice=viewportFitApi.apply({
+  const measuredPhone=viewportFitApi.apply({
     document:fakeDocument,
-    location:{search:"?hmiFit=1"},
     matchMedia:()=>({matches:true}),
-    innerWidth:606,
-    innerHeight:1080,
-    visualViewport:{width:480,height:900},
-    screen:{width:360,height:800}
+    innerWidth:980,
+    innerHeight:1783,
+    visualViewport:{width:979.81,height:1782.71,scale:0.4199},
+    outerWidth:412,
+    outerHeight:919,
+    screen:{width:412,height:919}
   });
-  assert.equal(appliedDevice.mode,"device");
-  assert.equal(cssProperties["--phone-fit-width"],"360px");
-  assert.equal(cssProperties["--phone-fit-height"],"800.000px");
-  assert.equal(attributes["data-phone-fit-mode"],"device");
+  assert.equal(measuredPhone.mode,"scaled");
+  assert.equal(measuredPhone.width,480);
+  assert.ok(Math.abs(measuredPhone.scale-(980/480))<0.001);
+  assert.equal(cssProperties["--phone-fit-width"],"480px");
+  assert.equal(attributes["data-phone-fit-mode"],"scaled");
   viewportFitApi.apply({
     document:fakeDocument,
-    location:{search:""},
     matchMedia:()=>({matches:true}),
-    innerWidth:606,
-    innerHeight:1080,
-    visualViewport:{width:480,height:900},
-    screen:{width:360,height:800}
+    innerWidth:390,
+    innerHeight:844,
+    visualViewport:{width:390,height:844,scale:1},
+    outerWidth:390,
+    outerHeight:844,
+    screen:{width:390,height:844}
   });
   assert.equal(classes.has("phone-fit-active"),false);
   assert.equal(attributes["data-phone-fit-mode"],undefined);

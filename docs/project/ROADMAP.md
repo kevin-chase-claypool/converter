@@ -1918,12 +1918,10 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   layout scaled to full device width, with kiosk and landscape exclusions.
   First handset output revealed visible-viewport clipping under browser page
   zoom; `visualViewport`-based fit logic and apply-path tests were added.
-  Second handset attempt still exceeded physical width; a third using
-  `screen.width` shrank to one-third, proving that dimension is page-zoom
-  affected too. Auto-fit is disabled by default; `?hmiDiag=1` now displays the
-  actual runtime dimensions for a measured fix. Fallback HMI release
-  `165e5337-dirty-20261222150846` is live and coarse clients auto-report their
-  viewport fields to the Pi service log. Evidence:
+  Automatic reporting measured layout `980×1783`, screen `412×919`, visual
+  scale `0.4199`, and DPR `2.625`. Final CSS `zoom` normalization uses a
+  480 logical width at about 2.041× to fill the layout viewport; measured-fit
+  HMI release `984a8b75-dirty-20261222151112` is live. Evidence:
   `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,

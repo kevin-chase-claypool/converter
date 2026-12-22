@@ -25,11 +25,14 @@
   fits 360×800 at scale 1.
 - A third handset image shrank to about one-third width, proving
   `screen.width` is also page-zoom-affected rather than a stable physical
-  target. Automatic fit is now disabled by default; candidates require
-  `?hmiFit=1`, and `?hmiDiag=1` renders all runtime dimensions for calibration.
-- Fallback/diagnostic OTA `165e5337-dirty-20261222150846` is live with rollback
-  `f8099c4c-dirty-20261222150610`; Chromium reproduction confirmed the overlay,
-  and coarse-pointer browsers now automatically POST bounded viewport data to
+  target. Automatic reporting then measured layout/client `980×1783`,
+  outer/screen `412×919`, visual `979.81×1782.71` at scale `0.4199`, and DPR
+  `2.625`.
+- Final fit normalizes to 480 logical pixels and uses CSS `zoom` at about
+  `2.041`, expanding to the 980 px layout viewport which Chrome visually maps
+  to the physical 412 px display. Transform-based body scaling was rejected.
+- Measured-fit OTA `984a8b75-dirty-20261222151112` is live with rollback
+  `165e5337-dirty-20261222150846`; coarse clients auto-report to bounded
   same-origin `/api/client-diagnostics`, logged as `HMI_CLIENT_VIEWPORT`.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.

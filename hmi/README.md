@@ -125,12 +125,13 @@ overflow; the physical 720×1280 kiosk retains its original layout.
 The shortened preview caption leaves the top-right zoom controls unobstructed.
 If a coarse-pointer phone reports a wide portrait layout viewport (for example
 after Chrome's desktop-site mode or a browser accessibility override),
-`viewport-fit.js` contains bounded candidates based on layout, visual, and
-screen dimensions. Automatic application is currently opt-in with
-`?hmiFit=1` pending one real-handset calibration; default pages retain the
-normal responsive layout. `?hmiDiag=1` renders a temporary read-only viewport
-diagnostic. The exact 720×1280 kiosk and landscape viewports are excluded, and
-a resize/orientation change reapplies or clears an explicitly enabled fit.
+`viewport-fit.js` normalizes the page to a 480 CSS-pixel logical width and uses
+CSS `zoom` to expand its layout box to the reported 980 px layout viewport.
+Chrome's existing 0.4199 visual scale then maps that box to the physical 412 px
+phone width with normal phone-scale text and controls.
+`?hmiDiag=1` still renders a read-only viewport diagnostic. The exact 720×1280
+kiosk and landscape viewports are excluded, and resize/orientation changes
+recalculate the fit.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -249,17 +250,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-165e5337-dirty-20261222150846
+984a8b75-dirty-20261222151112
 ```
 
 Previous rollback release:
 
 ```text
-f8099c4c-dirty-20261222150610
+165e5337-dirty-20261222150846
 ```
 
 The archive SHA-256 was
-`7730047535bdfc42517764a908b1511ac1c83f8ba2d2ec4e5c583d59f759d5d9`.
+`c2e4d034ead4ea9f25b108167c83fe6d278ea9e8a390177b7a323eaf88c5f831`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

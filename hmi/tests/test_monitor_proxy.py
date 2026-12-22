@@ -871,6 +871,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("vector-effect:non-scaling-stroke", css)
         self.assertIn(".preview-zoom-controls", css)
         self.assertIn("html.phone-fit-active .app-shell", css)
+        self.assertIn("zoom:var(--phone-fit-scale)", css)
         with urlopen(
             self.proxy_url("/theta-turnstone-theme.css"),
             timeout=5,
