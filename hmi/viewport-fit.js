@@ -102,6 +102,12 @@
       var bodyRect = body.getBoundingClientRect();
       var shellRect = shell.getBoundingClientRect();
       var rootRect = doc.documentElement.getBoundingClientRect();
+      function childRect(selector) {
+        var node = doc.querySelector ? doc.querySelector(selector) : null;
+        if (!node) return [0, 0];
+        var rect = node.getBoundingClientRect();
+        return [rect.width, rect.height];
+      }
       var visualAfter = env.visualViewport || {};
       reportClient(env, {
         applied:true,
@@ -120,7 +126,11 @@
         shellZoom:shellStyle.zoom,
         rootRect:[rootRect.width, rootRect.height],
         bodyRect:[bodyRect.width, bodyRect.height],
-        shellRect:[shellRect.width, shellRect.height]
+        shellRect:[shellRect.width, shellRect.height],
+        shellScroll:[shell.scrollWidth, shell.clientWidth],
+        appBarRect:childRect(".app-bar"),
+        droRect:childRect(".dro"),
+        transportRect:childRect(".transport")
       });
     }, 250);
   }

@@ -57,6 +57,16 @@ breakpoint, then prevent the wide-layout gutter.
 13. The first zoom render still clipped on the right. Add a 250 ms post-layout
     report containing computed zoom/transform and root/body/shell rectangles
     plus visual viewport after application to identify the post-zoom geometry.
+14. The post-layout report showed the fitted shell itself was exactly
+    `979.81×1782.71`, but the desktop header, DRO, and transport internals were
+    still overflowing. Media queries continued to see the 980 px layout
+    viewport rather than matching `max-width:600px`. Mirror the complete
+    compact phone rule set under `html.phone-fit-active` and add app-bar, DRO,
+    transport, and shell-scroll geometry to the diagnostic.
+15. Deploy compact fitted-layout release
+    `a935f0b1-dirty-20261222151452` with rollback
+    `60255a32-dirty-20261222151315`, archive SHA-256
+    `43d797ee71435ecd7c649d0c6eddafa928a833b98de6009eea9610f5ee754d2f`.
 
 ## Results
 
@@ -72,10 +82,20 @@ breakpoint, then prevent the wide-layout gutter.
   height about `873`; body CSS `zoom` expands to the 980 px layout viewport,
   which Chrome visually maps to the 412 px screen.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
-- Measured-fit HMI OTA release:
-  `60255a32-dirty-20261222151315`.
-- Corrected archive SHA-256:
-  `172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72`.
+- Final handset report: layout/client `980×1783`, screen `412×919`, visual
+  scale `0.4199067`, DPR `2.625`; plan `scaled`, logical `480×873.333`, CSS
+  zoom `2.04127`; body/shell `979.81×1782.71`; app bar `960×118.39`, DRO
+  `960×138.80`, transport `960×297.11`; shell scroll/client width `470/470`.
+  Every fitted row therefore remained inside the shell.
+- The 09:20 handset screenshot showed the full Turnstone frame across the
+  display, all five DRO axes (X, Y, A, Z, B), the complete preview zoom row,
+  and all three transport actions through the full Stop button.
+- Compact fitted-layout HMI OTA release:
+  `a935f0b1-dirty-20261222151452`.
+- Full HMI runner: 69 tests attempted twice; each run aborted one unrelated
+  runtime-proxy HTTP connection with Windows `WinError 10053` (a different test
+  each time). Both affected tests and the fitted-layout asset contract passed
+  immediately when rerun in isolation. Node syntax and smoke checks passed.
 
 ## Interpretation
 
@@ -83,10 +103,13 @@ The handset uses a 980 px desktop layout viewport with browser visual scale
 0.4199 to fit a 412 px screen. Transform-based fitting changed the painted box
 without participating correctly in layout. CSS `zoom` at 980/480 expands the
 normalized 480 px phone layout to the full layout viewport, after which the
-browser's existing visual scale maps it exactly to the handset.
+browser's existing visual scale maps it exactly to the handset. Because media
+queries still evaluate against the 980 px layout width, the compact phone
+styles must be selected explicitly from the applied fit class.
 
-## Decisions and next action
+## Decision
 
-Reload the ordinary HMI URL on the handset and confirm the themed frame reaches
-both screen edges at readable phone scale. A fresh `HMI_CLIENT_VIEWPORT` row
-should show the same measurements and `plan.mode="scaled"`.
+Keep the explicit `html.phone-fit-active` compact rules and the post-layout
+geometry report. The handset is confirmed full-width and unclipped; any future
+compact-layout change must keep the app bar, DRO, and transport no wider than
+the fitted shell.

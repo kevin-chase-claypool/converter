@@ -63,14 +63,14 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    60255a32-dirty-20261222151315
-rollback  984a8b75-dirty-20261222151112
-archive   172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72
+active    a935f0b1-dirty-20261222151452
+rollback  60255a32-dirty-20261222151315
+archive   43d797ee71435ecd7c649d0c6eddafa928a833b98de6009eea9610f5ee754d2f
 ```
 
-Both release directories are `0755 root:root`. The new operator-controls
-bundle passed checksum, service, HTTPS-policy, settings, camera, and Sender
-health gates and remained active after the transaction.
+Both release directories are `0755 root:root`. The latest bundle passed
+checksum, service, HTTPS-policy, settings, camera, and Sender health gates and
+remained active after the transaction.
 
 The `dirty` suffix records only unrelated untracked workspace items `G-code`,
 `host`, and `ioSender`; those paths are not in the HMI bundle. The camera

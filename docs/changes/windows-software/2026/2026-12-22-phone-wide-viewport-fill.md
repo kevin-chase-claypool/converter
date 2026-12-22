@@ -61,8 +61,14 @@ browser accessibility override) selecting the capped 720 px centered shell.
   `HMI_CLIENT_VIEWPORT` line. This allows measured diagnosis from an ordinary
   page refresh without relying on the phone following a query URL.
 - A second post-layout report is sent 250 ms after applying zoom and records
-  computed body/shell zoom and transform plus root/body/shell rectangles and
-  the post-application visual viewport.
+  computed body/shell zoom and transform plus root/body/shell rectangles,
+  shell scroll/client widths, app-bar/DRO/transport rectangles, and the
+  post-application visual viewport.
+- Mirrors the compact ≤600 px phone rule set under the explicit
+  `html.phone-fit-active` state. Media queries still see the handset's 980 px
+  layout viewport, so without those explicit selectors the zoomed shell was the
+  correct size while its desktop-sized header, five-axis DRO, and transport
+  controls overflowed and were clipped.
 - Sets explicit zoomed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -86,8 +92,9 @@ browser accessibility override) selecting the capped 720 px centered shell.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface, the zoomed-shell CSS selector, same-origin diagnostic POST,
   and cross-origin rejection.
-- Post-layout diagnostic HMI OTA `60255a32-dirty-20261222151315` is live with
-  rollback `984a8b75-dirty-20261222151112`.
+- Compact fitted-layout HMI OTA `a935f0b1-dirty-20261222151452` is live with
+  rollback `60255a32-dirty-20261222151315`; archive SHA-256
+  `43d797ee71435ecd7c649d0c6eddafa928a833b98de6009eea9610f5ee754d2f`.
 - Diagnostic trigger accepts parameters before or after the hash route, so both
   `/?hmiDiag=1#/run` and `/#/run?hmiDiag=1` display the measurement overlay.
 - Fixed full-URL matching so a trailing `#/run` after `hmiDiag=1` is accepted;
@@ -96,6 +103,20 @@ browser accessibility override) selecting the capped 720 px centered shell.
   return 403, and canonical viewport rows are logged.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
+- The refreshed handset logged layout `980×1783`, screen `412×919`, and plan
+  `scaled` at `480×873.333` logical pixels with zoom `2.04127`. After layout,
+  the body/shell were `979.81×1782.71`, the app bar `960×118.39`, DRO
+  `960×138.80`, and transport `960×297.11`; shell scroll/client width was
+  `470/470`, so no row exceeded the shell.
+- The operator's 09:20 handset screenshot confirmed all five DRO axes, both
+  preview zoom controls, and the complete Start/Pause/Stop transport row were
+  visible across the display.
+- Two full 69-test HMI runs each hit one transient Windows
+  `ConnectionAbortedError [WinError 10053]` in a different unrelated runtime
+  proxy request. Both failed tests and the fitted-layout contract test passed
+  immediately in isolation; Node syntax/smoke checks also passed. The abort is
+  recorded as an environment/socket-test flake rather than a fitted-layout
+  failure.
 
 ## Struggles and rejected approaches
 
@@ -107,10 +128,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
 
 ## Risks and follow-up
 
-- The first live handset attempt produced the fitted/readable layout but clipped
-  the right edge because the calculation used the wider layout viewport.
-  The visual-viewport branch now removes that magnification. The operator
-  should reload and confirm the corrected branch on the handset.
+- CSS `zoom` remains required for this Android browser because it lays out a
+  coarse-pointer handset at 980 px and applies a 0.4199 visual scale. Future
+  layout changes must include the explicit `html.phone-fit-active` compact rules
+  and preserve the post-layout geometry check.
 
 ## Files
 
@@ -120,7 +141,9 @@ browser accessibility override) selecting the capped 720 px centered shell.
 - `hmi/index.html`, `hmi/server.py`, HMI deploy scripts: bundle and serve the
   module.
 - `hmi/tests/smoke.cjs`, `hmi/tests/test_monitor_proxy.py`: viewport plan and
-  asset contracts.
+  asset and fitted compact-layout contracts.
 - `hmi/README.md`, `hmi/deploy/OTA.md`: current deployment documentation.
 - `docs/report/lab-notes/2026-12-22-phone-wide-viewport-fill.md`: deployment
   and verification evidence.
+- `docs/project/ENGINEERING_LOG.md`, `docs/project/ROADMAP.md`: completed
+  phone-fit evidence and current release.

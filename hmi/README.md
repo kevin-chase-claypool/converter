@@ -128,10 +128,13 @@ after Chrome's desktop-site mode or a browser accessibility override),
 `viewport-fit.js` normalizes the page to a 480 CSS-pixel logical width and uses
 CSS `zoom` to expand its layout box to the reported 980 px layout viewport.
 Chrome's existing 0.4199 visual scale then maps that box to the physical 412 px
-phone width with normal phone-scale text and controls.
-`?hmiDiag=1` still renders a read-only viewport diagnostic. The exact 720×1280
-kiosk and landscape viewports are excluded, and resize/orientation changes
-recalculate the fit.
+phone width with normal phone-scale text and controls. Because media queries
+still see the 980 px layout viewport, the compact phone header, DRO, cards, and
+transport rules are also selected explicitly by `html.phone-fit-active`.
+The normal `https://rpi4-hmi.tail9c7564.ts.net/` URL is the canonical phone
+address and requires no query parameter. `?hmiDiag=1` is only an optional
+read-only viewport diagnostic. The exact 720×1280 kiosk and landscape
+viewports are excluded, and resize/orientation changes recalculate the fit.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -247,20 +250,21 @@ unavailable through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
+The interactive-preview zoom and fitted phone-layout HMI OTA was deployed on
+2026-12-22. Active release:
 
 ```text
-60255a32-dirty-20261222151315
+a935f0b1-dirty-20261222151452
 ```
 
 Previous rollback release:
 
 ```text
-984a8b75-dirty-20261222151112
+60255a32-dirty-20261222151315
 ```
 
 The archive SHA-256 was
-`172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72`.
+`43d797ee71435ecd7c649d0c6eddafa928a833b98de6009eea9610f5ee754d2f`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

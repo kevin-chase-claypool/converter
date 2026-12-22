@@ -37,6 +37,17 @@
 - First zoom render still clipped right; post-layout report added in OTA
   `60255a32-dirty-20261222151315` to capture computed zoom and rendered boxes
   after styles settle.
+- The rendered shell was exact, but media queries still saw the 980 px layout
+  viewport and selected desktop-sized header/DRO/transport rules. Mirrored all
+  compact phone rules under `html.phone-fit-active`, added app-bar/DRO/
+  transport and shell-scroll measurements, and deployed
+  `a935f0b1-dirty-20261222151452` with rollback
+  `60255a32-dirty-20261222151315`.
+- Final handset geometry: body/shell `979.81×1782.71`, app bar
+  `960×118.39`, DRO `960×138.80`, transport `960×297.11`, shell scroll/client
+  `470/470`, with visual scale `0.4199067` mapping the shell to 412 px. The
+  09:20 screenshot confirmed all five DRO axes, both zoom buttons, and the full
+  Start/Pause/Stop row fit on screen.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.
 - Category: windows-software, rp23cnc-software, hmi, phone, viewport,

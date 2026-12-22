@@ -872,6 +872,10 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn(".preview-zoom-controls", css)
         self.assertIn("html.phone-fit-active .app-shell", css)
         self.assertIn("zoom:var(--phone-fit-scale)", css)
+        self.assertIn(
+            "html.phone-fit-active .app-bar>.badge:not(:last-child)",
+            css,
+        )
         with urlopen(
             self.proxy_url("/theta-turnstone-theme.css"),
             timeout=5,

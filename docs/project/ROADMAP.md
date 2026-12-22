@@ -1920,9 +1920,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   zoom; `visualViewport`-based fit logic and apply-path tests were added.
   Automatic reporting measured layout `980×1783`, screen `412×919`, visual
   scale `0.4199`, and DPR `2.625`. Final CSS `zoom` normalization uses a
-  480 logical width at about 2.041× to fill the layout viewport; measured-fit
-  HMI release `60255a32-dirty-20261222151315` is live with post-layout
-  geometry reporting. Evidence:
+  480 logical width at about 2.041× to fill the layout viewport, with compact
+  phone rules explicitly selected by `html.phone-fit-active`. HMI release
+  `a935f0b1-dirty-20261222151452` is live; the final handset report measured
+  all fitted rows within the 979.81 px shell and the 09:20 screenshot confirmed
+  five axes, both zoom buttons, and the full transport row on screen. Evidence:
   `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
