@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-021` | windows-software, rp23cnc-software | implemented | [Fit the touch HMI to narrow phone viewports](windows-software/2026/2026-12-21-phone-hmi-responsive-layout.md) |
 | 2026-12-21 | `WSW-20261221-020` | windows-software, rp23cnc-software | implemented | [Focus the desktop Overview on away-operator print status](windows-software/2026/2026-12-21-desktop-overview-away-operator-focus.md) |
 | 2026-12-21 | `WSW-20261221-019` | windows-software, rp23cnc-software | implemented | [Animate completed motion and live position on the HMI job preview](windows-software/2026/2026-12-21-live-print-preview-progress.md) |
 | 2026-12-21 | `WSW-20261221-018` | windows-software, rp23cnc-software | implemented | [Stabilize the touch HMI and upload projected print time](windows-software/2026/2026-12-21-hmi-scroll-stability-and-upload-estimate.md) |

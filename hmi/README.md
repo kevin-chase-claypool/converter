@@ -109,6 +109,15 @@ runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
 
+When the touch HMI at `/` is opened from a phone browser, viewports at or below
+600 CSS pixels use a phone-specific compact layout: the shell fills the
+viewport, the secondary read-only badge is omitted, a long machine-state badge
+is ellipsized, all five DRO axes remain visible, and the fixed transport deck
+uses three equal-width Start/Pause/Stop buttons with a flexible feed slider.
+Only the content region scrolls vertically. This breakpoint was verified at
+390×844, 360×800, and 320×700 without document or transport horizontal
+overflow; the physical 720×1280 kiosk retains its original layout.
+
 Start remains disabled with the sender authority lock reason. Pause, Resume,
 Stop, and the feed controls become available only when the HMI runtime proxy
 is explicitly enabled and the sender reports the matching job-scoped runtime

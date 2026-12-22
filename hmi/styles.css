@@ -1,6 +1,6 @@
 :root{font-family:Roboto,"Segoe UI",Arial,sans-serif;color:#18243a;background:#e5eaf2;font-size:16px;-webkit-tap-highlight-color:transparent;--transport-height:clamp(150px,calc(100dvh / 6),220px)}
 *{box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0}
 button,input,select{font:inherit}
 button{touch-action:manipulation;cursor:pointer}
@@ -163,3 +163,42 @@ h3{font-size:16px}
 .queue-arrow{display:grid;place-items:center;color:#64758a;font-weight:800}
 .queue-mode{margin:8px 0 0;color:#52637a}
 .queue-mode.blocked{color:#a42727;font-weight:700}
+@media(max-width:600px){
+  :root{--transport-height:clamp(154px,27dvh,184px)}
+  .app-shell{grid-template-rows:58px 68px minmax(0,1fr) var(--transport-height);border-width:5px}
+  .app-bar{gap:7px;padding:0 8px}
+  .app-bar>.badge:not(:last-child){display:none}
+  .app-bar>.badge{display:block;min-width:0;max-width:46vw;padding:5px 7px;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.45}
+  .back{width:42px;height:42px;font-size:26px}
+  .brand-mark{width:38px;height:38px;font-size:13px}
+  .bar-title{font-size:18px;letter-spacing:.015em}
+  .bar-sub{font-size:10px;letter-spacing:0}
+  .dro{gap:4px;padding:6px 7px}
+  .axis{padding:6px 2px}
+  .axis small{font-size:10px}
+  .axis strong{margin-top:2px;font-size:12.5px}
+  .view{padding:11px 10px 17px}
+  .card{padding:12px;gap:10px}
+  .card.compact{padding:10px;gap:7px}
+  .split,.section-head{flex-wrap:wrap}
+  .split>h1,.split>h2,.split>h3,.split>div{min-width:0;overflow-wrap:anywhere}
+  .stack{gap:10px}
+  h1{font-size:22px}
+  h2{font-size:18px}
+  .meta{gap:6px 9px;font-size:13px}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .metric{padding:10px}
+  .metric b{font-size:16px}
+  .job-preview{border-radius:6px}
+  .queue-order{gap:3px}
+  .queue-channel{padding:6px 2px}
+  .queue-channel b{font-size:15px}
+  .transport{gap:6px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}
+  .transport-feed{grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px;gap:3px}
+  .transport-feed-copy small{font-size:9px;letter-spacing:.04em}
+  .transport-feed-copy b{font-size:13px}
+  .transport-step,.transport-reset{height:40px;padding:0 3px;font-size:11px}
+  .transport-slider{min-width:0;min-height:40px}
+  .transport-actions{gap:4px}
+  .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
+}

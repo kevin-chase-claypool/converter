@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-21 | `WSW-20261221-021` | implemented | [Fit the touch HMI to narrow phone viewports](../windows-software/2026/2026-12-21-phone-hmi-responsive-layout.md) | `converter-v2`, `hmi`, `phone`, `responsive`, `mobile-browser`, `tailscale` |
 | 2026-12-21 | `WSW-20261221-020` | implemented | [Focus the desktop Overview on away-operator print status](../windows-software/2026/2026-12-21-desktop-overview-away-operator-focus.md) | `converter-v2`, `hmi`, `desktop`, `overview`, `remote-monitoring`, `live-preview`, `print-progress` |
 | 2026-12-21 | `WSW-20261221-019` | implemented | [Animate completed motion and live position on the HMI job preview](../windows-software/2026/2026-12-21-live-print-preview-progress.md) | `converter-v2`, `hmi`, `live-preview`, `print-progress`, `machine-position`, `work-coordinate-offset`, `sender` |
 | 2026-12-21 | `WSW-20261221-018` | implemented | [Stabilize the touch HMI and upload projected print time](../windows-software/2026/2026-12-21-hmi-scroll-stability-and-upload-estimate.md) | `converter-v2`, `hmi`, `scrollbars`, `scroll-stability`, `machine-status`, `estimated-duration`, `sender` |

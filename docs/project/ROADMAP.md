@@ -1873,6 +1873,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   optional enabled camera, and no runtime/storage/probe/network/disabled
   control clutter. Desktop smoke passes; HMI must be restaged before apply.
   Evidence: `WSW-20261221-020`.
+  Progress 2026-12-21: touch HMI now has a `max-width:600px` phone layout that
+  fills the viewport, keeps all five DRO axes and Start/Pause/Stop in bounds,
+  clamps long machine badges, and confines scrolling to content. Native
+  390×844, 360×800, and 320×700 viewport measurements passed with no document
+  horizontal overflow. HMI restaging pending. Evidence: `WSW-20261221-021`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

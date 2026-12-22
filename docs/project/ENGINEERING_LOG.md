@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261221-phone-hmi-responsive-layout"></a>
+### 🟨 2026-12-21 - HMI/PHONE/IMPLEMENTED - Fit touch HMI to narrow phone viewports
+
+- Phone review found the 720×1280 kiosk layout shrink-fitted into large black
+  margins and clipped horizontally. Added a `max-width:600px` breakpoint in
+  base and Turnstone theme CSS for a full-width shell, compact app bar/DRO,
+  wrapped card headings, compact queue cards, and phone-sized transport deck.
+- The secondary read-only badge is hidden only on phones; the machine-state
+  badge remains and is clamped to `46vw` with ellipsis so a long BUSY job name
+  cannot force horizontal expansion. Feed controls use compact fixed/flexible
+  columns and Start/Pause/Stop remain three equal tappable buttons.
+- Native in-app browser measurements at 390×844, 360×800, and 320×700 showed
+  document scroll width equal to viewport width, five DRO axes, no transport
+  horizontal overflow, and all three actions inside bounds (Stop right edge
+  307 at 320px). Native screenshots at 390 and 360 confirmed readable layout.
+- Verification: CSS contract test passes. HMI is being restaged locally; no Pi
+  file or service was changed.
+- Evidence: `WSW-20261221-021`;
+  `2026-12-21-phone-hmi-responsive-layout.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi, phone,
+  responsive, mobile-browser, tailscale.
+
 <a id="elog-20261221-desktop-overview-away-operator"></a>
 ### 🟨 2026-12-21 - HMI/DESKTOP/IMPLEMENTED - Focus Overview on away-operator print status
 

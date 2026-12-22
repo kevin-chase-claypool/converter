@@ -642,7 +642,7 @@ class MonitorProxyTests(unittest.TestCase):
             css = response.read().decode("utf-8")
 
         self.assertIn(
-            "html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none}",
+            "html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none",
             css,
         )
         self.assertIn(
@@ -658,6 +658,21 @@ class MonitorProxyTests(unittest.TestCase):
             "margin:auto;overflow:hidden;",
             css,
         )
+        self.assertIn("@media(max-width:600px)", css)
+        self.assertIn(
+            ".app-bar>.badge:not(:last-child){display:none}",
+            css,
+        )
+        self.assertIn(
+            "grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px",
+            css,
+        )
+        with urlopen(
+            self.proxy_url("/theta-turnstone-theme.css"),
+            timeout=5,
+        ) as response:
+            theme = response.read().decode("utf-8")
+        self.assertIn("@media(max-width:600px)", theme)
 
     def test_live_preview_module_is_served_and_loaded(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
