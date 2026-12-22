@@ -37,11 +37,14 @@ The staging service was deployed and verified on 2026-12-12:
 | Existing HMI | `xytheta-hmi-web.service` remained active |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-Latest telemetry deployment (2026-12-22, after the Plasma job reached
-`Completed`): Sender `9fa5bf8e-dirty-20261222215018` is active as PID
-`325312`, with rollback `7e1796f4-dirty-20261222172326`. The live
-`ControllerProbeSnapshot` exposes acknowledged tool state, stream phase,
-command kind/index/phase timing, rolling acknowledgement rate, and latency.
+Latest deployment (2026-12-22, after the Plasma job reached `Completed` and
+the controller returned to Idle): Sender
+`70ae945f-dirty-20261222220222` is active as PID `327725`, with rollback
+`9fa5bf8e-dirty-20261222215018`. It retains acknowledged tool state, stream
+phase, command kind/index/phase timing, rolling acknowledgement rate, and
+latency, and publishes `commissioningEvidence` for P113/P116. The service
+restart cleared all four volatile evidence flags; the rebuilt Windows
+Converter Release is polling that field while awaiting an operator macro run.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured

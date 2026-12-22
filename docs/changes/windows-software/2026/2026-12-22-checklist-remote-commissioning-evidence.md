@@ -63,12 +63,27 @@ acknowledgement flags/timestamps but did not publish them in the monitor.
 
 ## Verification
 
-- New view-model test applies a fresh remote P116-style snapshot with no
-  slice: Home and Pen become complete, Slice remains current, and Next says
-  Slice plate. A subsequent P113-style snapshot clears Pen while preserving
-  Home; six-minute-old evidence clears both.
-- Debug build completed with zero warnings/errors and the full suite passed
-  **506/506**.
+- The view-model test now starts with no slice and applies a Pen-only remote
+  snapshot first: Pen becomes complete while Home and Slice stay incomplete,
+  Slice remains current, and Next still says Slice plate. Replacing it with a
+  Home-only snapshot completes Home, clears Pen, and keeps the same Next
+  instruction. Combined evidence completes both; a subsequent P113-style
+  snapshot clears Pen while preserving Home; six-minute-old evidence clears
+  both.
+- Debug and Release builds completed with zero warnings/errors. The full
+  Release suite passed **506/506** after the final test update.
+- Sender release `70ae945f-dirty-20261222220222` is active as PID `327725`
+  over rollback `9fa5bf8e-dirty-20261222215018`. The live monitor reports
+  hardware authority, a fresh connected Idle controller, no active operation,
+  and the `commissioningEvidence` object. Restart cleared all four volatile
+  flags as designed.
+- The Windows Converter Release build was rebuilt and relaunched at
+  2026-12-22 16:04:43 local time (PID `35708`). Its live UI reports Connect
+  sender complete with hardware authority and both commissioning actions
+  available while the Home and Pen cards wait for a slice, confirming the new
+  build is running. Because no motion was issued autonomously, the remaining
+  operator smoke check is to run P113 or P116 and observe that card turn green
+  within the 1.5-second poll interval while Slice remains Next.
 
 ## Struggles and rejected approaches
 
@@ -86,6 +101,9 @@ acknowledgement flags/timestamps but did not publish them in the monitor.
   controller commands or modify job/safety state.
 - Clock skew beyond 30 seconds between Windows and Pi can defer/expire the
   visual card slightly early; Sender Preflight remains authoritative.
+- End-to-end green-card feedback still needs one operator-triggered macro
+  confirmation after this Sender restart; automated view-model coverage proves
+  the state transition without commanding hardware motion.
 
 ## Files
 
@@ -96,3 +114,5 @@ acknowledgement flags/timestamps but did not publish them in the monitor.
 - `SenderMainViewModelTests.cs`, `v2/README.md`,
   `docs/integration/SENDER_SUPERVISOR_API.md`, and
   `docs/project/ENGINEERING_LOG.md`: tests and behavior.
+- `v2/deploy/rpi4/README.md`: active Sender release, rollback, PID, and live
+  commissioning-evidence deployment evidence.

@@ -471,11 +471,49 @@ public sealed class SenderMainViewModelTests
 
         Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
             new ControllerSafetyEvidenceSnapshot(
+                Homed: false,
+                Registered: false,
+                PenClear: true,
+                Parked: true,
+                HomedObservedAt: null,
+                RegisteredObservedAt: null,
+                PenClearObservedAt: penAt,
+                ParkedObservedAt: penAt),
+            now));
+
+        Assert.False(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.True(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
+                Homed: true,
+                Registered: true,
+                PenClear: false,
+                Parked: false,
+                HomedObservedAt: homeAt,
+                RegisteredObservedAt: homeAt,
+                PenClearObservedAt: null,
+                ParkedObservedAt: null),
+            now));
+
+        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
                 Homed: true,
                 Registered: true,
                 PenClear: true,
                 Parked: true,
-                HomedObservedAt: penAt,
+                HomedObservedAt: homeAt,
                 RegisteredObservedAt: homeAt,
                 PenClearObservedAt: penAt,
                 ParkedObservedAt: penAt),

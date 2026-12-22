@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-checklist-remote-commissioning-evidence"></a>
-### 🟨 2026-12-22 - CONVERTER V2/CHECKLIST/SENDER/VERIFIED - Sync remote macro evidence
+### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/SENDER/DEPLOYED - Sync remote macro evidence
 
 - Embedded desktop HMI could execute P113/P116 while Converter's native Print
   order checklist stayed on “Waiting for Slice plate,” because WebView action
@@ -14,8 +14,19 @@
 - Out-of-order completion now turns Home/Pen green with no slice while Slice
   remains the Next action. P113 clears pen/park, P116 preserves registration,
   and stale/invalidated evidence clears cards automatically.
-- Verification: new view-model test covers remote P116, P113 clearing Pen, and
-  six-minute expiry; Debug build is clean and full suite passes **506/506**.
+- Verification: the view-model test explicitly starts with Pen-only and then
+  Home-only remote evidence before any slice, proving either card turns green
+  out of order while Slice remains Next; it also covers combined evidence,
+  P113 clearing Pen, and six-minute expiry. Debug and Release builds are clean
+  and the full suite passes **506/506**.
+- Deployment: Sender `70ae945f-dirty-20261222220222` is active as PID `327725`
+  over rollback `9fa5bf8e-dirty-20261222215018`, with live hardware authority,
+  fresh connected Idle, no operation, and `commissioningEvidence` published.
+  HMI `ff695f96-dirty-20261222215652` remains active. Converter Windows Release
+  was rebuilt and relaunched at 16:04:43 local (PID `35708`) with sender
+  authority visible and both macros enabled. One operator-triggered P113/P116
+  run remains for live green-card confirmation; no motion was sent
+  autonomously.
 - Evidence: `WSW-20261222-017`;
   `docs/changes/windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md`.
 - Category: windows-software, rp23cnc-software, converter-v2, print-order,
