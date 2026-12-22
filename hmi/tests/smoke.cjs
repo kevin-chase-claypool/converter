@@ -327,6 +327,10 @@ function controllerSettingsSnapshot(options) {
     workPosition:{x:7,y:8},
     machinePosition:{x:999,y:999}
   }).x,7);
+  assert.equal(api.workPosition({
+    machinePosition:{x:10,y:20,a:4331.97},
+    workCoordinateOffset:{x:0,y:0,a:0}
+  }).a,4331.97);
 }
 {
   const s=boot("","#/home");
@@ -434,6 +438,22 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/40%/);
   s.page("home");
   assert.equal(s.nodes.view.scrollTop,0,"Navigation must reset view scroll");
+}
+{
+  const s=boot("","#/run");
+  s.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:60,progressPercent:null,
+    controllerProbe:{
+      mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
+      endpoint:"10.10.10.2:23",controllerState:"Run",isFresh:true,lastError:null,
+      machinePosition:{x:-100,y:-200,z:0,a:1203.324,b:null},
+      workCoordinateOffset:{x:-230,y:-190,z:0,a:0,b:null},
+      workPosition:{x:130,y:-10,z:0,a:1203.324,b:null},
+      activeOperation:"Running plotter-art.gcode",activeJobProgressPercent:37,
+      activeJobCompletedCommands:37,activeJobTotalCommands:100
+    }
+  }));
+  assert.match(s.nodes.view.innerHTML,/37%/);
 }
 {
   const s=boot("?demo=1");

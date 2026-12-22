@@ -1878,6 +1878,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   clamps long machine badges, and confines scrolling to content. Native
   390×844, 360×800, and 320×700 viewport measurements passed with no document
   horizontal overflow. HMI restaging pending. Evidence: `WSW-20261221-021`.
+  Progress 2026-12-21: live preview source now renders a rotating bed-frame
+  plasma view from X/Y/A G-code: graphite pending drawing, white glow bands for
+  acknowledged commands, white-hot spark head at live work XY, and bed rotation
+  from live work A. Sender probe exposes volatile command progress; .NET
+  **490/490** and HMI syntax/smoke pass. Sender and HMI await restaging/apply.
+  Evidence: `WSW-20261221-022`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

@@ -57,6 +57,9 @@ public sealed record ControllerProbeSnapshot(
     string? ActiveOperation = null,
     DateTimeOffset? OperationStartedAt = null,
     GrblHalMachinePosition? WorkCoordinateOffset = null,
-    GrblHalMachinePosition? WorkPosition = null);
+    GrblHalMachinePosition? WorkPosition = null,
+    int? ActiveJobProgressPercent = null,
+    long? ActiveJobCompletedCommands = null,
+    long? ActiveJobTotalCommands = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

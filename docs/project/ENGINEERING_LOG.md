@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261221-plasma-bed-progress-preview"></a>
+### 🟨 2026-12-21 - HMI/SENDER/IMPLEMENTED - Render rotating-bed plasma progress preview
+
+- Replaced the X/Y gold/red trail presentation with a G-code-derived plasma
+  view: graphite pending drawing, up to 100 white completed bands with glow,
+  and a white-hot animated-spark head at live work X/Y.
+- Preview parsing now reads A, converts machine X/Y into bed-local geometry
+  using `A / 12.03324°`, and publishes bed-center/transform metadata. HMI
+  rotates the bed layer from live work A while keeping the head in the
+  stationary gantry frame.
+- Real controller transport now publishes active-job completed command count,
+  total command count, and percentage through `ControllerProbeSnapshot`; SSE
+  fingerprints include progress plus WCO/WPos/A. Progress stays volatile and
+  does not mutate immutable job manifests.
+- HMI touch/desktop normalize reported progress into displayed job state. On
+  completion all bands reveal; new job/revision resets. Old Sender preview
+  schemas retain the prior trail fallback.
+- Verification: .NET Debug 0 warnings/errors and **490/490** tests pass,
+  covering bed-local A rendering, valid plasma SVG, delayed-stream progress,
+  and 100% completion. Node syntax/smoke pass; Python live-preview serving test
+  updated. Sender/HMI restaging remains pending.
+- Evidence: `WSW-20261221-022`; `2026-12-21-plasma-bed-progress-preview.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi, live-preview,
+  plasma, rotating-bed, print-progress, a-axis, sender.
+
 <a id="elog-20261221-phone-hmi-responsive-layout"></a>
 ### 🟨 2026-12-21 - HMI/PHONE/IMPLEMENTED - Fit touch HMI to narrow phone viewports
 

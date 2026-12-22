@@ -1005,7 +1005,16 @@ static string CreateProbeFingerprint(ControllerProbeSnapshot? probe)
             probe.IsFresh.ToString(CultureInfo.InvariantCulture),
             probe.LastError ?? "",
             probe.ActiveOperation ?? "",
-            probe.OperationStartedAt?.ToString("O", CultureInfo.InvariantCulture) ?? ""
+            probe.OperationStartedAt?.ToString("O", CultureInfo.InvariantCulture) ?? "",
+            Position(probe.WorkCoordinateOffset?.X),
+            Position(probe.WorkCoordinateOffset?.Y),
+            Position(probe.WorkCoordinateOffset?.A),
+            Position(probe.WorkPosition?.X),
+            Position(probe.WorkPosition?.Y),
+            Position(probe.WorkPosition?.A),
+            probe.ActiveJobProgressPercent?.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.ActiveJobCompletedCommands?.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.ActiveJobTotalCommands?.ToString(CultureInfo.InvariantCulture) ?? ""
         });
 }
 

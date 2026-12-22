@@ -219,6 +219,9 @@ Returns the current `SenderMonitorSnapshot`:
     "machinePosition": {"x": -25.0, "y": 12.0, "z": 0.0, "a": 0.0},
     "workCoordinateOffset": {"x": -232.9, "y": -191.2, "z": 0.0, "a": 0.0},
     "workPosition": {"x": 207.9, "y": 203.2, "z": 0.0, "a": 0.0},
+    "activeJobProgressPercent": 37,
+    "activeJobCompletedCommands": 3400,
+    "activeJobTotalCommands": 9189,
     "isFresh": true,
     "activeOperation": "Running square.gcode",
     "operationStartedAt": "2026-12-12T..."
@@ -413,13 +416,15 @@ the usable mode.
 
 ### GET `/api/v1/jobs/{id}/preview.svg`
 
-Returns a bounded, locally generated X/Y trace from the immutable stored
-G-code. Drawing moves after `M3` are gold, pen-up moves are grey, and the red
-marker starts at the bed center. Stable element classes and data attributes
-publish the exact work-millimetre-to-SVG transform for host telemetry overlays.
-The route requires the bearer token, returns `image/svg+xml`, applies a content
-security policy, and never includes the token. This is a toolpath preview, not
-the source SVG or a camera image.
+Returns a bounded, locally generated plasma-style trace from immutable G-code.
+Machine X/Y/A motion is inverse-rotated by `A / 12.03324°` into bed-local
+geometry. Pending drawing is graphite, up to 100 command-order completed bands
+are white with a glow filter, and a white-hot head plus sparks are positioned
+from live work X/Y while the bed layer rotates from work A. Stable classes and
+data attributes publish the bed transform and center. The route requires the
+bearer token, returns `image/svg+xml`, applies a content security policy, and
+never includes the token. This is a G-code-derived visual preview, not the
+source SVG, a camera image, or evidence of plasma hardware.
 
 ### POST `/api/v1/jobs/{id}/validate`
 

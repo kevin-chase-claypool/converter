@@ -103,8 +103,10 @@ public sealed class SenderMonitorTests
 
         Assert.Contains("art &amp; study.svg", svg);
         Assert.DoesNotContain("<title>art & study.svg</title>", svg);
-        Assert.Contains("stroke=\"#d7b769\"", svg);
-        Assert.Contains("stroke=\"#756b58\"", svg);
+        Assert.Contains("stroke=\"#343940\"", svg);
+        Assert.Contains("stroke=\"#171b20\"", svg);
+        Assert.Contains("class=\"plasma-head\"", svg);
+        Assert.Contains("class=\"completed-band\"", svg);
         Assert.Contains("class=\"draw-path\"", svg);
         Assert.Contains("class=\"rapid-path\"", svg);
         Assert.Contains("class=\"live-pen-marker\"", svg);
@@ -112,6 +114,29 @@ public sealed class SenderMonitorTests
         Assert.Contains("data-machine-max-y=", svg);
         Assert.Contains("data-machine-scale=", svg);
         Assert.DoesNotContain("<script", svg, StringComparison.OrdinalIgnoreCase);
+        var parsed = System.Xml.Linq.XDocument.Parse(svg);
+        Assert.Equal("svg", parsed.Root?.Name.LocalName);
+        Assert.Contains(
+            parsed.Descendants(),
+            element => element.Attribute("class")?.Value == "completed-band");
+        Assert.Contains(
+            parsed.Descendants(),
+            element => element.Attribute("class")?.Value == "plasma-head");
+    }
+
+    [Fact]
+    public void Preview_uses_a_axis_to_render_bed_local_geometry()
+    {
+        var stationary = GCodePreviewRenderer.Render(
+            "stationary.svg",
+            "G21\nG90\nG54\nM3\nG1 X10 Y0 A0 F350\nM5\nM2\n");
+        var rotated = GCodePreviewRenderer.Render(
+            "rotated.svg",
+            "G21\nG90\nG54\nM3\nG1 X10 Y0 A1203.324 F350\nM5\nM2\n");
+
+        Assert.NotEqual(stationary, rotated);
+        Assert.Contains("data-bed-center-x=", rotated);
+        Assert.Contains("data-bed-center-y=", rotated);
     }
 
     [Fact]
@@ -121,7 +146,7 @@ public sealed class SenderMonitorTests
             "rotary-only.gcode",
             "G21\nG90\nG1 A4332 F350\nM2\n");
 
-        Assert.Contains("No X/Y path in this program", svg);
+        Assert.Contains("No drawing motion in this program", svg);
     }
 
     private static async Task<SenderSupervisor> CreateSupervisorAsync()

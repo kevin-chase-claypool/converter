@@ -573,9 +573,9 @@ The client:
 
 - checks `/api/v1/status`;
 - lists persisted jobs;
-- consumes optional controller `WCO` / `WPos` telemetry and preview transform
-  metadata so the HMI can animate live position and completed motion without a
-  second controller connection;
+- consumes optional controller `WCO` / `WPos`, live A-axis, command progress,
+  and A-aware preview metadata so the HMI can animate the rotating-bed plasma
+  view without a second controller connection;
 - claims/renews one owner lease;
 - reads planned G-code as strict UTF-8 and computes its SHA-256;
 - uploads with exact profile and idempotency identity;

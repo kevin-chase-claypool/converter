@@ -42,6 +42,8 @@ public sealed partial class GrblHalControllerTransport :
     private string? _lastError;
     private string? _activeOperation;
     private DateTimeOffset? _operationStartedAt;
+    private long _activeJobCompletedCommands;
+    private long _activeJobTotalCommands;
     private bool _disposed;
     private long _configurationRevision;
 
@@ -283,6 +285,8 @@ public sealed partial class GrblHalControllerTransport :
             _jobCompletionId = job.Summary.Id;
             _activeOperation = $"Running {job.Summary.Name}";
             _operationStartedAt = DateTimeOffset.UtcNow;
+            _activeJobCompletedCommands = 0;
+            _activeJobTotalCommands = lines.Length;
             _state = SenderControllerState.Run;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -412,7 +416,20 @@ public sealed partial class GrblHalControllerTransport :
                 _activeOperation,
                 _operationStartedAt,
                 _lastReport?.WorkCoordinateOffset,
-                _lastReport?.WorkPosition);
+                _lastReport?.WorkPosition,
+                _activeJobTotalCommands > 0
+                    ? (int)Math.Clamp(
+                        (_activeJobCompletedCommands * 100L) /
+                        _activeJobTotalCommands,
+                        0,
+                        100)
+                    : null,
+                _activeJobTotalCommands > 0
+                    ? _activeJobCompletedCommands
+                    : null,
+                _activeJobTotalCommands > 0
+                    ? _activeJobTotalCommands
+                    : null);
         }
     }
 
@@ -573,6 +590,10 @@ public sealed partial class GrblHalControllerTransport :
                     ref penClear,
                     ref penCommandClear,
                     ref parkTarget);
+                lock (_gate)
+                {
+                    _activeJobCompletedCommands = index + 1;
+                }
                 finalCommand = lines[index];
                 if (index == 0)
                 {
@@ -599,6 +620,7 @@ public sealed partial class GrblHalControllerTransport :
             completion.TrySetResult(evidence);
             lock (_gate)
             {
+                _activeJobCompletedCommands = lines.Count;
                 _activeOperation = null;
                 _operationStartedAt = null;
                 _feedOverridePercent = 100;

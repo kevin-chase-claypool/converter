@@ -12,26 +12,31 @@ public static partial class GCodePreviewRenderer
     private const double ViewWidth = 320.0;
     private const double ViewHeight = 220.0;
     private const double ViewPadding = 14.0;
+    private const double MotorDegreesPerBedRevolution = 4331.97;
+    private const int ProgressBands = 100;
 
     public static string Render(string title, string gCode)
     {
         ArgumentNullException.ThrowIfNull(gCode);
-        var segments = ReadSegments(gCode);
+        var document = ReadSegments(gCode);
         var safeTitle = SecurityElement.Escape(
             string.IsNullOrWhiteSpace(title) ? "G-code preview" : title.Trim()) ??
             "G-code preview";
-        if (segments.Count == 0)
+        var drawingSegments = document.Segments
+            .Where(segment => segment.IsDrawing)
+            .ToArray();
+        if (drawingSegments.Length == 0)
         {
             return RenderEmpty(safeTitle);
         }
 
-        var minX = Math.Min(0.0, segments.Min(segment =>
+        var minX = Math.Min(0.0, drawingSegments.Min(segment =>
             Math.Min(segment.StartX, segment.EndX)));
-        var maxX = Math.Max(0.0, segments.Max(segment =>
+        var maxX = Math.Max(0.0, drawingSegments.Max(segment =>
             Math.Max(segment.StartX, segment.EndX)));
-        var minY = Math.Min(0.0, segments.Min(segment =>
+        var minY = Math.Min(0.0, drawingSegments.Min(segment =>
             Math.Min(segment.StartY, segment.EndY)));
-        var maxY = Math.Max(0.0, segments.Max(segment =>
+        var maxY = Math.Max(0.0, drawingSegments.Max(segment =>
             Math.Max(segment.StartY, segment.EndY)));
         if (maxX - minX < 0.001)
         {
@@ -58,11 +63,38 @@ public static partial class GCodePreviewRenderer
 
         var rapidPath = new StringBuilder();
         var drawPath = new StringBuilder();
-        foreach (var segment in segments)
+        var completedBands = Enumerable.Range(0, ProgressBands)
+            .Select(_ => new StringBuilder())
+            .ToArray();
+        var totalMoves = Math.Max(1, document.TotalEligibleMoves);
+        foreach (var segment in document.Segments)
         {
             var path = segment.IsDrawing ? drawPath : rapidPath;
             path.Append('M').Append(Point(segment.StartX, segment.StartY))
                 .Append(" L").Append(Point(segment.EndX, segment.EndY)).Append(' ');
+            if (segment.IsDrawing)
+            {
+                var band = Math.Clamp(
+                    (int)(((segment.Ordinal - 1L) * ProgressBands) / totalMoves),
+                    0,
+                    ProgressBands - 1);
+                completedBands[band]
+                    .Append('M').Append(Point(segment.StartX, segment.StartY))
+                    .Append(" L").Append(Point(segment.EndX, segment.EndY)).Append(' ');
+            }
+        }
+
+        var completedMarkup = new StringBuilder();
+        for (var band = 0; band < completedBands.Length; band++)
+        {
+            if (completedBands[band].Length == 0)
+            {
+                continue;
+            }
+
+            completedMarkup.Append(
+                $"<path class=\"completed-band\" data-progress-band=\"{band}\" " +
+                $"d=\"{completedBands[band]}\"/>");
         }
 
         var center = Point(0.0, 0.0);
@@ -76,25 +108,47 @@ public static partial class GCodePreviewRenderer
         var machineOffsetX = offsetX.ToString("R", CultureInfo.InvariantCulture);
         var machineOffsetY = offsetY.ToString("R", CultureInfo.InvariantCulture);
         return $"""
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}" data-machine-min-x="{machineMinX}" data-machine-max-y="{machineMaxY}" data-machine-scale="{machineScale}" data-offset-x="{machineOffsetX}" data-offset-y="{machineOffsetY}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}" class="plasma-preview" data-machine-min-x="{machineMinX}" data-machine-max-y="{machineMaxY}" data-machine-scale="{machineScale}" data-offset-x="{machineOffsetX}" data-offset-y="{machineOffsetY}" data-bed-center-x="{centerParts[0]}" data-bed-center-y="{centerParts[1]}">
               <title>{safeTitle}</title>
-              <rect width="100%" height="100%" rx="2" fill="#050403"/>
-              <circle cx="{centerParts[0]}" cy="{centerParts[1]}" r="{bedRadius:F2}" fill="none" stroke="#493c26" stroke-width="1"/>
-              <path class="rapid-path" d="{rapidPath}" fill="none" stroke="#756b58" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
-              <path class="draw-path" d="{drawPath}" fill="none" stroke="#d7b769" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle class="live-pen-marker" cx="{centerParts[0]}" cy="{centerParts[1]}" r="2.2" fill="#d84b2f"/>
-              <text class="live-preview-caption" x="10" y="18" fill="#b9a57c" font-family="Georgia,serif" font-size="10">X/Y path · red = bed center</text>
+              <defs>
+                <filter id="plasma-glow" x="-30%" y="-30%" width="160%" height="160%">
+                  <feGaussianBlur stdDeviation="1.35" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <radialGradient id="plasma-head-gradient">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset=".42" stop-color="#e9f7ff"/>
+                  <stop offset=".48" stop-color="#59c7ff" stop-opacity=".75"/>
+                  <stop offset="1" stop-color="#59c7ff" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="100%" height="100%" rx="2" fill="#050607"/>
+              <circle class="bed-envelope" cx="{centerParts[0]}" cy="{centerParts[1]}" r="{bedRadius:F2}" fill="none" stroke="#272c32" stroke-width="1"/>
+              <path class="rapid-path" d="{rapidPath}" fill="none" stroke="#171b20" stroke-width="0.55" stroke-linecap="round" opacity="0.18"/>
+              <g class="bed-layer">
+                <path class="draw-path" d="{drawPath}" fill="none" stroke="#343940" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+                <g class="completed-bands" filter="url(#plasma-glow)">{completedMarkup}</g>
+              </g>
+              <g class="plasma-head" visibility="hidden">
+                <circle r="7" fill="url(#plasma-head-gradient)" opacity=".9"/>
+                <circle class="plasma-spark plasma-spark-a" cx="3.6" cy="-2.2" r=".75"/>
+                <circle class="plasma-spark plasma-spark-b" cx="-3.2" cy="2.7" r=".6"/>
+                <circle class="plasma-spark plasma-spark-c" cx="-1.5" cy="-4.1" r=".5"/>
+                <circle class="live-pen-marker" r="1.9" fill="#ffffff"/>
+              </g>
+              <text class="live-preview-caption" x="10" y="18" fill="#8d98a3" font-family="Georgia,serif" font-size="10">LIVE PLASMA · graphite pending · white completed</text>
             </svg>
             """;
     }
 
-    private static IReadOnlyList<PreviewSegment> ReadSegments(string gCode)
+    private static PreviewDocument ReadSegments(string gCode)
     {
         var segments = new List<PreviewSegment>();
         var lineCount = 1 + gCode.Count(character => character == '\n');
         var stride = Math.Max(1, (int)Math.Ceiling(lineCount / (double)MaximumSegments));
         var x = 0.0;
         var y = 0.0;
+        var a = 0.0;
         var absolute = true;
         var drawing = false;
         var eligibleMoves = 0;
@@ -151,6 +205,7 @@ public static partial class GCodePreviewRenderer
 
             var nextX = x;
             var nextY = y;
+            var nextA = a;
             foreach (var word in words)
             {
                 if (!double.TryParse(
@@ -172,9 +227,13 @@ public static partial class GCodePreviewRenderer
                 {
                     nextY = absolute ? value : y + value;
                 }
+                else if (word.Letter == 'A')
+                {
+                    nextA = absolute ? value : a + value;
+                }
             }
 
-            if (nextX.Equals(x) && nextY.Equals(y))
+            if (nextX.Equals(x) && nextY.Equals(y) && nextA.Equals(a))
             {
                 continue;
             }
@@ -182,14 +241,34 @@ public static partial class GCodePreviewRenderer
             eligibleMoves++;
             if (eligibleMoves % stride == 0 && segments.Count < MaximumSegments)
             {
-                segments.Add(new PreviewSegment(x, y, nextX, nextY, drawing));
+                var start = ToBed(x, y, a);
+                var end = ToBed(nextX, nextY, nextA);
+                segments.Add(new PreviewSegment(
+                    start.X,
+                    start.Y,
+                    end.X,
+                    end.Y,
+                    drawing,
+                    eligibleMoves));
             }
 
             x = nextX;
             y = nextY;
+            a = nextA;
         }
 
-        return segments;
+        return new PreviewDocument(segments, eligibleMoves);
+    }
+
+    private static BedPoint ToBed(double machineX, double machineY, double motorDegrees)
+    {
+        var bedDegrees = motorDegrees * 360.0 / MotorDegreesPerBedRevolution;
+        var radians = bedDegrees * Math.PI / 180.0;
+        var cos = Math.Cos(radians);
+        var sin = Math.Sin(radians);
+        return new BedPoint(
+            (machineX * cos) + (machineY * sin),
+            (-machineX * sin) + (machineY * cos));
     }
 
     private static string StripComments(string line)
@@ -206,19 +285,26 @@ public static partial class GCodePreviewRenderer
         return $"""
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}">
               <title>{safeTitle}</title>
-              <rect width="100%" height="100%" rx="2" fill="#050403"/>
-              <text x="50%" y="48%" text-anchor="middle" fill="#b9a57c" font-family="Georgia,serif" font-size="13">No X/Y path in this program</text>
-              <text x="50%" y="55%" text-anchor="middle" fill="#8b7c61" font-family="Georgia,serif" font-size="9">Preview generated locally from uploaded G-code</text>
+              <rect width="100%" height="100%" rx="2" fill="#050607"/>
+              <text x="50%" y="48%" text-anchor="middle" fill="#8d98a3" font-family="Georgia,serif" font-size="13">No drawing motion in this program</text>
+              <text x="50%" y="55%" text-anchor="middle" fill="#505962" font-family="Georgia,serif" font-size="9">Preview generated locally from uploaded G-code</text>
             </svg>
             """;
     }
+
+    private sealed record PreviewDocument(
+        IReadOnlyList<PreviewSegment> Segments,
+        int TotalEligibleMoves);
 
     private sealed record PreviewSegment(
         double StartX,
         double StartY,
         double EndX,
         double EndY,
-        bool IsDrawing);
+        bool IsDrawing,
+        int Ordinal);
+
+    private readonly record struct BedPoint(double X, double Y);
 
     private readonly record struct GCodeWord(char Letter, string Value);
 

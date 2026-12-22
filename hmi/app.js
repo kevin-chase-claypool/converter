@@ -1202,6 +1202,13 @@
     if(app.demo||!snapshot)return;
     if(snapshot.streamId===app.sender.streamId&&
        Number(snapshot.sequence)<Number(app.sender.sequence))return;
+    [snapshot.activeJob,snapshot.latestJob].forEach(function(job){
+      if(!job||(job.progressPercent!==null&&job.progressPercent!==undefined))return;
+      if(job.state==="Completed"){job.progressPercent=100;return;}
+      var activeProgress=snapshot.controllerProbe&&
+        snapshot.controllerProbe.activeJobProgressPercent;
+      if(typeof activeProgress==="number")job.progressPercent=activeProgress;
+    });
     var previousPresentation=senderPresentationSignature();
     app.sender.streamId=String(snapshot.streamId||"");
     app.sender.sequence=Number(snapshot.sequence)||0;

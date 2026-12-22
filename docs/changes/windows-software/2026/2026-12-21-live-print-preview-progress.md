@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: superseded
 components:
   - hmi/live-preview.js
   - hmi/app.js

@@ -5,6 +5,7 @@
   var SVG_NS = "http://www.w3.org/2000/svg";
   var ACTIVE_STATES = { Starting: true, Running: true, Held: true };
   var MAX_TRAIL_POINTS = 50000;
+  var MOTOR_DEGREES_PER_BED_REVOLUTION = 4331.97;
 
   function finite(value) {
     var number = Number(value);
@@ -18,30 +19,45 @@
     var scale = finite(svg.getAttribute("data-machine-scale"));
     var offsetX = finite(svg.getAttribute("data-offset-x"));
     var offsetY = finite(svg.getAttribute("data-offset-y"));
+    var centerX = finite(svg.getAttribute("data-bed-center-x"));
+    var centerY = finite(svg.getAttribute("data-bed-center-y"));
     if (minX === null || maxY === null || scale === null || scale <= 0 ||
         offsetX === null || offsetY === null) {
       return null;
     }
-    return {minX:minX, maxY:maxY, scale:scale, offsetX:offsetX, offsetY:offsetY};
+    return {
+      minX:minX,
+      maxY:maxY,
+      scale:scale,
+      offsetX:offsetX,
+      offsetY:offsetY,
+      centerX:centerX,
+      centerY:centerY
+    };
   }
 
-  function validXY(position) {
+  function validPosition(position) {
     if (!position) return null;
     var x = finite(position.x !== undefined ? position.x : position.X);
     var y = finite(position.y !== undefined ? position.y : position.Y);
-    return x === null || y === null ? null : {x:x, y:y};
+    var a = finite(position.a !== undefined ? position.a : position.A);
+    return x === null || y === null ? null : {x:x, y:y, a:a};
   }
 
   function workPosition(probe) {
     if (!probe) return null;
-    var direct = validXY(probe.workPosition || probe.WorkPosition);
+    var direct = validPosition(probe.workPosition || probe.WorkPosition);
     if (direct) return direct;
-    var machine = validXY(probe.machinePosition || probe.MachinePosition);
-    var offset = validXY(
+    var machine = validPosition(probe.machinePosition || probe.MachinePosition);
+    var offset = validPosition(
       probe.workCoordinateOffset || probe.WorkCoordinateOffset
     );
     if (!machine || !offset) return null;
-    return {x:machine.x - offset.x, y:machine.y - offset.y};
+    return {
+      x:machine.x - offset.x,
+      y:machine.y - offset.y,
+      a:machine.a === null || offset.a === null ? null : machine.a - offset.a
+    };
   }
 
   function mapPosition(transform, position) {
@@ -75,6 +91,7 @@
         trail: null,
         trailData: "",
         transform: null,
+        plasma: null,
         points: [],
         lastProbe: null,
         lastJob: null,
@@ -86,7 +103,9 @@
     function caption(svg) {
       var text = svg.querySelector(".live-preview-caption");
       if (text) {
-        text.textContent = "X/Y path · gold pending · red completed · live dot";
+        text.textContent = svg.classList.contains("plasma-preview") ?
+          "LIVE PLASMA · graphite pending · white completed" :
+          "X/Y path · gold pending · red completed · live dot";
       }
     }
 
@@ -121,7 +140,20 @@
       state.marker = svg.querySelector(".live-pen-marker");
       state.trail = null;
       state.trailData = "";
-      if (state.transform && state.marker) {
+      state.plasma = null;
+      if (svg.classList.contains("plasma-preview") &&
+          state.transform && state.marker) {
+        state.plasma = {
+          editable: svg,
+          bedLayer: svg.querySelector(".bed-layer"),
+          head: svg.querySelector(".plasma-head"),
+          bands: Array.prototype.slice.call(
+            svg.querySelectorAll(".completed-band")
+          )
+        };
+        svg.classList.add("live-preview-interactive");
+        caption(svg);
+      } else if (state.transform && state.marker) {
         var trail = doc.createElementNS(SVG_NS, "path");
         trail.setAttribute("class", "live-completed-path");
         trail.setAttribute("fill", "none");
@@ -169,10 +201,63 @@
       state.trail.setAttribute("d", state.trailData);
     }
 
+    function progressValue(probe, job) {
+      if (job && job.state === "Completed") return 100;
+      var raw = probe.activeJobProgressPercent !== undefined ?
+        probe.activeJobProgressPercent : probe.ActiveJobProgressPercent;
+      if (raw === undefined || raw === null) {
+        raw = job ? job.progressPercent : null;
+      }
+      var value = finite(raw);
+      return value === null ? 0 : Math.max(0, Math.min(100, value));
+    }
+
+    function drawPlasma(probe, job) {
+      var position = workPosition(probe);
+      var transform = state.transform;
+      var plasma = state.plasma;
+      if (plasma.bedLayer && transform.centerX !== null &&
+          transform.centerY !== null) {
+        var bedDegrees = position && position.a !== null ?
+          position.a * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION : 0;
+        plasma.bedLayer.setAttribute(
+          "transform",
+          "rotate(" + bedDegrees.toFixed(3) + " " +
+            transform.centerX.toFixed(2) + " " +
+            transform.centerY.toFixed(2) + ")"
+        );
+      }
+      var percent = progressValue(probe, job);
+      for (var index = 0; index < plasma.bands.length; index++) {
+        var band = Number(plasma.bands[index].getAttribute("data-progress-band"));
+        if (percent > band) plasma.bands[index].classList.add("revealed");
+        else plasma.bands[index].classList.remove("revealed");
+      }
+      var active = job && ACTIVE_STATES[job.state] && probe.isFresh !== false;
+      var mapped = mapPosition(transform, position);
+      var visible = active && mapped &&
+        mapped.x >= -2 && mapped.x <= 322 &&
+        mapped.y >= -2 && mapped.y <= 222;
+      if (plasma.head) {
+        plasma.head.setAttribute("visibility", visible ? "visible" : "hidden");
+        plasma.head.classList[active ? "add" : "remove"]("active");
+        if (mapped) {
+          plasma.head.setAttribute(
+            "transform",
+            "translate(" + units(mapped.x) + " " + units(mapped.y) + ")"
+          );
+        }
+      }
+    }
+
     function draw(probe, job) {
       state.lastProbe = probe || null;
       state.lastJob = job || null;
       if (!state.svg || !state.transform || !state.marker || !probe) return;
+      if (state.plasma) {
+        drawPlasma(probe, job);
+        return;
+      }
       var active = job && ACTIVE_STATES[job.state] &&
         probe.isFresh !== false;
       var position = active ? workPosition(probe) : null;

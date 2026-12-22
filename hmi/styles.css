@@ -100,6 +100,19 @@ h3{font-size:16px}
 .live-preview svg{display:block;width:100%;height:100%}
 .live-completed-path{fill:none;stroke:#e04f35;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .live-pen-marker{fill:#ff5a3d;stroke:#ffe4b0;stroke-width:1.1;filter:drop-shadow(0 0 2px #d84b2f)}
+.plasma-preview .completed-band{fill:none;stroke:#f7fbff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.plasma-preview .completed-band.revealed{opacity:1}
+.plasma-preview .live-pen-marker{fill:#fff;stroke:#dff7ff;stroke-width:.8;filter:none}
+.plasma-head{pointer-events:none}
+.plasma-spark{fill:#bcecff;filter:drop-shadow(0 0 1.5px #58c8ff);transform-box:fill-box;transform-origin:center}
+.plasma-head.active>circle:first-child{animation:plasma-pulse .48s ease-in-out infinite alternate}
+.plasma-head.active .plasma-spark-a{animation:plasma-spark-a .34s linear infinite alternate}
+.plasma-head.active .plasma-spark-b{animation:plasma-spark-b .29s linear infinite alternate}
+.plasma-head.active .plasma-spark-c{animation:plasma-spark-c .41s linear infinite alternate}
+@keyframes plasma-pulse{from{opacity:.62;transform:scale(.82)}to{opacity:1;transform:scale(1.12)}}
+@keyframes plasma-spark-a{from{transform:translate(0,0);opacity:.95}to{transform:translate(2px,-1.4px);opacity:.25}}
+@keyframes plasma-spark-b{from{transform:translate(0,0);opacity:.85}to{transform:translate(-1.8px,1.7px);opacity:.2}}
+@keyframes plasma-spark-c{from{transform:translate(0,0);opacity:.9}to{transform:translate(-1px,-2px);opacity:.18}}
 .progress{height:12px;background:#e3eaf5;border-radius:99px;overflow:hidden}
 .progress div{height:100%;background:#1766d8;border-radius:99px;transition:width .2s}
 .progress.unknown div{width:38%;background:linear-gradient(90deg,#7ea7df,#1766d8,#7ea7df);animation:progress-wait 1.8s ease-in-out infinite}

@@ -685,6 +685,10 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn('src="./live-preview.js"', html)
         self.assertIn('src="../live-preview.js"', desktop_html)
         self.assertIn("workCoordinateOffset", script)
+        self.assertIn("MOTOR_DEGREES_PER_BED_REVOLUTION", script)
+        self.assertIn("activeJobProgressPercent", script)
+        self.assertIn("completed-band", script)
+        self.assertIn("plasma-head", script)
         self.assertIn("live-completed-path", script)
         self.assertIn("live-pen-marker", script)
 

@@ -283,6 +283,10 @@ public sealed class GrblHalControllerTransportTests
         Assert.True(evidence.ControllerIdle);
         Assert.True(evidence.PenClear);
         Assert.True(evidence.Parked);
+        var finished = transport.GetProbeSnapshot();
+        Assert.Equal(100, finished.ActiveJobProgressPercent);
+        Assert.Equal(8, finished.ActiveJobCompletedCommands);
+        Assert.Equal(8, finished.ActiveJobTotalCommands);
     }
 
     [Fact]
@@ -357,6 +361,17 @@ public sealed class GrblHalControllerTransportTests
             new SenderJob(CompletionProgram, summary),
             TestContext.Current.CancellationToken);
 
+        await WaitForAsync(() =>
+        {
+            var progress = transport.GetProbeSnapshot();
+            return progress.ActiveJobProgressPercent is > 0 and < 100 &&
+                   progress.ActiveJobCompletedCommands is > 0 &&
+                   progress.ActiveJobTotalCommands == 8;
+        });
+        var running = transport.GetProbeSnapshot();
+        Assert.Equal(8, running.ActiveJobTotalCommands);
+        Assert.InRange(running.ActiveJobCompletedCommands!.Value, 1, 7);
+
         var evidence = await transport.WaitForJobCompletionAsync(
             summary.Id,
             TestContext.Current.CancellationToken).WaitAsync(
@@ -365,6 +380,10 @@ public sealed class GrblHalControllerTransportTests
 
         Assert.Empty(evidence.MissingReasons);
         Assert.True(evidence.PenClear);
+        var finished = transport.GetProbeSnapshot();
+        Assert.Equal(100, finished.ActiveJobProgressPercent);
+        Assert.Equal(8, finished.ActiveJobCompletedCommands);
+        Assert.Equal(8, finished.ActiveJobTotalCommands);
     }
 
     [Fact]
