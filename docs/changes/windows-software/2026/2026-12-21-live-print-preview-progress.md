@@ -70,11 +70,11 @@ motion to turn red during a print.
   live-preview module.
 - Live deployment is held while `plotropolis-1908.gcode` is running.
 - Local-only staging dry runs produced:
-  - Current HMI restage at `3b9ed62b`:
-    `3b9ed62b-dirty-20261222002032`, archive SHA-256
-    `bc6fef23f0391c67da5bef3b470aee3e8b1956f711f2ef3118bcb985d11f25b7`,
-    259,915 bytes; archive includes `live-preview.js`, updated touch and
-    desktop UI, `styles.css`, and `server.py`.
+  - Current HMI restage at `5aef3ee4`:
+    `5aef3ee4-dirty-20261222003152`, archive SHA-256
+    `c66f4397adbaa1f2b37d7ac8a0fde6c300fca2cc4d91317fc3f499d1bda70852`,
+    260,380 bytes; archive includes `live-preview.js`, updated touch/phone and
+    desktop UI, theme CSS, `styles.css`, and `server.py`.
   - Linux ARM64 Sender `07fbe842-dirty-20261222000546`, archive SHA-256
     `8601c5f5cef018831130ccd486612058633d49da88d4bdbeffba2460775d6943`,
     45,333,505 bytes, built from `07fbe842`; no upload or restart occurred.

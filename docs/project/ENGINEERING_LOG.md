@@ -68,8 +68,8 @@
 - Deployment is held while `plotropolis-1908.gcode` is running. That pre-fix
   job cannot be retroactively coloured; new jobs opened from their first
   active snapshot receive the complete trail.
-- Current local staging at commit `3b9ed62b`: HMI
-  `3b9ed62b-dirty-20261222002032` (`bc6fef23…f25b7`) and ARM64 Sender
+- Current local staging at commit `5aef3ee4`: HMI
+  `5aef3ee4-dirty-20261222003152` (`c66f4397…0852`) and ARM64 Sender
   `07fbe842-dirty-20261222000546` (`8601c5f5…d6943`) dry-run archives built
   and content-verified; nothing uploaded or restarted.
 - Evidence: `WSW-20261221-019`;
