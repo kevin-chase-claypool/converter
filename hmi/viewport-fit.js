@@ -69,6 +69,24 @@
     root.style.removeProperty("--phone-fit-height");
   }
 
+  function diagnostic(env, values) {
+    var doc = env.document;
+    var node = doc.getElementById ?
+      doc.getElementById("viewport-fit-diagnostics") : null;
+    if (!node && doc.createElement) {
+      node = doc.createElement("pre");
+      node.id = "viewport-fit-diagnostics";
+      node.style.cssText =
+        "position:fixed;inset:0;z-index:9999;margin:0;padding:16px;" +
+        "background:#000;color:#9fffb0;font:16px/1.35 monospace;" +
+        "white-space:pre-wrap;overflow:auto";
+      (doc.body || doc.documentElement).appendChild(node);
+    }
+    if (node) {
+      node.textContent = JSON.stringify(values, null, 2);
+    }
+  }
+
   function apply(environment) {
     var env = environment || global;
     var doc = env.document;
@@ -81,6 +99,9 @@
     var screen = env.screen || {};
     var screenWidth = Number(screen.width) || 0;
     var screenHeight = Number(screen.height) || 0;
+    var search = String(
+      env.location && env.location.search || ""
+    );
     var plan = planFor(
       layoutWidth,
       layoutHeight,
@@ -94,7 +115,47 @@
     );
     if (!plan) {
       clear(doc);
+      if (/[?&]hmiDiag=1(?:&|$)/.test(search)) {
+        diagnostic(env, {
+          plan:null,
+          inner:[layoutWidth, layoutHeight],
+          outer:[Number(env.outerWidth) || 0, Number(env.outerHeight) || 0],
+          screen:[screenWidth, screenHeight],
+          available:[Number(screen.availWidth) || 0, Number(screen.availHeight) || 0],
+          visual:[Number(visual.width) || 0, Number(visual.height) || 0, Number(visual.scale) || 0],
+          visualOffset:[Number(visual.offsetLeft) || 0, Number(visual.offsetTop) || 0],
+          dpr:Number(env.devicePixelRatio) || 0,
+          client:[Number(doc.documentElement.clientWidth) || 0, Number(doc.documentElement.clientHeight) || 0],
+          coarse:coarse,
+          hoverNone:typeof env.matchMedia === "function" &&
+            env.matchMedia("(hover: none)").matches,
+          touchPoints:Number(env.navigator && env.navigator.maxTouchPoints) || 0
+        });
+      }
       return null;
+    }
+    if (/[?&]hmiDiag=1(?:&|$)/.test(search)) {
+      clear(doc);
+      diagnostic(env, {
+        plan:plan,
+        inner:[layoutWidth, layoutHeight],
+        outer:[Number(env.outerWidth) || 0, Number(env.outerHeight) || 0],
+        screen:[screenWidth, screenHeight],
+        available:[Number(screen.availWidth) || 0, Number(screen.availHeight) || 0],
+        visual:[Number(visual.width) || 0, Number(visual.height) || 0, Number(visual.scale) || 0],
+        visualOffset:[Number(visual.offsetLeft) || 0, Number(visual.offsetTop) || 0],
+        dpr:Number(env.devicePixelRatio) || 0,
+        client:[Number(doc.documentElement.clientWidth) || 0, Number(doc.documentElement.clientHeight) || 0],
+        coarse:coarse,
+        hoverNone:typeof env.matchMedia === "function" &&
+          env.matchMedia("(hover: none)").matches,
+        touchPoints:Number(env.navigator && env.navigator.maxTouchPoints) || 0
+      });
+      return plan;
+    }
+    if (!/[?&]hmiFit=1(?:&|$)/.test(search)) {
+      clear(doc);
+      return plan;
     }
     var root = doc.documentElement;
     root.style.setProperty("--phone-fit-scale", plan.scale.toFixed(6));

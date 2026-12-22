@@ -125,12 +125,12 @@ overflow; the physical 720×1280 kiosk retains its original layout.
 The shortened preview caption leaves the top-right zoom controls unobstructed.
 If a coarse-pointer phone reports a wide portrait layout viewport (for example
 after Chrome's desktop-site mode or a browser accessibility override),
-`viewport-fit.js` normalizes the app to a 480 CSS-pixel layout and scales it
-to the full physical width. The exact 720×1280 kiosk and landscape viewports
-are excluded, and a resize/orientation change reapplies or clears the fit.
-If browser page zoom makes the visible `visualViewport` narrower than the
-layout viewport, the app fits the visible width at scale 1 instead of
-magnifying beyond the visible right edge.
+`viewport-fit.js` contains bounded candidates based on layout, visual, and
+screen dimensions. Automatic application is currently opt-in with
+`?hmiFit=1` pending one real-handset calibration; default pages retain the
+normal responsive layout. `?hmiDiag=1` renders a temporary read-only viewport
+diagnostic. The exact 720×1280 kiosk and landscape viewports are excluded, and
+a resize/orientation change reapplies or clears an explicitly enabled fit.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -249,17 +249,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-1587a974-dirty-20261222145953
+a83b9e6d-dirty-20261222150221
 ```
 
 Previous rollback release:
 
 ```text
-4b67e346-dirty-20261222145641
+1587a974-dirty-20261222145953
 ```
 
 The archive SHA-256 was
-`106410b650f4f0fce25bc8efd68eafb9301be8cc7b2a02d162caf17090a45848`.
+`27497c30c03de798c94ef9a601415e7d962a30ed98e7c60dcb287be2fec6b052`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

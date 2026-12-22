@@ -57,6 +57,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
   authority when the browser still reports a wider viewport than the handset
   (for example layout/visible 480+ with a 360 px device), fitting that actual
   device width at scale 1.
+- The physical-screen branch shrank one real handset to about one-third width,
+  proving that browser's `screen.width` is also affected by page zoom. Automatic
+  application is disabled by default pending calibration; candidates require
+  `?hmiFit=1`, and `?hmiDiag=1` renders the complete viewport dimensions.
 - Sets explicit transformed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -81,8 +85,9 @@ browser accessibility override) selecting the capped 720 px centered shell.
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface and the transformed-shell CSS selector.
-- HMI OTA `1587a974-dirty-20261222145953` is live with rollback
-  `4b67e346-dirty-20261222145641`.
+- Diagnostic/fallback HMI OTA `a83b9e6d-dirty-20261222150221` is live with
+  rollback `1587a974-dirty-20261222145953`. Default normal pages no longer
+  auto-apply a transform.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
 

@@ -40,6 +40,10 @@ breakpoint, then prevent the wide-layout gutter.
    device-authoritative branch using `screen.width/height`; when the physical
    short edge is ≤600 and differs from the browser viewport, fit that exact
    width at scale 1.
+10. A third handset image rendered only about one-third width at top-left,
+    proving `screen.width` also reflects the browser's page zoom rather than a
+    stable physical target. Disable automatic fit by default, retain candidates
+    behind `?hmiFit=1`, and add `?hmiDiag=1` to display actual runtime values.
 
 ## Results
 
@@ -52,23 +56,20 @@ breakpoint, then prevent the wide-layout gutter.
 - Layout 606×1080 / visible 480×900 on screen 360×800: device mode, width 360,
   height 800, scale 1.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
-- Final device-authoritative HMI OTA release:
-  `1587a974-dirty-20261222145953`.
+- Diagnostic/fallback HMI OTA release:
+  `a83b9e6d-dirty-20261222150221`.
 - Corrected archive SHA-256:
-  `106410b650f4f0fce25bc8efd68eafb9301be8cc7b2a02d162caf17090a45848`.
+  `27497c30c03de798c94ef9a601415e7d962a30ed98e7c60dcb287be2fec6b052`.
 
 ## Interpretation
 
-The first normalization used the layout viewport and enlarged the body, which
-became clipped when browser page zoom made the visible viewport narrower. The
-second used the browser-visible viewport, which still exceeded the handset in
-the reported case. The final logic bounds by the physical CSS screen short
-edge, applies scale 1, and keeps the scaled 480 px target only when both
-browser and physical device dimensions are genuinely wide.
+Three guessed bounds proved unreliable under the handset's page zoom:
+layout width over-magnified, visual width still clipped, and `screen.width`
+under-sized to one-third. The safe default is therefore the normal responsive
+layout until `?hmiDiag=1` supplies the actual runtime dimensions.
 
 ## Decisions and next action
 
-Reload the HMI on the actual phone and confirm the themed frame reaches both
-screen edges. If it still clips, collect `innerWidth`, `visualViewport.width`,
-`visualViewport.scale`, and `screen.width`; those values will identify which
-browser zoom/layout branch remains active.
+Open `https://rpi4-hmi.tail9c7564.ts.net/?hmiDiag=1#/run` on the phone and send
+the diagnostic screenshot. It prints inner/outer/screen/available dimensions,
+visual viewport and scale, DPR, client size, pointer media, and touch count.
