@@ -588,6 +588,25 @@ public sealed class OpenGlSceneRenderer : IDisposable
                     path.BlendMode));
             firstVertex += path.Vertices.Length;
         }
+        foreach (var overlay in _scene.Overlays)
+        {
+            foreach (var vertex in overlay.Vertices)
+            {
+                vertices.Add(vertex.X);
+                vertices.Add(vertex.Y);
+                vertices.Add(overlay.Color.X);
+                vertices.Add(overlay.Color.Y);
+                vertices.Add(overlay.Color.Z);
+                vertices.Add(overlay.Opacity);
+            }
+            _drawRanges.Add(
+                new DrawRange(
+                    firstVertex,
+                    overlay.Vertices.Length,
+                    ToOpenGlPrimitive(overlay.Primitive),
+                    overlay.BlendMode));
+            firstVertex += overlay.Vertices.Length;
+        }
         foreach (var guide in
                  PreviewMachineGeometry.CreateGuides(
                      _scene.GuideCenter))

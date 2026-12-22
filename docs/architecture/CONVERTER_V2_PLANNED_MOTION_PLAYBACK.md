@@ -87,6 +87,15 @@ surface with black pen-down drawing marks. It omits pen-up travel geometry and
 the former colored position cross. Travel still contributes to playback time
 and progress but does not appear as a visible path.
 
+The native OpenGL scene keeps gantry guidance separate from artwork
+`GpuScene.Paths`. Two translucent blue axis segments are stored in
+`GpuScene.Overlays`, span far beyond the viewport, and intersect at
+`MotionPlayback.CurrentBedPoint`. Playback interpolates that bed point with the
+same fraction used for current X/Y/A and rebuilds the scene at the existing
+30 fps timer cadence, so both native axes move with the planned pen point
+without changing path counts, saved G-code, or the browser/phone WebGL
+renderer.
+
 Two display-only checkboxes control the Convert playback scene. **Show
 drawing** defaults on and renders black pen-down artwork. **Show drawing path
 (red, 50%)** defaults off and overlays the commanded machine X/Y pen-down draw

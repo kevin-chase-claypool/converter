@@ -1,7 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-native-gantry-axes"></a>
+### 🟨 2026-12-22 - CONVERTER V2/OPENGL/PLAYBACK/IMPLEMENTED - Draw native full-gantry XY axes
+
+- Added optional `GpuScene.Overlays`, uploaded after artwork paths by the
+  native OpenGL renderer. Playback now exposes an interpolated
+  `CurrentBedPoint`; each scene draws two viewport-spanning translucent blue
+  line segments intersecting at that pen point.
+- The cross stays separate from artwork `Paths` and vertex counts. Existing
+  33 ms playback updates move it without a new timer, authority path, or
+  emitted G-code change.
+- Verification: `GCodeMotionReaderTests` checks one four-vertex `LineList`
+  overlay, opacity, edge-spanning length, and exact intersection with the
+  interpolated bed point while existing path assertions remain unchanged.
+  Debug build is clean and Debug tests pass **504/504**.
+- Evidence: `WSW-20261222-014`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-native-gantry-axes.md`.
+- Category: windows-software, converter-v2, opengl, playback, gantry, xy,
+  visualization.
+
 <a id="elog-20261222-hmi-cache-busted-assets"></a>
-### 🟨 2026-12-22 - HMI/CACHE/IMPLEMENTED - Version asset URLs and clear mobile HTTP cache
+### 🟩 2026-12-22 - HMI/CACHE/DEPLOYED - Version asset URLs and clear mobile HTTP cache
 
 - Although the deployed Pi returned `Cache-Control: no-store`, the phone still
   held the previously loaded document/renderer. Touch and desktop HTML now
@@ -12,6 +31,11 @@
 - Verification: proxy tests assert versioned touch/desktop script URLs,
   touch-only viewport fit, root `Clear-Site-Data`, and no-store static headers;
   JavaScript smoke/renderer suites remain green.
+- Deployment: HMI OTA `4179ce26-dirty-20261222184630` is active over rollback
+  `5b324ed6-dirty-20261222184346`. Tailnet HTML contains versioned renderer and
+  app URLs and `Clear-Site-Data: "cache"`; the renderer response is no-store and
+  contains the full axes. The unchanged Sender PID `311654` kept the job
+  `Running` throughout.
 - Operator boundary: an already-executing phone document cannot be changed by
   an origin header. It must be closed/reopened or fully reloaded once; no
   Sender/controller process is restarted for this frontend-only fix.

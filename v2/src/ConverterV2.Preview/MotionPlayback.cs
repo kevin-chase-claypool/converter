@@ -45,6 +45,7 @@ public sealed class MotionPlayback
         _segments = segments.ToArray();
         TotalDistanceMillimeters = position;
         CurrentPosition = new MachinePosition(0.0, 0.0, 0.0);
+        CurrentBedPoint = Point2.Origin;
     }
 
     public MotionProgram Program { get; }
@@ -67,6 +68,8 @@ public sealed class MotionPlayback
 
     public MachinePosition CurrentPosition { get; private set; }
 
+    public Point2 CurrentBedPoint { get; private set; }
+
     public string CurrentCommand { get; private set; } =
         "Ready to preview";
 
@@ -76,6 +79,9 @@ public sealed class MotionPlayback
         CurrentPosition = _segments.Length == 0
             ? new MachinePosition(0.0, 0.0, 0.0)
             : _segments[0].Motion.Start;
+        CurrentBedPoint = _segments.Length == 0
+            ? Point2.Origin
+            : _segments[0].StartBedPoint;
         CurrentCommand = "Ready to preview";
     }
 
@@ -196,7 +202,8 @@ public sealed class MotionPlayback
             bounds,
             paths,
             guideCenter: Vector2.Zero,
-            backgroundColor: Vector3.One);
+            backgroundColor: Vector3.One,
+            overlays: [CreateGantryCross(CurrentBedPoint)]);
     }
 
     private void UpdateState()
@@ -207,6 +214,7 @@ public sealed class MotionPlayback
             if (last is not null)
             {
                 CurrentPosition = last.Motion.End;
+                CurrentBedPoint = last.EndBedPoint;
                 CurrentCommand = "Preview complete";
             }
             return;
@@ -227,6 +235,13 @@ public sealed class MotionPlayback
             (PositionMillimeters - segment.StartDistance) /
             (segment.EndDistance - segment.StartDistance);
         CurrentPosition = Interpolate(segment.Motion, fraction);
+        CurrentBedPoint = new Point2(
+            segment.StartBedPoint.X +
+                ((segment.EndBedPoint.X - segment.StartBedPoint.X) *
+                    fraction),
+            segment.StartBedPoint.Y +
+                ((segment.EndBedPoint.Y - segment.StartBedPoint.Y) *
+                    fraction));
         CurrentCommand = segment.Motion.Comment;
     }
 
@@ -261,6 +276,25 @@ public sealed class MotionPlayback
             ],
             color,
             Opacity: opacity));
+    }
+
+    private static GpuPath CreateGantryCross(Point2 center)
+    {
+        const float span = 1_000_000.0f;
+        var x = (float)center.X;
+        var y = (float)center.Y;
+        return new GpuPath(
+            "gantry-xy-axes",
+            [
+                new Vector2(x - span, y),
+                new Vector2(x + span, y),
+                new Vector2(x, y - span),
+                new Vector2(x, y + span)
+            ],
+            new Vector3(0.25f, 0.68f, 1.0f),
+            GpuPrimitive.LineList,
+            GpuBlendMode.Alpha,
+            Opacity: 0.22f);
     }
 
     private sealed record PlaybackSegment(

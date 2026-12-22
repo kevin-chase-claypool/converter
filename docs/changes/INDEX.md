@@ -5,7 +5,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-22 | `WSW-20261222-013` | windows-software, rp23cnc-software | implemented | [Cache-bust HMI assets and clear stale mobile cache](windows-software/2026/2026-12-22-hmi-cache-busted-assets.md) |
+| 2026-12-22 | `WSW-20261222-014` | windows-software | verified | [Draw full gantry X/Y axes in the native Converter V2 preview](windows-software/2026/2026-12-22-converter-v2-native-gantry-axes.md) |
+| 2026-12-22 | `WSW-20261222-013` | windows-software, rp23cnc-software | verified | [Cache-bust HMI assets and clear stale mobile cache](windows-software/2026/2026-12-22-hmi-cache-busted-assets.md) |
 | 2026-12-22 | `WSW-20261222-012` | windows-software, rp23cnc-software | verified | [Add full-gantry translucent XY axes to the live plasma preview](windows-software/2026/2026-12-22-hmi-translucent-xy-reticle.md) |
 | 2026-12-22 | `WSW-20261222-011` | windows-software, rp23cnc-software | verified | [Render the HMI plasma head with interpolated WebGL motion](windows-software/2026/2026-12-22-hmi-plasma-webgl-interpolation.md) |
 | 2026-12-22 | `WSW-20261222-010` | windows-software | verified | [Resume idempotent send retries from persisted sender state](windows-software/2026/2026-12-22-converter-v2-idempotent-send-retry.md) |

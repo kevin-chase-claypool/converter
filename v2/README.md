@@ -432,7 +432,11 @@ The Preview stage can play, pause, restart, and display current X/Y/A,
 progress, active strategy, and current command. Its single-pen viewport is a
 white paper surface with black drawing marks. Source and generated views are
 upright in the page/bed frame. Pen-up travel paths and the playback position
-marker are not drawn. The fast path is explicitly nominal and may differ from
+marker are not drawn. The native OpenGL playback scene adds two full-viewport
+translucent gantry axes as a separate overlay: horizontal at the interpolated
+playback bed-point Y and vertical at its X. They intersect at the pen point,
+track every 33 ms playback update, and do not alter artwork path counts or
+output. The fast path is explicitly nominal and may differ from
 exact executable G-code in compensation-adjusted geometry and contour density.
 
 Motion Review has two independent visibility checkboxes. **Show drawing** is on

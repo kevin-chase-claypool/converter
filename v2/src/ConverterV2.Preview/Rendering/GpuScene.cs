@@ -30,13 +30,15 @@ public sealed class GpuScene
         new(0.012f, 0.023f, 0.038f);
 
     private readonly GpuPath[] _paths;
+    private readonly GpuPath[] _overlays;
 
     public GpuScene(
         string sourceName,
         GeometryBounds bounds,
         IEnumerable<GpuPath> paths,
         Vector2? guideCenter = null,
-        Vector3? backgroundColor = null)
+        Vector3? backgroundColor = null,
+        IEnumerable<GpuPath>? overlays = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceName);
         ArgumentNullException.ThrowIfNull(paths);
@@ -56,6 +58,7 @@ public sealed class GpuScene
             backgroundColor ??
             DefaultBackgroundColor;
         _paths = paths.ToArray();
+        _overlays = overlays?.ToArray() ?? [];
     }
 
     public string SourceName { get; }
@@ -69,6 +72,8 @@ public sealed class GpuScene
     public Vector3 BackgroundColor { get; }
 
     public IReadOnlyList<GpuPath> Paths => _paths;
+
+    public IReadOnlyList<GpuPath> Overlays => _overlays;
 
     public int VertexCount => _paths.Sum(path => path.Vertices.Length);
 }

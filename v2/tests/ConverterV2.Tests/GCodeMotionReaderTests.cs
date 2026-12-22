@@ -4,6 +4,7 @@ using ConverterV2.Host.ViewModels;
 using ConverterV2.NativePlanning;
 using ConverterV2.Planning;
 using ConverterV2.Preview;
+using ConverterV2.Preview.Rendering;
 
 namespace ConverterV2.Tests;
 
@@ -225,6 +226,31 @@ public sealed class GCodeMotionReaderTests
         var playingScene = playback.BuildScene();
         var playingDraw = Assert.Single(playingScene.Paths);
         Assert.Equal(draw.Name, playingDraw.Name);
+        var gantryAxes = Assert.Single(playingScene.Overlays);
+        Assert.Equal("gantry-xy-axes", gantryAxes.Name);
+        Assert.Equal(GpuPrimitive.LineList, gantryAxes.Primitive);
+        Assert.Equal(0.22f, gantryAxes.Opacity, 6);
+        Assert.Equal(4, gantryAxes.Vertices.Length);
+        Assert.Equal(
+            (float)playback.CurrentBedPoint.X,
+            (gantryAxes.Vertices[0].X + gantryAxes.Vertices[1].X) / 2.0f,
+            5);
+        Assert.Equal(
+            (float)playback.CurrentBedPoint.Y,
+            gantryAxes.Vertices[0].Y,
+            5);
+        Assert.Equal(
+            (float)playback.CurrentBedPoint.X,
+            gantryAxes.Vertices[2].X,
+            5);
+        Assert.Equal(
+            (float)playback.CurrentBedPoint.Y,
+            (gantryAxes.Vertices[2].Y + gantryAxes.Vertices[3].Y) / 2.0f,
+            5);
+        Assert.True(
+            gantryAxes.Vertices[1].X - gantryAxes.Vertices[0].X > 100000.0f);
+        Assert.True(
+            gantryAxes.Vertices[3].Y - gantryAxes.Vertices[2].Y > 100000.0f);
         Assert.DoesNotContain(
             playingScene.Paths,
             path =>
