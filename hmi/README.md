@@ -93,11 +93,16 @@ The browser console monitors:
   work-A motor degrees. The published SVG remains the sharp artwork source;
   its bed layer is composited on the GPU, while a transparent WebGL canvas
   renders the additive plasma glow, white core, and fourteen procedural sparks
-  as point sprites. A `requestAnimationFrame` motion clock interpolates and
+  as point sprites. The same WebGL frame draws two full-viewport translucent
+  gantry axes, one horizontal at the interpolated pen Y and one vertical at
+  pen X, intersecting at the live pen point without covering the completed
+  artwork. A `requestAnimationFrame`
+  motion clock interpolates and
   bounds velocity prediction between the Sender's roughly 500 ms telemetry
   samples, driving bed rotation and head position from the same frame clock.
   This avoids restarting a 520 ms CSS transition on every sample. Browsers
-  without WebGL retain the SVG/CSS head animation as the fallback. The vector
+  without WebGL retain the SVG/CSS head animation and matching full-gantry
+  translucent cross as the fallback. The vector
   preview supports mouse-wheel or trackpad
   zoom, phone pinch zoom, drag panning, double-click reset, and a fixed
   − / percentage / + overlay. Its SVG camera group zooms to 16× with

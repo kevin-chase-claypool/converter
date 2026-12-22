@@ -557,6 +557,25 @@
             svg.querySelectorAll(".completed-band")
           )
         };
+        if (state.plasma.head &&
+            typeof doc.createElementNS === "function") {
+          var cross = doc.createElementNS(SVG_NS, "g");
+          cross.setAttribute("class", "plasma-xy-cross");
+          cross.setAttribute("aria-hidden", "true");
+          [
+            [-1000, 0, 1000, 0],
+            [0, -1000, 0, 1000]
+          ].forEach(function (segment) {
+            var line = doc.createElementNS(SVG_NS, "line");
+            line.setAttribute("x1", String(segment[0]));
+            line.setAttribute("y1", String(segment[1]));
+            line.setAttribute("x2", String(segment[2]));
+            line.setAttribute("y2", String(segment[3]));
+            line.setAttribute("class", "plasma-xy-cross-axis");
+            cross.appendChild(line);
+          });
+          state.plasma.head.appendChild(cross);
+        }
         var rendererFactory =
           win.XYThetaPlasmaRenderer || global.XYThetaPlasmaRenderer;
         if (rendererFactory && typeof doc.createElement === "function") {

@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-translucent-xy-reticle"></a>
+### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/VERIFIED - Add a translucent XY reticle
+
+- Added both full-viewport translucent XY gantry axes: a horizontal line at
+  predicted pen Y and vertical line at pen X intersect exactly at the live pen
+  point. The WebGL renderer draws two viewport-spanning segments (`gl.LINES`)
+  before 17 additive point sprites; the SVG fallback overextends matching lines
+  in the moving head group so the viewport clips them at full span.
+- The cross is pointer-transparent display guidance only. It shares the same
+  animation frame, velocity follower, zoom transform, and device-pixel scale
+  as the plasma head and disappears with an inactive/hidden head.
+- Verification: updated fake-GL contract requires one 4-vertex line draw plus
+  17 point sprites on active frames and no draw when inactive; all vertex
+  values are finite. JavaScript syntax, renderer contract, HMI smoke, desktop
+  smoke, and served-asset checks pass.
+- Evidence: `WSW-20261222-012`;
+  `docs/changes/windows-software/2026/2026-12-22-hmi-translucent-xy-reticle.md`.
+- Category: windows-software, rp23cnc-software, hmi, plasma, webgl, xy,
+  reticle, visualization.
+
 <a id="elog-20261222-hmi-plasma-webgl-interpolation"></a>
 ### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/DEPLOYED - Interpolate plasma motion at frame cadence
 

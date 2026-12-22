@@ -39,6 +39,26 @@
     "}"
   ].join("\n");
 
+  var CROSS_VERTEX_SHADER = [
+    "attribute vec2 a_position;",
+    "attribute vec4 a_color;",
+    "uniform vec2 u_viewport;",
+    "varying vec4 v_color;",
+    "void main() {",
+    "  vec2 clip = (a_position / u_viewport) * 2.0 - 1.0;",
+    "  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);",
+    "  v_color = a_color;",
+    "}"
+  ].join("\n");
+
+  var CROSS_FRAGMENT_SHADER = [
+    "precision mediump float;",
+    "varying vec4 v_color;",
+    "void main() {",
+    "  gl_FragColor = v_color;",
+    "}"
+  ].join("\n");
+
   function compile(gl, type, source) {
     var shader = gl.createShader(type);
     if (!shader) return null;
@@ -51,9 +71,9 @@
     return shader;
   }
 
-  function createProgram(gl) {
-    var vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-    var fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  function createProgram(gl, vertexSource, fragmentSource) {
+    var vertex = compile(gl, gl.VERTEX_SHADER, vertexSource);
+    var fragment = compile(gl, gl.FRAGMENT_SHADER, fragmentSource);
     if (!vertex || !fragment) {
       if (vertex) gl.deleteShader(vertex);
       if (fragment) gl.deleteShader(fragment);
@@ -98,22 +118,43 @@
     var gl = canvas.getContext("webgl", contextOptions) ||
       canvas.getContext("experimental-webgl", contextOptions);
     if (!gl) return null;
-    var program = createProgram(gl);
+    var program = createProgram(gl, VERTEX_SHADER, FRAGMENT_SHADER);
     if (!program) return null;
+    var crossProgram = createProgram(
+      gl,
+      CROSS_VERTEX_SHADER,
+      CROSS_FRAGMENT_SHADER
+    );
+    if (!crossProgram) {
+      gl.deleteProgram(program);
+      return null;
+    }
 
     var buffer = gl.createBuffer();
+    var crossBuffer = gl.createBuffer();
     var position = gl.getAttribLocation(program, "a_position");
     var size = gl.getAttribLocation(program, "a_size");
     var color = gl.getAttribLocation(program, "a_color");
     var seed = gl.getAttribLocation(program, "a_seed");
     var viewportUniform = gl.getUniformLocation(program, "u_viewport");
+    var crossPosition = gl.getAttribLocation(crossProgram, "a_position");
+    var crossColor = gl.getAttribLocation(crossProgram, "a_color");
+    var crossViewportUniform =
+      gl.getUniformLocation(crossProgram, "u_viewport");
     var data = new Float32Array(MAX_POINTS * FLOATS_PER_POINT);
+    var crossData = new Float32Array(4 * 6);
     var disposed = false;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(
       gl.ARRAY_BUFFER,
       data.byteLength,
+      gl.DYNAMIC_DRAW
+    );
+    gl.bindBuffer(gl.ARRAY_BUFFER, crossBuffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      crossData.byteLength,
       gl.DYNAMIC_DRAW
     );
     gl.disable(gl.DEPTH_TEST);
@@ -147,6 +188,47 @@
       var pixelScale = Math.min(scaleX, scaleY) * zoomScale;
       var time = Number(frame.now) || 0;
       var count = 0;
+      var crossCount = 0;
+
+      function crossVertex(px, py, red, green, blue, alpha) {
+        var offset = crossCount * 6;
+        crossData[offset] = px;
+        crossData[offset + 1] = py;
+        crossData[offset + 2] = red;
+        crossData[offset + 3] = green;
+        crossData[offset + 4] = blue;
+        crossData[offset + 5] = alpha;
+        crossCount++;
+      }
+
+      crossVertex(0, y, 0.48, 0.84, 1.0, 0.22);
+      crossVertex(canvas.width, y, 0.48, 0.84, 1.0, 0.22);
+      crossVertex(x, 0, 0.48, 0.84, 1.0, 0.22);
+      crossVertex(x, canvas.height, 0.48, 0.84, 1.0, 0.22);
+
+      gl.useProgram(crossProgram);
+      gl.uniform2f(crossViewportUniform, canvas.width, canvas.height);
+      gl.bindBuffer(gl.ARRAY_BUFFER, crossBuffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, crossData);
+      gl.enableVertexAttribArray(crossPosition);
+      gl.vertexAttribPointer(
+        crossPosition,
+        2,
+        gl.FLOAT,
+        false,
+        6 * 4,
+        0
+      );
+      gl.enableVertexAttribArray(crossColor);
+      gl.vertexAttribPointer(
+        crossColor,
+        4,
+        gl.FLOAT,
+        false,
+        6 * 4,
+        2 * 4
+      );
+      gl.drawArrays(gl.LINES, 0, crossCount);
 
       writePoint(data, count++, x, y, 42 * pixelScale,
         0.22, 0.70, 1.0, 0.28, 0.1);
@@ -190,7 +272,9 @@
       if (disposed) return;
       disposed = true;
       gl.deleteBuffer(buffer);
+      gl.deleteBuffer(crossBuffer);
       gl.deleteProgram(program);
+      gl.deleteProgram(crossProgram);
     }
 
     return {
@@ -204,7 +288,9 @@
     create: create,
     _test: {
       vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER
+      fragmentShader: FRAGMENT_SHADER,
+      crossVertexShader: CROSS_VERTEX_SHADER,
+      crossFragmentShader: CROSS_FRAGMENT_SHADER
     }
   };
 })(window);

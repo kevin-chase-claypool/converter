@@ -663,6 +663,15 @@ button { cursor: pointer; }
   pointer-events: none;
   z-index: 2;
 }
+.plasma-preview .plasma-xy-cross line {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+.plasma-preview .plasma-xy-cross-axis {
+  stroke: #79cfff;
+  stroke-width: 0.7;
+  opacity: 0.22;
+}
 .live-preview.preview-interactive {
   touch-action: none;
   cursor: zoom-in;

@@ -30,6 +30,7 @@ function createFakeGl() {
     COLOR_BUFFER_BIT: 11,
     FLOAT: 12,
     POINTS: 13,
+    LINES: 14,
     createShader(type) {
       return {id: nextId++, type};
     },
@@ -55,7 +56,16 @@ function createFakeGl() {
       return {id: nextId++};
     },
     getAttribLocation(_program, name) {
-      return ["a_position", "a_size", "a_color", "a_seed"].indexOf(name);
+      return [
+        "a_position",
+        "a_size",
+        "a_color",
+        "a_seed",
+        "a_position",
+        "a_color"
+      ].filter((candidate, index, all) =>
+        all.indexOf(candidate) === index
+      ).indexOf(name);
     },
     getUniformLocation() {
       return {id: nextId++};
@@ -108,16 +118,19 @@ renderer.render({
 
 assert.equal(canvas.width, 640);
 assert.equal(canvas.height, 440);
-assert.equal(fake.calls.draws.length, 1);
-assert.equal(fake.calls.draws[0].mode, fake.gl.POINTS);
-assert.equal(fake.calls.draws[0].count, 17);
-assert.equal(fake.calls.bufferUploads[0].length, 17 * 8);
+assert.equal(fake.calls.draws.length, 2);
+assert.equal(fake.calls.draws[0].mode, fake.gl.LINES);
+assert.equal(fake.calls.draws[0].count, 4);
+assert.equal(fake.calls.draws[1].mode, fake.gl.POINTS);
+assert.equal(fake.calls.draws[1].count, 17);
+assert.equal(fake.calls.bufferUploads[0].length, 4 * 6);
+assert.equal(fake.calls.bufferUploads[1].length, 17 * 8);
 assert.ok(
-  fake.calls.bufferUploads[0].every(Number.isFinite),
+  fake.calls.bufferUploads.flat().every(Number.isFinite),
   "all plasma point attributes must be finite"
 );
-assert.equal(fake.calls.bufferUploads[0][0], 320);
-assert.equal(fake.calls.bufferUploads[0][1], 220);
+assert.equal(fake.calls.bufferUploads[1][0], 320);
+assert.equal(fake.calls.bufferUploads[1][1], 220);
 
 renderer.render({
   x: 160,
@@ -128,7 +141,7 @@ renderer.render({
   viewport: {width: 320, height: 220},
   now: 1.5
 });
-assert.equal(fake.calls.draws.length, 1, "inactive preview must not draw particles");
+assert.equal(fake.calls.draws.length, 2, "inactive preview must not draw particles or cross");
 renderer.dispose();
 
 console.log("WebGL plasma renderer checks passed.");
