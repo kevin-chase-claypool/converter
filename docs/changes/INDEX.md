@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-006` | windows-software, rp23cnc-software | implemented | [Reprint completed CMYK history from the HMI](windows-software/2026/2026-12-22-hmi-reprint-history.md) |
 | 2026-12-22 | `WSW-20261222-005` | windows-software, rp23cnc-software | implemented | [Keep basic HMI status visible and shrink the splash logo](windows-software/2026/2026-12-22-persistent-hmi-status-and-splash.md) |
 | 2026-12-22 | `WSW-20261222-004` | windows-software, rp23cnc-software | implemented | [Fill the phone width when the browser reports a wide viewport](windows-software/2026/2026-12-22-phone-wide-viewport-fill.md) |
 | 2026-12-22 | `WSW-20261222-003` | windows-software, rp23cnc-software | verified | [Refresh embedded Device HMI assets after deployment](windows-software/2026/2026-12-22-embedded-webview-preview-refresh.md) |

@@ -292,6 +292,7 @@ for the exact deployment, rollback, and verification boundary.
 | `GET` | `/api/v1/work-queue` | Read FIFO CMYK package queue and last-10 past prints |
 | `POST` | `/api/v1/work-queue/packages` | Atomically enqueue four programs in Y→C→M→K order |
 | `POST` | `/api/v1/work-queue/packages/{id}/print` | Start and continue the FIFO-head package with fresh preflight/start safety per channel |
+| `POST` | `/api/v1/work-queue/packages/{id}/reprint` | Clone a completed history package as four fresh jobs and start it through guarded FIFO printing |
 | `GET` | `/api/v1/events` | Authenticated SSE `sender-state` snapshots |
 | `GET` | `/api/v1/owner` | Read the active lease owner/expiry without its token |
 | `POST` | `/api/v1/owner/claim` | Claim the single short-lived mutation lease |
@@ -337,6 +338,14 @@ Fault, safety rejection, or restart disarms continuation. Completed history
 moves only through that core evidence hook; the mock transport supplies no
 hardware authority or completion and the past-prints list therefore stays
 empty in the current deployed mode.
+
+The owner-leased history reprint route never resets completed jobs or removes
+the archived package. It verifies and reads the four stored programs, creates
+fresh job identities, enqueues a new package with `reprintOfPackageId`, and
+then runs the same Validate/Preflight/Start and per-channel continuation path.
+The work queue must be empty, or already contain the same history item's
+blocked reprint at its head, so failed retries reuse the existing copy rather
+than duplicating jobs.
 
 Optional upload header:
 

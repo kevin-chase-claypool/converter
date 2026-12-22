@@ -479,6 +479,26 @@ button { cursor: pointer; }
   font-size: 11px;
 }
 
+.queue-reprint-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.queue-reprint {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.queue-reprint-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  text-align: right;
+  font-size: 11px;
+}
+
 .queue-steps {
   display: flex;
   align-items: stretch;

@@ -220,6 +220,110 @@ public sealed class WorkQueueTests
     }
 
     [Fact]
+    public async Task Reprint_from_history_creates_fresh_jobs_and_keeps_history()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var original = await supervisor.UploadPackageAsync(
+            PackageRequest("portrait", "profile-a"),
+            TestContext.Current.CancellationToken);
+        await CompletePackageAsync(supervisor, original);
+
+        var before = supervisor.GetWorkQueueSnapshot();
+        Assert.Empty(before.Queue);
+        var archived = Assert.Single(before.PastPrints);
+        Assert.Equal(original.Id, archived.Id);
+
+        var reprint = await supervisor.ReprintPackageAsync(
+            original.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(original.Id, reprint.Id);
+        Assert.Equal(original.Id, reprint.ReprintOfPackageId);
+        Assert.Equal(reprint.Id, Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue).Id);
+        Assert.Equal(
+            original.Id,
+            Assert.Single(
+                supervisor.GetWorkQueueSnapshot().PastPrints).Id);
+        Assert.Equal(WorkQueuePackageState.InProgress, reprint.State);
+        Assert.Equal("Y", reprint.CurrentChannel);
+        Assert.Equal(SenderJobState.Running, reprint.Programs[0].State);
+        Assert.Equal(4, reprint.Programs.Count);
+        for (var index = 0; index < reprint.Programs.Count; index++)
+        {
+            Assert.NotEqual(
+                original.Programs[index].JobId,
+                reprint.Programs[index].JobId);
+            Assert.Equal(
+                original.Programs[index].Sha256,
+                reprint.Programs[index].Sha256);
+        }
+        Assert.Equal(8, supervisor.ListJobs().Count);
+    }
+
+    [Fact]
+    public async Task Blocked_reprint_is_retried_without_duplicate_jobs()
+    {
+        var safety = new MachineSafetyTestSource();
+        var supervisor = await CreateSupervisorAsync(safetySource: safety);
+        var original = await supervisor.UploadPackageAsync(
+            PackageRequest("retry-history", "profile-a"),
+            TestContext.Current.CancellationToken);
+        await CompletePackageAsync(supervisor, original);
+        safety.IsSafe = false;
+
+        await Assert.ThrowsAsync<SenderSafetyBlockedException>(() =>
+            supervisor.ReprintPackageAsync(
+                original.Id,
+                TestContext.Current.CancellationToken));
+
+        var blocked = Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue);
+        Assert.Equal(original.Id, blocked.ReprintOfPackageId);
+        Assert.Equal(WorkQueuePackageState.Blocked, blocked.State);
+        Assert.Equal(8, supervisor.ListJobs().Count);
+
+        safety.IsSafe = true;
+        var resumed = await supervisor.ReprintPackageAsync(
+            original.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(blocked.Id, resumed.Id);
+        Assert.Equal(WorkQueuePackageState.InProgress, resumed.State);
+        Assert.Equal("Y", resumed.CurrentChannel);
+        Assert.Equal(8, supervisor.ListJobs().Count);
+    }
+
+    [Fact]
+    public async Task Reprint_requires_the_work_queue_to_be_empty()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var original = await supervisor.UploadPackageAsync(
+            PackageRequest("completed-source", "profile-a"),
+            TestContext.Current.CancellationToken);
+        await CompletePackageAsync(supervisor, original);
+        var pending = await supervisor.UploadPackageAsync(
+            PackageRequest("pending-work", "profile-a"),
+            TestContext.Current.CancellationToken);
+        var jobsBefore = supervisor.ListJobs().Count;
+
+        var exception = await Assert.ThrowsAsync<SenderConflictException>(() =>
+            supervisor.ReprintPackageAsync(
+                original.Id,
+                TestContext.Current.CancellationToken));
+
+        Assert.Contains("work queue must be empty", exception.Message);
+        Assert.Equal(jobsBefore, supervisor.ListJobs().Count);
+        Assert.Equal(
+            pending.Id,
+            Assert.Single(supervisor.GetWorkQueueSnapshot().Queue).Id);
+        Assert.Equal(
+            original.Id,
+            Assert.Single(
+                supervisor.GetWorkQueueSnapshot().PastPrints).Id);
+    }
+
+    [Fact]
     public async Task File_system_queue_and_history_survive_restart()
     {
         var directory = Path.Combine(
@@ -263,6 +367,43 @@ public sealed class WorkQueueTests
                 "YCMK",
                 string.Concat(pending.Programs.Select(
                     program => program.Channel)));
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task File_system_reprint_link_survives_restart()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            "ConverterV2.WorkQueueTests",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var first = await CreateSupervisorAsync(
+                jobStore: new FileSystemJobStore(directory),
+                workQueueStore: new FileSystemWorkQueueStore(directory));
+            var original = await first.UploadPackageAsync(
+                PackageRequest("completed-reprint", "profile-a"),
+                TestContext.Current.CancellationToken);
+            await CompletePackageAsync(first, original);
+            var reprint = await first.ReprintPackageAsync(
+                original.Id,
+                TestContext.Current.CancellationToken);
+
+            var restarted = await CreateSupervisorAsync(
+                jobStore: new FileSystemJobStore(directory),
+                workQueueStore: new FileSystemWorkQueueStore(directory));
+            var pending = Assert.Single(
+                restarted.GetWorkQueueSnapshot().Queue);
+
+            Assert.Equal(reprint.Id, pending.Id);
+            Assert.Equal(original.Id, pending.ReprintOfPackageId);
+            Assert.Equal(8, restarted.ListJobs().Count);
         }
         finally
         {
@@ -581,6 +722,23 @@ public sealed class WorkQueueTests
         await supervisor.PreflightAsync(
             jobId,
             TestContext.Current.CancellationToken);
+    }
+
+    private static async Task CompletePackageAsync(
+        SenderSupervisor supervisor,
+        SenderPackageSummary package)
+    {
+        foreach (var program in package.Programs)
+        {
+            await MakeReadyAsync(supervisor, program.JobId);
+            await supervisor.StartAsync(
+                program.JobId,
+                TestContext.Current.CancellationToken);
+            await supervisor.AcknowledgeJobCompletionAsync(
+                program.JobId,
+                CompleteEvidence(),
+                TestContext.Current.CancellationToken);
+        }
     }
 
     private static SenderJobCompletionEvidence CompleteEvidence(

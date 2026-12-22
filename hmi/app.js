@@ -354,12 +354,20 @@
     var timing=isPast
       ? '<span>Completed</span><span>'+escapeHtml(pkg.completedAt||"—")+'</span>'
       : '<span>Current / next</span><span>'+escapeHtml(current||"—")+'</span>';
+    var reprint="";
+    if(isPast){
+      var reprintEnabled=canReprintPackage(pkg.id);
+      reprint='<div class="queue-reprint-row"><button type="button" class="btn ghost queue-reprint" data-reprint="'+
+        escapeHtml(pkg.id)+'" data-reprint-name="'+escapeHtml(pkg.name||"package")+'"'+
+        (reprintEnabled?'':' disabled')+' aria-label="Reprint '+escapeHtml(pkg.name||"package")+
+        '">↻ Reprint</button></div>';
+    }
     return '<div class="queue-item'+(index===0&&!isPast?' head':'')+'">'+
       '<div class="split"><b>'+escapeHtml(pkg.name)+'</b>'+badge(stateLabel,queuePackageStyle(pkg.state))+'</div>'+
       '<div class="queue-order" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+channels+'</div>'+
       '<div class="meta"><span>Queue order</span><span>'+escapeHtml((pkg.order||[]).join(" → "))+'</span>'+
         '<span>Complete</span><span>'+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+'</span>'+
-        timing+'</div>'+executionNote+
+        timing+'</div>'+executionNote+reprint+
       '</div>';
   }
   function renderWorkQueueCards() {
@@ -386,7 +394,8 @@
       status:app.sender.status,
       activeJob:app.sender.activeJob,
       latestJob:app.sender.latestJob,
-      controllerProbe:app.sender.controllerProbe
+      controllerProbe:app.sender.controllerProbe,
+      workQueue:app.sender.workQueue
     };
   }
   function operatorControls() {
@@ -491,6 +500,17 @@
     var controls=operatorControls();
     return runtimeChannelAvailable() && !!controls &&
       controls.canStart(operatorSnapshot(),app.sender.runtimeControlsEnabled,app.sender.runtimeBusy);
+  }
+  function canReprintPackage(packageId) {
+    if(app.demo)return false;
+    var controls=operatorControls();
+    return runtimeChannelAvailable()&&!!controls&&
+      controls.canReprintPackage(
+        operatorSnapshot(),
+        app.sender.runtimeControlsEnabled,
+        app.sender.runtimeBusy,
+        packageId
+      );
   }
   function canHold() {
     if(app.demo) return app.machine === "run";
@@ -1324,6 +1344,14 @@
       return controls.requestStartJob(job.id);
     },successMessage);
   }
+  function requestReprintPackage(packageId,packageName) {
+    var controls=operatorControls();
+    if(!controls||!canReprintPackage(packageId))return Promise.resolve(null);
+    return senderOperatorRequest(function(){
+      return controls.requestReprintPackage(packageId);
+    },"Reprint requested: fresh Y → C → M → K copy for "+
+      (packageName||"history package")+" is validating and starting.");
+  }
   function applySenderConnection(state,error){
     if(app.demo)return;
     var previous=app.sender.connection;
@@ -1733,9 +1761,22 @@
     render();
   }
   root.addEventListener("click",function(e){
-    var b=e.target.closest("[data-page], [data-action], [data-choose], [data-jog]");
+    var b=e.target.closest("[data-page], [data-action], [data-choose], [data-jog], [data-reprint]");
     if(!b||b.disabled)return;
     if(b.dataset.page){go(b.dataset.page);return;}
+    if(b.dataset.reprint){
+      var packageId=b.dataset.reprint;
+      var packageName=b.dataset.reprintName||"this package";
+      if(!canReprintPackage(packageId)){
+        toast("Reprint requires an empty queue, a fresh Idle controller and enabled operator controls.");
+        return;
+      }
+      ask("Reprint "+escapeHtml(packageName)+"?",
+        "This creates a fresh Y → C → M → K queue copy and starts it after validation, preflight and a fresh Idle controller check. Confirm the paper, bed, toolhead and physical emergency stop are ready.",
+        function(){requestReprintPackage(packageId,packageName);},
+        "Reprint package");
+      return;
+    }
     if(b.dataset.choose){
       var type=b.dataset.choose,val=b.dataset.value;
       if(type==="jogSystem")app.jogSystem=val;

@@ -41,6 +41,10 @@ RUNTIME_CONTROL_BODY = (
     b'{"feedOverridePercent":85,"canAdjustFeedOverride":true,'
     b'"canPause":true,"canResume":false,"canStop":true,"isPersistent":false}'
 )
+REPRINT_BODY = (
+    b'{"id":"reprint-package-1","name":"portrait","state":"InProgress",'
+    b'"reprintOfPackageId":"package-past"}'
+)
 OPERATOR_LEASE_TOKEN = "operator-lease-token-1234567890"
 CAMERA_STATUS_BODY = (
     b'{"enabled":true,"connectionState":"Ready","endpoint":"127.0.0.1:80",'
@@ -147,6 +151,12 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
                 return
             self.send_response(204)
             self.end_headers()
+            return
+        if self.path == "/api/v1/work-queue/packages/package-past/reprint":
+            if self.headers.get("X-Owner-Lease") != OPERATOR_LEASE_TOKEN:
+                self.send_error(409)
+                return
+            self.send_json(200, REPRINT_BODY)
             return
         if self.path in {
             "/api/v1/jobs/job-1/validate",
@@ -711,6 +721,75 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn(b"Start requires", raised.exception.read())
         self.assertEqual([], FakeSenderHandler.post_requests)
 
+    def test_operator_reprint_is_disabled_by_default(self):
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url(
+                "/api/sender/work-queue/packages/package-past/reprint"
+            ),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=5)
+        self.assertEqual(403, raised.exception.code)
+        self.assertIn(
+            b"Operator controls are disabled",
+            raised.exception.read(),
+        )
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+    def test_operator_reprint_claims_lease_and_releases_it(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url(
+                "/api/sender/work-queue/packages/package-past/reprint"
+            ),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with urlopen(request, timeout=5) as response:
+            body = response.read()
+        self.assertEqual("reprint-package-1", json.loads(body)["id"])
+        self.assertEqual("package-past", json.loads(body)["reprintOfPackageId"])
+        self.assertEqual(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/work-queue/packages/package-past/reprint",
+                "/api/v1/owner/release",
+            ],
+            [entry[0] for entry in FakeSenderHandler.post_requests],
+        )
+        self.assertEqual(
+            ["", OPERATOR_LEASE_TOKEN, OPERATOR_LEASE_TOKEN],
+            FakeSenderHandler.lease_headers,
+        )
+
+    def test_operator_reprint_rejects_cross_origin_and_body(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        for headers, body, expected in (
+            ({"Origin": "https://evil.example"}, b"", 403),
+            ({"Origin": origin}, b"unexpected", 400),
+        ):
+            with self.subTest(status=expected):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(
+                        Request(
+                            self.proxy_url(
+                                "/api/sender/work-queue/packages/"
+                                "package-past/reprint"
+                            ),
+                            data=body,
+                            headers=headers,
+                            method="POST",
+                        ),
+                        timeout=5,
+                    )
+                self.assertEqual(expected, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
     def test_camera_status_is_proxied_through_a_fixed_route(self):
         with urlopen(
             self.proxy_url("/api/camera/status"),
@@ -865,6 +944,7 @@ class MonitorProxyTests(unittest.TestCase):
         )
         self.assertIn(".status-link{display:inline-flex", css)
         self.assertIn("html.phone-fit-active .status-link{", css)
+        self.assertIn(".queue-reprint{", css)
         self.assertIn(
             ".splash-overlay .splash-core{width:34%;"
             "font-size:clamp(44px,8.5vw,58px)}",
@@ -925,6 +1005,8 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("phone-fit-active", viewport_fit)
         self.assertIn("planFor", viewport_fit)
         self.assertIn("requestStartJob", operators)
+        self.assertIn("requestReprintPackage", operators)
+        self.assertIn("canReprintPackage", operators)
         self.assertIn("/api/sender/controller/runtime/", operators)
         self.assertIn('controllerState === "Idle"', operators)
         self.assertEqual("no-store", cache_control)

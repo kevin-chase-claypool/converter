@@ -60,6 +60,9 @@ PREVIEW_PATH = re.compile(
 START_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/start$"
 )
+REPRINT_PATH = re.compile(
+    r"^/api/sender/work-queue/packages/([A-Za-z0-9._-]{1,128})/reprint$"
+)
 OPERATOR_OWNER_ID = "xytheta-hmi-operator"
 STATIC_FILES = {
     "",
@@ -271,7 +274,8 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.record_client_diagnostics()
             return
         start_match = START_PATH.fullmatch(path)
-        if start_match:
+        reprint_match = REPRINT_PATH.fullmatch(path)
+        if start_match or reprint_match:
             if not self.allow_runtime_controls:
                 self.relay_json_response(
                     403,
@@ -290,7 +294,10 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                     service_label="Sender operator control",
                 )
                 return
-            self.proxy_sender_start(start_match.group(1))
+            if start_match:
+                self.proxy_sender_start(start_match.group(1))
+            else:
+                self.proxy_sender_reprint(reprint_match.group(1))
             return
         sender_runtime_path = SENDER_RUNTIME_POST_PATHS.get(path)
         if sender_runtime_path is not None:
@@ -640,6 +647,59 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                     break
             else:
                 outcome = result
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            unavailable = True
+        finally:
+            try:
+                self.exchange_sender_json(
+                    "POST",
+                    "/api/v1/owner/release",
+                    lease_token=lease_token,
+                    timeout=10,
+                )
+            except (URLError, OSError, TimeoutError):
+                pass
+        if unavailable:
+            self.send_error(503, "Sender operator control unavailable")
+        elif outcome is not None:
+            self.relay_sender_json(outcome, "Sender operator control")
+
+    def proxy_sender_reprint(self, package_id: str) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            self.send_error(400, "Invalid Content-Length")
+            return
+        if content_length != 0:
+            self.send_error(400, "Reprint does not accept a request body")
+            return
+
+        try:
+            claimed = self.exchange_sender_json(
+                "POST",
+                "/api/v1/owner/claim",
+                payload=json.dumps(
+                    {"ownerId": OPERATOR_OWNER_ID},
+                    separators=(",", ":"),
+                ).encode("utf-8"),
+            )
+            if claimed[0] >= 400:
+                self.relay_sender_json(claimed, "Sender operator control")
+                return
+            lease_token = self.extract_lease_token(claimed[2])
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            self.send_error(503, "Sender operator control unavailable")
+            return
+
+        outcome = None
+        unavailable = False
+        try:
+            outcome = self.exchange_sender_json(
+                "POST",
+                f"/api/v1/work-queue/packages/{package_id}/reprint",
+                lease_token=lease_token,
+                timeout=30,
+            )
         except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
             unavailable = True
         finally:

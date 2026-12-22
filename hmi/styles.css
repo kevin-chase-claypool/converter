@@ -194,6 +194,8 @@ h3{font-size:16px}
 .queue-arrow{display:grid;place-items:center;color:#64758a;font-weight:800}
 .queue-mode{margin:8px 0 0;color:#52637a}
 .queue-mode.blocked{color:#a42727;font-weight:700}
+.queue-reprint-row{display:flex;justify-content:flex-end;margin-top:10px}
+.queue-reprint{min-height:46px;padding:8px 14px;font-size:13px}
 @media(max-width:600px){
   :root{--transport-height:clamp(154px,27dvh,184px)}
   .app-shell{grid-template-rows:58px 68px minmax(0,1fr) var(--transport-height);border-width:5px}
@@ -229,6 +231,7 @@ h3{font-size:16px}
   .queue-order{gap:3px}
   .queue-channel{padding:6px 2px}
   .queue-channel b{font-size:15px}
+  .queue-reprint{min-height:44px;padding:7px 12px;font-size:12px}
   .transport{gap:6px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}
   .transport-feed{grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px;gap:3px}
   .transport-feed-copy small{font-size:9px;letter-spacing:.04em}
@@ -275,6 +278,7 @@ html.phone-fit-active .job-preview{border-radius:6px}
 html.phone-fit-active .queue-order{gap:3px}
 html.phone-fit-active .queue-channel{padding:6px 2px}
 html.phone-fit-active .queue-channel b{font-size:15px}
+html.phone-fit-active .queue-reprint{min-height:44px;padding:7px 12px;font-size:12px}
 html.phone-fit-active .transport{gap:6px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}
 html.phone-fit-active .transport-feed{grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px;gap:3px}
 html.phone-fit-active .transport-feed-copy small{font-size:9px;letter-spacing:.04em}

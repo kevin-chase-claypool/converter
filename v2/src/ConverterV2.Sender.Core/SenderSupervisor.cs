@@ -325,73 +325,221 @@ public sealed partial class SenderSupervisor
         await _operationGate.WaitAsync(cancellationToken);
         try
         {
-            QueuedPrintPackage package;
+            return await PrintPackageCoreAsync(packageId, cancellationToken);
+        }
+        finally
+        {
+            _operationGate.Release();
+        }
+    }
+
+    public async Task<SenderPackageSummary> ReprintPackageAsync(
+        string packageId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(packageId);
+        EnsureInitialized();
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            QueuedPrintPackage? existingReprint = null;
+            QueuedPrintPackage? sourcePackage = null;
+            (PrintPackageProgramReference Reference, SenderJobSummary Summary)[]
+                sourcePrograms = [];
+
             lock (_gate)
             {
-                package = GetQueuedPackageHeadLocked(packageId);
-                var next = GetNextIncompleteProgramLocked(package) ??
-                    throw new SenderConflictException(
-                        $"Work-queue package {package.Name} has no remaining program to print.");
-                if (_printContinuationPackages.Contains(packageId))
+                var snapshot = _workQueueStore.GetSnapshot();
+                existingReprint = snapshot.Queued.FirstOrDefault(item =>
+                    string.Equals(
+                        item.ReprintOfPackageId,
+                        packageId,
+                        StringComparison.Ordinal));
+                if (existingReprint is null)
                 {
-                    var current = package.Programs
-                        .Select(program => GetJob(program.JobId))
-                        .FirstOrDefault(job =>
-                            job.State != SenderJobState.Completed);
-                    if (current is not null &&
-                        current.State is
-                            SenderJobState.Starting or
-                            SenderJobState.Running or
-                            SenderJobState.Held)
+                    if (snapshot.Queued.Count > 0)
                     {
-                        return BuildPackageSummaryLocked(package);
+                        throw new SenderConflictException(
+                            "The work queue must be empty before a history package can be reprinted; finish queued work first.");
                     }
-                }
 
-                var nextState = _jobs.TryGetValue(next.JobId, out var nextJob)
-                    ? nextJob.Summary.State
-                    : SenderJobState.Faulted;
-                if (nextState is
-                    SenderJobState.Starting or
-                    SenderJobState.Running or
-                    SenderJobState.Held)
-                {
-                    throw new SenderConflictException(
-                        $"Job {next.JobId} is already {nextState}; finish or stop it before requesting automatic queue printing.");
+                    if (_activeJobId is not null)
+                    {
+                        throw new SenderConflictException(
+                            "A job is active; finish or stop it before reprinting from history.");
+                    }
+
+                    sourcePackage = snapshot.PastPrints
+                        .Select(item => item.Package)
+                        .FirstOrDefault(item => string.Equals(
+                            item.Id,
+                            packageId,
+                            StringComparison.Ordinal));
+                    if (sourcePackage is null)
+                    {
+                        throw new SenderNotFoundException(
+                            $"Past print package {packageId} was not found.");
+                    }
+
+                    sourcePrograms = sourcePackage.Programs.Select(reference =>
+                    {
+                        if (!_jobs.TryGetValue(
+                                reference.JobId,
+                                out var sourceJob))
+                        {
+                            throw new SenderConflictException(
+                                $"Cannot reprint package {sourcePackage.Name}; source job {reference.JobId} is no longer stored.");
+                        }
+
+                        return (reference, sourceJob.Summary);
+                    }).ToArray();
                 }
             }
 
-            try
+            if (existingReprint is not null)
             {
-                await StartNextPackageProgramCoreAsync(
-                    package,
+                return await PrintPackageCoreAsync(
+                    existingReprint.Id,
                     cancellationToken);
             }
-            catch (Exception exception)
+
+            if (sourcePackage is null)
             {
-                lock (_gate)
+                throw new InvalidOperationException(
+                    "Reprint source package was not resolved.");
+            }
+
+            var createdJobIds = new List<string>();
+            var references = new List<PrintPackageProgramReference>();
+            QueuedPrintPackage reprint;
+            try
+            {
+                foreach (var source in sourcePrograms)
                 {
-                    _printContinuationPackages.Remove(packageId);
-                    _printBlockedReasons[packageId] = exception.Message;
-                    _updatedAt = DateTimeOffset.UtcNow;
-                    PublishEventLocked("package-print-blocked");
+                    var gcode = await _store.ReadProgramAsync(
+                        source.Reference.JobId,
+                        source.Reference.Sha256,
+                        cancellationToken);
+                    var uploaded = await UploadCoreAsync(
+                        new JobUploadRequest(
+                            source.Summary.Name,
+                            sourcePackage.ProfileId,
+                            gcode,
+                            IdempotencyKey: null,
+                            source.Summary.EstimatedDurationSeconds),
+                        cancellationToken,
+                        publishEvent: false,
+                        freshIdentity: true);
+                    createdJobIds.Add(uploaded.Summary.Id);
+                    references.Add(
+                        new PrintPackageProgramReference(
+                            source.Reference.Channel,
+                            uploaded.Summary.Id,
+                            uploaded.Summary.Name,
+                            uploaded.Summary.Sha256));
                 }
 
+                reprint = new QueuedPrintPackage(
+                    $"reprint-{sourcePackage.Id}-{Guid.NewGuid():N}",
+                    sourcePackage.Name,
+                    sourcePackage.ProfileId,
+                    sourcePackage.ManifestName,
+                    IdempotencyKeyHash: null,
+                    references,
+                    DateTimeOffset.UtcNow,
+                    ReprintOfPackageId: sourcePackage.Id);
+                await _workQueueStore.EnqueueAsync(
+                    reprint,
+                    cancellationToken);
+            }
+            catch
+            {
+                await RollbackUploadedJobsAsync(createdJobIds);
                 throw;
             }
 
             lock (_gate)
             {
-                _printContinuationPackages.Add(packageId);
-                _printBlockedReasons.Remove(packageId);
                 _updatedAt = DateTimeOffset.UtcNow;
-                PublishEventLocked("package-print-started");
-                return BuildPackageSummaryLocked(package);
+                PublishEventLocked("package-reprinted");
             }
+
+            return await PrintPackageCoreAsync(
+                reprint.Id,
+                cancellationToken);
         }
         finally
         {
             _operationGate.Release();
+        }
+    }
+
+    private async Task<SenderPackageSummary> PrintPackageCoreAsync(
+        string packageId,
+        CancellationToken cancellationToken)
+    {
+        QueuedPrintPackage package;
+        lock (_gate)
+        {
+            package = GetQueuedPackageHeadLocked(packageId);
+            var next = GetNextIncompleteProgramLocked(package) ??
+                throw new SenderConflictException(
+                    $"Work-queue package {package.Name} has no remaining program to print.");
+            if (_printContinuationPackages.Contains(packageId))
+            {
+                var current = package.Programs
+                    .Select(program => GetJob(program.JobId))
+                    .FirstOrDefault(job =>
+                        job.State != SenderJobState.Completed);
+                if (current is not null &&
+                    current.State is
+                        SenderJobState.Starting or
+                        SenderJobState.Running or
+                        SenderJobState.Held)
+                {
+                    return BuildPackageSummaryLocked(package);
+                }
+            }
+
+            var nextState = _jobs.TryGetValue(next.JobId, out var nextJob)
+                ? nextJob.Summary.State
+                : SenderJobState.Faulted;
+            if (nextState is
+                SenderJobState.Starting or
+                SenderJobState.Running or
+                SenderJobState.Held)
+            {
+                throw new SenderConflictException(
+                    $"Job {next.JobId} is already {nextState}; finish or stop it before requesting automatic queue printing.");
+            }
+        }
+
+        try
+        {
+            await StartNextPackageProgramCoreAsync(
+                package,
+                cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            lock (_gate)
+            {
+                _printContinuationPackages.Remove(packageId);
+                _printBlockedReasons[packageId] = exception.Message;
+                _updatedAt = DateTimeOffset.UtcNow;
+                PublishEventLocked("package-print-blocked");
+            }
+
+            throw;
+        }
+
+        lock (_gate)
+        {
+            _printContinuationPackages.Add(packageId);
+            _printBlockedReasons.Remove(packageId);
+            _updatedAt = DateTimeOffset.UtcNow;
+            PublishEventLocked("package-print-started");
+            return BuildPackageSummaryLocked(package);
         }
     }
 
@@ -851,7 +999,8 @@ public sealed partial class SenderSupervisor
     private async Task<(SenderJobSummary Summary, bool Created)> UploadCoreAsync(
         JobUploadRequest request,
         CancellationToken cancellationToken,
-        bool publishEvent)
+        bool publishEvent,
+        bool freshIdentity = false)
     {
         var bytes = Encoding.UTF8.GetBytes(request.GCode);
         if (bytes.Length > _maximumJobBytes)
@@ -865,7 +1014,10 @@ public sealed partial class SenderSupervisor
         var profileHash = Convert.ToHexString(
             SHA256.HashData(Encoding.UTF8.GetBytes(request.ProfileId.Trim())))
             .ToLowerInvariant();
-        var id = $"{hash[..12]}-{profileHash[..8]}";
+        var baseId = $"{hash[..12]}-{profileHash[..8]}";
+        var id = freshIdentity
+            ? $"{baseId}-{Guid.NewGuid():N}"
+            : baseId;
         var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
         var motionMode = GCodeJobMetadataParser.ParseMotionMode(request.GCode);
 
@@ -1304,7 +1456,8 @@ public sealed partial class SenderSupervisor
                 _printContinuationPackages.Contains(package.Id),
             archivedCompletedAt is null
                 ? _printBlockedReasons.GetValueOrDefault(package.Id)
-                : null);
+                : null,
+            package.ReprintOfPackageId);
     }
 
     private PersistedSenderJob GetRequiredJob(string jobId)

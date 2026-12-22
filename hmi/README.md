@@ -6,9 +6,9 @@ adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
-and confirmation-protected Stop. The Pi-local HMI server keeps the Sender
-bearer token and temporary owner lease server-side, so neither browser receives
-either credential.
+confirmation-protected Stop, and guarded history Reprint. The Pi-local HMI
+server keeps the Sender bearer token and temporary owner lease server-side, so
+neither browser receives either credential.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -88,7 +88,7 @@ The browser console monitors:
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
   **Auto-print blocked** execution notes, and a last-10 completed-package
-  **Past prints** history;
+  **Past prints** history with confirmation-protected **Reprint** actions;
 - controller connection/freshness/state, machine position, active operation,
   and read-only controller-probe health;
 - a compact read-only controller-settings subset on **System status**,
@@ -154,6 +154,18 @@ Stopped. The confirmation explains that the Pi will validate and preflight
 before motion. Pause/Resume/Stop and feed controls follow the matching
 Sender-reported runtime capability. The browser receives no raw G-code, bearer
 token, or owner-lease token.
+
+Each completed **Past prints** card has a **Reprint** control on both touch and
+laptop views. It is enabled only when relay runtime controls are enabled,
+hardware authority and `canStartMotion` are reported, the controller is
+connected/fresh and Idle, no job is active, the work queue is empty (or already
+holds the same history item's blocked reprint at its head), and the source is
+still in history. Confirmation explains that the HMI will create a fresh
+four-job Y → C → M → K copy and run the normal Validate, Preflight, fresh
+safety gate and Start sequence. The archived package and its completed jobs
+are never reset. A queued reprint is reused on retry, so a blocked attempt
+does not duplicate jobs; another queued package leaves Reprint disabled.
+
 The System status settings card is strictly read-only; full controller
 settings remain read-only in Converter V2, and persistent `$` edits and raw
 controller commands are not exposed by the HMI.
@@ -261,21 +273,22 @@ unavailable through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The interactive-preview zoom, fitted phone layout, persistent status link, and
-compact splash-logo HMI OTA was deployed on 2026-12-22. Active release:
+The interactive-preview zoom, fitted phone layout, persistent status link,
+compact splash logo, and guarded history-reprint HMI OTA was deployed on
+2026-12-22. Active release:
 
 ```text
-6e4134e1-dirty-20261222153018
+7e1796f4-dirty-20261222172407
 ```
 
 Previous rollback release:
 
 ```text
-a935f0b1-dirty-20261222151452
+6e4134e1-dirty-20261222153018
 ```
 
 The archive SHA-256 was
-`eefd3c10748bfc198e0af8e49dd1d41c73f0575b8af4c069bc53105c8778a7ed`.
+`0054fb7b8b01cbfd0b39e150fdd75cd3f9160b0d3f219436d099539417ac15b7`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.
@@ -537,7 +550,8 @@ diagnostics.
    preview, work queue, last-10 past prints, fault/hold/recovery status, and the
    required registration plan. The fixed transport deck and desktop operator
    deck provide feed override, Start/Resume, Pause, and confirmation-protected
-   Stop under Sender-reported authority and state.
+   Stop under Sender-reported authority and state. Completed history cards
+   expose the guarded **Reprint** action on both views.
 2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
 3. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
 4. **INSPECT:** after verified normal end and safe pen park, optical registration → artwork scan → queued still-image package → Windows analysis and validation → Pi commit or cancel/revert acknowledgment → gate release. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.

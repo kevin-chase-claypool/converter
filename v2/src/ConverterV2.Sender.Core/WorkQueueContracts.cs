@@ -81,7 +81,8 @@ public sealed record SenderPackageSummary(
     DateTimeOffset? StartedAt,
     DateTimeOffset? CompletedAt,
     bool AutoPrintArmed = false,
-    string? AutoPrintBlockedReason = null);
+    string? AutoPrintBlockedReason = null,
+    string? ReprintOfPackageId = null);
 
 public sealed record SenderWorkQueueSnapshot(
     IReadOnlyList<SenderPackageSummary> Queue,

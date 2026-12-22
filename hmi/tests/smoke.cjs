@@ -124,6 +124,17 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
         }}).latestJob;
         return jsonResponse(200,job);
       }
+      if(url.startsWith("/api/sender/work-queue/packages/")&&url.endsWith("/reprint")){
+        if(runtime.failStatus){
+          return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Reprint rejected"});
+        }
+        return jsonResponse(200,{
+          id:"reprint-package",
+          name:"portrait",
+          state:"InProgress",
+          reprintOfPackageId:"package-past"
+        });
+      }
       const prefix="/api/sender/controller/runtime/";
       if(url.startsWith(prefix)){
         if(runtime.failStatus){
@@ -166,6 +177,11 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
   }
   function page(to){click("view","page",to);}
   function action(what,region){click(region||"view","action",what);}
+  function reprint(packageId,name){
+    events["view:click"]({target:{closest(){
+      return {disabled:false,dataset:{reprint:packageId,reprintName:name||"portrait"}};
+    }}});
+  }
   function emitSnapshot(snapshot) {
     assert.ok(eventSource,"No sender EventSource in this boot");
     eventSource.readyState=1;
@@ -175,7 +191,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
       lastEventId:snapshot.streamId+":"+snapshot.sequence
     });
   }
-  return {nodes,window,page,action,timers,intervals,events,emitSnapshot,requests,eventSource:()=>eventSource};
+  return {nodes,window,page,action,reprint,timers,intervals,events,emitSnapshot,requests,eventSource:()=>eventSource};
 }
 function senderSnapshot(options) {
   options=options||{};
@@ -960,6 +976,37 @@ function controllerSettingsSnapshot(options) {
   assert.match(queueView.nodes.view.innerHTML,/Auto-print blocked: Safety snapshot unavailable/);
   assert.match(queueView.nodes.view.innerHTML,/Upload only · waiting for a print request/);
   assert.match(queueView.nodes.view.innerHTML,/queue-channel current/);
+  assert.match(queueView.nodes.view.innerHTML,/data-reprint="package-past"[^>]+disabled/);
+
+  const reprintReady=boot("","#/run",null,{runtimeControlsEnabled:true});
+  await new Promise(setImmediate);
+  reprintReady.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:33,hasHardwareAuthority:true,
+    canStartMotion:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[],
+      pastPrints:[queuePackageSummary({id:"package-past",name:"portrait",state:"Completed",completedPrograms:4})],
+      maximumPastPrints:10
+    }
+  }));
+  assert.match(reprintReady.nodes.view.innerHTML,/data-reprint="package-past"/);
+  assert.doesNotMatch(reprintReady.nodes.view.innerHTML,/data-reprint="package-past"[^>]+disabled/);
+  reprintReady.reprint("package-past","portrait");
+  assert.match(reprintReady.nodes["dialog-root"].innerHTML,/Reprint portrait/);
+  const beforeReprint=reprintReady.requests.length;
+  reprintReady.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  assert.equal(reprintReady.requests.length,beforeReprint+1);
+  assert.equal(
+    reprintReady.requests.at(-1).url,
+    "/api/sender/work-queue/packages/package-past/reprint"
+  );
+  assert.equal(reprintReady.requests.at(-1).method,"POST");
+  assert.equal(reprintReady.requests.at(-1).body,"");
 
   console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop and feed override, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){

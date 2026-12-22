@@ -13,7 +13,8 @@ public sealed record QueuedPrintPackage(
     string ManifestName,
     string? IdempotencyKeyHash,
     IReadOnlyList<PrintPackageProgramReference> Programs,
-    DateTimeOffset EnqueuedAt);
+    DateTimeOffset EnqueuedAt,
+    string? ReprintOfPackageId = null);
 
 public sealed record CompletedPrintPackage(
     QueuedPrintPackage Package,

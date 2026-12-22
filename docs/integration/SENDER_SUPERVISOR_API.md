@@ -426,6 +426,29 @@ The current mock transport has no hardware authority and cannot emit completion
 evidence, so live Upload-and-print calls fail closed and Upload only remains
 the usable mode.
 
+### POST `/api/v1/work-queue/packages/{packageId}/reprint`
+
+Requires the current owner lease and a bodyless request. The source must be a
+completed package in the last-10 `pastPrints` history. A reprint never resets
+the archived package or its completed jobs: it reads each immutable source
+program through the hash-verifying job store, creates four fresh job IDs with
+the same program identity and metadata, and enqueues a fresh package whose
+`reprintOfPackageId` identifies the history source.
+
+The route requires the work queue to be empty before creating the copy, or an
+existing queued reprint of the same source at the FIFO head. That second case
+is the retry path when validation, preflight, Start, or safety blocks the first
+attempt: the blocked copy is reused instead of creating duplicate jobs.
+Another queued package or an unrelated active job returns `409` without side
+effects.
+
+After persisting the fresh package, the supervisor invokes the same guarded
+FIFO package print flow: Validate, Preflight, fresh safe-state check, Start,
+and per-channel continuation after trusted completion evidence. A safety
+rejection leaves the fresh copy `Blocked` with a reason and no motion; a later
+request for the same history item retries that copy. The source history record
+remains unchanged.
+
 ### GET `/api/v1/jobs/{id}/preview.svg`
 
 Returns a bounded, locally generated plasma-style trace from immutable G-code.

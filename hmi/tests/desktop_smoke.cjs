@@ -169,6 +169,17 @@ const context = vm.createContext({
         }));}
       });
     }
+    if (url === "/api/sender/work-queue/packages/package-portrait/reprint") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          id:"reprint-package",
+          name:"portrait",
+          state:"InProgress",
+          reprintOfPackageId:"package-portrait"
+        }));}
+      });
+    }
     let body;
     if (url === "/api/sender/diagnostics") {
       body = {
@@ -473,6 +484,71 @@ async function verify() {
       assert.match(nodes.content.innerHTML, pattern, "Missing "+section+" feature");
     }
   }
+
+  navEvent({
+    target:{closest(){return {dataset:{section:"jobs"}};}}
+  });
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:10,
+    eventKind:"job-completed",
+    timestamp:"2026-12-13T03:05:00Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Idle",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:false,
+        canPause:false,
+        canResume:false,
+        canStop:false,
+        isPersistent:false
+      }
+    },
+    activeJob:null,
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Idle",
+      isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[],
+      pastPrints:[queuePackage("portrait","Completed",4)],
+      maximumPastPrints:10
+    }
+  });
+  await new Promise(setImmediate);
+  assert.match(nodes.content.innerHTML, /data-reprint-package="package-portrait"/);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-reprint-package="package-portrait"[^>]+disabled/
+  );
+  const reprintClick = function() {
+    events["content:click"]({
+      target:{
+        closest(selector){
+          return selector === "[data-reprint-package]" ?
+            {disabled:false,dataset:{reprintPackage:"package-portrait"}} : null;
+        }
+      }
+    });
+  };
+  reprintClick();
+  assert.match(nodes.content.innerHTML, /Confirm reprint/);
+  const beforeReprint = requests.length;
+  reprintClick();
+  await new Promise(setImmediate);
+  assert.equal(requests.length, beforeReprint + 1);
+  assert.equal(
+    requests.at(-1).url,
+    "/api/sender/work-queue/packages/package-portrait/reprint"
+  );
+  assert.equal(requests.at(-1).method, "POST");
+  assert.equal(requests.at(-1).body, "");
 
   console.log("Desktop browser smoke checks passed: laptop operator controls with feed/Start/Pause/Resume/Stop confirmations, away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera state, and integrity state.");
 }

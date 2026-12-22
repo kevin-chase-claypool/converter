@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-006` | implemented | [Reprint completed CMYK history from the HMI](2026/2026-12-22-hmi-reprint-history.md) | `hmi`, `history`, `reprint`, `work-queue`, `sender`, `phone`, `desktop`, `operator-controls` |
 | 2026-12-22 | `WSW-20261222-005` | implemented | [Keep basic HMI status visible and shrink the splash logo](2026/2026-12-22-persistent-hmi-status-and-splash.md) | `hmi`, `phone`, `status`, `navigation`, `splash`, `responsive` |
 | 2026-12-22 | `WSW-20261222-004` | implemented | [Fill the phone width when the browser reports a wide viewport](2026/2026-12-22-phone-wide-viewport-fill.md) | `hmi`, `phone`, `mobile`, `viewport`, `responsive`, `android` |
 | 2026-12-22 | `WSW-20261222-003` | verified | [Refresh embedded Device HMI assets after deployment](2026/2026-12-22-embedded-webview-preview-refresh.md) | `converter-v2`, `webview2`, `hmi`, `cache`, `reload`, `live-preview` |

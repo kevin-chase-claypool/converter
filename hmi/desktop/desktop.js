@@ -210,6 +210,16 @@
       operatorControls.canStart(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
   }
 
+  function canReprintOperator(packageId) {
+    return !!operatorControls &&
+      operatorControls.canReprintPackage(
+        readySnapshot(),
+        app.runtimeControlsEnabled,
+        app.operator.busy,
+        packageId
+      );
+  }
+
   function canPauseOperator() {
     return !!operatorControls &&
       operatorControls.canPause(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
@@ -405,6 +415,25 @@
     }
   }
 
+  function handleReprintPackage(packageId) {
+    var packageRecord = workQueueSnapshot().pastPrints.find(function (item) {
+      return item && item.id === packageId;
+    });
+    if (!packageRecord || !canReprintOperator(packageId)) return;
+    if (!operatorConfirming("reprint", packageRecord)) {
+      app.operator.confirmAction = "reprint";
+      app.operator.confirmJobId = packageId;
+      app.operator.error = "";
+      render();
+      return;
+    }
+    operatorRequest(
+      function () { return operatorControls.requestReprintPackage(packageId); },
+      "Reprint requested: fresh Y → C → M → K copy for " +
+        packageRecord.name + " is validating and starting."
+    );
+  }
+
   function currentJob() {
     var snapshot = readySnapshot();
     return snapshot.activeJob || snapshot.latestJob;
@@ -465,12 +494,22 @@
     var timing=isPast
       ? '<small>Completed '+escapeHtml(dateLabel(pkg.completedAt))+'</small>'
       : '<small>Next '+escapeHtml(current||"—")+' · '+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+' complete</small>';
+    var reprint="";
+    if(isPast){
+      var confirming=app.operator&&app.operator.confirmAction==="reprint"&&
+        app.operator.confirmJobId===pkg.id;
+      var reprintEnabled=canReprintOperator(pkg.id);
+      reprint='<div class="queue-reprint-row"><button type="button" class="button queue-reprint"'+
+        ' data-reprint-package="'+escapeHtml(pkg.id)+'"'+(reprintEnabled?'':' disabled')+'>'+
+        (confirming?'Confirm reprint':'↻ Reprint')+'</button></div>'+
+        (confirming?'<small class="queue-reprint-note">Confirm after checking paper, bed, toolhead and physical E-stop.</small>':'');
+    }
     return '<article class="queue-package'+(index===0&&!isPast?' head':'')+'">'+
       '<header><div><strong>'+escapeHtml(pkg.name)+'</strong><small>'+
         escapeHtml((pkg.order||[]).join(" → "))+' · '+escapeHtml(pkg.profileId||"")+'</small></div>'+
         badge(queuePackageLabel(pkg.state),queuePackageStyle(pkg.state))+'</header>'+
       '<div class="queue-steps" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+steps+'</div>'+
-      timing+executionNote+'</article>';
+      timing+executionNote+reprint+'</article>';
   }
 
   function workQueueBody(items,isPast,emptyText) {
@@ -1266,6 +1305,13 @@
   });
 
   content.addEventListener("click", function (event) {
+    var reprintButton = event.target.closest("[data-reprint-package]");
+    if (reprintButton) {
+      if (!reprintButton.disabled) {
+        handleReprintPackage(reprintButton.dataset.reprintPackage);
+      }
+      return;
+    }
     var operatorButton = event.target.closest("[data-operator-action]");
     if (operatorButton) {
       if (operatorButton.disabled) return;

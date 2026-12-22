@@ -1926,6 +1926,24 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   all fitted rows within the 979.81 px shell and the 09:20 screenshot confirmed
   five axes, both zoom buttons, and the full transport row on screen. Evidence:
   `WSW-20261222-004`.
+  Progress 2026-12-22: completed Past prints entries now expose a confirmed
+  Reprint action on phone and desktop HMI. The Sender clones immutable source
+  programs into fresh job/package identities, reuses a blocked FIFO-head retry
+  without duplicates, then runs the existing Validate/Preflight/safety/Start
+  and channel-continuation path. The source history record is never mutated.
+  494/494 .NET and 72/72 HMI tests passed; sender and HMI releases are live.
+  Evidence: `WSW-20261222-006`, `ADR-106`.
+- [ ] **Make sender OTA restart resilient to controller-session release.**
+  A normal sender restart can SIGKILL the old process after its shutdown timeout
+  and start the replacement before RP23CNC releases the previous telnet
+  session, causing the new process's startup ConnectAsync to abort and forcing
+  an idle-safe manual stop/wait/start recovery. Expected benefit: unattended,
+  one-command sender updates without a false rollback. Risk is accepting a
+  stale/unsafe controller session; the fix must fail closed and preserve a
+  verified rollback. Acceptance: sender shutdown drains/cancels SSE clients
+  within its stop window, OTA waits or retries until the old controller
+  session is closed, the replacement opens a fresh Connected/Idle probe before
+  health success, and repeated idle OTA tests require no manual pause.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

@@ -279,6 +279,8 @@ public sealed class FileSystemWorkQueueStore : IWorkQueueStore
     {
         if (package is null ||
             !IsSafeId(package.Id) ||
+            (package.ReprintOfPackageId is not null &&
+             !IsSafeId(package.ReprintOfPackageId)) ||
             string.IsNullOrWhiteSpace(package.Name) ||
             string.IsNullOrWhiteSpace(package.ProfileId) ||
             package.Programs is null ||

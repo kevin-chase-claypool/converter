@@ -576,6 +576,26 @@ app.MapPost(
     });
 
 app.MapPost(
+    "/api/v1/work-queue/packages/{packageId}/reprint",
+    async (
+        string packageId,
+        HttpRequest request,
+        SenderSupervisor supervisor,
+        OwnershipLeaseManager ownershipLease,
+        CancellationToken cancellationToken) =>
+    {
+        var leaseFailure = RequireLease(request, ownershipLease);
+        if (leaseFailure is not null)
+        {
+            return leaseFailure;
+        }
+
+        return await ExecuteAction(() => supervisor.ReprintPackageAsync(
+            packageId,
+            cancellationToken));
+    });
+
+app.MapPost(
     "/api/v1/jobs/{jobId}/validate",
     async (
         string jobId,

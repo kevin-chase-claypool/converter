@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-reprint-history"></a>
+### 🟩 2026-12-22 - HMI/SENDER/HISTORY/DEPLOYED - Reprint completed CMYK history as fresh work
+
+- Added owner-leased, bodyless
+  `POST /api/v1/work-queue/packages/{packageId}/reprint`. It never mutates a
+  completed history record: it verifies and reads the four immutable source
+  programs, creates four fresh job IDs with the same hashes/metadata, enqueues
+  a new package linked by `reprintOfPackageId`, and invokes the existing
+  Validate/Preflight/fresh-safety/Start and per-channel continuation path.
+- Reprint requires an empty work queue, or reuses an already queued and blocked
+  FIFO-head reprint of the same history item. That retry path avoids duplicate
+  jobs; unrelated queued work or an active job conflicts without side effects.
+- Added a fixed same-origin HMI proxy route with server-owned owner lease and
+  shared phone/laptop eligibility plus confirmation-protected **Reprint**
+  buttons on completed Past prints cards. The button is enabled only under
+  runtime policy, hardware authority, `canStartMotion`, fresh connected Idle,
+  no active job, and eligible queue state.
+- Verification: **494/494 .NET tests**, **72/72 HMI Python tests**, JavaScript
+  syntax checks, touch/desktop smoke suites, and a fitted-phone Chromium
+  render (`95.53×44.00` logical button, shell scroll/client `470/470`) passed.
+- Deployment: Sender `7e1796f4-dirty-20261222172326` and HMI
+  `7e1796f4-dirty-20261222172407` are active with rollback releases
+  `097e7618-dirty-20261222004726` and
+  `6e4134e1-dirty-20261222153018`. Live proxy probe reached the new route and
+  returned expected 404 for a nonexistent history ID, with controller Idle and
+  no queue/active-job side effects.
+- First normal sender OTA candidate `7e1796f4-dirty-20261222172102` rolled
+  back after the old sender's SIGTERM timeout/SIGKILL released its telnet
+  session too late for the new process's connect attempt. Manual idle-safe
+  stop, six-second controller release wait, `-NoRestart` install, start, and
+  health check deployed the same binary; failed/older releases were pruned to
+  exactly active plus rollback.
+- Evidence: `WSW-20261222-006`, `ADR-106`;
+  `2026-12-22-hmi-reprint-history.md`.
+- Category: windows-software, rp23cnc-software, hmi, sender, history, reprint,
+  work-queue, phone, desktop, operator-controls, ota.
+
 <a id="elog-20261222-persistent-hmi-status-and-splash"></a>
 ### 🟩 2026-12-22 - HMI/STATUS/NAVIGATION/DEPLOYED - Keep basic status visible and shrink splash logo
 
