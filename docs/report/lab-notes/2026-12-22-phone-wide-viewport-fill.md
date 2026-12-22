@@ -44,6 +44,10 @@ breakpoint, then prevent the wide-layout gutter.
     proving `screen.width` also reflects the browser's page zoom rather than a
     stable physical target. Disable automatic fit by default, retain candidates
     behind `?hmiFit=1`, and add `?hmiDiag=1` to display actual runtime values.
+11. Chromium confirmed the diagnostic overlay works when the URL reaches the
+    current module. Add automatic same-origin reporting for coarse-pointer
+    clients so a normal handset refresh writes `HMI_CLIENT_VIEWPORT` to the Pi
+    journal without requiring a special link.
 
 ## Results
 
@@ -61,9 +65,9 @@ breakpoint, then prevent the wide-layout gutter.
   height 800, scale 1.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
 - Diagnostic/fallback HMI OTA release:
-  `f8099c4c-dirty-20261222150610`.
+  `165e5337-dirty-20261222150846`.
 - Corrected archive SHA-256:
-  `95a170a9dcd4a6347d8b3e53ceb5ac54ef022c376409a768c506805ebe43ea40`.
+  `7730047535bdfc42517764a908b1511ac1c83f8ba2d2ec4e5c583d59f759d5d9`.
 
 ## Interpretation
 
@@ -77,3 +81,7 @@ layout until `?hmiDiag=1` supplies the actual runtime dimensions.
 Open `https://rpi4-hmi.tail9c7564.ts.net/?hmiDiag=1#/run` on the phone and send
 the diagnostic screenshot. It prints inner/outer/screen/available dimensions,
 visual viewport and scale, DPR, client size, pointer media, and touch count.
+
+Alternatively, a normal refresh now posts the same fields to the Pi service log;
+the operator only needs to refresh the ordinary HMI URL and report that it was
+reloaded.

@@ -61,6 +61,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
   proving that browser's `screen.width` is also affected by page zoom. Automatic
   application is disabled by default pending calibration; candidates require
   `?hmiFit=1`, and `?hmiDiag=1` renders the complete viewport dimensions.
+- Coarse-pointer clients now also POST the same bounded numeric report to
+  same-origin `/api/client-diagnostics`; the Pi logs one canonical
+  `HMI_CLIENT_VIEWPORT` line. This allows measured diagnosis from an ordinary
+  page refresh without relying on the phone following a query URL.
 - Sets explicit transformed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -85,13 +89,15 @@ browser accessibility override) selecting the capped 720 px centered shell.
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface and the transformed-shell CSS selector.
-- Diagnostic/fallback HMI OTA `f8099c4c-dirty-20261222150610` is live with
-  rollback `01f445ba-dirty-20261222150349`. Default normal pages no longer
+- Diagnostic/fallback HMI OTA `165e5337-dirty-20261222150846` is live with
+  rollback `f8099c4c-dirty-20261222150610`. Default normal pages no longer
   auto-apply a transform.
 - Diagnostic trigger accepts parameters before or after the hash route, so both
   `/?hmiDiag=1#/run` and `/#/run?hmiDiag=1` display the measurement overlay.
 - Fixed full-URL matching so a trailing `#/run` after `hmiDiag=1` is accepted;
   Chromium reproduction confirmed the overlay renders the requested values.
+- Server/unit tests confirm same-origin reports return 204, cross-origin reports
+  return 403, and canonical viewport rows are logged.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
 

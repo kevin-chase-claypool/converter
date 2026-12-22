@@ -267,6 +267,9 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = unquote(urlsplit(self.path).path)
+        if path == "/api/client-diagnostics":
+            self.record_client_diagnostics()
+            return
         start_match = START_PATH.fullmatch(path)
         if start_match:
             if not self.allow_runtime_controls:
@@ -319,6 +322,37 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.send_error(403, "Cross-origin settings mutation rejected")
             return
         self.proxy_settings("POST", settings_path)
+
+    def record_client_diagnostics(self) -> None:
+        if not self.has_same_origin():
+            self.send_error(403, "Cross-origin diagnostic report rejected")
+            return
+        try:
+            content_length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self.send_error(411, "Content-Length is required")
+            return
+        if content_length < 2 or content_length > 4096:
+            self.send_error(413, "Diagnostic report must be 2 to 4096 bytes")
+            return
+        raw = self.rfile.read(content_length)
+        try:
+            document = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_error(400, "Diagnostic report must be valid JSON")
+            return
+        if not isinstance(document, dict) or len(document) > 32:
+            self.send_error(400, "Diagnostic report must be a bounded object")
+            return
+        canonical = json.dumps(
+            document,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        self.log_message("HMI_CLIENT_VIEWPORT %s", canonical)
+        self.send_response(204)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
 
     def end_headers(self) -> None:
         self.send_header("X-Content-Type-Options", "nosniff")

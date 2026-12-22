@@ -1922,8 +1922,8 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `screen.width` shrank to one-third, proving that dimension is page-zoom
   affected too. Auto-fit is disabled by default; `?hmiDiag=1` now displays the
   actual runtime dimensions for a measured fix. Fallback HMI release
-  `f8099c4c-dirty-20261222150610` is live with route-flexible diagnostic
-  triggering. Evidence:
+  `165e5337-dirty-20261222150846` is live and coarse clients auto-report their
+  viewport fields to the Pi service log. Evidence:
   `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,

@@ -87,6 +87,24 @@
     }
   }
 
+  function reportClient(env, values) {
+    if (typeof env.fetch !== "function") return;
+    try {
+      var pending = env.fetch("/api/client-diagnostics", {
+        method:"POST",
+        cache:"no-store",
+        keepalive:true,
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(values)
+      });
+      if (pending && typeof pending.catch === "function") {
+        pending.catch(function () {});
+      }
+    } catch (_error) {
+      // Diagnostics must never interfere with the HMI.
+    }
+  }
+
   function apply(environment) {
     var env = environment || global;
     var doc = env.document;
@@ -115,44 +133,34 @@
       screenWidth > 0 && screenHeight > 0 ?
         Math.max(screenWidth, screenHeight) : 0
     );
+    var reportData = {
+      plan:plan,
+      inner:[layoutWidth, layoutHeight],
+      outer:[Number(env.outerWidth) || 0, Number(env.outerHeight) || 0],
+      screen:[screenWidth, screenHeight],
+      available:[Number(screen.availWidth) || 0, Number(screen.availHeight) || 0],
+      visual:[Number(visual.width) || 0, Number(visual.height) || 0, Number(visual.scale) || 0],
+      visualOffset:[Number(visual.offsetLeft) || 0, Number(visual.offsetTop) || 0],
+      dpr:Number(env.devicePixelRatio) || 0,
+      client:[Number(doc.documentElement.clientWidth) || 0, Number(doc.documentElement.clientHeight) || 0],
+      coarse:coarse,
+      hoverNone:typeof env.matchMedia === "function" &&
+        env.matchMedia("(hover: none)").matches,
+      touchPoints:Number(env.navigator && env.navigator.maxTouchPoints) || 0
+    };
+    if (coarse || diagnosticRequested) {
+      reportClient(env, reportData);
+    }
     if (!plan) {
       clear(doc);
       if (diagnosticRequested) {
-        diagnostic(env, {
-          plan:null,
-          inner:[layoutWidth, layoutHeight],
-          outer:[Number(env.outerWidth) || 0, Number(env.outerHeight) || 0],
-          screen:[screenWidth, screenHeight],
-          available:[Number(screen.availWidth) || 0, Number(screen.availHeight) || 0],
-          visual:[Number(visual.width) || 0, Number(visual.height) || 0, Number(visual.scale) || 0],
-          visualOffset:[Number(visual.offsetLeft) || 0, Number(visual.offsetTop) || 0],
-          dpr:Number(env.devicePixelRatio) || 0,
-          client:[Number(doc.documentElement.clientWidth) || 0, Number(doc.documentElement.clientHeight) || 0],
-          coarse:coarse,
-          hoverNone:typeof env.matchMedia === "function" &&
-            env.matchMedia("(hover: none)").matches,
-          touchPoints:Number(env.navigator && env.navigator.maxTouchPoints) || 0
-        });
+        diagnostic(env, reportData);
       }
       return null;
     }
     if (diagnosticRequested) {
       clear(doc);
-      diagnostic(env, {
-        plan:plan,
-        inner:[layoutWidth, layoutHeight],
-        outer:[Number(env.outerWidth) || 0, Number(env.outerHeight) || 0],
-        screen:[screenWidth, screenHeight],
-        available:[Number(screen.availWidth) || 0, Number(screen.availHeight) || 0],
-        visual:[Number(visual.width) || 0, Number(visual.height) || 0, Number(visual.scale) || 0],
-        visualOffset:[Number(visual.offsetLeft) || 0, Number(visual.offsetTop) || 0],
-        dpr:Number(env.devicePixelRatio) || 0,
-        client:[Number(doc.documentElement.clientWidth) || 0, Number(doc.documentElement.clientHeight) || 0],
-        coarse:coarse,
-        hoverNone:typeof env.matchMedia === "function" &&
-          env.matchMedia("(hover: none)").matches,
-        touchPoints:Number(env.navigator && env.navigator.maxTouchPoints) || 0
-      });
+      diagnostic(env, reportData);
       return plan;
     }
     if (!/[?&#]hmiFit=1(?:[&#]|$)/.test(locationText)) {

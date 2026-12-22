@@ -357,6 +357,7 @@ function controllerSettingsSnapshot(options) {
   const cssProperties={};
   const attributes={};
   const classes=new Set();
+  let reported=null;
   const fakeDocument={documentElement:{
     classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},
     style:{
@@ -369,6 +370,10 @@ function controllerSettingsSnapshot(options) {
   const applied=viewportFitApi.apply({
     document:fakeDocument,
     location:{search:"?hmiFit=1"},
+    fetch:(url,options)=>{
+      reported={url,body:JSON.parse(options.body)};
+      return Promise.resolve({ok:true});
+    },
     matchMedia:()=>({matches:true}),
     innerWidth:606,
     innerHeight:1080,
@@ -381,6 +386,9 @@ function controllerSettingsSnapshot(options) {
   assert.equal(cssProperties["--phone-fit-height"],"900.000px");
   assert.equal(attributes["data-phone-fit-mode"],"visible");
   assert.equal(classes.has("phone-fit-active"),true);
+  assert.equal(reported.url,"/api/client-diagnostics");
+  assert.equal(reported.body.inner[0],606);
+  assert.equal(reported.body.visual[0],480);
   const appliedDevice=viewportFitApi.apply({
     document:fakeDocument,
     location:{search:"?hmiFit=1"},

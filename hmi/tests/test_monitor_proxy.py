@@ -380,6 +380,38 @@ class MonitorProxyTests(unittest.TestCase):
             FakeSenderHandler.requests[-1],
         )
 
+    def test_client_viewport_diagnostics_are_same_origin_and_bounded(self):
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        payload = b'{"inner":[395,882],"visual":[395,882,1],"coarse":true}'
+        with urlopen(
+            Request(
+                self.proxy_url("/api/client-diagnostics"),
+                data=payload,
+                headers={
+                    "Content-Type": "application/json",
+                    "Origin": origin,
+                },
+                method="POST",
+            ),
+            timeout=5,
+        ) as response:
+            self.assertEqual(204, response.status)
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url("/api/client-diagnostics"),
+                    data=payload,
+                    headers={
+                        "Content-Type": "application/json",
+                        "Origin": "https://evil.example",
+                    },
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(403, raised.exception.code)
+
     def test_preview_is_proxied_through_a_fixed_job_route(self):
         with urlopen(
             self.proxy_url("/api/sender/jobs/job-1/preview.svg"),
