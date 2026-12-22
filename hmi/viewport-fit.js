@@ -99,9 +99,11 @@
     var screen = env.screen || {};
     var screenWidth = Number(screen.width) || 0;
     var screenHeight = Number(screen.height) || 0;
-    var search = String(
-      env.location && env.location.search || ""
+    var locationText = String(
+      env.location && (env.location.href || env.location.search) || ""
     );
+    var diagnosticRequested =
+      /[?&#]hmiDiag=1(?:&|$)/.test(locationText);
     var plan = planFor(
       layoutWidth,
       layoutHeight,
@@ -115,7 +117,7 @@
     );
     if (!plan) {
       clear(doc);
-      if (/[?&]hmiDiag=1(?:&|$)/.test(search)) {
+      if (diagnosticRequested) {
         diagnostic(env, {
           plan:null,
           inner:[layoutWidth, layoutHeight],
@@ -134,7 +136,7 @@
       }
       return null;
     }
-    if (/[?&]hmiDiag=1(?:&|$)/.test(search)) {
+    if (diagnosticRequested) {
       clear(doc);
       diagnostic(env, {
         plan:plan,
@@ -153,7 +155,7 @@
       });
       return plan;
     }
-    if (!/[?&]hmiFit=1(?:&|$)/.test(search)) {
+    if (!/[?&#]hmiFit=1(?:&|$)/.test(locationText)) {
       clear(doc);
       return plan;
     }

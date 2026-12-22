@@ -85,9 +85,11 @@ browser accessibility override) selecting the capped 720 px centered shell.
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface and the transformed-shell CSS selector.
-- Diagnostic/fallback HMI OTA `a83b9e6d-dirty-20261222150221` is live with
-  rollback `1587a974-dirty-20261222145953`. Default normal pages no longer
+- Diagnostic/fallback HMI OTA `01f445ba-dirty-20261222150349` is live with
+  rollback `a83b9e6d-dirty-20261222150221`. Default normal pages no longer
   auto-apply a transform.
+- Diagnostic trigger accepts parameters before or after the hash route, so both
+  `/?hmiDiag=1#/run` and `/#/run?hmiDiag=1` display the measurement overlay.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
 
