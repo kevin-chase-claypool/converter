@@ -140,6 +140,15 @@ runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
 
+Desktop **Remaining** and **Projected finish** use `eta-estimator.js`: the
+converter's calibrated duration minus elapsed time is blended with measured
+acknowledgement throughput from `activeJobCompletedCommands /
+activeJobTotalCommands`. Confidence grows after 100 acknowledged commands and
+60 seconds, rises during an acknowledged engaged/clearing phase, and lowers
+during clear/engaging travel. Held jobs use the calibrated remainder without
+counting held wall time as production throughput. If command counters are
+missing, the original calibrated-plan calculation remains the fallback.
+
 When the touch HMI at `/` is opened from a phone browser, viewports at or below
 600 CSS pixels use a phone-specific compact layout: the shell fills the
 viewport, the secondary read-only badge is omitted, the persistent status link
@@ -756,6 +765,8 @@ mock transition with machine integration.
   plus renderer-neutral interpolated motion for the active/latest job.
 - [plasma-renderer.js](plasma-renderer.js) — WebGL point-sprite glow/core/spark
   renderer; no motion authority or controller access.
+- [eta-estimator.js](eta-estimator.js) — display-only blend of calibrated
+  remaining plan time and acknowledged command throughput.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
 - [server.py](server.py) — allowlisted static server plus token-isolated
   sender proxy and fixed loopback camera proxy.

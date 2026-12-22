@@ -1210,6 +1210,8 @@ class MonitorProxyTests(unittest.TestCase):
             cache_control = response.headers["Cache-Control"]
         with urlopen(self.proxy_url("/plasma-renderer.js"), timeout=5) as response:
             plasma_renderer = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/eta-estimator.js"), timeout=5) as response:
+            eta_estimator = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/operator-controls.js"), timeout=5) as response:
             operators = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
@@ -1219,6 +1221,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn('src="../live-preview.js?v=20261222-penstate1"', desktop_html)
         self.assertIn('src="./plasma-renderer.js?v=20261222-penstate1"', html)
         self.assertIn('src="../plasma-renderer.js?v=20261222-penstate1"', desktop_html)
+        self.assertIn('src="../eta-estimator.js?v=20261222-penstate1"', desktop_html)
         self.assertIn('src="./operator-controls.js?v=20261222-penstate1"', html)
         self.assertIn('src="../operator-controls.js?v=20261222-penstate1"', desktop_html)
         self.assertIn('src="./viewport-fit.js?v=20261222-penstate1"', html)
@@ -1245,6 +1248,8 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("gl_PointCoord", plasma_renderer)
         self.assertIn("gl.LINES", plasma_renderer)
         self.assertIn("gl.drawArrays(gl.POINTS", plasma_renderer)
+        self.assertIn("XYThetaEtaEstimator", eta_estimator)
+        self.assertIn("activeJobCompletedCommands", eta_estimator)
         self.assertIn("phone-fit-active", viewport_fit)
         self.assertIn("planFor", viewport_fit)
         self.assertIn("requestStartJob", operators)

@@ -12,11 +12,18 @@
   full-gantry axes remain during clear/engaging travel; glow/sparks are active
   only for engaged or clearing-until-acknowledged states. Older telemetry
   without the field keeps the prior continuous-glow fallback.
+- Desktop Remaining/Projected finish now blend calibrated remaining plan time
+  with measured acknowledgement throughput after 100 commands/60 seconds;
+  Engaged/Clearing raises confidence slightly, Clear/Engaging lowers it, Held
+  does not count pause wall time as production, and missing counters retain
+  the calibrated fallback.
 - Verification: new fake-controller transport test observed
   `Engaging -> Engaged -> Clearing -> Clear -> null`. Debug build is clean;
   full suite passed 503 including the new test, two existing loopback process
   tests timed out under load and both passed focused rerun (505 total).
   JavaScript syntax, renderer contract, HMI smoke, and desktop smoke pass.
+  ETA tests cover calibrated, measured-engaged, clear/travel, Held, and
+  completed cases.
 - Safety/deployment: display-only, derived from commands already streamed by
   the single controller transport; no new polling or authority. Requires a
   Sender restart, so it is not deployed while the Plasma print is active.

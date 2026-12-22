@@ -39,6 +39,10 @@ illuminated until clear completes, and then quiets the glow/sparks during
 travel while retaining the translucent full-gantry XY axes and moving pen
 position.
 
+The desktop Overview also uses acknowledged command progress and tool phase to
+produce a measured ETA: converter estimate minus elapsed time is blended with
+remaining commands divided by observed acknowledgement rate.
+
 ## Reason
 
 Periodic grblHAL status reports position and controller state but no `M3`/`M5`
@@ -62,6 +66,11 @@ show the actual pen cycle.
   full XY axes remain during clear/engaging travel; only glow and sparks are
   gated. The SVG/CSS fallback uses a quiet `pen-clear` head class. Missing
   state from an older Sender retains the previous continuous-glow fallback.
+- Added `eta-estimator.js`. Desktop Remaining/Projected finish blend the
+  calibrated remaining duration with measured throughput after 100 accepted
+  commands and 60 seconds; Engaged/Clearing increases confidence slightly,
+  Clear/Engaging lowers it, Held bypasses wall-time throughput, and absent
+  command counters preserve the original calibrated calculation.
 - State is display-only, derived from commands already sent through the single
   controller transport. It adds no parser, planner, controller connection,
   acknowledgement, safety evidence, or motion authority.
@@ -78,6 +87,8 @@ show the actual pen cycle.
 - JavaScript syntax, WebGL renderer contract, HMI smoke, and desktop smoke
   tests pass. Renderer contract now verifies that clear/inactive glow still
   draws only the XY axes and hidden heads draw nothing.
+- New ETA estimator tests cover calibrated fallback, 10,000 acknowledged
+  commands, engaged versus clear confidence, Held behavior, and completed jobs.
 
 ## Struggles and rejected approaches
 
@@ -114,6 +125,8 @@ show the actual pen cycle.
 - `hmi/live-preview.js`, `hmi/plasma-renderer.js`, `hmi/styles.css`, and
   `hmi/desktop/desktop.css`: tool-state-driven glow/cross rendering and
   old-telemetry fallback.
+- `hmi/eta-estimator.js`, `hmi/desktop/desktop.js`, and
+  `hmi/desktop/index.html`: measured/blended Remaining and Projected finish.
 - `hmi/tests/plasma-renderer.cjs`, `hmi/tests/smoke.cjs`,
   `hmi/tests/test_monitor_proxy.py`, `hmi/README.md`,
   `docs/integration/SENDER_SUPERVISOR_API.md`, and

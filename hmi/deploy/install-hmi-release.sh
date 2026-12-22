@@ -86,6 +86,7 @@ for required in \
     app.js \
     live-preview.js \
     plasma-renderer.js \
+    eta-estimator.js \
     operator-controls.js \
     viewport-fit.js \
     index.html \

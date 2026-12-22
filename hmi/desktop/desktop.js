@@ -658,6 +658,20 @@
         job.state !== "Held") {
       return "—";
     }
+    var estimator = window.XYThetaEtaEstimator;
+    if (estimator && typeof estimator.estimate === "function") {
+      var result = estimator.estimate(
+        job,
+        controllerProbe(),
+        Date.now()
+      );
+      if (result.remainingSeconds === null ||
+          !isFinite(result.remainingSeconds)) {
+        return "Unavailable";
+      }
+      return result.remainingSeconds > 0 ?
+        durationLabel(result.remainingSeconds) : "Estimate reached";
+    }
     var estimate = Number(job.estimatedDurationSeconds);
     var elapsed = elapsedSeconds(job);
     if (!job.estimatedDurationSeconds || !isFinite(estimate) ||
@@ -671,6 +685,21 @@
   function projectedFinishLabel(job) {
     if (!job) return "Unavailable";
     if (job.state === "Completed") return dateLabel(job.finishedAt);
+    var estimator = window.XYThetaEtaEstimator;
+    if (estimator && typeof estimator.estimate === "function") {
+      var result = estimator.estimate(
+        job,
+        controllerProbe(),
+        Date.now()
+      );
+      if (result.remainingSeconds === null ||
+          !isFinite(result.remainingSeconds)) {
+        return "Unavailable";
+      }
+      return new Date(
+        Date.now() + (result.remainingSeconds * 1000)
+      ).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    }
     if (!job.startedAt || !job.estimatedDurationSeconds) return "Unavailable";
     var started = new Date(job.startedAt).getTime();
     var estimate = Number(job.estimatedDurationSeconds);

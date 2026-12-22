@@ -11,8 +11,13 @@ const operatorSource = fs.readFileSync(
   path.join(__dirname, "..", "operator-controls.js"),
   "utf8"
 );
+const etaEstimatorSource = fs.readFileSync(
+  path.join(__dirname, "..", "eta-estimator.js"),
+  "utf8"
+);
 new vm.Script(source, {filename:"desktop.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
+new vm.Script(etaEstimatorSource, {filename:"eta-estimator.js"});
 
 const nodes = {};
 const events = {};
@@ -252,6 +257,7 @@ const context = vm.createContext({
 window.fetch=context.fetch;
 
 vm.runInContext(operatorSource, context, {filename:"operator-controls.js"});
+vm.runInContext(etaEstimatorSource, context, {filename:"eta-estimator.js"});
 vm.runInContext(source, context, {filename:"desktop.js"});
 
 async function verify() {
