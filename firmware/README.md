@@ -10,11 +10,11 @@ Current motion-controller tasks are maintained in
 
 The 2026-12-21 read-only controller capture mapped Z-min to GPIO 4 and A-min
 to GPIO 3. Steady `Pn:ZA` was already present during successful historical
-X/Y homing, but the live `$1=25`, `$37=10`, `$21=1`, and `$121=300` readback
-is the operator's intentional tooth-skip mitigation selection rather than
-accidental drift; preserve it and record the loaded before/after result. Keep
-real motion locked until that validation and hard-limit handling for the Z/A
-baseline are complete. See
+X/Y homing, and `$1=25`, `$37=10`, and `$21=1` remain the operator's
+intentional tooth-skip mitigation selection rather than accidental drift.
+After the full plot completed, the live idle readback verified the requested
+motion reduction as `$120=420`, `$121=255`, and `$123=4500`. Preserve these
+values and record the loaded before/after result. See
 [`2026-12-21-controller-input-map-and-settings-readback.md`](../docs/report/lab-notes/2026-12-21-controller-input-map-and-settings-readback.md).
 
 | Folder | Role | Target |

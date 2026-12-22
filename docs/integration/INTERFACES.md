@@ -667,19 +667,20 @@ feed. A target tangential speed `v` at radius `r` requires
 `A_feed = 4331.97 × v / (2πr)` motor-deg/min. The converter uses a separate
 theta tangential-speed setting, retains `Feed rate` as the maximum X/Y
 component speed, and derives one coordinated `F` from the longer component
-duration. It caps the requested A rate with the installed `$113 = 80000`
-motor-deg/min and `$123 = 6000` motor-deg/s² profile. At the exact center,
+duration. It caps the requested A rate with the installed `$113 = 30000`
+motor-deg/min and `$123 = 4500` motor-deg/s² profile. At the exact center,
 the angular plan remains capped and the achieved tangential speed is zero.
 Exact preview uses the same per-segment correction and feed calculation as
 emitted G-code; fast nominal preview intentionally omits the bed correction.
 
-Updated 2026-10-01: `$113` is now `20000` motor-deg/min (27.7 bed deg/s), and
-the converter assumes the same. At 80000 the converter was asking the bed for
-110.8 bed deg/s - about 21 m/min of pen surface speed at the rim - which the
-12:1 drive cannot hold; see `RPSW-20261001-001` and, for the planner side of
-the fix, `WSW-20261001-010`. Because the planner now parks the bed instead of
-sweeping more than 15 deg in one segment (or at all near the bed centre), the
-exact-centre case no longer relies on the cap alone.
+Updated 2026-12-21: `$113` is `30000` motor-deg/min and `$123` is `4500`
+motor-deg/s², and the converter assumes the same. The earlier 80000
+motor-deg/min setting asked for 110.8 bed deg/s (about 21 m/min pen-surface
+speed at the rim), which the 12:1 drive cannot hold; see
+`RPSW-20261001-001` and, for the planner side of the fix, `WSW-20261001-010`.
+Because the planner parks the bed instead of sweeping more than 15 deg in one
+segment (or at all near the bed centre), the exact-centre case no longer
+relies on the cap alone.
 
 The acceleration bound is conservative because it treats an individual block
 as rest-to-rest. grblHAL look-ahead can carry velocity across blocks. The
@@ -722,8 +723,8 @@ surveys later established 4331.97 A motor-degrees per bed revolution; planning
 uses that measured ratio, and `A4320` is about 0.997 of a bed revolution.
 Short A-axis moves are dominated by acceleration and deceleration rather than
 steady speed at any of these limits (the commissioning snapshot used
-`$113=5000` / `$123=10`; the installed values are now `$113=20000` /
-`$123=6000` motor-deg/s²).
+`$113=5000` / `$123=10`; the installed values are now `$113=30000` /
+`$123=4500` motor-deg/s²).
 
 The continuous bed has no finite A travel, so `$133=0.000` degrees. This does
 not disable A; it prevents a fictional travel envelope from being used by

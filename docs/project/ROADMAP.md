@@ -1886,6 +1886,13 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Performance pass removed full-SVG blur and percentage rerenders; transforms
   interpolate between samples with CSS will-change transitions and progress
   patches in place. Evidence: `WSW-20261221-022`.
+  Progress 2026-12-21: after `plotropolis-1908.gcode` completed, the operator
+  apply signal activated Sender `097e7618-dirty-20261222004726` and HMI
+  `097e7618-dirty-20261222004744`; service, hash, and live-route checks passed.
+  The idle controller readback then verified `$120=420`, `$121=255`, and
+  `$123=4500`, and Converter V2's default A-limit assumption moved to 4500.
+  Loaded validation of the reduced Y/A acceleration remains open. Evidence:
+  `RPSW-20261221-013`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

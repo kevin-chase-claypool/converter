@@ -47,16 +47,13 @@ class ThetaControllerLimits:
     """A-axis limits in motor-shaft units, as the converter assumes them.
 
     These mirror what the controller is set to, and they are deliberately lower
-    than what it *could* be set to. $113 landed at 80000 motor deg/min (1333
-    motor deg/s, 111 bed deg/s) and the 12:1 bed cannot follow that: the
-    firmware plans it happily, the stepper stalls, and the plot drifts from the
-    lost steps. 20000 motor deg/min (27.7 bed deg/s, the tangential speed limit
-    expressed at a 25 mm radius) was verified on paper - a full-revolution
-    out-and-back closed its circles - and the operator then settled at 15000
-    (20.8 bed deg/s) for margin, with 3000 motor deg/s^2 because the drive's
-    torque demand scales with acceleration and the bed is a large rotating mass.
-    Keep the controller's $113/$123 equal to these: the preamble of every saved
-    program prints them so the two can be compared with `$$`.
+    than what it *could* be set to. The installed baseline is 30000 motor
+    deg/min and 4500 motor deg/s^2 after the operator reduced acceleration to
+    reduce tooth-skip risk. The earlier 80000 motor deg/min setting was too
+    fast for the 12:1 bed: the firmware planned it, the stepper stalled, and the
+    plot drifted from lost steps. Keep the controller's $113/$123 equal to
+    these values; the preamble of every saved program prints them so the two
+    can be compared with `$$`.
     """
 
     # 2026-10-13: raised 15000/3000 -> 30000/6000 on the operator's request.
@@ -67,8 +64,10 @@ class ThetaControllerLimits:
     # 6000). Verified on paper at 20000 only: regenerate and run
     # samples/gcode/a-repeatability-test.gcode at F30000 before trusting
     # 30000; fall back to 20000/6000 if the marks do not coincide.
+    # 2026-12-21: lowered the A acceleration assumption 6000 -> 4500 to match
+    # the controller's reduced acceleration setting after the completed plot.
     max_rate_deg_min: float = 30000.0
-    max_acceleration_deg_s2: float = 6000.0
+    max_acceleration_deg_s2: float = 4500.0
 
 @dataclass
 class Settings:
@@ -797,7 +796,7 @@ def settings_from_mapping(values, base=None):
             value = ThetaControllerLimits(
                 max_rate_deg_min=float(value.get("max_rate_deg_min", 30000.0)),
                 max_acceleration_deg_s2=float(
-                    value.get("max_acceleration_deg_s2", 6000.0)
+                    value.get("max_acceleration_deg_s2", 4500.0)
                 ),
             )
         elif field_type is bool:

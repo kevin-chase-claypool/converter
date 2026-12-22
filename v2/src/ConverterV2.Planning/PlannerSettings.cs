@@ -213,7 +213,7 @@ public sealed record PlannerThetaControllerLimits
 {
     public double MaximumRateDegreesPerMinute { get; init; } = 30000.0;
 
-    public double MaximumAccelerationDegreesPerSecondSquared { get; init; } = 6000.0;
+    public double MaximumAccelerationDegreesPerSecondSquared { get; init; } = 4500.0;
 }
 
 public sealed record PlannerThetaSettings

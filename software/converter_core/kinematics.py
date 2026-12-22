@@ -64,8 +64,8 @@ def plan_radius_aware_draw_feed(start_point, end_point, center, xy_length, motor
     motor_degrees_per_bed_revolution = 360.0 * ratio
     target_tangential_speed = max(float(getattr(settings, "theta_tangential_speed_mm_min", xy_rate)), 0.0)
     limits = getattr(settings, "theta_controller_limits", None)
-    max_a_rate = max(float(getattr(limits, "max_rate_deg_min", 80000.0)), _EPSILON)
-    max_a_acceleration = max(float(getattr(limits, "max_acceleration_deg_s2", 6000.0)), 0.0)
+    max_a_rate = max(float(getattr(limits, "max_rate_deg_min", 30000.0)), _EPSILON)
+    max_a_acceleration = max(float(getattr(limits, "max_acceleration_deg_s2", 4500.0)), 0.0)
 
     # At the exact center, rotation has zero tangential effect. Request the
     # capped angular motion needed by the geometric plan rather than dividing

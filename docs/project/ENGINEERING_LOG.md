@@ -1,5 +1,35 @@
 # Engineering Log
 
+<a id="elog-20261221-apply-staged-ota-and-reduce-ya-acceleration"></a>
+### 🟩 2026-12-21 - HMI/SENDER/HARDWARE/APPLIED - Apply staged OTA and reduce Y/A acceleration
+
+- Operator confirmed `plotropolis-1908.gcode` finished and authorized all
+  staged work. Pre-apply status was Idle, fresh/connected, with no active job
+  or owner lease.
+- Applied Sender `097e7618-dirty-20261222004726` with rollback
+  `5a6d3599-dirty-20261221225203`; installer health passed with the preserved
+  environment.
+- Applied HMI `097e7618-dirty-20261222004744` with rollback
+  `78468286-dirty-20261221230542`; checksum, service, and route health passed.
+  Live assets contain the phone breakpoint, away-operator Overview, and plasma
+  preview.
+- Idle controller `$$` changed only `$121` `300 -> 255 mm/s²` and `$123`
+  `6000 -> 4500 motor deg/s²`; `$120` remained `420 mm/s²`. Both writes
+  returned `ok`, post-read verified `420/255/4500`, and Sender restarted
+  connected/fresh/Idle.
+- Converter V2's C# and Python default A-acceleration assumptions changed
+  `6000 -> 4500`; parity fixtures were regenerated.
+- Verification: .NET build 0 warnings/errors and **490/490** tests; focused
+  Python **30/30**; new plan header emitted `30000 motor deg/min, 4500 motor
+  deg/s^2`. Full Python was **845 passed, 7 failed, 1 skipped**; the same
+  seven CMYK/Wave assertions failed from a clean pre-change `HEAD` archive.
+- No loaded motion has yet been run under the new limits. Next check is
+  tooth-skip/registration/motion quality and the emitted A-limit header.
+- Evidence: `RPSW-20261221-013`;
+  `2026-12-21-staged-ota-apply-and-motion-limit-reduction.md`.
+- Category: rp23cnc-software, windows-software, hardware, ota, hmi, sender,
+  acceleration, y-axis, a-axis.
+
 <a id="elog-20261221-plasma-bed-progress-preview"></a>
 ### 🟨 2026-12-21 - HMI/SENDER/IMPLEMENTED - Render rotating-bed plasma progress preview
 

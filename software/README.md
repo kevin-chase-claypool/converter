@@ -2159,8 +2159,8 @@ turns an OpenStreetMap export into a plotter SVG.
 - `G21` (mm), `G90` (absolute), `G94` (units/minute feed), `G17` (XY plane),
   and `G54` (the registered work-coordinate frame)
 - a header comment recording the bed ratio, theta offset, feeds, tolerance and
-  the A-axis limits the planner assumed (`(A limits assumed 15000 motor
-  deg/min, 3000 motor deg/s^2)`), so a program can always be traced back to its
+  the A-axis limits the planner assumed (`(A limits assumed 30000 motor
+  deg/min, 4500 motor deg/s^2)`), so a program can always be traced back to its
   motion settings - compare that line with the controller's `$$` after any
   settings change, because a converter assumption above what the controller
   allows makes the emitted feeds unachievable and the time estimate optimistic
@@ -2237,7 +2237,7 @@ A_feed_motor_deg/min = (4331.97 × tangential_speed_mm/min) / (2π × radius_mm)
 **Theta tangential speed mm/min** setting is the requested bed-surface speed
 for draw segments that include A motion. For each segment, the converter uses
 the average endpoint radius, limits the requested A rate using the installed
-RP23CNC profile (`$113 = 80000` motor-deg/min and `$123 = 6000`
+RP23CNC profile (`$113 = 30000` motor-deg/min and `$123 = 4500`
 motor-deg/s²), and derives one coordinated `F` from the longer X/Y or A
 component duration. X/Y-only output remains unchanged.
 

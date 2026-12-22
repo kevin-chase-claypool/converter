@@ -9,6 +9,7 @@ Newest changes appear first.
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
 | 2026-12-21 | `WSW-20261221-017` | verified | [Add desktop commissioning and live HMI machine status](../windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) | `converter-v2`, `hmi`, `commissioning`, `p113`, `p116`, `machine-status`, `live-position`, `sender` |
+| 2026-12-21 | `RPSW-20261221-013` | implemented | [Apply staged Sender/HMI OTA and reduce Y/A acceleration](../rp23cnc-software/2026/2026-12-21-apply-staged-ota-and-reduce-y-a-acceleration.md) | `converter-v2`, `sender`, `hmi`, `ota`, `acceleration`, `y-axis`, `a-axis`, `hardware-setting` |
 | 2026-12-21 | `RPSW-20261221-011` | verified | [Verify wireless square completion lifecycle](../rp23cnc-software/2026/2026-12-21-verify-wireless-square-completion.md) | `sender`, `grblhal`, `p113`, `p116`, `p115`, `completion`, `drawing`, `wireless` |
 | 2026-12-21 | `RPSW-20261221-007` | verified | [Verify supervised wireless P113 HOME + REGISTER](../rp23cnc-software/2026/2026-12-21-verify-wireless-supervised-p113.md) | `grblhal`, `sender`, `p113`, `home-register`, `p100`, `tailscale`, `wireless`, `commissioning` |
 | 2026-12-21 | `RPSW-20261221-004` | verified | [Record controller input mapping and selected tooth-skip settings](../rp23cnc-software/2026/2026-12-21-record-controller-input-map-and-selected-motion-settings.md) | `grblhal`, `inputs`, `pn`, `z-limit`, `a-limit`, `settings`, `tooth-skip`, `commissioning` |

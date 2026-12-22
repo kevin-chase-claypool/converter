@@ -59,14 +59,15 @@ axis mask, but that targeted alternative has not yet been qualified.
 
 ### 2026-12-21 operator-selected tooth-skip mitigation
 
-A read-only `$$` capture on 2026-12-21 reported `$1=25`, `$37=10`, `$21=1`,
-and `$121=300.000`. The operator confirmed these changes were intentional
-after the earlier settings produced tooth skipping; do not automatically
-restore the older values above. Other observed motion values matched
-(`$110=5600`, `$111=5600`, `$113=30000`, `$120=420`, `$123=6000`, `$376=1`,
-`$701=0`). Keep real motion locked until the tooth-skip before/after result is
-recorded, the earlier `$1=25` loaded-creep risk is checked, and hard-limit
-handling of the steady Z/A baseline is reviewed.
+An initial read-only `$$` capture on 2026-12-21 reported `$1=25`, `$37=10`,
+`$21=1`, and `$121=300.000`. The operator confirmed these changes were
+intentional after the earlier settings produced tooth skipping; do not
+automatically restore the older values above. After the full plot completed,
+the operator requested a further 15% Y-acceleration reduction and 25%
+A-acceleration reduction. The subsequent live readback was `$120=420`,
+`$121=255`, `$123=4500`, with `$1=25`, `$37=10`, `$21=1`, `$110=5600`,
+`$111=5600`, `$113=30000`, `$376=1`, and `$701=0` preserved. Keep the measured
+tooth-skip before/after result and the loaded creep check open until reviewed.
 See the
 [`2026-12-21 input-map and settings readback`](../../../docs/report/lab-notes/2026-12-21-controller-input-map-and-settings-readback.md).
 
@@ -118,22 +119,22 @@ the controller still answered at `10.10.10.2` and ioSender reached `IDLE`.
 These motion values are the unloaded commissioning snapshot in
 [`build-record.md`](build-record.md); they are not a pen-loaded plotting limit.
 
-### Current live motion limits (2026-12-16)
+### Current live motion limits (2026-12-21)
 
 The commissioning snapshot above predates the operational motion tuning and
-still shows the unloaded X/Y rates. The table below is the current live
-readback after ioSender **Settings: Grbl > Reload** on 2026-12-16:
+still shows the unloaded X/Y rates. The table below records the readback
+verified before and after the 2026-12-21 Y/A acceleration reduction:
 
 | Setting | Value | Meaning |
 |---|---|---|
 | `$103` | `4.44444` | A steps per motor degree (x 4331.9664 = 19,253 steps per bed revolution) |
 | `$113` | `30000.000` | A max rate, motor deg/min (41.6 bed deg/s at the 12.03324:1 bed) |
-| `$123` | `6000.000` | A acceleration, motor deg/s^2 |
+| `$123` | `4500.000` | A acceleration, motor deg/s^2 (25% below 6000) |
 | `$133` | `0.000` | Continuous A bed: no finite maximum travel |
 | `$376` | `1` | A designated as a rotary axis; input bit 0 maps to A |
 | `$701` | `0` | Legacy mixed linear/rotary G94 feed interpretation |
 | `$110` / `$111` | `5600.000` / `5600.000` | X / Y max rate, mm/min |
-| `$120` / `$121` | `420.000` / `350.000` | X / Y acceleration, mm/s^2 |
+| `$120` / `$121` | `420.000` / `255.000` | X / Y acceleration, mm/s^2 (Y 15% below 300) |
 
 Immediately before the 2026-12-16 change, live Reload reported X max rate
 `8000 mm/min`, Y max rate `8000 mm/min`, X acceleration `600 mm/s^2`, and Y
@@ -143,6 +144,12 @@ failure is tooth skipping; the four new values are therefore 70% of those live
 readings. A-axis values were intentionally unchanged. This is a diagnostic
 motion setting, not a qualification that the rates are safe under loaded
 plotting; retain the reduced values until the tooth-skip test is reviewed.
+
+On 2026-12-21 the full plot finished and the idle controller was changed from
+`$121=300` to `255` and from `$123=6000` to `4500`; X remained `420`. Both
+write acknowledgements and a post-write `$$` query were verified before the
+Sender was restarted. Converter V2's default planner assumption changed from
+6000 to 4500 motor deg/s^2 in the same session.
 
 > Verify the installed values with `$$` whenever this table is used. The
 > 2026-10-14 lab-note headers still quote `$113=15000` from the older
