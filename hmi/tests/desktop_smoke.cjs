@@ -24,6 +24,7 @@ const events = {};
 let monitorCallbacks = null;
 const requests = [];
 let runtimeControlsEnabled = true;
+let commissioningMacrosEnabled = true;
 
 function makeNode(id) {
   return {
@@ -108,7 +109,24 @@ const context = vm.createContext({
     if (url === "/api/sender/runtime-policy") {
       return Promise.resolve({
         ok:true,
-        json(){return Promise.resolve({runtimeControlsEnabled});}
+        json(){return Promise.resolve({
+          runtimeControlsEnabled,
+          commissioningMacrosEnabled
+        });}
+      });
+    }
+    if (url.indexOf("/api/sender/controller/commissioning/") === 0) {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          action:url.endsWith("/home-register") ?
+            "HomeAndRegister" : "PenUpAndPark",
+          command:url.endsWith("/home-register") ?
+            "G65 P113" : "G65 P116",
+          controllerState:"Idle",
+          observedAt:new Date().toISOString(),
+          responses:["ok"]
+        }));}
       });
     }
     if (url === "/api/sender/controller/runtime/feed-override") {
@@ -320,7 +338,8 @@ async function verify() {
       controllerState:"Run",
       capabilities:{
         canUseRuntimeControls:true,
-        canStartMotion:true
+        canStartMotion:true,
+        canRunCommissioningActions:true
       },
       runtimeControls:{
         feedOverridePercent:100,
@@ -365,6 +384,9 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Projected finish/);
   assert.match(nodes.content.innerHTML, /data-live-preview/);
   assert.match(nodes.content.innerHTML, /Operator controls/);
+  assert.match(nodes.content.innerHTML, /Protected commissioning/);
+  assert.match(nodes.content.innerHTML, /data-operator-action="commission-home"/);
+  assert.match(nodes.content.innerHTML, /data-operator-action="commission-pen"/);
   assert.match(nodes.content.innerHTML, /data-operator-action="pause"/);
   assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause"[^>]+disabled/);
   assert.equal(nodes["runtime-policy-badge"].textContent, "Operator controls");
@@ -411,7 +433,8 @@ async function verify() {
       controllerState:"Idle",
       capabilities:{
         canUseRuntimeControls:true,
-        canStartMotion:true
+        canStartMotion:true,
+        canRunCommissioningActions:true
       },
       runtimeControls:{
         feedOverridePercent:100,
@@ -450,6 +473,30 @@ async function verify() {
   });
   await new Promise(setImmediate);
   assert.match(nodes.content.innerHTML, /Can be validated, preflighted and started/i);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-operator-action="commission-home"[^>]+disabled/
+  );
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-operator-action="commission-pen"[^>]+disabled/
+  );
+  contentClick("commission-home");
+  assert.match(nodes.content.innerHTML, /Confirm Home &amp; Register/);
+  contentClick("commission-home");
+  await new Promise(setImmediate);
+  assert.equal(
+    requests.at(-1).url,
+    "/api/sender/controller/commissioning/home-register"
+  );
+  contentClick("commission-pen");
+  assert.match(nodes.content.innerHTML, /Confirm Pen Up &amp; Park/);
+  contentClick("commission-pen");
+  await new Promise(setImmediate);
+  assert.equal(
+    requests.at(-1).url,
+    "/api/sender/controller/commissioning/pen-up-park"
+  );
   contentClick("start");
   assert.match(nodes.content.innerHTML, /Confirm start/);
   contentClick("start");

@@ -16,6 +16,7 @@
     timeoutMinutes: null,
     settingsError: "",
     runtimeControlsEnabled: false,
+    commissioningMacrosEnabled: false,
     operator: {
       busy: false,
       error: "",
@@ -198,9 +199,11 @@
   function loadRuntimePolicy() {
     fetchJson("/api/sender/runtime-policy").then(function (policy) {
       app.runtimeControlsEnabled = !!(policy && policy.runtimeControlsEnabled === true);
+      app.commissioningMacrosEnabled = !!(policy && policy.commissioningMacrosEnabled === true);
       render();
     }).catch(function () {
       app.runtimeControlsEnabled = false;
+      app.commissioningMacrosEnabled = false;
       render();
     });
   }
@@ -238,6 +241,16 @@
   function canAdjustFeedOperator() {
     return !!operatorControls &&
       operatorControls.canAdjustFeed(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function canRunCommissioningOperator() {
+    return !!operatorControls &&
+      app.commissioningMacrosEnabled &&
+      operatorControls.canRunCommissioning(
+        readySnapshot(),
+        app.runtimeControlsEnabled,
+        app.operator.busy
+      );
   }
 
   function operatorFeedOverride() {
@@ -313,6 +326,46 @@
     '</div>';
   }
 
+  function commissioningMarkup() {
+    var confirmingHome = app.operator.confirmAction === "commission-home";
+    var confirmingPen = app.operator.confirmAction === "commission-pen";
+    var enabled = canRunCommissioningOperator();
+    var message = "";
+    if (!app.runtimeControlsEnabled) {
+      message = "Operator controls are disabled by the Pi HMI service.";
+    } else if (!app.commissioningMacrosEnabled) {
+      message = "Protected commissioning macros are disabled by the Pi HMI service.";
+    } else if (!operatorControls) {
+      message = "Operator-control client is unavailable.";
+    } else if (app.operator.busy) {
+      message = "Sending commissioning command to the Pi sender…";
+    } else if (app.operator.error) {
+      message = app.operator.error;
+    } else if (confirmingHome) {
+      message = "Confirm the bed is clear and the pen is lifted before running G65 P113 HOME + REGISTER.";
+    } else if (confirmingPen) {
+      message = "Confirm the bed and travel envelope are clear before running G65 P116 PEN UP + PARK.";
+    } else if (enabled) {
+      message = "Controller is connected, fresh and Idle. Commands require a second confirmation click.";
+    } else {
+      message = "Requires hardware authority, commissioning capability, a connected fresh Idle controller and no active job.";
+    }
+    return '<div class="operator-deck commissioning-deck" data-commissioning-controls>' +
+      '<div class="operator-actions">' +
+        '<button type="button" class="button operator-start" data-operator-action="commission-home"' +
+          ((enabled || confirmingHome) ? '' : ' disabled') + '>' +
+          (confirmingHome ? "Confirm Home &amp; Register" : "Home &amp; Register (G65 P113)") +
+        '</button>' +
+        '<button type="button" class="button operator-stop" data-operator-action="commission-pen"' +
+          ((enabled || confirmingPen) ? '' : ' disabled') + '>' +
+          (confirmingPen ? "Confirm Pen Up &amp; Park" : "Pen Up &amp; Park (G65 P116)") +
+        '</button>' +
+      '</div>' +
+      '<p class="operator-message' + (app.operator.error ? ' error' : '') +
+        '" role="status">' + escapeHtml(message) + '</p>' +
+    '</div>';
+  }
+
   function operatorRequest(operation, successMessage) {
     if (!operatorControls || app.operator.busy) return Promise.resolve(false);
     app.operator.busy = true;
@@ -359,6 +412,31 @@
   }
 
   function handleOperatorAction(action, job) {
+    if (action === "commission-home" || action === "commission-pen") {
+      if (!canRunCommissioningOperator()) return;
+      var confirming = action === "commission-home" ?
+        app.operator.confirmAction === "commission-home" :
+        app.operator.confirmAction === "commission-pen";
+      if (!confirming) {
+        app.operator.confirmAction = action;
+        app.operator.confirmJobId = "commissioning";
+        app.operator.error = "";
+        render();
+        return;
+      }
+      operatorRequest(
+        function () {
+          return operatorControls.requestCommissioningAction(
+            action === "commission-home" ?
+              "home-register" : "pen-up-park"
+          );
+        },
+        action === "commission-home" ?
+          "Home & Register completed with a fresh Idle acknowledgement." :
+          "Pen Up & Park completed with a fresh Idle acknowledgement."
+      );
+      return;
+    }
     if (!job) return;
     if (action === "feed-down" || action === "feed-up" || action === "feed-reset") {
       var target = action === "feed-reset" ?
@@ -1022,6 +1100,7 @@
     var job = currentJob();
     return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
       (job ? card("Operator controls", operatorControlsMarkup(job), "wide") : "") +
+      card("Protected commissioning", commissioningMarkup(), "wide") +
       card("Current print", overviewJobCard(job), "wide") +
       overviewCameraCard() +
     '</div>';

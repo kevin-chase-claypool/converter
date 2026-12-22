@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261222-desktop-hmi-commissioning-macros"></a>
+### 🟨 2026-12-22 - HMI/DESKTOP/COMMISSIONING/IMPLEMENTED - Expose protected macros in Converter Device
+
+- The phone HMI had P113/P116 commissioning controls, but the separate desktop
+  console loaded inside Converter V2 Device rendered no macro card. Added a
+  Protected commissioning card with Home & Register and Pen Up & Park, using
+  the shared operator-control predicate and fixed proxy routes.
+- Both actions require a second confirmation click and remain gated by proxy
+  policy, hardware authority, commissioning capability, fresh connected Idle,
+  no active job, owner lease, and exact Sender confirmation headers.
+- Runtime feed/Pause/Stop remaining gray after a Completed job and Sender
+  restart is expected; no active/Ready job exists. Macro authority is
+  independent of job authority.
+- Verification: desktop smoke enables commissioning policy/capability, sees
+  both buttons enabled for fresh Idle, confirms twice, and verifies POSTs to
+  both fixed commissioning routes; existing runtime control tests pass.
+- Evidence: `WSW-20261222-016`;
+  `docs/changes/windows-software/2026/2026-12-22-desktop-hmi-commissioning-macros.md`.
+- Category: windows-software, rp23cnc-software, hmi, desktop, converter-v2,
+  commissioning, p113, p116, macros.
+
 <a id="elog-20261222-pen-state-live-plasma"></a>
 ### 🟩 2026-12-22 - SENDER/HMI/PLASMA/DEPLOYED - Publish acknowledged M3/M5 tool state
 

@@ -143,6 +143,13 @@ runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
 
+Overview also exposes **Protected commissioning** whenever the HMI proxy and
+Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**.
+Each requires a second confirmation click and remains disabled unless hardware
+authority, commissioning capability, policy enablement, fresh connected Idle,
+and no active job all hold. The embedded Converter V2 Device webview receives
+the same desktop console and macros.
+
 Desktop **Remaining** and **Projected finish** use `eta-estimator.js`: the
 converter's calibrated duration minus elapsed time is blended with measured
 acknowledgement throughput from `activeJobCompletedCommands /

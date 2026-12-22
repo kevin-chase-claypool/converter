@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-016` | windows-software, rp23cnc-software | implemented | [Expose guarded commissioning macros in the desktop Device console](windows-software/2026/2026-12-22-desktop-hmi-commissioning-macros.md) |
 | 2026-12-22 | `WSW-20261222-015` | windows-software, rp23cnc-software | verified | [Drive live plasma glow from acknowledged M3/M5 tool state](windows-software/2026/2026-12-22-pen-state-live-plasma.md) |
 | 2026-12-22 | `WSW-20261222-014` | windows-software | verified | [Draw full gantry X/Y axes in the native Converter V2 preview](windows-software/2026/2026-12-22-converter-v2-native-gantry-axes.md) |
 | 2026-12-22 | `WSW-20261222-013` | windows-software, rp23cnc-software | verified | [Cache-bust HMI assets and clear stale mobile cache](windows-software/2026/2026-12-22-hmi-cache-busted-assets.md) |
