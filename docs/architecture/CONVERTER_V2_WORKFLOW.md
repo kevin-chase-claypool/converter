@@ -268,6 +268,10 @@ Current implementation:
 - Provides a typed Windows sender client with bearer authentication, read-only
   controller settings, job-scoped runtime controls, owner-lease upload,
   validation, preflight, and lifecycle routes.
+- Authenticates a configured sender during normal window startup using the
+  same read-only checks as **Check sender**. The manual action remains the
+  retry path after failure; missing credentials and render self-tests do not
+  start a request.
 - Accepts either a retained export or current in-memory slice directly into
   `SenderJobUploadPlan`, then enables Upload after one authenticated sender and
   a matching profile/fingerprint are present.

@@ -13,6 +13,9 @@ CONVERTER_V2_SENDER_PROFILE_ID=converter-v2-python-bridge
 The bearer token is read from the Windows user environment and is not rendered
 or stored by the client. The default URL assumes an SSH local forward; a
 Tailscale Serve URL may be configured once that route exists.
+The interactive Host performs the read-only sender check automatically at
+startup when the token is configured; the typed client remains stateless about
+when callers retry.
 
 ## Boundary
 

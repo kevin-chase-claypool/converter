@@ -583,6 +583,14 @@ Do not save the token in the repository. The configured URLs use the
 tailnet-only Tailscale Serve routes; an SSH local forward remains a fallback.
 See [`../docs/integration/TAILSCALE_ACCESS.md`](../docs/integration/TAILSCALE_ACCESS.md).
 
+In a normal interactive launch, a configured token makes the Host authenticate
+to the Pi sender automatically during window startup. The same read-only
+status, controller-settings, and diagnostics requests as **Check sender** run
+in the background; once the sender reports hardware authority, slicing can
+enable the send actions without a separate Device click. **Check sender**
+remains the retry action after a transient network or token failure. A missing
+token stays locked, and render self-tests skip the startup request.
+
 The client:
 
 - checks `/api/v1/status`;
@@ -1064,6 +1072,10 @@ with the explicit Python 3.13 executable:
 - Device WebView2 loads the live HMI. Sender URL/token state, Check sender,
   upload, upload-plus-fresh-preflight-plus-start, and Start controls are
   present and command-gated.
+- A live Debug launch with the Windows token configured authenticated to the
+  Pi sender before any **Check sender** click. Slicing the default artwork then
+  enabled **Send to printer** with “Upload is available” and no manual Device
+  step.
 - Sender client tests verify bearer auth, one owner lease, exact file hash and
   idempotency, required upload headers, Uploaded -> Validated -> Preflight ->
   Start ordering, structured safety reasons, and zero HTTP calls for gated

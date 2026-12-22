@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-auto-connect-sender"></a>
+### 🟩 2026-12-22 - CONVERTER V2/SENDER/UX/VERIFIED - Authenticate the configured sender at startup
+
+- A completed 92,460-line slice showed **Send to printer** disabled even though
+  the Windows token and URL were configured. The visible gate said no sender
+  was authenticated; direct `/api/v1/status` returned HTTP 200,
+  `grblhal-telnet`, hardware authority, and Idle.
+- Root cause: the Host treated token configuration as a credential-present
+  state but only entered authenticated sender state after a manual Device
+  **Check sender** click. The running instance was connected without changing
+  the slice, and Send to printer became enabled.
+- Normal interactive startup now runs the existing read-only status,
+  controller-settings, and diagnostics check automatically when the token is
+  configured. Missing tokens remain locked, render self-tests skip the call,
+  and Check sender remains the manual retry after failures. No upload, motion,
+  controller write, owner lease, or safety gate changed.
+- Verification: a fresh Debug launch authenticated before any Check sender
+  click; slicing the default artwork then enabled **Send to printer** with
+  “Upload is available.” Debug and isolated Release builds completed with zero
+  warnings/errors, and the complete Debug suite passed **499/499**.
+- Deployment boundary: the operator's open Release process retained the
+  completed slice and manually authenticated successfully. It was not closed
+  or replaced; automatic startup authentication reaches that Release binary on
+  the next rebuild/relaunch.
+- Evidence: `WSW-20261222-008`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-auto-connect-sender.md`.
+- Category: windows-software, converter-v2, sender, startup, authentication,
+  send-to-printer, slice, ux.
+
 <a id="elog-20261222-converter-v2-transient-slice-send"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/SENDER/VERIFIED - Slice directly for sending without saving G-code
 

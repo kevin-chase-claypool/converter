@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-008` | windows-software | verified | [Auto-connect a configured sender when Converter V2 starts](windows-software/2026/2026-12-22-converter-v2-auto-connect-sender.md) |
 | 2026-12-22 | `WSW-20261222-007` | windows-software | verified | [Slice Converter V2 directly for sending without saving G-code](windows-software/2026/2026-12-22-converter-v2-transient-slice-send.md) |
 | 2026-12-22 | `WSW-20261222-006` | windows-software, rp23cnc-software | implemented | [Reprint completed CMYK history from the HMI](windows-software/2026/2026-12-22-hmi-reprint-history.md) |
 | 2026-12-22 | `WSW-20261222-005` | windows-software, rp23cnc-software | implemented | [Keep basic HMI status visible and shrink the splash logo](windows-software/2026/2026-12-22-persistent-hmi-status-and-splash.md) |

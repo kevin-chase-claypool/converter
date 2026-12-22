@@ -163,7 +163,7 @@ public partial class MainWindow : Window
             new WindowInteropHelper(this).Handle);
     }
 
-    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         try
         {
@@ -188,6 +188,15 @@ public partial class MainWindow : Window
         catch (Exception exception)
         {
             CompleteRenderFailure(exception);
+            return;
+        }
+
+        if (!_startupOptions.IsRenderSelfTest &&
+            !string.IsNullOrWhiteSpace(
+                Environment.GetEnvironmentVariable(
+                    SenderApiClientOptions.TokenEnvironmentVariable)))
+        {
+            await CheckSenderAsync();
         }
     }
 
@@ -1443,6 +1452,11 @@ public partial class MainWindow : Window
 
     private async void ViewModel_CheckSenderRequested(object? sender, EventArgs e)
     {
+        await CheckSenderAsync();
+    }
+
+    private async Task CheckSenderAsync()
+    {
         _viewModel.SetSenderBusy(true, "Authenticating to the Pi sender...");
         try
         {
@@ -1463,6 +1477,10 @@ public partial class MainWindow : Window
             {
                 _viewModel.SetSenderJob(matchingJob);
             }
+        }
+        catch (OperationCanceledException) when (
+            _senderLifetime.IsCancellationRequested)
+        {
         }
         catch (Exception exception)
         {
