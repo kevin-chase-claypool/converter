@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-pen-state-live-plasma"></a>
-### 🟨 2026-12-22 - SENDER/HMI/PLASMA/IMPLEMENTED - Publish acknowledged M3/M5 tool state
+### 🟩 2026-12-22 - SENDER/HMI/PLASMA/DEPLOYED - Publish acknowledged M3/M5 tool state
 
 - Added optional `ControllerProbeSnapshot.ActiveJobToolState` with
   `Unknown`, `Clear`, `Engaging`, `Engaged`, and `Clearing`. The real
@@ -35,10 +35,13 @@
   JavaScript syntax, renderer contract, HMI smoke, and desktop smoke pass.
   ETA tests cover calibrated, measured-engaged, clear/travel, Held, and
   completed cases.
-- Safety/deployment: display-only, derived from commands already streamed by
-  the single controller transport; no new polling or authority. Requires a
-  Sender restart, so it is not deployed while the Plasma print is active.
-  Deploy after completion and observe P115 cycles live.
+- Deployment after print completion: the Plasma job reached `Completed` at
+  15:15:49 with controller Idle. Sender OTA
+  `9fa5bf8e-dirty-20261222215018` started PID `325312`; the live monitor
+  exposed tool state, stream phase, command kind/index/rate/latency fields.
+  HMI OTA `9fa5bf8e-dirty-20261222215121` served versioned renderer, ETA, and
+  command-index preview assets. The next supervised plot must observe the
+  actual M3/P115/M5 phase/color/ETA transitions.
 - Evidence: `WSW-20261222-015`;
   `docs/changes/windows-software/2026/2026-12-22-pen-state-live-plasma.md`.
 - Category: windows-software, rp23cnc-software, sender, telemetry, plasma,

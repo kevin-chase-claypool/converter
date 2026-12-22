@@ -37,6 +37,12 @@ The staging service was deployed and verified on 2026-12-12:
 | Existing HMI | `xytheta-hmi-web.service` remained active |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
+Latest telemetry deployment (2026-12-22, after the Plasma job reached
+`Completed`): Sender `9fa5bf8e-dirty-20261222215018` is active as PID
+`325312`, with rollback `7e1796f4-dirty-20261222172326`. The live
+`ControllerProbeSnapshot` exposes acknowledged tool state, stream phase,
+command kind/index/phase timing, rolling acknowledgement rate, and latency.
+
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured
 with hardware authority, job-runtime controls, guarded commissioning, exact

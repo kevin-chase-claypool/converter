@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - v2/src/ConverterV2.Sender.Core/GrblHalProbeContracts.cs
   - v2/src/ConverterV2.Sender.Core/GrblHalControllerTransport.cs
@@ -134,10 +134,15 @@ show the actual pen cycle.
 - `Engaging` and `Clearing` are command/handshake states, not force-sensor
   measurements. A failed/timed-out handshake leaves display non-engaged and
   existing job fault/evidence handling remains authoritative.
-- This requires rebuilding/restarting the Pi Sender to publish the new field.
-  It was not deployed during the active Plasma print; deploy the backward-
-  compatible Sender and HMI together after completion, then observe repeated
-  M3/P115/M5 travel cycles live.
+- Deployment occurred only after the Plasma job reached `Completed` at
+  15:15:49 and the controller was Idle. Sender OTA
+  `9fa5bf8e-dirty-20261222215018` replaced PID `311654` with PID `325312`;
+  `/api/v1/monitor` exposed the new tool/stream/command/rate fields. HMI OTA
+  `9fa5bf8e-dirty-20261222215121` then served versioned renderer/ETA/preview
+  assets containing the new palettes and command-indexed thresholds.
+- A completed-job restart intentionally clears active telemetry. Repeated
+  M3/P115/M5 travel cycles and real-time ETA/glow transitions still need
+  observation during the next supervised plot.
 - A future controller status field carrying physical tool output could refine
   this command-derived display state but would remain separate from motion
   safety authority.
