@@ -323,6 +323,9 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        path = unquote(urlsplit(getattr(self, "path", "")).path)
+        if self.is_static_path(path):
+            self.send_header("Cache-Control", "no-store")
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; "

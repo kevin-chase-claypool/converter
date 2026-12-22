@@ -852,6 +852,7 @@ class MonitorProxyTests(unittest.TestCase):
             desktop_html = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
             script = response.read().decode("utf-8")
+            cache_control = response.headers["Cache-Control"]
         with urlopen(self.proxy_url("/operator-controls.js"), timeout=5) as response:
             operators = response.read().decode("utf-8")
 
@@ -874,6 +875,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("requestStartJob", operators)
         self.assertIn("/api/sender/controller/runtime/", operators)
         self.assertIn('controllerState === "Idle"', operators)
+        self.assertEqual("no-store", cache_control)
 
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:

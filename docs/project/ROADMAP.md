@@ -1907,6 +1907,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   strokes. HMI release `49b8f7f3-dirty-20261222135334` is live; wheel, button,
   drag, sharpness, and layout checks passed. Physical two-finger phone pinch
   remains to be exercised. Evidence: `WSW-20261222-002`.
+  Progress 2026-12-22: Converter V2's embedded WebView cache/reload path was
+  corrected with WebView2 DiskCache/CacheStorage cleanup, a real
+  `CoreWebView2.Reload()` for same-URL refresh, and HMI static no-store
+  headers. Live Device-stage roller zoom changed 100% -> 122% without page
+  scroll; stale preview assets no longer mask the deployed zoom controls.
+  Evidence: `WSW-20261222-003`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

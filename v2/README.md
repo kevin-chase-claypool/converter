@@ -868,10 +868,14 @@ $host = ".\src\ConverterV2.Host\bin\Debug\net10.0-windows\ConverterV2.Host.exe"
 & $host --device-url "https://rpi4-hmi.tail9c7564.ts.net/desktop/"
 ```
 
-The webview is review-only. Host objects, web messages, DevTools, default
-context menus, and pop-up windows are disabled. The adjacent Device controls use
-the typed sender client; they do not inject JavaScript or gain authority through
-the webview.
+The webview is a Pi-owned operator surface. Host objects, web messages,
+DevTools, default context menus, and pop-up windows are disabled; the adjacent
+Converter V2 Device controls use the typed Windows sender client and do not
+inject JavaScript or gain authority through the webview. Initialization and
+**Open / reload webview** clear WebView2 disk/cache storage, and revisiting the
+same URL invokes `CoreWebView2.Reload()` rather than reassigning an identical
+`Source`. Static HMI assets are `no-store`, so the embedded view receives new
+wheel/pinch preview code after an HMI OTA.
 
 ## Runtime render self-test
 

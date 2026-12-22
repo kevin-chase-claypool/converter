@@ -363,12 +363,12 @@
                                 <StackPanel>
                                     <TextBlock FontWeight="SemiBold"
                                                Foreground="#F3BE72"
-                                               Text="Review-only webview" />
+                                               Text="Pi-owned operator surface" />
                                     <TextBlock Margin="0,5,0,0"
                                                FontSize="11"
                                                Foreground="#D7BE9A"
                                                TextWrapping="Wrap"
-                                               Text="The existing Pi HMI explicitly has no upload backend and no live motion supervisor. Opening it here does not grant Start Print authority." />
+                                               Text="The embedded HMI uses only the Pi Sender's authenticated operator routes. It has no upload backend; Converter V2 upload and Send/Start Print remain gated by the Windows workflow supervisor." />
                                 </StackPanel>
                             </Border>
 

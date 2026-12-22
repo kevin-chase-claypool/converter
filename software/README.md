@@ -30,7 +30,12 @@ Prepare (Convert or CMYK) -> Preview -> Device
 ```
 
 Prepare and Preview share one native GPU viewport. Device lazily embeds the
-configured operator HMI through WebView2. Prepare's **Feature settings**
+configured operator HMI through WebView2. WebView initialization and
+**Open / reload webview** clear the embedded DiskCache/CacheStorage, and
+revisiting the same URL performs a real CoreWebView2 reload. The HMI serves its
+static assets with `Cache-Control: no-store`, so deployed preview and operator
+changes replace stale embedded assets instead of leaving the old live-preview
+script active. Prepare's **Feature settings**
 selector exposes the available Convert and CMYK tools. The broader migration
 catalog remains tracked internally rather than rendered as a migration list.
 The native Windows title bar uses the app's dark chrome (`#0B1520` caption,

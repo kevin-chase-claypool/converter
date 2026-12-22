@@ -39,7 +39,14 @@ public partial class DeviceWebView : UserControl, IDisposable
             return;
         }
 
-        _lastRequestedUrl = uri.AbsoluteUri;
+        var normalizedUrl = uri.AbsoluteUri;
+        var shouldReload = IsWebViewInitialized &&
+            !string.IsNullOrWhiteSpace(_lastRequestedUrl) &&
+            string.Equals(
+                _lastRequestedUrl,
+                normalizedUrl,
+                StringComparison.OrdinalIgnoreCase);
+        _lastRequestedUrl = normalizedUrl;
         _initializationError = null;
         await EnsureInitializedAsync();
         if (!IsWebViewInitialized)
@@ -48,7 +55,15 @@ public partial class DeviceWebView : UserControl, IDisposable
             return;
         }
 
-        Browser.Source = uri;
+        if (shouldReload)
+        {
+            await ClearHmiCacheAsync();
+            Browser.CoreWebView2.Reload();
+        }
+        else
+        {
+            Browser.Source = uri;
+        }
     }
 
     public async Task ReloadAsync()
@@ -103,13 +118,14 @@ public partial class DeviceWebView : UserControl, IDisposable
             Browser.NavigationCompleted += Browser_NavigationCompleted;
             Browser.CoreWebView2.NewWindowRequested += CoreWebView2_NewWindowRequested;
             Browser.CoreWebView2.ProcessFailed += CoreWebView2_ProcessFailed;
+            await ClearHmiCacheAsync();
 
             Browser.Visibility = Visibility.Visible;
             StatusOverlay.Visibility = Visibility.Collapsed;
             SetStatus(
                 isNavigating: false,
                 Browser.Source?.AbsoluteUri ?? string.Empty,
-                "WebView2 initialized. The page is display-only unless its backend independently owns machine authority.");
+                "WebView2 initialized. HMI controls remain governed by Pi Sender authority.");
         }
         catch (Exception exception)
         {
@@ -122,6 +138,26 @@ public partial class DeviceWebView : UserControl, IDisposable
         }
     }
 
+    private async Task ClearHmiCacheAsync()
+    {
+        if (Browser.CoreWebView2 is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await Browser.CoreWebView2.Profile.ClearBrowsingDataAsync(
+                CoreWebView2BrowsingDataKinds.DiskCache |
+                CoreWebView2BrowsingDataKinds.CacheStorage);
+        }
+        catch
+        {
+            // Navigation remains usable if the embedded runtime refuses
+            // cache cleanup; the HMI also sends Cache-Control: no-store.
+        }
+    }
+
     private void Browser_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
         SetStatus(true, e.Uri, "Loading the device HMI...");
@@ -130,7 +166,7 @@ public partial class DeviceWebView : UserControl, IDisposable
     private void Browser_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
     {
         var message = e.IsSuccess
-            ? "Device HMI loaded. Upload and Start Print remain gated by the workflow supervisor contract."
+            ? "Device HMI loaded. Converter upload and Send/Start Print remain gated by the Windows workflow supervisor."
             : $"Navigation failed: {e.WebErrorStatus}.";
         SetStatus(false, Browser.Source?.AbsoluteUri ?? string.Empty, message);
     }

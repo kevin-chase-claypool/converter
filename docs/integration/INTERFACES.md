@@ -185,6 +185,9 @@ The Python proxy reads the sender token from
 `/etc/converter-v2/sender.env` by systemd `LoadCredential`. Browser JavaScript
 never sees the bearer token, owner-lease token, or raw G-code. The proxy
 rejects arbitrary upstream paths and refuses a non-loopback sender URL.
+Allowlisted static HMI assets carry `Cache-Control: no-store`; Converter V2's
+WebView reload clears its disk/cache storage and calls a real CoreWebView2
+reload so new preview/operator code replaces stale cached assets.
 Settings and operator mutations require same-origin browser requests and
 bounded bodies. With `--allow-runtime-controls`, the phone touch view and
 laptop `/desktop/` view expose feed override, Start/Resume, Pause, and Stop.

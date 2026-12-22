@@ -173,7 +173,10 @@ The machine-side deployment on 2026-11-13 uses:
 The web unit uses `LoadCredential=sender-token:/etc/converter-v2/sender.env`.
 The Python server reads the token from `$CREDENTIALS_DIRECTORY` and adds the
 `Authorization` header only on loopback requests to the sender. It serves only
-the allowlisted HMI files plus:
+the allowlisted HMI files plus the routes below. Static HMI entry points,
+scripts, and styles carry `Cache-Control: no-store`, so Converter V2's embedded
+WebView reload picks up a newly deployed release instead of retaining stale
+preview code:
 
 ```text
 /api/sender/events
@@ -238,17 +241,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-49b8f7f3-dirty-20261222135334
+d3100a70-dirty-20261222135714
 ```
 
 Previous rollback release:
 
 ```text
-49b8f7f3-dirty-20261222134956
+d3100a70-dirty-20261222135334
 ```
 
 The archive SHA-256 was
-`75a0ffe0178d7bc73c07ab078524c95b9953e164924bde4f6298cce78363d2f9`.
+`3b25ef688553ab3d90981f8621b429cebd2b2f54d4112e974bbab1ff469d15fc`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

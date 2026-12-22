@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261222-embedded-webview-preview-refresh"></a>
+### 🟩 2026-12-22 - CONVERTER V2/WEBVIEW/HMI/VERIFIED - Refresh embedded preview assets
+
+- The Device stage retained stale HMI JavaScript after the zoom deployment:
+  its screenshot showed the old caption and no zoom controls. `DeviceWebView`
+  also reassigned the same `Browser.Source`, which did not force navigation.
+- Same-URL navigation now clears WebView2 DiskCache/CacheStorage and calls
+  `CoreWebView2.Reload()`. HMI static assets now return
+  `Cache-Control: no-store`.
+- Updated Device-stage copy to describe the embedded HMI as a Pi-owned operator
+  surface and keep Windows upload/Send Print authority separate.
+- Verification: HMI cache contract and zoom tests passed; Release host build
+  0 warnings/errors; live Converter V2 embedded roller changed preview zoom
+  100% -> 122% without scrolling the WebView.
+- Evidence: `WSW-20261222-003`;
+  `2026-12-22-embedded-webview-preview-refresh.md`.
+- Category: windows-software, rp23cnc-software, webview2, hmi, cache, reload,
+  live-preview.
+
 <a id="elog-20261222-hmi-preview-wheel-pinch-zoom"></a>
 ### 🟩 2026-12-22 - HMI/LIVE PREVIEW/DEPLOYED - Add wheel and pinch zoom
 
