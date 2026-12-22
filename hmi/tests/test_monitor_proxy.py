@@ -863,6 +863,13 @@ class MonitorProxyTests(unittest.TestCase):
             ".app-bar>.badge:not(:last-child){display:none}",
             css,
         )
+        self.assertIn(".status-link{display:inline-flex", css)
+        self.assertIn("html.phone-fit-active .status-link{", css)
+        self.assertIn(
+            ".splash-overlay .splash-core{width:34%;"
+            "font-size:clamp(44px,8.5vw,58px)}",
+            css,
+        )
         self.assertIn(
             "grid-template-columns:44px 36px minmax(54px,1fr) 36px 43px",
             css,
@@ -882,6 +889,7 @@ class MonitorProxyTests(unittest.TestCase):
         ) as response:
             theme = response.read().decode("utf-8")
         self.assertIn("@media(max-width:600px)", theme)
+        self.assertIn(".status-link.good", theme)
 
     def test_live_preview_module_is_served_and_loaded(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:

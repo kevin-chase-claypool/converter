@@ -131,6 +131,102 @@
     var connection = String(probe.connectionState||"Unknown") + (fresh?" · fresh":" · stale");
     return {label:label,kind:kind,state:state,connection:connection,fresh:fresh,operation:operation,position:probe.machinePosition,authority:status.hasHardwareAuthority?"Reported true":"Locked / false",error:probe.lastError||""};
   }
+  function persistentStatusView() {
+    if(app.demo){
+      var demoLabel=statusNames[app.stage]||"Ready";
+      var demoKind=app.machine==="hold"||app.stage==="held"?"warn":
+        app.stage==="ready"?"good":"blue";
+      return {
+        label:demoLabel.toUpperCase(),
+        kind:demoKind,
+        detail:"Simulation",
+        aria:"Current status: "+demoLabel+" in simulation. Open Run details."
+      };
+    }
+    if(!senderConnected()){
+      var connecting=app.sender.connection==="connecting"||
+        app.sender.connection==="reconnecting";
+      var connectionLabel=connecting?"CONNECTING":"OFFLINE";
+      return {
+        label:connectionLabel,
+        kind:"warn",
+        detail:"Pi sender monitor",
+        aria:"Current status: "+connectionLabel+". Open Run details."
+      };
+    }
+    var machine=controllerStatusView();
+    var active=senderActiveJob();
+    var state=String(machine.state||"Unknown");
+    if(state==="Alarm"||machine.kind==="danger"){
+      var alarmDetail=active&&active.name?active.name:(machine.error||"Controller alarm");
+      return {
+        label:"ALARM",
+        kind:"danger",
+        detail:alarmDetail,
+        aria:"Current status: ALARM — "+alarmDetail+". Open Run details."
+      };
+    }
+    if(active){
+      var jobLabel=jobStateNames[active.state]||active.state||"Active";
+      jobLabel=String(jobLabel).toUpperCase();
+      var rawProgress=active.progressPercent;
+      if((active.state==="Running"||active.state==="Held")&&
+         typeof rawProgress==="number"&&isFinite(rawProgress)){
+        jobLabel+=" · "+Math.round(Math.max(0,Math.min(100,rawProgress)))+"%";
+      }
+      var jobKind=active.state==="Held"?"warn":
+        active.state==="Faulted"||active.state==="Interrupted"?"danger":"blue";
+      var jobDetail=active.name||"Active job";
+      return {
+        label:jobLabel,
+        kind:jobKind,
+        detail:jobDetail,
+        aria:"Current status: "+jobLabel+" — "+jobDetail+". Open Run details."
+      };
+    }
+    if(machine.operation){
+      return {
+        label:"BUSY",
+        kind:"blue",
+        detail:machine.operation,
+        aria:"Current status: BUSY — "+machine.operation+". Open Run details."
+      };
+    }
+    var machineState=state==="Run"?"RUNNING":state.toUpperCase();
+    var label=machine.fresh?
+      (state==="Idle"?"IDLE · READY":machineState+" · LIVE"):
+      (machine.label&&machine.label.indexOf("·")>=0?
+        machine.label:machineState+" · MONITOR");
+    var kind=machine.kind||(state==="Idle"&&machine.fresh?"good":"warn");
+    var latest=app.sender.latestJob;
+    var detail=latest&&latest.name?"Latest job: "+latest.name:"No active job";
+    return {
+      label:label,
+      kind:kind,
+      detail:detail,
+      aria:"Current status: "+label+". "+detail+". Open Run details."
+    };
+  }
+  function statusLinkMarkup() {
+    var view=persistentStatusView();
+    return '<button type="button" class="status-link '+escapeHtml(view.kind)+
+      '" data-action="status-run" aria-label="'+escapeHtml(view.aria)+
+      '" title="Open Run details">'+
+      '<span class="status-link-dot" aria-hidden="true"></span>'+
+      '<span class="status-link-copy"><small>STATUS</small>'+
+      '<strong data-persistent-status>'+escapeHtml(view.label)+'</strong></span>'+
+      '<span class="status-link-chevron" aria-hidden="true">›</span></button>';
+  }
+  function updatePersistentStatus() {
+    if(typeof document.querySelector!=="function")return;
+    var link=document.querySelector("#app-bar .status-link");
+    if(!link)return;
+    var view=persistentStatusView();
+    link.className="status-link "+view.kind;
+    link.setAttribute("aria-label",view.aria);
+    var label=link.querySelector("[data-persistent-status]");
+    if(label)label.textContent=view.label;
+  }
   function machinePositionValue(axis) {
     var view = controllerStatusView();
     var value = view.position && (view.position[String(axis).toLowerCase()] !== undefined ? view.position[String(axis).toLowerCase()] : view.position[String(axis).toUpperCase()]);
@@ -1318,6 +1414,7 @@
     }).join("");
   }
   function updateMachineReadout(){
+    updatePersistentStatus();
     updateDro();
     if(typeof root.querySelectorAll==="function"){
       var labels=root.querySelectorAll("[data-machine-position]");
@@ -1381,13 +1478,12 @@
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
     if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
     var runtimeMode=!app.demo&&runtimeChannelAvailable();
-    var machineView=controllerStatusView();
     var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
       app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
     var barMarkup=bar+
       '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
       badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
-      (app.demo?"":badge(escapeHtml(machineView.label),machineView.kind));
+      statusLinkMarkup();
     setMarkup(document.getElementById("app-bar"),barMarkup);
     updateDro();
     var pageChanged=setMarkup(root,renderers[page]());
@@ -1526,6 +1622,11 @@
   }
   function action(name){
     if(name==="back"){back();return;}
+    if(name==="status-run"){
+      if(app.page==="run")render(true);
+      else go("run");
+      return;
+    }
     if(name==="camera-page"){go("camera");return;}
     if(name==="refresh-camera"){refreshCameraStatus(true);return;}
     if(name==="refresh-controller-settings"){refreshControllerSettings(true);return;}

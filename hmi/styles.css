@@ -15,6 +15,16 @@ button:disabled{cursor:not-allowed;opacity:.46;filter:grayscale(.2)}
 .brand-mark{height:42px;width:42px;background:#e9f0ff;color:#135be3;border-radius:13px;display:grid;place-items:center;font-weight:900}
 .badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:6px 9px;font-size:12px;font-weight:750;white-space:nowrap;background:#ecf0f5;color:#485a71}
 .badge.warn{background:#fff2d5;color:#865100}.badge.good{background:#dbf6e9;color:#07683b}.badge.blue{background:#e6efff;color:#1356b3}.badge.danger{background:#ffe9e9;color:#a42727}
+.status-link{display:inline-flex;align-items:center;gap:7px;flex:0 1 190px;min-width:150px;max-width:190px;height:48px;padding:5px 9px 5px 10px;border:1px solid #c5d3e5;border-radius:11px;background:#f2f6fb;color:#173863;text-align:left;overflow:hidden}
+.status-link:hover{background:#e8effa}.status-link:active{transform:translateY(1px)}
+.status-link-copy{display:grid;min-width:0;flex:1;line-height:1.05}
+.status-link-copy small{font-size:9px;font-weight:850;letter-spacing:.08em;color:#63758b}
+.status-link-copy strong{font-size:13px;font-weight:850;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.status-link-dot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#1765d5;box-shadow:0 0 0 3px #1765d522}
+.status-link.good{border-color:#9ed3bb;color:#075c36}.status-link.good .status-link-dot{background:#1c9467;box-shadow:0 0 0 3px #1c946722}
+.status-link.warn{border-color:#e0bd73;color:#6e4800}.status-link.warn .status-link-dot{background:#c17d08;box-shadow:0 0 0 3px #c17d0822}
+.status-link.danger{border-color:#e5a4a4;color:#8c2020;background:#fff3f3}.status-link.danger .status-link-dot{background:#c03939;box-shadow:0 0 0 3px #c0393922}
+.status-link-chevron{flex:0 0 auto;font-size:21px;line-height:1;color:inherit;opacity:.72}
 .dro{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:9px 12px;gap:8px;background:#fff;border-bottom:1px solid #dce3ed}
 .axis{min-width:0;background:#eff3f9;border-radius:10px;padding:9px 5px;text-align:center}
 .axis small{display:block;font-size:12px;font-weight:800;color:#52657e}
@@ -190,6 +200,11 @@ h3{font-size:16px}
   .app-bar{gap:7px;padding:0 8px}
   .app-bar>.badge:not(:last-child){display:none}
   .app-bar>.badge{display:block;min-width:0;max-width:46vw;padding:5px 7px;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.45}
+  .status-link{flex-basis:154px;min-width:132px;max-width:160px;height:44px;padding:4px 7px 4px 8px;gap:5px}
+  .status-link-copy small{font-size:8px}
+  .status-link-copy strong{font-size:12px}
+  .status-link-dot{width:7px;height:7px}
+  .status-link-chevron{font-size:18px}
   .back{width:42px;height:42px;font-size:26px}
   .brand-mark{width:38px;height:38px;font-size:13px}
   .bar-title{font-size:18px;letter-spacing:.015em}
@@ -222,6 +237,7 @@ h3{font-size:16px}
   .transport-slider{min-width:0;min-height:40px}
   .transport-actions{gap:4px}
   .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
+  .splash-overlay .splash-core{width:34%;font-size:clamp(44px,8.5vw,58px)}
 }
 html.phone-fit-active,html.phone-fit-active body{width:var(--phone-fit-width);height:var(--phone-fit-height);overflow:hidden}
 html.phone-fit-active body{zoom:var(--phone-fit-scale)}
@@ -230,6 +246,11 @@ html.phone-fit-active .app-shell{width:100%;height:100%;max-width:none;margin:0;
 html.phone-fit-active .app-bar{gap:7px;padding:0 8px}
 html.phone-fit-active .app-bar>.badge:not(:last-child){display:none}
 html.phone-fit-active .app-bar>.badge{display:block;min-width:0;max-width:46vw;padding:5px 7px;overflow:hidden;text-overflow:ellipsis;font-size:11px;line-height:1.45}
+html.phone-fit-active .status-link{flex-basis:154px;min-width:132px;max-width:160px;height:44px;padding:4px 7px 4px 8px;gap:5px}
+html.phone-fit-active .status-link-copy small{font-size:8px}
+html.phone-fit-active .status-link-copy strong{font-size:12px}
+html.phone-fit-active .status-link-dot{width:7px;height:7px}
+html.phone-fit-active .status-link-chevron{font-size:18px}
 html.phone-fit-active .back{width:42px;height:42px;font-size:26px}
 html.phone-fit-active .brand-mark{width:38px;height:38px;font-size:13px}
 html.phone-fit-active .bar-title{font-size:18px;letter-spacing:.015em}
@@ -262,6 +283,7 @@ html.phone-fit-active .transport-step,html.phone-fit-active .transport-reset{hei
 html.phone-fit-active .transport-slider{min-width:0;min-height:40px}
 html.phone-fit-active .transport-actions{gap:4px}
 html.phone-fit-active .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
+html.phone-fit-active .splash-overlay .splash-core{width:34%;font-size:clamp(44px,8.5vw,58px)}
 html.phone-fit-active .splash-overlay,html.phone-fit-active .scrim{inset:auto;left:0;top:0;width:var(--phone-fit-width);height:var(--phone-fit-height)}
 html.phone-fit-active .splash-stage{width:min(84%,430px)}
 html.phone-fit-active #toast{max-width:90%}

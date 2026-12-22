@@ -314,6 +314,9 @@ function controllerSettingsSnapshot(options) {
   const s=boot("");
   assert.match(s.nodes.view.innerHTML,/Machine overview/);
   assert.match(s.nodes.view.innerHTML,/CONNECTING TO PI SENDER/);
+  assert.match(s.nodes["app-bar"].innerHTML,/class="status-link /);
+  assert.match(s.nodes["app-bar"].innerHTML,/data-action="status-run"/);
+  assert.match(s.nodes["app-bar"].innerHTML,/data-persistent-status/);
   assert.match(s.nodes.transport.innerHTML,/>Start<\/button>/);
   assert.match(s.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
@@ -480,6 +483,31 @@ function controllerSettingsSnapshot(options) {
 }
 {
   const s=boot("","#/home");
+  s.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:31,
+    controllerProbe:{
+      mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
+      controllerState:"Idle",isFresh:true,lastError:null,activeOperation:""
+    }
+  }));
+  assert.match(s.nodes["app-bar"].innerHTML,/IDLE · READY/);
+  s.action("status-run","app-bar");
+  assert.equal(s.window.location.hash,"#/run","Persistent status must open Run details");
+
+  const live=boot("","#/home");
+  live.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:32,progressPercent:42,
+    controllerProbe:{
+      mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
+      controllerState:"Run",isFresh:true,lastError:null,
+      activeOperation:"Running plotter-art.gcode"
+    }
+  }));
+  assert.match(live.nodes["app-bar"].innerHTML,/RUNNING · 42%/);
+  assert.match(live.nodes["app-bar"].innerHTML,/class="status-link blue"/);
+}
+{
+  const s=boot("","#/home");
   s.emitSnapshot(senderSnapshot({state:"Uploaded",motionMode:"XYOnly",sequence:11}));
   assert.equal(s.window.location.hash,"#/home","Upload must not open the run view");
   assert.match(s.nodes.view.innerHTML,/plotter-art\.gcode/);
@@ -533,7 +561,7 @@ function controllerSettingsSnapshot(options) {
       operationStartedAt:"2026-12-21T22:31:40Z"
     }
   }));
-  assert.match(s.nodes["app-bar"].innerHTML,/BUSY · Home &amp; Register/);
+  assert.match(s.nodes["app-bar"].innerHTML,/data-persistent-status>BUSY</);
   assert.match(s.nodes.view.innerHTML,/Machine status/);
   assert.match(s.nodes.view.innerHTML,/Current operation/);
   assert.match(s.nodes.view.innerHTML,/Home &amp; Register \(G65 P113\)/);

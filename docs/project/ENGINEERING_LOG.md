@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261222-persistent-hmi-status-and-splash"></a>
+### 🟩 2026-12-22 - HMI/STATUS/NAVIGATION/DEPLOYED - Keep basic status visible and shrink splash logo
+
+- Replaced the touch HMI's static machine badge with an always-visible
+  `STATUS` button in the fixed app header. It summarizes offline/connecting,
+  alarm, active-job state and reported progress, busy operations, and idle/
+  ready or live/stale machine state, then opens the detailed Run view when
+  tapped.
+- Progress-only sender snapshots update the status label in place so live
+  percentages do not rebuild the page or disturb view scroll. Full job or
+  operation detail remains in the accessible label.
+- Reduced the phone startup/inactivity-timeout splash XYθ core from 52% to
+  34% of the rune stage with a `clamp(44px, 8.5vw, 58px)` font cap; the fitted
+  phone render measured the core at 112.4 logical pixels square inside a
+  330.8-pixel stage.
+- Verification: JavaScript syntax/smoke and focused HMI asset-contract checks
+  passed. Fitted-phone Chromium render kept the status control at 154 logical
+  pixels with 244 logical pixels remaining for the Run title and no shell
+  overflow. OTA `6e4134e1-dirty-20261222153018` is active with rollback
+  `a935f0b1-dirty-20261222151452`; live Tailscale assets contain both changes.
+  The deployed browser reported `IDLE · READY`, shell scroll/client `470/470`,
+  and the status tap changed `#/home` to `#/run`.
+- Evidence: `WSW-20261222-005`;
+  `2026-12-22-persistent-hmi-status-and-splash.md`.
+- Category: windows-software, rp23cnc-software, hmi, phone, status, navigation,
+  splash, responsive.
+
 <a id="elog-20261222-phone-wide-viewport-fill"></a>
 ### 🟩 2026-12-22 - HMI/PHONE/DEPLOYED - Normalize wide coarse viewports to fill the handset
 

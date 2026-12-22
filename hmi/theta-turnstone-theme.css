@@ -184,6 +184,53 @@ h3 {
   background: #3b0804;
 }
 
+.status-link {
+  color: var(--tt-gold-bright);
+  border-color: #75602f;
+  background: linear-gradient(180deg, #120a05, #030201);
+  box-shadow: inset 0 0 0 1px #000000;
+}
+
+.status-link:hover {
+  color: #fff1c2;
+  border-color: #a4833e;
+  background: #1b1208;
+}
+
+.status-link.good {
+  color: #c4d99a;
+  border-color: #556b35;
+}
+
+.status-link.warn {
+  color: var(--tt-amber);
+  border-color: #73562f;
+}
+
+.status-link.danger {
+  color: #f3937d;
+  border-color: #a62b1d;
+  background: #160504;
+}
+
+.status-link-copy small {
+  color: var(--tt-muted);
+  font-family: "Turnstone Cinzel", Georgia, serif;
+}
+
+.status-link-copy strong {
+  font-family: "Turnstone Cinzel", Georgia, serif;
+}
+
+.status-link-dot {
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.status-link-chevron {
+  color: inherit;
+}
+
 .dro {
   gap: 6px;
   border-bottom: 1px solid var(--tt-line);

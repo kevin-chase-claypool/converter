@@ -116,8 +116,8 @@ competing with print status on Overview.
 
 When the touch HMI at `/` is opened from a phone browser, viewports at or below
 600 CSS pixels use a phone-specific compact layout: the shell fills the
-viewport, the secondary read-only badge is omitted, a long machine-state badge
-is ellipsized, all five DRO axes remain visible, and the fixed transport deck
+viewport, the secondary read-only badge is omitted, the persistent status link
+stays compact, all five DRO axes remain visible, and the fixed transport deck
 uses three equal-width Start/Pause/Stop buttons with a flexible feed slider.
 Only the content region scrolls vertically. This breakpoint was verified at
 390×844, 360×800, and 320×700 without document or transport horizontal
@@ -135,6 +135,17 @@ The normal `https://rpi4-hmi.tail9c7564.ts.net/` URL is the canonical phone
 address and requires no query parameter. `?hmiDiag=1` is only an optional
 read-only viewport diagnostic. The exact 720×1280 kiosk and landscape
 viewports are excluded, and resize/orientation changes recalculate the fit.
+
+Every touch page now keeps a clickable **STATUS** control in the fixed app
+header. It shows the basic current state without opening a card: connecting or
+offline, alarm, active job state with reported progress, busy, or ready/idle,
+plus a colored status dot and chevron. Tapping it opens **Run** and returns to
+the detailed current-job view; tapping it while already on Run returns to the
+top. The control replaces the previous static machine badge, stays available
+on the phone-fitted layout, and exposes the fuller state in its accessible
+label. On the startup and inactivity-timeout splash, the XYθ core is reduced to
+34% of the rune stage with a 44–58 px phone font cap so the logo no longer
+dominates the overlay.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -250,21 +261,21 @@ unavailable through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The interactive-preview zoom and fitted phone-layout HMI OTA was deployed on
-2026-12-22. Active release:
+The interactive-preview zoom, fitted phone layout, persistent status link, and
+compact splash-logo HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-a935f0b1-dirty-20261222151452
+6e4134e1-dirty-20261222153018
 ```
 
 Previous rollback release:
 
 ```text
-60255a32-dirty-20261222151315
+a935f0b1-dirty-20261222151452
 ```
 
 The archive SHA-256 was
-`43d797ee71435ecd7c649d0c6eddafa928a833b98de6009eea9610f5ee754d2f`.
+`eefd3c10748bfc198e0af8e49dd1d41c73f0575b8af4c069bc53105c8778a7ed`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.
