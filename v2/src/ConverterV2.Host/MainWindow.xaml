@@ -8,6 +8,7 @@
         xmlns:controls="clr-namespace:ConverterV2.Host.Controls"
         mc:Ignorable="d"
         Title="Converter V2 - Workflow"
+        Icon="Assets/ConverterV2.AppIcon.ico"
         Width="1440"
         Height="900"
         MinWidth="1100"

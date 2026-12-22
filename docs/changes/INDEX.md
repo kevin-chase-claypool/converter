@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-018` | windows-software | verified | [Replace the generic Converter V2 application icon](windows-software/2026/2026-12-22-converter-v2-application-icon.md) |
 | 2026-12-22 | `WSW-20261222-017` | windows-software, rp23cnc-software | verified | [Sync remote commissioning evidence into the Converter checklist](windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md) |
 | 2026-12-22 | `WSW-20261222-016` | windows-software, rp23cnc-software | verified | [Expose guarded commissioning macros in the desktop Device console](windows-software/2026/2026-12-22-desktop-hmi-commissioning-macros.md) |
 | 2026-12-22 | `WSW-20261222-015` | windows-software, rp23cnc-software | verified | [Drive live plasma glow from acknowledged M3/M5 tool state](windows-software/2026/2026-12-22-pen-state-live-plasma.md) |

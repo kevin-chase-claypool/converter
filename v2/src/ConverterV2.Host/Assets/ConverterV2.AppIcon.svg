@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="256"
+     height="256"
+     viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="tile" x1="30" y1="20" x2="226" y2="238" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#123044"/>
+      <stop offset="0.48" stop-color="#0B1D2B"/>
+      <stop offset="1" stop-color="#061019"/>
+    </linearGradient>
+    <radialGradient id="tileGlow" cx="0" cy="0" r="1"
+                    gradientTransform="translate(82 64) rotate(48) scale(164 150)"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3BC9DD" stop-opacity="0.24"/>
+      <stop offset="0.58" stop-color="#1E8099" stop-opacity="0.08"/>
+      <stop offset="1" stop-color="#07131E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="63" y1="48" x2="193" y2="208" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7AF1FF"/>
+      <stop offset="0.48" stop-color="#43D3E8"/>
+      <stop offset="1" stop-color="#168EA2"/>
+    </linearGradient>
+    <linearGradient id="gantry" x1="54" y1="54" x2="202" y2="202" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#B8EEF5"/>
+    </linearGradient>
+    <radialGradient id="pen" cx="0" cy="0" r="1"
+                    gradientTransform="translate(122 119) rotate(52) scale(31 34)"
+                    gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE2A8"/>
+      <stop offset="0.46" stop-color="#FF9B4A"/>
+      <stop offset="1" stop-color="#E95D2B"/>
+    </radialGradient>
+    <filter id="tileShadow" x="-12%" y="-10%" width="124%" height="132%"
+            color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/>
+      <feOffset in="blur" dx="0" dy="6" result="offsetBlur"/>
+      <feColorMatrix in="offsetBlur"
+                     values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.36 0"
+                     result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="markShadow" x="-25%" y="-25%" width="150%" height="150%"
+            color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur"/>
+      <feOffset in="blur" dx="0" dy="5" result="offsetBlur"/>
+      <feColorMatrix in="offsetBlur"
+                     values="0 0 0 0 0.008  0 0 0 0 0.031  0 0 0 0 0.051  0 0 0 0.55 0"
+                     result="shadow"/>
+      <feMerge>
+        <feMergeNode in="shadow"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#tileShadow)">
+    <rect x="14" y="12" width="228" height="228" rx="54" fill="url(#tile)"/>
+    <rect x="14" y="12" width="228" height="228" rx="54" fill="url(#tileGlow)"/>
+    <rect x="16.5" y="14.5" width="223" height="223" rx="51.5"
+          fill="none" stroke="#4D829A" stroke-opacity="0.5" stroke-width="3"/>
+  </g>
+
+  <g filter="url(#markShadow)">
+    <!-- Rotating theta bed -->
+    <circle cx="128" cy="128" r="82"
+            fill="none" stroke="url(#ring)" stroke-width="20"/>
+
+    <!-- Full X/Y gantry crossing at the pen point -->
+    <path d="M 58 128 H 198 M 128 58 V 198"
+          fill="none" stroke="url(#gantry)" stroke-width="20" stroke-linecap="round"/>
+
+    <!-- Live pen point -->
+    <circle cx="128" cy="128" r="25" fill="#07131D"/>
+    <circle cx="128" cy="128" r="20" fill="url(#pen)"/>
+  </g>
+</svg>

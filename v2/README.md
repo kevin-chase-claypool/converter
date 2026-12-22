@@ -23,6 +23,12 @@ explicit optional export. The Device stage uses a typed, authenticated Pi
 sender client. The desktop still has no controller connection, G-code streaming
 transport, calibration execution, or motion authority.
 
+The Windows Host embeds a custom multi-resolution icon from
+`src/ConverterV2.Host/Assets/ConverterV2.AppIcon.ico`, with the matching
+`ConverterV2.AppIcon.svg` as its editable source. The dark tile carries the cyan
+rotating-bed ring, pale XY gantry cross, and orange pen point so the executable,
+title bar, taskbar, and Alt-Tab entry share the plotter visual language.
+
 ## Project boundaries
 
 | Project | Responsibility |

@@ -4,6 +4,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>ConverterV2.Host</AssemblyName>
     <RootNamespace>ConverterV2.Host</RootNamespace>
+    <ApplicationIcon>Assets\ConverterV2.AppIcon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\ConverterV2.AppIcon.ico" />
     <None Include="..\..\tests\ConverterV2.Tests\Fixtures\sample.svg"
           Link="Assets\sample.svg"
           CopyToOutputDirectory="PreserveNewest" />

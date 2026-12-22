@@ -1,5 +1,22 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-application-icon"></a>
+### 🟩 2026-12-22 - CONVERTER V2/UI/DEPLOYED - Replace generic Host application icon
+
+- Converter V2 inherited Windows' generic executable icon. Added a transparent
+  256×256 SVG master with a dark navy tile, cyan rotating-bed ring, full pale
+  XY gantry cross, and orange pen point, designed to remain legible at 16 px.
+- Packaged nine PNG frames (16 through 256 px) into a multi-resolution ICO,
+  embedded it with `ApplicationIcon`, and assigned it to `MainWindow.Icon` as a
+  WPF resource.
+- Verification: Release build passed with zero warnings/errors; executable icon
+  extraction and the running window returned the new artwork with distinct
+  small/large handles. The first Release suite run hit one unrelated two-second
+  Sender process-start timeout (505/506); the immediate rerun passed **506/506**.
+- Evidence: `WSW-20261222-018`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-application-icon.md`.
+- Category: windows-software, converter-v2, desktop, wpf, icon, taskbar.
+
 <a id="elog-20261222-checklist-remote-commissioning-evidence"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/SENDER/DEPLOYED - Sync remote macro evidence
 
