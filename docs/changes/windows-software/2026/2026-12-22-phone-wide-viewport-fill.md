@@ -49,6 +49,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
 - Normalizes that layout to 480 CSS pixels wide and computes
   `scale = min(width / 480, height / 600)` so text and controls become readable
   rather than merely stretching the wide desktop layout.
+- Uses `visualViewport.width/height` as the visible bounds. When browser page
+  zoom makes the visible width narrower than the layout viewport (for example
+  layout 606 / visible 480), the app fits the visible width at scale 1 rather
+  than magnifying past the right edge.
 - Sets explicit transformed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -64,13 +68,15 @@ browser accessibility override) selecting the capped 720 px centered shell.
   - normal 390×844 phone: no normalization;
   - coarse 980×1740 wide phone: 480 px logical width, scale `980/480`,
     matching scaled height;
+  - layout 606×1080 with visible 480×900: visible-fit mode, scale 1,
+    480×900 logical dimensions, avoiding right-edge clipping;
   - fine-pointer 980×1740: excluded;
   - 720×1280 kiosk: excluded;
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface and the transformed-shell CSS selector.
-- HMI OTA `c762ff63-dirty-20261222142303` is live with rollback
-  `c762ff63-dirty-20261222142157`.
+- HMI OTA `4b67e346-dirty-20261222145641` is live with rollback
+  `c762ff63-dirty-20261222142303`.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
 
@@ -84,11 +90,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
 
 ## Risks and follow-up
 
-- The normalization is verified by plan tests and live deployment, but the
-  actual handset was not attached for an automated coarse-pointer screenshot.
-  The operator should reload the HMI on the phone and confirm it spans the
-  display. A browser page zoom or non-coarse pointer mode is intentionally not
-  overridden.
+- The first live handset attempt produced the fitted/readable layout but clipped
+  the right edge because the calculation used the wider layout viewport.
+  The visual-viewport branch now removes that magnification. The operator
+  should reload and confirm the corrected branch on the handset.
 
 ## Files
 

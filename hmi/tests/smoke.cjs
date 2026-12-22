@@ -326,17 +326,51 @@ function controllerSettingsSnapshot(options) {
   }
 }
 {
-  const viewportFit=boot("").window.XYThetaViewportFit._test;
+  const viewportFitApi=boot("").window.XYThetaViewportFit;
+  const viewportFit=viewportFitApi._test;
   assert.equal(viewportFit.planFor(390,844,true),null);
   const widePhone=viewportFit.planFor(980,1740,true);
   assert.ok(widePhone);
   assert.equal(widePhone.width,480);
   assert.equal(widePhone.scale,980/480);
   assert.equal(widePhone.height,1740/(980/480));
+  const zoomedLayout=viewportFit.planFor(606,1080,true,480,900);
+  assert.deepEqual(JSON.parse(JSON.stringify(zoomedLayout)),{
+    mode:"visible",
+    scale:1,
+    width:480,
+    height:900
+  });
   assert.equal(viewportFit.planFor(980,1740,false),null);
   assert.equal(viewportFit.planFor(720,1280,true),null);
   assert.equal(viewportFit.planFor(1280,720,true),null);
   assert.equal(viewportFit.planFor(800,360,true),null);
+  const cssProperties={};
+  const attributes={};
+  const classes=new Set();
+  const fakeDocument={documentElement:{
+    classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)},
+    style:{
+      setProperty:(name,value)=>{cssProperties[name]=value;},
+      removeProperty:name=>{delete cssProperties[name];}
+    },
+    setAttribute:(name,value)=>{attributes[name]=value;},
+    removeAttribute:name=>{delete attributes[name];}
+  }};
+  const applied=viewportFitApi.apply({
+    document:fakeDocument,
+    matchMedia:()=>({matches:true}),
+    innerWidth:606,
+    innerHeight:1080,
+    visualViewport:{width:480,height:900}
+  });
+  assert.equal(applied.mode,"visible");
+  assert.equal(applied.scale,1);
+  assert.equal(cssProperties["--phone-fit-scale"],"1.000000");
+  assert.equal(cssProperties["--phone-fit-width"],"480px");
+  assert.equal(cssProperties["--phone-fit-height"],"900.000px");
+  assert.equal(attributes["data-phone-fit-mode"],"visible");
+  assert.equal(classes.has("phone-fit-active"),true);
 }
 {
   const api=boot("").window.XYThetaLivePreview._test;

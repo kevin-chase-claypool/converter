@@ -128,6 +128,9 @@ after Chrome's desktop-site mode or a browser accessibility override),
 `viewport-fit.js` normalizes the app to a 480 CSS-pixel layout and scales it
 to the full physical width. The exact 720×1280 kiosk and landscape viewports
 are excluded, and a resize/orientation change reapplies or clears the fit.
+If browser page zoom makes the visible `visualViewport` narrower than the
+layout viewport, the app fits the visible width at scale 1 instead of
+magnifying beyond the visible right edge.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -246,17 +249,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-c762ff63-dirty-20261222142303
+4b67e346-dirty-20261222145641
 ```
 
 Previous rollback release:
 
 ```text
-c762ff63-dirty-20261222142157
+c762ff63-dirty-20261222142303
 ```
 
 The archive SHA-256 was
-`3d4d7b54b5da48943dcbfc048a7eafede0409010bf6b6783fb0c439fc6fd9a27`.
+`cfa3a942c185e3d93f6829b597b47eaeba75e1b2409c7fb1cfb6d4ebc5c2ddf8`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

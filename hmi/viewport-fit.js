@@ -4,17 +4,38 @@
 
   var TARGET_WIDTH = 480;
 
-  function planFor(width, height, coarsePointer) {
-    if (!coarsePointer || width <= 600 || width > 1200 || height <= 0 ||
-        height <= width * 1.1) {
+  function planFor(
+    layoutWidth,
+    layoutHeight,
+    coarsePointer,
+    visibleWidth,
+    visibleHeight
+  ) {
+    var width = Number(visibleWidth) || layoutWidth;
+    var height = Number(visibleHeight) || layoutHeight;
+    if (!coarsePointer || width <= 0 || height <= 0) {
       return null;
     }
-    if (width >= 700 && width <= 720 && height >= 1200) {
+    if (layoutWidth > 600 && width <= 600 &&
+        layoutWidth - width > 4) {
+      return {
+        mode:"visible",
+        scale:1,
+        width:Math.round(width),
+        height:height
+      };
+    }
+    if (width <= 600 || width > 1200 || height <= width * 1.1) {
+      return null;
+    }
+    if (layoutWidth >= 700 && layoutWidth <= 720 &&
+        layoutHeight >= 1200) {
       return null;
     }
     var scale = Math.min(width / TARGET_WIDTH, height / 600);
     if (scale <= 1.001) return null;
     return {
+      mode:"scaled",
       scale:scale,
       width:TARGET_WIDTH,
       height:height / scale
@@ -25,6 +46,7 @@
     var root = doc && doc.documentElement;
     if (!root) return;
     root.classList.remove("phone-fit-active");
+    root.removeAttribute("data-phone-fit-mode");
     root.style.removeProperty("--phone-fit-scale");
     root.style.removeProperty("--phone-fit-width");
     root.style.removeProperty("--phone-fit-height");
@@ -36,10 +58,15 @@
     if (!doc || !doc.documentElement) return null;
     var coarse = typeof env.matchMedia === "function" &&
       env.matchMedia("(pointer: coarse)").matches;
+    var layoutWidth = Number(env.innerWidth) || 0;
+    var layoutHeight = Number(env.innerHeight) || 0;
+    var visual = env.visualViewport || {};
     var plan = planFor(
-      Number(env.innerWidth) || 0,
-      Number(env.innerHeight) || 0,
-      coarse
+      layoutWidth,
+      layoutHeight,
+      coarse,
+      Number(visual.width) || layoutWidth,
+      Number(visual.height) || layoutHeight
     );
     if (!plan) {
       clear(doc);
@@ -53,6 +80,7 @@
       plan.height.toFixed(3) + "px"
     );
     root.classList.add("phone-fit-active");
+    root.setAttribute("data-phone-fit-mode", plan.mode);
     return plan;
   }
 

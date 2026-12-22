@@ -30,6 +30,11 @@ breakpoint, then prevent the wide-layout gutter.
    plans.
 6. Deploy HMI release `c762ff63-dirty-20261222142303` and verify non-qualifying
    desktop review remains unchanged.
+7. Handset review showed the fitted content readable but clipped on the right.
+   Add a visible-viewport mode: when layout 606×1080 has visible 480×900,
+   set width/height to the visible dimensions and scale 1.
+8. Update the smoke suite to exercise the `viewport-fit.js` apply path and CSS
+   custom properties, then redeploy.
 
 ## Results
 
@@ -37,21 +42,24 @@ breakpoint, then prevent the wide-layout gutter.
 - 980×1740 coarse wide phone: 480 logical width at scale `2.041667`, scaled
   logical height `852.245`, which fills the phone width after browser scaling.
 - Fine-pointer desktop, 720×1280 kiosk, and landscape cases: no transform.
+- Layout 606×1080 / visible 480×900: visible-fit mode at scale 1, width 480,
+  height 900; apply path sets those CSS variables and mode attribute.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
-- HMI OTA archive SHA-256:
-  `3d4d7b54b5da48943dcbfc048a7eafede0409010bf6b6783fb0c439fc6fd9a27`.
+- Corrected HMI OTA release: `4b67e346-dirty-20261222145641`.
+- Corrected archive SHA-256:
+  `cfa3a942c185e3d93f6829b597b47eaeba75e1b2409c7fb1cfb6d4ebc5c2ddf8`.
 
 ## Interpretation
 
-The existing breakpoint was not the problem for a normal 360–430 px CSS
-viewport; the screenshot behavior points to the handset reporting an unusually
-wide layout viewport. The new coarse-wide normalization makes that case fill
-the display without changing the physical kiosk.
+The first normalization used the layout viewport and enlarged the body, which
+became clipped when browser page zoom made the visible viewport narrower. The
+corrected logic reads `visualViewport`, applies scale 1 in that mismatch case,
+and keeps the scaled 480 px target only when the visible phone viewport itself
+is unusually wide.
 
 ## Decisions and next action
 
 Reload the HMI on the actual phone and confirm the themed frame reaches both
-screen edges. If the handset still reports a narrow viewport, inspect its
-browser desktop-site/page-zoom state and collect `innerWidth`, visual viewport
-width, and `screen.width`; the current transform intentionally remains inactive
-below 601 CSS pixels.
+screen edges. If it still clips, collect `innerWidth`, `visualViewport.width`,
+`visualViewport.scale`, and `screen.width`; those values will identify which
+browser zoom/layout branch remains active.

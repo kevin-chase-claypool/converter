@@ -13,8 +13,14 @@
   cases are excluded and resize/orientation changes recalculate.
 - Verification: Node plan tests cover normal phone, wide coarse phone,
   fine-pointer, kiosk, and landscape cases; HMI asset/header tests passed.
-  OTA `c762ff63-dirty-20261222142303` is live with rollback
-  `c762ff63-dirty-20261222142157`; desktop IAB remains untransformed.
+- First handset attempt made text readable but clipped the right edge because
+  browser page zoom made the visual viewport narrower than `innerWidth`.
+  Corrected logic reads `visualViewport`: layout 606×1080 / visible 480×900
+  fits visible width at scale 1, while truly wide visible portrait viewports
+  still use the 480 logical target. Smoke tests now exercise the apply path and
+  CSS variables.
+- Corrected OTA `4b67e346-dirty-20261222145641` is live with rollback
+  `c762ff63-dirty-20261222142303`; desktop IAB remains untransformed.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.
 - Category: windows-software, rp23cnc-software, hmi, phone, viewport,
