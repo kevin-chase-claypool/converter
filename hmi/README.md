@@ -250,17 +250,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-984a8b75-dirty-20261222151112
+60255a32-dirty-20261222151315
 ```
 
 Previous rollback release:
 
 ```text
-165e5337-dirty-20261222150846
+984a8b75-dirty-20261222151112
 ```
 
 The archive SHA-256 was
-`c2e4d034ead4ea9f25b108167c83fe6d278ea9e8a390177b7a323eaf88c5f831`.
+`172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

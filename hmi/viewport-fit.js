@@ -88,6 +88,43 @@
     }
   }
 
+  function reportAfterLayout(env, values) {
+    if (typeof env.setTimeout !== "function" ||
+        typeof env.getComputedStyle !== "function") return;
+    env.setTimeout(function () {
+      var doc = env.document;
+      var body = doc.body;
+      var shell = doc.querySelector ?
+        doc.querySelector(".app-shell") : null;
+      if (!body || !shell) return;
+      var bodyStyle = env.getComputedStyle(body);
+      var shellStyle = env.getComputedStyle(shell);
+      var bodyRect = body.getBoundingClientRect();
+      var shellRect = shell.getBoundingClientRect();
+      var rootRect = doc.documentElement.getBoundingClientRect();
+      var visualAfter = env.visualViewport || {};
+      reportClient(env, {
+        applied:true,
+        mode:values.plan && values.plan.mode,
+        innerAfter:[
+          Number(env.innerWidth) || 0,
+          Number(env.innerHeight) || 0
+        ],
+        visualAfter:[
+          Number(visualAfter.width) || 0,
+          Number(visualAfter.height) || 0,
+          Number(visualAfter.scale) || 0
+        ],
+        bodyZoom:bodyStyle.zoom,
+        bodyTransform:bodyStyle.transform,
+        shellZoom:shellStyle.zoom,
+        rootRect:[rootRect.width, rootRect.height],
+        bodyRect:[bodyRect.width, bodyRect.height],
+        shellRect:[shellRect.width, shellRect.height]
+      });
+    }, 250);
+  }
+
   function apply(environment) {
     var env = environment || global;
     var doc = env.document;
@@ -151,6 +188,7 @@
     );
     root.classList.add("phone-fit-active");
     root.setAttribute("data-phone-fit-mode", plan.mode);
+    reportAfterLayout(env, reportData);
     return plan;
   }
 

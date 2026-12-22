@@ -54,6 +54,9 @@ breakpoint, then prevent the wide-layout gutter.
     DPR `2.625`, coarse pointer, hover none, 5 touch points. Apply the original
     480-logical-width scale to the layout viewport using CSS `zoom` rather than
     a body transform.
+13. The first zoom render still clipped on the right. Add a 250 ms post-layout
+    report containing computed zoom/transform and root/body/shell rectangles
+    plus visual viewport after application to identify the post-zoom geometry.
 
 ## Results
 
@@ -70,9 +73,9 @@ breakpoint, then prevent the wide-layout gutter.
   which Chrome visually maps to the 412 px screen.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
 - Measured-fit HMI OTA release:
-  `984a8b75-dirty-20261222151112`.
+  `60255a32-dirty-20261222151315`.
 - Corrected archive SHA-256:
-  `c2e4d034ead4ea9f25b108167c83fe6d278ea9e8a390177b7a323eaf88c5f831`.
+  `172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72`.
 
 ## Interpretation
 

@@ -34,6 +34,9 @@
 - Measured-fit OTA `984a8b75-dirty-20261222151112` is live with rollback
   `165e5337-dirty-20261222150846`; coarse clients auto-report to bounded
   same-origin `/api/client-diagnostics`, logged as `HMI_CLIENT_VIEWPORT`.
+- First zoom render still clipped right; post-layout report added in OTA
+  `60255a32-dirty-20261222151315` to capture computed zoom and rendered boxes
+  after styles settle.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.
 - Category: windows-software, rp23cnc-software, hmi, phone, viewport,

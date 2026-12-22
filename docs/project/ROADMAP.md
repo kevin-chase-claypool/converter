@@ -1921,7 +1921,8 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   Automatic reporting measured layout `980×1783`, screen `412×919`, visual
   scale `0.4199`, and DPR `2.625`. Final CSS `zoom` normalization uses a
   480 logical width at about 2.041× to fill the layout viewport; measured-fit
-  HMI release `984a8b75-dirty-20261222151112` is live. Evidence:
+  HMI release `60255a32-dirty-20261222151315` is live with post-layout
+  geometry reporting. Evidence:
   `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,

@@ -60,6 +60,9 @@ browser accessibility override) selecting the capped 720 px centered shell.
   same-origin `/api/client-diagnostics`; the Pi logs one canonical
   `HMI_CLIENT_VIEWPORT` line. This allows measured diagnosis from an ordinary
   page refresh without relying on the phone following a query URL.
+- A second post-layout report is sent 250 ms after applying zoom and records
+  computed body/shell zoom and transform plus root/body/shell rectangles and
+  the post-application visual viewport.
 - Sets explicit zoomed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -83,8 +86,8 @@ browser accessibility override) selecting the capped 720 px centered shell.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface, the zoomed-shell CSS selector, same-origin diagnostic POST,
   and cross-origin rejection.
-- Measured-fit HMI OTA `984a8b75-dirty-20261222151112` is live with rollback
-  `165e5337-dirty-20261222150846`.
+- Post-layout diagnostic HMI OTA `60255a32-dirty-20261222151315` is live with
+  rollback `984a8b75-dirty-20261222151112`.
 - Diagnostic trigger accepts parameters before or after the hash route, so both
   `/?hmiDiag=1#/run` and `/#/run?hmiDiag=1` display the measurement overlay.
 - Fixed full-URL matching so a trailing `#/run` after `hmiDiag=1` is accepted;

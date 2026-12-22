@@ -63,9 +63,9 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    984a8b75-dirty-20261222151112
-rollback  165e5337-dirty-20261222150846
-archive   c2e4d034ead4ea9f25b108167c83fe6d278ea9e8a390177b7a323eaf88c5f831
+active    60255a32-dirty-20261222151315
+rollback  984a8b75-dirty-20261222151112
+archive   172016cd21fd1b753c8386ee382d72c28bd112bd6259b5ff49700e28bad61a72
 ```
 
 Both release directories are `0755 root:root`. The new operator-controls
