@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-desktop-hmi-commissioning-macros"></a>
-### 🟨 2026-12-22 - HMI/DESKTOP/COMMISSIONING/IMPLEMENTED - Expose protected macros in Converter Device
+### 🟩 2026-12-22 - HMI/DESKTOP/COMMISSIONING/DEPLOYED - Expose protected macros in Converter Device
 
 - The phone HMI had P113/P116 commissioning controls, but the separate desktop
   console loaded inside Converter V2 Device rendered no macro card. Added a
@@ -16,6 +16,11 @@
 - Verification: desktop smoke enables commissioning policy/capability, sees
   both buttons enabled for fresh Idle, confirms twice, and verifies POSTs to
   both fixed commissioning routes; existing runtime control tests pass.
+- Deployment: HMI OTA `ff695f96-dirty-20261222215652` is active over rollback
+  `9fa5bf8e-dirty-20261222215121`. The served desktop console uses `penstate2`
+  and contains both macro actions; proxy policy reports both control flags
+  enabled and live Sender reports connected fresh Idle with no operation and
+  commissioning capability.
 - Evidence: `WSW-20261222-016`;
   `docs/changes/windows-software/2026/2026-12-22-desktop-hmi-commissioning-macros.md`.
 - Category: windows-software, rp23cnc-software, hmi, desktop, converter-v2,

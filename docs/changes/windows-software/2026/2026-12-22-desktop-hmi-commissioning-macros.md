@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi/desktop/desktop.js
   - hmi/desktop/index.html
@@ -69,6 +69,13 @@ connected, fresh, Idle, and commissioning capability/policy are enabled.
   the second confirmation click, and verifies POSTs to the two fixed
   `/api/sender/controller/commissioning/...` paths.
 - Existing feed/start/pause/resume/stop desktop control tests continue to pass.
+- HMI OTA `ff695f96-dirty-20261222215652` installed over rollback
+  `9fa5bf8e-dirty-20261222215121`, archive SHA-256
+  `e0e4a24c07ac67330296efe143090977a5f082512daaf81023ac590a2f6ebfeb`.
+  Tailnet desktop HTML serves `penstate2`, the script contains both macro
+  actions, proxy policy reports runtime/commissioning enabled, and live Sender
+  observation reports connected, fresh Idle with no active operation and
+  `canRunCommissioningActions=true`.
 
 ## Struggles and rejected approaches
 
