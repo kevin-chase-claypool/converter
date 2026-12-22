@@ -80,6 +80,13 @@ pending strokes while the bed turns.
   live-preview mapping coverage.
 - This update is staged with both Sender and HMI; the active print and Pi
   remain untouched until the operator apply signal.
+- Current local dry-run OTA artifacts at `076073c5`:
+  - Sender `076073c5-dirty-20261222003938`, SHA-256
+    `fefee2ce994e4489e0a49859bcc4f396155a2129a933669f925b05bd09772591`,
+    45,339,002 bytes.
+  - HMI `076073c5-dirty-20261222003950`, SHA-256
+    `6e2ee7014434085533515563181fb7ef51e27887e903b97d9f579897fe8f3e68`,
+    261,596 bytes.
 
 ## Struggles and rejected approaches
 
