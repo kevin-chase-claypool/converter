@@ -35,6 +35,10 @@ when callers retry.
   continuation of the FIFO-head package; `GetWorkQueueAsync` reads the
   queue/last-10 history snapshot.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
+- Idempotent upload retries are state-aware: existing `Validated`/`Ready`
+  identities are not validated again. Combined Upload + Start resumes
+  `Validated` through fresh Preflight and starts `Ready` only through the
+  sender, which rechecks fresh safety evidence before motion.
 - `SenderJobUploadPlan.FromGCode` accepts the active slice directly from memory;
   `FromFileAsync` remains the retained-export path. Both produce the same
   strict UTF-8 content, SHA-256, idempotency identity, and size limit.

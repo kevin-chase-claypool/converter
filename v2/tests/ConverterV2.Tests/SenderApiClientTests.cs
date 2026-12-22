@@ -85,6 +85,7 @@ public sealed class SenderApiClientTests
             ClaimResponse(),
             JobResponse(HttpStatusCode.Created, SenderJobState.Uploaded, revision: 1),
             JobResponse(HttpStatusCode.OK, SenderJobState.Validated, revision: 2),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Validated, revision: 2),
             JsonResponse(
                 HttpStatusCode.Conflict,
                 """
@@ -129,12 +130,15 @@ public sealed class SenderApiClientTests
                 "/api/v1/owner/claim",
                 "/api/v1/jobs",
                 "/api/v1/jobs/job-1/validate",
+                "/api/v1/jobs/job-1",
                 "/api/v1/jobs/job-1/preflight"
             },
             handler.Requests.Select(request => request.Path));
         var leaseToken = "lease-token-0123456789abcdef0123456789abcdef";
         Assert.All(
-            handler.Requests.Skip(1),
+            handler.Requests.Where(request =>
+                request.Path.EndsWith("/validate", StringComparison.Ordinal) ||
+                request.Path.EndsWith("/preflight", StringComparison.Ordinal)),
             request => Assert.Equal(leaseToken, request.OwnerLease));
         Assert.Equal("art.gcode", handler.Requests[1].JobName);
         Assert.Equal("plotter-profile", handler.Requests[1].ProfileId);
@@ -206,6 +210,101 @@ public sealed class SenderApiClientTests
                 "/api/v1/jobs/job-1/preflight",
                 "/api/v1/jobs/job-1/start"
             },
+            handler.Requests.Select(request => request.Path));
+    }
+
+    [Fact]
+    public async Task Upload_and_start_resumes_an_existing_validated_job_without_revalidating()
+    {
+        var handler = new RecordingHandler(
+            HardwareStatusResponse(),
+            ClaimResponse(),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Validated, revision: 2),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Ready, revision: 3),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Running, revision: 4));
+        using var client = CreateClient(handler);
+        var actions = new SenderWorkflowActions(client);
+        var gate = CreateHardwareUploadGate();
+        var plan = CreateUploadPlan();
+
+        var running = await actions.UploadAndStartAsync(
+            gate,
+            plan,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SenderJobState.Running, running.State);
+        Assert.Equal(
+            new[]
+            {
+                "/api/v1/status",
+                "/api/v1/owner/claim",
+                "/api/v1/jobs",
+                "/api/v1/jobs/job-1/preflight",
+                "/api/v1/jobs/job-1/start"
+            },
+            handler.Requests.Select(request => request.Path));
+        Assert.DoesNotContain(
+            handler.Requests,
+            request => request.Path.EndsWith(
+                "/validate",
+                StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Upload_and_start_starts_an_existing_ready_job_without_rewriting_its_state()
+    {
+        var handler = new RecordingHandler(
+            HardwareStatusResponse(),
+            ClaimResponse(),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Ready, revision: 3),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Running, revision: 4));
+        using var client = CreateClient(handler);
+        var actions = new SenderWorkflowActions(client);
+        var gate = CreateHardwareUploadGate();
+        var plan = CreateUploadPlan();
+
+        var running = await actions.UploadAndStartAsync(
+            gate,
+            plan,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SenderJobState.Running, running.State);
+        Assert.Equal(
+            new[]
+            {
+                "/api/v1/status",
+                "/api/v1/owner/claim",
+                "/api/v1/jobs",
+                "/api/v1/jobs/job-1/start"
+            },
+            handler.Requests.Select(request => request.Path));
+    }
+
+    [Fact]
+    public async Task Upload_and_validate_accepts_an_existing_validated_job()
+    {
+        var handler = new RecordingHandler(
+            ClaimResponse(),
+            JobResponse(HttpStatusCode.OK, SenderJobState.Validated, revision: 2));
+        using var client = CreateClient(handler);
+        var actions = new SenderWorkflowActions(client);
+        var gate = WorkflowGateEvaluator.Evaluate(
+            hasPlannedJob: true,
+            hasAuthenticatedSender: true,
+            hasMatchingJobProfile: true,
+            hasHardwareAuthority: true);
+
+        var validated = await actions.UploadAndValidateAsync(
+            gate,
+            CreateUploadPlan(),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(SenderJobState.Validated, validated.State);
+        Assert.Equal(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/jobs"
+            ],
             handler.Requests.Select(request => request.Path));
     }
 
@@ -605,6 +704,26 @@ public sealed class SenderApiClientTests
         Assert.Equal(
             "https://rpi4-hmi.example.ts.net/sender/",
             options.BaseUri.AbsoluteUri);
+    }
+
+    private static WorkflowGate CreateHardwareUploadGate()
+    {
+        return WorkflowGateEvaluator.Evaluate(
+            hasPlannedJob: true,
+            hasAuthenticatedSender: true,
+            hasFreshSafeState: true,
+            hasMatchingJobProfile: true,
+            hasHardwareAuthority: true);
+    }
+
+    private static SenderJobUploadPlan CreateUploadPlan()
+    {
+        return new SenderJobUploadPlan(
+            "art.gcode",
+            "plotter-profile",
+            "G21\nM2\n",
+            new string('f', 64),
+            "profile:hash");
     }
 
     private static HttpSenderApiClient CreateClient(

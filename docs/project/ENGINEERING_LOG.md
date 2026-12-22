@@ -1,5 +1,28 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-idempotent-send-retry"></a>
+### 🟩 2026-12-22 - CONVERTER V2/SENDER/VERIFIED - Resume idempotent send retries without revalidation
+
+- Retrying **Send and print** returned persisted job
+  `b3189b837491-16602cfa` in `Validated`, then the Windows client called
+  Validate again and the Pi correctly rejected `Validated -> Validate` before
+  motion.
+- `SenderWorkflowActions` now validates only `Uploaded`/`Stopped`. Existing
+  `Validated` proceeds through fresh Preflight; existing `Ready` proceeds to Pi
+  Start, whose server-side safety gate rechecks fresh evidence and downgrades a
+  stale job. Upload-only also accepts an already validated/ready identity.
+- Added ordering tests for all three existing-identity paths while preserving
+  fresh `Upload -> Validate -> Preflight -> Start`. Debug build is clean and
+  Debug tests pass **504/504**. No slice, upload identity, service transition,
+  safety evidence, or controller command changed.
+- Deployment boundary: the operator's current Release window still retains the
+  completed slice and old client assembly. Closing it does not delete the
+  validated Pi job; rebuilding Release applies the retry fix.
+- Evidence: `WSW-20261222-010`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-idempotent-send-retry.md`.
+- Category: windows-software, converter-v2, sender, idempotency, retry,
+  preflight, send-and-print.
+
 <a id="elog-20261222-converter-v2-print-order-checklist"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/SENDER/UX/VERIFIED - Show the print sequence as a live checklist
 

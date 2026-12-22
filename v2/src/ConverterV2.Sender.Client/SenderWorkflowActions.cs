@@ -16,7 +16,9 @@ public sealed class SenderWorkflowActions(ISenderApiClient client)
         RequireUpload(gate);
         await _client.EnsureOwnershipAsync(cancellationToken);
         var uploaded = await _client.UploadAsync(plan, cancellationToken);
-        return await _client.ValidateAsync(uploaded.Id, cancellationToken);
+        return await EnsureValidatedAsync(
+            uploaded,
+            cancellationToken);
     }
 
     public async Task<SenderJobSummary> PreflightAsync(
@@ -26,6 +28,25 @@ public sealed class SenderWorkflowActions(ISenderApiClient client)
     {
         RequireUpload(gate);
         await _client.EnsureOwnershipAsync(cancellationToken);
+        var job = await _client.GetJobAsync(
+            jobId,
+            cancellationToken);
+        if (job.State == SenderJobState.Ready)
+        {
+            return job;
+        }
+        if (job.State is SenderJobState.Uploaded or SenderJobState.Stopped)
+        {
+            job = await _client.ValidateAsync(
+                jobId,
+                cancellationToken);
+        }
+        if (job.State != SenderJobState.Validated)
+        {
+            throw new SenderConflictException(
+                $"Job {jobId} is {job.State}; Preflight requires Validated.");
+        }
+
         return await _client.PreflightAsync(jobId, cancellationToken);
     }
 
@@ -70,15 +91,46 @@ public sealed class SenderWorkflowActions(ISenderApiClient client)
 
         await _client.EnsureOwnershipAsync(cancellationToken);
         var uploaded = await _client.UploadAsync(plan, cancellationToken);
-        await _client.ValidateAsync(uploaded.Id, cancellationToken);
-        var ready = await _client.PreflightAsync(uploaded.Id, cancellationToken);
+        var validated = await EnsureValidatedAsync(
+            uploaded,
+            cancellationToken);
+        if (validated.State == SenderJobState.Ready)
+        {
+            // Start rechecks fresh safety evidence in the sender and
+            // downgrades stale Ready jobs before any motion begins.
+            return await _client.StartAsync(
+                validated.Id,
+                cancellationToken);
+        }
+
+        var ready = await _client.PreflightAsync(
+            validated.Id,
+            cancellationToken);
         if (ready.State != SenderJobState.Ready)
         {
             throw new SenderConflictException(
-                $"Job {uploaded.Id} is {ready.State}; Start requires Ready.");
+                $"Job {validated.Id} is {ready.State}; Start requires Ready.");
         }
 
-        return await _client.StartAsync(uploaded.Id, cancellationToken);
+        return await _client.StartAsync(ready.Id, cancellationToken);
+    }
+
+    private async Task<SenderJobSummary> EnsureValidatedAsync(
+        SenderJobSummary uploaded,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(uploaded);
+        return uploaded.State switch
+        {
+            SenderJobState.Uploaded or SenderJobState.Stopped =>
+                await _client.ValidateAsync(
+                    uploaded.Id,
+                    cancellationToken),
+            SenderJobState.Validated or SenderJobState.Ready =>
+                uploaded,
+            _ => throw new SenderConflictException(
+                $"Job {uploaded.Id} is {uploaded.State} and cannot be sent again while in that state.")
+        };
     }
 
     private static void RequireUpload(WorkflowGate gate)

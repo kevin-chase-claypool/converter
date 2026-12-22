@@ -647,6 +647,14 @@ performs a new upload → validate → fresh preflight → start sequence withou
 reusing older Start safety evidence. Changing the source or settings
 fingerprint invalidates the slice before either send action.
 
+Retrying the same content is state-aware. Upload deduplication may return the
+existing `Validated` or `Ready` job instead of creating another copy.
+**Send to printer** accepts an already validated/ready identity without calling
+`Validate` again, and **Send and print** resumes an existing `Validated` job by
+running a fresh Preflight or starts an existing `Ready` job whose Start still
+rechecks fresh Pi safety evidence. It never attempts the invalid
+`Validated -> Validate` transition reported after an earlier blocked print.
+
 For **CMYK**, the client verifies the passed audited manifest and four hashes,
 then sends one package request. Send to printer creates the four immutable jobs
 and queues them without motion. Send and print additionally calls the leased
