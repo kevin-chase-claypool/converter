@@ -1207,6 +1207,8 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
             script = response.read().decode("utf-8")
             cache_control = response.headers["Cache-Control"]
+        with urlopen(self.proxy_url("/plasma-renderer.js"), timeout=5) as response:
+            plasma_renderer = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/operator-controls.js"), timeout=5) as response:
             operators = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
@@ -1214,6 +1216,8 @@ class MonitorProxyTests(unittest.TestCase):
 
         self.assertIn('src="./live-preview.js"', html)
         self.assertIn('src="../live-preview.js"', desktop_html)
+        self.assertIn('src="./plasma-renderer.js"', html)
+        self.assertIn('src="../plasma-renderer.js"', desktop_html)
         self.assertIn('src="./operator-controls.js"', html)
         self.assertIn('src="../operator-controls.js"', desktop_html)
         self.assertIn('src="./viewport-fit.js"', html)
@@ -1230,6 +1234,11 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn('addEventListener("wheel"', script)
         self.assertIn("preview-zoom-controls", script)
         self.assertIn("zoomAt", script)
+        self.assertIn("XYThetaPlasmaRenderer", script)
+        self.assertIn("requestAnimationFrame", script)
+        self.assertIn("createFollower", script)
+        self.assertIn("gl_PointCoord", plasma_renderer)
+        self.assertIn("gl.drawArrays(gl.POINTS", plasma_renderer)
         self.assertIn("phone-fit-active", viewport_fit)
         self.assertIn("planFor", viewport_fit)
         self.assertIn("requestStartJob", operators)

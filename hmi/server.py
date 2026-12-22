@@ -80,6 +80,7 @@ STATIC_FILES = {
     "/index.html",
     "/app.js",
     "/live-preview.js",
+    "/plasma-renderer.js",
     "/operator-controls.js",
     "/viewport-fit.js",
     "/sender-client.js",

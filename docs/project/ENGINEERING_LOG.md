@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-plasma-webgl-interpolation"></a>
+### 🟨 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/IMPLEMENTED - Interpolate plasma motion at frame cadence
+
+- Replaced sparse SVG transform updates and restarted 520 ms CSS transitions
+  with one `requestAnimationFrame` motion clock. Mapped X, mapped Y, and
+  unwrapped bed degrees use bounded velocity prediction plus 85 ms correction
+  between monitor samples.
+- Added a transparent WebGL overlay with 17 additive point sprites for plasma
+  glow, white core, and procedural sparks. The published SVG remains the sharp
+  artwork source and CSS fallback; both browser surfaces share the motion model
+  but retain their own layout CSS. Converter V2 planned preview remains native
+  WPF/OpenGL.
+- Verification: JavaScript syntax, renderer fake-GL contract, keyboard/desktop
+  smoke suites passed. `test_monitor_proxy` passed 34/36 immediately; two
+  pre-existing negative-request cases hit the documented Windows socket-reset
+  flake and both passed focused reruns. A local headless Chrome render loaded
+  the updated HMI.
+- Safety/deployment: no Sender, HMI service, Windows Release, or controller
+  process was restarted while the plasma print was active. This change is
+  offline source and has not been deployed; live frame pacing remains to be
+  measured after the print finishes.
+- Evidence: `WSW-20261222-011`;
+  `docs/changes/windows-software/2026/2026-12-22-hmi-plasma-webgl-interpolation.md`.
+- Category: windows-software, rp23cnc-software, hmi, plasma, webgl,
+  interpolation, animation, live-preview, desktop.
+
 <a id="elog-20261222-converter-v2-idempotent-send-retry"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/SENDER/VERIFIED - Resume idempotent send retries without revalidation
 

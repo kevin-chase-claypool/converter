@@ -90,7 +90,15 @@ The browser console monitors:
 - inline Run-page plasma-style preview: graphite pending strokes turn white
   with glow as Sender command progress advances, the white-hot/spark head
   follows live G54 X/Y, and the A-aware bed-frame artwork rotates from live
-  work-A motor degrees. The vector preview supports mouse-wheel or trackpad
+  work-A motor degrees. The published SVG remains the sharp artwork source;
+  its bed layer is composited on the GPU, while a transparent WebGL canvas
+  renders the additive plasma glow, white core, and fourteen procedural sparks
+  as point sprites. A `requestAnimationFrame` motion clock interpolates and
+  bounds velocity prediction between the Sender's roughly 500 ms telemetry
+  samples, driving bed rotation and head position from the same frame clock.
+  This avoids restarting a 520 ms CSS transition on every sample. Browsers
+  without WebGL retain the SVG/CSS head animation as the fallback. The vector
+  preview supports mouse-wheel or trackpad
   zoom, phone pinch zoom, drag panning, double-click reset, and a fixed
   − / percentage / + overlay. Its SVG camera group zooms to 16× with
   non-scaling strokes so detail stays sharp;
@@ -682,8 +690,10 @@ The 2026-12-12 network-information deployment was rendered natively at
   preserve scroll and navigation resets it. CSS contract checks lock document
   overflow and hide `.view` scrollbars.
 - Live-preview tests cover the published SVG transform, `MPos - WCO`, work-A,
-  plasma bands, and live progress; the HMI proxy serves only the fixed
-  `live-preview.js` asset and authenticated preview route.
+  plasma bands, live progress, bounded interpolation between samples, and the
+  WebGL point-sprite draw contract. The HMI proxy allowlist includes only the
+  fixed `live-preview.js` and `plasma-renderer.js` assets plus the authenticated
+  preview route.
 - Both registration plans are covered: XY-only produces `P111 + P100 Q3` and
   Xθ/Yθ produces `P113 → P111 + P100 Q0`.
 - The HMI proxy passes the sender bearer token upstream, never returns it, and
@@ -731,7 +741,9 @@ mock transition with machine integration.
   XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
 - [live-preview.js](live-preview.js) — inline SVG rotating-bed plasma reveal
-  and live head for the active/latest job.
+  plus renderer-neutral interpolated motion for the active/latest job.
+- [plasma-renderer.js](plasma-renderer.js) — WebGL point-sprite glow/core/spark
+  renderer; no motion authority or controller access.
 - [sender-client.js](sender-client.js) — same-origin EventSource and reconnect state.
 - [server.py](server.py) — allowlisted static server plus token-isolated
   sender proxy and fixed loopback camera proxy.

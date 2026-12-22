@@ -77,6 +77,64 @@
     return Math.max(minimum, Math.min(maximum, value));
   }
 
+  function createFollower() {
+    return {
+      initialized: false,
+      current: 0,
+      target: 0,
+      velocity: 0,
+      sampledAt: 0,
+      observedAt: 0
+    };
+  }
+
+  function observeFollower(follower, value, observedAt, limits) {
+    var options = limits || {};
+    var maximumVelocity = Number(options.maximumVelocity) || 1000;
+    if (!follower.initialized) {
+      follower.initialized = true;
+      follower.current = value;
+      follower.target = value;
+      follower.velocity = 0;
+      follower.sampledAt = observedAt;
+      follower.observedAt = observedAt;
+      return;
+    }
+    var elapsed = observedAt - follower.sampledAt;
+    var measured = 0;
+    if (elapsed >= 0.04 && elapsed <= 1.5) {
+      measured = (value - follower.target) / elapsed;
+    }
+    var blend = Number(options.velocityBlend);
+    if (!isFinite(blend)) blend = 0.62;
+    var velocity =
+      (measured * blend) +
+      (follower.velocity * (1 - blend));
+    follower.velocity = clamp(
+      velocity,
+      -maximumVelocity,
+      maximumVelocity
+    );
+    follower.target = value;
+    follower.sampledAt = observedAt;
+    follower.observedAt = observedAt;
+  }
+
+  function advanceFollower(follower, now, elapsed, options) {
+    var settings = options || {};
+    if (!follower.initialized) return 0;
+    var maximumPrediction = Number(settings.maximumPrediction) || 0.65;
+    var staleAfter = Number(settings.staleAfter) || 1.25;
+    var responseSeconds = Number(settings.responseSeconds) || 0.085;
+    var age = Math.max(0, now - follower.observedAt);
+    if (age > staleAfter) follower.velocity = 0;
+    var horizon = Math.min(age, maximumPrediction);
+    var predicted = follower.target + (follower.velocity * horizon);
+    var alpha = 1 - Math.exp(-Math.max(0, elapsed) / responseSeconds);
+    follower.current += (predicted - follower.current) * alpha;
+    return follower.current;
+  }
+
   function clampView(view, viewport) {
     var scale = clamp(Number(view && view.scale) || 1, 1, MAX_ZOOM);
     return {
@@ -125,6 +183,16 @@
     var interactionHandlers = null;
 
     function resetState(nextKey) {
+      if (state) {
+        if (state.plasmaFrame !== null &&
+            typeof win.cancelAnimationFrame === "function") {
+          win.cancelAnimationFrame(state.plasmaFrame);
+        }
+        if (state.plasmaWebgl &&
+            typeof state.plasmaWebgl.dispose === "function") {
+          state.plasmaWebgl.dispose();
+        }
+      }
       return {
         key: nextKey,
         host: null,
@@ -144,7 +212,17 @@
         motionInitialized: false,
         headInitialized: false,
         motionAngle: 0,
+        targetBedAngle: 0,
         lastRawBedDegrees: null,
+        plasmaFrame: null,
+        plasmaLastFrameAt: 0,
+        plasmaActive: false,
+        plasmaVisible: false,
+        plasmaCanvas: null,
+        plasmaWebgl: null,
+        followerX: createFollower(),
+        followerY: createFollower(),
+        followerAngle: createFollower(),
         points: [],
         lastProbe: null,
         lastJob: null,
@@ -467,6 +545,7 @@
       state.motionInitialized = false;
       state.headInitialized = false;
       state.motionAngle = 0;
+      state.targetBedAngle = 0;
       state.lastRawBedDegrees = null;
       if (svg.classList.contains("plasma-preview") &&
           state.transform && state.marker) {
@@ -478,6 +557,22 @@
             svg.querySelectorAll(".completed-band")
           )
         };
+        var rendererFactory =
+          win.XYThetaPlasmaRenderer || global.XYThetaPlasmaRenderer;
+        if (rendererFactory && typeof doc.createElement === "function") {
+          var plasmaCanvas = doc.createElement("canvas");
+          plasmaCanvas.className = "plasma-webgl";
+          plasmaCanvas.setAttribute("aria-hidden", "true");
+          var plasmaWebgl = rendererFactory.create(
+            plasmaCanvas,
+            {window:win}
+          );
+          if (plasmaWebgl) {
+            state.plasmaCanvas = plasmaCanvas;
+            state.plasmaWebgl = plasmaWebgl;
+            state.plasma.head.style.display = "none";
+          }
+        }
         svg.classList.add("live-preview-interactive");
         caption(svg);
       } else if (state.transform && state.marker) {
@@ -491,11 +586,16 @@
         caption(svg);
         replayTrail();
       }
-      state.host.replaceChildren(svg);
+      if (state.plasmaCanvas) {
+        state.host.replaceChildren(svg, state.plasmaCanvas);
+      } else {
+        state.host.replaceChildren(svg);
+      }
       if (state.host.classList) state.host.classList.add("preview-interactive");
       attachInteraction(state.host);
       createZoomControls();
       applyView(state.zoom);
+      if (state.plasma) startPlasmaAnimation();
     }
 
     function load(key, url) {
@@ -543,55 +643,188 @@
       return value === null ? 0 : Math.max(0, Math.min(100, value));
     }
 
+    function plasmaClockMilliseconds() {
+      if (win.performance &&
+          typeof win.performance.now === "function") {
+        return win.performance.now();
+      }
+      return Date.now();
+    }
+
+    function startPlasmaAnimation() {
+      if (!state.plasma ||
+          state.plasmaFrame !== null) {
+        return;
+      }
+      if (typeof win.requestAnimationFrame !== "function") {
+        renderPlasmaFrame(plasmaClockMilliseconds());
+        return;
+      }
+      state.plasmaLastFrameAt = plasmaClockMilliseconds();
+      state.plasmaFrame = win.requestAnimationFrame(
+        renderPlasmaFrame
+      );
+    }
+
+    function renderPlasmaFrame(timestamp) {
+      state.plasmaFrame = null;
+      if (!state.plasma) return;
+      var frameAt = finite(timestamp);
+      if (frameAt === null) frameAt = plasmaClockMilliseconds();
+      var now = frameAt / 1000;
+      var elapsed = clamp(
+        (frameAt - state.plasmaLastFrameAt) / 1000,
+        0,
+        0.1
+      );
+      state.plasmaLastFrameAt = frameAt;
+
+      if (state.plasma.bedLayer &&
+          state.followerAngle.initialized) {
+        state.motionAngle = advanceFollower(
+          state.followerAngle,
+          now,
+          elapsed,
+          {maximumVelocity:180, maximumPrediction:0.55}
+        );
+        state.plasma.bedLayer.style.transition = "none";
+        state.plasma.bedLayer.style.transformBox = "view-box";
+        state.plasma.bedLayer.style.transformOrigin =
+          state.transform.centerX.toFixed(2) + "px " +
+          state.transform.centerY.toFixed(2) + "px";
+        state.plasma.bedLayer.style.transform =
+          "rotate(" + state.motionAngle.toFixed(3) + "deg)";
+      }
+
+      var mapped = null;
+      if (state.followerX.initialized &&
+          state.followerY.initialized) {
+        mapped = {
+          x:advanceFollower(
+            state.followerX,
+            now,
+            elapsed,
+            {maximumVelocity:900, maximumPrediction:0.65}
+          ),
+          y:advanceFollower(
+            state.followerY,
+            now,
+            elapsed,
+            {maximumVelocity:900, maximumPrediction:0.65}
+          )
+        };
+      }
+      var visible = state.plasmaActive && mapped &&
+        mapped.x >= -2 && mapped.x <= 322 &&
+        mapped.y >= -2 && mapped.y <= 222;
+
+      if (state.plasmaWebgl && state.plasmaCanvas) {
+        var pixelRatio = Math.min(
+          2,
+          Math.max(1, Number(win.devicePixelRatio) || 1)
+        );
+        state.plasmaWebgl.resize(
+          state.viewport.width * pixelRatio,
+          state.viewport.height * pixelRatio
+        );
+        state.plasmaWebgl.render({
+          x:mapped ? mapped.x : 0,
+          y:mapped ? mapped.y : 0,
+          active:state.plasmaActive,
+          visible:visible,
+          zoom:state.zoom,
+          viewport:state.viewport,
+          now:now
+        });
+      } else if (state.plasma.head && mapped) {
+        state.plasma.head.setAttribute(
+          "visibility",
+          visible ? "visible" : "hidden"
+        );
+        state.plasma.head.classList[
+          state.plasmaActive ? "add" : "remove"
+        ]("active");
+        state.plasma.head.style.transition = "none";
+        state.plasma.head.style.transformBox = "view-box";
+        state.plasma.head.style.transform =
+          "translate(" + mapped.x.toFixed(2) + "px," +
+          mapped.y.toFixed(2) + "px)";
+      }
+
+      if (state.plasma &&
+          typeof win.requestAnimationFrame === "function") {
+        state.plasmaFrame = win.requestAnimationFrame(
+          renderPlasmaFrame
+        );
+      }
+    }
+
     function drawPlasma(probe, job) {
       var position = workPosition(probe);
       var transform = state.transform;
       var plasma = state.plasma;
-      if (plasma.bedLayer && transform.centerX !== null &&
-          transform.centerY !== null && position && position.a !== null) {
+      var fresh = probe.isFresh !== false;
+      var active = !!(job &&
+        ACTIVE_STATES[job.state] &&
+        fresh);
+      var sampledAt = plasmaClockMilliseconds() / 1000;
+
+      if (fresh && plasma.bedLayer &&
+          transform.centerX !== null &&
+          transform.centerY !== null &&
+          position && position.a !== null) {
         var bedDegrees =
           position.a * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION;
         var firstBedTransform = !state.motionInitialized;
         if (firstBedTransform) {
-          state.motionAngle = ((bedDegrees % 360) + 360) % 360;
+          state.targetBedAngle =
+            ((bedDegrees % 360) + 360) % 360;
+          state.motionAngle = state.targetBedAngle;
           state.motionInitialized = true;
         } else if (state.lastRawBedDegrees !== null) {
-          state.motionAngle += bedDegrees - state.lastRawBedDegrees;
+          state.targetBedAngle +=
+            bedDegrees - state.lastRawBedDegrees;
         }
         state.lastRawBedDegrees = bedDegrees;
-        plasma.bedLayer.style.transformBox = "view-box";
-        plasma.bedLayer.style.transformOrigin =
-          transform.centerX.toFixed(2) + "px " +
-          transform.centerY.toFixed(2) + "px";
-        plasma.bedLayer.style.transition = firstBedTransform ?
-          "none" : "transform 520ms linear";
-        plasma.bedLayer.style.transform =
-          "rotate(" + state.motionAngle.toFixed(3) + "deg)";
+        observeFollower(
+          state.followerAngle,
+          state.targetBedAngle,
+          sampledAt,
+          {maximumVelocity:180, velocityBlend:0.68}
+        );
       }
+
+      var mapped = mapPosition(transform, position);
+      if (fresh && mapped) {
+        observeFollower(
+          state.followerX,
+          mapped.x,
+          sampledAt,
+          {maximumVelocity:900, velocityBlend:0.64}
+        );
+        observeFollower(
+          state.followerY,
+          mapped.y,
+          sampledAt,
+          {maximumVelocity:900, velocityBlend:0.64}
+        );
+      }
+      if (!active) {
+        state.followerX.velocity = 0;
+        state.followerY.velocity = 0;
+        state.followerAngle.velocity = 0;
+      }
+      state.plasmaActive = active;
+
       var percent = progressValue(probe, job);
       for (var index = 0; index < plasma.bands.length; index++) {
-        var band = Number(plasma.bands[index].getAttribute("data-progress-band"));
+        var band = Number(
+          plasma.bands[index].getAttribute("data-progress-band")
+        );
         if (percent > band) plasma.bands[index].classList.add("revealed");
         else plasma.bands[index].classList.remove("revealed");
       }
-      var active = job && ACTIVE_STATES[job.state] && probe.isFresh !== false;
-      var mapped = mapPosition(transform, position);
-      var visible = active && mapped &&
-        mapped.x >= -2 && mapped.x <= 322 &&
-        mapped.y >= -2 && mapped.y <= 222;
-      if (plasma.head) {
-        plasma.head.setAttribute("visibility", visible ? "visible" : "hidden");
-        plasma.head.classList[active ? "add" : "remove"]("active");
-        if (mapped) {
-          plasma.head.style.transformBox = "view-box";
-          plasma.head.style.transition = state.headInitialized ?
-            "transform 520ms linear" : "none";
-          plasma.head.style.transform =
-            "translate(" + mapped.x.toFixed(2) + "px," +
-            mapped.y.toFixed(2) + "px)";
-          state.headInitialized = true;
-        }
-      }
+      startPlasmaAnimation();
     }
 
     function draw(probe, job) {
@@ -664,7 +897,10 @@
       mapPosition: mapPosition,
       readViewport: readViewport,
       clampView: clampView,
-      zoomAt: zoomAt
+      zoomAt: zoomAt,
+      createFollower: createFollower,
+      observeFollower: observeFollower,
+      advanceFollower: advanceFollower
     }
   };
 })(window);

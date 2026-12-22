@@ -114,6 +114,7 @@ h3{font-size:16px}
 .plasma-preview .completed-band.revealed{opacity:1}
 .plasma-preview .live-pen-marker{fill:#fff;stroke:#dff7ff;stroke-width:.8;filter:none}
 .plasma-preview .bed-layer,.plasma-head{pointer-events:none;will-change:transform}
+.plasma-preview .plasma-webgl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 .live-preview.preview-interactive{touch-action:none;cursor:zoom-in;user-select:none;-webkit-user-select:none}
 .live-preview.preview-interactive.preview-zoomed{cursor:grab}
 .live-preview.preview-interactive.preview-zoomed:active{cursor:grabbing}

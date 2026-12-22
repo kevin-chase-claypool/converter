@@ -1,0 +1,210 @@
+/* WebGL point-sprite plasma head. Motion remains display-only. */
+(function (global) {
+  "use strict";
+
+  var FLOATS_PER_POINT = 8;
+  var MAX_POINTS = 24;
+
+  var VERTEX_SHADER = [
+    "attribute vec2 a_position;",
+    "attribute float a_size;",
+    "attribute vec4 a_color;",
+    "attribute float a_seed;",
+    "uniform vec2 u_viewport;",
+    "varying vec4 v_color;",
+    "varying float v_seed;",
+    "void main() {",
+    "  vec2 clip = (a_position / u_viewport) * 2.0 - 1.0;",
+    "  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);",
+    "  gl_PointSize = a_size;",
+    "  v_color = a_color;",
+    "  v_seed = a_seed;",
+    "}"
+  ].join("\n");
+
+  var FRAGMENT_SHADER = [
+    "precision mediump float;",
+    "varying vec4 v_color;",
+    "varying float v_seed;",
+    "void main() {",
+    "  vec2 p = gl_PointCoord * 2.0 - 1.0;",
+    "  float radius = length(p);",
+    "  if (radius > 1.0) discard;",
+    "  float glow = pow(max(0.0, 1.0 - radius), 2.2);",
+    "  float core = smoothstep(0.44, 0.0, radius);",
+    "  float flicker = 0.88 + 0.12 * sin(v_seed * 19.0 + radius * 9.0);",
+    "  vec3 rgb = mix(v_color.rgb, vec3(1.0), core * 0.8);",
+    "  float alpha = v_color.a * (glow * 0.78 + core) * flicker;",
+    "  gl_FragColor = vec4(rgb, alpha);",
+    "}"
+  ].join("\n");
+
+  function compile(gl, type, source) {
+    var shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+
+  function createProgram(gl) {
+    var vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+    var fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+    if (!vertex || !fragment) {
+      if (vertex) gl.deleteShader(vertex);
+      if (fragment) gl.deleteShader(fragment);
+      return null;
+    }
+    var program = gl.createProgram();
+    if (!program) return null;
+    gl.attachShader(program, vertex);
+    gl.attachShader(program, fragment);
+    gl.linkProgram(program);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      gl.deleteProgram(program);
+      return null;
+    }
+    return program;
+  }
+
+  function writePoint(data, index, x, y, size, red, green, blue, alpha, seed) {
+    var offset = index * FLOATS_PER_POINT;
+    data[offset] = x;
+    data[offset + 1] = y;
+    data[offset + 2] = size;
+    data[offset + 3] = red;
+    data[offset + 4] = green;
+    data[offset + 5] = blue;
+    data[offset + 6] = alpha;
+    data[offset + 7] = seed;
+  }
+
+  function create(canvas, options) {
+    if (!canvas || typeof canvas.getContext !== "function") return null;
+    var settings = options || {};
+    var contextOptions = {
+      alpha: true,
+      antialias: true,
+      depth: false,
+      premultipliedAlpha: false,
+      preserveDrawingBuffer: false
+    };
+    var gl = canvas.getContext("webgl", contextOptions) ||
+      canvas.getContext("experimental-webgl", contextOptions);
+    if (!gl) return null;
+    var program = createProgram(gl);
+    if (!program) return null;
+
+    var buffer = gl.createBuffer();
+    var position = gl.getAttribLocation(program, "a_position");
+    var size = gl.getAttribLocation(program, "a_size");
+    var color = gl.getAttribLocation(program, "a_color");
+    var seed = gl.getAttribLocation(program, "a_seed");
+    var viewportUniform = gl.getUniformLocation(program, "u_viewport");
+    var data = new Float32Array(MAX_POINTS * FLOATS_PER_POINT);
+    var disposed = false;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      data.byteLength,
+      gl.DYNAMIC_DRAW
+    );
+    gl.disable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+
+    function resize(width, height) {
+      if (disposed) return;
+      var nextWidth = Math.max(1, Math.ceil(Number(width) || 1));
+      var nextHeight = Math.max(1, Math.ceil(Number(height) || 1));
+      if (canvas.width !== nextWidth) canvas.width = nextWidth;
+      if (canvas.height !== nextHeight) canvas.height = nextHeight;
+    }
+
+    function render(frame) {
+      if (disposed) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      if (!frame || !frame.active || !frame.visible) return;
+      var zoom = frame.zoom || {scale: 1, x: 0, y: 0};
+      var viewport = frame.viewport || {
+        width: Math.max(1, canvas.width),
+        height: Math.max(1, canvas.height)
+      };
+      var scaleX = canvas.width / viewport.width;
+      var scaleY = canvas.height / viewport.height;
+      var x = (frame.x * zoom.scale + zoom.x) * scaleX;
+      var y = (frame.y * zoom.scale + zoom.y) * scaleY;
+      var zoomScale = Math.sqrt(Math.max(0.01, zoom.scale));
+      var pixelScale = Math.min(scaleX, scaleY) * zoomScale;
+      var time = Number(frame.now) || 0;
+      var count = 0;
+
+      writePoint(data, count++, x, y, 42 * pixelScale,
+        0.22, 0.70, 1.0, 0.28, 0.1);
+      writePoint(data, count++, x, y, 21 * pixelScale,
+        0.52, 0.88, 1.0, 0.58, 0.4);
+      writePoint(data, count++, x, y, 9 * pixelScale,
+        1.0, 1.0, 1.0, 1.0, 0.9);
+
+      for (var index = 0; index < 14; index++) {
+        var phase = time * (1.7 + (index % 5) * 0.23) + index * 2.399;
+        var radius = (4.5 + (index % 4) * 2.1) * pixelScale;
+        var sparkX = x + Math.cos(phase) * radius;
+        var sparkY = y + Math.sin(phase * 1.31) * radius;
+        var sparkSize = (2.0 + ((index * 7) % 5) * 0.42) * pixelScale;
+        var alpha = 0.42 + ((index * 3) % 5) * 0.10;
+        writePoint(data, count++, sparkX, sparkY, sparkSize,
+          0.66, 0.91, 1.0, alpha, 1.0 + index * 0.37);
+      }
+
+      gl.useProgram(program);
+      gl.uniform2f(viewportUniform, canvas.width, canvas.height);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferSubData(
+        gl.ARRAY_BUFFER,
+        0,
+        data.subarray(0, count * FLOATS_PER_POINT)
+      );
+      var stride = FLOATS_PER_POINT * 4;
+      gl.enableVertexAttribArray(position);
+      gl.vertexAttribPointer(position, 2, gl.FLOAT, false, stride, 0);
+      gl.enableVertexAttribArray(size);
+      gl.vertexAttribPointer(size, 1, gl.FLOAT, false, stride, 8);
+      gl.enableVertexAttribArray(color);
+      gl.vertexAttribPointer(color, 4, gl.FLOAT, false, stride, 12);
+      gl.enableVertexAttribArray(seed);
+      gl.vertexAttribPointer(seed, 1, gl.FLOAT, false, stride, 28);
+      gl.drawArrays(gl.POINTS, 0, count);
+    }
+
+    function dispose() {
+      if (disposed) return;
+      disposed = true;
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    }
+
+    return {
+      resize: resize,
+      render: render,
+      dispose: dispose
+    };
+  }
+
+  global.XYThetaPlasmaRenderer = {
+    create: create,
+    _test: {
+      vertexShader: VERTEX_SHADER,
+      fragmentShader: FRAGMENT_SHADER
+    }
+  };
+})(window);

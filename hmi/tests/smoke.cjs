@@ -6,11 +6,13 @@ const path = require("node:path");
 const vm = require("node:vm");
 const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.js"), "utf8");
 const livePreviewSource = fs.readFileSync(path.join(__dirname, "..", "live-preview.js"), "utf8");
+const plasmaRendererSource = fs.readFileSync(path.join(__dirname, "..", "plasma-renderer.js"), "utf8");
 const operatorSource = fs.readFileSync(path.join(__dirname, "..", "operator-controls.js"), "utf8");
 const viewportFitSource = fs.readFileSync(path.join(__dirname, "..", "viewport-fit.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(livePreviewSource, {filename:"live-preview.js"});
+new vm.Script(plasmaRendererSource, {filename:"plasma-renderer.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
 new vm.Script(viewportFitSource, {filename:"viewport-fit.js"});
 new vm.Script(source, {filename:"app.js"});
@@ -181,6 +183,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
   window.innerHeight=844;
   window.fetch=context.fetch;
   vm.runInContext(monitorSource,context,{filename:"sender-client.js"});
+  vm.runInContext(plasmaRendererSource,context,{filename:"plasma-renderer.js"});
   vm.runInContext(livePreviewSource,context,{filename:"live-preview.js"});
   vm.runInContext(operatorSource,context,{filename:"operator-controls.js"});
   vm.runInContext(viewportFitSource,context,{filename:"viewport-fit.js"});
@@ -513,6 +516,19 @@ function controllerSettingsSnapshot(options) {
     machinePosition:{x:10,y:20,a:4331.97},
     workCoordinateOffset:{x:0,y:0,a:0}
   }).a,4331.97);
+
+  const follower=api.createFollower();
+  api.observeFollower(follower,0,0,{maximumVelocity:900});
+  assert.equal(api.advanceFollower(follower,0.1,0.016),0);
+  api.observeFollower(follower,100,0.5,{maximumVelocity:900});
+  const first=api.advanceFollower(follower,0.508,0.008);
+  const second=api.advanceFollower(follower,0.524,0.016);
+  assert.ok(first>0,"first interpolated plasma frame must advance");
+  assert.ok(second>first,"plasma motion must continue between telemetry samples");
+  assert.ok(second<130,"velocity prediction must remain bounded");
+  api.observeFollower(follower,100,1.0,{maximumVelocity:900});
+  const settled=api.advanceFollower(follower,1.2,0.016);
+  assert.ok(Number.isFinite(settled));
 }
 {
   const s=boot("","#/home");
