@@ -34,6 +34,49 @@
 - Category: windows-software, converter-v2, sender, slice, gcode,
   in-memory, orcaslicer, no-save, workflow.
 
+<a id="elog-20261222-hmi-protected-commissioning-macros"></a>
+### 🟩 2026-12-22 - HMI/PHONE/COMMISSIONING/DEPLOYED - Enable protected commissioning macros
+
+- The phone screenshot showed both Pen tools controls disabled even though the
+  header reported `IDLE · READY`. Read-only live inspection confirmed the
+  deployed Sender already reported `grblhal-telnet`, hardware authority true,
+  fresh Idle and `canRunCommissioningActions=true`.
+- Root cause: `renderPen()` reused the demo-only Jog predicate in live mode, the
+  HMI proxy had no commissioning paths, and its startup policy had no separate
+  macro opt-in. The red DOM regression reproduced both `disabled` attributes
+  from a live-shaped fresh Idle snapshot.
+- Added shared commissioning eligibility in `operator-controls.js`: enabled
+  policy, hardware authority, commissioning capability, no active job, and a
+  connected fresh Idle observation with no active operation. The phone now
+  requires an explicit physical-safety confirmation and sends only a bodyless
+  POST to one of two fixed HMI paths.
+- Added default-off `--allow-commissioning-macros`, valid only with
+  `--allow-runtime-controls`. The HMI server supplies its own token, claims and
+  releases the owner lease, attaches the exact fixed Sender confirmation header
+  and maps only `home-register -> G65 P113` and `pen-up-park -> G65 P116`.
+  Arbitrary commands, confirmation values and upstream paths are impossible
+  from browser input.
+- Verification: JavaScript syntax, touch and desktop smoke suites,
+  `36/36` focused Python proxy tests and `75/75` complete HMI Python tests
+  passed. The first complete run exposed a Windows socket reset in the
+  pre-existing unlisted-POST negative case; the test now accepts either 404 or
+  that reset as rejection, passed three isolated repeats, and the complete
+  suite passed.
+- Deployment: HMI `196706ea-dirty-20261222174048` is active with rollback
+  `7e1796f4-dirty-20261222172407`; archive SHA-256
+  `76ed0fbff4635ee77775124c232278720ebc6cf1aaf28063f788345bf7aed99b`.
+  Tailnet policy reports both flags true; the installed web unit carries both
+  flags; remote assets contain the gate and fixed routes; and the web, kiosk,
+  settings, camera, display-power, battery-guard and Sender services are active.
+  Sender telemetry remained fresh Idle with no active operation.
+- No macro POST was sent through the new relay during verification. Underlying
+  P113/P116 have prior supervised Sender evidence; the final phone-to-HMI
+  physical action remains a planned supervised acceptance check.
+- Evidence: `RPSW-20261222-001`, `ADR-108`;
+  `2026-12-22-enable-phone-protected-commissioning-macros.md`.
+- Category: rp23cnc-software, hmi, phone, commissioning, macro, p113, p116,
+  operator-controls, proxy, tailscale, safety, deployment.
+
 <a id="elog-20261222-hmi-reprint-history"></a>
 ### 🟩 2026-12-22 - HMI/SENDER/HISTORY/DEPLOYED - Reprint completed CMYK history as fresh work
 

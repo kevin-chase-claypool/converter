@@ -4,6 +4,10 @@
 
   var startableStates = ["Uploaded", "Validated", "Ready", "Stopped"];
   var runtimeActions = ["hold", "resume", "stop"];
+  var commissioningPaths = {
+    "home-register":"/api/sender/controller/commissioning/home-register",
+    "pen-up-park":"/api/sender/controller/commissioning/pen-up-park"
+  };
 
   function status(snapshot) {
     return snapshot && snapshot.status && typeof snapshot.status === "object" ?
@@ -91,6 +95,18 @@
       !!controls && controls.canAdjustFeedOverride === true;
   }
 
+  function canRunCommissioning(snapshot, enabled, busy) {
+    if (!available(snapshot, enabled, busy) || snapshot.activeJob) return false;
+    var service = status(snapshot);
+    var capabilities = service.capabilities || {};
+    var probe = snapshot.controllerProbe || {};
+    return capabilities.canRunCommissioningActions === true &&
+      probe.connectionState === "Connected" &&
+      probe.isFresh === true &&
+      probe.controllerState === "Idle" &&
+      !probe.activeOperation;
+  }
+
   function feedOverride(snapshot) {
     var controls = runtime(snapshot);
     var value = controls ? Number(controls.feedOverridePercent) : 100;
@@ -142,6 +158,13 @@
     return post("/api/sender/controller/runtime/" + action);
   }
 
+  function requestCommissioningAction(action) {
+    if (!Object.prototype.hasOwnProperty.call(commissioningPaths, action)) {
+      return Promise.reject(new Error("Unsupported commissioning action"));
+    }
+    return post(commissioningPaths[action]);
+  }
+
   function requestStartJob(jobId) {
     var value = String(jobId || "");
     if (!/^[A-Za-z0-9._-]{1,128}$/.test(value)) {
@@ -171,9 +194,11 @@
     canResume: canResume,
     canStop: canStop,
     canAdjustFeed: canAdjustFeed,
+    canRunCommissioning: canRunCommissioning,
     feedOverride: feedOverride,
     requestFeedOverride: requestFeedOverride,
     requestRuntimeAction: requestRuntimeAction,
+    requestCommissioningAction: requestCommissioningAction,
     requestStartJob: requestStartJob,
     requestReprintPackage: requestReprintPackage
   };

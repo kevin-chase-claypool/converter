@@ -65,7 +65,8 @@ released the pen through full retract, and parked normally.
 | Persistent settings | read-only snapshot; writes disabled |
 | Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and exact expected asserted-input baseline |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
-| HMI runtime proxy | typed feed/hold/resume/stop routes; disabled by default |
+| HMI operator proxy | typed feed/hold/resume/stop, guarded Start and reprint; disabled by default |
+| HMI commissioning proxy | separate default-off opt-in exposing only guarded P113 and P116; requires the operator proxy flag |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
 | Diagnostics | authenticated read-only status/storage/integrity/support bundle |
 | Token rotation | explicit root maintenance transaction with rollback |
@@ -530,13 +531,37 @@ It sends `G65 P116` and records home, pen-clear, and parked evidence only after
 `[MSG:P116 pen-up, home, and park complete]` followed by two consecutive fresh
 Idle status reports. It preserves prior P100 registration evidence. These
 routes are not mapped in mock mode. They are mapped by the current real
-transport deployment but remain disabled because commissioning and hardware
-authority are off. `G65 P113` has passed a supervised wireless run with the
-exact `ZA` baseline and `G65 P116` has passed clear/park evidence. A corrected
-wireless square job also reached automatic `Completed` and measured G53 park.
-One earlier P113 attempt returned unexplained controller error39; paper
-presence is not causal because it does not affect Hall-effect magnet
-detection.
+transport deployment and remain conditionally available only while hardware
+authority and commissioning enablement are true. `G65 P113` has passed a
+supervised wireless run with the exact `ZA` baseline and `G65 P116` has passed
+clear/park evidence. A corrected wireless square job also reached automatic
+`Completed` and measured G53 park. One earlier P113 attempt returned
+unexplained controller error39; paper presence is not causal because it does
+not affect Hall-effect magnet detection.
+
+### HMI fixed commissioning routes
+
+The HMI server can relay only the two routes above when started with both
+`--allow-runtime-controls` and `--allow-commissioning-macros`:
+
+```text
+POST /api/sender/controller/commissioning/home-register
+  -> POST /api/v1/controller/home-register
+POST /api/sender/controller/commissioning/pen-up-park
+  -> POST /api/v1/controller/pen-up-park
+```
+
+Requests must be same-origin and bodyless. The HMI server claims the owner
+lease with its credential, attaches the exact fixed
+`X-Commissioning-Confirm` value, allows up to 610 seconds for the guarded
+Sender action, and releases the lease. Browser JavaScript supplies neither
+the Sender token, lease token nor confirmation value and cannot choose a
+command or upstream path. The commissioning flag is off by default and is
+rejected unless runtime controls are also enabled. Enabling it on the deployed
+unit therefore intentionally extends authenticated tailnet operator authority
+to these two protected actions. The Sender's hardware-authority,
+commissioning-enablement, fresh-Idle, active-operation, exact-input-baseline
+and exact-completion-message checks remain mandatory.
 
 ### POST `/api/v1/jobs/{id}/recover`
 
@@ -674,11 +699,11 @@ Tailscale Serve publishes only HMI port `8766` and sender port `8767` as
 tailnet-only HTTPS targets. Funnel and Tailscale SSH remain disabled. The local
 HMI proxy returned `event: sender-state` from loopback port `8766`; its web unit
 loads the sender credential through systemd.
-The HMI runtime proxy flag remains off by default in the generic CLI because
-Tailscale Serve uses the same HMI origin. The deployed Pi unit intentionally
-enables it for authenticated phone/laptop operator use. It exposes only the
-typed feed/hold/resume/stop routes and the fixed Start proxy above to clients
-that can reach the tailnet-only HMI.
+The HMI runtime and commissioning proxy flags remain off by default in the
+generic CLI because Tailscale Serve uses the same HMI origin. The deployed Pi
+unit intentionally enables both for authenticated phone/laptop operator use.
+It exposes only the typed feed/hold/resume/stop, Start, reprint and two fixed
+commissioning routes above to clients that can reach the tailnet-only HMI.
 
 ## Integration test fixture
 

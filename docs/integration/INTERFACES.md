@@ -164,12 +164,14 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `GET /api/sender/diagnostics` | authenticated sender diagnostics |
 | `GET /api/sender/storage` | authenticated storage diagnostics |
 | `GET /api/sender/storage/integrity` | authenticated read-only integrity results |
-| `GET /api/sender/runtime-policy` | whether this HMI proxy enables operator routes |
+| `GET /api/sender/runtime-policy` | whether this HMI proxy enables runtime and protected commissioning routes |
 | `POST /api/sender/controller/runtime/feed-override` | typed feed override, `10..200` |
 | `POST /api/sender/controller/runtime/hold` | active-job feed hold |
 | `POST /api/sender/controller/runtime/resume` | active-job resume |
 | `POST /api/sender/controller/runtime/stop` | active-job controlled stop |
 | `POST /api/sender/jobs/{id}/start` | bodyless Validate/Preflight/Start of a permitted job |
+| `POST /api/sender/controller/commissioning/home-register` | bodyless guarded Sender `G65 P113` through the HMI-owned lease and confirmation header |
+| `POST /api/sender/controller/commissioning/pen-up-park` | bodyless guarded Sender `G65 P116` through the HMI-owned lease and confirmation header |
 | `GET /api/settings/status` | loopback settings `GET /status` |
 | `GET /api/settings/timeout` | loopback settings `GET /timeout` |
 | `POST /api/settings/brightness` | loopback settings `POST /brightness` |
@@ -193,13 +195,24 @@ bounded bodies. With `--allow-runtime-controls`, the phone touch view and
 laptop `/desktop/` view expose feed override, Start/Resume, Pause, and Stop.
 Start claims the owner lease server-side, runs Validate/Preflight as required,
 calls Sender Start only from Ready, and releases the lease before replying.
-Uploads, persistent settings, jogging, macros, recovery, and registration
-remain unavailable through the HMI proxy.
+The separate `--allow-commissioning-macros` flag requires runtime controls and
+adds only the two fixed commissioning rows above. Their browser requests carry
+no command, body, confirmation value or upstream path: the HMI server attaches
+the token, claims/releases the owner lease and supplies the exact fixed Sender
+confirmation header. The phone enables the controls only from reported hardware
+authority, commissioning capability, no active job and a connected fresh Idle
+probe with no active operation. Uploads, persistent settings, jogging, other
+macros, recovery, and optical registration remain unavailable through the HMI
+proxy.
 
-The proxy and live kiosk URL were deployed to `RPI4-HMI` on 2026-12-12. The HMI
-web unit stayed loopback-only, returned `event: sender-state` through its fixed
-event route, rejected source-file access with `404`, and kept the sender at
-`hardwareAuthority=false`.
+The HMI web unit remains loopback-only behind tailnet Serve. Active release
+`196706ea-dirty-20261222174048` (rollback
+`7e1796f4-dirty-20261222172407`) enables both proxy flags. Post-deploy
+`/api/sender/runtime-policy` returned both
+`runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
+reported `grblhal-telnet`, hardware authority and commissioning capability true,
+fresh Idle and no active operation. No motion-producing macro request was sent
+during deployment verification.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
@@ -342,9 +355,11 @@ Sender monitor snapshots and SSE events include the live `controllerProbe`
 observation plus optional `activeOperation` and start time. Emit-on-change
 covers controller state, position, freshness, and active operation even when
 the sender job sequence is unchanged. Converter V2 uses the same commissioning
-routes for guarded operator controls; the HMI renders machine state and DRO
-from the probe and labels P113/P116 as BUSY while their single-session command
-gate intentionally suppresses ordinary polling.
+routes for guarded operator controls. With its commissioning proxy enabled,
+the phone HMI sends only the two fixed relay requests after the same
+capability/state gate and explicit physical confirmation. Both surfaces render
+machine state and DRO from the probe and label P113/P116 as BUSY while their
+single-session command gate intentionally suppresses ordinary polling.
 
 | Endpoint | Contract |
 |---|---|

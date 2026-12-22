@@ -1,5 +1,5 @@
-/* XY-Theta portrait HMI — navigation/UI with a typed job-runtime proxy.
- * Live controls are limited to feed override and active-job hold/resume/stop.
+/* XY-Theta portrait HMI — navigation/UI with typed operator proxy routes.
+ * Live controls cover job runtime and explicitly enabled protected macros.
  * Any simulation is visibly labeled and never calls a hardware endpoint.
  */
 (function () {
@@ -67,6 +67,7 @@
       workQueue: { queue: [], pastPrints: [], maximumPastPrints: 10 },
       autoOpenedJobId: "",
       runtimeControlsEnabled: false,
+      commissioningMacrosEnabled: false,
       runtimeBusy: false,
       runtimeError: "",
       controllerSettings: {
@@ -495,6 +496,17 @@
     return pages[value] ? value : (value === "feed" ? "run" : "home");
   }
   function canJog() { return app.demo && app.machine === "idle" && app.stage === "ready"; }
+  function canRunCommissioningMacro() {
+    if(app.demo) return canJog();
+    if(!app.sender.commissioningMacrosEnabled) return false;
+    var controls=operatorControls();
+    return runtimeChannelAvailable() && !!controls &&
+      controls.canRunCommissioning(
+        operatorSnapshot(),
+        app.sender.runtimeControlsEnabled,
+        app.sender.runtimeBusy
+      );
+  }
   function canStart() {
     if(app.demo) return app.loaded && app.stage === "ready" && app.machine === "idle";
     var controls=operatorControls();
@@ -608,7 +620,12 @@
   }
   function motionBanner() {
     if(app.demo)return strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn");
-    if(runtimeChannelAvailable())return strip("<b>LIVE MONITOR + OPERATOR CONTROLS.</b> Feed override, Start, Pause/Resume and Stop use the single Pi sender. Start still requires an uploaded job, current preflight and Idle controller. Persistent settings, jog, homing and registration remain unavailable here.","");
+    if(runtimeChannelAvailable()){
+      var protectedControls=app.sender.commissioningMacrosEnabled?
+        " Home & Register (G65 P113) and Pen Up & Park (G65 P116) use fixed commissioning routes only when the controller is connected, fresh and Idle with no active job.":
+        " Protected homing and park macros are disabled by this HMI proxy.";
+      return strip("<b>LIVE MONITOR + OPERATOR CONTROLS.</b> Feed override, Start, Pause/Resume and Stop use the single Pi sender. Start still requires an uploaded job, current preflight and Idle controller."+protectedControls+" Persistent settings, jog, optical registration and recovery remain unavailable here.","");
+    }
     if(senderConnected()){
       var authority=app.sender.status&&app.sender.status.hasHardwareAuthority?
         "The sender reports hardware authority enabled; this HMI proxy is monitor-only.":
@@ -1072,8 +1089,8 @@
   function renderPen(){
     return '<div class="stack">'+motionBanner()+
       card('<h2>Protected operations</h2><p class="small muted">These actions require a verified Idle state and use established controller macros and toolhead handshakes — never generic homing G-code.</p>'+
-      button("Home & Register","home-park","primary",canJog())+
-      button("Pen Lift & Park","pen-park","ghost",canJog()),false)+
+      button("Home & Register","home-park","primary",canRunCommissioningMacro())+
+      button("Pen Lift & Park","pen-park","ghost",canRunCommissioningMacro()),false)+
       strip("M5 is PEN_CLEAR, not proof of full retract. Controller-owned P100/P116 and the verified park contract must be honored.","warn")+
       '</div>';
   }
@@ -1272,9 +1289,11 @@
       return response.json();
     }).then(function(policy){
       app.sender.runtimeControlsEnabled=!!(policy&&policy.runtimeControlsEnabled===true);
+      app.sender.commissioningMacrosEnabled=!!(policy&&policy.commissioningMacrosEnabled===true);
       if(senderConnected())render();
     }).catch(function(){
       app.sender.runtimeControlsEnabled=false;
+      app.sender.commissioningMacrosEnabled=false;
       if(senderConnected())renderTransport();
     });
   }
@@ -1301,7 +1320,7 @@
     if(!controls)return Promise.resolve(null);
     app.sender.runtimeBusy=true;
     app.sender.runtimeError="";
-    renderTransport();
+    if(app.page==="pen")render();else renderTransport();
     return Promise.resolve().then(operation).then(function(data){
       applyOperatorResult(data);
       app.sender.runtimeBusy=false;
@@ -1312,7 +1331,7 @@
       app.sender.runtimeBusy=false;
       app.sender.runtimeError=error.message||"Runtime control unavailable";
       toast(app.sender.runtimeError);
-      renderTransport();
+      if(app.page==="pen")render();else renderTransport();
       return null;
     });
   }
@@ -1336,6 +1355,16 @@
   }
   function requestActiveJobAction(action,successMessage) {
     return senderRuntimeRequest(action,null,successMessage);
+  }
+  function requestCommissioningMacro(name) {
+    var controls=operatorControls();
+    if(!controls||!canRunCommissioningMacro())return Promise.resolve(null);
+    var home=name==="home-park";
+    return senderOperatorRequest(function(){
+      return controls.requestCommissioningAction(home?"home-register":"pen-up-park");
+    },home?
+      "Home & Register (G65 P113) completed with fresh Idle acknowledgement.":
+      "Pen Up & Park (G65 P116) completed with fresh Idle acknowledgement.");
   }
   function requestStartJob(job,successMessage) {
     var controls=operatorControls();
@@ -1716,6 +1745,22 @@
         ask("Start "+startJob.name+"?","The Pi sender will validate and preflight this job, then start motion. Confirm the paper, bed and toolhead are clear and the physical emergency stop is ready.",function(){
           requestStartJob(startJob,"Start acknowledged by sender.");
         },"Start job");
+        return;
+      }
+      if(name==="home-park"||name==="pen-park"){
+        if(!canRunCommissioningMacro()){
+          toast("Protected macros require an enabled commissioning proxy and a connected, fresh, Idle controller with no active job.");
+          return;
+        }
+        var homeMacro=name==="home-park";
+        ask(
+          homeMacro?"Home & Register (G65 P113)?":"Pen Up & Park (G65 P116)?",
+          homeMacro?
+            "The carriage will home X/Y and perform the magnetic registration raster. Confirm the bed and travel envelope are clear, the pen is lifted, and the physical emergency stop is ready.":
+            "The toolhead will confirm pen-clear, retract to GP2, home X/Y, and park off-bed. Confirm the bed and travel envelope are clear and the physical emergency stop is ready.",
+          function(){requestCommissioningMacro(name);},
+          homeMacro?"Run Home & Register":"Run Pen Up & Park"
+        );
         return;
       }
       toast("Unavailable: this action is not exposed through the HMI runtime channel.");

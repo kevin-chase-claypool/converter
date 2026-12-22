@@ -54,6 +54,16 @@ SENDER_RUNTIME_POST_PATHS = {
     "/api/sender/controller/runtime/stop":
         "/api/v1/controller/runtime/stop",
 }
+SENDER_COMMISSIONING_POST_PATHS = {
+    "/api/sender/controller/commissioning/home-register": (
+        "/api/v1/controller/home-register",
+        "RUN_HOME_AND_REGISTER",
+    ),
+    "/api/sender/controller/commissioning/pen-up-park": (
+        "/api/v1/controller/pen-up-park",
+        "RUN_PEN_UP_AND_PARK",
+    ),
+}
 PREVIEW_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/preview\.svg$"
 )
@@ -90,6 +100,7 @@ MAX_PREVIEW_BYTES = 5 * 1024 * 1024
 MAX_SENDER_READ_BYTES = 2 * 1024 * 1024
 MAX_SENDER_RUNTIME_REQUEST_BYTES = 4096
 MAX_SENDER_RUNTIME_RESPONSE_BYTES = 128 * 1024
+SENDER_COMMISSIONING_TIMEOUT_SECONDS = 610
 MAX_SETTINGS_REQUEST_BYTES = 4096
 MAX_SETTINGS_RESPONSE_BYTES = 128 * 1024
 MAX_CAMERA_STATUS_BYTES = 512 * 1024
@@ -199,6 +210,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         camera_url: str,
         sender_token: str,
         allow_runtime_controls: bool = False,
+        allow_commissioning_macros: bool = False,
         **kwargs,
     ) -> None:
         self.sender_url = sender_url
@@ -206,6 +218,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         self.camera_url = camera_url
         self.sender_token = sender_token
         self.allow_runtime_controls = bool(allow_runtime_controls)
+        self.allow_commissioning_macros = bool(allow_commissioning_macros)
         super().__init__(*args, directory=directory, **kwargs)
 
     def do_HEAD(self) -> None:
@@ -234,6 +247,8 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                     {
                         "runtimeControlsEnabled":
                             self.allow_runtime_controls,
+                        "commissioningMacrosEnabled":
+                            self.allow_commissioning_macros,
                     },
                     separators=(",", ":"),
                 ).encode("utf-8"),
@@ -320,6 +335,28 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                 )
                 return
             self.proxy_sender_runtime(sender_runtime_path)
+            return
+        commissioning = SENDER_COMMISSIONING_POST_PATHS.get(path)
+        if commissioning is not None:
+            if not self.allow_commissioning_macros:
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Commissioning macros are disabled by the HMI proxy"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender commissioning macro",
+                )
+                return
+            if not self.has_same_origin():
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Cross-origin commissioning macro rejected"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender commissioning macro",
+                )
+                return
+            self.proxy_sender_commissioning(commissioning[0], commissioning[1])
             return
         settings_path = SETTINGS_POST_PATHS.get(path)
         if settings_path is None:
@@ -717,6 +754,67 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         elif outcome is not None:
             self.relay_sender_json(outcome, "Sender operator control")
 
+    def proxy_sender_commissioning(
+        self,
+        upstream_path: str,
+        confirmation: str,
+    ) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            self.send_error(400, "Invalid Content-Length")
+            return
+        if content_length != 0:
+            self.send_error(
+                400,
+                "Commissioning macro does not accept a request body",
+            )
+            return
+
+        try:
+            claimed = self.exchange_sender_json(
+                "POST",
+                "/api/v1/owner/claim",
+                payload=json.dumps(
+                    {"ownerId": OPERATOR_OWNER_ID},
+                    separators=(",", ":"),
+                ).encode("utf-8"),
+            )
+            if claimed[0] >= 400:
+                self.relay_sender_json(claimed, "Sender commissioning macro")
+                return
+            lease_token = self.extract_lease_token(claimed[2])
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            self.send_error(503, "Sender commissioning macro unavailable")
+            return
+
+        outcome = None
+        unavailable = False
+        try:
+            outcome = self.exchange_sender_json(
+                "POST",
+                upstream_path,
+                lease_token=lease_token,
+                extra_headers={"X-Commissioning-Confirm": confirmation},
+                timeout=SENDER_COMMISSIONING_TIMEOUT_SECONDS,
+            )
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            unavailable = True
+        finally:
+            try:
+                self.exchange_sender_json(
+                    "POST",
+                    "/api/v1/owner/release",
+                    lease_token=lease_token,
+                    timeout=10,
+                )
+            except (URLError, OSError, TimeoutError):
+                pass
+        if unavailable:
+            self.send_error(503, "Sender commissioning macro unavailable")
+        elif outcome is not None:
+            self.relay_sender_json(outcome, "Sender commissioning macro")
+
     def exchange_sender_json(
         self,
         method: str,
@@ -724,6 +822,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         *,
         payload: bytes | None = None,
         lease_token: str | None = None,
+        extra_headers: Mapping[str, str] | None = None,
         timeout: int = 15,
     ) -> tuple[int, str, bytes]:
         headers = {
@@ -734,6 +833,8 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             headers["Content-Type"] = "application/json"
         if lease_token is not None:
             headers["X-Owner-Lease"] = lease_token
+        if extra_headers is not None:
+            headers.update(extra_headers)
         request = Request(
             f"{self.sender_url}{upstream_path}",
             data=payload,
@@ -999,9 +1100,14 @@ def create_server(
     settings_url: str = "http://127.0.0.1:8765",
     camera_url: str = "http://127.0.0.1:8768",
     allow_runtime_controls: bool = False,
+    allow_commissioning_macros: bool = False,
 ) -> HmiHttpServer:
     if not root.is_dir():
         raise ValueError(f"HMI root does not exist: {root}")
+    if allow_commissioning_macros and not allow_runtime_controls:
+        raise ValueError(
+            "Commissioning macros require the operator control proxy."
+        )
     normalized_sender_url = require_loopback_sender_url(sender_url)
     normalized_settings_url = require_loopback_settings_url(settings_url)
     normalized_camera_url = require_loopback_camera_url(camera_url)
@@ -1013,6 +1119,7 @@ def create_server(
         camera_url=normalized_camera_url,
         sender_token=require_valid_token(sender_token),
         allow_runtime_controls=allow_runtime_controls,
+        allow_commissioning_macros=allow_commissioning_macros,
     )
     return HmiHttpServer((bind, port), handler)
 
@@ -1038,6 +1145,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             "proxy routes. Disabled by default."
         ),
     )
+    parser.add_argument(
+        "--allow-commissioning-macros",
+        action="store_true",
+        help=(
+            "Also expose the two fixed Home & Register and Pen Up & Park "
+            "commissioning routes. Requires --allow-runtime-controls; "
+            "disabled by default."
+        ),
+    )
     return parser.parse_args(argv)
 
 
@@ -1054,6 +1170,7 @@ def main(argv: list[str] | None = None) -> int:
             settings_url=args.settings_url,
             camera_url=args.camera_url,
             allow_runtime_controls=args.allow_runtime_controls,
+            allow_commissioning_macros=args.allow_commissioning_macros,
         )
     except (RuntimeError, ValueError, OSError) as error:
         print(f"HMI monitor proxy startup failed: {error}", file=sys.stderr)
@@ -1064,6 +1181,8 @@ def main(argv: list[str] | None = None) -> int:
         f"with read-only sender proxy {args.sender_url} "
         f"(runtime controls "
         f"{'enabled' if args.allow_runtime_controls else 'disabled'}) "
+        f"(commissioning macros "
+        f"{'enabled' if args.allow_commissioning_macros else 'disabled'}) "
         f"same-origin settings proxy {args.settings_url} "
         f"and loopback camera proxy {args.camera_url}",
         flush=True,

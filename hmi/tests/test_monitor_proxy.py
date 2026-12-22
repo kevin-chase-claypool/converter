@@ -45,6 +45,16 @@ REPRINT_BODY = (
     b'{"id":"reprint-package-1","name":"portrait","state":"InProgress",'
     b'"reprintOfPackageId":"package-past"}'
 )
+HOME_REGISTER_BODY = (
+    b'{"action":"HomeAndRegister","command":"G65 P113",'
+    b'"controllerState":"Idle","observedAt":"2026-12-22T17:30:00Z",'
+    b'"responses":["[MSG:P113 HOME + REGISTER wrapper complete]"]}'
+)
+PEN_UP_PARK_BODY = (
+    b'{"action":"PenUpAndPark","command":"G65 P116",'
+    b'"controllerState":"Idle","observedAt":"2026-12-22T17:31:00Z",'
+    b'"responses":["[MSG:P116 pen-up, home, and park complete]"]}'
+)
 OPERATOR_LEASE_TOKEN = "operator-lease-token-1234567890"
 CAMERA_STATUS_BODY = (
     b'{"enabled":true,"connectionState":"Ready","endpoint":"127.0.0.1:80",'
@@ -62,6 +72,7 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
     requests: list[tuple[str, str]] = []
     post_requests: list[tuple[str, str, str, bytes]] = []
     lease_headers: list[str] = []
+    commissioning_headers: list[str] = []
     job_state = "Uploaded"
 
     @classmethod
@@ -124,6 +135,9 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
         body = self.rfile.read(content_length) if content_length else b""
         authorization = self.headers.get("Authorization", "")
         type(self).lease_headers.append(self.headers.get("X-Owner-Lease", ""))
+        type(self).commissioning_headers.append(
+            self.headers.get("X-Commissioning-Confirm", "")
+        )
         type(self).post_requests.append(
             (
                 self.path,
@@ -157,6 +171,29 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
                 self.send_error(409)
                 return
             self.send_json(200, REPRINT_BODY)
+            return
+        if self.path in {
+            "/api/v1/controller/home-register",
+            "/api/v1/controller/pen-up-park",
+        }:
+            expected_confirmation = (
+                "RUN_HOME_AND_REGISTER"
+                if self.path.endswith("/home-register")
+                else "RUN_PEN_UP_AND_PARK"
+            )
+            if (
+                self.headers.get("X-Owner-Lease") != OPERATOR_LEASE_TOKEN
+                or self.headers.get("X-Commissioning-Confirm")
+                != expected_confirmation
+            ):
+                self.send_error(409)
+                return
+            self.send_json(
+                200,
+                HOME_REGISTER_BODY
+                if self.path.endswith("/home-register")
+                else PEN_UP_PARK_BODY,
+            )
             return
         if self.path in {
             "/api/v1/jobs/job-1/validate",
@@ -325,6 +362,7 @@ class MonitorProxyTests(unittest.TestCase):
         FakeSenderHandler.requests = []
         FakeSenderHandler.post_requests = []
         FakeSenderHandler.lease_headers = []
+        FakeSenderHandler.commissioning_headers = []
         FakeSenderHandler.job_state = "Uploaded"
         FakeSettingsHandler.requests = []
         FakeCameraHandler.requests = []
@@ -346,7 +384,11 @@ class MonitorProxyTests(unittest.TestCase):
         )
         self.hmi_thread.start()
 
-    def configure_runtime_controls(self, enabled: bool) -> None:
+    def configure_runtime_controls(
+        self,
+        enabled: bool,
+        commissioning: bool = False,
+    ) -> None:
         self.hmi.shutdown()
         self.hmi.server_close()
         self.hmi_thread.join(timeout=5)
@@ -358,6 +400,7 @@ class MonitorProxyTests(unittest.TestCase):
             camera_url=f"http://127.0.0.1:{self.camera.port}",
             sender_token=TEST_TOKEN,
             allow_runtime_controls=enabled,
+            allow_commissioning_macros=commissioning,
         )
         self.hmi_thread = threading.Thread(
             target=self.hmi.serve_forever,
@@ -485,7 +528,10 @@ class MonitorProxyTests(unittest.TestCase):
             timeout=5,
         ) as response:
             policy = response.read()
-        self.assertEqual(b'{"runtimeControlsEnabled":false}', policy)
+        self.assertEqual(
+            b'{"runtimeControlsEnabled":false,"commissioningMacrosEnabled":false}',
+            policy,
+        )
 
         request = Request(
             self.proxy_url(
@@ -507,7 +553,10 @@ class MonitorProxyTests(unittest.TestCase):
             timeout=5,
         ) as response:
             policy = response.read()
-        self.assertEqual(b'{"runtimeControlsEnabled":true}', policy)
+        self.assertEqual(
+            b'{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":false}',
+            policy,
+        )
 
         origin = f"http://127.0.0.1:{self.hmi.server_port}"
         feed_request = Request(
@@ -622,7 +671,10 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertEqual(400, raised.exception.code)
         self.assertEqual([], FakeSenderHandler.post_requests)
 
-        with self.assertRaises(HTTPError) as raised:
+        # Windows can reset a rejected POST while the client is still writing
+        # its unread body. Both a reset and an HTTP 404 mean the unlisted route
+        # performed no upstream request.
+        with self.assertRaises((HTTPError, ConnectionAbortedError)) as raised:
             urlopen(
                 Request(
                     self.proxy_url("/api/sender/controller/settings"),
@@ -632,7 +684,8 @@ class MonitorProxyTests(unittest.TestCase):
                 ),
                 timeout=5,
             )
-        self.assertEqual(404, raised.exception.code)
+        if isinstance(raised.exception, HTTPError):
+            self.assertEqual(404, raised.exception.code)
         self.assertEqual([], FakeSenderHandler.post_requests)
 
     def test_operator_start_is_disabled_by_default(self):
@@ -790,6 +843,180 @@ class MonitorProxyTests(unittest.TestCase):
                 self.assertEqual(expected, raised.exception.code)
         self.assertEqual([], FakeSenderHandler.post_requests)
 
+    def test_commissioning_macros_are_disabled_by_default(self):
+        with urlopen(
+            self.proxy_url("/api/sender/runtime-policy"),
+            timeout=5,
+        ) as response:
+            policy = json.loads(response.read())
+        self.assertFalse(policy["commissioningMacrosEnabled"])
+
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        for action in ("home-register", "pen-up-park"):
+            with self.subTest(action=action):
+                request = Request(
+                    self.proxy_url(
+                        f"/api/sender/controller/commissioning/{action}"
+                    ),
+                    headers={"Origin": origin},
+                    method="POST",
+                )
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(request, timeout=5)
+                self.assertEqual(403, raised.exception.code)
+                self.assertIn(
+                    b"Commissioning macros are disabled",
+                    raised.exception.read(),
+                )
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+    def test_enabled_commissioning_proxy_forwards_only_fixed_macros(self):
+        self.configure_runtime_controls(True, commissioning=True)
+        with urlopen(
+            self.proxy_url("/api/sender/runtime-policy"),
+            timeout=5,
+        ) as response:
+            self.assertEqual(
+                {
+                    "runtimeControlsEnabled": True,
+                    "commissioningMacrosEnabled": True,
+                },
+                json.loads(response.read()),
+            )
+
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        cases = (
+            (
+                "home-register",
+                "/api/v1/controller/home-register",
+                "RUN_HOME_AND_REGISTER",
+                HOME_REGISTER_BODY,
+            ),
+            (
+                "pen-up-park",
+                "/api/v1/controller/pen-up-park",
+                "RUN_PEN_UP_AND_PARK",
+                PEN_UP_PARK_BODY,
+            ),
+        )
+        for action, upstream_path, confirmation, expected_body in cases:
+            with self.subTest(action=action):
+                request = Request(
+                    self.proxy_url(
+                        f"/api/sender/controller/commissioning/{action}"
+                    ),
+                    headers={"Origin": origin},
+                    method="POST",
+                )
+                with urlopen(request, timeout=5) as response:
+                    body = response.read()
+                self.assertEqual(expected_body, body)
+                self.assertNotIn(TEST_TOKEN.encode(), body)
+                self.assertNotIn(OPERATOR_LEASE_TOKEN.encode(), body)
+                self.assertEqual(
+                    (
+                        upstream_path,
+                        "Bearer " + TEST_TOKEN,
+                        "",
+                        b"",
+                    ),
+                    FakeSenderHandler.post_requests[-2],
+                )
+
+        self.assertEqual(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/controller/home-register",
+                "/api/v1/owner/release",
+                "/api/v1/owner/claim",
+                "/api/v1/controller/pen-up-park",
+                "/api/v1/owner/release",
+            ],
+            [entry[0] for entry in FakeSenderHandler.post_requests],
+        )
+        self.assertEqual(
+            [
+                "",
+                OPERATOR_LEASE_TOKEN,
+                OPERATOR_LEASE_TOKEN,
+                "",
+                OPERATOR_LEASE_TOKEN,
+                OPERATOR_LEASE_TOKEN,
+            ],
+            FakeSenderHandler.lease_headers,
+        )
+        self.assertEqual(
+            [
+                "",
+                "RUN_HOME_AND_REGISTER",
+                "",
+                "",
+                "RUN_PEN_UP_AND_PARK",
+                "",
+            ],
+            FakeSenderHandler.commissioning_headers,
+        )
+
+    def test_commissioning_proxy_rejects_bad_requests_and_unsafe_config(self):
+        with self.assertRaisesRegex(
+            ValueError,
+            "require the operator control proxy",
+        ):
+            hmi_server.create_server(
+                HMI_ROOT,
+                port=0,
+                sender_url=f"http://127.0.0.1:{self.sender.port}",
+                settings_url=f"http://127.0.0.1:{self.settings.port}",
+                camera_url=f"http://127.0.0.1:{self.camera.port}",
+                sender_token=TEST_TOKEN,
+                allow_runtime_controls=False,
+                allow_commissioning_macros=True,
+            )
+
+        self.configure_runtime_controls(True, commissioning=True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        for headers, body, expected in (
+            (
+                {"Origin": "https://evil.example"},
+                b"",
+                403,
+            ),
+            (
+                {"Origin": origin},
+                b"unexpected",
+                400,
+            ),
+        ):
+            with self.subTest(status=expected):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(
+                        Request(
+                            self.proxy_url(
+                                "/api/sender/controller/"
+                                "commissioning/home-register"
+                            ),
+                            data=body,
+                            headers=headers,
+                            method="POST",
+                        ),
+                        timeout=5,
+                    )
+                self.assertEqual(expected, raised.exception.code)
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url(
+                        "/api/sender/controller/commissioning/arbitrary"
+                    ),
+                    headers={"Origin": origin},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(404, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
     def test_camera_status_is_proxied_through_a_fixed_route(self):
         with urlopen(
             self.proxy_url("/api/camera/status"),
@@ -872,6 +1099,7 @@ class MonitorProxyTests(unittest.TestCase):
             HMI_ROOT / "deploy" / "xytheta-hmi-web.service"
         ).read_text(encoding="utf-8")
         self.assertIn("--allow-runtime-controls", unit)
+        self.assertIn("--allow-commissioning-macros", unit)
         self.assertIn("operator proxy", unit)
 
     def test_theme_styles_font_and_turnstone_asset_are_served(self):

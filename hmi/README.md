@@ -6,9 +6,10 @@ adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
-confirmation-protected Stop, and guarded history Reprint. The Pi-local HMI
-server keeps the Sender bearer token and temporary owner lease server-side, so
-neither browser receives either credential.
+confirmation-protected Stop, guarded history Reprint, and the touch console's
+two protected controller macros. The Pi-local HMI server keeps the Sender
+bearer token and temporary owner lease server-side, so neither browser receives
+either credential.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -20,18 +21,25 @@ The independently scrolling `.view` opts into Chromium's compositor scroll
 layer with `will-change: scroll-position`, avoiding full-shell repaint stalls
 while swiping the themed interface.
 
-The server's `--allow-runtime-controls` flag is off by default for generic
-checkouts and enabled by the deployed unit. It exposes only the fixed typed
-job-runtime routes and one Start route; it never exposes a generic Sender
-passthrough, bearer token, G-code upload, jogging, registration, macros,
-recovery, or persistent `$` controller-setting writes.
+The server's `--allow-runtime-controls` and
+`--allow-commissioning-macros` flags are off by default for generic checkouts
+and enabled by the deployed unit. The runtime flag exposes only the fixed typed
+job-runtime routes and one Start route. The separate commissioning flag adds
+only Home & Register (`G65 P113`) and Pen Up & Park (`G65 P116`) through the
+Sender's existing guarded routes; it requires the runtime flag. Neither flag
+exposes a generic Sender passthrough, bearer token, G-code upload, jogging,
+optical registration, recovery, or persistent `$` controller-setting writes.
 
 The Pi-local .NET 10 sender at `127.0.0.1:8767` owns the single real grblHAL
 Telnet transport. The HMI receives live controller state, position,
 freshness, and active operation through the authenticated monitor. Its
 operator channel calls the Sender's typed runtime actions and performs Start
 through the same owner-lease Validate -> Preflight -> Start path as Converter
-V2.
+V2. For the two protected macros, the HMI claims and releases the owner lease
+server-side and forwards the Sender's exact confirmation header. The Sender
+remains authoritative for commissioning enablement, hardware authority, the
+fresh Idle/no-active-operation gate, asserted-input baseline, and exact macro
+completion evidence.
 
 The camera baseline is a stationary west-side ESP32-P4-ETH over the left radial
 half of the bed. The legacy Camera ZB/CoreZB jog and axis placeholders remain
@@ -54,7 +62,8 @@ Run from the repository root:
       python3 server.py --root . --port 8080 \
       --sender-url http://127.0.0.1:8767 \
       --camera-url http://127.0.0.1:8768 \
-      --allow-runtime-controls
+      --allow-runtime-controls \
+      --allow-commissioning-macros
 
 Open **http://127.0.0.1:8080/** for the touch console or
 **http://127.0.0.1:8080/desktop/** for the browser console. For a dedicated Pi
@@ -155,6 +164,17 @@ before motion. Pause/Resume/Stop and feed controls follow the matching
 Sender-reported runtime capability. The browser receives no raw G-code, bearer
 token, or owner-lease token.
 
+The touch **Pen tools** page enables **Home & Register** and **Pen Lift & Park**
+only when the commissioning proxy policy is enabled, the Sender reports
+hardware authority plus `canRunCommissioningActions=true`, no job is active,
+and the controller observation is connected, fresh, Idle and not already
+executing an operation. The operator must confirm the physical setup in a
+second dialog. The phone never sends G-code or the confirmation header:
+it posts a bodyless request to one of two fixed HMI routes. The HMI server adds
+the server-side token, owner lease and exact Sender confirmation value. A
+missing or stale controller, active job, capability-off response, policy-off
+response or operator-action failure leaves both controls disabled.
+
 Each completed **Past prints** card has a **Reprint** control on both touch and
 laptop views. It is enabled only when relay runtime controls are enabled,
 hardware authority and `canStartMotion` are reported, the controller is
@@ -173,7 +193,7 @@ controller commands are not exposed by the HMI.
 The production `server.py` requires a valid sender token because it owns the
 fixed sender proxy as well as the static files.
 
-**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the page shows the live sender monitor; job-runtime controls work only when the proxy flag and sender capabilities both allow them, while all other hardware actions remain unavailable.
+**Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the page shows the live sender monitor; job-runtime, Start and protected-macro controls work only when their proxy flags and Sender capabilities both allow them, while remaining hardware actions stay unavailable.
 
 ## Deployed RPI4-HMI configuration
 
@@ -191,7 +211,9 @@ The machine-side deployment on 2026-11-13 uses:
   display-power wake path reapplies fullscreen through `wlrctl` only when the
   compositor reports that the kiosk lost that state.
 - System service `xytheta-hmi-web.service` for the Python static/proxy server,
-  and user service `xytheta-hmi-kiosk.service` for Chromium.
+  and user service `xytheta-hmi-kiosk.service` for Chromium. The web unit
+  explicitly enables both the job-runtime and fixed commissioning-macro
+  proxies.
 - System service `xytheta-settings.service` for the allowlisted loopback Pi
   settings and power API on port 8765.
 - System service `xytheta-camera.service` for the disabled-by-default camera
@@ -259,47 +281,73 @@ and releases the lease before returning the final job JSON. It accepts only
 Uploaded, Validated, Ready, or Stopped jobs; Interrupted jobs require the
 separate reviewed recovery flow.
 
-### Runtime-control deployment boundary
+With both `--allow-runtime-controls` and `--allow-commissioning-macros`, the
+HMI server adds exactly two more bodyless same-origin routes:
 
-`--allow-runtime-controls` is intentionally a separate startup decision because
-the same HMI origin is published through Tailscale Serve. The deployed unit
-enables it so authenticated tailnet clients on the phone and laptop have the
-same operator authority. Do not enable it on a deployment that must remain
-remotely monitor-only. Enabling this flag exposes only the typed routes above
-to every HMI client that can reach that server. Persistent `$` settings,
-arbitrary G-code, macros, jogging, homing, registration, and recovery remain
-unavailable through this proxy.
+```text
+POST /api/sender/controller/commissioning/home-register
+POST /api/sender/controller/commissioning/pen-up-park
+```
+
+The HMI server maps these fixed paths to the Sender's
+`/api/v1/controller/home-register` and `/api/v1/controller/pen-up-park` routes.
+It claims the owner lease with its server-side token, adds
+`X-Commissioning-Confirm: RUN_HOME_AND_REGISTER` or
+`RUN_PEN_UP_AND_PARK` itself, waits up to 610 seconds for the Sender's guarded
+completion response, then releases the lease. Browser input cannot select a
+command, confirmation value, header, macro number or upstream path. The Sender
+still verifies real-transport enablement, hardware authority, commissioning
+enablement, fresh Idle state, exact non-probe asserted-input baseline and the
+macro's exact completion message followed by fresh Idle evidence.
+
+### Operator-proxy deployment boundary
+
+Both flags are intentional startup decisions because the same HMI origin is
+published through Tailscale Serve. The deployed unit enables them because the
+authenticated tailnet phone and laptop are intended to have the same typed
+operator authority as Converter V2, including the two protected commissioning
+actions. `--allow-commissioning-macros` is rejected unless
+`--allow-runtime-controls` is also present. Do not enable either flag on a
+deployment that must remain remotely monitor-only. Enabling them exposes the
+typed routes above to every HMI client that can reach that server; the Tailnet
+ACLs are the identity boundary. Persistent `$` settings, arbitrary G-code,
+jogging, optical registration, recovery and any other macro remain unavailable
+through this proxy.
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
 The interactive-preview zoom, fitted phone layout, persistent status link,
-compact splash logo, and guarded history-reprint HMI OTA was deployed on
-2026-12-22. Active release:
+compact splash logo, guarded history-reprint and protected phone commissioning
+macro HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-7e1796f4-dirty-20261222172407
+196706ea-dirty-20261222174048
 ```
 
 Previous rollback release:
 
 ```text
-6e4134e1-dirty-20261222153018
+7e1796f4-dirty-20261222172407
 ```
 
 The archive SHA-256 was
-`0054fb7b8b01cbfd0b39e150fdd75cd3f9160b0d3f219436d099539417ac15b7`.
+`76ed0fbff4635ee77775124c232278720ebc6cf1aaf28063f788345bf7aed99b`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
-working-tree build used before this change was committed; unrelated untracked
-workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.
+working-tree build used before this change was committed. The bundle contains
+only the allowlisted HMI/deployment paths; unrelated workspace changes,
+including untracked `G-code`, `host`, and `ioSender`, are not included.
 
-Post-deploy verification showed the HMI web/settings/camera/display-power/
-battery-guard and Sender services active, with both helper units enabled.
-`/api/settings/screen-off` returned `30`; the battery guard reported a valid
-77.16% hysteresis-band snapshot. Loopback `/api/sender/monitor` reported real
-`grblhal-telnet` Connected/Idle/fresh at
-`X=-10,Y=-436,Z=0,A=34654.984`, and native browser review showed
-`IDLE · LIVE`, the Machine status card, and the matching X/Y/Z/A DRO.
+Post-deploy verification showed the HMI web, user kiosk, settings, camera,
+display-power, battery-guard and Sender services active. Tailnet
+`/api/sender/runtime-policy` returned
+`{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. The
+remote `app.js` and `operator-controls.js` contain the commissioning gate and
+fixed routes, and the installed unit invokes `server.py` with both proxy flags.
+`/api/sender/monitor` reported `grblhal-telnet`, hardware authority true,
+commissioning capability true, connected fresh Idle and no active operation.
+No motion-producing macro POST was used during OTA or verification; a planned
+physical phone request remains the final supervised acceptance check.
 
 ### HMI OTA
 
@@ -552,11 +600,16 @@ diagnostics.
    deck provide feed override, Start/Resume, Pause, and confirmation-protected
    Stop under Sender-reported authority and state. Completed history cards
    expose the guarded **Reprint** action on both views.
-2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
-3. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
-4. **INSPECT:** after verified normal end and safe pen park, optical registration → artwork scan → queued still-image package → Windows analysis and validation → Pi commit or cancel/revert acknowledgment → gate release. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
-5. **SYNC:** Retry and confirmation-protected Cancel & Revert UI, pending-job lockout, and simulation of acknowledged resolution.
-6. **PROFILES:** current and two prior approved generations. Candidate fitting and validation belong to Windows; Pi stores approved outcomes. Displayed demo profile IDs are illustrative, never actual profiles.
+2. **TOOLS → Pen tools:** in live mode, **Home & Register** sends only guarded
+   `G65 P113` through the Sender commissioning route; **Pen Lift & Park** sends
+   only guarded `G65 P116`. Both require the adjacent policy, Sender capability,
+   fresh Idle/no-active-job state and explicit physical confirmation. Demo mode
+   remains local simulation only.
+3. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
+4. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
+5. **INSPECT:** after verified normal end and safe pen park, optical registration → artwork scan → queued still-image package → Windows analysis and validation → Pi commit or cancel/revert acknowledgment → gate release. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
+6. **SYNC:** Retry and confirmation-protected Cancel & Revert UI, pending-job lockout, and simulation of acknowledged resolution.
+7. **PROFILES:** current and two prior approved generations. Candidate fitting and validation belong to Windows; Pi stores approved outcomes. Displayed demo profile IDs are illustrative, never actual profiles.
 
 A pre-print registration page derives its sequence from the existing G-code
 header, not a duplicated UI choice:
@@ -572,12 +625,12 @@ macro is introduced.
 
 ## Required production authority for remaining locked actions
 
-A **single authenticated Pi-local motion supervisor / sender** owns the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. Both HMI surfaces call only this supervisor through fixed proxy routes and never create another independent grblHAL/ioSender connection. Before enabling any remaining disabled action:
+A **single authenticated Pi-local motion supervisor / sender** owns the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. Both HMI surfaces call only this supervisor through fixed proxy routes and never create another independent grblHAL/ioSender connection. The two protected commissioning actions use the Sender's existing `G65 P113` and `G65 P116` routes described above. Before enabling any remaining disabled action:
 
 - Extend the stable status/events API with authoritative pen-clear/full-retract
   and park acknowledgments, homing/P100/Q3-mode evidence, camera pose,
   encoder/step uncertainty, optical-registration confidence, and sync state.
-- Define acknowledged commands, idempotency keys, rejection reasons and cancellation semantics for sender Run/Hold/Stop, protected P100/P116-style macros, jogs, camera capture, registration and synchronization. Distinguish sender stream completion from confirmed controller execution.
+- Define acknowledged commands, idempotency keys, rejection reasons and cancellation semantics for remaining jogs, camera capture, registration and synchronization. Distinguish sender stream completion from confirmed controller execution.
 - Retain the existing **M2** program-end and toolhead retract/park handshake contract in docs/integration/INTERFACES.md. Completion requires normal full-program execution, sender drain, controller Idle, full pen clearance and machine-coordinate park; a textual M2 or 100%-streamed progress alone is insufficient. Physical E-stop remains independent.
 - Reject jogs when machine is not safely Idle, and reject new G-code until the previous inspection outcome is committed or an explicit cancel/revert was acknowledged. No optimistic UI unlock.
 - Calibrate camera intrinsics/extrinsics and CoreZB-to-machine mapping, confirm optical center/Theta zero against actual reference, protect against fiducial occlusion, and distinguish controller A coordinates from optical Theta angles.
@@ -599,14 +652,16 @@ On a development machine with Node.js, run:
 The dependency-free smoke script checks offline lockouts, all 16 views, live
 snapshot restoration, upload-versus-Run navigation, transport lockout,
 mode-specific registration, the persistent feed/transport deck,
-Hold/Resume, confirmation-gated simulated completion, registration, scanning,
-sync, and direct-link Back fallback. It passed on Node.js 25.5.0 on the Windows
-development host. Node.js is not installed on RPI4-HMI, and no package was
-installed solely for this test. The Python suite checks token injection and
-absence, the fixed preview route, source-file denial, loopback sender/camera
-enforcement, camera disabled/ready/unreachable states, bounded still and MJPEG
-relay behavior, and systemd credential parsing. The `37/37` Python suite passed
-on the Windows development host. The deployed Chromium page is
+Hold/Resume, confirmation-gated protected commissioning macros, simulated
+completion, registration, scanning, sync, and direct-link Back fallback. It
+passed on Node.js 25.5.0 on the Windows development host. Node.js is not
+installed on RPI4-HMI, and no package was installed solely for this test. The
+Python suite checks token injection and absence, the fixed preview and
+commissioning routes, default-off policy, lease and confirmation-header
+handling, cross-origin/body rejection, source-file denial, loopback
+sender/camera enforcement, camera disabled/ready/unreachable states, bounded
+still and MJPEG relay behavior, and systemd credential parsing. The `75/75`
+Python suite passed on the Windows development host. The deployed Chromium page is
 tested through its loopback DevTools endpoint with coordinate-level touch input.
 The 2026-12-12 network-information deployment was rendered natively at
 720×1280; see
@@ -633,6 +688,11 @@ The 2026-12-12 network-information deployment was rendered natively at
   Xθ/Yθ produces `P113 → P111 + P100 Q0`.
 - The HMI proxy passes the sender bearer token upstream, never returns it, and
   serves only fixed sender event/preview paths plus allowlisted static files.
+- Commissioning tests prove both macro routes are disabled by default, require
+  the runtime-control flag, accept no body, reject cross-origin and unlisted
+  paths, claim/release the owner lease, and send only the exact Sender
+  confirmation header for each fixed action. No lease or Sender token reaches
+  the response.
 - The camera adapter makes zero upstream requests while disabled, normalizes
   device status, bounds still size and client count, relays MJPEG bytes without
   buffering a full stream, and rejects non-loopback configuration.
@@ -655,9 +715,12 @@ The 2026-12-12 network-information deployment was rendered natively at
 port compatibility, real live-view latency and Pi load, camera field of view,
 physical finger/multitouch mapping, focus trapping, touchscreen multi-hour
 stability, photo transfer performance, Pi CPU/RAM during AprilTag detection,
-controller alarm recovery, real jog or HMI feed/hold/resume controls, or
-calibration accuracy. Never confuse a fake camera or mock transition with
-machine integration.
+controller alarm recovery, a motion-producing POST through the new HMI
+commissioning proxy, real jog or HMI feed/hold/resume controls, or calibration
+accuracy. The underlying Sender P113/P116 commissioning routes have supervised
+bench evidence, but the final phone-to-HMI proxy macros must be exercised only
+during a planned, physically supervised test. Never confuse a fake camera or
+mock transition with machine integration.
 
 ## Files
 

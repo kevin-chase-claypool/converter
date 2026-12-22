@@ -107,7 +107,10 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
         return cameraStatus?jsonResponse(200,cameraStatus):jsonResponse(404,{error:"No camera"});
       }
       if(url==="/api/sender/runtime-policy"){
-        return jsonResponse(200,{runtimeControlsEnabled:runtime.runtimeControlsEnabled===true});
+        return jsonResponse(200,{
+          runtimeControlsEnabled:runtime.runtimeControlsEnabled===true,
+          commissioningMacrosEnabled:runtime.commissioningMacrosEnabled===true
+        });
       }
       if(url==="/api/sender/controller/settings"){
         if(runtime.controllerSettingsError){
@@ -133,6 +136,19 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
           name:"portrait",
           state:"InProgress",
           reprintOfPackageId:"package-past"
+        });
+      }
+      if(url.startsWith("/api/sender/controller/commissioning/")){
+        if(runtime.failStatus){
+          return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Commissioning macro rejected"});
+        }
+        const home=url.endsWith("/home-register");
+        return jsonResponse(200,{
+          action:home?"HomeAndRegister":"PenUpAndPark",
+          command:home?"G65 P113":"G65 P116",
+          controllerState:"Idle",
+          observedAt:"2026-12-22T17:30:00Z",
+          responses:[home?"[MSG:P113 HOME + REGISTER wrapper complete]":"[MSG:P116 pen-up, home, and park complete]"]
         });
       }
       const prefix="/api/sender/controller/runtime/";
@@ -239,7 +255,8 @@ function senderSnapshot(options) {
         canReadSettings:true,
         canWriteSettings:false,
         canUseRuntimeControls:true,
-        canStartMotion:options.canStartMotion===true
+        canStartMotion:options.canStartMotion===true,
+        canRunCommissioningActions:options.canRunCommissioningActions===true
       },
       runtimeControls
     },
@@ -763,6 +780,76 @@ function controllerSettingsSnapshot(options) {
 }
 
 (async function(){
+  const macroReady=boot("","#/pen",null,{
+    runtimeControlsEnabled:true,
+    commissioningMacrosEnabled:true
+  });
+  await new Promise(setImmediate);
+  macroReady.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:20,hasHardwareAuthority:true,
+    canStartMotion:true,canRunCommissioningActions:true,
+    controllerProbe:{
+      mode:"grblhal-telnet-controller",enabled:true,connectionState:"Connected",
+      controllerState:"Idle",isFresh:true,activeOperation:null
+    }
+  }));
+  macroReady.page("pen");
+  assert.match(macroReady.nodes["app-bar"].innerHTML,/IDLE · READY/);
+  assert.doesNotMatch(macroReady.nodes.view.innerHTML,/data-action="home-park"[^>]+disabled/);
+  assert.doesNotMatch(macroReady.nodes.view.innerHTML,/data-action="pen-park"[^>]+disabled/);
+  assert.match(macroReady.nodes.view.innerHTML,/G65 P113/);
+  const beforeHomeMacro=macroReady.requests.length;
+  macroReady.action("home-park");
+  assert.match(macroReady.nodes["dialog-root"].innerHTML,/Home & Register \(G65 P113\)/);
+  assert.equal(macroReady.requests.length,beforeHomeMacro);
+  macroReady.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  assert.equal(macroReady.requests.at(-1).url,"/api/sender/controller/commissioning/home-register");
+  assert.equal(macroReady.requests.at(-1).method,"POST");
+  assert.equal(macroReady.requests.at(-1).body,"");
+  assert.match(macroReady.nodes.toast.textContent,/G65 P113/);
+  macroReady.action("pen-park");
+  assert.match(macroReady.nodes["dialog-root"].innerHTML,/Pen Up & Park \(G65 P116\)/);
+  macroReady.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  assert.equal(macroReady.requests.at(-1).url,"/api/sender/controller/commissioning/pen-up-park");
+  assert.equal(macroReady.requests.at(-1).method,"POST");
+  assert.equal(macroReady.requests.at(-1).body,"");
+  assert.match(macroReady.nodes.toast.textContent,/G65 P116/);
+
+  const macroPolicyOff=boot("","#/pen",null,{
+    runtimeControlsEnabled:true,
+    commissioningMacrosEnabled:false
+  });
+  await new Promise(setImmediate);
+  macroPolicyOff.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:21,hasHardwareAuthority:true,
+    canRunCommissioningActions:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:null
+    }
+  }));
+  macroPolicyOff.page("pen");
+  assert.match(macroPolicyOff.nodes.view.innerHTML,/data-action="home-park"[^>]+disabled/);
+  assert.match(macroPolicyOff.nodes.view.innerHTML,/disabled by this HMI proxy/);
+
+  const macroStale=boot("","#/pen",null,{
+    runtimeControlsEnabled:true,
+    commissioningMacrosEnabled:true
+  });
+  await new Promise(setImmediate);
+  macroStale.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:22,hasHardwareAuthority:true,
+    canRunCommissioningActions:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:false,
+      activeOperation:null
+    }
+  }));
+  macroStale.page("pen");
+  assert.match(macroStale.nodes.view.innerHTML,/data-action="home-park"[^>]+disabled/);
+
   const settingsUi=boot("","#/settings",null,{timeoutMinutes:5,screenOffMinutes:30});
   await new Promise(setImmediate);
   assert.match(settingsUi.nodes.view.innerHTML,/Touch-resume splash/);
@@ -1008,7 +1095,7 @@ function controllerSettingsSnapshot(options) {
   assert.equal(reprintReady.requests.at(-1).method,"POST");
   assert.equal(reprintReady.requests.at(-1).body,"");
 
-  console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop and feed override, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
+  console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop, feed override and protected commissioning macros, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){
   console.error(error);
   process.exitCode=1;

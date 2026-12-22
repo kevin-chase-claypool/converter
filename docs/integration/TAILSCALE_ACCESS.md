@@ -23,7 +23,13 @@ The verified configuration backup is:
 The touch console is the fixed 720×1280 portrait operator surface. The browser
 console is a wide, sidebar-based monitoring view intended for a laptop or
 desktop. Both consume the same read-only sender snapshot and Pi settings. Neither
-surface grants motion authority.
+surface receives the Sender bearer token, owner-lease token or arbitrary Sender
+access. The deployed Pi HMI intentionally enables its fixed operator proxy:
+authenticated tailnet clients can use job runtime, guarded Start/reprint and
+the touch console's guarded Home & Register (`G65 P113`) and Pen Up & Park
+(`G65 P116`) actions. The single Pi Sender remains the motion authority and
+applies the hardware-authority, state, safety-evidence and completion checks.
+Tailnet ACLs are therefore part of the motion-control trust boundary.
 
 ## Why Shields Up is disabled
 
@@ -101,7 +107,10 @@ curl.exe --noproxy "*" https://rpi4-hmi.tail9c7564.ts.net:8443/healthz
 ```
 
 Required HMI responses are HTTP `200`. Sender health must continue to report
-`serviceMode` as mock and `hasHardwareAuthority` as `false`.
+`serviceMode` as `grblhal-telnet` when the real transport owns the controller.
+`hasHardwareAuthority` and `canRunCommissioningActions` are deployment safety
+state, not reachability checks; observed Idle state alone never proves that a
+motion action is permitted.
 
 On the Pi:
 

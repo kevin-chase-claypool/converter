@@ -63,19 +63,19 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    7e1796f4-dirty-20261222172407
-rollback  6e4134e1-dirty-20261222153018
-archive   0054fb7b8b01cbfd0b39e150fdd75cd3f9160b0d3f219436d099539417ac15b7
+active    196706ea-dirty-20261222174048
+rollback  7e1796f4-dirty-20261222172407
+archive   76ed0fbff4635ee77775124c232278720ebc6cf1aaf28063f788345bf7aed99b
 ```
 
 Both release directories are `0755 root:root`. The latest bundle passed
 checksum, service, HTTPS-policy, settings, camera, and Sender health gates and
 remained active after the transaction.
 
-The `dirty` suffix records only unrelated untracked workspace items `G-code`,
-`host`, and `ioSender`; those paths are not in the HMI bundle. The camera
-configuration was created disabled and the installed 0640 root-owned file is
-preserved by later OTAs.
+The `dirty` suffix records the intentional pre-commit working-tree build. The
+allowlisted bundle does not include unrelated workspace edits such as untracked
+`G-code`, `host`, and `ioSender`. The camera configuration was created disabled
+and the installed 0640 root-owned file is preserved by later OTAs.
 
 ## Health gate
 
@@ -88,6 +88,7 @@ The installer requires:
 - HTTP `200` from HMI touch and desktop routes on port `8766`;
 - valid same-origin JSON from `/api/settings/status`;
 - `runtimeControlsEnabled=true` from `/api/sender/runtime-policy`;
+- `commissioningMacrosEnabled=true` from `/api/sender/runtime-policy`;
 - valid integer minutes from `/api/settings/screen-off`;
 - valid camera JSON from both `/api/camera/status` and camera `/healthz`;
 - valid JSON from settings port `8765`;
