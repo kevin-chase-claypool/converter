@@ -543,7 +543,7 @@
     return '<div class="metric-strip">' +
       metric("Print status", summary.title) +
       metric("Job", job ? stateLabel(job.state) : "None") +
-      metric("Progress", overviewProgressLabel(job)) +
+      metric("Progress", overviewProgressLabel(job), "data-overview-progress") +
       metric("Elapsed", durationLabel(elapsedSeconds(job)), "data-overview-elapsed") +
       metric("Remaining", remainingLabel(job), "data-overview-remaining") +
     '</div>';
@@ -563,11 +563,16 @@
       return '<p class="small muted">Program completed.</p>';
     }
     if (typeof job.progressPercent === "number") {
-      return progress(job.progressPercent);
+      var normalized = Math.max(0, Math.min(100, job.progressPercent));
+      return '<div class="job-progress" data-overview-progress-bar role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        normalized + '"><div data-overview-progress-fill style="width:' +
+        normalized + '%"></div></div><span class="small muted" data-overview-progress-note>' +
+        normalized + '% reported</span>';
     }
     if (job.state === "Starting" || job.state === "Running" ||
         job.state === "Held") {
-      return '<p class="small muted">Exact percentage is not reported; the red trail shows completed motion.</p>';
+      return '<div class="job-progress unknown" data-overview-progress-bar role="progressbar" aria-label="Job progress not reported"><div data-overview-progress-fill></div></div>' +
+        '<span class="small muted" data-overview-progress-note>Progress cursor pending.</span>';
     }
     return "";
   }
@@ -584,7 +589,7 @@
         : "Not started") + '</span></div>' +
       badge(stateLabel(job.state), stateStyle) + '</div>' +
       '<div class="metric-strip compact">' +
-        metric("Progress", overviewProgressLabel(job)) +
+        metric("Progress", overviewProgressLabel(job), "data-overview-progress") +
         metric("Elapsed", durationLabel(elapsedSeconds(job)), "data-overview-elapsed") +
         metric("Estimated total", durationLabel(job.estimatedDurationSeconds)) +
         metric("Projected finish", projectedFinishLabel(job), "data-overview-finish") +
@@ -858,7 +863,6 @@
         revision:job.revision,
         motionMode:job.motionMode,
         estimatedDurationSeconds:job.estimatedDurationSeconds,
-        progressPercent:job.progressPercent,
         startedAt:job.startedAt,
         finishedAt:job.finishedAt
       }:null,
@@ -886,6 +890,12 @@
       content.querySelectorAll("[data-overview-remaining]") : [];
     var finish = document.querySelectorAll ?
       content.querySelectorAll("[data-overview-finish]") : [];
+    var progressLabels = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-progress]") : [];
+    var progressBars = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-progress-bar]") : [];
+    var progressNotes = document.querySelectorAll ?
+      content.querySelectorAll("[data-overview-progress-note]") : [];
     var elapsedText = durationLabel(elapsedSeconds(job));
     var remainingText = remainingLabel(job);
     var finishText = projectedFinishLabel(job);
@@ -897,6 +907,34 @@
     }
     for (var third = 0; third < finish.length; third++) {
       finish[third].textContent = finishText;
+    }
+    var rawProgress = job ? job.progressPercent : null;
+    var numericProgress = typeof rawProgress === "number" &&
+      isFinite(rawProgress);
+    var progressText = numericProgress ?
+      Math.max(0, Math.min(100, rawProgress)) + "%" : "Not reported";
+    for (var fourth = 0; fourth < progressLabels.length; fourth++) {
+      progressLabels[fourth].textContent = progressText;
+    }
+    for (var fifth = 0; fifth < progressBars.length; fifth++) {
+      var bar = progressBars[fifth];
+      bar.className = numericProgress ? "job-progress" : "job-progress unknown";
+      if (numericProgress) {
+        bar.setAttribute(
+          "aria-valuenow",
+          String(Math.max(0, Math.min(100, rawProgress)))
+        );
+      }
+      var fill = bar.querySelector("[data-overview-progress-fill]");
+      if (fill) {
+        fill.style.width = numericProgress ?
+          Math.max(0, Math.min(100, rawProgress)) + "%" : "";
+      }
+    }
+    for (var sixth = 0; sixth < progressNotes.length; sixth++) {
+      progressNotes[sixth].textContent = numericProgress ?
+        Math.max(0, Math.min(100, rawProgress)) + "% reported" :
+        "Progress cursor pending.";
     }
   }
 
@@ -1038,6 +1076,8 @@
       },
       onSnapshot: function (snapshot) {
         if (!snapshot) return;
+        var previousJob = currentJob();
+        var previousProgress = previousJob ? previousJob.progressPercent : null;
         [snapshot.activeJob, snapshot.latestJob].forEach(function (job) {
           if (!job || (job.progressPercent !== null &&
               job.progressPercent !== undefined)) return;
@@ -1051,6 +1091,9 @@
             job.progressPercent = activeProgress;
           }
         });
+        var incomingJob = snapshot.activeJob || snapshot.latestJob;
+        var progressChanged =
+          (incomingJob ? incomingJob.progressPercent : null) !== previousProgress;
         var previousSignature = overviewSnapshotSignature(app.snapshot);
         app.snapshot = snapshot;
         app.connection = "connected";
@@ -1062,6 +1105,10 @@
             : "Waiting for sender data";
           updateOverviewClock();
           syncLivePreview();
+          if (progressChanged &&
+              typeof content.querySelectorAll !== "function") {
+            render();
+          }
           return;
         }
         render();

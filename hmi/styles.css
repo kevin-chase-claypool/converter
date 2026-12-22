@@ -103,7 +103,7 @@ h3{font-size:16px}
 .plasma-preview .completed-band{fill:none;stroke:#f7fbff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;opacity:0}
 .plasma-preview .completed-band.revealed{opacity:1}
 .plasma-preview .live-pen-marker{fill:#fff;stroke:#dff7ff;stroke-width:.8;filter:none}
-.plasma-head{pointer-events:none}
+.plasma-preview .bed-layer,.plasma-head{pointer-events:none;will-change:transform}
 .plasma-spark{fill:#bcecff;filter:drop-shadow(0 0 1.5px #58c8ff);transform-box:fill-box;transform-origin:center}
 .plasma-head.active>circle:first-child{animation:plasma-pulse .48s ease-in-out infinite alternate}
 .plasma-head.active .plasma-spark-a{animation:plasma-spark-a .34s linear infinite alternate}
@@ -161,7 +161,7 @@ h3{font-size:16px}
 #toast.visible{display:block}
 @media(max-width:460px){.app-shell{grid-template-rows:60px 74px minmax(0,1fr) var(--transport-height)}.app-bar{padding:0 12px}.bar-title{font-size:18px}.view{padding:12px 13px 18px}.dro{padding:8px 6px;gap:5px}.axis{padding:8px 2px}.axis strong{font-size:13px}.tile{min-height:136px;padding:14px}.tile b{font-size:17px}.tile small{font-size:11px}.btn{padding:8px 6px}.card{padding:14px}.tag-grid{gap:5px}.transport{padding:8px 12px;gap:7px}.transport-feed{grid-template-columns:50px 42px minmax(90px,1fr) 42px 52px;gap:4px}.transport-step,.transport-reset{height:44px;font-size:12px}.transport-slider{min-height:44px}.transport-actions{gap:5px}.transport .btn{min-height:56px;font-size:15px}}
 @media(max-height:800px){.view{padding-top:11px}.tile{min-height:125px}.stack{gap:10px}.splash-stage{width:min(68vw,430px)}.splash-hint{margin-top:20px}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.splash-ring,.progress.unknown div{animation:none!important}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.splash-ring,.progress.unknown div,.plasma-head,.plasma-spark{animation:none!important}}
 .queue-list{display:grid;gap:10px}
 .queue-item{border:1px solid var(--line,#dbe3ed);border-radius:12px;padding:11px;background:var(--surface,#f8fafc)}
 .queue-item.head{border-color:#1765d5}

@@ -54,8 +54,10 @@ pending strokes while the bed turns.
   background traces; drawing moves form the dark-graphite target image.
 - Drawing segments are emitted both as the full graphite path and as at most
   100 command-order `completed-band` paths. Stable plasma classes, a glow
-  filter, a radial white-blue head, animated spark circles, and bed-center
-  metadata are included in the preview SVG.
+  treatment, a radial white-blue head, animated spark circles, and bed-center
+  metadata are included in the preview SVG. The expensive full-SVG Gaussian
+  blur filter was removed; only the small spark circles carry a tiny
+  drop-shadow.
 - `GrblHalControllerTransport` exposes active-job command progress, completed
   command count, and total command count through `ControllerProbeSnapshot`.
   SSE fingerprinting includes progress and controller WCO/WPos so the HMI
@@ -64,11 +66,17 @@ pending strokes while the bed turns.
 - `hmi/live-preview.js` rotates `.bed-layer` around the published bed center
   using live work A, reveals completed bands up to reported progress, and maps
   the stationary plasma head from live G54 X/Y. On `Completed`, all bands are
-  revealed and the head freezes/hides; a new job/revision resets the view.
+  revealed and the head freezes/hides; a new job/revision resets the view. Bed
+  and head motion use `will-change: transform` plus 520ms CSS transform
+  transitions, interpolating between roughly 2 Hz samples without JavaScript
+  animation frames or continuous SVG attribute writes.
 - Touch and desktop HMI update their displayed job progress from the probe when
   the persistent manifest still has `progressPercent: null`. The prior red
   trail implementation remains only as a fallback for an older Sender preview
   schema.
+- Integer progress does not change touch/desktop structural snapshot
+  signatures. Metric text, fill width/ARIA value, progress notes, and plasma
+  bands patch in place, avoiding full page/SVG remounts during a job.
 
 ## Verification
 
@@ -78,6 +86,9 @@ pending strokes while the bed turns.
   stream then reaching 100/8-of-8 at completion.
 - Touch/desktop HMI syntax and smoke tests pass with progress normalization and
   live-preview mapping coverage.
+- Performance pass removes full-SVG blur rasterization, moves motion to
+  compositor transform transitions, and eliminates percentage-driven full-page
+  rerenders in the real browser paths.
 - This update is staged with both Sender and HMI; the active print and Pi
   remain untouched until the operator apply signal.
 - Current local dry-run OTA artifacts at `076073c5`:

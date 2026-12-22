@@ -571,7 +571,8 @@ button { cursor: pointer; }
   stroke-width: .8;
   filter: none;
 }
-.plasma-head { pointer-events: none; }
+.plasma-preview .bed-layer,
+.plasma-head { pointer-events: none; will-change: transform; }
 .plasma-spark {
   fill: #bcecff;
   filter: drop-shadow(0 0 1.5px #58c8ff);

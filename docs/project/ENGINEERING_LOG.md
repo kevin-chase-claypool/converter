@@ -17,6 +17,10 @@
 - HMI touch/desktop normalize reported progress into displayed job state. On
   completion all bands reveal; new job/revision resets. Old Sender preview
   schemas retain the prior trail fallback.
+- Performance pass removed the full-SVG Gaussian blur, keeps only tiny spark
+  effects, and moves bed/head animation to `will-change: transform` + 520ms CSS
+  transitions between 2 Hz samples. Progress text/bars and plasma bands patch
+  in place; percentage changes no longer remount the real touch/desktop pages.
 - Verification: .NET Debug 0 warnings/errors and **490/490** tests pass,
   covering bed-local A rendering, valid plasma SVG, delayed-stream progress,
   and 100% completion. Node syntax/smoke pass; Python live-preview serving test

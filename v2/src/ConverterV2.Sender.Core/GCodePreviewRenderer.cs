@@ -111,10 +111,6 @@ public static partial class GCodePreviewRenderer
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ViewWidth:F0} {ViewHeight:F0}" role="img" aria-label="{safeTitle}" class="plasma-preview" data-machine-min-x="{machineMinX}" data-machine-max-y="{machineMaxY}" data-machine-scale="{machineScale}" data-offset-x="{machineOffsetX}" data-offset-y="{machineOffsetY}" data-bed-center-x="{centerParts[0]}" data-bed-center-y="{centerParts[1]}">
               <title>{safeTitle}</title>
               <defs>
-                <filter id="plasma-glow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="1.35" result="blur"/>
-                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                </filter>
                 <radialGradient id="plasma-head-gradient">
                   <stop offset="0" stop-color="#ffffff"/>
                   <stop offset=".42" stop-color="#e9f7ff"/>
@@ -127,7 +123,7 @@ public static partial class GCodePreviewRenderer
               <path class="rapid-path" d="{rapidPath}" fill="none" stroke="#171b20" stroke-width="0.55" stroke-linecap="round" opacity="0.18"/>
               <g class="bed-layer">
                 <path class="draw-path" d="{drawPath}" fill="none" stroke="#343940" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
-                <g class="completed-bands" filter="url(#plasma-glow)">{completedMarkup}</g>
+                <g class="completed-bands">{completedMarkup}</g>
               </g>
               <g class="plasma-head" visibility="hidden">
                 <circle r="7" fill="url(#plasma-head-gradient)" opacity=".9"/>

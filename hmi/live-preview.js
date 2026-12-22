@@ -92,6 +92,10 @@
         trailData: "",
         transform: null,
         plasma: null,
+        motionInitialized: false,
+        headInitialized: false,
+        motionAngle: 0,
+        lastRawBedDegrees: null,
         points: [],
         lastProbe: null,
         lastJob: null,
@@ -141,6 +145,10 @@
       state.trail = null;
       state.trailData = "";
       state.plasma = null;
+      state.motionInitialized = false;
+      state.headInitialized = false;
+      state.motionAngle = 0;
+      state.lastRawBedDegrees = null;
       if (svg.classList.contains("plasma-preview") &&
           state.transform && state.marker) {
         state.plasma = {
@@ -217,15 +225,25 @@
       var transform = state.transform;
       var plasma = state.plasma;
       if (plasma.bedLayer && transform.centerX !== null &&
-          transform.centerY !== null) {
-        var bedDegrees = position && position.a !== null ?
-          position.a * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION : 0;
-        plasma.bedLayer.setAttribute(
-          "transform",
-          "rotate(" + bedDegrees.toFixed(3) + " " +
-            transform.centerX.toFixed(2) + " " +
-            transform.centerY.toFixed(2) + ")"
-        );
+          transform.centerY !== null && position && position.a !== null) {
+        var bedDegrees =
+          position.a * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION;
+        var firstBedTransform = !state.motionInitialized;
+        if (firstBedTransform) {
+          state.motionAngle = ((bedDegrees % 360) + 360) % 360;
+          state.motionInitialized = true;
+        } else if (state.lastRawBedDegrees !== null) {
+          state.motionAngle += bedDegrees - state.lastRawBedDegrees;
+        }
+        state.lastRawBedDegrees = bedDegrees;
+        plasma.bedLayer.style.transformBox = "view-box";
+        plasma.bedLayer.style.transformOrigin =
+          transform.centerX.toFixed(2) + "px " +
+          transform.centerY.toFixed(2) + "px";
+        plasma.bedLayer.style.transition = firstBedTransform ?
+          "none" : "transform 520ms linear";
+        plasma.bedLayer.style.transform =
+          "rotate(" + state.motionAngle.toFixed(3) + "deg)";
       }
       var percent = progressValue(probe, job);
       for (var index = 0; index < plasma.bands.length; index++) {
@@ -242,10 +260,13 @@
         plasma.head.setAttribute("visibility", visible ? "visible" : "hidden");
         plasma.head.classList[active ? "add" : "remove"]("active");
         if (mapped) {
-          plasma.head.setAttribute(
-            "transform",
-            "translate(" + units(mapped.x) + " " + units(mapped.y) + ")"
-          );
+          plasma.head.style.transformBox = "view-box";
+          plasma.head.style.transition = state.headInitialized ?
+            "transform 520ms linear" : "none";
+          plasma.head.style.transform =
+            "translate(" + mapped.x.toFixed(2) + "px," +
+            mapped.y.toFixed(2) + "px)";
+          state.headInitialized = true;
         }
       }
     }

@@ -160,8 +160,7 @@
       finishedAt:job.finishedAt,
       motionMode:job.motionMode,
       revision:job.revision,
-      estimatedDurationSeconds:job.estimatedDurationSeconds,
-      progressPercent:job.progressPercent
+      estimatedDurationSeconds:job.estimatedDurationSeconds
     };
   }
   function senderPresentationSignature() {
@@ -466,7 +465,7 @@
   }
   function card(content,compact) { return '<section class="card'+(compact?' compact':'')+'">'+content+'</section>'; }
   function strip(message,kind) { return '<div class="info-strip '+(kind||"")+'">'+message+'</div>'; }
-  function metric(label,value) { return '<div class="metric"><small>'+label+'</small><b>'+value+'</b></div>'; }
+  function metric(label,value,attribute) { return '<div class="metric"><small>'+label+'</small><b'+(attribute?' '+attribute:'')+'>'+value+'</b></div>'; }
   function meta(pairs) {
     var s='<div class="meta">';
     pairs.forEach(function(p){ s+='<span>'+p[0]+'</span><span>'+p[1]+'</span>'; });
@@ -624,6 +623,15 @@
   }
   function progress(value) {
     return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+value+'"><div style="width:'+value+'%"></div></div>';
+  }
+  function jobProgressMarkup(value,label) {
+    if(value===null||value===undefined||!isFinite(Number(value))){
+      return '<div class="progress unknown" data-job-progress-bar role="progressbar" aria-label="Job progress not reported"><div data-job-progress-fill></div></div>'+
+        '<span class="small muted" data-job-progress-note>Exact percentage is not reported; the plasma view shows completed commands.</span>';
+    }
+    var normalized=Math.max(0,Math.min(100,Number(value)));
+    return '<div class="progress" data-job-progress-bar role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+normalized+'"><div data-job-progress-fill style="width:'+normalized+'%"></div></div>'+
+      '<span class="small muted" data-job-progress-note>'+normalized+'% reported</span>';
   }
   var SETTINGS_API = "/api/settings";
   function settingsRequest(path, payload) {
@@ -798,12 +806,12 @@
         '<div class="job-preview live-preview" data-live-preview role="img" aria-label="Live X/Y preview generated from '+escapeHtml(job.name)+'"><div class="live-preview-placeholder">Loading live path…</div></div>'+
         meta([["Profile",escapeHtml(job.profileId)],["Bed motion",motionModeLabel(job.motionMode)],["Revision",String(job.revision)],["Lines",String(job.lineCount)]])+
         '<div class="metrics">'+
-          metric("Progress",progressLabel)+
+          metric("Progress",progressLabel,"data-job-progress-value")+
           metric("Estimated",formatDuration(job.estimatedDurationSeconds))+
           metric("Elapsed",'<span data-elapsed>'+formatDuration(elapsed)+'</span>')+
           metric("State",jobStateNames[job.state]||escapeHtml(job.state))+
         '</div>'+
-        (progressValue===null?'<div class="progress unknown" role="progressbar" aria-label="Job progress not reported"><div></div></div>':progress(progressValue))+
+        jobProgressMarkup(progressValue,progressLabel)+
         '<p class="small muted">Elapsed time is measured from the sender Running transition. Progress and duration appear only when the transport or converter supplies them; the mock sender does not fabricate either.</p>',false)+
       stateNotice+
       renderWorkQueueCards()+
@@ -1202,6 +1210,8 @@
     if(app.demo||!snapshot)return;
     if(snapshot.streamId===app.sender.streamId&&
        Number(snapshot.sequence)<Number(app.sender.sequence))return;
+    var previousJob=senderJob();
+    var previousProgress=previousJob?previousJob.progressPercent:null;
     [snapshot.activeJob,snapshot.latestJob].forEach(function(job){
       if(!job||(job.progressPercent!==null&&job.progressPercent!==undefined))return;
       if(job.state==="Completed"){job.progressPercent=100;return;}
@@ -1209,6 +1219,8 @@
         snapshot.controllerProbe.activeJobProgressPercent;
       if(typeof activeProgress==="number")job.progressPercent=activeProgress;
     });
+    var incomingJob=snapshot.activeJob||snapshot.latestJob;
+    var progressChanged=(incomingJob?incomingJob.progressPercent:null)!==previousProgress;
     var previousPresentation=senderPresentationSignature();
     app.sender.streamId=String(snapshot.streamId||"");
     app.sender.sequence=Number(snapshot.sequence)||0;
@@ -1237,6 +1249,7 @@
       return;
     }
     if(senderPresentationSignature()!==previousPresentation)render();
+    else if(progressChanged&&typeof root.querySelectorAll!=="function")render();
     else updateMachineReadout();
   }
   function connectSenderMonitor(){
@@ -1284,6 +1297,26 @@
       var controllers=root.querySelectorAll("[data-controller-state]");
       var controllerState=controllerStatusView().state;
       for(var k=0;k<controllers.length;k++)controllers[k].textContent=controllerState;
+      var job=senderJob();
+      var rawProgress=job?job.progressPercent:null;
+      var numericProgress=typeof rawProgress==="number"&&isFinite(rawProgress);
+      var progressText=numericProgress?Math.max(0,Math.min(100,rawProgress))+"%":"Not reported";
+      var progressLabels=root.querySelectorAll("[data-job-progress-value]");
+      for(var p=0;p<progressLabels.length;p++)progressLabels[p].textContent=progressText;
+      var progressBars=root.querySelectorAll("[data-job-progress-bar]");
+      for(var b=0;b<progressBars.length;b++){
+        var bar=progressBars[b];
+        bar.className=numericProgress?"progress":"progress unknown";
+        if(numericProgress)bar.setAttribute("aria-valuenow",String(Math.max(0,Math.min(100,rawProgress))));
+        var fill=bar.querySelector("[data-job-progress-fill]");
+        if(fill)fill.style.width=numericProgress?Math.max(0,Math.min(100,rawProgress))+"%":"";
+      }
+      var progressNotes=root.querySelectorAll("[data-job-progress-note]");
+      for(var n=0;n<progressNotes.length;n++){
+        progressNotes[n].textContent=numericProgress?
+          Math.max(0,Math.min(100,rawProgress))+"% reported":
+          "Exact percentage is not reported; the plasma view shows completed commands.";
+      }
     }
     syncLivePreview();
   }

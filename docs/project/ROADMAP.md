@@ -1883,7 +1883,9 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   acknowledged commands, white-hot spark head at live work XY, and bed rotation
   from live work A. Sender probe exposes volatile command progress; .NET
   **490/490** and HMI syntax/smoke pass. Sender and HMI await restaging/apply.
-  Evidence: `WSW-20261221-022`.
+  Performance pass removed full-SVG blur and percentage rerenders; transforms
+  interpolate between samples with CSS will-change transitions and progress
+  patches in place. Evidence: `WSW-20261221-022`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

@@ -419,8 +419,9 @@ the usable mode.
 Returns a bounded, locally generated plasma-style trace from immutable G-code.
 Machine X/Y/A motion is inverse-rotated by `A / 12.03324°` into bed-local
 geometry. Pending drawing is graphite, up to 100 command-order completed bands
-are white with a glow filter, and a white-hot head plus sparks are positioned
-from live work X/Y while the bed layer rotates from work A. Stable classes and
+are white with a lightweight luminous treatment, and a white-hot head plus
+sparks are positioned from live work X/Y while the bed layer rotates from work
+A with client-side transform interpolation. Stable classes and
 data attributes publish the bed transform and center. The route requires the
 bearer token, returns `image/svg+xml`, applies a content security policy, and
 never includes the token. This is a G-code-derived visual preview, not the
