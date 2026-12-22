@@ -1435,6 +1435,67 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    public bool ApplyRemoteCommissioningEvidence(
+        ControllerSafetyEvidenceSnapshot? evidence,
+        DateTimeOffset now)
+    {
+        var homeObservedAt = evidence?.HomedObservedAt;
+        var registrationObservedAt = evidence?.RegisteredObservedAt;
+        var penObservedAt = evidence?.PenClearObservedAt;
+        var parkObservedAt = evidence?.ParkedObservedAt;
+        var homeFresh =
+            IsFreshEvidence(evidence?.Homed == true, homeObservedAt, now) &&
+            IsFreshEvidence(
+                evidence?.Registered == true,
+                registrationObservedAt,
+                now);
+        var penFresh =
+            IsFreshEvidence(
+                evidence?.PenClear == true,
+                penObservedAt,
+                now) &&
+            IsFreshEvidence(
+                evidence?.Parked == true,
+                parkObservedAt,
+                now);
+        var homeExpiresAt = homeFresh
+            ? new[] { homeObservedAt!.Value, registrationObservedAt!.Value }
+                .Min() + SafetyEvidenceLifetime
+            : (DateTimeOffset?)null;
+        var penExpiresAt = penFresh
+            ? new[] { penObservedAt!.Value, parkObservedAt!.Value }
+                .Min() + SafetyEvidenceLifetime
+            : (DateTimeOffset?)null;
+        if (HasFreshHomeAndRegistrationEvidence == homeFresh &&
+            HasFreshPenClearAndParkEvidence == penFresh &&
+            _homeRegistrationEvidenceExpiresAt == homeExpiresAt &&
+            _penClearParkEvidenceExpiresAt == penExpiresAt)
+        {
+            return false;
+        }
+
+        _homeRegistrationEvidenceExpiresAt = homeExpiresAt;
+        _penClearParkEvidenceExpiresAt = penExpiresAt;
+        HasFreshHomeAndRegistrationEvidence = homeFresh;
+        HasFreshPenClearAndParkEvidence = penFresh;
+        NotifySenderCommandStates();
+        return true;
+    }
+
+    private static bool IsFreshEvidence(
+        bool confirmed,
+        DateTimeOffset? observedAt,
+        DateTimeOffset now)
+    {
+        if (!confirmed || observedAt is null)
+        {
+            return false;
+        }
+        var age = now - observedAt.Value;
+        return age >= -TimeSpan.FromSeconds(30) &&
+            age <= SafetyEvidenceLifetime;
+    }
+
     private void SetHomeAndRegistrationEvidence(
         DateTimeOffset expiresAt)
     {

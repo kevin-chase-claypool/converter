@@ -60,6 +60,8 @@ public partial class MainWindow : Window
     private MotionPlayback? _playback;
     private DispatcherTimer? _playbackTimer;
     private DispatcherTimer? _machineEvidenceTimer;
+    private DispatcherTimer? _senderEvidenceTimer;
+    private bool _senderEvidencePollInFlight;
     private DateTimeOffset _lastPlaybackTick;
     private bool _resetPendingSceneView;
     private DispatcherTimer? _renderProbeTimer;
@@ -186,6 +188,7 @@ public partial class MainWindow : Window
 
             LoadSvg(_startupOptions.FixturePath);
             StartMachineEvidenceTimer();
+            StartSenderEvidenceMonitor();
         }
         catch (Exception exception)
         {
@@ -2557,6 +2560,7 @@ public partial class MainWindow : Window
     {
         _playbackTimer?.Stop();
         _machineEvidenceTimer?.Stop();
+        _senderEvidenceTimer?.Stop();
         _renderProbeTimer?.Stop();
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();
@@ -2595,5 +2599,51 @@ public partial class MainWindow : Window
             (_, _) => _viewModel.RefreshSafetyEvidence(
                 DateTimeOffset.UtcNow);
         _machineEvidenceTimer.Start();
+    }
+
+    private void StartSenderEvidenceMonitor()
+    {
+        _senderEvidenceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(1500)
+        };
+        _senderEvidenceTimer.Tick +=
+            SenderEvidenceTimer_Tick;
+        _senderEvidenceTimer.Start();
+    }
+
+    private async void SenderEvidenceTimer_Tick(
+        object? sender,
+        EventArgs e)
+    {
+        if (_senderEvidencePollInFlight ||
+            _viewModel.IsSenderBusy ||
+            !_viewModel.HasAuthenticatedSender ||
+            _senderClient is null)
+        {
+            return;
+        }
+        _senderEvidencePollInFlight = true;
+        try
+        {
+            var snapshot = await _senderClient.GetMonitorAsync(
+                _senderLifetime.Token);
+            _viewModel.ApplyRemoteCommissioningEvidence(
+                snapshot.ControllerProbe?.CommissioningEvidence,
+                DateTimeOffset.UtcNow);
+        }
+        catch (OperationCanceledException) when (
+            _senderLifetime.IsCancellationRequested)
+        {
+        }
+        catch (Exception)
+        {
+            // Runtime controls use explicit Check sender for connection
+            // failures; this read-only evidence poll stays quiet.
+        }
+        finally
+        {
+            _senderEvidencePollInFlight = false;
+        }
     }
 }

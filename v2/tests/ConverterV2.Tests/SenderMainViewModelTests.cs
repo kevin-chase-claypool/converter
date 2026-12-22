@@ -457,6 +457,71 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
+    public void Remote_commissioning_evidence_updates_out_of_order_checklist_steps()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var now = DateTimeOffset.UtcNow;
+        viewModel.HasSource = true;
+        var homeAt = now.AddMinutes(-2);
+        var penAt = now.AddSeconds(-10);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
+                Homed: true,
+                Registered: true,
+                PenClear: true,
+                Parked: true,
+                HomedObservedAt: penAt,
+                RegisteredObservedAt: homeAt,
+                PenClearObservedAt: penAt,
+                ParkedObservedAt: penAt),
+            now));
+
+        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.True(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
+                Homed: true,
+                Registered: true,
+                PenClear: false,
+                Parked: false,
+                HomedObservedAt: homeAt,
+                RegisteredObservedAt: homeAt,
+                PenClearObservedAt: null,
+                ParkedObservedAt: null),
+            now));
+
+        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
+                Homed: true,
+                Registered: true,
+                PenClear: true,
+                Parked: true,
+                HomedObservedAt: now.AddMinutes(-6),
+                RegisteredObservedAt: now.AddMinutes(-6),
+                PenClearObservedAt: now.AddMinutes(-6),
+                ParkedObservedAt: now.AddMinutes(-6)),
+            now));
+
+        Assert.False(viewModel.HasFreshCommissioningEvidence);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsComplete);
+    }
+
+    [Fact]
     public void Settings_change_invalidates_the_in_memory_slice_before_send()
     {
         var viewModel = new MainViewModel(

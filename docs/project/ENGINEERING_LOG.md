@@ -1,5 +1,26 @@
 # Engineering Log
 
+<a id="elog-20261222-checklist-remote-commissioning-evidence"></a>
+### 🟨 2026-12-22 - CONVERTER V2/CHECKLIST/SENDER/VERIFIED - Sync remote macro evidence
+
+- Embedded desktop HMI could execute P113/P116 while Converter's native Print
+  order checklist stayed on “Waiting for Slice plate,” because WebView action
+  results had no Host callback. The transport already retained the
+  authoritative evidence; it was absent from the monitor snapshot.
+- Published optional `commissioningEvidence` flags and timestamps in
+  `ControllerProbeSnapshot`, included in probe/SSE fingerprints. Converter
+  polls authenticated read-only monitor every 1.5 seconds and accepts fresh
+  homed+registered or clear+parked evidence with the five-minute lifetime.
+- Out-of-order completion now turns Home/Pen green with no slice while Slice
+  remains the Next action. P113 clears pen/park, P116 preserves registration,
+  and stale/invalidated evidence clears cards automatically.
+- Verification: new view-model test covers remote P116, P113 clearing Pen, and
+  six-minute expiry; Debug build is clean and full suite passes **506/506**.
+- Evidence: `WSW-20261222-017`;
+  `docs/changes/windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, print-order,
+  checklist, commissioning, evidence, p113, p116.
+
 <a id="elog-20261222-desktop-hmi-commissioning-macros"></a>
 ### 🟩 2026-12-22 - HMI/DESKTOP/COMMISSIONING/DEPLOYED - Expose protected macros in Converter Device
 

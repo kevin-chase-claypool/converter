@@ -98,6 +98,7 @@ public sealed record ControllerProbeSnapshot(
     ControllerJobCommandKind? ActiveJobCommandKind = null,
     DateTimeOffset? ActiveJobPhaseStartedAt = null,
     double? ActiveJobCommandsPerSecond = null,
-    double? ActiveJobAcknowledgementLatencyMs = null);
+    double? ActiveJobAcknowledgementLatencyMs = null,
+    ControllerSafetyEvidenceSnapshot? CommissioningEvidence = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

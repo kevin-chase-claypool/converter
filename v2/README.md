@@ -616,6 +616,14 @@ slice, sender authority, and either fresh commissioning evidence or a current
 Ready Preflight are present. A blocked combined action now raises a visible
 dialog and updates the checklist.
 
+While authenticated, the Host also polls the read-only Sender monitor every
+1.5 seconds for `controllerProbe.commissioningEvidence`. Fresh P113/P116
+timestamps update Home + register and Pen clear + park even when the macro was
+run from Converter's embedded Device console, phone HMI, or another authorized
+client. Completed physical steps therefore turn green out of order while the
+Next instruction still points to Slice plate; stale or invalidated evidence
+turns them off again.
+
 The client:
 
 - checks `/api/v1/status`;

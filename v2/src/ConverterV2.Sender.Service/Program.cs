@@ -1041,7 +1041,15 @@ static string CreateProbeFingerprint(ControllerProbeSnapshot? probe)
             probe.ActiveJobCommandKind?.ToString() ?? "",
             probe.ActiveJobPhaseStartedAt?.ToString("O", CultureInfo.InvariantCulture) ?? "",
             Position(probe.ActiveJobCommandsPerSecond),
-            Position(probe.ActiveJobAcknowledgementLatencyMs)
+            Position(probe.ActiveJobAcknowledgementLatencyMs),
+            probe.CommissioningEvidence?.Homed.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.Registered.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.PenClear.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.Parked.ToString(CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.HomedObservedAt?.ToString("O", CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.RegisteredObservedAt?.ToString("O", CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.PenClearObservedAt?.ToString("O", CultureInfo.InvariantCulture) ?? "",
+            probe.CommissioningEvidence?.ParkedObservedAt?.ToString("O", CultureInfo.InvariantCulture) ?? ""
         });
 }
 

@@ -242,6 +242,16 @@ Returns the current `SenderMonitorSnapshot`:
     "activeJobPhaseStartedAt": "2026-12-22T...",
     "activeJobCommandsPerSecond": 4.7,
     "activeJobAcknowledgementLatencyMs": 38.2,
+    "commissioningEvidence": {
+      "homed": true,
+      "registered": true,
+      "penClear": true,
+      "parked": true,
+      "homedObservedAt": "2026-12-22T...",
+      "registeredObservedAt": "2026-12-22T...",
+      "penClearObservedAt": "2026-12-22T...",
+      "parkedObservedAt": "2026-12-22T..."
+    },
     "isFresh": true,
     "activeOperation": "Running square.gcode",
     "operationStartedAt": "2026-12-12T..."
@@ -290,6 +300,13 @@ second motion planner. The preview SVG's completed bands carry
 `data-command-start` / `data-command-end`, allowing the HMI to reveal segments
 only after their source command is acknowledged, with the prior percentage
 threshold retained as fallback.
+
+`commissioningEvidence` republishes the transport's volatile acknowledgement
+timestamps for P113/P116 without exposing it as motion authority. It is
+included in the probe fingerprint, so phone, desktop, and Converter V2 can
+observe macro completion even when the action was initiated through another
+authorized UI. Consumers apply their own freshness window; Sender restart or
+reset/invalidation clears the flags/timestamps.
 
 ### GET `/api/v1/events`
 

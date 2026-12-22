@@ -467,7 +467,8 @@ public sealed partial class GrblHalControllerTransport :
                     : null,
                 _activeJobAcknowledgementLatencyMs > 0
                     ? _activeJobAcknowledgementLatencyMs
-                    : null);
+                    : null,
+                _safetyEvidence.GetSnapshot());
         }
     }
 

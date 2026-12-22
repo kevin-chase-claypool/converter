@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-017` | verified | [Sync remote commissioning evidence into the Converter checklist](2026/2026-12-22-checklist-remote-commissioning-evidence.md) | `converter-v2`, `print-order`, `checklist`, `commissioning`, `evidence`, `p113`, `p116` |
 | 2026-12-22 | `WSW-20261222-016` | verified | [Expose guarded commissioning macros in the desktop Device console](2026/2026-12-22-desktop-hmi-commissioning-macros.md) | `hmi`, `desktop`, `converter-v2`, `commissioning`, `p113`, `p116`, `macros` |
 | 2026-12-22 | `WSW-20261222-015` | verified | [Drive live plasma glow from acknowledged M3/M5 tool state](2026/2026-12-22-pen-state-live-plasma.md) | `sender`, `telemetry`, `plasma`, `m3`, `m5`, `p115`, `webgl`, `hmi` |
 | 2026-12-22 | `WSW-20261222-014` | verified | [Draw full gantry X/Y axes in the native Converter V2 preview](2026/2026-12-22-converter-v2-native-gantry-axes.md) | `converter-v2`, `opengl`, `playback`, `gantry`, `xy`, `visualization` |
