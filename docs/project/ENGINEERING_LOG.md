@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261222-phone-wide-viewport-fill"></a>
+### 🟩 2026-12-22 - HMI/PHONE/DEPLOYED - Normalize wide coarse viewports to fill the handset
+
+- Phone screenshot showed the 720 px centered theme shell occupying only about
+  79% of the display. The deployed viewport meta and ≤600 px breakpoint were
+  correct, so the evidence points to the handset laying out at roughly
+  900–980 CSS pixels rather than device width.
+- Added `viewport-fit.js`: coarse-pointer portrait viewports 601–1200 px are
+  normalized to a 480 px logical width scaled to fill the reported viewport,
+  with at least 600 logical vertical pixels. Exact 720×1280 kiosk and landscape
+  cases are excluded and resize/orientation changes recalculate.
+- Verification: Node plan tests cover normal phone, wide coarse phone,
+  fine-pointer, kiosk, and landscape cases; HMI asset/header tests passed.
+  OTA `c762ff63-dirty-20261222142303` is live with rollback
+  `c762ff63-dirty-20261222142157`; desktop IAB remains untransformed.
+- Evidence: `WSW-20261222-004`;
+  `2026-12-22-phone-wide-viewport-fill.md`.
+- Category: windows-software, rp23cnc-software, hmi, phone, viewport,
+  responsive, android.
+
 <a id="elog-20261222-embedded-webview-preview-refresh"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/WEBVIEW/HMI/VERIFIED - Refresh embedded preview assets
 

@@ -68,6 +68,7 @@ STATIC_FILES = {
     "/app.js",
     "/live-preview.js",
     "/operator-controls.js",
+    "/viewport-fit.js",
     "/sender-client.js",
     "/styles.css",
     "/theta-turnstone-theme.css",

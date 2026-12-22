@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-004` | windows-software, rp23cnc-software | implemented | [Fill the phone width when the browser reports a wide viewport](windows-software/2026/2026-12-22-phone-wide-viewport-fill.md) |
 | 2026-12-22 | `WSW-20261222-003` | windows-software, rp23cnc-software | verified | [Refresh embedded Device HMI assets after deployment](windows-software/2026/2026-12-22-embedded-webview-preview-refresh.md) |
 | 2026-12-22 | `WSW-20261222-002` | windows-software, rp23cnc-software | implemented | [Add wheel and pinch zoom to the live preview](windows-software/2026/2026-12-22-hmi-preview-wheel-pinch-zoom.md) |
 | 2026-12-22 | `WSW-20261222-001` | windows-software, rp23cnc-software | implemented | [Add phone and laptop operator controls to the HMI](windows-software/2026/2026-12-22-phone-and-laptop-operator-controls.md) |

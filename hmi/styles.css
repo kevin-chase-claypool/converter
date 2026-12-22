@@ -223,3 +223,10 @@ h3{font-size:16px}
   .transport-actions{gap:4px}
   .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
 }
+html.phone-fit-active,html.phone-fit-active body{width:var(--phone-fit-width);height:var(--phone-fit-height);overflow:hidden}
+html.phone-fit-active body{transform:scale(var(--phone-fit-scale));transform-origin:top left}
+html.phone-fit-active{--transport-height:clamp(132px,calc(var(--phone-fit-height) / 6),184px)}
+html.phone-fit-active .app-shell{width:100%;height:100%;max-width:none;margin:0}
+html.phone-fit-active .splash-overlay,html.phone-fit-active .scrim{inset:auto;left:0;top:0;width:var(--phone-fit-width);height:var(--phone-fit-height)}
+html.phone-fit-active .splash-stage{width:min(84%,430px)}
+html.phone-fit-active #toast{max-width:90%}

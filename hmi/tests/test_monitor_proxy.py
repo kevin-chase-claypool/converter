@@ -838,6 +838,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("touch-action:none;cursor:zoom-in", css)
         self.assertIn("vector-effect:non-scaling-stroke", css)
         self.assertIn(".preview-zoom-controls", css)
+        self.assertIn("html.phone-fit-active .app-shell", css)
         with urlopen(
             self.proxy_url("/theta-turnstone-theme.css"),
             timeout=5,
@@ -855,11 +856,15 @@ class MonitorProxyTests(unittest.TestCase):
             cache_control = response.headers["Cache-Control"]
         with urlopen(self.proxy_url("/operator-controls.js"), timeout=5) as response:
             operators = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
+            viewport_fit = response.read().decode("utf-8")
 
         self.assertIn('src="./live-preview.js"', html)
         self.assertIn('src="../live-preview.js"', desktop_html)
         self.assertIn('src="./operator-controls.js"', html)
         self.assertIn('src="../operator-controls.js"', desktop_html)
+        self.assertIn('src="./viewport-fit.js"', html)
+        self.assertNotIn("viewport-fit.js", desktop_html)
         self.assertIn("workCoordinateOffset", script)
         self.assertIn("MOTOR_DEGREES_PER_BED_REVOLUTION", script)
         self.assertIn("activeJobProgressPercent", script)
@@ -872,6 +877,8 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn('addEventListener("wheel"', script)
         self.assertIn("preview-zoom-controls", script)
         self.assertIn("zoomAt", script)
+        self.assertIn("phone-fit-active", viewport_fit)
+        self.assertIn("planFor", viewport_fit)
         self.assertIn("requestStartJob", operators)
         self.assertIn("/api/sender/controller/runtime/", operators)
         self.assertIn('controllerState === "Idle"', operators)

@@ -123,6 +123,11 @@ Only the content region scrolls vertically. This breakpoint was verified at
 390×844, 360×800, and 320×700 without document or transport horizontal
 overflow; the physical 720×1280 kiosk retains its original layout.
 The shortened preview caption leaves the top-right zoom controls unobstructed.
+If a coarse-pointer phone reports a wide portrait layout viewport (for example
+after Chrome's desktop-site mode or a browser accessibility override),
+`viewport-fit.js` normalizes the app to a 480 CSS-pixel layout and scales it
+to the full physical width. The exact 720×1280 kiosk and landscape viewports
+are excluded, and a resize/orientation change reapplies or clears the fit.
 
 Start becomes available only when the HMI runtime proxy is enabled, hardware
 authority and `canStartMotion` are true, the controller is connected/fresh and
@@ -241,17 +246,17 @@ status → Try interactive demo** remains available for simulation review.
 The interactive-preview zoom HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-d3100a70-dirty-20261222135714
+c762ff63-dirty-20261222142303
 ```
 
 Previous rollback release:
 
 ```text
-d3100a70-dirty-20261222135334
+c762ff63-dirty-20261222142157
 ```
 
 The archive SHA-256 was
-`3b25ef688553ab3d90981f8621b429cebd2b2f54d4112e974bbab1ff469d15fc`.
+`3d4d7b54b5da48943dcbfc048a7eafede0409010bf6b6783fb0c439fc6fd9a27`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed; unrelated untracked
 workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.

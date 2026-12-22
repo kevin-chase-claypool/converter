@@ -1913,6 +1913,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   headers. Live Device-stage roller zoom changed 100% -> 122% without page
   scroll; stale preview assets no longer mask the deployed zoom controls.
   Evidence: `WSW-20261222-003`.
+  Progress 2026-12-22: phone HMI now detects coarse-pointer portrait
+  viewports wider than 600 CSS pixels and normalizes them to a 480 px logical
+  layout scaled to full device width, with kiosk and landscape exclusions.
+  HMI release `c762ff63-dirty-20261222142303` is live. Automated viewport-plan
+  checks pass; physical handset confirmation remains to be observed. Evidence:
+  `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

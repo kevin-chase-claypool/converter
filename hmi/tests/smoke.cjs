@@ -7,10 +7,12 @@ const vm = require("node:vm");
 const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.js"), "utf8");
 const livePreviewSource = fs.readFileSync(path.join(__dirname, "..", "live-preview.js"), "utf8");
 const operatorSource = fs.readFileSync(path.join(__dirname, "..", "operator-controls.js"), "utf8");
+const viewportFitSource = fs.readFileSync(path.join(__dirname, "..", "viewport-fit.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(livePreviewSource, {filename:"live-preview.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
+new vm.Script(viewportFitSource, {filename:"viewport-fit.js"});
 new vm.Script(source, {filename:"app.js"});
 
 function boot(search, hash, cameraStatus, runtimeOptions) {
@@ -145,10 +147,16 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
     clearTimeout(){},
     setInterval(callback, milliseconds){intervals.push({callback,milliseconds});return intervals.length;}
   });
+  window.document=document;
+  window.navigator={userAgent:"test"};
+  window.matchMedia=()=>({matches:false});
+  window.innerWidth=390;
+  window.innerHeight=844;
   window.fetch=context.fetch;
   vm.runInContext(monitorSource,context,{filename:"sender-client.js"});
   vm.runInContext(livePreviewSource,context,{filename:"live-preview.js"});
   vm.runInContext(operatorSource,context,{filename:"operator-controls.js"});
+  vm.runInContext(viewportFitSource,context,{filename:"viewport-fit.js"});
   vm.runInContext(source,context,{filename:"app.js"});
   function click(id, attr, value){
     const element={disabled:false,dataset:{[attr]:value}};
@@ -316,6 +324,19 @@ function controllerSettingsSnapshot(options) {
   for (const axis of ["X","Y","A","Z","B"]) {
     assert.match(s.nodes.dro.innerHTML,new RegExp("<small>"+axis+"(?: °| mm)</small>"),"Missing "+axis+" axis in the persistent DRO");
   }
+}
+{
+  const viewportFit=boot("").window.XYThetaViewportFit._test;
+  assert.equal(viewportFit.planFor(390,844,true),null);
+  const widePhone=viewportFit.planFor(980,1740,true);
+  assert.ok(widePhone);
+  assert.equal(widePhone.width,480);
+  assert.equal(widePhone.scale,980/480);
+  assert.equal(widePhone.height,1740/(980/480));
+  assert.equal(viewportFit.planFor(980,1740,false),null);
+  assert.equal(viewportFit.planFor(720,1280,true),null);
+  assert.equal(viewportFit.planFor(1280,720,true),null);
+  assert.equal(viewportFit.planFor(800,360,true),null);
 }
 {
   const api=boot("").window.XYThetaLivePreview._test;

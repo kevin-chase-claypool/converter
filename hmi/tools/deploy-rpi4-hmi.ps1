@@ -20,6 +20,7 @@ foreach ($path in @(
     (Join-Path $hmiRoot "app.js"),
     (Join-Path $hmiRoot "live-preview.js"),
     (Join-Path $hmiRoot "operator-controls.js"),
+    (Join-Path $hmiRoot "viewport-fit.js"),
     (Join-Path $hmiRoot "sender-client.js"),
     (Join-Path $hmiRoot "server.py"),
     (Join-Path $hmiRoot "desktop\index.html"),
@@ -87,6 +88,7 @@ Copy-Item -LiteralPath (Join-Path $hmiRoot "theta-turnstone-theme.css") -Destina
 Copy-Item -LiteralPath (Join-Path $hmiRoot "app.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "live-preview.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "operator-controls.js") -Destination $bundleRoot
+Copy-Item -LiteralPath (Join-Path $hmiRoot "viewport-fit.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "sender-client.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "server.py") -Destination $bundleRoot
 Copy-Item -Path (Join-Path $hmiRoot "desktop\*") `
