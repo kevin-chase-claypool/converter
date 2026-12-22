@@ -867,11 +867,19 @@
         "engaged" : toolState;
 
       var percent = progressValue(probe, job);
+      var completedCommands = probe.activeJobCompletedCommands !== undefined ?
+        finite(probe.activeJobCompletedCommands) :
+        finite(probe.ActiveJobCompletedCommands);
       for (var index = 0; index < plasma.bands.length; index++) {
         var band = Number(
           plasma.bands[index].getAttribute("data-progress-band")
         );
-        if (percent > band) plasma.bands[index].classList.add("revealed");
+        var commandEnd = finite(
+          plasma.bands[index].getAttribute("data-command-end")
+        );
+        var revealed = completedCommands !== null && commandEnd !== null ?
+          completedCommands >= commandEnd : percent > band;
+        if (revealed) plasma.bands[index].classList.add("revealed");
         else plasma.bands[index].classList.remove("revealed");
       }
       startPlasmaAnimation();

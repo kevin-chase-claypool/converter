@@ -21,6 +21,13 @@
   Engaged/Clearing raises confidence slightly, Clear/Engaging lowers it, Held
   does not count pause wall time as production, and missing counters retain
   the calibrated fallback.
+- Execution telemetry now adds stream phase (`Queued/Streaming/Holding/
+  Draining/Completed/Stopped/Faulted`), latest acknowledged command index and
+  coarse kind (`Tool/Dwell/Travel/Draw/Other`), phase start, rolling 10-second
+  acknowledgement rate, and EWMA send-to-response latency to probe/SSE.
+- Preview completed bands carry source command ranges. HMI reveals each band
+  only after its final command is acknowledged, with percentage fallback.
+  Desktop Overview displays phase/kind/index/rate/latency as a compact line.
 - Verification: new fake-controller transport test observed
   `Engaging -> Engaged -> Clearing -> Clear -> null`. Debug build is clean;
   full suite passed 503 including the new test, two existing loopback process

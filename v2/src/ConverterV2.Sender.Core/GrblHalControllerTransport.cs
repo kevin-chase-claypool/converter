@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 
@@ -46,6 +47,15 @@ public sealed partial class GrblHalControllerTransport :
     private long _activeJobTotalCommands;
     private ControllerToolState _activeJobToolState =
         ControllerToolState.Unknown;
+    private ControllerJobStreamPhase _activeJobStreamPhase =
+        ControllerJobStreamPhase.Unknown;
+    private ControllerJobCommandKind _activeJobCommandKind =
+        ControllerJobCommandKind.Unknown;
+    private long _activeJobCommandIndex;
+    private DateTimeOffset? _activeJobPhaseStartedAt;
+    private readonly Queue<long> _recentJobAcknowledgements = new();
+    private double _activeJobCommandsPerSecond;
+    private double _activeJobAcknowledgementLatencyMs;
     private bool _disposed;
     private long _configurationRevision;
 
@@ -290,6 +300,13 @@ public sealed partial class GrblHalControllerTransport :
             _activeJobCompletedCommands = 0;
             _activeJobTotalCommands = lines.Length;
             _activeJobToolState = ControllerToolState.Unknown;
+            _activeJobStreamPhase = ControllerJobStreamPhase.Queued;
+            _activeJobCommandKind = ControllerJobCommandKind.Unknown;
+            _activeJobCommandIndex = 0;
+            _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+            _recentJobAcknowledgements.Clear();
+            _activeJobCommandsPerSecond = 0;
+            _activeJobAcknowledgementLatencyMs = 0;
             _state = SenderControllerState.Run;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -388,6 +405,8 @@ public sealed partial class GrblHalControllerTransport :
             _activeOperation = null;
             _operationStartedAt = null;
             _activeJobToolState = ControllerToolState.Unknown;
+            _activeJobStreamPhase = ControllerJobStreamPhase.Stopped;
+            _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
             _feedOverridePercent = 100;
             _runtimeUpdatedAt = DateTimeOffset.UtcNow;
         }
@@ -436,7 +455,19 @@ public sealed partial class GrblHalControllerTransport :
                     : null,
                 _activeOperation is null
                     ? null
-                    : _activeJobToolState);
+                    : _activeJobToolState,
+                _activeJobStreamPhase,
+                _activeJobCommandIndex > 0
+                    ? _activeJobCommandIndex
+                    : null,
+                _activeJobCommandKind,
+                _activeJobPhaseStartedAt,
+                _activeJobCommandsPerSecond > 0
+                    ? _activeJobCommandsPerSecond
+                    : null,
+                _activeJobAcknowledgementLatencyMs > 0
+                    ? _activeJobAcknowledgementLatencyMs
+                    : null);
         }
     }
 
@@ -588,6 +619,10 @@ public sealed partial class GrblHalControllerTransport :
             for (var index = 0; index < lines.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                var commandKind = ClassifyJobCommand(
+                    lines[index],
+                    toolState);
+                var commandStartedAt = Stopwatch.GetTimestamp();
                 var responses = await client.SendCommandLineAsync(
                     lines[index],
                     _options.JobCommandTimeoutMs,
@@ -602,7 +637,18 @@ public sealed partial class GrblHalControllerTransport :
                 lock (_gate)
                 {
                     _activeJobCompletedCommands = index + 1;
+                    _activeJobCommandIndex = index + 1;
+                    _activeJobStreamPhase =
+                        ControllerJobStreamPhase.Streaming;
+                    if (_activeJobCommandKind != commandKind)
+                    {
+                        _activeJobCommandKind = commandKind;
+                        _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+                    }
                     _activeJobToolState = toolState;
+                    RecordJobAcknowledgement(
+                        commandStartedAt,
+                        Stopwatch.GetTimestamp());
                 }
                 finalCommand = lines[index];
                 if (index == 0)
@@ -611,6 +657,14 @@ public sealed partial class GrblHalControllerTransport :
                 }
             }
 
+            lock (_gate)
+            {
+                _activeJobStreamPhase =
+                    ControllerJobStreamPhase.Draining;
+                _activeJobCommandKind =
+                    ControllerJobCommandKind.Other;
+                _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+            }
             var report = await PollUntilAsync(
                 candidate => candidate.State == GrblHalControllerState.Idle,
                 cancellationToken,
@@ -634,6 +688,11 @@ public sealed partial class GrblHalControllerTransport :
                 _activeOperation = null;
                 _operationStartedAt = null;
                 _activeJobToolState = ControllerToolState.Unknown;
+                _activeJobStreamPhase =
+                    ControllerJobStreamPhase.Completed;
+                _activeJobCommandKind =
+                    ControllerJobCommandKind.Other;
+                _activeJobPhaseStartedAt = completedAt;
                 _feedOverridePercent = 100;
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
@@ -644,6 +703,12 @@ public sealed partial class GrblHalControllerTransport :
             started.TrySetCanceled(cancellationToken);
             completion.TrySetCanceled(cancellationToken);
             ClearActiveOperation();
+            lock (_gate)
+            {
+                _activeJobStreamPhase =
+                    ControllerJobStreamPhase.Stopped;
+                _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+            }
         }
         catch (Exception exception)
         {
@@ -653,12 +718,84 @@ public sealed partial class GrblHalControllerTransport :
             ClearActiveOperation();
             lock (_gate)
             {
+                _activeJobStreamPhase =
+                    ControllerJobStreamPhase.Faulted;
+                _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
                 _lastError = exception.Message;
                 _state = exception is GrblHalProtocolException
                     ? SenderControllerState.Alarm
                     : SenderControllerState.Disconnected;
             }
         }
+    }
+
+    private void RecordJobAcknowledgement(
+        long commandStartedAt,
+        long acknowledgedAt)
+    {
+        var latencyMs = Stopwatch.GetElapsedTime(
+            commandStartedAt,
+            acknowledgedAt).TotalMilliseconds;
+        _activeJobAcknowledgementLatencyMs =
+            _activeJobAcknowledgementLatencyMs <= 0
+                ? latencyMs
+                : (_activeJobAcknowledgementLatencyMs * 0.8) +
+                  (latencyMs * 0.2);
+        _recentJobAcknowledgements.Enqueue(acknowledgedAt);
+        var cutoff = acknowledgedAt -
+            (long)(Stopwatch.Frequency * 10.0);
+        while (_recentJobAcknowledgements.Count > 0 &&
+               _recentJobAcknowledgements.Peek() < cutoff)
+        {
+            _recentJobAcknowledgements.Dequeue();
+        }
+        if (_recentJobAcknowledgements.Count >= 2)
+        {
+            var first = _recentJobAcknowledgements.Peek();
+            var spanSeconds =
+                (acknowledgedAt - first) /
+                (double)Stopwatch.Frequency;
+            _activeJobCommandsPerSecond = spanSeconds > 0.001
+                ? (_recentJobAcknowledgements.Count - 1) /
+                  spanSeconds
+                : 0;
+        }
+    }
+
+    private static ControllerJobCommandKind ClassifyJobCommand(
+        string line,
+        ControllerToolState toolState)
+    {
+        var command = StripComments(line).Trim();
+        if (command.Length == 0)
+        {
+            return ControllerJobCommandKind.Other;
+        }
+        if (IsWord(command, 'M', 3) ||
+            IsWord(command, 'M', 5) ||
+            (IsWord(command, 'G', 65) &&
+             IsWord(command, 'P', 115)))
+        {
+            return ControllerJobCommandKind.Tool;
+        }
+        if (IsWord(command, 'G', 4))
+        {
+            return ControllerJobCommandKind.Dwell;
+        }
+        if (IsWord(command, 'G', 0))
+        {
+            return ControllerJobCommandKind.Travel;
+        }
+        if (IsWord(command, 'G', 1) ||
+            IsWord(command, 'G', 2) ||
+            IsWord(command, 'G', 3))
+        {
+            return toolState is ControllerToolState.Engaged or
+                ControllerToolState.Clearing
+                ? ControllerJobCommandKind.Draw
+                : ControllerJobCommandKind.Travel;
+        }
+        return ControllerJobCommandKind.Other;
     }
 
     private static void ObserveJobCommand(
@@ -936,6 +1073,27 @@ public sealed partial class GrblHalControllerTransport :
             _lastStatusAt = DateTimeOffset.UtcNow;
             _state = state;
             _lastError = null;
+            if (_activeOperation?.StartsWith(
+                    "Running ",
+                    StringComparison.Ordinal) == true)
+            {
+                if (state == SenderControllerState.Hold &&
+                    _activeJobStreamPhase ==
+                    ControllerJobStreamPhase.Streaming)
+                {
+                    _activeJobStreamPhase =
+                        ControllerJobStreamPhase.Holding;
+                    _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+                }
+                else if (state == SenderControllerState.Run &&
+                         _activeJobStreamPhase ==
+                         ControllerJobStreamPhase.Holding)
+                {
+                    _activeJobStreamPhase =
+                        ControllerJobStreamPhase.Streaming;
+                    _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+                }
+            }
             if (report.FeedOverridePercent is { } percent)
             {
                 _feedOverridePercent = Math.Clamp(percent, 10, 200);

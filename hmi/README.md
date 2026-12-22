@@ -152,6 +152,13 @@ during clear/engaging travel. Held jobs use the calibrated remainder without
 counting held wall time as production throughput. If command counters are
 missing, the original calibrated-plan calculation remains the fallback.
 
+While a new Sender supplies it, the Overview summary also shows display-only
+execution telemetry: streaming phase, current coarse command kind/index,
+rolling acknowledgement rate, and average acknowledgement latency. Plasma
+completed bands use the preview's `data-command-start/end` attributes and the
+latest acknowledged command index; percentage progress remains the fallback
+for older previews.
+
 When the touch HMI at `/` is opened from a phone browser, viewports at or below
 600 CSS pixels use a phone-specific compact layout: the shell fills the
 viewport, the secondary read-only badge is omitted, the persistent status link

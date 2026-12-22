@@ -682,6 +682,34 @@
     return remaining > 0 ? durationLabel(remaining) : "Estimate reached";
   }
 
+  function executionTelemetryLabel(probe) {
+    if (!probe) return "";
+    var parts = [];
+    if (probe.activeJobStreamPhase) {
+      parts.push(stateLabel(probe.activeJobStreamPhase));
+    }
+    if (probe.activeJobCommandKind) {
+      parts.push(stateLabel(probe.activeJobCommandKind));
+    }
+    if (probe.activeJobCommandIndex !== null &&
+        probe.activeJobCommandIndex !== undefined) {
+      parts.push(
+        "command " + Number(probe.activeJobCommandIndex).toLocaleString() +
+        (probe.activeJobTotalCommands ?
+          " / " + Number(probe.activeJobTotalCommands).toLocaleString() : "")
+      );
+    }
+    var rate = Number(probe.activeJobCommandsPerSecond);
+    if (isFinite(rate) && rate > 0) {
+      parts.push(rate.toFixed(1) + " commands/s");
+    }
+    var latency = Number(probe.activeJobAcknowledgementLatencyMs);
+    if (isFinite(latency) && latency > 0) {
+      parts.push(Math.round(latency) + " ms acknowledgement");
+    }
+    return parts.join(" · ");
+  }
+
   function projectedFinishLabel(job) {
     if (!job) return "Unavailable";
     if (job.state === "Completed") return dateLabel(job.finishedAt);
@@ -828,9 +856,13 @@
 
   function overviewBrief() {
     var summary = overviewSummary();
+    var telemetry = executionTelemetryLabel(controllerProbe());
     return '<section class="overview-brief ' + summary.style + '">' +
       '<div><small>Operator summary</small><h2>' + escapeHtml(summary.title) +
-      '</h2><p>' + escapeHtml(summary.message) + '</p></div>' +
+      '</h2><p>' + escapeHtml(summary.message) +
+      (telemetry ? ' <span data-execution-telemetry>' +
+        escapeHtml(telemetry) + '</span>' : '') +
+      '</p></div>' +
       badge(summary.title, summary.style) + '</section>';
   }
 
@@ -1201,6 +1233,14 @@
     var elapsedText = durationLabel(elapsedSeconds(job));
     var remainingText = remainingLabel(job);
     var finishText = projectedFinishLabel(job);
+    var execution = executionTelemetryLabel(controllerProbe());
+    var executionLabels = document.querySelectorAll ?
+      content.querySelectorAll("[data-execution-telemetry]") : [];
+    for (var executionIndex = 0;
+         executionIndex < executionLabels.length;
+         executionIndex++) {
+      executionLabels[executionIndex].textContent = execution;
+    }
     for (var index = 0; index < elapsed.length; index++) {
       elapsed[index].textContent = elapsedText;
     }

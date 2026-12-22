@@ -236,6 +236,12 @@ Returns the current `SenderMonitorSnapshot`:
     "activeJobCompletedCommands": 3400,
     "activeJobTotalCommands": 9189,
     "activeJobToolState": "Engaged",
+    "activeJobStreamPhase": "Streaming",
+    "activeJobCommandIndex": 3400,
+    "activeJobCommandKind": "Draw",
+    "activeJobPhaseStartedAt": "2026-12-22T...",
+    "activeJobCommandsPerSecond": 4.7,
+    "activeJobAcknowledgementLatencyMs": 38.2,
     "isFresh": true,
     "activeOperation": "Running square.gcode",
     "operationStartedAt": "2026-12-12T..."
@@ -265,6 +271,25 @@ engaged for visualization until the clear acknowledgement arrives. Probe
 fingerprints include this state so SSE emits the transition. It is not
 controller feedback independent of the command stream and grants no motion or
 safety authority.
+
+Execution telemetry extends the same derived display model:
+
+- `activeJobStreamPhase`: `Unknown`, `Queued`, `Streaming`, `Holding`,
+  `Draining`, `Completed`, `Stopped`, or `Faulted`;
+- `activeJobCommandIndex` and `activeJobCommandKind`: most recently
+  acknowledged non-blank line and display classification (`Other`, `Tool`,
+  `Dwell`, `Travel`, or `Draw`);
+- `activeJobPhaseStartedAt`: when the current phase/command kind began;
+- `activeJobCommandsPerSecond`: rolling ten-second acknowledgement rate; and
+- `activeJobAcknowledgementLatencyMs`: exponential moving average of command
+  send-to-response latency.
+
+These values share the probe fingerprint and SSE snapshot. Command kind is a
+coarse visualization classification of the already streamed command, not a
+second motion planner. The preview SVG's completed bands carry
+`data-command-start` / `data-command-end`, allowing the HMI to reveal segments
+only after their source command is acknowledged, with the prior percentage
+threshold retained as fallback.
 
 ### GET `/api/v1/events`
 

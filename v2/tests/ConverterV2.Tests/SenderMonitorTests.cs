@@ -107,6 +107,8 @@ public sealed class SenderMonitorTests
         Assert.Contains("stroke=\"#171b20\"", svg);
         Assert.Contains("class=\"plasma-head\"", svg);
         Assert.Contains("class=\"completed-band\"", svg);
+        Assert.Contains("data-command-start=", svg);
+        Assert.Contains("data-command-end=", svg);
         Assert.Contains("class=\"draw-path\"", svg);
         Assert.Contains("class=\"rapid-path\"", svg);
         Assert.Contains("class=\"live-pen-marker\"", svg);

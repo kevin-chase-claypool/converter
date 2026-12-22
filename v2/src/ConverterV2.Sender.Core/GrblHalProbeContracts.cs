@@ -24,6 +24,28 @@ public enum ControllerToolState
     Clearing
 }
 
+public enum ControllerJobStreamPhase
+{
+    Unknown,
+    Queued,
+    Streaming,
+    Holding,
+    Draining,
+    Completed,
+    Stopped,
+    Faulted
+}
+
+public enum ControllerJobCommandKind
+{
+    Unknown,
+    Other,
+    Tool,
+    Dwell,
+    Travel,
+    Draw
+}
+
 public enum ControllerProbeConnectionState
 {
     Disabled,
@@ -70,6 +92,12 @@ public sealed record ControllerProbeSnapshot(
     int? ActiveJobProgressPercent = null,
     long? ActiveJobCompletedCommands = null,
     long? ActiveJobTotalCommands = null,
-    ControllerToolState? ActiveJobToolState = null);
+    ControllerToolState? ActiveJobToolState = null,
+    ControllerJobStreamPhase? ActiveJobStreamPhase = null,
+    long? ActiveJobCommandIndex = null,
+    ControllerJobCommandKind? ActiveJobCommandKind = null,
+    DateTimeOffset? ActiveJobPhaseStartedAt = null,
+    double? ActiveJobCommandsPerSecond = null,
+    double? ActiveJobAcknowledgementLatencyMs = null);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

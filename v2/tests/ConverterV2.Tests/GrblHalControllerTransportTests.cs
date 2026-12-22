@@ -372,6 +372,17 @@ public sealed class GrblHalControllerTransportTests
         await WaitForAsync(() =>
             transport.GetProbeSnapshot().ActiveJobToolState ==
             ControllerToolState.Engaged);
+        var engaged = transport.GetProbeSnapshot();
+        Assert.Equal(
+            ControllerJobStreamPhase.Streaming,
+            engaged.ActiveJobStreamPhase);
+        Assert.Equal(
+            ControllerJobCommandKind.Tool,
+            engaged.ActiveJobCommandKind);
+        Assert.Equal(4, engaged.ActiveJobCommandIndex);
+        Assert.NotNull(engaged.ActiveJobPhaseStartedAt);
+        Assert.True(engaged.ActiveJobCommandsPerSecond > 0);
+        Assert.True(engaged.ActiveJobAcknowledgementLatencyMs > 0);
         await WaitForAsync(() =>
             transport.GetProbeSnapshot().ActiveJobToolState ==
             ControllerToolState.Clearing);
@@ -385,7 +396,15 @@ public sealed class GrblHalControllerTransportTests
             TimeSpan.FromSeconds(5),
             TestContext.Current.CancellationToken);
 
-        Assert.Null(transport.GetProbeSnapshot().ActiveJobToolState);
+        var finished = transport.GetProbeSnapshot();
+        Assert.Null(finished.ActiveJobToolState);
+        Assert.Equal(
+            ControllerJobStreamPhase.Completed,
+            finished.ActiveJobStreamPhase);
+        Assert.Equal(8, finished.ActiveJobCommandIndex);
+        Assert.Equal(
+            ControllerJobCommandKind.Other,
+            finished.ActiveJobCommandKind);
     }
 
     [Fact]

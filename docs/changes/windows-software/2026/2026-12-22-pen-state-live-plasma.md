@@ -43,6 +43,11 @@ The desktop Overview also uses acknowledged command progress and tool phase to
 produce a measured ETA: converter estimate minus elapsed time is blended with
 remaining commands divided by observed acknowledgement rate.
 
+The same display telemetry now carries stream phase, latest acknowledged
+command index/kind, phase start, rolling acknowledgement rate, and command
+latency. Preview progress bands publish their source command range so the HMI
+can reveal geometry by accepted command rather than coarse percentage alone.
+
 ## Reason
 
 Periodic grblHAL status reports position and controller state but no `M3`/`M5`
@@ -77,6 +82,16 @@ show the actual pen cycle.
   commands and 60 seconds; Engaged/Clearing increases confidence slightly,
   Clear/Engaging lowers it, Held bypasses wall-time throughput, and absent
   command counters preserve the original calibrated calculation.
+- Added `ControllerJobStreamPhase` and `ControllerJobCommandKind` probe fields,
+  1-based acknowledged command index, phase timestamp, rolling ten-second
+  commands/s, and EWMA acknowledgement latency. Start, first acknowledgement,
+  Hold/Run, draining, completion, stop, and fault transitions update the
+  display phase; probe fingerprints preserve SSE emission.
+- `GCodePreviewRenderer` now counts streamed non-blank command ordinals and
+  annotates each completed band with `data-command-start/end`. The HMI reveals
+  a band only when `activeJobCompletedCommands` reaches its final source
+  command, retaining percentage fallback for older previews. Desktop Overview
+  displays a compact execution-telemetry line.
 - State is display-only, derived from commands already sent through the single
   controller transport. It adds no parser, planner, controller connection,
   acknowledgement, safety evidence, or motion authority.
@@ -98,6 +113,10 @@ show the actual pen cycle.
 - Renderer tests assert inactive clear still uploads one state-colored center
   point, hidden heads draw neither axes nor marker, and all five tool-state
   marker palettes differ.
+- Transport tests now assert Streaming/Tool/index/rate/latency while the
+  handshake is engaged and Completed phase/index after completion. Preview
+  tests assert command-range attributes; HMI/ETA tests cover fallback and
+  phase-sensitive estimates.
 
 ## Struggles and rejected approaches
 
@@ -136,6 +155,7 @@ show the actual pen cycle.
   old-telemetry fallback.
 - `hmi/eta-estimator.js`, `hmi/desktop/desktop.js`, and
   `hmi/desktop/index.html`: measured/blended Remaining and Projected finish.
+- `GCodePreviewRenderer.cs`: command-indexed completed bands.
 - `hmi/tests/plasma-renderer.cjs`, `hmi/tests/smoke.cjs`,
   `hmi/tests/test_monitor_proxy.py`, `hmi/README.md`,
   `docs/integration/SENDER_SUPERVISOR_API.md`, and

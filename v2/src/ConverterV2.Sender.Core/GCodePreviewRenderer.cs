@@ -66,6 +66,10 @@ public static partial class GCodePreviewRenderer
         var completedBands = Enumerable.Range(0, ProgressBands)
             .Select(_ => new StringBuilder())
             .ToArray();
+        var firstCommandByBand = Enumerable.Repeat(
+            int.MaxValue,
+            ProgressBands).ToArray();
+        var lastCommandByBand = new int[ProgressBands];
         var totalMoves = Math.Max(1, document.TotalEligibleMoves);
         foreach (var segment in document.Segments)
         {
@@ -81,6 +85,12 @@ public static partial class GCodePreviewRenderer
                 completedBands[band]
                     .Append('M').Append(Point(segment.StartX, segment.StartY))
                     .Append(" L").Append(Point(segment.EndX, segment.EndY)).Append(' ');
+                firstCommandByBand[band] = Math.Min(
+                    firstCommandByBand[band],
+                    segment.CommandOrdinal);
+                lastCommandByBand[band] = Math.Max(
+                    lastCommandByBand[band],
+                    segment.CommandOrdinal);
             }
         }
 
@@ -94,6 +104,8 @@ public static partial class GCodePreviewRenderer
 
             completedMarkup.Append(
                 $"<path class=\"completed-band\" data-progress-band=\"{band}\" " +
+                $"data-command-start=\"{firstCommandByBand[band]}\" " +
+                $"data-command-end=\"{lastCommandByBand[band]}\" " +
                 $"d=\"{completedBands[band]}\"/>");
         }
 
@@ -148,9 +160,14 @@ public static partial class GCodePreviewRenderer
         var absolute = true;
         var drawing = false;
         var eligibleMoves = 0;
+        var commandOrdinal = 0;
         using var reader = new StringReader(gCode);
         while (reader.ReadLine() is { } rawLine)
         {
+            if (!string.IsNullOrWhiteSpace(rawLine))
+            {
+                commandOrdinal++;
+            }
             var line = StripComments(rawLine).Trim();
             if (line.Length == 0)
             {
@@ -245,7 +262,8 @@ public static partial class GCodePreviewRenderer
                     end.X,
                     end.Y,
                     drawing,
-                    eligibleMoves));
+                    eligibleMoves,
+                    commandOrdinal));
             }
 
             x = nextX;
@@ -298,7 +316,8 @@ public static partial class GCodePreviewRenderer
         double EndX,
         double EndY,
         bool IsDrawing,
-        int Ordinal);
+        int Ordinal,
+        int CommandOrdinal);
 
     private readonly record struct BedPoint(double X, double Y);
 
