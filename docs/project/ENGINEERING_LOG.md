@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-cache-busted-assets"></a>
+### 🟨 2026-12-22 - HMI/CACHE/IMPLEMENTED - Version asset URLs and clear mobile HTTP cache
+
+- Although the deployed Pi returned `Cache-Control: no-store`, the phone still
+  held the previously loaded document/renderer. Touch and desktop HTML now
+  request every CSS/JS file with `?v=20261222-6d405f47`.
+- Static responses add no-cache/must-revalidate/max-age=0, Pragma, and Expires
+  headers; entry-document responses add `Clear-Site-Data: "cache"`. Path
+  allowlisting continues to use query-free paths.
+- Verification: proxy tests assert versioned touch/desktop script URLs,
+  touch-only viewport fit, root `Clear-Site-Data`, and no-store static headers;
+  JavaScript smoke/renderer suites remain green.
+- Operator boundary: an already-executing phone document cannot be changed by
+  an origin header. It must be closed/reopened or fully reloaded once; no
+  Sender/controller process is restarted for this frontend-only fix.
+- Evidence: `WSW-20261222-013`;
+  `docs/changes/windows-software/2026/2026-12-22-hmi-cache-busted-assets.md`.
+- Category: windows-software, rp23cnc-software, hmi, cache, pwa, deployment,
+  phone, desktop.
+
 <a id="elog-20261222-hmi-translucent-xy-reticle"></a>
 ### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/DEPLOYED - Add full-gantry XY axes
 

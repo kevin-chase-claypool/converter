@@ -1202,6 +1202,7 @@ class MonitorProxyTests(unittest.TestCase):
     def test_live_preview_module_is_served_and_loaded(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
             html = response.read().decode("utf-8")
+            entry_headers = response.headers
         with urlopen(self.proxy_url("/desktop/"), timeout=5) as response:
             desktop_html = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
@@ -1214,14 +1215,15 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
             viewport_fit = response.read().decode("utf-8")
 
-        self.assertIn('src="./live-preview.js"', html)
-        self.assertIn('src="../live-preview.js"', desktop_html)
-        self.assertIn('src="./plasma-renderer.js"', html)
-        self.assertIn('src="../plasma-renderer.js"', desktop_html)
-        self.assertIn('src="./operator-controls.js"', html)
-        self.assertIn('src="../operator-controls.js"', desktop_html)
-        self.assertIn('src="./viewport-fit.js"', html)
+        self.assertIn('src="./live-preview.js?v=20261222-6d405f47"', html)
+        self.assertIn('src="../live-preview.js?v=20261222-6d405f47"', desktop_html)
+        self.assertIn('src="./plasma-renderer.js?v=20261222-6d405f47"', html)
+        self.assertIn('src="../plasma-renderer.js?v=20261222-6d405f47"', desktop_html)
+        self.assertIn('src="./operator-controls.js?v=20261222-6d405f47"', html)
+        self.assertIn('src="../operator-controls.js?v=20261222-6d405f47"', desktop_html)
+        self.assertIn('src="./viewport-fit.js?v=20261222-6d405f47"', html)
         self.assertNotIn("viewport-fit.js", desktop_html)
+        self.assertEqual('"cache"', entry_headers["Clear-Site-Data"])
         self.assertIn("workCoordinateOffset", script)
         self.assertIn("MOTOR_DEGREES_PER_BED_REVOLUTION", script)
         self.assertIn("activeJobProgressPercent", script)
@@ -1248,7 +1250,7 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("canReprintPackage", operators)
         self.assertIn("/api/sender/controller/runtime/", operators)
         self.assertIn('controllerState === "Idle"', operators)
-        self.assertEqual("no-store", cache_control)
+        self.assertIn("no-store", cache_control)
 
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:

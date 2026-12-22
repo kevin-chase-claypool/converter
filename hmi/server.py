@@ -405,7 +405,20 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         path = unquote(urlsplit(getattr(self, "path", "")).path)
         if self.is_static_path(path):
-            self.send_header("Cache-Control", "no-store")
+            self.send_header(
+                "Cache-Control",
+                "no-store, no-cache, must-revalidate, max-age=0",
+            )
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Expires", "0")
+            if path in {
+                "/",
+                "/index.html",
+                "/desktop",
+                "/desktop/",
+                "/desktop/index.html",
+            }:
+                self.send_header("Clear-Site-Data", '"cache"')
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; "

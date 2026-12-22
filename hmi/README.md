@@ -246,7 +246,10 @@ The Python server reads the token from `$CREDENTIALS_DIRECTORY` and adds the
 the allowlisted HMI files plus the routes below. Static HMI entry points,
 scripts, and styles carry `Cache-Control: no-store`, so Converter V2's embedded
 WebView reload picks up a newly deployed release instead of retaining stale
-preview code:
+preview code. Both entry pages also version every script/style URL and send
+`Clear-Site-Data: "cache"` on the HTML response; a phone/PWA that already has
+the old document open must close or fully reload it once before those new asset
+URLs can take effect:
 
 ```text
 /api/sender/events
