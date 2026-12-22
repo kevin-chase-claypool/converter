@@ -285,6 +285,17 @@
   function senderRuntimeControls() {
     return app.sender.status && app.sender.status.runtimeControls || null;
   }
+  function operatorSnapshot() {
+    return {
+      status:app.sender.status,
+      activeJob:app.sender.activeJob,
+      latestJob:app.sender.latestJob,
+      controllerProbe:app.sender.controllerProbe
+    };
+  }
+  function operatorControls() {
+    return window.XYThetaOperatorControls || null;
+  }
   function refreshControllerSettings(force) {
     if(app.demo||typeof fetch!=="function")return;
     var state=app.sender.controllerSettings;
@@ -379,7 +390,12 @@
     return pages[value] ? value : (value === "feed" ? "run" : "home");
   }
   function canJog() { return app.demo && app.machine === "idle" && app.stage === "ready"; }
-  function canStart() { return app.demo && app.loaded && app.stage === "ready" && app.machine === "idle"; }
+  function canStart() {
+    if(app.demo) return app.loaded && app.stage === "ready" && app.machine === "idle";
+    var controls=operatorControls();
+    return runtimeChannelAvailable() && !!controls &&
+      controls.canStart(operatorSnapshot(),app.sender.runtimeControlsEnabled,app.sender.runtimeBusy);
+  }
   function canHold() {
     if(app.demo) return app.machine === "run";
     var runtime = senderRuntimeControls();
@@ -476,7 +492,7 @@
   }
   function motionBanner() {
     if(app.demo)return strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn");
-    if(runtimeChannelAvailable())return strip("<b>LIVE MONITOR + JOB RUNTIME CONTROLS.</b> Feed override and hold/resume/stop use the single Pi sender. Start, persistent controller settings, jog, homing, registration and system-motion controls remain locked.","");
+    if(runtimeChannelAvailable())return strip("<b>LIVE MONITOR + OPERATOR CONTROLS.</b> Feed override, Start, Pause/Resume and Stop use the single Pi sender. Start still requires an uploaded job, current preflight and Idle controller. Persistent settings, jog, homing and registration remain unavailable here.","");
     if(senderConnected()){
       var authority=app.sender.status&&app.sender.status.hasHardwareAuthority?
         "The sender reports hardware authority enabled; this HMI proxy is monitor-only.":
@@ -753,8 +769,8 @@
       '<div class="section-head"><h1>Machine overview</h1>'+badge(status(),app.demo||senderConnected()?"blue":"warn")+'</div>'+
       (!app.demo?motionBanner():strip("Simulation enabled. The interface is interactive; no machine is being controlled."))+
       renderMachineStatusCard()+
-      card('<div class="split"><h2>XY-Theta</h2>'+badge(app.demo?"Controller (demo)":senderConnected()?"READ ONLY":"Controller offline",app.demo?"good":senderConnected()?"blue":"warn")+'</div>'+
-        meta([[role,app.demo?"calibration_test.gcode":jobName],["Bed motion",app.demo?"Xθ / Yθ":motionModeLabel(job&&job.motionMode)],["State",status()],["Machine authority",app.demo?"Simulation":senderConnected()?"Locked":"Unknown"]]),true)+
+      card('<div class="split"><h2>XY-Theta</h2>'+badge(app.demo?"Controller (demo)":senderConnected()?(runtimeChannelAvailable()?"OPERATOR CONTROL":"READ ONLY"):"Controller offline",app.demo?"good":senderConnected()?"blue":"warn")+'</div>'+
+        meta([[role,app.demo?"calibration_test.gcode":jobName],["Bed motion",app.demo?"Xθ / Yθ":motionModeLabel(job&&job.motionMode)],["State",status()],["Machine authority",app.demo?"Simulation":senderConnected()?(controllerStatusView().authority||"Reported"):"Unknown"]]),true)+
       '<div class="home-grid">'+
         tile("run","▶","Run","Plot, pause, stop & feed")+
         tile("jog","✥","Jog","Pen, camera & rotary")+
@@ -820,7 +836,7 @@
         button("Open registration requirements","open-register","ghost",true),false)+
       card('<div class="split"><h2>Camera</h2>'+cameraBadge()+'</div>'+cameraView()+
         button("Open camera views","camera-page","ghost",true),true)+
-      strip(runtimeChannelAvailable()?"Feed override and hold/resume/stop follow sender-reported runtime state. Start, registration, jog and recovery actions remain disabled.":"Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
+      strip(runtimeChannelAvailable()?"Feed override, Start, Pause/Resume and Stop follow sender-reported authority and state. Start validates and preflights the uploaded job before motion. Registration, jog and recovery actions remain disabled. Physical emergency stop remains independent.":"Transport, registration and recovery actions remain disabled. Physical emergency stop remains independent.","")+
       '</div>';
   }
   function renderJog(){
@@ -1146,32 +1162,32 @@
       if(senderConnected())renderTransport();
     });
   }
-  function senderRuntimeRequest(action,payload,successMessage) {
+  function applyOperatorResult(data) {
+    if(data&&typeof data.feedOverridePercent==="number"){
+      applyRuntimeSnapshot(data);
+      return;
+    }
+    if(!data||!data.id)return;
+    if(app.sender.activeJob&&app.sender.activeJob.id===data.id){
+      app.sender.activeJob=data;
+    }
+    if(app.sender.latestJob&&app.sender.latestJob.id===data.id){
+      app.sender.latestJob=data;
+    }
+    if(["Starting","Running","Held"].indexOf(data.state)>=0){
+      app.sender.activeJob=data;
+    }
+  }
+  function senderOperatorRequest(operation,successMessage) {
     if(!runtimeChannelAvailable()||app.sender.runtimeBusy)return Promise.resolve(null);
     if(typeof fetch!=="function")return Promise.resolve(null);
+    var controls=operatorControls();
+    if(!controls)return Promise.resolve(null);
     app.sender.runtimeBusy=true;
     app.sender.runtimeError="";
     renderTransport();
-    var options={
-      method:"POST",
-      cache:"no-store",
-      headers:{Accept:"application/json"}
-    };
-    if(payload){
-      options.headers["Content-Type"]="application/json";
-      options.body=JSON.stringify(payload);
-    }
-    return fetch("/api/sender/controller/runtime/"+action,options).then(function(response){
-      return response.text().then(function(text){
-        var data={};
-        try{data=text?JSON.parse(text):{};}catch(_error){data={};}
-        if(!response.ok){
-          throw new Error(data.error||data.message||("Runtime control failed ("+response.status+")"));
-        }
-        return data;
-      });
-    }).then(function(data){
-      applyRuntimeSnapshot(data);
+    return Promise.resolve().then(operation).then(function(data){
+      applyOperatorResult(data);
       app.sender.runtimeBusy=false;
       if(successMessage)toast(successMessage);
       render();
@@ -1184,6 +1200,15 @@
       return null;
     });
   }
+  function senderRuntimeRequest(action,payload,successMessage) {
+    var controls=operatorControls();
+    if(!controls)return Promise.resolve(null);
+    return senderOperatorRequest(function(){
+      return action==="feed-override"?
+        controls.requestFeedOverride(payload&&payload.percent):
+        controls.requestRuntimeAction(action);
+    },successMessage);
+  }
   function requestFeedOverride(percent) {
     if(!canFeedOverride())return Promise.resolve(null);
     var target=clampFeedOverride(percent);
@@ -1195,6 +1220,13 @@
   }
   function requestActiveJobAction(action,successMessage) {
     return senderRuntimeRequest(action,null,successMessage);
+  }
+  function requestStartJob(job,successMessage) {
+    var controls=operatorControls();
+    if(!controls||!job||!canStart())return Promise.resolve(null);
+    return senderOperatorRequest(function(){
+      return controls.requestStartJob(job.id);
+    },successMessage);
   }
   function applySenderConnection(state,error){
     if(app.demo)return;
@@ -1240,7 +1272,7 @@
     var active=senderActiveJob();
     if(isAutoRunState(active)&&app.sender.autoOpenedJobId!==active.id){
       app.sender.autoOpenedJobId=active.id;
-      toast("Print received. Opening the read-only run monitor.");
+      toast("Print received. Opening the live run monitor.");
       if(app.page==="run"){
         render();
         return;
@@ -1546,7 +1578,17 @@
         },"Stop job");
         return;
       }
-      if(name==="start"){toast("Start remains locked until the full motion/safety gate is implemented.");return;}
+      if(name==="start"){
+        var startJob=senderJob();
+        if(!canStart()||!startJob){
+          toast("Start requires an uploaded job, fresh Idle controller and current preflight.");
+          return;
+        }
+        ask("Start "+startJob.name+"?","The Pi sender will validate and preflight this job, then start motion. Confirm the paper, bed and toolhead are clear and the physical emergency stop is ready.",function(){
+          requestStartJob(startJob,"Start acknowledged by sender.");
+        },"Start job");
+        return;
+      }
       toast("Unavailable: this action is not exposed through the HMI runtime channel.");
       return;
     }

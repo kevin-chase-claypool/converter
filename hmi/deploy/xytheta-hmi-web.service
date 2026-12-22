@@ -1,7 +1,7 @@
 # Static UI server for the RPI4-HMI deployment.
 # The existing settings API owns loopback port 8765, so the HMI uses 8766.
 [Unit]
-Description=XY-Theta HMI server and read-only sender monitor proxy
+Description=XY-Theta HMI server with authenticated sender monitor and operator proxy
 Documentation=https://github.com/kevin-chase-claypool/converter/tree/main/hmi
 After=network.target converter-v2-sender.service xytheta-camera.service
 Wants=xytheta-camera.service
@@ -14,7 +14,7 @@ User=rpi
 Group=rpi
 WorkingDirectory=/home/rpi/xytheta-hmi
 LoadCredential=sender-token:/etc/converter-v2/sender.env
-ExecStart=/usr/bin/python3 /home/rpi/xytheta-hmi/server.py --root /home/rpi/xytheta-hmi --bind 127.0.0.1 --port 8766 --sender-url http://127.0.0.1:8767 --settings-url http://127.0.0.1:8765 --camera-url http://127.0.0.1:8768
+ExecStart=/usr/bin/python3 /home/rpi/xytheta-hmi/server.py --root /home/rpi/xytheta-hmi --bind 127.0.0.1 --port 8766 --sender-url http://127.0.0.1:8767 --settings-url http://127.0.0.1:8765 --camera-url http://127.0.0.1:8768 --allow-runtime-controls
 Restart=on-failure
 RestartSec=2s
 UMask=0077

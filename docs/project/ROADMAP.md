@@ -1893,6 +1893,14 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   `$123=4500`, and Converter V2's default A-limit assumption moved to 4500.
   Loaded validation of the reduced Y/A acceleration remains open. Evidence:
   `RPSW-20261221-013`.
+  Progress 2026-12-22: phone/touch and laptop `/desktop/` HMIs now share
+  Sender-authoritative feed override and Start/Pause/Resume/Stop controls.
+  HMI release `529b73ac-dirty-20261222133931` is live with runtime policy
+  enabled; Start uses a fixed server-side owner-lease Validate/Preflight/Start
+  transaction and persistent settings/jog/recovery remain locked. HMI Python
+  **68/68**, phone smoke, laptop smoke, and live authenticated UI review
+  passed. First live HMI-originated motion-control exercise remains open.
+  Evidence: `WSW-20261222-001`, `ADR-105`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job

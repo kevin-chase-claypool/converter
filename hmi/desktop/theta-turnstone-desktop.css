@@ -127,6 +127,11 @@ body {
   border-radius: 0;
 }
 
+.read-only-badge.enabled {
+  color: #8fd8b3;
+  border-color: #376b50;
+}
+
 .workspace {
   background: transparent;
 }
@@ -322,20 +327,29 @@ body {
   background: repeating-linear-gradient(90deg, #181109 0 24px, #080503 24px 48px);
 }
 
-.locked-actions {
-  border-top-color: #493c26;
+.operator-deck {
+  border-top: 1px solid #493c26;
+  padding-top: 15px;
 }
 
-.locked-actions button {
-  color: #756b5b;
-  border: 1px solid #332a1d;
+.operator-feed-value small,
+.operator-message {
+  color: var(--tt-muted);
+}
+
+.operator-deck .button {
   border-radius: 2px;
-  background: #080604;
   font-family: "Turnstone Cinzel", Georgia, serif;
 }
 
-.locked-actions span {
-  color: var(--tt-muted);
+.operator-step {
+  color: #e7d6ac;
+  border-color: #57482e;
+  background: #120b07;
+}
+
+.operator-message.error {
+  color: #ef8e83;
 }
 
 .jobs-table {

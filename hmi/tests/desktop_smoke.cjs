@@ -7,11 +7,18 @@ const source = fs.readFileSync(
   path.join(__dirname, "..", "desktop", "desktop.js"),
   "utf8"
 );
+const operatorSource = fs.readFileSync(
+  path.join(__dirname, "..", "operator-controls.js"),
+  "utf8"
+);
 new vm.Script(source, {filename:"desktop.js"});
+new vm.Script(operatorSource, {filename:"operator-controls.js"});
 
 const nodes = {};
 const events = {};
 let monitorCallbacks = null;
+const requests = [];
+let runtimeControlsEnabled = true;
 
 function makeNode(id) {
   return {
@@ -64,7 +71,8 @@ function queuePackage(name, state, completedPrograms, options) {
 
 for (const id of [
   "content", "desktop-nav", "page-title", "connection-pill",
-  "last-updated", "refresh-button", "toast"
+  "last-updated", "refresh-button", "toast", "runtime-policy-badge",
+  "browser-policy-text"
 ]) {
   nodes[id] = makeNode(id);
 }
@@ -84,7 +92,83 @@ const context = vm.createContext({
   document:{
     getElementById(id){return nodes[id];}
   },
-  fetch(url){
+  fetch(url, options){
+    options=options||{};
+    requests.push({
+      url,
+      method:options.method||"GET",
+      body:options.body||"",
+      headers:options.headers||{}
+    });
+    if (url === "/api/sender/runtime-policy") {
+      return Promise.resolve({
+        ok:true,
+        json(){return Promise.resolve({runtimeControlsEnabled});}
+      });
+    }
+    if (url === "/api/sender/controller/runtime/feed-override") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          feedOverridePercent:JSON.parse(options.body).percent,
+          canAdjustFeedOverride:true,
+          canPause:true,
+          canResume:false,
+          canStop:true
+        }));}
+      });
+    }
+    if (url === "/api/sender/controller/runtime/hold") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          feedOverridePercent:100,
+          canAdjustFeedOverride:true,
+          canPause:false,
+          canResume:true,
+          canStop:true
+        }));}
+      });
+    }
+    if (url === "/api/sender/controller/runtime/resume") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          feedOverridePercent:100,
+          canAdjustFeedOverride:true,
+          canPause:true,
+          canResume:false,
+          canStop:true
+        }));}
+      });
+    }
+    if (url === "/api/sender/controller/runtime/stop") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          feedOverridePercent:100,
+          canAdjustFeedOverride:false,
+          canPause:false,
+          canResume:false,
+          canStop:false
+        }));}
+      });
+    }
+    if (url === "/api/sender/jobs/job-1/start") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          id:"job-1",
+          name:"ready-job.gcode",
+          profileId:"desktop-profile",
+          state:"Running",
+          revision:4,
+          lineCount:42,
+          motionMode:"XThetaYTheta",
+          startedAt:new Date().toISOString()
+        }));}
+      });
+    }
     let body;
     if (url === "/api/sender/diagnostics") {
       body = {
@@ -154,7 +238,9 @@ const context = vm.createContext({
   setTimeout(){return 1;},
   clearTimeout(){}
 });
+window.fetch=context.fetch;
 
+vm.runInContext(operatorSource, context, {filename:"operator-controls.js"});
 vm.runInContext(source, context, {filename:"desktop.js"});
 
 async function verify() {
@@ -214,7 +300,19 @@ async function verify() {
     status:{
       serviceMode:"grblhal-telnet",
       hasHardwareAuthority:true,
-      controllerState:"Run"
+      controllerState:"Run",
+      capabilities:{
+        canUseRuntimeControls:true,
+        canStartMotion:true
+      },
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:true,
+        canPause:true,
+        canResume:false,
+        canStop:true,
+        isPersistent:false
+      }
     },
     activeJob:{
       id:"job-1",
@@ -249,6 +347,98 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Estimated total/);
   assert.match(nodes.content.innerHTML, /Projected finish/);
   assert.match(nodes.content.innerHTML, /data-live-preview/);
+  assert.match(nodes.content.innerHTML, /Operator controls/);
+  assert.match(nodes.content.innerHTML, /data-operator-action="pause"/);
+  assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause"[^>]+disabled/);
+  assert.equal(nodes["runtime-policy-badge"].textContent, "Operator controls");
+
+  const contentClick = function(action) {
+    events["content:click"]({
+      target:{
+        closest(selector){
+          return selector === "[data-operator-action]" ?
+            {disabled:false,dataset:{operatorAction:action}} : null;
+        }
+      }
+    });
+  };
+  contentClick("feed-up");
+  await new Promise(setImmediate);
+  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/feed-override");
+  assert.equal(requests.at(-1).body, '{"percent":110}');
+
+  contentClick("pause");
+  await new Promise(setImmediate);
+  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/hold");
+  assert.match(nodes.content.innerHTML, /data-operator-action="resume"/);
+  contentClick("resume");
+  await new Promise(setImmediate);
+  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/resume");
+
+  contentClick("stop");
+  assert.match(nodes.content.innerHTML, /Confirm stop/);
+  const beforeStop = requests.length;
+  contentClick("stop");
+  await new Promise(setImmediate);
+  assert.equal(requests.length, beforeStop + 1);
+  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/stop");
+
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:9,
+    eventKind:"job-validated",
+    timestamp:"2026-12-13T03:00:04Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Idle",
+      capabilities:{
+        canUseRuntimeControls:true,
+        canStartMotion:true
+      },
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:false,
+        canPause:false,
+        canResume:false,
+        canStop:false,
+        isPersistent:false
+      }
+    },
+    activeJob:null,
+    latestJob:{
+      id:"job-1",
+      name:"ready-job.gcode",
+      profileId:"desktop-profile",
+      state:"Validated",
+      revision:4,
+      lineCount:42,
+      motionMode:"XThetaYTheta"
+    },
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Idle",
+      isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[
+        queuePackage("sunset","InProgress",1,{autoPrintArmed:true}),
+        queuePackage("night","Blocked",1,{autoPrintBlockedReason:"Safety snapshot unavailable."}),
+        queuePackage("draft","Queued",0)
+      ],
+      pastPrints:[queuePackage("portrait","Completed",4)],
+      maximumPastPrints:10
+    }
+  });
+  await new Promise(setImmediate);
+  assert.match(nodes.content.innerHTML, /Can be validated, preflighted and started/i);
+  contentClick("start");
+  assert.match(nodes.content.innerHTML, /Confirm start/);
+  contentClick("start");
+  await new Promise(setImmediate);
+  assert.equal(requests.at(-1).url, "/api/sender/jobs/job-1/start");
+  assert.equal(requests.at(-1).method, "POST");
 
   const navEvent = events["desktop-nav:click"];
   assert.ok(navEvent, "Desktop navigation handler is missing");
@@ -284,7 +474,7 @@ async function verify() {
     }
   }
 
-  console.log("Desktop browser smoke checks passed: away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera disabled-state plumbing, integrity state, and read-only controls.");
+  console.log("Desktop browser smoke checks passed: laptop operator controls with feed/Start/Pause/Resume/Stop confirmations, away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera state, and integrity state.");
 }
 
 verify().catch(function (error) {

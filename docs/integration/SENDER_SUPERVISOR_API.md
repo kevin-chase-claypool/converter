@@ -169,8 +169,20 @@ rejected unless the controller is Running or Held.
 
 Typed job-scoped runtime actions with no request body and no owner-lease
 requirement. They resolve the active job and delegate to the existing
-supervisor hold/resume/stop state machine. They remain mock/no-hardware-
-authority in this build.
+supervisor hold/resume/stop state machine. The real transport keeps them
+disabled unless runtime controls are configured and its current controller
+state/capabilities permit the requested action.
+
+### HMI operator Start proxy
+
+`hmi/server.py` exposes `POST /api/sender/jobs/{jobId}/start` only when
+`--allow-runtime-controls` is enabled. The route accepts no request body and is
+same-origin-only. It reads the Sender job, claims the single owner lease with
+its server-side bearer token, runs Validate and Preflight for `Uploaded`,
+`Stopped`, or `Validated` states, calls Start only after `Ready`, and releases
+the lease before returning the final response. It rejects `Interrupted` and
+other non-startable states without attempting automatic recovery. The browser
+never receives the bearer or owner-lease token.
 
 ### Diagnostics and support routes
 
@@ -639,9 +651,11 @@ Tailscale Serve publishes only HMI port `8766` and sender port `8767` as
 tailnet-only HTTPS targets. Funnel and Tailscale SSH remain disabled. The local
 HMI proxy returned `event: sender-state` from loopback port `8766`; its web unit
 loads the sender credential through systemd.
-The HMI runtime proxy flag remains off by default because Tailscale Serve uses
-the same HMI origin. Enabling it exposes only the typed job-runtime POST routes
-to every client that can reach that server.
+The HMI runtime proxy flag remains off by default in the generic CLI because
+Tailscale Serve uses the same HMI origin. The deployed Pi unit intentionally
+enables it for authenticated phone/laptop operator use. It exposes only the
+typed feed/hold/resume/stop routes and the fixed Start proxy above to clients
+that can reach the tailnet-only HMI.
 
 ## Integration test fixture
 

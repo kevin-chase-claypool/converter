@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-12
+- Amended by: ADR-105 for operator controls on both HMI surfaces
 - Refines: ADR-024, ADR-027, ADR-029
 
 ## Context

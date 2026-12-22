@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-phone-laptop-operator-controls"></a>
+### 🟩 2026-12-22 - HMI/SENDER/DEPLOYED - Add phone and laptop operator controls
+
+- Enabled `--allow-runtime-controls` in the deployed HMI unit and shared
+  `operator-controls.js` across the phone touch HMI and laptop `/desktop/`
+  view.
+- Both surfaces expose feed override, Start/Resume, Pause, and
+  confirmation-protected Stop under Sender-reported authority/state. Start
+  requires fresh connected Idle control and an Uploaded/Validated/Ready/Stopped
+  job.
+- Added fixed same-origin `POST /api/sender/jobs/{id}/start`. The HMI server
+  claims the owner lease, runs Validate/Preflight as required, starts only from
+  Ready, and releases the lease before returning. No bearer token, lease token,
+  raw G-code, settings write, jog, macro, recovery, or registration route is
+  exposed to browser JavaScript.
+- Verification: HMI Python **68/68**, JavaScript syntax, phone and laptop smoke
+  suites passed. OTA `529b73ac-dirty-20261222133931` is live; all six services
+  active and runtime policy reports enabled.
+- Authenticated live browser review showed the laptop operator deck and phone
+  `RUNTIME CONTROL` transport deck, correctly disabled for a Completed job
+  with no active job. No live motion action was sent during review.
+- Evidence: `WSW-20261222-001`, `ADR-105`;
+  `2026-12-22-hmi-phone-laptop-operator-controls.md`.
+- Category: windows-software, rp23cnc-software, hmi, phone, laptop,
+  operator-controls, tailscale.
+
 <a id="elog-20261221-apply-staged-ota-and-reduce-ya-acceleration"></a>
 ### 🟩 2026-12-21 - HMI/SENDER/HARDWARE/APPLIED - Apply staged OTA and reduce Y/A acceleration
 

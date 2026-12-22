@@ -322,29 +322,91 @@ button { cursor: pointer; }
   background: repeating-linear-gradient(90deg, #dbe5ef 0 24px, #edf3f8 24px 48px);
 }
 
-.locked-actions {
-  display: flex;
-  flex-wrap: wrap;
+.operator-deck {
+  display: grid;
+  gap: 14px;
+  padding: 4px 0 0;
+}
+
+.operator-feed {
+  display: grid;
+  grid-template-columns: minmax(112px, auto) 54px minmax(160px, 1fr) 54px 64px;
+  gap: 10px;
   align-items: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding-top: 15px;
-  border-top: 1px solid var(--line);
 }
 
-.locked-actions button {
-  min-height: 36px;
-  padding: 0 16px;
-  border: 1px solid #c8d3df;
-  border-radius: 8px;
-  background: #e8edf3;
-  color: #738397;
+.operator-feed-value {
+  display: grid;
+  gap: 3px;
 }
 
-.locked-actions span {
-  margin-left: auto;
+.operator-feed-value small {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .08em;
+}
+
+.operator-feed-value b {
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+}
+
+.operator-feed input[type="range"] {
+  width: 100%;
+  min-height: 38px;
+  accent-color: var(--blue);
+}
+
+.operator-step {
+  padding-inline: 8px;
+}
+
+.operator-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.operator-actions .button {
+  min-height: 46px;
+  font-size: 15px;
+}
+
+.operator-start:not(:disabled) {
+  border-color: var(--green);
+  background: var(--green);
+  color: white;
+}
+
+.operator-pause:not(:disabled) {
+  border-color: #d5a43a;
+  background: #e8bd52;
+  color: #2e260f;
+}
+
+.operator-stop:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red);
+  color: white;
+}
+
+.operator-deck .button:disabled,
+.operator-deck input:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.operator-message {
+  min-height: 18px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.operator-message.error {
+  color: var(--red);
+  font-weight: 700;
 }
 
 .table-wrap {
@@ -796,7 +858,12 @@ button { cursor: pointer; }
   .metric-strip, .metric-strip.compact { grid-template-columns: 1fr; }
   .job-heading { flex-direction: column; }
   .overview-brief { align-items: flex-start; flex-direction: column; }
-  .locked-actions span { width: 100%; margin-left: 0; }
+  .operator-feed {
+    grid-template-columns: minmax(96px, auto) 44px minmax(72px, 1fr) 44px 56px;
+    gap: 5px;
+  }
+  .operator-actions { gap: 6px; }
+  .operator-actions .button { padding-inline: 6px; font-size: 13px; }
   .camera-mode-buttons { width: 100%; margin-left: 0; }
   .camera-mode-buttons .button { flex: 1; }
   .camera-stage { min-height: 220px; }

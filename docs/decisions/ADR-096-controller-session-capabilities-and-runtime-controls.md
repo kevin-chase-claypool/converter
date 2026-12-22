@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-12-15
+- Amended by: ADR-105 for enabled phone/laptop operator controls and Start
 - Related: ADR-021, ADR-022, ADR-026, ADR-028
 
 ## Context

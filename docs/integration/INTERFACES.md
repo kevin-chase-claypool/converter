@@ -164,6 +164,12 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `GET /api/sender/diagnostics` | authenticated sender diagnostics |
 | `GET /api/sender/storage` | authenticated storage diagnostics |
 | `GET /api/sender/storage/integrity` | authenticated read-only integrity results |
+| `GET /api/sender/runtime-policy` | whether this HMI proxy enables operator routes |
+| `POST /api/sender/controller/runtime/feed-override` | typed feed override, `10..200` |
+| `POST /api/sender/controller/runtime/hold` | active-job feed hold |
+| `POST /api/sender/controller/runtime/resume` | active-job resume |
+| `POST /api/sender/controller/runtime/stop` | active-job controlled stop |
+| `POST /api/sender/jobs/{id}/start` | bodyless Validate/Preflight/Start of a permitted job |
 | `GET /api/settings/status` | loopback settings `GET /status` |
 | `GET /api/settings/timeout` | loopback settings `GET /timeout` |
 | `POST /api/settings/brightness` | loopback settings `POST /brightness` |
@@ -177,12 +183,15 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 The Python proxy reads the sender token from
 `$CREDENTIALS_DIRECTORY/sender-token`, supplied from
 `/etc/converter-v2/sender.env` by systemd `LoadCredential`. Browser JavaScript
-never sees the token. The proxy rejects arbitrary upstream paths and refuses a
-non-loopback sender URL. Settings mutations require same-origin browser
-requests, JSON content, and bounded body/response sizes. The HMI may show live
-read-only job state and may open the Run screen on `Starting`, `Running`, or
-`Held`; it still has no upload, Start, Stop, jog, macro, or registration
-command.
+never sees the bearer token, owner-lease token, or raw G-code. The proxy
+rejects arbitrary upstream paths and refuses a non-loopback sender URL.
+Settings and operator mutations require same-origin browser requests and
+bounded bodies. With `--allow-runtime-controls`, the phone touch view and
+laptop `/desktop/` view expose feed override, Start/Resume, Pause, and Stop.
+Start claims the owner lease server-side, runs Validate/Preflight as required,
+calls Sender Start only from Ready, and releases the lease before replying.
+Uploads, persistent settings, jogging, macros, recovery, and registration
+remain unavailable through the HMI proxy.
 
 The proxy and live kiosk URL were deployed to `RPI4-HMI` on 2026-12-12. The HMI
 web unit stayed loopback-only, returned `event: sender-state` through its fixed
@@ -215,9 +224,10 @@ The workflow gate distinguishes non-motion upload from motion authority:
 
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains
-Validated. The deployed sender is still mock/fail-closed, so Start remains
-unavailable. Windows reaches the Pi loopback sender through the authenticated
-tailnet HTTPS proxy or an SSH local forward.
+Validated. Converter V2 and the HMI operator channel both reach the same
+authenticated tailnet Sender; the HMI Start route reuses this safety sequence
+and fails closed when authority, observation freshness, profile, or lease
+evaluation does not pass.
 
 ### CMYK print packages and work queue
 

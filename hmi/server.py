@@ -57,12 +57,17 @@ SENDER_RUNTIME_POST_PATHS = {
 PREVIEW_PATH = re.compile(
     r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/preview\.svg$"
 )
+START_PATH = re.compile(
+    r"^/api/sender/jobs/([A-Za-z0-9._-]{1,128})/start$"
+)
+OPERATOR_OWNER_ID = "xytheta-hmi-operator"
 STATIC_FILES = {
     "",
     "/",
     "/index.html",
     "/app.js",
     "/live-preview.js",
+    "/operator-controls.js",
     "/sender-client.js",
     "/styles.css",
     "/theta-turnstone-theme.css",
@@ -261,6 +266,28 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = unquote(urlsplit(self.path).path)
+        start_match = START_PATH.fullmatch(path)
+        if start_match:
+            if not self.allow_runtime_controls:
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Operator controls are disabled by the HMI proxy"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender operator control",
+                )
+                return
+            if not self.has_same_origin():
+                self.relay_json_response(
+                    403,
+                    "application/json",
+                    b'{"error":"Cross-origin operator control rejected"}',
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender operator control",
+                )
+                return
+            self.proxy_sender_start(start_match.group(1))
+            return
         sender_runtime_path = SENDER_RUNTIME_POST_PATHS.get(path)
         if sender_runtime_path is not None:
             if not self.allow_runtime_controls:
@@ -503,6 +530,163 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             )
         except (URLError, OSError, TimeoutError):
             self.send_error(503, "Sender runtime control unavailable")
+
+    def proxy_sender_start(self, job_id: str) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", "0") or "0")
+        except ValueError:
+            self.send_error(400, "Invalid Content-Length")
+            return
+        if content_length != 0:
+            self.send_error(400, "Start does not accept a request body")
+            return
+
+        job_path = f"/api/v1/jobs/{job_id}"
+        try:
+            job_result = self.exchange_sender_json("GET", job_path)
+            if job_result[0] >= 400:
+                self.relay_sender_json(job_result, "Sender operator control")
+                return
+            state = self.job_state(job_result[2])
+            if state in {"Uploaded", "Stopped"}:
+                actions = ("validate", "preflight", "start")
+            elif state == "Validated":
+                actions = ("preflight", "start")
+            elif state == "Ready":
+                actions = ("start",)
+            else:
+                self.relay_json_response(
+                    409,
+                    "application/json",
+                    json.dumps(
+                        {
+                            "error":
+                                f"Job {job_id} is {state}; Start requires "
+                                "Uploaded, Validated, Ready, or Stopped."
+                        },
+                        separators=(",", ":"),
+                    ).encode("utf-8"),
+                    maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+                    service_label="Sender operator control",
+                )
+                return
+            claimed = self.exchange_sender_json(
+                "POST",
+                "/api/v1/owner/claim",
+                payload=json.dumps(
+                    {"ownerId": OPERATOR_OWNER_ID},
+                    separators=(",", ":"),
+                ).encode("utf-8"),
+            )
+            if claimed[0] >= 400:
+                self.relay_sender_json(claimed, "Sender operator control")
+                return
+            lease_token = self.extract_lease_token(claimed[2])
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            self.send_error(503, "Sender operator control unavailable")
+            return
+
+        outcome = None
+        unavailable = False
+        try:
+            result = job_result
+            for action in actions:
+                result = self.exchange_sender_json(
+                    "POST",
+                    f"{job_path}/{action}",
+                    lease_token=lease_token,
+                    timeout=30,
+                )
+                if result[0] >= 400:
+                    outcome = result
+                    break
+            else:
+                outcome = result
+        except (URLError, OSError, TimeoutError, ValueError, json.JSONDecodeError):
+            unavailable = True
+        finally:
+            try:
+                self.exchange_sender_json(
+                    "POST",
+                    "/api/v1/owner/release",
+                    lease_token=lease_token,
+                    timeout=10,
+                )
+            except (URLError, OSError, TimeoutError):
+                pass
+        if unavailable:
+            self.send_error(503, "Sender operator control unavailable")
+        elif outcome is not None:
+            self.relay_sender_json(outcome, "Sender operator control")
+
+    def exchange_sender_json(
+        self,
+        method: str,
+        upstream_path: str,
+        *,
+        payload: bytes | None = None,
+        lease_token: str | None = None,
+        timeout: int = 15,
+    ) -> tuple[int, str, bytes]:
+        headers = {
+            "Authorization": f"Bearer {self.sender_token}",
+            "Accept": "application/json",
+        }
+        if payload is not None:
+            headers["Content-Type"] = "application/json"
+        if lease_token is not None:
+            headers["X-Owner-Lease"] = lease_token
+        request = Request(
+            f"{self.sender_url}{upstream_path}",
+            data=payload,
+            headers=headers,
+            method=method,
+        )
+        try:
+            with urlopen(request, timeout=timeout) as upstream:
+                body = upstream.read(MAX_SENDER_RUNTIME_RESPONSE_BYTES + 1)
+                if len(body) > MAX_SENDER_RUNTIME_RESPONSE_BYTES:
+                    raise ValueError("Sender response exceeded its size limit")
+                return (
+                    upstream.status,
+                    upstream.headers.get("Content-Type", "application/json"),
+                    body,
+                )
+        except HTTPError as error:
+            body = error.read(MAX_SENDER_RUNTIME_RESPONSE_BYTES + 1)
+            if len(body) > MAX_SENDER_RUNTIME_RESPONSE_BYTES:
+                body = b'{"error":"Sender error response exceeded its size limit"}'
+            return error.code, "application/json", body
+
+    def relay_sender_json(
+        self,
+        result: tuple[int, str, bytes],
+        service_label: str,
+    ) -> None:
+        status, content_type, body = result
+        self.relay_json_response(
+            status,
+            content_type,
+            body,
+            maximum_bytes=MAX_SENDER_RUNTIME_RESPONSE_BYTES,
+            service_label=service_label,
+        )
+
+    @staticmethod
+    def extract_lease_token(body: bytes) -> str:
+        document = json.loads(body.decode("utf-8"))
+        token = document.get("leaseToken") if isinstance(document, dict) else None
+        if not isinstance(token, str) or len(token) < 16:
+            raise ValueError("Sender lease response did not contain a token")
+        return token
+
+    @staticmethod
+    def job_state(body: bytes) -> str:
+        document = json.loads(body.decode("utf-8"))
+        state = document.get("state") if isinstance(document, dict) else None
+        if not isinstance(state, str) or not state:
+            raise ValueError("Sender job response did not contain a state")
+        return state
 
     def proxy_camera_read(self, upstream_path: str) -> None:
         request = Request(

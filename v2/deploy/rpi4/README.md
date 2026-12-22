@@ -58,6 +58,14 @@ HMI and settings-service releases use the separate atomic OTA documented in
 [`../../../hmi/deploy/OTA.md`](../../../hmi/deploy/OTA.md). The sender installer
 does not edit HMI files or units.
 
+The deployed HMI unit starts `server.py` with `--allow-runtime-controls`.
+Authenticated tailnet clients at `/` (phone/touch) and `/desktop/`
+(laptop/browser) can adjust feed override and Start, Pause/Resume, or Stop the
+current job. Start remains a fixed proxy that claims the Sender owner lease,
+validates, preflights, starts only from Ready, and releases the lease. Raw
+G-code, tokens, controller settings, jogging, registration, and recovery are
+not exposed to browser JavaScript.
+
 The read-only probe is controlled by `Sender__ControllerProbe__*` variables in
 `/etc/converter-v2/sender.env`. It defaults to disabled and can send only the
 grblHAL real-time status query `?`. Enabling it does not unlock job, motion, or

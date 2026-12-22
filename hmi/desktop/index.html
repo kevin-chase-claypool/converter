@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./theta-turnstone-desktop.css">
   <script src="../sender-client.js" defer></script>
   <script src="../live-preview.js" defer></script>
+  <script src="../operator-controls.js" defer></script>
   <script src="./desktop.js" defer></script>
 </head>
 <body>
@@ -22,7 +23,7 @@
       </div>
       <nav id="desktop-nav" aria-label="Browser console sections"></nav>
       <div class="sidebar-footer">
-        <span class="read-only-badge">Read-only</span>
+        <span id="runtime-policy-badge" class="read-only-badge">Checking controls</span>
         <a href="../">Open touch console</a>
       </div>
     </aside>
@@ -39,7 +40,7 @@
       </header>
       <main id="content" tabindex="-1"></main>
       <footer id="footer">
-        <span>Sender monitor and Pi-host settings are read-only from this browser.</span>
+        <span id="browser-policy-text">Checking operator-control availability.</span>
         <span id="last-updated">Waiting for data</span>
       </footer>
     </div>

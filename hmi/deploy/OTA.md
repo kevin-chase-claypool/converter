@@ -4,7 +4,8 @@
 
 One HMI release transaction includes:
 
-- touch files `index.html`, `styles.css`, `app.js`, `sender-client.js`;
+- touch files `index.html`, `styles.css`, `app.js`, `sender-client.js`,
+  `operator-controls.js`;
 - browser console files under `desktop/`;
 - the loopback HMI/proxy server;
 - the root settings/power service;
@@ -62,13 +63,14 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    78468286-dirty-20261221230542
-rollback  fa2c7d9c-dirty-20261221230434
-archive   a4831890649292d2b7aa5b34bb281e94e6b67cc5ca414d156100c4ba3d39c9da
+active    529b73ac-dirty-20261222133931
+rollback  097e7618-dirty-20261222004744
+archive   f7068673c1a3f6050cfc510642f564cb718d92111e389a2feea69932ab629feb
 ```
 
-Both release directories are `0755 root:root`. The first legacy copy was
-pruned after the second successful OTA.
+Both release directories are `0755 root:root`. The new operator-controls
+bundle passed checksum, service, HTTPS-policy, settings, camera, and Sender
+health gates and remained active after the transaction.
 
 The `dirty` suffix records only unrelated untracked workspace items `G-code`,
 `host`, and `ioSender`; those paths are not in the HMI bundle. The camera
@@ -85,6 +87,7 @@ The installer requires:
 - `xytheta-display-power.service` and `xytheta-battery-guard.service` active;
 - HTTP `200` from HMI touch and desktop routes on port `8766`;
 - valid same-origin JSON from `/api/settings/status`;
+- `runtimeControlsEnabled=true` from `/api/sender/runtime-policy`;
 - valid integer minutes from `/api/settings/screen-off`;
 - valid camera JSON from both `/api/camera/status` and camera `/healthz`;
 - valid JSON from settings port `8765`;

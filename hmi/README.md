@@ -1,14 +1,14 @@
 # Theta Turnstone Touch Display 2 HMI — navigable frontend
 
-**Status: touch and browser UIs deployed to RPI4-HMI with a read-only sender
-monitor, live machine status, and an installed, disabled-by-default camera
+**Status: touch and browser UIs deployed to RPI4-HMI with live machine status,
+phone/laptop operator controls, and an installed, disabled-by-default camera
 adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
-The Pi-local HMI server proxies the sender's authenticated SSE feed with a
-systemd credential, so neither browser receives the sender bearer token. The
-HMI itself still has **no direct motion authority, physical ESP32-P4 image
-source, calibration store, or Windows synchronization API** connected to these
-surfaces.
+Both surfaces share the operator policy and same-origin requests in
+`operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
+and confirmation-protected Stop. The Pi-local HMI server keeps the Sender
+bearer token and temporary owner lease server-side, so neither browser receives
+either credential.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -20,22 +20,18 @@ The independently scrolling `.view` opts into Chromium's compositor scroll
 layer with `will-change: scroll-position`, avoiding full-shell repaint stalls
 while swiping the themed interface.
 
-By default the frontend never sends controller commands, G-code, machine
-macros, or synthetic calibration approvals. Its always-connected controls
-remain limited to the allowlisted local Pi display, timeout, and system-power
-settings described below. The HMI server has an explicitly enabled,
-allowlisted job-runtime proxy for feed override and active-job hold/resume/stop
-(`--allow-runtime-controls`); it is **off by default**, never exposes a generic
-sender passthrough or bearer token, and does not enable Start, jogging,
-registration, macros, or persistent `$` controller-setting writes.
+The server's `--allow-runtime-controls` flag is off by default for generic
+checkouts and enabled by the deployed unit. It exposes only the fixed typed
+job-runtime routes and one Start route; it never exposes a generic Sender
+passthrough, bearer token, G-code upload, jogging, registration, macros,
+recovery, or persistent `$` controller-setting writes.
 
-The Pi-local .NET 10 sender at `127.0.0.1:8767` now owns the single real
-grblHAL Telnet transport. Its operator-authorized commissioning and print
-actions are available to the authenticated Windows client; the HMI server
-runtime proxy remains off, so browser Start, jog, registration, and macro
-controls remain disabled or simulation-only. The HMI still receives live
-controller state, position, freshness, and active operation through the
-authenticated monitor.
+The Pi-local .NET 10 sender at `127.0.0.1:8767` owns the single real grblHAL
+Telnet transport. The HMI receives live controller state, position,
+freshness, and active operation through the authenticated monitor. Its
+operator channel calls the Sender's typed runtime actions and performs Start
+through the same owner-lease Validate -> Preflight -> Start path as Converter
+V2.
 
 The camera baseline is a stationary west-side ESP32-P4-ETH over the left radial
 half of the bed. The legacy Camera ZB/CoreZB jog and axis placeholders remain
@@ -57,7 +53,8 @@ Run from the repository root:
     CONVERTER_V2_SENDER_TOKEN="replace-with-the-sender-token" \
       python3 server.py --root . --port 8080 \
       --sender-url http://127.0.0.1:8767 \
-      --camera-url http://127.0.0.1:8768
+      --camera-url http://127.0.0.1:8768 \
+      --allow-runtime-controls
 
 Open **http://127.0.0.1:8080/** for the touch console or
 **http://127.0.0.1:8080/desktop/** for the browser console. For a dedicated Pi
@@ -105,7 +102,10 @@ The `/desktop/` **Overview** is intentionally an away-operator dashboard rather
 than a technical status dump: it shows an operator summary, print status, job
 state, reported progress, elapsed time, estimated total, remaining
 time, projected finish, and the same rotating plasma progress preview. It retains a
-camera view only when the camera is enabled and available. Sender build,
+camera view only when the camera is enabled and available. An operator deck at
+the top of Overview and on the Jobs page provides feed −10/+10/100/slider and
+Start or Resume, Pause, and Stop. Start and Stop require a second confirmation
+click. Sender build,
 runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
@@ -119,10 +119,13 @@ Only the content region scrolls vertically. This breakpoint was verified at
 390×844, 360×800, and 320×700 without document or transport horizontal
 overflow; the physical 720×1280 kiosk retains its original layout.
 
-Start remains disabled with the sender authority lock reason. Pause, Resume,
-Stop, and the feed controls become available only when the HMI runtime proxy
-is explicitly enabled and the sender reports the matching job-scoped runtime
-capability. The browser receives no raw G-code or bearer token.
+Start becomes available only when the HMI runtime proxy is enabled, hardware
+authority and `canStartMotion` are true, the controller is connected/fresh and
+Idle, no job is active, and the current job is Uploaded, Validated, Ready, or
+Stopped. The confirmation explains that the Pi will validate and preflight
+before motion. Pause/Resume/Stop and feed controls follow the matching
+Sender-reported runtime capability. The browser receives no raw G-code, bearer
+token, or owner-lease token.
 The System status settings card is strictly read-only; full controller
 settings remain read-only in Converter V2, and persistent `$` edits and raw
 controller commands are not exposed by the HMI.
@@ -197,46 +200,53 @@ POST /api/sender/controller/runtime/feed-override
 POST /api/sender/controller/runtime/hold
 POST /api/sender/controller/runtime/resume
 POST /api/sender/controller/runtime/stop
+POST /api/sender/jobs/{jobId}/start
 ```
 
 The feed endpoint accepts only JSON with one integer `percent` from `10` to
 `200`; the hold/resume/stop routes accept no request body. These are job-scoped
 runtime actions, not persistent controller settings. They do not require the
-desktop owner lease, so the physical HMI can adjust or pause an active job.
-The sender service owns the controller boundary and final action gate; these
-runtime routes currently exercise its mock transport.
+desktop owner lease, so the phone or laptop HMI can adjust or pause an active
+job. The Sender service owns the controller boundary and final action gate.
+
+The Start route is also bodyless and same-origin-only. The HMI server reads the
+job, claims the single owner lease with its server-side token, runs Validate
+and Preflight when the job state requires them, invokes Start only after Ready,
+and releases the lease before returning the final job JSON. It accepts only
+Uploaded, Validated, Ready, or Stopped jobs; Interrupted jobs require the
+separate reviewed recovery flow.
 
 ### Runtime-control deployment boundary
 
 `--allow-runtime-controls` is intentionally a separate startup decision because
-the same HMI origin is published through Tailscale Serve. Do not enable it on a
-deployment that must remain remotely monitor-only. A future dedicated local
-operator channel may distinguish the physical kiosk from remote clients; until
-then, enabling this flag enables the typed job-runtime routes for every HMI
-client that can reach that server. Persistent `$` settings, arbitrary G-code or
-macros, jogging, homing, registration, and Start remain unavailable through
-this proxy.
+the same HMI origin is published through Tailscale Serve. The deployed unit
+enables it so authenticated tailnet clients on the phone and laptop have the
+same operator authority. Do not enable it on a deployment that must remain
+remotely monitor-only. Enabling this flag exposes only the typed routes above
+to every HMI client that can reach that server. Persistent `$` settings,
+arbitrary G-code, macros, jogging, homing, registration, and recovery remain
+unavailable through this proxy.
 
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The reconciled live-status HMI OTA was deployed on 2026-12-21. Active release:
+The operator-controls HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-78468286-dirty-20261221230542
+529b73ac-dirty-20261222133931
 ```
 
 Previous rollback release:
 
 ```text
-fa2c7d9c-dirty-20261221230434
+097e7618-dirty-20261222004744
 ```
 
 The archive SHA-256 was
-`a4831890649292d2b7aa5b34bb281e94e6b67cc5ca414d156100c4ba3d39c9da`.
-Exactly two HMI releases remain. The `dirty` suffix is caused only by unrelated
-untracked workspace items `G-code`, `host`, and `ioSender`, which are not in the
-HMI bundle.
+`f7068673c1a3f6050cfc510642f564cb718d92111e389a2feea69932ab629feb`.
+Exactly two HMI releases remain. The `dirty` suffix records the checksummed
+working-tree build used before this change was committed; unrelated untracked
+workspace items `G-code`, `host`, and `ioSender` are not in the HMI bundle.
 
 Post-deploy verification showed the HMI web/settings/camera/display-power/
 battery-guard and Sender services active, with both helper units enabled.
@@ -489,13 +499,13 @@ diagnostics.
 
 ## Workflow implemented as UI/demo states
 
-1. **RUN:** live read-only sender state opens this page automatically when the
+1. **RUN:** live sender state opens this page automatically when the
    active job enters `Starting`, `Running`, or `Held`. It shows the job name,
    profile, revision, state, elapsed time, optional estimate/progress, path
    preview, work queue, last-10 past prints, fault/hold/recovery status, and the
-   required registration plan.
-   Start/resume, feed hold, confirmation-protected stop, and override controls
-   remain disabled outside demo mode.
+   required registration plan. The fixed transport deck and desktop operator
+   deck provide feed override, Start/Resume, Pause, and confirmation-protected
+   Stop under Sender-reported authority and state.
 2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
 3. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
 4. **INSPECT:** after verified normal end and safe pen park, optical registration → artwork scan → queued still-image package → Windows analysis and validation → Pi commit or cancel/revert acknowledgment → gate release. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
@@ -514,9 +524,9 @@ header, not a duplicated UI choice:
 selects and explains that center-only path without unlocking it. No new `P1XX`
 macro is introduced.
 
-## Required production authority (mutation controls not implemented)
+## Required production authority for remaining locked actions
 
-A **single authenticated Pi-local motion supervisor / sender** must own the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. The frontend must only call this supervisor; it must *not* create another independent grblHAL/ioSender connection. The current SSE/proxy provides the read-only status half of that adapter. Before enabling any presently disabled action:
+A **single authenticated Pi-local motion supervisor / sender** owns the RP23CNC connection, job lifecycle, CoreZB/Theta motion coordination, machine state and interlocks. Both HMI surfaces call only this supervisor through fixed proxy routes and never create another independent grblHAL/ioSender connection. Before enabling any remaining disabled action:
 
 - Extend the stable status/events API with authoritative pen-clear/full-retract
   and park acknowledgments, homing/P100/Q3-mode evidence, camera pose,

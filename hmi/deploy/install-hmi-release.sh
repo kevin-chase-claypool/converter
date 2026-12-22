@@ -85,6 +85,7 @@ fi
 for required in \
     app.js \
     live-preview.js \
+    operator-controls.js \
     index.html \
     styles.css \
     theta-turnstone-theme.css \
@@ -380,6 +381,8 @@ for _ in $(seq 1 30); do
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/settings/status >/tmp/xytheta-hmi-health-settings-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
+            http://127.0.0.1:8766/api/sender/runtime-policy >/tmp/xytheta-hmi-health-runtime-policy.json &&
+       curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/settings/screen-off >/tmp/xytheta-hmi-health-screen-off-proxy.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8766/api/camera/status >/tmp/xytheta-hmi-health-camera-proxy.json &&
@@ -389,7 +392,7 @@ for _ in $(seq 1 30); do
             http://127.0.0.1:8765/status >/tmp/xytheta-hmi-health-status.json &&
        curl --silent --show-error --fail --max-time 2 \
             http://127.0.0.1:8767/healthz >/tmp/xytheta-hmi-health-sender.json &&
-       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); s=json.load(open("/tmp/xytheta-hmi-health-screen-off-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json")); a=json.load(open("/tmp/xytheta-hmi-health-camera.json")); c=json.load(open("/tmp/xytheta-hmi-health-camera-proxy.json")); assert type(s.get("minutes")) is int and a.get("status") == "ok" and isinstance(c.get("enabled"), bool) and c.get("connectionState")' &&
+       python3 -c 'import json; json.load(open("/tmp/xytheta-hmi-health-settings-proxy.json")); s=json.load(open("/tmp/xytheta-hmi-health-screen-off-proxy.json")); json.load(open("/tmp/xytheta-hmi-health-status.json")); json.load(open("/tmp/xytheta-hmi-health-sender.json")); a=json.load(open("/tmp/xytheta-hmi-health-camera.json")); c=json.load(open("/tmp/xytheta-hmi-health-camera-proxy.json")); p=json.load(open("/tmp/xytheta-hmi-health-runtime-policy.json")); assert type(s.get("minutes")) is int and a.get("status") == "ok" and isinstance(c.get("enabled"), bool) and c.get("connectionState") and p.get("runtimeControlsEnabled") is True' &&
        systemctl is-active --quiet "$web_service" "$settings_service" "$camera_service" "$display_power_service" "$battery_guard_service" &&
        run_user_systemctl is-active --quiet "$kiosk_service"; then
         health_ok=1

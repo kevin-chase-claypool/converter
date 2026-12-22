@@ -6,9 +6,11 @@ const path = require("node:path");
 const vm = require("node:vm");
 const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.js"), "utf8");
 const livePreviewSource = fs.readFileSync(path.join(__dirname, "..", "live-preview.js"), "utf8");
+const operatorSource = fs.readFileSync(path.join(__dirname, "..", "operator-controls.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(livePreviewSource, {filename:"live-preview.js"});
+new vm.Script(operatorSource, {filename:"operator-controls.js"});
 new vm.Script(source, {filename:"app.js"});
 
 function boot(search, hash, cameraStatus, runtimeOptions) {
@@ -111,6 +113,15 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
         }
         return jsonResponse(200,runtime.controllerSettings||controllerSettingsSnapshot());
       }
+      if(url.startsWith("/api/sender/jobs/")&&url.endsWith("/start")){
+        if(runtime.failStatus){
+          return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Operator control rejected"});
+        }
+        const job=senderSnapshot({state:"Running",sequence:25,active:true,hasHardwareAuthority:true,controllerProbe:{
+          connectionState:"Connected",controllerState:"Run",isFresh:true,activeOperation:"Running plotter-art.gcode"
+        }}).latestJob;
+        return jsonResponse(200,job);
+      }
       const prefix="/api/sender/controller/runtime/";
       if(url.startsWith(prefix)){
         if(runtime.failStatus){
@@ -134,8 +145,10 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
     clearTimeout(){},
     setInterval(callback, milliseconds){intervals.push({callback,milliseconds});return intervals.length;}
   });
+  window.fetch=context.fetch;
   vm.runInContext(monitorSource,context,{filename:"sender-client.js"});
   vm.runInContext(livePreviewSource,context,{filename:"live-preview.js"});
+  vm.runInContext(operatorSource,context,{filename:"operator-controls.js"});
   vm.runInContext(source,context,{filename:"app.js"});
   function click(id, attr, value){
     const element={disabled:false,dataset:{[attr]:value}};
@@ -202,7 +215,7 @@ function senderSnapshot(options) {
         canReadSettings:true,
         canWriteSettings:false,
         canUseRuntimeControls:true,
-        canStartMotion:false
+        canStartMotion:options.canStartMotion===true
       },
       runtimeControls
     },
@@ -667,6 +680,32 @@ function controllerSettingsSnapshot(options) {
   assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/stop");
   assert.equal(live.requests.at(-1).method,"POST");
 
+  const startReady=boot("","#/home",null,{runtimeControlsEnabled:true});
+  await new Promise(setImmediate);
+  startReady.emitSnapshot(senderSnapshot({
+    state:"Validated",
+    sequence:24,
+    hasHardwareAuthority:true,
+    canStartMotion:true,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Idle",
+      isFresh:true,
+      activeOperation:null
+    }
+  }));
+  assert.match(startReady.nodes.transport.innerHTML,/data-action="start"[^>]*>Start</);
+  assert.doesNotMatch(startReady.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
+  const beforeStart=startReady.requests.length;
+  startReady.action("start","transport");
+  assert.match(startReady.nodes["dialog-root"].innerHTML,/Start plotter-art\.gcode/);
+  assert.equal(startReady.requests.length,beforeStart);
+  startReady.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  assert.equal(startReady.requests.at(-1).url,"/api/sender/jobs/abc12345-profile1/start");
+  assert.equal(startReady.requests.at(-1).method,"POST");
+  assert.equal(startReady.requests.at(-1).body,"");
+
   const policyOff=boot("","#/home",null,{runtimeControlsEnabled:false});
   await new Promise(setImmediate);
   policyOff.emitSnapshot(senderSnapshot({state:"Running",sequence:22,feedOverridePercent:65}));
@@ -761,7 +800,7 @@ function controllerSettingsSnapshot(options) {
   assert.match(queueView.nodes.view.innerHTML,/Upload only · waiting for a print request/);
   assert.match(queueView.nodes.view.innerHTML,/queue-channel current/);
 
-  console.log("HMI smoke checks passed: read-only sender monitor, YCMK queue and last-10 past prints, gated live runtime controls, automatic Run navigation, registration modes, offline gates, 16 views, persistent transport, read-only controller settings subset, network/address settings, camera disabled/ready/unreachable states, splash/timeout, Back fallback and demo lifecycle.");
+  console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop and feed override, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){
   console.error(error);
   process.exitCode=1;

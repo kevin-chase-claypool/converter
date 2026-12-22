@@ -15,6 +15,13 @@
     brightness: null,
     timeoutMinutes: null,
     settingsError: "",
+    runtimeControlsEnabled: false,
+    operator: {
+      busy: false,
+      error: "",
+      confirmAction: "",
+      confirmJobId: ""
+    },
     camera: {
       status: null,
       error: "",
@@ -39,6 +46,8 @@
   var pageTitle = document.getElementById("page-title");
   var connectionPill = document.getElementById("connection-pill");
   var lastUpdated = document.getElementById("last-updated");
+  var runtimePolicyBadge = document.getElementById("runtime-policy-badge");
+  var browserPolicyText = document.getElementById("browser-policy-text");
   var toastTimer;
   var livePreview = window.XYThetaLivePreview ?
     window.XYThetaLivePreview.create({
@@ -46,6 +55,7 @@
       window:window,
       previewUrl:previewUrl
     }) : null;
+  var operatorControls = window.XYThetaOperatorControls || null;
 
   function previewUrl(job) {
     if (!job || !job.id) return "";
@@ -183,6 +193,216 @@
 
   function readySnapshot() {
     return app.snapshot || {status:null, activeJob:null, latestJob:null, workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}, sequence:0, timestamp:""};
+  }
+
+  function loadRuntimePolicy() {
+    fetchJson("/api/sender/runtime-policy").then(function (policy) {
+      app.runtimeControlsEnabled = !!(policy && policy.runtimeControlsEnabled === true);
+      render();
+    }).catch(function () {
+      app.runtimeControlsEnabled = false;
+      render();
+    });
+  }
+
+  function canStartOperator() {
+    return !!operatorControls &&
+      operatorControls.canStart(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function canPauseOperator() {
+    return !!operatorControls &&
+      operatorControls.canPause(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function canResumeOperator() {
+    return !!operatorControls &&
+      operatorControls.canResume(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function canStopOperator() {
+    return !!operatorControls &&
+      operatorControls.canStop(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function canAdjustFeedOperator() {
+    return !!operatorControls &&
+      operatorControls.canAdjustFeed(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
+  function operatorFeedOverride() {
+    return operatorControls ? operatorControls.feedOverride(readySnapshot()) : 100;
+  }
+
+  function operatorConfirming(action, job) {
+    return !!job && app.operator.confirmAction === action &&
+      app.operator.confirmJobId === job.id;
+  }
+
+  function operatorControlsMarkup(job) {
+    if (!job) return "";
+    var feed = operatorFeedOverride();
+    var feedEnabled = canAdjustFeedOperator();
+    var startable = canStartOperator();
+    var resumable = canResumeOperator();
+    var pausable = canPauseOperator();
+    var stoppable = canStopOperator();
+    var confirmingStart = operatorConfirming("start", job);
+    var confirmingStop = operatorConfirming("stop", job);
+    var startAction = resumable ? "resume" : "start";
+    var startDisabled = resumable ? !resumable : !startable;
+    var message = "";
+    if (!app.runtimeControlsEnabled) {
+      message = "Operator controls are disabled by the Pi HMI service.";
+    } else if (!operatorControls) {
+      message = "Operator-control client is unavailable.";
+    } else if (app.operator.busy) {
+      message = "Sending command to the Pi sender…";
+    } else if (app.operator.error) {
+      message = app.operator.error;
+    } else if (confirmingStart) {
+      message = "Confirm start after checking the paper, bed, toolhead and physical E-stop.";
+    } else if (confirmingStop) {
+      message = "Confirm controlled stop. This does not replace the physical E-stop.";
+    } else if (startable) {
+      message = job.name + " can be validated, preflighted and started.";
+    } else if (resumable) {
+      message = "Job is held and ready to resume.";
+    } else if (pausable || stoppable) {
+      message = "Feed override, Pause and Stop are available while the job is active.";
+    } else {
+      message = "No uploaded or active job is available for operator control.";
+    }
+    var startLabel = confirmingStart ? "Confirm start" :
+      resumable ? "▶ Resume" : "▶ Start";
+    var stopLabel = confirmingStop ? "Confirm stop" : "■ Stop";
+    return '<div class="operator-deck" data-operator-controls>' +
+      '<div class="operator-feed">' +
+        '<span class="operator-feed-value"><small>FEED OVERRIDE</small><b data-operator-feed-label>' +
+          feed + '%</b></span>' +
+        '<button type="button" class="button operator-step" data-operator-action="feed-down"' +
+          (feedEnabled ? '' : ' disabled') + ' aria-label="Decrease feed override by 10 percent">−10</button>' +
+        '<input type="range" min="10" max="200" step="1" value="' + feed +
+          '" data-operator-feed aria-label="Feed override percentage"' +
+          (feedEnabled ? '' : ' disabled') + '>' +
+        '<button type="button" class="button operator-step" data-operator-action="feed-up"' +
+          (feedEnabled ? '' : ' disabled') + ' aria-label="Increase feed override by 10 percent">+10</button>' +
+        '<button type="button" class="button operator-step" data-operator-action="feed-reset"' +
+          (feedEnabled ? '' : ' disabled') + '>100%</button>' +
+      '</div>' +
+      '<div class="operator-actions">' +
+        '<button type="button" class="button operator-start" data-operator-action="' +
+          startAction + '"' + (startDisabled ? ' disabled' : '') + '>' + startLabel + '</button>' +
+        '<button type="button" class="button operator-pause" data-operator-action="pause"' +
+          (pausable ? '' : ' disabled') + '>Ⅱ Pause</button>' +
+        '<button type="button" class="button operator-stop" data-operator-action="stop"' +
+          (stoppable ? '' : ' disabled') + '>' + stopLabel + '</button>' +
+      '</div>' +
+      '<p class="operator-message' + (app.operator.error ? ' error' : '') +
+        '" role="status">' + escapeHtml(message) + '</p>' +
+    '</div>';
+  }
+
+  function operatorRequest(operation, successMessage) {
+    if (!operatorControls || app.operator.busy) return Promise.resolve(false);
+    app.operator.busy = true;
+    app.operator.error = "";
+    render();
+    return Promise.resolve().then(operation).then(function (data) {
+      app.operator.busy = false;
+      app.operator.confirmAction = "";
+      app.operator.confirmJobId = "";
+      if (data && typeof data.feedOverridePercent === "number") {
+        var snapshot = readySnapshot();
+        if (snapshot.status) snapshot.status.runtimeControls = data;
+      } else if (data && data.id) {
+        var snapshot = readySnapshot();
+        if (snapshot.latestJob && snapshot.latestJob.id === data.id) {
+          snapshot.latestJob = data;
+        }
+        if (snapshot.activeJob && snapshot.activeJob.id === data.id) {
+          snapshot.activeJob = data;
+        }
+        if (["Starting", "Running", "Held"].indexOf(data.state) >= 0) {
+          snapshot.activeJob = data;
+        }
+      }
+      toast(successMessage);
+      render();
+      return true;
+    }).catch(function (error) {
+      app.operator.busy = false;
+      app.operator.error = error.message || "Operator control unavailable";
+      toast(app.operator.error);
+      render();
+      return false;
+    });
+  }
+
+  function requestFeedOverride(percent) {
+    if (!canAdjustFeedOperator()) return Promise.resolve(false);
+    var target = Math.max(10, Math.min(200, Math.round(Number(percent) || 100)));
+    return operatorRequest(
+      function () { return operatorControls.requestFeedOverride(target); },
+      "Feed override set to " + target + "%."
+    );
+  }
+
+  function handleOperatorAction(action, job) {
+    if (!job) return;
+    if (action === "feed-down" || action === "feed-up" || action === "feed-reset") {
+      var target = action === "feed-reset" ?
+        100 : operatorFeedOverride() + (action === "feed-down" ? -10 : 10);
+      requestFeedOverride(target);
+      return;
+    }
+    if (action === "pause") {
+      if (!canPauseOperator()) return;
+      app.operator.confirmAction = "";
+      app.operator.confirmJobId = "";
+      operatorRequest(
+        function () { return operatorControls.requestRuntimeAction("hold"); },
+        "Feed hold acknowledged by sender."
+      );
+      return;
+    }
+    if (action === "resume") {
+      if (!canResumeOperator()) return;
+      app.operator.confirmAction = "";
+      app.operator.confirmJobId = "";
+      operatorRequest(
+        function () { return operatorControls.requestRuntimeAction("resume"); },
+        "Resume acknowledged by sender."
+      );
+      return;
+    }
+    if (action === "start" && canStartOperator()) {
+      if (!operatorConfirming("start", job)) {
+        app.operator.confirmAction = "start";
+        app.operator.confirmJobId = job.id;
+        app.operator.error = "";
+        render();
+        return;
+      }
+      operatorRequest(
+        function () { return operatorControls.requestStartJob(job.id); },
+        "Start acknowledged by sender."
+      );
+      return;
+    }
+    if (action === "stop" && canStopOperator()) {
+      if (!operatorConfirming("stop", job)) {
+        app.operator.confirmAction = "stop";
+        app.operator.confirmJobId = job.id;
+        app.operator.error = "";
+        render();
+        return;
+      }
+      operatorRequest(
+        function () { return operatorControls.requestRuntimeAction("stop"); },
+        "Stop acknowledged by sender."
+      );
+    }
   }
 
   function currentJob() {
@@ -356,8 +576,7 @@
 
   function jobCard(job) {
     if (!job) {
-      return '<div class="empty-state"><div><b>No job loaded</b><br><span>The Pi sender has not published a job.</span></div></div>' +
-        lockedActions();
+      return '<div class="empty-state"><div><b>No job loaded</b><br><span>The Pi sender has not published a job.</span></div></div>';
     }
     var stateStyle = job.state === "Faulted" || job.state === "Interrupted" ? "bad" :
       job.state === "Held" ? "waiting" : "good";
@@ -379,17 +598,7 @@
         ["Started", escapeHtml(dateLabel(job.startedAt))],
         ["Finished", escapeHtml(dateLabel(job.finishedAt))]
       ]) +
-      jobPreview(job) +
-      lockedActions();
-  }
-
-  function lockedActions() {
-    return '<div class="locked-actions" aria-label="Locked job controls">' +
-      '<button type="button" disabled>Start</button>' +
-      '<button type="button" disabled>Pause</button>' +
-      '<button type="button" disabled>Stop</button>' +
-      '<span>Locked: sender hardware authority is false.</span>' +
-    '</div>';
+      jobPreview(job);
   }
 
   function metric(label, value, attribute) {
@@ -712,6 +921,7 @@
   function renderOverview() {
     var job = currentJob();
     return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
+      (job ? card("Operator controls", operatorControlsMarkup(job), "wide") : "") +
       card("Current print", overviewJobCard(job), "wide") +
       overviewCameraCard() +
     '</div>';
@@ -721,7 +931,7 @@
     var job = currentJob();
     var workQueue=workQueueSnapshot();
     return '<div class="dashboard-grid">' +
-      card("Current sender job", jobCard(job), "wide") +
+      card("Current sender job", jobCard(job) + operatorControlsMarkup(job), "wide") +
       card("Work queue",
         workQueueBody(workQueue.queue,false,"Converter V2 uploads CMYK sets here in Y → C → M → K order."),
         "wide") +
@@ -729,7 +939,7 @@
         workQueueBody(workQueue.pastPrints,true,"Completed CMYK packages will roll into this last-10 history."),
         "wide") +
       card("Browser policy",
-        '<div class="notice">Live state and X/Y path previews come from the immutable sender job record. Raw G-code and lease credentials never enter browser JavaScript.</div>',
+        '<div class="notice">Operator commands use fixed same-origin Pi proxy routes with no browser token. Raw G-code, controller settings, jog commands and owner-lease credentials never enter browser JavaScript.</div>',
         "wide") +
     '</div>';
   }
@@ -867,8 +1077,32 @@
         finishedAt:job.finishedAt
       }:null,
       activeJobId:snapshot.activeJob && snapshot.activeJob.id || null,
+      status:{
+        hasHardwareAuthority:snapshot.status &&
+          snapshot.status.hasHardwareAuthority === true,
+        capabilities:snapshot.status && snapshot.status.capabilities || null,
+        runtimeControls:snapshot.status && snapshot.status.runtimeControls || null
+      },
+      operator:{
+        enabled:app.runtimeControlsEnabled,
+        busy:app.operator.busy,
+        error:app.operator.error || "",
+        confirmAction:app.operator.confirmAction || "",
+        confirmJobId:app.operator.confirmJobId || "",
+        feed:operatorControls ?
+          operatorControls.feedOverride(snapshot) : 100,
+        canStart:operatorControls ?
+          operatorControls.canStart(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
+        canPause:operatorControls ?
+          operatorControls.canPause(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
+        canResume:operatorControls ?
+          operatorControls.canResume(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
+        canStop:operatorControls ?
+          operatorControls.canStop(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false
+      },
       controller:{
         connectionState:probe.connectionState,
+        controllerState:probe.controllerState,
         isFresh:probe.isFresh,
         alarm:probe.controllerState === "Alarm",
         activeOperation:probe.activeOperation || null,
@@ -959,6 +1193,13 @@
     pageTitle.textContent = sections[app.section].title;
     connectionPill.textContent = statusLabel();
     connectionPill.className = "status-pill " + statusClass();
+    runtimePolicyBadge.textContent = app.runtimeControlsEnabled ?
+      "Operator controls" : "Monitor only";
+    runtimePolicyBadge.className = "read-only-badge " +
+      (app.runtimeControlsEnabled ? "enabled" : "");
+    browserPolicyText.textContent = app.runtimeControlsEnabled ?
+      "Authenticated operator controls use the Pi sender. Physical emergency stop remains independent." :
+      "Live monitor only; operator controls are disabled by the Pi HMI service.";
     setMarkup(content, renderers[app.section]());
     updateOverviewClock();
     syncLivePreview();
@@ -1025,6 +1266,12 @@
   });
 
   content.addEventListener("click", function (event) {
+    var operatorButton = event.target.closest("[data-operator-action]");
+    if (operatorButton) {
+      if (operatorButton.disabled) return;
+      handleOperatorAction(operatorButton.dataset.operatorAction, currentJob());
+      return;
+    }
     var button = event.target.closest("[data-camera-action]");
     if (!button || button.disabled) return;
     var action = button.dataset.cameraAction;
@@ -1046,6 +1293,20 @@
       }
       render();
     }
+  });
+
+  content.addEventListener("input", function (event) {
+    var input = event.target;
+    if (!input || !input.matches || !input.matches("[data-operator-feed]")) return;
+    if (typeof content.querySelector !== "function") return;
+    var label = content.querySelector("[data-operator-feed-label]");
+    if (label) label.textContent = String(input.value) + "%";
+  });
+
+  content.addEventListener("change", function (event) {
+    var input = event.target;
+    if (!input || !input.matches || !input.matches("[data-operator-feed]")) return;
+    requestFeedOverride(Number(input.value));
   });
 
   content.addEventListener("error", function (event) {
@@ -1078,6 +1339,7 @@
         if (!snapshot) return;
         var previousJob = currentJob();
         var previousProgress = previousJob ? previousJob.progressPercent : null;
+        var previousState = previousJob ? previousJob.state : "";
         [snapshot.activeJob, snapshot.latestJob].forEach(function (job) {
           if (!job || (job.progressPercent !== null &&
               job.progressPercent !== undefined)) return;
@@ -1096,6 +1358,13 @@
           (incomingJob ? incomingJob.progressPercent : null) !== previousProgress;
         var previousSignature = overviewSnapshotSignature(app.snapshot);
         app.snapshot = snapshot;
+        var nextJob = snapshot.activeJob || snapshot.latestJob;
+        if (app.operator.confirmJobId &&
+            (!nextJob || nextJob.id !== app.operator.confirmJobId ||
+             nextJob.state !== previousState)) {
+          app.operator.confirmAction = "";
+          app.operator.confirmJobId = "";
+        }
         app.connection = "connected";
         app.connectionError = "";
         if (app.section === "overview" && previousSignature &&
@@ -1117,6 +1386,7 @@
   }
 
   render();
+  loadRuntimePolicy();
   loadSettings();
   loadSenderDiagnostics();
   loadCameraStatus(false);

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import sys
 import tempfile
 import threading
@@ -40,6 +41,7 @@ RUNTIME_CONTROL_BODY = (
     b'{"feedOverridePercent":85,"canAdjustFeedOverride":true,'
     b'"canPause":true,"canResume":false,"canStop":true,"isPersistent":false}'
 )
+OPERATOR_LEASE_TOKEN = "operator-lease-token-1234567890"
 CAMERA_STATUS_BODY = (
     b'{"enabled":true,"connectionState":"Ready","endpoint":"127.0.0.1:80",'
     b'"sources":[],"updatedAt":"2026-12-13T14:00:00Z",'
@@ -55,6 +57,23 @@ CAMERA_STREAM_BODY = (
 class FakeSenderHandler(BaseHTTPRequestHandler):
     requests: list[tuple[str, str]] = []
     post_requests: list[tuple[str, str, str, bytes]] = []
+    lease_headers: list[str] = []
+    job_state = "Uploaded"
+
+    @classmethod
+    def job_body(cls) -> bytes:
+        return json.dumps(
+            {
+                "id": "job-1",
+                "name": "operator-test.gcode",
+                "profileId": "test-profile",
+                "state": cls.job_state,
+                "revision": 3,
+                "lineCount": 42,
+                "motionMode": "XYOnly",
+            },
+            separators=(",", ":"),
+        ).encode("utf-8")
 
     def do_GET(self) -> None:
         type(self).requests.append(
@@ -91,12 +110,16 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
         if self.path == "/api/v1/controller/runtime":
             self.send_json(200, RUNTIME_CONTROL_BODY)
             return
+        if self.path == "/api/v1/jobs/job-1":
+            self.send_json(200, type(self).job_body())
+            return
         self.send_error(404)
 
     def do_POST(self) -> None:
         content_length = int(self.headers.get("Content-Length", "0") or "0")
         body = self.rfile.read(content_length) if content_length else b""
         authorization = self.headers.get("Authorization", "")
+        type(self).lease_headers.append(self.headers.get("X-Owner-Lease", ""))
         type(self).post_requests.append(
             (
                 self.path,
@@ -107,6 +130,45 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
         )
         if authorization != f"Bearer {TEST_TOKEN}":
             self.send_error(401)
+            return
+        if self.path == "/api/v1/owner/claim":
+            self.send_json(
+                200,
+                (
+                    '{"leaseToken":"'
+                    + OPERATOR_LEASE_TOKEN
+                    + '","snapshot":{"ownerId":"xytheta-hmi-operator"}}'
+                ).encode("utf-8"),
+            )
+            return
+        if self.path == "/api/v1/owner/release":
+            if self.headers.get("X-Owner-Lease") != OPERATOR_LEASE_TOKEN:
+                self.send_error(409)
+                return
+            self.send_response(204)
+            self.end_headers()
+            return
+        if self.path in {
+            "/api/v1/jobs/job-1/validate",
+            "/api/v1/jobs/job-1/preflight",
+            "/api/v1/jobs/job-1/start",
+        }:
+            if self.headers.get("X-Owner-Lease") != OPERATOR_LEASE_TOKEN:
+                self.send_error(409)
+                return
+            action = self.path.rsplit("/", 1)[-1]
+            transitions = {
+                ("validate", "Uploaded"): "Validated",
+                ("validate", "Stopped"): "Validated",
+                ("preflight", "Validated"): "Ready",
+                ("start", "Ready"): "Running",
+            }
+            next_state = transitions.get((action, type(self).job_state))
+            if next_state is None:
+                self.send_error(409)
+                return
+            type(self).job_state = next_state
+            self.send_json(200, type(self).job_body())
             return
         if self.path in {
             "/api/v1/controller/runtime/feed-override",
@@ -252,6 +314,8 @@ class MonitorProxyTests(unittest.TestCase):
     def setUp(self) -> None:
         FakeSenderHandler.requests = []
         FakeSenderHandler.post_requests = []
+        FakeSenderHandler.lease_headers = []
+        FakeSenderHandler.job_state = "Uploaded"
         FakeSettingsHandler.requests = []
         FakeCameraHandler.requests = []
         self.sender = LocalServer(FakeSenderHandler).__enter__()
@@ -529,6 +593,92 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertEqual(404, raised.exception.code)
         self.assertEqual([], FakeSenderHandler.post_requests)
 
+    def test_operator_start_is_disabled_by_default(self):
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url("/api/sender/jobs/job-1/start"),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=5)
+        self.assertEqual(403, raised.exception.code)
+        self.assertIn(
+            b"Operator controls are disabled",
+            raised.exception.read(),
+        )
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+    def test_operator_start_validates_preflights_starts_and_releases_lease(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url("/api/sender/jobs/job-1/start"),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with urlopen(request, timeout=5) as response:
+            body = response.read()
+        self.assertEqual("Running", json.loads(body)["state"])
+        self.assertNotIn(OPERATOR_LEASE_TOKEN.encode(), body)
+        self.assertEqual(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/jobs/job-1/validate",
+                "/api/v1/jobs/job-1/preflight",
+                "/api/v1/jobs/job-1/start",
+                "/api/v1/owner/release",
+            ],
+            [entry[0] for entry in FakeSenderHandler.post_requests],
+        )
+        self.assertEqual(
+            [
+                "",
+                OPERATOR_LEASE_TOKEN,
+                OPERATOR_LEASE_TOKEN,
+                OPERATOR_LEASE_TOKEN,
+                OPERATOR_LEASE_TOKEN,
+            ],
+            FakeSenderHandler.lease_headers,
+        )
+        self.assertEqual("Running", FakeSenderHandler.job_state)
+
+    def test_operator_start_rejects_bad_body_origin_and_unstartable_state(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        for headers, expected in (
+            ({"Origin": "https://evil.example"}, 403),
+            ({"Origin": origin, "Content-Type": "text/plain"}, 400),
+        ):
+            body = b"unexpected" if expected == 400 else b""
+            with self.subTest(status=expected):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(
+                        Request(
+                            self.proxy_url("/api/sender/jobs/job-1/start"),
+                            data=body,
+                            headers=headers,
+                            method="POST",
+                        ),
+                        timeout=5,
+                    )
+                self.assertEqual(expected, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+        FakeSenderHandler.job_state = "Completed"
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url("/api/sender/jobs/job-1/start"),
+                    headers={"Origin": origin},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(409, raised.exception.code)
+        self.assertIn(b"Start requires", raised.exception.read())
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
     def test_camera_status_is_proxied_through_a_fixed_route(self):
         with urlopen(
             self.proxy_url("/api/camera/status"),
@@ -593,7 +743,17 @@ class MonitorProxyTests(unittest.TestCase):
 
         self.assertIn("Theta Turnstone Browser Console", body)
         self.assertIn("desktop.js", body)
+        self.assertIn("operator-controls.js", body)
         self.assertIn("theta-turnstone-desktop.css", body)
+        self.assertIn('id="runtime-policy-badge"', body)
+        self.assertIn('id="browser-policy-text"', body)
+
+    def test_hmi_service_enables_the_typed_operator_proxy(self):
+        unit = (
+            HMI_ROOT / "deploy" / "xytheta-hmi-web.service"
+        ).read_text(encoding="utf-8")
+        self.assertIn("--allow-runtime-controls", unit)
+        self.assertIn("operator proxy", unit)
 
     def test_theme_styles_font_and_turnstone_asset_are_served(self):
         cases = (
@@ -681,9 +841,13 @@ class MonitorProxyTests(unittest.TestCase):
             desktop_html = response.read().decode("utf-8")
         with urlopen(self.proxy_url("/live-preview.js"), timeout=5) as response:
             script = response.read().decode("utf-8")
+        with urlopen(self.proxy_url("/operator-controls.js"), timeout=5) as response:
+            operators = response.read().decode("utf-8")
 
         self.assertIn('src="./live-preview.js"', html)
         self.assertIn('src="../live-preview.js"', desktop_html)
+        self.assertIn('src="./operator-controls.js"', html)
+        self.assertIn('src="../operator-controls.js"', desktop_html)
         self.assertIn("workCoordinateOffset", script)
         self.assertIn("MOTOR_DEGREES_PER_BED_REVOLUTION", script)
         self.assertIn("activeJobProgressPercent", script)
@@ -691,6 +855,9 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertIn("plasma-head", script)
         self.assertIn("live-completed-path", script)
         self.assertIn("live-pen-marker", script)
+        self.assertIn("requestStartJob", operators)
+        self.assertIn("/api/sender/controller/runtime/", operators)
+        self.assertIn('controllerState === "Idle"', operators)
 
     def test_crossed_o_font_and_wordmark_contract(self):
         with urlopen(self.proxy_url("/"), timeout=5) as response:
