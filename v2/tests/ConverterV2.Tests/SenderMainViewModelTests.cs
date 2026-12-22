@@ -52,7 +52,7 @@ public sealed class SenderMainViewModelTests
 
         Assert.True(viewModel.CanUpload);
         Assert.False(viewModel.CanStartPrint);
-        Assert.True(viewModel.CanUploadAndStart);
+        Assert.False(viewModel.CanUploadAndStart);
 
         viewModel.SetSenderJob(
             CreateJob(SenderJobState.Ready),
@@ -60,6 +60,7 @@ public sealed class SenderMainViewModelTests
 
         Assert.True(viewModel.CanStartPrint);
         Assert.True(viewModel.CanStartPrintAction);
+        Assert.True(viewModel.CanUploadAndStart);
     }
 
     [Fact]
@@ -268,6 +269,9 @@ public sealed class SenderMainViewModelTests
             DateTimeOffset.UtcNow,
             ControllerProbe: null,
             OwnerLease: null));
+        var now = DateTimeOffset.UtcNow;
+        viewModel.MarkHomeAndRegistrationEvidence(now);
+        viewModel.MarkPenClearAndParkEvidence(now);
         var requested = new List<DeviceSendIntent>();
         viewModel.SendToDeviceRequested +=
             (_, args) => requested.Add(args.Intent);
@@ -341,7 +345,115 @@ public sealed class SenderMainViewModelTests
             new PlanSummaryRow("Output", "No G-code file was saved"),
             viewModel.PlanSummaryRows);
         Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+        var now = DateTimeOffset.UtcNow;
+        viewModel.MarkHomeAndRegistrationEvidence(now);
+        viewModel.MarkPenClearAndParkEvidence(now);
         Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Print_order_checklist_advances_and_expires_with_verified_steps()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var now = DateTimeOffset.UtcNow;
+        viewModel.HasSource = true;
+
+        Assert.Equal(5, viewModel.PrintReadinessSteps.Count);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal(
+            "Next: Slice plate.",
+            viewModel.PrintReadinessSummary);
+
+        viewModel.SetTransientSliceResult(
+            CreateSliceResult(),
+            viewModel.SettingsFingerprint);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            now,
+            ControllerProbe: null,
+            OwnerLease: null,
+            Capabilities: CreateCommissioningCapabilities()));
+
+        Assert.True(viewModel.PrintReadinessSteps[0].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[1].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsCurrent);
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.StartsWith(
+            "Next: Home & Register",
+            viewModel.PrintReadinessSummary);
+
+        viewModel.MarkHomeAndRegistrationEvidence(now);
+
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.StartsWith(
+            "Next: Pen Up & Park",
+            viewModel.PrintReadinessSummary);
+
+        viewModel.MarkPenClearAndParkEvidence(now);
+
+        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[4].IsCurrent);
+        Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.Equal(
+            "Ready. Choose Send and print.",
+            viewModel.PrintReadinessSummary);
+
+        viewModel.RefreshSafetyEvidence(
+            now + TimeSpan.FromMinutes(6));
+
+        Assert.False(viewModel.HasFreshCommissioningEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsCurrent);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public void Blocked_preflight_marks_confirmed_home_and_highlights_pen_clear()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        viewModel.HasSource = true;
+        viewModel.SetTransientSliceResult(
+            CreateSliceResult(),
+            viewModel.SettingsFingerprint);
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            Capabilities: CreateCommissioningCapabilities()));
+
+        viewModel.SetSenderPreflightBlocked(
+            "Safety preflight failed",
+            [
+                "Pen-clear state is not confirmed.",
+                "Post-clear park position is not confirmed."
+            ]);
+
+        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.StartsWith(
+            "Next: Pen Up & Park",
+            viewModel.PrintReadinessSummary);
     }
 
     [Fact]
@@ -556,6 +668,18 @@ public sealed class SenderMainViewModelTests
             now,
             Revision: 2,
             SenderMotionMode.XYOnly);
+    }
+
+    private static SenderControllerCapabilities
+        CreateCommissioningCapabilities()
+    {
+        return new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
     }
 
     private static PlanningResult CreateSliceResult()

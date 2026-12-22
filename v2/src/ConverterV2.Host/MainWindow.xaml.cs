@@ -59,6 +59,7 @@ public partial class MainWindow : Window
     private string? _singleArtworkOutputFingerprint;
     private MotionPlayback? _playback;
     private DispatcherTimer? _playbackTimer;
+    private DispatcherTimer? _machineEvidenceTimer;
     private DateTimeOffset _lastPlaybackTick;
     private bool _resetPendingSceneView;
     private DispatcherTimer? _renderProbeTimer;
@@ -184,6 +185,7 @@ public partial class MainWindow : Window
             }
 
             LoadSvg(_startupOptions.FixturePath);
+            StartMachineEvidenceTimer();
         }
         catch (Exception exception)
         {
@@ -1786,7 +1788,8 @@ public partial class MainWindow : Window
             {
                 _viewModel.SetSenderPreflightBlocked(
                     "Uploaded and validated; preflight blocked: " +
-                    FormatSenderError(preflightException));
+                    FormatSenderError(preflightException),
+                    SenderBlockingReasons(preflightException));
             }
         }
         catch (Exception exception)
@@ -1883,8 +1886,27 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
+            var blockedReasons = SenderBlockingReasons(exception);
+            if (blockedReasons.Count > 0)
+            {
+                _viewModel.ObservePreflightBlockedReasons(
+                    blockedReasons);
+            }
+            var detail = FormatSenderError(exception);
             _viewModel.SetSenderOperationStatus(
-                "Upload and start failed: " + FormatSenderError(exception));
+                "Upload and start failed: " + detail);
+            MessageBox.Show(
+                this,
+                "Print was not started." +
+                Environment.NewLine +
+                Environment.NewLine +
+                detail +
+                Environment.NewLine +
+                Environment.NewLine +
+                "The Print order checklist above shows the next required step. The controller was not started.",
+                "Send and print blocked",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
         finally
         {
@@ -1943,6 +1965,12 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
+            var blockedReasons = SenderBlockingReasons(exception);
+            if (blockedReasons.Count > 0)
+            {
+                _viewModel.ObservePreflightBlockedReasons(
+                    blockedReasons);
+            }
             _viewModel.SetSenderOperationStatus(
                 "Start Print failed: " + FormatSenderError(exception));
         }
@@ -2005,6 +2033,16 @@ public partial class MainWindow : Window
             };
             var status = await client.GetStatusAsync(_senderLifetime.Token);
             _viewModel.SetSenderConnection(status);
+            if (e.Action == ControllerCommissioningAction.HomeAndRegister)
+            {
+                _viewModel.MarkHomeAndRegistrationEvidence(
+                    DateTimeOffset.UtcNow);
+            }
+            else
+            {
+                _viewModel.MarkPenClearAndParkEvidence(
+                    DateTimeOffset.UtcNow);
+            }
             var message =
                 $"{title} completed: {result.Command} returned {result.ControllerState}. Safety evidence is fresh.";
             _viewModel.SetCommissioningStatus(message);
@@ -2117,6 +2155,19 @@ public partial class MainWindow : Window
             SenderActionBlockedException blocked =>
                 blocked.Message,
             _ => exception.Message
+        };
+    }
+
+    private static IReadOnlyCollection<string> SenderBlockingReasons(
+        Exception exception)
+    {
+        return exception switch
+        {
+            SenderApiException api when api.Reasons.Count > 0 =>
+                api.Reasons,
+            SenderActionBlockedException blocked =>
+                blocked.Reasons,
+            _ => Array.Empty<string>()
         };
     }
 
@@ -2505,6 +2556,7 @@ public partial class MainWindow : Window
     private void MainWindow_Closed(object? sender, EventArgs e)
     {
         _playbackTimer?.Stop();
+        _machineEvidenceTimer?.Stop();
         _renderProbeTimer?.Stop();
         _senderLifetime.Cancel();
         _senderLifetime.Dispose();
@@ -2531,5 +2583,17 @@ public partial class MainWindow : Window
         };
         _renderProbeTimer.Tick += (_, _) => GlControl.InvalidateVisual();
         _renderProbeTimer.Start();
+    }
+
+    private void StartMachineEvidenceTimer()
+    {
+        _machineEvidenceTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _machineEvidenceTimer.Tick +=
+            (_, _) => _viewModel.RefreshSafetyEvidence(
+                DateTimeOffset.UtcNow);
+        _machineEvidenceTimer.Start();
     }
 }

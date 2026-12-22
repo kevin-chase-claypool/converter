@@ -591,6 +591,27 @@ enable the send actions without a separate Device click. **Check sender**
 remains the retry action after a transient network or token failure. A missing
 token stays locked, and render self-tests skip the startup request.
 
+Convert also shows a persistent **PRINT ORDER** checklist between the header
+and work area. It presents five numbered cards with live state, a one-line
+Next instruction, and the next action button:
+
+1. **Slice** -> **Slice plate**;
+2. **Connect sender** -> **Check sender**;
+3. **Home + register** -> **Home & Register**;
+4. **Pen clear + park** -> **Pen Up & Park**;
+5. **Print** -> **Send & print**.
+
+Completed steps turn green, the current step is outlined in cyan, waiting or
+blocked steps retain their reason, and the two commissioning confirmations show
+their remaining five-minute freshness window. A blocked Preflight uses its
+structured safety reasons to mark already-confirmed homing/registration while
+highlighting only the missing toolhead step. The checklist buttons call the
+same guarded commands and confirmation dialogs as Device; they do not add a
+second controller path. **Send and print** stays disabled until the current
+slice, sender authority, and either fresh commissioning evidence or a current
+Ready Preflight are present. A blocked combined action now raises a visible
+dialog and updates the checklist.
+
 The client:
 
 - checks `/api/v1/status`;
@@ -621,9 +642,10 @@ For **Convert**, **Slice plate** first creates a current in-memory exact output
 without a save dialog. Send to printer then becomes available with an
 authenticated sender and matching profile; it uploads that text directly,
 validates it, and attempts non-motion Preflight. Send and print requires
-`hasHardwareAuthority=true` and performs a new upload → validate → preflight →
-start sequence without reusing older safety evidence. Changing the source or
-settings fingerprint invalidates the slice before either send action.
+`hasHardwareAuthority=true` plus current commissioning/Preflight readiness and
+performs a new upload → validate → fresh preflight → start sequence without
+reusing older Start safety evidence. Changing the source or settings
+fingerprint invalidates the slice before either send action.
 
 For **CMYK**, the client verifies the passed audited manifest and four hashes,
 then sends one package request. Send to printer creates the four immutable jobs
@@ -1076,6 +1098,9 @@ with the explicit Python 3.13 executable:
   Pi sender before any **Check sender** click. Slicing the default artwork then
   enabled **Send to printer** with “Upload is available” and no manual Device
   step.
+- Live WPF inspection verified the five-card Print order ribbon, completed
+  Slice/Connect states, the cyan current-step outline, disabled out-of-order
+  Send & print, and advancement to “Next: Home & Register” after slicing.
 - Sender client tests verify bearer auth, one owner lease, exact file hash and
   idempotency, required upload headers, Uploaded -> Validated -> Preflight ->
   Start ordering, structured safety reasons, and zero HTTP calls for gated

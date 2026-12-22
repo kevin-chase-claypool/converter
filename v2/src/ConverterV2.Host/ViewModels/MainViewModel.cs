@@ -14,6 +14,8 @@ namespace ConverterV2.Host.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private const double MaximumPenDiameterMm = 6.0;
+    private static readonly TimeSpan SafetyEvidenceLifetime =
+        TimeSpan.FromMinutes(5);
     private static readonly Regex NativeArtworkMetricsPattern = new(
         @"Native\s+(?<motion>[A-Za-z][A-Za-z-]*)\s+artwork:\s*" +
         @"(?<contours>\d+)\s+contours,\s*" +
@@ -32,6 +34,11 @@ public sealed partial class MainViewModel : ObservableObject
         PreparationToolCatalog.SingleArtwork;
     private PlannerSettingsProfile? _baseSettingsProfile;
     private bool _syncingPenWidthText;
+    private DateTimeOffset? _preflightEvidenceExpiresAt;
+    private DateTimeOffset? _homeRegistrationEvidenceExpiresAt;
+    private DateTimeOffset? _penClearParkEvidenceExpiresAt;
+    private int? _displayedHomeFreshnessMinutes;
+    private int? _displayedPenFreshnessMinutes;
 
     public MainViewModel(
         string deviceUrl,
@@ -62,6 +69,7 @@ public sealed partial class MainViewModel : ObservableObject
         ConvertSettings.ProfileChanged +=
             OnConvertSettingsProfileChanged;
         UpdateGate();
+        RefreshPrintReadiness();
     }
 
     public event EventHandler? OpenSvgRequested;
@@ -322,6 +330,20 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _hasFreshSafeState;
 
     [ObservableProperty]
+    private bool _hasFreshHomeAndRegistrationEvidence;
+
+    [ObservableProperty]
+    private bool _hasFreshPenClearAndParkEvidence;
+
+    [ObservableProperty]
+    private IReadOnlyList<PrintReadinessStep> _printReadinessSteps =
+        Array.Empty<PrintReadinessStep>();
+
+    [ObservableProperty]
+    private string _printReadinessSummary =
+        "Slice the artwork to begin the print sequence.";
+
+    [ObservableProperty]
     private bool _hasMatchingJobProfile;
 
     [ObservableProperty]
@@ -470,10 +492,15 @@ public sealed partial class MainViewModel : ObservableObject
         !IsSenderBusy &&
         !string.IsNullOrWhiteSpace(SenderJobId);
 
+    public bool HasFreshCommissioningEvidence =>
+        HasFreshHomeAndRegistrationEvidence &&
+        HasFreshPenClearAndParkEvidence;
+
     public bool CanUploadAndStart =>
         IsSingleArtworkWorkflow &&
         CanUpload &&
         HasHardwareAuthority &&
+        (HasFreshSafeState || HasFreshCommissioningEvidence) &&
         !IsSenderBusy &&
         !IsPlanning &&
         !IsPreviewPlanning;
@@ -868,6 +895,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (isCurrent)
         {
             HasFreshSafeState = false;
+            _preflightEvidenceExpiresAt = null;
             HasMatchingJobProfile =
                 !string.IsNullOrWhiteSpace(SenderProfileId);
             SenderJobId = string.Empty;
@@ -915,6 +943,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasTransientSlice = false;
         _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
+        _preflightEvidenceExpiresAt = null;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
@@ -936,6 +965,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasTransientSlice = false;
         _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
+        _preflightEvidenceExpiresAt = null;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
@@ -1200,6 +1230,7 @@ public sealed partial class MainViewModel : ObservableObject
     public void SetSenderConnection(SenderServiceStatus status)
     {
         ArgumentNullException.ThrowIfNull(status);
+        var isNewConnection = !HasAuthenticatedSender;
         HasAuthenticatedSender = true;
         HasHardwareAuthority = status.HasHardwareAuthority;
         CanRunCommissioningActions =
@@ -1207,6 +1238,14 @@ public sealed partial class MainViewModel : ObservableObject
         _senderControllerState = status.ControllerState;
         _activeSenderJobId = status.ActiveJobId;
         HasFreshSafeState = false;
+        _preflightEvidenceExpiresAt = null;
+        if (isNewConnection)
+        {
+            _homeRegistrationEvidenceExpiresAt = null;
+            _penClearParkEvidenceExpiresAt = null;
+            HasFreshHomeAndRegistrationEvidence = false;
+            HasFreshPenClearAndParkEvidence = false;
+        }
         SenderTokenStatus =
             "API token accepted from the Windows user environment.";
         var authority = status.HasHardwareAuthority
@@ -1232,6 +1271,11 @@ public sealed partial class MainViewModel : ObservableObject
         _senderControllerState = SenderControllerState.Disconnected;
         _activeSenderJobId = null;
         HasFreshSafeState = false;
+        _preflightEvidenceExpiresAt = null;
+        _homeRegistrationEvidenceExpiresAt = null;
+        _penClearParkEvidenceExpiresAt = null;
+        HasFreshHomeAndRegistrationEvidence = false;
+        HasFreshPenClearAndParkEvidence = false;
         SenderConnectionStatus = message;
         CommissioningStatus = "Controller commissioning actions are unavailable.";
         ControllerSettings.SetUnavailable(message);
@@ -1248,7 +1292,19 @@ public sealed partial class MainViewModel : ObservableObject
             job.ProfileId,
             SenderProfileId,
             StringComparison.Ordinal);
-        HasFreshSafeState = preflightPassed && job.State == SenderJobState.Ready;
+        var preflightReady =
+            preflightPassed &&
+            job.State == SenderJobState.Ready;
+        HasFreshSafeState = preflightReady;
+        var now = DateTimeOffset.UtcNow;
+        _preflightEvidenceExpiresAt = preflightReady
+            ? now + SafetyEvidenceLifetime
+            : null;
+        if (preflightReady)
+        {
+            SetHomeAndRegistrationEvidence(now + SafetyEvidenceLifetime);
+            SetPenClearAndParkEvidence(now + SafetyEvidenceLifetime);
+        }
         SenderJobStatus =
             $"{job.Name} | {job.State} | rev {job.Revision} | {job.ProfileId}";
         UpdateGate();
@@ -1266,11 +1322,131 @@ public sealed partial class MainViewModel : ObservableObject
             $"queue order {order}.";
     }
 
-    public void SetSenderPreflightBlocked(string message)
+    public void SetSenderPreflightBlocked(
+        string message,
+        IReadOnlyCollection<string>? reasons = null)
     {
         HasFreshSafeState = false;
+        _preflightEvidenceExpiresAt = null;
         SenderJobStatus = message;
+        if (reasons is { Count: > 0 })
+        {
+            ObservePreflightBlockedReasons(reasons);
+        }
         UpdateGate();
+    }
+
+    public void MarkHomeAndRegistrationEvidence(
+        DateTimeOffset observedAt)
+    {
+        SetHomeAndRegistrationEvidence(
+            observedAt + SafetyEvidenceLifetime);
+        NotifySenderCommandStates();
+    }
+
+    public void MarkPenClearAndParkEvidence(
+        DateTimeOffset observedAt)
+    {
+        SetPenClearAndParkEvidence(
+            observedAt + SafetyEvidenceLifetime);
+        NotifySenderCommandStates();
+    }
+
+    public void ObservePreflightBlockedReasons(
+        IReadOnlyCollection<string> reasons)
+    {
+        ArgumentNullException.ThrowIfNull(reasons);
+        var now = DateTimeOffset.UtcNow + SafetyEvidenceLifetime;
+        var homeConfirmed = !reasons.Any(
+            reason =>
+                reason.Contains(
+                    "Machine home",
+                    StringComparison.OrdinalIgnoreCase) ||
+                reason.Contains(
+                    "P100 frame registration",
+                    StringComparison.OrdinalIgnoreCase) ||
+                reason.Contains(
+                    "P100 registration evidence",
+                    StringComparison.OrdinalIgnoreCase));
+        var penConfirmed = !reasons.Any(
+            reason =>
+                reason.Contains(
+                    "Pen-clear",
+                    StringComparison.OrdinalIgnoreCase) ||
+                reason.Contains(
+                    "Post-clear park",
+                    StringComparison.OrdinalIgnoreCase) ||
+                reason.Contains(
+                    "Park evidence",
+                    StringComparison.OrdinalIgnoreCase));
+        if (homeConfirmed)
+        {
+            SetHomeAndRegistrationEvidence(now);
+        }
+        if (homeConfirmed && penConfirmed)
+        {
+            SetPenClearAndParkEvidence(now);
+        }
+        RefreshPrintReadiness();
+    }
+
+    public void RefreshSafetyEvidence(DateTimeOffset now)
+    {
+        var evidenceExpired = false;
+        if (_preflightEvidenceExpiresAt is { } preflightExpiry &&
+            preflightExpiry <= now &&
+            HasFreshSafeState)
+        {
+            _preflightEvidenceExpiresAt = null;
+            HasFreshSafeState = false;
+            evidenceExpired = true;
+        }
+        if (_homeRegistrationEvidenceExpiresAt is { } homeExpiry &&
+            homeExpiry <= now &&
+            HasFreshHomeAndRegistrationEvidence)
+        {
+            _homeRegistrationEvidenceExpiresAt = null;
+            HasFreshHomeAndRegistrationEvidence = false;
+            evidenceExpired = true;
+        }
+        if (_penClearParkEvidenceExpiresAt is { } penExpiry &&
+            penExpiry <= now &&
+            HasFreshPenClearAndParkEvidence)
+        {
+            _penClearParkEvidenceExpiresAt = null;
+            HasFreshPenClearAndParkEvidence = false;
+            evidenceExpired = true;
+        }
+
+        if (evidenceExpired)
+        {
+            UpdateGate();
+            return;
+        }
+
+        if (GetRemainingFreshnessMinutes(
+                _homeRegistrationEvidenceExpiresAt,
+                now) != _displayedHomeFreshnessMinutes ||
+            GetRemainingFreshnessMinutes(
+                _penClearParkEvidenceExpiresAt,
+                now) != _displayedPenFreshnessMinutes)
+        {
+            RefreshPrintReadiness(now);
+        }
+    }
+
+    private void SetHomeAndRegistrationEvidence(
+        DateTimeOffset expiresAt)
+    {
+        _homeRegistrationEvidenceExpiresAt = expiresAt;
+        HasFreshHomeAndRegistrationEvidence = true;
+    }
+
+    private void SetPenClearAndParkEvidence(
+        DateTimeOffset expiresAt)
+    {
+        _penClearParkEvidenceExpiresAt = expiresAt;
+        HasFreshPenClearAndParkEvidence = true;
     }
 
     public void SetSenderOperationStatus(string message)
@@ -1747,6 +1923,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();
         DownloadSupportBundleCommand.NotifyCanExecuteChanged();
+        RefreshPrintReadiness();
     }
 
     private void NotifyOutputCommandStates()
@@ -1757,6 +1934,218 @@ public sealed partial class MainViewModel : ObservableObject
         PreviewActionCommand.NotifyCanExecuteChanged();
         SlicePlateActionCommand.NotifyCanExecuteChanged();
         ExportGcodeCommand.NotifyCanExecuteChanged();
+        RefreshPrintReadiness();
+    }
+
+    private void RefreshPrintReadiness(DateTimeOffset? observedAt = null)
+    {
+        if (!IsSingleArtworkWorkflow)
+        {
+            PrintReadinessSteps = Array.Empty<PrintReadinessStep>();
+            PrintReadinessSummary = string.Empty;
+            return;
+        }
+
+        var now = observedAt ?? DateTimeOffset.UtcNow;
+        _displayedHomeFreshnessMinutes =
+            GetRemainingFreshnessMinutes(
+                _homeRegistrationEvidenceExpiresAt,
+                now);
+        _displayedPenFreshnessMinutes =
+            GetRemainingFreshnessMinutes(
+                _penClearParkEvidenceExpiresAt,
+                now);
+        var sliceComplete = HasCurrentUploadableOutput;
+        var senderComplete =
+            HasAuthenticatedSender &&
+            HasHardwareAuthority;
+        var homeComplete =
+            HasFreshHomeAndRegistrationEvidence ||
+            HasFreshSafeState;
+        var penComplete =
+            HasFreshPenClearAndParkEvidence ||
+            HasFreshSafeState;
+
+        var sliceState = sliceComplete
+            ? PrintReadinessStepState.Complete
+            : IsPlanning || HasSource
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var sliceStatus = sliceComplete
+            ? "Complete · held in memory"
+            : IsPlanning
+                ? "Slicing…"
+                : HasSource
+                    ? "Next · create exact G-code"
+                    : "Load artwork to begin";
+
+        var senderState = senderComplete
+            ? PrintReadinessStepState.Complete
+            : sliceComplete
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var senderStatus = senderComplete
+            ? "Complete · hardware authority"
+            : IsSenderBusy && !HasAuthenticatedSender
+                ? "Connecting…"
+                : HasAuthenticatedSender
+                    ? "Connected · motion locked"
+                    : sliceComplete
+                        ? "Next · authenticate sender"
+                        : "Waiting for slice";
+
+        var homeState = homeComplete
+            ? PrintReadinessStepState.Complete
+            : sliceComplete && senderComplete
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var homeStatus = homeComplete
+            ? FormatFreshness(
+                "Confirmed",
+                _homeRegistrationEvidenceExpiresAt,
+                now)
+            : sliceComplete && senderComplete
+                ? "Next · bed clear, pen lifted"
+                : !senderComplete
+                    ? "Waiting for sender"
+                    : "Waiting for Slice plate";
+        if (!homeComplete &&
+            HasAuthenticatedSender &&
+            HasHardwareAuthority &&
+            !CanRunCommissioningActions)
+        {
+            homeStatus = "Blocked · sender capability unavailable";
+            homeState = PrintReadinessStepState.Blocked;
+        }
+
+        var penState = penComplete
+            ? PrintReadinessStepState.Complete
+            : homeComplete && senderComplete
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var penStatus = penComplete
+            ? FormatFreshness(
+                "Confirmed",
+                _penClearParkEvidenceExpiresAt,
+                now)
+            : homeComplete && senderComplete
+                ? "Next · confirm clear and park"
+                : !senderComplete
+                    ? "Waiting for sender"
+                    : !sliceComplete
+                        ? "Waiting for Slice plate"
+                        : "Waiting for Home & Register";
+        if (!penComplete &&
+            HasAuthenticatedSender &&
+            HasHardwareAuthority &&
+            !CanRunCommissioningActions)
+        {
+            penStatus = "Blocked · sender capability unavailable";
+            penState = PrintReadinessStepState.Blocked;
+        }
+
+        var printReady =
+            sliceComplete &&
+            senderComplete &&
+            homeComplete &&
+            penComplete;
+        var printState = printReady
+            ? PrintReadinessStepState.Current
+            : PrintReadinessStepState.Waiting;
+        var printStatus = printReady
+            ? "Next · Send and print"
+            : "Waiting for steps above";
+
+        PrintReadinessSteps =
+        [
+            new(
+                1,
+                "Slice",
+                sliceStatus,
+                "Slice plate",
+                SlicePlateActionCommand,
+                sliceState),
+            new(
+                2,
+                "Connect sender",
+                senderStatus,
+                "Check sender",
+                CheckSenderCommand,
+                senderState),
+            new(
+                3,
+                "Home + register",
+                homeStatus,
+                "Home & Register",
+                HomeAndRegisterCommand,
+                homeState),
+            new(
+                4,
+                "Pen clear + park",
+                penStatus,
+                "Pen Up & Park",
+                PenUpAndParkCommand,
+                penState),
+            new(
+                5,
+                "Print",
+                printStatus,
+                "Send & print",
+                SendAndPrintCommand,
+                printState)
+        ];
+
+        PrintReadinessSummary =
+            !HasSource
+                ? "Load artwork to begin."
+                : IsPlanning
+                    ? "Slicing the current artwork."
+                    : !sliceComplete
+                        ? "Next: Slice plate."
+                        : !HasAuthenticatedSender
+                            ? "Next: connect to the Pi sender."
+                            : !HasHardwareAuthority
+                                ? "Sender connected, but hardware control is unavailable."
+                                : !homeComplete
+                                    ? "Next: Home & Register with the bed clear and pen lifted."
+                                    : !penComplete
+                                        ? "Next: Pen Up & Park to confirm the toolhead is clear and parked."
+                                        : "Ready. Choose Send and print.";
+    }
+
+    private static string FormatFreshness(
+        string prefix,
+        DateTimeOffset? expiresAt,
+        DateTimeOffset now)
+    {
+        if (expiresAt is null)
+        {
+            return $"{prefix} · device confirmed";
+        }
+
+        var remaining = expiresAt.Value - now;
+        if (remaining <= TimeSpan.Zero)
+        {
+            return $"{prefix} expired · run again";
+        }
+
+        return
+            $"{prefix} · {Math.Max(0, (int)Math.Ceiling(remaining.TotalMinutes)):0} min left";
+    }
+
+    private static int? GetRemainingFreshnessMinutes(
+        DateTimeOffset? expiresAt,
+        DateTimeOffset now)
+    {
+        if (expiresAt is null)
+        {
+            return null;
+        }
+
+        var remaining = expiresAt.Value - now;
+        return remaining <= TimeSpan.Zero
+            ? 0
+            : (int)Math.Ceiling(remaining.TotalMinutes);
     }
 
     private void NotifyPlaybackCommandStates()

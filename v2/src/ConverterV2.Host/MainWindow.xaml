@@ -19,6 +19,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="64" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="48" />
         </Grid.RowDefinitions>
@@ -86,7 +87,144 @@
             </Grid>
         </Border>
 
-        <Grid Grid.Row="1" Margin="14">
+        <Border Grid.Row="1"
+                Padding="18,9"
+                Background="#0D1924"
+                BorderBrush="#21384A"
+                BorderThickness="0,0,0,1"
+                Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
+            <Border.Resources>
+                <Style x:Key="ChecklistButtonStyle"
+                       TargetType="Button"
+                       BasedOn="{StaticResource SecondaryButtonStyle}">
+                    <Setter Property="Padding" Value="8,4" />
+                    <Setter Property="MinHeight" Value="28" />
+                    <Setter Property="FontSize" Value="11" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </Style>
+            </Border.Resources>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="176" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="{StaticResource AccentBrush}"
+                               Text="PRINT ORDER" />
+                    <TextBlock Margin="0,5,10,0"
+                               FontSize="11"
+                               Foreground="#D5E2EA"
+                               TextWrapping="Wrap"
+                               Text="{Binding PrintReadinessSummary}" />
+                </StackPanel>
+
+                <ItemsControl Grid.Column="1"
+                              ItemsSource="{Binding PrintReadinessSteps}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="3,0"
+                                    Padding="8,7"
+                                    CornerRadius="7"
+                                    BorderThickness="1">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#101C27" />
+                                        <Setter Property="BorderBrush" Value="#294153" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter Property="Background" Value="#102C39" />
+                                                <Setter Property="BorderBrush" Value="#43D3E8" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                <Setter Property="Background" Value="#10291F" />
+                                                <Setter Property="BorderBrush" Value="#397D5A" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsBlocked}" Value="True">
+                                                <Setter Property="Background" Value="#2B1D18" />
+                                                <Setter Property="BorderBrush" Value="#9A573F" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="25" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="21"
+                                                Height="21"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"
+                                                CornerRadius="11"
+                                                BorderThickness="1">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="#263847" />
+                                                    <Setter Property="BorderBrush" Value="#5C7487" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                            <Setter Property="Background" Value="#127D90" />
+                                                            <Setter Property="BorderBrush" Value="#6EE4F2" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsComplete}" Value="True">
+                                                            <Setter Property="Background" Value="#246641" />
+                                                            <Setter Property="BorderBrush" Value="#70D49B" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsBlocked}" Value="True">
+                                                            <Setter Property="Background" Value="#713E30" />
+                                                            <Setter Property="BorderBrush" Value="#E29A7D" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="White"
+                                                       Text="{Binding Badge}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="1"
+                                                   VerticalAlignment="Center"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#EDF5FA"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Text="{Binding Title}" />
+                                    </Grid>
+                                    <TextBlock Grid.Row="1"
+                                               Margin="0,4,0,5"
+                                               FontSize="10"
+                                               Foreground="#9FB3C3"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding Status}" />
+                                    <Button Grid.Row="2"
+                                            Style="{StaticResource ChecklistButtonStyle}"
+                                            Command="{Binding ActionCommand}"
+                                            Content="{Binding ActionLabel}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="286" />
                 <ColumnDefinition Width="*" />
@@ -1891,7 +2029,7 @@
             </Border>
         </Grid>
 
-        <Border Grid.Row="2"
+        <Border Grid.Row="3"
                 Background="#0A141D"
                 BorderBrush="#253B4D"
                 BorderThickness="0,1,0,0">

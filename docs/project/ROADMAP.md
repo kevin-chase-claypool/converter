@@ -1528,6 +1528,15 @@ fresh-safety gates. A settings/source identity change invalidates the slice;
 Release suites pass `499/499`; the live WPF slice smoke check showed no save
 dialog. An authenticated no-save network send remains for Pi integration
 testing. Evidence: `WSW-20261222-007`, ADR-107.
+Progress 2026-12-22: Convert now makes that order visible in a five-card
+**PRINT ORDER** ribbon with guarded buttons for Slice plate, Check sender,
+Home & Register, Pen Up & Park, and Send & print. Completed/current/waiting
+states, a Next instruction, commissioning freshness, and structured Preflight
+reasons show what is complete and what remains; out-of-order Send & print is
+disabled and a blocked combined action is visible. Debug tests pass `501/501`;
+Debug and isolated Release builds are clean. A read-only Pi readiness snapshot
+would remove the Host's five-minute presentation assumption and show evidence
+created outside the current Windows session. Evidence: `WSW-20261222-009`.
 Progress 2026-12-21: dense native Preview no longer uses exhaustive geometry
 scans. Endpoint joining uses a tolerance grid, routing uses an X-axis sweep
 with AABB broad-phase filtering before the unchanged exact intersection test,

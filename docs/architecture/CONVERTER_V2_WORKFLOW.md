@@ -64,6 +64,12 @@ Current implementation:
   save dialog; CMYK retains its audited package publication action. The send
   actions set the existing upload-only or upload-and-print intent and retain
   all sender, profile, safe-state, and hardware-authority gates.
+- Convert shows a **PRINT ORDER** ribbon directly below that header with five
+  numbered, command-backed steps: Slice plate, Check sender, Home & Register,
+  Pen Up & Park, and Send & print. Each card reports Complete, Current,
+  Waiting, or Blocked plus freshness, while a compact Next instruction names
+  the next operation. This is presentation over the existing guarded commands,
+  not a second commissioning or sender path.
 - Runs the capability-routed native planner with Python fallback through
   `IPlannerBackend`.
 - Holds a Convert slice in memory for optional sending, while a separate
@@ -276,7 +282,11 @@ Current implementation:
   `SenderJobUploadPlan`, then enables Upload after one authenticated sender and
   a matching profile/fingerprint are present.
 - Disables Start Print until hardware authority and fresh safe state exist.
-- Parses sender safety rejection reasons without enabling motion.
+- Parses sender safety rejection reasons without enabling motion, marks
+  confirmed homing/registration when Preflight reports only missing toolhead
+  evidence, and highlights the missing Pen Up & Park or other next checklist
+  step. A failed combined Send & print displays an explicit dialog instead of
+  leaving its error only in the Device sidebar.
 - Shows grouped read-only controller settings, unknown IDs, freshness and
   fingerprint, and feed-override plus pause/resume/stop controls gated by the
   sender-reported runtime capabilities.

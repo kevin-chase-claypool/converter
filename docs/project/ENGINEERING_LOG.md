@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261222-converter-v2-print-order-checklist"></a>
+### 🟩 2026-12-22 - CONVERTER V2/SENDER/UX/VERIFIED - Show the print sequence as a live checklist
+
+- Added a persistent **PRINT ORDER** ribbon directly below the Convert header:
+  Slice -> Connect sender -> Home + register -> Pen clear + park -> Print. Each
+  card has its own guarded button, visible Complete/Current/Waiting/Blocked
+  state, and a compact Next instruction.
+- A pen-clear/park-only Preflight block now marks already-confirmed
+  homing/registration and highlights Pen Up & Park. Commissioning successes
+  show a five-minute freshness countdown. Combined Send & print now requires
+  current slice/sender/readiness evidence and shows a visible dialog when
+  blocked; Pi Preflight and fresh Start authority remain authoritative.
+- Verification: Debug build and tests passed **501/501** with zero warnings;
+  isolated Release built with zero warnings. Live Debug WPF inspection showed
+  the five-card ribbon, completed Slice/Connect states, cyan current
+  Home + register card, disabled out-of-order Send & print, and advancement to
+  “Next: Home & Register” after slicing. No macro, upload, or motion was run.
+- Deployment boundary: the Release process retaining the operator's completed
+  slice was not closed. The checklist is verified in Debug and isolated
+  Release and reaches that executable on its next clean rebuild.
+- Evidence: `WSW-20261222-009`;
+  `docs/changes/windows-software/2026/2026-12-22-converter-v2-print-order-checklist.md`.
+- Category: windows-software, converter-v2, workflow, print-order, checklist,
+  commissioning, sender, preflight, ux.
+
 <a id="elog-20261222-converter-v2-auto-connect-sender"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/SENDER/UX/VERIFIED - Authenticate the configured sender at startup
 
