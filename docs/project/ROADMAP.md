@@ -1918,8 +1918,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   layout scaled to full device width, with kiosk and landscape exclusions.
   First handset output revealed visible-viewport clipping under browser page
   zoom; `visualViewport`-based fit logic and apply-path tests were added.
-  Corrected HMI release `4b67e346-dirty-20261222145641` is live. Physical
-  handset confirmation remains to be observed. Evidence:
+  Second handset attempt still exceeded the physical width, so `screen.width`
+  and `screen.height` now bound the fit; device mode applies scale 1 to the
+  physical short edge. Final HMI release
+  `1587a974-dirty-20261222145953` is live. Physical handset confirmation
+  remains to be observed. Evidence:
   `WSW-20261222-004`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,

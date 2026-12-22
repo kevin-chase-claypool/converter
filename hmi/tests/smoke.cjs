@@ -341,6 +341,15 @@ function controllerSettingsSnapshot(options) {
     width:480,
     height:900
   });
+  const deviceFit=viewportFit.planFor(
+    606,1080,true,480,900,360,800
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(deviceFit)),{
+    mode:"device",
+    scale:1,
+    width:360,
+    height:800
+  });
   assert.equal(viewportFit.planFor(980,1740,false),null);
   assert.equal(viewportFit.planFor(720,1280,true),null);
   assert.equal(viewportFit.planFor(1280,720,true),null);
@@ -371,6 +380,18 @@ function controllerSettingsSnapshot(options) {
   assert.equal(cssProperties["--phone-fit-height"],"900.000px");
   assert.equal(attributes["data-phone-fit-mode"],"visible");
   assert.equal(classes.has("phone-fit-active"),true);
+  const appliedDevice=viewportFitApi.apply({
+    document:fakeDocument,
+    matchMedia:()=>({matches:true}),
+    innerWidth:606,
+    innerHeight:1080,
+    visualViewport:{width:480,height:900},
+    screen:{width:360,height:800}
+  });
+  assert.equal(appliedDevice.mode,"device");
+  assert.equal(cssProperties["--phone-fit-width"],"360px");
+  assert.equal(cssProperties["--phone-fit-height"],"800.000px");
+  assert.equal(attributes["data-phone-fit-mode"],"device");
 }
 {
   const api=boot("").window.XYThetaLivePreview._test;

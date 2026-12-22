@@ -19,8 +19,12 @@
   fits visible width at scale 1, while truly wide visible portrait viewports
   still use the 480 logical target. Smoke tests now exercise the apply path and
   CSS variables.
-- Corrected OTA `4b67e346-dirty-20261222145641` is live with rollback
-  `c762ff63-dirty-20261222142303`; desktop IAB remains untransformed.
+- A second handset image still clipped on the right, showing browser-visible
+  width was still wider than the physical handset. Added `screen.width/height`
+  as the final short-edge authority: layout/visible 480+ on a 360×800 screen
+  fits 360×800 at scale 1.
+- Final OTA `1587a974-dirty-20261222145953` is live with rollback
+  `4b67e346-dirty-20261222145641`; desktop IAB remains untransformed.
 - Evidence: `WSW-20261222-004`;
   `2026-12-22-phone-wide-viewport-fill.md`.
 - Category: windows-software, rp23cnc-software, hmi, phone, viewport,

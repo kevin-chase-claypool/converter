@@ -53,6 +53,10 @@ browser accessibility override) selecting the capped 720 px centered shell.
   zoom makes the visible width narrower than the layout viewport (for example
   layout 606 / visible 480), the app fits the visible width at scale 1 rather
   than magnifying past the right edge.
+- Uses the physical CSS short edge from `screen.width/height` as the final
+  authority when the browser still reports a wider viewport than the handset
+  (for example layout/visible 480+ with a 360 px device), fitting that actual
+  device width at scale 1.
 - Sets explicit transformed body dimensions and shell width/height through
   `--phone-fit-scale`, `--phone-fit-width`, and `--phone-fit-height`.
 - Recomputes on resize/orientation change and removes the fit outside the
@@ -70,13 +74,15 @@ browser accessibility override) selecting the capped 720 px centered shell.
     matching scaled height;
   - layout 606×1080 with visible 480×900: visible-fit mode, scale 1,
     480×900 logical dimensions, avoiding right-edge clipping;
+  - the same viewport with physical screen 360×800: device mode, scale 1,
+    360×800 logical dimensions;
   - fine-pointer 980×1740: excluded;
   - 720×1280 kiosk: excluded;
   - 1280×720 and 800×360 landscape: excluded.
 - HMI server contract covers serving and loading `viewport-fit.js` only on the
   touch interface and the transformed-shell CSS selector.
-- HMI OTA `4b67e346-dirty-20261222145641` is live with rollback
-  `c762ff63-dirty-20261222142303`.
+- HMI OTA `1587a974-dirty-20261222145953` is live with rollback
+  `4b67e346-dirty-20261222145641`.
 - Desktop IAB review at 1280×720 kept `phone-fit-active=false`, preserving the
   720 px centered touch layout on non-qualifying viewports.
 

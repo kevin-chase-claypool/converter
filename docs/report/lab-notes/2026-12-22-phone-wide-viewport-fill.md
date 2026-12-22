@@ -35,6 +35,11 @@ breakpoint, then prevent the wide-layout gutter.
    set width/height to the visible dimensions and scale 1.
 8. Update the smoke suite to exercise the `viewport-fit.js` apply path and CSS
    custom properties, then redeploy.
+9. A second handset image remained right-clipped, showing that the browser's
+   reported visible width could still exceed the handset's CSS width. Add a
+   device-authoritative branch using `screen.width/height`; when the physical
+   short edge is ≤600 and differs from the browser viewport, fit that exact
+   width at scale 1.
 
 ## Results
 
@@ -44,18 +49,22 @@ breakpoint, then prevent the wide-layout gutter.
 - Fine-pointer desktop, 720×1280 kiosk, and landscape cases: no transform.
 - Layout 606×1080 / visible 480×900: visible-fit mode at scale 1, width 480,
   height 900; apply path sets those CSS variables and mode attribute.
+- Layout 606×1080 / visible 480×900 on screen 360×800: device mode, width 360,
+  height 800, scale 1.
 - Touch/desktop Node smokes and HMI asset/header tests passed.
-- Corrected HMI OTA release: `4b67e346-dirty-20261222145641`.
+- Final device-authoritative HMI OTA release:
+  `1587a974-dirty-20261222145953`.
 - Corrected archive SHA-256:
-  `cfa3a942c185e3d93f6829b597b47eaeba75e1b2409c7fb1cfb6d4ebc5c2ddf8`.
+  `106410b650f4f0fce25bc8efd68eafb9301be8cc7b2a02d162caf17090a45848`.
 
 ## Interpretation
 
 The first normalization used the layout viewport and enlarged the body, which
 became clipped when browser page zoom made the visible viewport narrower. The
-corrected logic reads `visualViewport`, applies scale 1 in that mismatch case,
-and keeps the scaled 480 px target only when the visible phone viewport itself
-is unusually wide.
+second used the browser-visible viewport, which still exceeded the handset in
+the reported case. The final logic bounds by the physical CSS screen short
+edge, applies scale 1, and keeps the scaled 480 px target only when both
+browser and physical device dimensions are genuinely wide.
 
 ## Decisions and next action
 

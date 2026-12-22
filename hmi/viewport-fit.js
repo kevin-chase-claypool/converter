@@ -9,12 +9,29 @@
     layoutHeight,
     coarsePointer,
     visibleWidth,
-    visibleHeight
+    visibleHeight,
+    deviceWidth,
+    deviceHeight
   ) {
     var width = Number(visibleWidth) || layoutWidth;
     var height = Number(visibleHeight) || layoutHeight;
     if (!coarsePointer || width <= 0 || height <= 0) {
       return null;
+    }
+    deviceWidth = Number(deviceWidth) || 0;
+    deviceHeight = Number(deviceHeight) || 0;
+    if (deviceWidth > 0 && deviceWidth <= 600 &&
+        (layoutWidth - deviceWidth > 4 ||
+         width - deviceWidth > 4)) {
+      return {
+        mode:"device",
+        scale:1,
+        width:Math.round(deviceWidth),
+        height:Math.min(
+          height,
+          deviceHeight > 0 ? deviceHeight : height
+        )
+      };
     }
     if (layoutWidth > 600 && width <= 600 &&
         layoutWidth - width > 4) {
@@ -61,12 +78,19 @@
     var layoutWidth = Number(env.innerWidth) || 0;
     var layoutHeight = Number(env.innerHeight) || 0;
     var visual = env.visualViewport || {};
+    var screen = env.screen || {};
+    var screenWidth = Number(screen.width) || 0;
+    var screenHeight = Number(screen.height) || 0;
     var plan = planFor(
       layoutWidth,
       layoutHeight,
       coarse,
       Number(visual.width) || layoutWidth,
-      Number(visual.height) || layoutHeight
+      Number(visual.height) || layoutHeight,
+      screenWidth > 0 && screenHeight > 0 ?
+        Math.min(screenWidth, screenHeight) : 0,
+      screenWidth > 0 && screenHeight > 0 ?
+        Math.max(screenWidth, screenHeight) : 0
     );
     if (!plan) {
       clear(doc);
