@@ -69,6 +69,14 @@ motion to turn red during a print.
 - Full HMI Python suite passes **64/64** including allowlisted serving of the
   live-preview module.
 - Live deployment is held while `plotropolis-1908.gcode` is running.
+- Local-only staging dry runs at commit `07fbe842` produced:
+  - HMI `07fbe842-dirty-20261222000544`, archive SHA-256
+    `3aad891ffa61518f78cf3b4404fee10c33addaaa09008626a303e37ef25d9a46`,
+    257,671 bytes; archive includes `live-preview.js`, updated `app.js`,
+    `styles.css`, and `server.py`.
+  - Linux ARM64 Sender `07fbe842-dirty-20261222000546`, archive SHA-256
+    `8601c5f5cef018831130ccd486612058633d49da88d4bdbeffba2460775d6943`,
+    45,333,505 bytes; no upload or restart occurred.
 
 ## Struggles and rejected approaches
 
