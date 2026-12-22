@@ -85,6 +85,7 @@ fi
 for required in \
     app.js \
     live-preview.js \
+    plasma-renderer.js \
     operator-controls.js \
     viewport-fit.js \
     index.html \

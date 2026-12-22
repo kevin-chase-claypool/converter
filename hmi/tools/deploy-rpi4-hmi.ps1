@@ -19,6 +19,7 @@ foreach ($path in @(
     (Join-Path $hmiRoot "theta-turnstone-theme.css"),
     (Join-Path $hmiRoot "app.js"),
     (Join-Path $hmiRoot "live-preview.js"),
+    (Join-Path $hmiRoot "plasma-renderer.js"),
     (Join-Path $hmiRoot "operator-controls.js"),
     (Join-Path $hmiRoot "viewport-fit.js"),
     (Join-Path $hmiRoot "sender-client.js"),
@@ -87,6 +88,7 @@ Copy-Item -LiteralPath (Join-Path $hmiRoot "styles.css") -Destination $bundleRoo
 Copy-Item -LiteralPath (Join-Path $hmiRoot "theta-turnstone-theme.css") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "app.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "live-preview.js") -Destination $bundleRoot
+Copy-Item -LiteralPath (Join-Path $hmiRoot "plasma-renderer.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "operator-controls.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "viewport-fit.js") -Destination $bundleRoot
 Copy-Item -LiteralPath (Join-Path $hmiRoot "sender-client.js") -Destination $bundleRoot

@@ -14,6 +14,8 @@ components:
   - hmi/styles.css
   - hmi/desktop/desktop.css
   - hmi/server.py
+  - hmi/tools/deploy-rpi4-hmi.ps1
+  - hmi/deploy/install-hmi-release.sh
   - hmi/tests/smoke.cjs
   - hmi/tests/plasma-renderer.cjs
 tags:
@@ -119,6 +121,8 @@ during slow or irregular controller telemetry.
 - `hmi/index.html`, `hmi/desktop/index.html`, `hmi/server.py`,
   `hmi/styles.css`, and `hmi/desktop/desktop.css`: load, allowlist, and overlay
   styling for both browser surfaces.
+- `hmi/tools/deploy-rpi4-hmi.ps1` and `hmi/deploy/install-hmi-release.sh`:
+  package and verify the new renderer asset in HMI-only OTA releases.
 - `hmi/tests/smoke.cjs`, `hmi/tests/plasma-renderer.cjs`, and
   `hmi/tests/test_monitor_proxy.py`: syntax, interpolation, WebGL contract, and
   served-asset coverage.
