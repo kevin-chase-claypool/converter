@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-hmi-plasma-webgl-interpolation"></a>
-### 🟨 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/IMPLEMENTED - Interpolate plasma motion at frame cadence
+### 🟩 2026-12-22 - HMI/LIVE PREVIEW/WEBGL/DEPLOYED - Interpolate plasma motion at frame cadence
 
 - Replaced sparse SVG transform updates and restarted 520 ms CSS transitions
   with one `requestAnimationFrame` motion clock. Mapped X, mapped Y, and
@@ -17,10 +17,16 @@
   pre-existing negative-request cases hit the documented Windows socket-reset
   flake and both passed focused reruns. A local headless Chrome render loaded
   the updated HMI.
-- Safety/deployment: no Sender, HMI service, Windows Release, or controller
-  process was restarted while the plasma print was active. This change is
-  offline source and has not been deployed; live frame pacing remains to be
-  measured after the print finishes.
+- Deployment: rebuilt and relaunched the Windows Release, then installed HMI
+  OTA `83a04a8d-dirty-20261222183855` over rollback
+  `196706ea-dirty-20261222174048`. Tailnet `/`, `/desktop/`, and
+  `/plasma-renderer.js` returned 200 with `no-store`, and the served preview
+  contains the frame clock/WebGL selection.
+- Safety: the Pi Sender process/build never changed
+  (`7e1796f4-dirty-20261222172326`, PID `311654`, started 11:49:55). The print
+  remained `Running` with active operation `Running plotropolis-1908.gcode`.
+  An already-open phone page must refresh once; live frame pacing/GPU load
+  still require visual observation.
 - Evidence: `WSW-20261222-011`;
   `docs/changes/windows-software/2026/2026-12-22-hmi-plasma-webgl-interpolation.md`.
 - Category: windows-software, rp23cnc-software, hmi, plasma, webgl,

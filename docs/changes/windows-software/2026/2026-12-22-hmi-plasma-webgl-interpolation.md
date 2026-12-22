@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi/plasma-renderer.js
   - hmi/live-preview.js
@@ -83,10 +83,20 @@ during slow or irregular controller telemetry.
   negative-request cases hit the known Windows socket-reset flake. Both
   focused reruns passed. The new served-asset check confirmed both HTML
   surfaces load `plasma-renderer.js` and the proxy serves it.
-- A local headless Chrome render loaded the updated HMI successfully. No
-  deployed-HMI frame-rate measurement was taken; visual smoothness and actual
-  phone GPU pacing require a supervised HMI OTA and observation after the
-  current print finishes.
+- A local headless Chrome render loaded the updated HMI successfully.
+- The Windows Converter Release was rebuilt and relaunched with zero warnings
+  or errors while the Pi job remained `Running`.
+- HMI-only OTA `83a04a8d-dirty-20261222183855` installed successfully with
+  archive SHA-256
+  `9d197f0cfb243d4de150290307fc653ef8efc1e5e8f95ed6a763563ada8d9894`;
+  rollback is `196706ea-dirty-20261222174048`. Tailnet requests returned 200
+  and `Cache-Control: no-store` for `/`, `/desktop/`, and
+  `/plasma-renderer.js`; both entry points reference the renderer and the
+  served preview module contains the frame clock and WebGL selection.
+- Throughout deployment the Sender remained the same process/build
+  (`7e1796f4-dirty-20261222172326`, PID `311654`, started 11:49:55). The print
+  remained `Running`, started 12:24:53, with active operation
+  `Running plotropolis-1908.gcode`.
 
 ## Struggles and rejected approaches
 
@@ -110,8 +120,10 @@ during slow or irregular controller telemetry.
   timestamps. Velocity prediction can slightly overshoot at abrupt reversals;
   the bounded horizon and 85 ms correction limit that effect. A later telemetry
   change can carry controller sample time/subtick data for tighter phase.
-- No HMI or Sender deployment was performed while the Plasma print was active.
-  OTA and live profiling belong to the post-print acceptance step.
+- The HMI deployed without restarting the Sender, but a phone or browser that
+  already has the old page open must refresh once to load the no-store assets.
+  Live phone/kiosk frame pacing and GPU load have not yet been measured; those
+  observations belong to the running-print visual acceptance check.
 
 ## Files
 

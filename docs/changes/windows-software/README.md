@@ -8,7 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-22 | `WSW-20261222-011` | implemented | [Render the HMI plasma head with interpolated WebGL motion](2026/2026-12-22-hmi-plasma-webgl-interpolation.md) | `hmi`, `plasma`, `webgl`, `interpolation`, `animation`, `live-preview`, `desktop`, `smooth-motion` |
+| 2026-12-22 | `WSW-20261222-011` | verified | [Render the HMI plasma head with interpolated WebGL motion](2026/2026-12-22-hmi-plasma-webgl-interpolation.md) | `hmi`, `plasma`, `webgl`, `interpolation`, `animation`, `live-preview`, `desktop`, `smooth-motion` |
 | 2026-12-22 | `WSW-20261222-010` | verified | [Resume idempotent send retries from persisted sender state](2026/2026-12-22-converter-v2-idempotent-send-retry.md) | `converter-v2`, `sender`, `idempotency`, `retry`, `preflight`, `send-and-print` |
 | 2026-12-22 | `WSW-20261222-009` | verified | [Add a visible Print order checklist to Converter V2](2026/2026-12-22-converter-v2-print-order-checklist.md) | `converter-v2`, `workflow`, `print-order`, `checklist`, `commissioning`, `sender`, `preflight`, `ux` |
 | 2026-12-22 | `WSW-20261222-008` | verified | [Auto-connect a configured sender when Converter V2 starts](2026/2026-12-22-converter-v2-auto-connect-sender.md) | `converter-v2`, `sender`, `startup`, `authentication`, `send-to-printer`, `slice`, `ux` |
