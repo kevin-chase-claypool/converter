@@ -88,8 +88,8 @@ P113 observation exposed two gaps:
 - Sender `a1951488-dirty-20261223000928` (PID `331678`) and HMI
   `a1951488-dirty-20261223000955` are active. The served desktop HTML references
   `live-preview.js?v=20261222-livecommission`; Sender reports connected fresh
-  Idle with no active job or operation and cleared commissioning evidence after
-  restart.
+  Idle with no active job or operation, non-null latched `workCoordinateOffset`
+  and derived `workPosition`, and cleared commissioning evidence after restart.
 - No autonomous commissioning motion was triggered for testing. Final live
   bed/gantry movement remains an operator-supervised check on the next P113 or
   P116 run.

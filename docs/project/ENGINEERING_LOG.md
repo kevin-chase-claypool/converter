@@ -48,8 +48,10 @@
   physical macro was triggered. Evidence: `WSW-20261222-020`.
 - Deployment: the Sender/HMI releases above serve
   `live-preview.js?v=20261222-livecommission` and report connected fresh Idle
-  after restart. Operator-supervised P113/P116 motion remains the final live
-  visual check.
+  after restart. The live Sender snapshot now carries non-null latched
+  `workCoordinateOffset` and derived `workPosition`, confirming the WCO latch
+  path. Operator-supervised P113/P116 motion remains the final live visual
+  check.
 - Category: windows-software, rp23cnc-software, sender, grblhal, live-preview,
   webgl, plasma, commissioning, p113, p116, gantry, rotating-bed.
 

@@ -42,7 +42,8 @@ operation): Sender `a1951488-dirty-20261223000928` is active as PID `331678`,
 with rollback `70ae945f-dirty-20261222220222`. It restores P113-only
 home/registration/pre-start-pen-clear Preflight, keeps P116 as optional
 P115-confirmed full-retract/park, and streams live status during long
-commissioning writes. Sender restart cleared all volatile evidence. HMI
+commissioning writes; its live snapshot exposes latched WCO and derived work
+position. Sender restart cleared all volatile evidence. HMI
 `a1951488-dirty-20261223000955` is active with cache-busted
 `20261222-livecommission` assets.
 
