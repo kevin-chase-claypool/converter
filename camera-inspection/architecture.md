@@ -3,7 +3,7 @@
 ## Hardware
 - **Existing plotter:** XY Cartesian pen gantry plus θ rotating circular bed (~18-inch print area); RP23CNC/grblHAL; Raspberry Pi 4 is the planned local sender/HMI host, replacing the laptop as the machine-side runtime.
 - **Camera gantry:** Separate overhead CoreZB/CoreXY-style motion system, mechanically attached to the plotter frame, independently homed and controlled.
-- **Vision node:** Waveshare ESP32-P4-ETH with MIPI-CSI camera (OV5647 proposed; camera-module pinout/driver support must be verified against the exact board and ESP-IDF version).
+- **Vision node:** Owned UeeKKoo ESP32-P4-POE-ETH with a MIPI-CSI camera (OV5647 proposed; camera-module pinout/driver support and throughput must be verified against the exact board and ESP-IDF version).
 - **Host:** Raspberry Pi 4 (2 GB RAM) running the G-code sender/HMI and supervisory post-print inspection. Exact sender software and integration method remain to be validated; the Windows laptop remains a development workstation.
 - **Display:** Official Raspberry Pi Touch Display 2, directly attached to the Pi 4 over its supported display/touch interfaces. This is not a separate Ethernet browser terminal. Native panel orientation and resolution must be verified in the deployed setup.
 - **Network:** Ethernet switch connects RP23CNC, ESP32-P4-ETH, and Pi 4; the touchscreen is attached directly to the Pi. Switch input voltage, PoE requirements, bandwidth and port count require verification before purchasing. Existing fused 12 V power is preferred.
@@ -12,7 +12,7 @@
 1. One sender process on the Pi 4 owns the machine-control connection to RP23CNC/grblHAL; final software selection is pending.
 2. Pi-local HMI presents approved sender actions, status, camera preview, and inspection results on the Touch Display 2.
 3. Pi retains the **executed** reference toolpath and records camera gantry pose and bed angle for inspection registration.
-4. ESP32-P4 captures MIPI-CSI images, uses hardware JPEG where supported, and can crop, grayscale, or threshold images in software after benchmarking. It sends JPEG/original-quality inspection images and optional derived data over Ethernet.
+4. In the intended camera implementation, ESP32-P4 captures MIPI-CSI images, uses hardware JPEG where supported, and can crop, grayscale, or threshold images after benchmarking. It sends JPEG/original-quality inspection images and optional derived data over Ethernet. The current firmware provides only the reachable static-IP endpoint, health/OTA HTTP interface, and signed PI4-hosted update path; it has no MIPI-CSI service yet.
 5. Pi 4 orchestrates fiducial-first scanning, stores pose-tagged images and registration evidence, and serves the touchscreen; Windows performs authoritative stroke matching, geometric error fitting, and new calibration candidate generation. ESP32-P4 does not own final expected-versus-actual comparison. No second independent grblHAL sender is permitted.
 6. Physical emergency stop is independent of the browser UI.
 
@@ -35,6 +35,7 @@ Pen-pressure/load-cell controller is separate from ioSender. Do not invent a pre
 
 ## Distributed processing and performance plan (November 2026)
 
+- **Implemented network boundary (2026-12-23):** `firmware/esp32p4_eth/` boots from internal flash without microSD, brings up the onboard IP101 PHY at static `10.10.10.3/24`, serves `/health` and OTA status/trigger routes, and installs only signed dual-slot OTA releases pulled from the PI4. This is a headless commissioning base, not camera software.
 - **ESP32-P4:** Camera sensor configuration, stationary still capture, hardware-assisted JPEG where supported by the selected sensor/driver, optional ROI crop/grayscale/thresholding, Ethernet transfer, and capture metadata. Preserve access to the original full-resolution image; do not irreversibly discard information during preprocessing.
 - **Pi 4 (2 GB):** Coordinate motion and fiducial-first capture, receive/archive pose-tagged tiles, offer camera preview and inspection status, publish approved calibration profiles, and transfer inspection datasets to Windows. Lightweight preview/registration checks may run locally, but not the authoritative model fitting.
 - **Pipeline:** While the CoreZB moves to the next stationary inspection position, the Pi can analyze the preceding image. Motion/capture coordination must prevent blurred frames; timestamps alone are not a substitute for verified stationary exposure.

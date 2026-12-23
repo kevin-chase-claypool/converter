@@ -1,0 +1,183 @@
+# XYtheta ESP32-P4 Ethernet endpoint
+
+This is the first project firmware for the UeeKKoo/Waveshare ESP32-P4 PoE
+Ethernet development board. It replaces the display-oriented factory demo with
+a headless, PoE-powered service on the plotter's private Ethernet switch.
+
+The firmware is intentionally limited to the commissioning foundation:
+
+- IP101 Ethernet PHY at address 1, PHY reset GPIO51, SMI MDC GPIO31 and MDIO
+  GPIO52.
+- Static IPv4 address `10.10.10.3/24`, gateway `10.10.10.1`.
+- Read-only `GET /`, `GET /health`, and `GET /ota/status`.
+- Operator-triggered, signed OTA through the Raspberry Pi at `10.10.10.1`.
+- Two 8 MiB OTA application slots in the onboard 32 MB flash and automatic
+  rollback unless the new image brings up its services.
+
+The microSD/TF slot is not initialized or required. Boot code, the network
+application, configuration, and both OTA slots all live in internal flash.
+
+## Current verification
+
+Version 0.1.1 is the production-configured application restored to `ota_0`
+after bench verification. Reachability and a complete signed download/reboot
+to `ota_1` passed through a temporary laptop `.100` release server; the
+permanent `.1` PI4 server and production PoE power path remain to be
+commissioned.
+
+Build and hardware verification results are recorded in the
+[2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
+The repository status, verification evidence, and remaining risks are
+authoritative there and in the
+[laboratory note](../../docs/report/lab-notes/2026-12-23-esp32p4-ethernet-ota-foundation.md).
+
+## Build and first installation
+
+ESP-IDF v5.5.4 is the tested toolchain. The project embeds
+`main/ota_public_key.pem`; the matching private key stays outside the
+repository.
+
+```powershell
+. "$env:USERPROFILE\.espressif\esp-idf-v5.5.4\export.ps1"
+Set-Location firmware\esp32p4_eth
+idf.py set-target esp32p4
+idf.py build
+```
+
+On the first installation, preserve the complete factory flash before erasing
+it. The first flash changes the partition table, so do not rely on the old
+factory `otadata` area being empty.
+
+```powershell
+idf.py -p COM7 erase-flash
+idf.py -p COM7 flash
+idf.py -p COM7 monitor
+```
+
+The board enumerates through its CH343 USB-to-UART bridge as `COM7` on the
+current workstation. USB-C is only the provisioning and recovery path in the
+final installation.
+
+## Network behavior
+
+The endpoint uses:
+
+| Property | Value |
+|---|---|
+| Address | `10.10.10.3` |
+| Netmask | `255.255.255.0` |
+| Gateway | `10.10.10.1` |
+| HTTP | TCP port 80 |
+| Hostname | `xytheta-esp32p4` |
+
+The planned PI4 address is `10.10.10.1`; the RP23CNC remains at
+`10.10.10.2`. Same-subnet traffic does not require the gateway to answer, but
+the PI4 should own `.1` in the finished network.
+
+`GET /health` returns application version, uptime, Ethernet link/speed/duplex,
+MAC and IPv4 configuration, and OTA state:
+
+```bash
+curl http://10.10.10.3/health
+```
+
+There is no automatic update polling. The PI4 or an operator explicitly starts
+each update check.
+
+## Signed OTA releases
+
+The signer uses ECDSA P-256. `tools/ota_release.py sign` signs a canonical
+description containing the schema, monotonic numeric version, filename, byte
+length, and SHA-256 digest. It also checks that the version embedded in the
+ESP-IDF application descriptor matches the requested release version.
+
+The firmware accepts only:
+
+- a schema-1 manifest signed by the embedded public key;
+- a filename under the fixed PI4 manifest directory;
+- an image no larger than one OTA slot;
+- a version numerically newer than the running image;
+- exactly the signed byte count and SHA-256.
+
+The fixed manifest URL is
+`http://10.10.10.1:8080/xytheta-esp32p4/manifest.json`. The signed-image scheme
+authenticates firmware even though the private plotter LAN uses plain HTTP.
+The HTTP transport is not confidential, and physical serial access can still
+overwrite an unsecured-boot device.
+
+On the development PC:
+
+```powershell
+python tools\ota_release.py sign `
+  --image firmware\esp32p4_eth\build\xytheta_esp32p4_eth.bin `
+  --version 0.1.1 `
+  --private-key "$env:USERPROFILE\.config\xytheta\esp32p4-ota\signing-key.pem" `
+  --output-dir release\xytheta-esp32p4
+python tools\ota_release.py verify `
+  --manifest release\xytheta-esp32p4\manifest.json `
+  --public-key firmware\esp32p4_eth\main\ota_public_key.pem `
+  --image-dir release\xytheta-esp32p4
+```
+
+For the next release, increase `version.txt`, rebuild, sign with the same new
+version, and publish only the resulting two files. Never regenerate the key
+pair for an existing fleet: changed public keys require a serial installation.
+Back up the private key securely and do not commit it. The PI4 only needs the
+signed `manifest.json` and `.bin`; keeping the private key on the development
+workstation is preferable.
+
+## PI4 release server
+
+Configure the PI4 Ethernet interface as `10.10.10.1/24`; use its actual
+NetworkManager connection name rather than copying a guessed interface name.
+Copies of the service unit and the release directory are deliberately separate
+from the private signing key.
+
+```bash
+sudo install -d -m 0755 /var/lib/xytheta-esp32p4-ota
+sudo install -m 0644 firmware/esp32p4_eth/pi/xytheta-esp32p4-ota.service \
+  /etc/systemd/system/xytheta-esp32p4-ota.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now xytheta-esp32p4-ota.service
+```
+
+Publish the binary before its manifest so a reader never sees a manifest for a
+file that has not arrived:
+
+```bash
+sudo install -m 0644 release/xytheta-esp32p4/xytheta-esp32p4-eth.bin \
+  /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4-eth.bin
+sudo install -m 0644 release/xytheta-esp32p4/manifest.json \
+  /var/lib/xytheta-esp32p4-ota/manifest.json.new
+sudo mv /var/lib/xytheta-esp32p4-ota/manifest.json.new \
+  /var/lib/xytheta-esp32p4-ota/manifest.json
+```
+
+Trigger a check and inspect progress:
+
+```bash
+curl -fsS -X POST http://10.10.10.3/ota/check
+curl -fsS http://10.10.10.3/ota/status
+```
+
+The ESP32 downloads into the inactive slot, verifies the digest, updates
+`otadata`, and restarts. The bootloader initially marks the new application
+pending verification. The application cancels automatic rollback only after
+Ethernet, OTA task, and HTTP service all start. A crash, failed service start,
+or watchdog reset before confirmation returns control to the previous slot.
+
+## Source layout
+
+| Path | Responsibility |
+|---|---|
+| `main/network.c` | ESP32 EMAC, IP101 PHY, static IPv4, link status |
+| `main/http_service.c` | Health and OTA control HTTP routes |
+| `main/ota_service.c` | Manifest parsing, signature/hash verification, dual-slot update |
+| `main/app_main.c` | Boot sequence and rollback confirmation boundary |
+| `partitions.csv` | Two 8 MiB OTA slots in onboard flash |
+| `pi/xytheta-esp32p4-ota.service` | Read-only PI4 release HTTP service |
+| `../../tools/ota_release.py` | Key generation, signing, and release verification |
+
+This firmware does not yet capture camera images or implement the inspection
+transport. Those functions belong on top of this reachable, updateable base,
+after the selected OV5647/CSI hardware and achievable throughput are verified.

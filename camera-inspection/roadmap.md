@@ -3,12 +3,14 @@
 ## Phase 0 — Inventory and verification
 - [ ] Inspect current converter repository and ioSender fork structure before coding.
 - [ ] Confirm RP23CNC/grblHAL axes, free axis allocation, controller limits and CoreZB motion-controller architecture.
+- [x] Identify the owned vision board and headless network identity: UeeKKoo `ESP32-P4-POE-ETH`, ESP32-P4 rev v3.2, 32 MB flash, firmware MAC `e8:f6:0a:e8:00:6a`.
 - [ ] Verify exact ESP32-P4-ETH, OV5647 module/connector, driver support, memory, and achievable camera formats.
 - [ ] Verify network switch ports, 12 V input and PoE module compatibility.
 - [ ] Establish mechanical drawings, bed dimensions, camera field of view, working distance and lighting.
 
 ## Phase 1 — CoreZB motion and networking
 - [ ] Build/harden camera gantry; home repeatedly; measure positional repeatability.
+- [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. Production PoE and PI4-hosted update acceptance remain open.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

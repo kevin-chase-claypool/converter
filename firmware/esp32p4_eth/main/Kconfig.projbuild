@@ -1,0 +1,29 @@
+menu "XYtheta ESP32-P4 Ethernet endpoint"
+
+    config XYTHETA_NET_IPV4_ADDRESS
+        string "Static IPv4 address"
+        default "10.10.10.3"
+        help
+            Address assigned directly to the Ethernet interface. The plotter
+            network is a closed, statically addressed 10.10.10.0/24 network.
+
+    config XYTHETA_NET_IPV4_NETMASK
+        string "IPv4 network mask"
+        default "255.255.255.0"
+
+    config XYTHETA_NET_IPV4_GATEWAY
+        string "IPv4 gateway"
+        default "10.10.10.1"
+        help
+            The Raspberry Pi is planned to use this address. Same-subnet
+            traffic does not require the gateway to exist.
+
+    config XYTHETA_OTA_MANIFEST_URL
+        string "Signed OTA manifest URL"
+        default "http://10.10.10.1:8080/xytheta-esp32p4/manifest.json"
+        help
+            The ESP32 fetches this manifest only when the PI4 sends
+            POST /ota/check. The manifest and firmware are authenticated with
+            the ECDSA P-256 public key embedded in the application.
+
+endmenu

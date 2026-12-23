@@ -1,7 +1,7 @@
-# Firmware - machine controller + pen pressure
+# Firmware - machine controller, pen pressure, and ESP32 vision endpoint
 
 Runs on the machine side, fully separate from the host `software/`. Two
-independent subsystems:
+independent real-time subsystems plus the independent camera-network endpoint:
 
 Primary RP23CNC hardware and board-support reference:
 [`phil-barrett/RP23CNC`](https://github.com/phil-barrett/RP23CNC).
@@ -12,6 +12,7 @@ Current motion-controller tasks are maintained in
 |---|---|---|
 | [`grblhal/`](grblhal/) | Motion control - parses the host G-code and drives the X/Y/A steppers | RP23CNC / RP23U5XBB running grblHAL on RP2350 |
 | [`pen_pressure/`](pen_pressure/) | Closed-loop pen contact-force control, calibration fixtures, and TMAG5273 magnetic sensing | Toolhead-mounted SparkFun Pro Micro RP2350 |
+| [`esp32p4_eth/`](esp32p4_eth/) | PoE Ethernet service, static reachability, signed OTA, and the future camera endpoint | ESP32-P4 PoE Ethernet development board |
 
 ## Why this split
 
@@ -24,6 +25,13 @@ controller placement is now accepted: a separate SparkFun Pro Micro RP2350 on
 the toolhead owns force control and TMAG5273 sensing so those workloads remain
 isolated from grblHAL motion timing. See
 [`../docs/decisions/ADR-002-toolhead-placement.md`](../docs/decisions/ADR-002-toolhead-placement.md).
+
+The ESP32-P4 Ethernet application is a third, independent firmware boundary:
+it does not participate in motion or pen-force control. Its current headless
+foundation boots entirely from internal flash, joins the private plotter
+network with PoE, serves health/OTA routes, and stages signed updates through
+the PI4. Camera capture remains a later function on top of that base. See
+[`esp32p4_eth/README.md`](esp32p4_eth/README.md).
 
 ## Integration contract
 

@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261223-esp32p4-ethernet-ota-foundation"></a>
+### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add ESP32-P4 Ethernet and signed OTA foundation
+
+- The owned UeeKKoo ESP32-P4-POE-ETH enumerated as a CH343 on `COM7` and
+  identified as ESP32-P4 revision v3.2 with 32 MB flash and MAC
+  `e8:f6:0a:e8:00:6a`. The installed ESP-Brookesia display demonstration
+  produced no IP service.
+- Backed up and cross-checked the full 32 MB factory flash before replacing
+  it with `firmware/esp32p4_eth/` version 0.1.1. The headless application uses
+  internal flash only, configures the IP101 PHY and static `10.10.10.3/24`,
+  and exposes health/OTA HTTP routes.
+- The endpoint returned 3/3 ping replies, HTTP 200 `/health`, and reliable
+  MAC/IP telemetry. A missing release server failed safely without changing
+  slots.
+- A temporary laptop-hosted signed release proved the complete flow: the
+  ESP32 verified ECDSA manifest and SHA-256, wrote `ota_1`, rebooted, and
+  reported version 0.1.1 healthy. The final signed 0.1.1 production build with
+  the fixed `10.10.10.1:8080` PI4 URL was restored to `ota_0`.
+- Risk: the board was powered by USB-C at the laptop hub, not by the plotter
+  PoE switch. Installing the release service on the actual PI4, repeating OTA
+  through `.1`, and forcing a rollback remain open. No camera capture is
+  implemented.
+- Evidence: `RPSW-20261223-001`; `ADR-019`;
+  `firmware/esp32p4_eth/README.md`;
+  `docs/report/lab-notes/2026-12-23-esp32p4-ethernet-ota-foundation.md`.
+- Category: rp23cnc-software, hardware, esp32-p4, ethernet, poe, ota,
+  signed-firmware, raspberry-pi, static-ip, rollback, microsd-not-required.
+
 <a id="elog-20261217-rpi4-hmi-wake-fullscreen-repair"></a>
 ### 🟨 2026-12-17 - RP23CNC-SOFTWARE/IMPLEMENTED - Repair HMI kiosk fullscreen after display wake
 

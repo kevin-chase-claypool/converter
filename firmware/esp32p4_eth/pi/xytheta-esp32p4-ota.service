@@ -1,0 +1,18 @@
+[Unit]
+Description=XYtheta ESP32-P4 signed OTA release server
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/usr/bin/python3 -m http.server 8080 --bind 10.10.10.1 --directory /var/lib/xytheta-esp32p4-ota
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/xytheta-esp32p4-ota
+
+[Install]
+WantedBy=multi-user.target

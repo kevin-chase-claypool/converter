@@ -14,12 +14,43 @@ Changing one side of a seam means updating both documents in the same commit.
 |---|---|
 | Host to grblHAL | 1 Host planning and operator to 2 Motion control |
 | HMI to Pi-local settings | 1 Host operator interface to the Raspberry Pi OS host |
+| PI4 to ESP32-P4 endpoint | 1 Host/local operator services to the camera-network endpoint |
 | Axis and unit convention | 1 to 2, binding on 3 through the measured 12.0332:1 drive ratio |
 | RP23CNC to stepper drivers | 2 to 3 |
 | Homing and magnetic bed calibration | 2 and 5, with the registered G54 frame handed to 1 |
 | grblHAL to toolhead | 2 to 4, with completion status sourced from 5 |
 | Toolhead internal interfaces | inside 4, with sensor elements owned by 5 |
 | Safety invariants | 7, binding on 1-6 and 8 |
+
+## PI4 to ESP32-P4 endpoint
+
+The ESP32-P4 is an independent headless endpoint on the closed plotter
+Ethernet switch. It is not a G-code sender and has no motion-control authority.
+The PI4 is planned at `10.10.10.1/24`, the RP23CNC remains at
+`10.10.10.2/24`, and the ESP32 uses static `10.10.10.3/24`. The ESP32 boots and
+serves from internal flash without a microSD card.
+
+The commissioning HTTP interface is:
+
+| Request | Contract |
+|---|---|
+| `GET /` or `GET /health` | Read-only schema-1 JSON containing firmware version, uptime, Ethernet link/speed/duplex/MAC, static IPv4 configuration, and OTA status |
+| `GET /ota/status` | Read-only OTA state, detail, running partition, available version, and byte progress |
+| `POST /ota/check` | Queue one update check; `202` accepts, `409` means an update is already active. Request body is unused |
+
+The trigger accepts no URL, command, binary, or configuration. The application
+fetches its fixed manifest URL from the PI4 release server. It accepts only a
+schema-1 ECDSA P-256 signed manifest for a numerically newer firmware version,
+understands only a validated `.bin` basename within that fixed directory, and
+checks the signed byte count and SHA-256 while writing the inactive OTA slot.
+The PI4 never streams bytes directly into a running ESP32 partition.
+
+The signature authenticates firmware but plain HTTP provides no confidentiality
+or denial-of-service protection on the isolated plotter LAN. The trigger is
+therefore intentionally capability-limited rather than a general remote-update
+or motion API. See
+[`ADR-019`](../decisions/ADR-019-esp32p4-signed-pi-ota.md) and the executable
+contract in [`firmware/esp32p4_eth/README.md`](../../firmware/esp32p4_eth/README.md).
 
 ## Host to grblHAL
 

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-23 | `RPSW-20261223-001` | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](../rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) | `esp32-p4`, `ethernet`, `poe`, `ota`, `signed-firmware`, `raspberry-pi`, `static-ip`, `rollback` |
 | 2026-12-15 | `RPSW-20261215-002` | implemented | [Move the P100 registered center 0.2 mm west and south](../rp23cnc-software/2026/2026-12-15-p100-west-0-2-south-0-2.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `microsd-deployment` |
 | 2026-12-15 | `RPSW-20261215-001` | implemented | [Move the P100 registered center 1 mm east and 0.3 mm south](../rp23cnc-software/2026/2026-12-15-p100-east-1-south-0-3.md) | `grblhal`, `p100`, `registration`, `pen-center`, `offset`, `ftp`, `verification-pending` |
 | 2026-12-14 | `RPSW-20261214-002` | implemented | [Add adjustable two-stage display inactivity power](../rp23cnc-software/2026/2026-12-14-rpi4-hmi-two-stage-display-power.md) | `raspberry-pi`, `hmi`, `touch-display-2`, `display-power`, `inactivity-timeout`, `dpms`, `backlight`, `wlopm`, `labwc`, `systemd`, `gt911` |

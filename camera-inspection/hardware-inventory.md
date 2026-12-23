@@ -37,7 +37,7 @@
 
 | Hardware | Model / details discussed | Status | Verification needed |
 |---|---|---|---|
-| Vision MCU board | Waveshare ESP32-P4 PoE Ethernet development board / ESP32-P4-ETH family | **Selected; purchase unconfirmed** | Exact SKU, PoE implementation, CSI pinout |
+| Vision MCU board | UeeKKoo `ESP32-P4-POE-ETH`, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | **Owned / commissioning** | ESP32-P4 rev v3.2 and 32 MB onboard flash identified over USB; headless Ethernet/OTA foundation is bench-verified. Verify production PoE class/port, CSI pinout/driver, and camera throughput |
 | CSI camera | OV5647 5 MP adjustable-focus module | **Selected; purchase unconfirmed** | Sensor driver, lens, connector compatibility |
 | CSI cable | 200 mm 22-to-15-pin ribbon | **Selected; purchase unconfirmed** | Pinout, orientation, length suitability |
 | Network switch | Steloproad 3-port Gigabit PoE switch, 12–48 V advertised | **Selected; purchase unconfirmed** | Actual port count, 12 V input and PoE output capability |
@@ -68,7 +68,7 @@
 
 Check receipts or delivered parts before changing any selection to **Purchased**:
 
-- [ ] Waveshare ESP32-P4 board — exact model / quantity / order date
+- [x] UeeKKoo `ESP32-P4-POE-ETH` board — one physical unit identified on 2026-12-23 by USB/chip query and the supplied listing; order date/receipt not inspected
 - [ ] OV5647 adjustable-focus camera — exact model / quantity / order date
 - [ ] 200 mm CSI cable — connector details / order date
 - [ ] Steloproad PoE switch — exact listing / number of usable ports
@@ -103,5 +103,5 @@ Check receipts or delivered parts before changing any selection to **Purchased**
   settled to `81.73%` with GPIO16 still low. Exact 18650 cell model/capacity,
   loaded runtime, safe-shutdown integration, enclosure cooling, and any
   charging-while-powered-off behavior remain to be verified or recorded.
-- ESP32-P4-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Exact CSI camera/driver compatibility remains a validation item.
+- The owned UeeKKoo ESP32-P4-POE-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Its headless internal-flash Ethernet and signed-OTA foundation is implemented and bench-verified without microSD. Exact CSI camera/driver compatibility and production PoE operation remain validation items.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.

@@ -37,6 +37,12 @@ Do not energize a driver until coil pairs are confirmed with an ohmmeter.
 |---:|---|---|---|---|
 | 1 | Geekworm X728 V2.5 two-cell 18650 UPS HAT | Raspberry Pi 40-pin UPS board in service on RPI4-HMI. I²C1 contains a MAX17043 fuel gauge at `0x36` and DS1307 RTC at `0x68`; GPIO16 controls charging when jumper position B (`CHG Ctrl`, SW(3)–SE(4)) is open. Position A (`Auto ON`, NW(1)–NE(2)) remains fitted. GPIO16 polarity, service reboot persistence, and a physical charge cycle were bench-verified on 2026-12-14: charging enabled at `74.88%` and disabled at `80.26%`. | verified | Identify the installed 18650 cell model/capacity; measure battery-only runtime and thermal clearance in the enclosure; integrate a verified low-battery shutdown; confirm behavior when the Pi is powered off with `CHG Ctrl` open. |
 
+## Vision endpoint hardware
+
+| Qty | Item | Known information | Status | Verification needed |
+|---:|---|---|---|---|
+| 1 | UeeKKoo ESP32-P4-POE-ETH, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | Physical board present on the bench. USB serial identifies ESP32-P4 revision v3.2, 40 MHz crystal, 32 MB onboard flash, MAC `e8:f6:0a:e8:00:6a`; esptool reports the flash as unencrypted with Secure Boot disabled. Seller listing includes 32 MB PSRAM, 100 Mb/s RJ45, PoE module, USB-C power, MIPI-CSI/DSI, and a TF slot. The project firmware boots entirely from internal flash; no microSD is installed or required. | received; Ethernet and OTA foundation bench-verified | Verify the exact PoE class/port, production PSU compatibility, CSI connector/pinout and camera driver, and actual camera/streaming performance before treating the vision hardware as commissioned. |
+
 ## Electronics mounting hardware
 
 | Qty | Item | Known information | Status | Verification needed |

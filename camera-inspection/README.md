@@ -4,7 +4,7 @@
 
 This subproject extends the existing XYθ pen plotter with an independent camera gantry, image-based stroke inspection, optical rotary calibration, and a Pi-hosted local sender/HMI on the Raspberry Pi Touch Display 2.
 
-> **Project status:** Design and feasibility documentation. No inspection or compensation software is claimed implemented. Purchase status is not inferred from selections or shopping carts.
+> **Project status:** The ESP32-P4 headless Ethernet and signed-OTA foundation is implemented and bench-verified. Camera capture, inspection, calibration management, and compensation integration remain design/feasibility work; no inspection or compensation software is claimed implemented. Purchase status is not inferred from selections or shopping carts.
 
 ## Navigate the project
 
@@ -27,7 +27,7 @@ system.
 
 1. **Existing plotter:** RP23CNC/grblHAL, XY pen gantry, θ rotating 3D-printed bed, independent pen-force subsystem.
 2. **CoreZB:** Independently homed overhead camera XY carriage on the same machine frame.
-3. **Vision node:** Proposed Waveshare ESP32-P4 Ethernet board and MIPI-CSI camera; performance to benchmark.
+3. **Vision node:** Owned UeeKKoo ESP32-P4-POE-ETH board with a MIPI-CSI camera still to validate; headless internal-flash network/OTA firmware is bench-verified, with PoE and camera performance to benchmark.
 4. **Supervisory host:** Raspberry Pi 4 (2 GB) is the planned local G-code sender, capture coordinator and approved-calibration store; sender software and integration remain to be validated. Only one sender may control RP23CNC.
 5. **Touchscreen:** Official Raspberry Pi Touch Display 2 attached directly to the Pi 4, with native resolution/orientation support.
 6. **Metrology:** Camera registration, rotary-bed center/index calibration, deviation measurement and validated compensation.
@@ -59,7 +59,7 @@ See [roadmap.md](roadmap.md) for actionable checklists. Keep measurements, calib
 
 ## November 2026 processing split
 
-ESP32-P4-ETH handles MIPI-CSI still capture, supported JPEG encoding, optional lightweight image preprocessing and Ethernet delivery. Raspberry Pi 4 (2 GB) orchestrates optical center-first/B00-zero registration, optional paper-marker checks and post-print artwork scans, captures and archives images, manages approved profile versions, and drives Touch Display 2. Windows performs authoritative stroke-to-G-code registration, geometric error analysis, and rolling-calibration candidate fitting. Post-print tiled still-image inspection is the baseline; software remains to be implemented and benchmarked. See [architecture.md](architecture.md).
+The ESP32-P4 is intended to handle MIPI-CSI still capture, supported JPEG encoding, optional lightweight image preprocessing and Ethernet delivery. Its current firmware provides only the reachable headless endpoint and signed PI4-hosted OTA foundation, not camera service. Raspberry Pi 4 (2 GB) is to orchestrate optical center-first/B00-zero registration, optional paper-marker checks and post-print artwork scans, capture and archive images, manage approved profile versions, and drive Touch Display 2. Windows performs authoritative stroke-to-G-code registration, geometric error analysis, and rolling-calibration candidate fitting. Post-print tiled still-image inspection is the baseline; the camera pipeline remains to be implemented and benchmarked. See [architecture.md](architecture.md).
 
 ## Post-print registration and version synchronization
 
