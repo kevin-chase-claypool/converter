@@ -1088,9 +1088,9 @@
   }
   function renderPen(){
     return '<div class="stack">'+motionBanner()+
-      card('<h2>Protected operations</h2><p class="small muted">These actions require a verified Idle state and use established controller macros and toolhead handshakes — never generic homing G-code.</p>'+
+      card('<h2>Protected operations</h2><p class="small muted">Home & Register includes the M5 pen-clear dwell and is sufficient to print. Pen Up & Park is optional full GP2 retract and off-bed park. These actions require a verified Idle state and use established controller macros and toolhead handshakes — never generic homing G-code.</p>'+
       button("Home & Register","home-park","primary",canRunCommissioningMacro())+
-      button("Pen Lift & Park","pen-park","ghost",canRunCommissioningMacro()),false)+
+      button("Pen Up & Park (optional)","pen-park","ghost",canRunCommissioningMacro()),false)+
       strip("M5 is PEN_CLEAR, not proof of full retract. Controller-owned P100/P116 and the verified park contract must be honored.","warn")+
       '</div>';
   }

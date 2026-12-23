@@ -1537,6 +1537,13 @@ disabled and a blocked combined action is visible. Debug tests pass `501/501`;
 Debug and isolated Release builds are clean. A read-only Pi readiness snapshot
 would remove the Host's five-minute presentation assumption and show evidence
 created outside the current Windows session. Evidence: `WSW-20261222-009`.
+Progress 2026-12-22: restored the operator-verified Home & Register-only print
+workflow. Successful P113 records home, P100 registration, and pre-start
+pen-clear while leaving optional park false; Preflight no longer requires
+P116. The checklist is four cards (Slice → Connect sender → Home & Register →
+Print), and P113 → P116 or P116 → P113 remain valid. End-of-job completion
+still requires confirmed P115 clear and measured park. Release suite passes
+**512/512**. Evidence: `RPSW-20261222-002`, ADR-109.
 Progress 2026-12-21: dense native Preview no longer uses exhaustive geometry
 scans. Endpoint joining uses a tolerance grid, routing uses an X-axis sweep
 with AABB broad-phase filtering before the unchanged exact intersection test,
@@ -1861,6 +1868,14 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   the cause and the recurrence remains open. Operator confirmed the corrected
   print looked perfect, reached GP2 full retract, and parked normally.
   Evidence: `RPSW-20261221-011`.
+  Progress 2026-12-22: P113/P116 can expose changing bed A and gantry X/Y
+  through SSE while the macro runs. Long commissioning writes release the
+  reader gate for exclusive foreground polling; WCO/MPos latch independently
+  and a best-effort `$#` query seeds G54 for preview mapping. Both HMI live
+  plasma views show the rotating bed and translucent cyan full-gantry cross
+  during commissioning using the latest Completed preview. .NET Release passes
+  **512/512**, HMI Python **75/75**, and Node/desktop smoke pass. Evidence:
+  `WSW-20261222-020`.
   Progress 2026-12-21: Converter V2 Device source now exposes confirmed P113
   and P116 commissioning actions, and Sender REST/SSE plus HMI source carry
   live controller state, positions, freshness, and active operation. The HMI

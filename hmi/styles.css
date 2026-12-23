@@ -120,6 +120,7 @@ h3{font-size:16px}
 .plasma-preview .plasma-head.pen-clear>circle{opacity:.08}
 .plasma-preview .plasma-head{color:#b3cedb}
 .plasma-preview .plasma-head[data-tool-state="clear"]{color:#8dd6ff}
+.plasma-preview .plasma-head[data-tool-state="commissioning"]{color:#7eeaff}
 .plasma-preview .plasma-head[data-tool-state="engaging"]{color:#ffcc57}
 .plasma-preview .plasma-head[data-tool-state="engaged"]{color:#fff}
 .plasma-preview .plasma-head[data-tool-state="clearing"]{color:#ff9b52}

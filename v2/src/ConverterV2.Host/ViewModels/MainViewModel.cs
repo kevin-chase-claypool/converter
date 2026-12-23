@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _syncingPenWidthText;
     private DateTimeOffset? _preflightEvidenceExpiresAt;
     private DateTimeOffset? _homeRegistrationEvidenceExpiresAt;
-    private DateTimeOffset? _penClearParkEvidenceExpiresAt;
+    private DateTimeOffset? _penClearEvidenceExpiresAt;
     private int? _displayedHomeFreshnessMinutes;
     private int? _displayedPenFreshnessMinutes;
     private ControllerCommissioningAction? _armedCommissioningAction;
@@ -339,7 +339,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _hasFreshHomeAndRegistrationEvidence;
 
     [ObservableProperty]
-    private bool _hasFreshPenClearAndParkEvidence;
+    private bool _hasFreshPenClearEvidence;
 
     [ObservableProperty]
     private IReadOnlyList<PrintReadinessStep> _printReadinessSteps =
@@ -514,7 +514,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool HasFreshCommissioningEvidence =>
         HasFreshHomeAndRegistrationEvidence &&
-        HasFreshPenClearAndParkEvidence;
+        HasFreshPenClearEvidence;
 
     public bool CanUploadAndStart =>
         IsSingleArtworkWorkflow &&
@@ -1274,9 +1274,9 @@ public sealed partial class MainViewModel : ObservableObject
         if (isNewConnection)
         {
             _homeRegistrationEvidenceExpiresAt = null;
-            _penClearParkEvidenceExpiresAt = null;
+            _penClearEvidenceExpiresAt = null;
             HasFreshHomeAndRegistrationEvidence = false;
-            HasFreshPenClearAndParkEvidence = false;
+            HasFreshPenClearEvidence = false;
         }
         SenderTokenStatus =
             "API token accepted from the Windows user environment.";
@@ -1308,9 +1308,9 @@ public sealed partial class MainViewModel : ObservableObject
         HasFreshSafeState = false;
         _preflightEvidenceExpiresAt = null;
         _homeRegistrationEvidenceExpiresAt = null;
-        _penClearParkEvidenceExpiresAt = null;
+        _penClearEvidenceExpiresAt = null;
         HasFreshHomeAndRegistrationEvidence = false;
-        HasFreshPenClearAndParkEvidence = false;
+        HasFreshPenClearEvidence = false;
         SenderConnectionStatus = message;
         CommissioningStatus = "Controller commissioning actions are unavailable.";
         ControllerSettings.SetUnavailable(message);
@@ -1338,7 +1338,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (preflightReady)
         {
             SetHomeAndRegistrationEvidence(now + SafetyEvidenceLifetime);
-            SetPenClearAndParkEvidence(now + SafetyEvidenceLifetime);
+            SetPenClearEvidence(now + SafetyEvidenceLifetime);
         }
         SenderJobStatus =
             $"{job.Name} | {job.State} | rev {job.Revision} | {job.ProfileId}";
@@ -1374,15 +1374,16 @@ public sealed partial class MainViewModel : ObservableObject
     public void MarkHomeAndRegistrationEvidence(
         DateTimeOffset observedAt)
     {
-        SetHomeAndRegistrationEvidence(
-            observedAt + SafetyEvidenceLifetime);
+        var expiresAt = observedAt + SafetyEvidenceLifetime;
+        SetHomeAndRegistrationEvidence(expiresAt);
+        SetPenClearEvidence(expiresAt);
         NotifySenderCommandStates();
     }
 
-    public void MarkPenClearAndParkEvidence(
+    public void MarkPenClearEvidence(
         DateTimeOffset observedAt)
     {
-        SetPenClearAndParkEvidence(
+        SetPenClearEvidence(
             observedAt + SafetyEvidenceLifetime);
         NotifySenderCommandStates();
     }
@@ -1420,7 +1421,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (homeConfirmed && penConfirmed)
         {
-            SetPenClearAndParkEvidence(now);
+            SetPenClearEvidence(now);
         }
         RefreshPrintReadiness();
     }
@@ -1459,12 +1460,12 @@ public sealed partial class MainViewModel : ObservableObject
             HasFreshHomeAndRegistrationEvidence = false;
             evidenceExpired = true;
         }
-        if (_penClearParkEvidenceExpiresAt is { } penExpiry &&
+        if (_penClearEvidenceExpiresAt is { } penExpiry &&
             penExpiry <= now &&
-            HasFreshPenClearAndParkEvidence)
+            HasFreshPenClearEvidence)
         {
-            _penClearParkEvidenceExpiresAt = null;
-            HasFreshPenClearAndParkEvidence = false;
+            _penClearEvidenceExpiresAt = null;
+            HasFreshPenClearEvidence = false;
             evidenceExpired = true;
         }
 
@@ -1479,7 +1480,7 @@ public sealed partial class MainViewModel : ObservableObject
                 _homeRegistrationEvidenceExpiresAt,
                 now) != _displayedHomeFreshnessMinutes ||
             GetRemainingFreshnessMinutes(
-                _penClearParkEvidenceExpiresAt,
+                _penClearEvidenceExpiresAt,
                 now) != _displayedPenFreshnessMinutes)
         {
             RefreshPrintReadiness(now);
@@ -1543,42 +1544,35 @@ public sealed partial class MainViewModel : ObservableObject
         var homeObservedAt = evidence?.HomedObservedAt;
         var registrationObservedAt = evidence?.RegisteredObservedAt;
         var penObservedAt = evidence?.PenClearObservedAt;
-        var parkObservedAt = evidence?.ParkedObservedAt;
         var homeFresh =
             IsFreshEvidence(evidence?.Homed == true, homeObservedAt, now) &&
             IsFreshEvidence(
                 evidence?.Registered == true,
                 registrationObservedAt,
                 now);
-        var penFresh =
-            IsFreshEvidence(
-                evidence?.PenClear == true,
-                penObservedAt,
-                now) &&
-            IsFreshEvidence(
-                evidence?.Parked == true,
-                parkObservedAt,
-                now);
+        var penFresh = IsFreshEvidence(
+            evidence?.PenClear == true,
+            penObservedAt,
+            now);
         var homeExpiresAt = homeFresh
             ? new[] { homeObservedAt!.Value, registrationObservedAt!.Value }
                 .Min() + SafetyEvidenceLifetime
             : (DateTimeOffset?)null;
         var penExpiresAt = penFresh
-            ? new[] { penObservedAt!.Value, parkObservedAt!.Value }
-                .Min() + SafetyEvidenceLifetime
+            ? penObservedAt!.Value + SafetyEvidenceLifetime
             : (DateTimeOffset?)null;
         if (HasFreshHomeAndRegistrationEvidence == homeFresh &&
-            HasFreshPenClearAndParkEvidence == penFresh &&
+            HasFreshPenClearEvidence == penFresh &&
             _homeRegistrationEvidenceExpiresAt == homeExpiresAt &&
-            _penClearParkEvidenceExpiresAt == penExpiresAt)
+            _penClearEvidenceExpiresAt == penExpiresAt)
         {
             return false;
         }
 
         _homeRegistrationEvidenceExpiresAt = homeExpiresAt;
-        _penClearParkEvidenceExpiresAt = penExpiresAt;
+        _penClearEvidenceExpiresAt = penExpiresAt;
         HasFreshHomeAndRegistrationEvidence = homeFresh;
-        HasFreshPenClearAndParkEvidence = penFresh;
+        HasFreshPenClearEvidence = penFresh;
         NotifySenderCommandStates();
         return true;
     }
@@ -1604,11 +1598,11 @@ public sealed partial class MainViewModel : ObservableObject
         HasFreshHomeAndRegistrationEvidence = true;
     }
 
-    private void SetPenClearAndParkEvidence(
+    private void SetPenClearEvidence(
         DateTimeOffset expiresAt)
     {
-        _penClearParkEvidenceExpiresAt = expiresAt;
-        HasFreshPenClearAndParkEvidence = true;
+        _penClearEvidenceExpiresAt = expiresAt;
+        HasFreshPenClearEvidence = true;
     }
 
     public void SetSenderOperationStatus(string message)
@@ -2177,7 +2171,7 @@ public sealed partial class MainViewModel : ObservableObject
                 now);
         _displayedPenFreshnessMinutes =
             GetRemainingFreshnessMinutes(
-                _penClearParkEvidenceExpiresAt,
+                _penClearEvidenceExpiresAt,
                 now);
         var sliceComplete = HasCurrentUploadableOutput;
         var senderComplete =
@@ -2187,18 +2181,13 @@ public sealed partial class MainViewModel : ObservableObject
             HasFreshHomeAndRegistrationEvidence ||
             HasFreshSafeState;
         var penComplete =
-            HasFreshPenClearAndParkEvidence ||
+            HasFreshPenClearEvidence ||
             HasFreshSafeState;
         var homeArmed =
             _armedCommissioningAction ==
             ControllerCommissioningAction.HomeAndRegister;
-        var penArmed =
-            _armedCommissioningAction ==
-            ControllerCommissioningAction.PenUpAndPark;
         var homeRunning = IsCommissioningActionRunning(
             ControllerCommissioningAction.HomeAndRegister);
-        var penRunning = IsCommissioningActionRunning(
-            ControllerCommissioningAction.PenUpAndPark);
 
         var sliceState = sliceComplete
             ? PrintReadinessStepState.Complete
@@ -2243,7 +2232,7 @@ public sealed partial class MainViewModel : ObservableObject
                 ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
                 : homeComplete
                     ? FormatFreshness(
-                        "Confirmed",
+                        "Confirmed (pen clear)",
                         _homeRegistrationEvidenceExpiresAt,
                         now)
                     : sliceComplete && senderComplete
@@ -2260,42 +2249,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             homeStatus = "Blocked · sender capability unavailable";
             homeState = PrintReadinessStepState.Blocked;
-        }
-
-        var penState = penRunning
-            ? PrintReadinessStepState.Running
-            : penArmed
-                ? PrintReadinessStepState.Confirming
-                : penComplete
-                    ? PrintReadinessStepState.Complete
-                    : homeComplete && senderComplete
-                        ? PrintReadinessStepState.Current
-                        : PrintReadinessStepState.Waiting;
-        var penStatus = penRunning
-            ? "Running · wait for controller acknowledgement"
-            : penArmed
-                ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
-                : penComplete
-                    ? FormatFreshness(
-                        "Confirmed",
-                        _penClearParkEvidenceExpiresAt,
-                        now)
-                    : homeComplete && senderComplete
-                        ? "Next · confirm clear and park"
-                        : !senderComplete
-                            ? "Waiting for sender"
-                            : !sliceComplete
-                                ? "Waiting for Slice plate"
-                                : "Waiting for Home & Register";
-        if (!penComplete &&
-            !penArmed &&
-            !penRunning &&
-            HasAuthenticatedSender &&
-            HasHardwareAuthority &&
-            !CanRunCommissioningActions)
-        {
-            penStatus = "Blocked · sender capability unavailable";
-            penState = PrintReadinessStepState.Blocked;
         }
 
         var printReady =
@@ -2341,17 +2294,6 @@ public sealed partial class MainViewModel : ObservableObject
                 homeState),
             new(
                 4,
-                "Pen clear + park",
-                penStatus,
-                penRunning
-                    ? "Running..."
-                    : penArmed
-                        ? "Confirm Pen Up & Park"
-                        : "Pen Up & Park",
-                PenUpAndParkCommand,
-                penState),
-            new(
-                5,
                 "Print",
                 printStatus,
                 "Send & print",
@@ -2384,7 +2326,7 @@ public sealed partial class MainViewModel : ObservableObject
                                         : !homeComplete
                                             ? "Next: Home & Register with the bed clear and pen lifted."
                                             : !penComplete
-                                                ? "Next: Pen Up & Park to confirm the toolhead is clear and parked."
+                                                ? "Next: Home & Register to refresh pen-clear evidence."
                                                 : "Ready. Choose Send and print.";
     }
 

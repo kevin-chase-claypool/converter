@@ -165,36 +165,40 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
         }
     }
 
+    public async Task SendCommandLineWithoutAcknowledgementAsync(
+        string command,
+        CancellationToken cancellationToken)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ValidateCommandLine(command);
+        await _lineGate.WaitAsync(cancellationToken);
+        try
+        {
+            await WriteCommandLineCoreAsync(
+                command,
+                cancellationToken);
+        }
+        finally
+        {
+            _lineGate.Release();
+        }
+    }
+
     public async Task<IReadOnlyList<string>> SendCommandLineAsync(
         string command,
         int timeoutMs,
         CancellationToken cancellationToken)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ArgumentException.ThrowIfNullOrWhiteSpace(command);
-        if (command.Contains('\r') || command.Contains('\n'))
-        {
-            throw new ArgumentException(
-                "A grblHAL command line cannot contain CR or LF characters.",
-                nameof(command));
-        }
+        ValidateCommandLine(command);
         ArgumentOutOfRangeException.ThrowIfLessThan(timeoutMs, 100);
 
         await _lineGate.WaitAsync(cancellationToken);
         try
         {
-            await _writeGate.WaitAsync(cancellationToken);
-            try
-            {
-                await _writer.WriteLineAsync(
-                    command.AsMemory(),
-                    cancellationToken);
-                await _writer.FlushAsync(cancellationToken);
-            }
-            finally
-            {
-                _writeGate.Release();
-            }
+            await WriteCommandLineCoreAsync(
+                command,
+                cancellationToken);
 
             var response = new List<string>();
             while (true)
@@ -279,6 +283,35 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
         finally
         {
             _writeGate.Release();
+        }
+    }
+
+    private async Task WriteCommandLineCoreAsync(
+        string command,
+        CancellationToken cancellationToken)
+    {
+        await _writeGate.WaitAsync(cancellationToken);
+        try
+        {
+            await _writer.WriteLineAsync(
+                command.AsMemory(),
+                cancellationToken);
+            await _writer.FlushAsync(cancellationToken);
+        }
+        finally
+        {
+            _writeGate.Release();
+        }
+    }
+
+    private static void ValidateCommandLine(string command)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        if (command.Contains('\r') || command.Contains('\n'))
+        {
+            throw new ArgumentException(
+                "A grblHAL command line cannot contain CR or LF characters.",
+                nameof(command));
         }
     }
 

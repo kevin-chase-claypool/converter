@@ -14,6 +14,18 @@ public sealed class MachineSafetyGateTests
     }
 
     [Fact]
+    public void Home_register_and_pen_clear_pass_without_optional_park()
+    {
+        var job = CreateJob();
+        var snapshot = CreateSafeSnapshot(job) with
+        {
+            Parked = false
+        };
+
+        Assert.Empty(MachineSafetyGate.Evaluate(job, snapshot));
+    }
+
+    [Fact]
     public void Stale_or_mismatched_machine_and_plan_evidence_blocks_start()
     {
         var job = CreateJob();
@@ -40,7 +52,6 @@ public sealed class MachineSafetyGateTests
         Assert.Contains(reasons, reason => reason.Contains("home"));
         Assert.Contains(reasons, reason => reason.Contains("registration"));
         Assert.Contains(reasons, reason => reason.Contains("Pen-clear"));
-        Assert.Contains(reasons, reason => reason.Contains("park"));
         Assert.Contains(reasons, reason => reason.Contains("profile"));
         Assert.Contains(reasons, reason => reason.Contains("hash"));
         Assert.Contains(reasons, reason => reason.Contains("revision"));

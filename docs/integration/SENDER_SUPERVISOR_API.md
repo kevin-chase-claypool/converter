@@ -34,9 +34,10 @@ and probe to `GrblHalControllerTransport` at
 authority, job-runtime controls, and guarded P113/P116 commissioning with
 expected asserted-input baseline `ZA` and active profile
 `converter-v2-python-bridge`. Evidence is volatile and cleared by restart, so
-the operator refreshes it with Home & Register followed by Pen Up & Park before
-starting a job. A supervised two-inch square completed automatically in 45.6 s,
-released the pen through full retract, and parked normally.
+the operator refreshes required evidence with Home & Register before starting
+a job. Pen Up & Park remains available as optional P115-confirmed full retract
+and off-bed park. A supervised two-inch square completed automatically in
+45.6 s, released the pen through full retract, and parked normally.
 
 ## Runtime boundary
 
@@ -301,12 +302,23 @@ second motion planner. The preview SVG's completed bands carry
 only after their source command is acknowledged, with the prior percentage
 threshold retained as fallback.
 
+`machinePosition`, `workCoordinateOffset`, and derived `workPosition` are
+latched across partial grblHAL status reports so an MPos-only report does not
+erase the last WCO. Long-running P113/P116 writes release the Telnet reader
+gate and use exclusive foreground status polling, allowing `?` samples during
+the macro; the probe fingerprint therefore streams changing A/X/Y and
+`activeOperation` through SSE. Before a commissioning action, Sender makes a
+best-effort read-only `$#` query to seed the current G54 offset for preview
+frame alignment; failure never blocks the guarded macro.
+
 `commissioningEvidence` republishes the transport's volatile acknowledgement
 timestamps for P113/P116 without exposing it as motion authority. It is
 included in the probe fingerprint, so phone, desktop, and Converter V2 can
 observe macro completion even when the action was initiated through another
 authorized UI. Consumers apply their own freshness window; Sender restart or
-reset/invalidation clears the flags/timestamps.
+reset/invalidation clears the flags/timestamps. Successful P113 sets `homed`,
+`registered`, and `penClear`, with `parked=false`; P116 also sets `parked=true`
+and preserves registration. Preflight requires `penClear`, not `parked`.
 
 ### GET `/api/v1/events`
 
@@ -511,8 +523,10 @@ Returns a bounded, locally generated plasma-style trace from immutable G-code.
 Machine X/Y/A motion is inverse-rotated by `A / 12.03324°` into bed-local
 geometry. Pending drawing is graphite, up to 100 command-order completed bands
 are white with a lightweight luminous treatment, and a white-hot head plus
-sparks are positioned from live work X/Y while the bed layer rotates from work
-A with client-side transform interpolation. Stable classes and
+sparks are positioned from live work X/Y while the bed layer rotates from live
+work/full A with client-side transform interpolation. During P113/P116 the
+same view renders the neutral/cyan gantry cross and live bed even though the
+latest job is Completed. Stable classes and
 data attributes publish the bed transform and center. The route requires the
 bearer token, returns `image/svg+xml`, applies a content security policy, and
 never includes the token. This is a G-code-derived visual preview, not the
@@ -537,7 +551,6 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 - X/Y home confirmed;
 - P100 registration confirmed;
 - pen clearance confirmed;
-- post-clear off-bed park confirmed;
 - active profile matches the job;
 - loaded plan SHA-256 and revision match the job;
 - observed non-probe controller `Pn:` flags exactly match
@@ -568,10 +581,10 @@ X-Commissioning-Confirm: RUN_HOME_AND_REGISTER
 
 The transport requires connected fresh Idle state whose non-probe `Pn:` flags
 exactly match the configured baseline, sends `G65 P113`, and records home plus
-P100 registration only after observing
+P100 registration plus pre-start pen-clear only after observing
 `[MSG:P113 HOME + REGISTER wrapper complete]` and two consecutive fresh Idle
-status reports. It does not mark pen-clear or parked evidence. A missing
-acknowledgement times out without recording evidence.
+status reports. It sets `parked=false` because the wrapper ends on the bed. A
+missing acknowledgement times out without recording evidence.
 
 ### POST `/api/v1/controller/pen-up-park`
 
@@ -584,7 +597,8 @@ X-Commissioning-Confirm: RUN_PEN_UP_AND_PARK
 
 It sends `G65 P116` and records home, pen-clear, and parked evidence only after
 `[MSG:P116 pen-up, home, and park complete]` followed by two consecutive fresh
-Idle status reports. It preserves prior P100 registration evidence. These
+Idle status reports. It preserves prior P100 registration evidence and is
+optional for Preflight. These
 routes are not mapped in mock mode. They are mapped by the current real
 transport deployment and remain conditionally available only while hardware
 authority and commissioning enablement are true. `G65 P113` has passed a
@@ -716,7 +730,8 @@ mock/off outside that reviewed configuration. Production work must preserve:
 1. The selected job/transport/status classes from staged ioSender and pinned
    external binary references.
 2. Volatile evidence: restart, start, stop/reset, alarm, or disconnect clears
-   it; P113 and P116 are refreshed explicitly before job authority is used.
+   it; P113 is refreshed explicitly before job authority is used, while P116 is
+   optional service evidence.
 3. Controller status/event freshness and authoritative Idle/Alarm invalidation.
    Disconnect/reconnect and character-counting flow control remain open.
 4. Authenticated upload/start/pause/resume/stop with idempotency keys and the

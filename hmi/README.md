@@ -7,7 +7,8 @@ Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
 confirmation-protected Stop, guarded history Reprint, and the touch console's
-two protected controller macros. The Pi-local HMI server keeps the Sender
+two protected controller macros. Home & Register includes pen-clear and is
+sufficient to print; Pen Up & Park is optional full retract/off-bed park. The Pi-local HMI server keeps the Sender
 bearer token and temporary owner lease server-side, so neither browser receives
 either credential.
 
@@ -148,7 +149,10 @@ Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**
 Each requires a second confirmation click and remains disabled unless hardware
 authority, commissioning capability, policy enablement, fresh connected Idle,
 and no active job all hold. The embedded Converter V2 Device webview receives
-the same desktop console and macros.
+the same desktop console and macros. Home & Register alone completes the
+printing prerequisite; Pen Up & Park is marked optional. During either running
+macro, live plasma keeps polling controller X/Y/full A and shows the rotating
+bed plus translucent full-gantry cross even when the latest job is Completed.
 
 Desktop **Remaining** and **Projected finish** use `eta-estimator.js`: the
 converter's calibrated duration minus elapsed time is blended with measured
@@ -779,7 +783,7 @@ mock transition with machine integration.
   XYθ-centered splash/timeout animation.
 - [app.js](app.js) — hierarchical router, Back support, view templates, explicit offline/demo safety behavior.
 - [live-preview.js](live-preview.js) — inline SVG rotating-bed plasma reveal
-  plus renderer-neutral interpolated motion for the active/latest job.
+  plus renderer-neutral interpolated job and P113/P116 bed/gantry motion.
 - [plasma-renderer.js](plasma-renderer.js) — WebGL point-sprite glow/core/spark
   renderer; no motion authority or controller access.
 - [eta-estimator.js](eta-estimator.js) — display-only blend of calibrated

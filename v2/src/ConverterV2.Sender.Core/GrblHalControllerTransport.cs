@@ -39,6 +39,10 @@ public sealed partial class GrblHalControllerTransport :
     private DateTimeOffset _runtimeUpdatedAt = DateTimeOffset.UtcNow;
     private DateTimeOffset? _lastStatusAt;
     private GrblHalStatusReport? _lastReport;
+    private GrblHalMachinePosition? _machinePosition;
+    private GrblHalMachinePosition? _workCoordinateOffset;
+    private GrblHalMachinePosition? _workPosition;
+    private bool _exclusiveStatusPolling;
     private string? _banner;
     private string? _lastError;
     private string? _activeOperation;
@@ -125,6 +129,11 @@ public sealed partial class GrblHalControllerTransport :
                 _client = client;
                 _banner = client.Banner;
                 _lastError = null;
+                _lastReport = null;
+                _machinePosition = null;
+                _workCoordinateOffset = null;
+                _workPosition = null;
+                _exclusiveStatusPolling = false;
                 _lifetime = new CancellationTokenSource();
             }
 
@@ -431,15 +440,15 @@ public sealed partial class GrblHalControllerTransport :
                 _banner,
                 _lastReport?.State ?? GrblHalControllerState.Unknown,
                 _lastReport?.RawState,
-                _lastReport?.MachinePosition,
+                _machinePosition,
                 DateTimeOffset.UtcNow,
                 _lastStatusAt,
                 fresh,
                 _lastError,
                 _activeOperation,
                 _operationStartedAt,
-                _lastReport?.WorkCoordinateOffset,
-                _lastReport?.WorkPosition,
+                _workCoordinateOffset,
+                _workPosition,
                 _activeJobTotalCommands > 0
                     ? (int)Math.Clamp(
                         (_activeJobCompletedCommands * 100L) /
@@ -486,7 +495,7 @@ public sealed partial class GrblHalControllerTransport :
                     fresh && _state != SenderControllerState.Disconnected,
                 Fresh: fresh,
                 _state,
-                _lastReport?.MachinePosition,
+                _machinePosition,
                 _lastReport?.InputPinFlags,
                 _lastStatusAt ?? _runtimeUpdatedAt,
                 ControllerInputFlags.NormalizeExpectedBaseline(
@@ -582,6 +591,15 @@ public sealed partial class GrblHalControllerTransport :
                 await Task.Delay(
                     _connectionOptions.PollIntervalMs,
                     cancellationToken);
+                bool exclusive;
+                lock (_gate)
+                {
+                    exclusive = _exclusiveStatusPolling;
+                }
+                if (exclusive)
+                {
+                    continue;
+                }
                 var report = await client.PollStatusAsync(cancellationToken);
                 ApplyStatus(report);
             }
@@ -1071,6 +1089,25 @@ public sealed partial class GrblHalControllerTransport :
         lock (_gate)
         {
             _lastReport = report;
+            if (report.MachinePosition is not null)
+            {
+                _machinePosition = report.MachinePosition;
+            }
+            if (report.WorkCoordinateOffset is not null)
+            {
+                _workCoordinateOffset = report.WorkCoordinateOffset;
+            }
+            if (report.WorkPosition is not null)
+            {
+                _workPosition = report.WorkPosition;
+            }
+            else if (_machinePosition is not null &&
+                     _workCoordinateOffset is not null)
+            {
+                _workPosition = SubtractPositions(
+                    _machinePosition,
+                    _workCoordinateOffset);
+            }
             _lastStatusAt = DateTimeOffset.UtcNow;
             _state = state;
             _lastError = null;
@@ -1126,6 +1163,21 @@ public sealed partial class GrblHalControllerTransport :
             IsPersistent: false,
             _runtimeUpdatedAt);
     }
+
+    private static GrblHalMachinePosition SubtractPositions(
+        GrblHalMachinePosition left,
+        GrblHalMachinePosition right) =>
+        new(
+            Subtract(left.X, right.X),
+            Subtract(left.Y, right.Y),
+            Subtract(left.Z, right.Z),
+            Subtract(left.A, right.A),
+            Subtract(left.B, right.B));
+
+    private static double? Subtract(double? left, double? right) =>
+        left is null || right is null
+            ? null
+            : left.Value - right.Value;
 
     private void RequireRuntimeControls()
     {

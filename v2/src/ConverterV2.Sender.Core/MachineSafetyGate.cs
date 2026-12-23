@@ -61,11 +61,6 @@ public static class MachineSafetyGate
             reasons.Add("Pen-clear state is not confirmed.");
         }
 
-        if (!snapshot.Parked)
-        {
-            reasons.Add("Post-clear park position is not confirmed.");
-        }
-
         if (!string.Equals(
                 snapshot.ActiveProfileId,
                 job.ProfileId,

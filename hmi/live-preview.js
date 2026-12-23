@@ -61,6 +61,43 @@
     };
   }
 
+  function machinePosition(probe) {
+    if (!probe) return null;
+    return validPosition(
+      probe.machinePosition || probe.MachinePosition
+    );
+  }
+
+  function commissioningOperation(probe) {
+    if (!probe) return null;
+    var operation = String(
+      probe.activeOperation !== undefined ?
+        probe.activeOperation :
+        probe.ActiveOperation || ""
+    );
+    if (operation === "Home & Register (G65 P113)" ||
+        operation === "Pen Up & Park (G65 P116)") {
+      return operation;
+    }
+    return null;
+  }
+
+  function plasmaMotionActive(job, probe) {
+    var fresh = !!probe && probe.isFresh !== false;
+    return !!(
+      fresh &&
+      ((job && ACTIVE_STATES[job.state]) ||
+        commissioningOperation(probe))
+    );
+  }
+
+  function bedMotorDegrees(probe) {
+    var work = workPosition(probe);
+    if (work && work.a !== null) return work.a;
+    var machine = machinePosition(probe);
+    return machine && machine.a !== null ? machine.a : null;
+  }
+
   function toolOutputState(probe) {
     if (!probe) return null;
     var raw = probe.activeJobToolState !== undefined ?
@@ -563,6 +600,7 @@
           editable: svg,
           bedLayer: svg.querySelector(".bed-layer"),
           head: svg.querySelector(".plasma-head"),
+          caption: svg.querySelector(".live-preview-caption"),
           bands: Array.prototype.slice.call(
             svg.querySelectorAll(".completed-band")
           )
@@ -806,22 +844,23 @@
       var transform = state.transform;
       var plasma = state.plasma;
       var fresh = probe.isFresh !== false;
-      var active = !!(job &&
-        ACTIVE_STATES[job.state] &&
-        fresh);
+      var commissioning = commissioningOperation(probe);
+      var active = plasmaMotionActive(job, probe);
       var toolState = toolOutputState(probe);
       var glowActive = active &&
+        !commissioning &&
         (toolState === null ||
           toolState === "engaged" ||
           toolState === "clearing");
       var sampledAt = plasmaClockMilliseconds() / 1000;
+      var bedA = bedMotorDegrees(probe);
 
       if (fresh && plasma.bedLayer &&
           transform.centerX !== null &&
           transform.centerY !== null &&
-          position && position.a !== null) {
+          bedA !== null) {
         var bedDegrees =
-          position.a * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION;
+          bedA * 360 / MOTOR_DEGREES_PER_BED_REVOLUTION;
         var firstBedTransform = !state.motionInitialized;
         if (firstBedTransform) {
           state.targetBedAngle =
@@ -863,8 +902,14 @@
       }
       state.plasmaActive = active;
       state.plasmaGlowActive = glowActive;
-      state.plasmaToolState = toolState === null ?
-        "engaged" : toolState;
+      state.plasmaToolState = commissioning ?
+        "commissioning" :
+        (toolState === null ? "engaged" : toolState);
+      if (plasma.caption) {
+        plasma.caption.textContent = commissioning ?
+          "LIVE COMMISSIONING · bed + gantry position" :
+          "LIVE PLASMA · pending → completed";
+      }
 
       var percent = progressValue(probe, job);
       var completedCommands = probe.activeJobCompletedCommands !== undefined ?
@@ -952,6 +997,10 @@
     _test: {
       readTransform: readTransform,
       workPosition: workPosition,
+      machinePosition: machinePosition,
+      commissioningOperation: commissioningOperation,
+      plasmaMotionActive: plasmaMotionActive,
+      bedMotorDegrees: bedMotorDegrees,
       mapPosition: mapPosition,
       readViewport: readViewport,
       clampView: clampView,

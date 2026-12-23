@@ -56,19 +56,25 @@ public sealed partial class GrblHalControllerTransport
             ]);
         }
 
+        var client = GetClient();
+        await RefreshWorkCoordinateOffsetBestEffortAsync(
+            client,
+            cancellationToken);
         BeginOperation(
             action == ControllerCommissioningAction.HomeAndRegister
                 ? "Home & Register (G65 P113)"
                 : "Pen Up & Park (G65 P116)");
+        lock (_gate)
+        {
+            _exclusiveStatusPolling = true;
+        }
         try
         {
-            var client = GetClient();
             client.DrainProtocolMessages();
-            var responses = new List<string>(
-                await client.SendCommandLineAsync(
-                    command,
-                    _options.CommissioningTimeoutMs,
-                    cancellationToken));
+            await client.SendCommandLineWithoutAcknowledgementAsync(
+                command,
+                cancellationToken);
+            var responses = new List<string>();
             await WaitForCommissioningCompletionAsync(
                 client,
                 command,
@@ -88,6 +94,51 @@ public sealed partial class GrblHalControllerTransport
         finally
         {
             ClearActiveOperation();
+            lock (_gate)
+            {
+                _exclusiveStatusPolling = false;
+            }
+        }
+    }
+
+    private async Task RefreshWorkCoordinateOffsetBestEffortAsync(
+        GrblHalTelnetClient client,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var lines = await client.SendCommandLineAsync(
+                "$#",
+                Math.Max(100, Math.Min(_options.CommandTimeoutMs, 4_000)),
+                cancellationToken);
+            if (!GrblHalStatusParser.TryParseCoordinateSystemOffset(
+                    lines,
+                    "G54",
+                    out var offset) ||
+                offset is null)
+            {
+                return;
+            }
+            lock (_gate)
+            {
+                _workCoordinateOffset = offset;
+                if (_machinePosition is not null)
+                {
+                    _workPosition = SubtractPositions(
+                        _machinePosition,
+                        offset);
+                }
+            }
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+            // Visual frame alignment is optional; never block a guarded
+            // commissioning request because the read-only offset query failed.
         }
     }
 

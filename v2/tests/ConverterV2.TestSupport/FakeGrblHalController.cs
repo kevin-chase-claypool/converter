@@ -82,6 +82,7 @@ public sealed class FakeGrblHalController : IAsyncDisposable
             AutoFlush = true,
             NewLine = "\r\n"
         };
+        using var writeGate = new SemaphoreSlim(1, 1);
 
         if (_options.Banner is not null)
         {
@@ -118,7 +119,8 @@ public sealed class FakeGrblHalController : IAsyncDisposable
                 if (!await WriteResponseAsync(
                         writer,
                         response,
-                        cancellationToken))
+                        cancellationToken,
+                        writeGate))
                 {
                     return;
                 }
@@ -156,7 +158,8 @@ public sealed class FakeGrblHalController : IAsyncDisposable
                     writer,
                     connectionNumber,
                     commandLine.ToString(),
-                    cancellationToken);
+                    cancellationToken,
+                    writeGate);
                 commandLine.Clear();
                 if (!response)
                 {
@@ -183,7 +186,8 @@ public sealed class FakeGrblHalController : IAsyncDisposable
                     writer,
                     connectionNumber,
                     commandLine.ToString(),
-                    cancellationToken);
+                    cancellationToken,
+                    writeGate);
                 commandLine.Clear();
                 if (!response)
                 {
@@ -208,7 +212,8 @@ public sealed class FakeGrblHalController : IAsyncDisposable
         StreamWriter writer,
         int connectionNumber,
         string payload,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        SemaphoreSlim writeGate)
     {
         var commandRequest = RecordRequest(
             connectionNumber,
@@ -217,10 +222,20 @@ public sealed class FakeGrblHalController : IAsyncDisposable
         var commandResponse = await GetResponseAsync(
             commandRequest,
             cancellationToken);
+        if (commandResponse.Delay > TimeSpan.Zero)
+        {
+            _ = WriteDelayedResponseAsync(
+                writer,
+                commandResponse with { Delay = default },
+                cancellationToken,
+                writeGate);
+            return true;
+        }
         return await WriteResponseAsync(
             writer,
             commandResponse,
-            cancellationToken);
+            cancellationToken,
+            writeGate);
     }
 
     private FakeGrblHalRequest RecordRequest(
@@ -268,22 +283,51 @@ public sealed class FakeGrblHalController : IAsyncDisposable
     private static async Task<bool> WriteResponseAsync(
         StreamWriter writer,
         FakeGrblHalResponse response,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        SemaphoreSlim writeGate)
     {
-        ArgumentNullException.ThrowIfNull(response);
         if (response.Delay > TimeSpan.Zero)
         {
             await Task.Delay(response.Delay, cancellationToken);
         }
 
-        foreach (var line in response.Lines)
+        await writeGate.WaitAsync(cancellationToken);
+        try
         {
-            await writer.WriteLineAsync(
-                line.AsMemory(),
-                cancellationToken);
+            foreach (var line in response.Lines)
+            {
+                await writer.WriteLineAsync(
+                    line.AsMemory(),
+                    cancellationToken);
+            }
+        }
+        finally
+        {
+            writeGate.Release();
         }
 
         return !response.CloseAfterResponse;
+    }
+
+    private static async Task WriteDelayedResponseAsync(
+        StreamWriter writer,
+        FakeGrblHalResponse response,
+        CancellationToken cancellationToken,
+        SemaphoreSlim writeGate)
+    {
+        try
+        {
+            await Task.Delay(response.Delay, cancellationToken);
+            await WriteResponseAsync(
+                writer,
+                response,
+                cancellationToken,
+                writeGate);
+        }
+        catch (OperationCanceledException) when (
+            cancellationToken.IsCancellationRequested)
+        {
+        }
     }
 
     private static async Task WaitForAsync(

@@ -165,6 +165,9 @@ ioSender -- G65 P113 --> RP23CNC/grblHAL -- G65 P100 Q0 --> registration
 
 P113 performs the safe pen-clear/dwell and physical X/Y home, then P100 begins
 locally on RP23CNC. Pen-force samples do not travel to the host.
+Successful completion is accepted by the Sender as pre-start home,
+registration, and pen-clear evidence. P116 is an optional P115-confirmed full
+retract and off-bed park action, not a prerequisite for starting a print.
 
 ### 2. Toolhead home: motion controller and Pro Micro
 

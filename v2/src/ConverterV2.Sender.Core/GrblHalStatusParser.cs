@@ -4,6 +4,50 @@ namespace ConverterV2.Sender.Core;
 
 public static class GrblHalStatusParser
 {
+    public static bool TryParseCoordinateSystemOffset(
+        IEnumerable<string> lines,
+        string coordinateSystem,
+        out GrblHalMachinePosition? offset)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentException.ThrowIfNullOrWhiteSpace(coordinateSystem);
+        offset = null;
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line))
+            {
+                continue;
+            }
+            var start = line.IndexOf('[');
+            var end = line.LastIndexOf(']');
+            if (start < 0 || end <= start)
+            {
+                continue;
+            }
+            var content = line[(start + 1)..end];
+            var separator = content.IndexOf(':');
+            if (separator <= 0)
+            {
+                continue;
+            }
+            var key = content[..separator].Trim();
+            if (!string.Equals(
+                    key,
+                    coordinateSystem,
+                    StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(
+                    key,
+                    "$" + coordinateSystem,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            offset = ParsePosition(content[(separator + 1)..]);
+            return true;
+        }
+        return false;
+    }
+
     public static bool TryParse(string line, out GrblHalStatusReport? report)
     {
         report = null;

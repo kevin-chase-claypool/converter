@@ -2032,7 +2032,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                _viewModel.MarkPenClearAndParkEvidence(
+                _viewModel.MarkPenClearEvidence(
                     DateTimeOffset.UtcNow);
             }
             var message =

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-020` | windows-software, rp23cnc-software | verified | [Animate bed and gantries during Home & Register and Park](windows-software/2026/2026-12-22-live-commissioning-bed-gantry-preview.md) |
 | 2026-12-22 | `WSW-20261222-019` | windows-software | verified | [Show commissioning confirmation and running state in the checklist](windows-software/2026/2026-12-22-checklist-commissioning-confirmation-state.md) |
 | 2026-12-22 | `WSW-20261222-018` | windows-software | verified | [Replace the generic Converter V2 application icon](windows-software/2026/2026-12-22-converter-v2-application-icon.md) |
 | 2026-12-22 | `WSW-20261222-017` | windows-software, rp23cnc-software | verified | [Sync remote commissioning evidence into the Converter checklist](windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md) |
@@ -24,6 +25,7 @@ Newest changes appear first.
 | 2026-12-22 | `WSW-20261222-003` | windows-software, rp23cnc-software | verified | [Refresh embedded Device HMI assets after deployment](windows-software/2026/2026-12-22-embedded-webview-preview-refresh.md) |
 | 2026-12-22 | `WSW-20261222-002` | windows-software, rp23cnc-software | implemented | [Add wheel and pinch zoom to the live preview](windows-software/2026/2026-12-22-hmi-preview-wheel-pinch-zoom.md) |
 | 2026-12-22 | `WSW-20261222-001` | windows-software, rp23cnc-software | implemented | [Add phone and laptop operator controls to the HMI](windows-software/2026/2026-12-22-phone-and-laptop-operator-controls.md) |
+| 2026-12-22 | `RPSW-20261222-002` | rp23cnc-software, windows-software | verified | [Make successful Home & Register sufficient for Preflight](rp23cnc-software/2026/2026-12-22-home-register-satisfies-print-preflight.md) |
 | 2026-12-22 | `RPSW-20261222-001` | rp23cnc-software | implemented | [Enable protected commissioning macros on the phone HMI](rp23cnc-software/2026/2026-12-22-enable-phone-protected-commissioning-macros.md) |
 | 2026-12-21 | `WSW-20261221-022` | windows-software, rp23cnc-software | implemented | [Render a rotating-bed plasma-style live print preview](windows-software/2026/2026-12-21-plasma-bed-progress-preview.md) |
 | 2026-12-21 | `WSW-20261221-021` | windows-software, rp23cnc-software | implemented | [Fit the touch HMI to narrow phone viewports](windows-software/2026/2026-12-21-phone-hmi-responsive-layout.md) |

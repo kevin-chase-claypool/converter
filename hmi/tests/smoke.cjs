@@ -532,6 +532,27 @@ function controllerSettingsSnapshot(options) {
   assert.equal(api.toolOutputState({activeJobToolState:"Engaged"}),"engaged");
   assert.equal(api.toolOutputState({ActiveJobToolState:"Clear"}),"clear");
   assert.equal(api.toolOutputState({}),null);
+  const completedJob={state:"Completed"};
+  const commissioningProbe={
+    isFresh:true,
+    activeOperation:"Home & Register (G65 P113)",
+    machinePosition:{x:-180,y:-180,z:0,a:4331.97},
+    workCoordinateOffset:{x:-230,y:-190,z:0,a:0}
+  };
+  assert.equal(
+    api.commissioningOperation(commissioningProbe),
+    "Home & Register (G65 P113)"
+  );
+  assert.equal(api.plasmaMotionActive(completedJob,commissioningProbe),true);
+  assert.equal(api.plasmaMotionActive(completedJob,{isFresh:true}),false);
+  assert.equal(api.bedMotorDegrees(commissioningProbe),4331.97);
+  assert.equal(
+    api.bedMotorDegrees({
+      isFresh:true,
+      machinePosition:{x:1,y:2,z:0,a:2165.985}
+    }),
+    2165.985
+  );
 }
 {
   const s=boot("","#/home");

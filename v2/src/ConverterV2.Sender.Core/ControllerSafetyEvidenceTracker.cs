@@ -41,8 +41,13 @@ internal sealed class ControllerSafetyEvidenceTracker
                     _homedObservedAt = observedAt;
                     _registered = true;
                     _registeredObservedAt = observedAt;
-                    _penClear = false;
-                    _penClearObservedAt = null;
+                    // P113 begins with M5 and a clearance dwell before any
+                    // homing or registration motion. A completed wrapper is
+                    // therefore sufficient pre-start pen-clear evidence, but
+                    // it ends on the bed and does not claim the optional
+                    // P116 full-retract/off-bed park.
+                    _penClear = true;
+                    _penClearObservedAt = observedAt;
                     _parked = false;
                     _parkedObservedAt = null;
                     break;

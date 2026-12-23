@@ -32,7 +32,7 @@ Uploaded -> Validated -> Ready -> Starting -> Running
 With the default mock transport, the production safety source is intentionally
 unavailable and fail-closed. The opt-in real transport instead uses
 `ControllerMachineSafetyStateSource`, which requires a fresh connected Idle
-controller, controller-bound home/P100/pen-clear/park evidence, a configured
+controller, controller-bound home/P100/pre-start pen-clear evidence, a configured
 matching active profile, a verified immutable plan, and controller input flags
 matching the configured exact baseline. The deployed Pi release runs the real
 transport for read-only observation with hardware authority off.
@@ -76,10 +76,13 @@ reads current controller state from the transport and volatile evidence from
 its safety ledger. Evidence is recorded only from exact macro completion
 messages followed by two consecutive fresh Idle status reports:
 
-- `G65 P113` + `[MSG:P113 HOME + REGISTER wrapper complete]` records home and
-  P100 registration. It does not claim pen clearance or an off-bed park.
+- `G65 P113` + `[MSG:P113 HOME + REGISTER wrapper complete]` records home,
+  P100 registration, and pre-start pen-clear from the wrapper's M5 clearance
+  dwell. It ends on the bed, so `parked` remains false.
 - `G65 P116` + `[MSG:P116 pen-up, home, and park complete]` records home,
-  pen-clear, and parked state while preserving prior registration evidence.
+  P115-confirmed pen-clear, and optional full-retract/off-bed parked state
+  while preserving prior registration evidence. Preflight does not require
+  this optional park.
 
 `G65 P113` passed a supervised wireless tailnet run on 2026-12-21 with the
 expected `ZA` baseline and the operator's selected controller settings;
@@ -111,9 +114,9 @@ Sender__Safety__ActiveProfileId=<required selected machine profile>
 Sender__Safety__EvidenceMaxAgeMs=300000
 ```
 
-Missing or stale evidence, a profile mismatch, plan bytes that fail their
-stored SHA-256 check, a stale/non-Idle controller, or an asserted-input set
-that differs from the configured exact baseline block Preflight. The RPI4-HMI
+Missing or stale required evidence, a profile mismatch, plan bytes that fail
+their stored SHA-256 check, a stale/non-Idle controller, or an asserted-input
+set that differs from the configured exact baseline block Preflight. The RPI4-HMI
 deployment enables only read-only observation; hardware authority, runtime
 controls, and commissioning actions remain off.
 Reconnect and character-counting flow control remain open. The real transport

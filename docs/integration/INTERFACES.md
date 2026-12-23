@@ -335,11 +335,15 @@ All sender mutations now require one short-lived owner lease in addition to the
 bearer token. The persisted job gate is
 `Uploaded -> Validated -> Ready -> Starting -> Running`; Preflight and Start
 require current controller Idle, home, P100 registration, pen-clear, matching
-profile, plan hash, revision, and off-bed park evidence. The default mock
+profile, plan hash, and revision. Off-bed park is optional pre-start evidence.
+The default mock
 configuration remains fail-closed. When the opt-in real grblHAL transport is
 selected, `ControllerMachineSafetyStateSource` accepts only unexpired evidence
-created by exact successful `G65 P113` and `G65 P116` completion messages
-followed by two consecutive fresh Idle status reports; it rejects stale state,
+created by exact successful `G65 P113` or `G65 P116` completion messages
+followed by two consecutive fresh Idle status reports. P113 records home,
+registration, and pre-start pen-clear from its M5 clearance dwell while
+leaving `parked=false`; P116 optionally adds P115-confirmed full retract and
+off-bed park. The provider rejects stale state,
 plan-hash failures, and any non-probe `Pn:` set different from the configured
 exact baseline. The baseline defaults empty; the verified RP23U5XBB `ZA`
 setting can be selected explicitly. The dynamic clear-ready/contact-ready
@@ -359,7 +363,10 @@ routes for guarded operator controls. With its commissioning proxy enabled,
 the phone HMI sends only the two fixed relay requests after the same
 capability/state gate and explicit physical confirmation. Both surfaces render
 machine state and DRO from the probe and label P113/P116 as BUSY while their
-single-session command gate intentionally suppresses ordinary polling.
+foreground commissioning poller reads live status—including position, full A,
+active operation, WCO/WPos when supplied, and a best-effort `$#` G54 offset
+query—so the live bed/gantry view moves during the macro. Ordinary background
+polling stays suspended during the exclusive foreground read.
 
 | Endpoint | Contract |
 |---|---|

@@ -525,10 +525,12 @@ realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
 separate read-only probe and defaults disabled. The current Pi deployment still
 runs the real transport with the expected `ZA` baseline for wireless read-only
 observation and keeps hardware authority, runtime controls, and commissioning
-off. Real-transport selection also activates `ControllerMachineSafetyStateSource`: exact controller acknowledgements for
-`G65 P113` and `G65 P116`, followed by two consecutive fresh Idle status
-reports, create volatile home/P100/pen-clear/park evidence. Preflight also
-requires a configured matching
+off. Real-transport selection also activates
+`ControllerMachineSafetyStateSource`: exact `G65 P113` acknowledgement followed
+by two fresh Idle reports records home, P100 registration, and pre-start
+pen-clear; `G65 P116` additionally records optional full-retract/off-bed park.
+Preflight does not require the optional park. It also requires a configured
+matching
 `Sender:Safety:ActiveProfileId`, unexpired evidence, a verified immutable plan,
 and a non-probe `Pn:` set that exactly matches
 `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`. The setting
@@ -602,40 +604,37 @@ remains the retry action after a transient network or token failure. A missing
 token stays locked, and render self-tests skip the startup request.
 
 Convert also shows a persistent **PRINT ORDER** checklist between the header
-and work area. It presents five numbered cards with live state, a one-line
+and work area. It presents four numbered cards with live state, a one-line
 Next instruction, and the next action button:
 
 1. **Slice** -> **Slice plate**;
 2. **Connect sender** -> **Check sender**;
-3. **Home + register** -> **Home & Register**;
-4. **Pen clear + park** -> **Pen Up & Park**;
-5. **Print** -> **Send & print**.
+3. **Home + register** -> **Home & Register** (includes M5 pen-clear);
+4. **Print** -> **Send & print**.
 
 Completed steps turn green, the current step is outlined in cyan, waiting or
-blocked steps retain their reason, and the two commissioning confirmations show
-their remaining five-minute freshness window. A blocked Preflight uses its
-structured safety reasons to mark already-confirmed homing/registration while
-highlighting only the missing toolhead step. **Home & Register** and
-**Pen Up & Park** use an inline two-click confirmation: the first click turns
-that card amber, changes its button to **Confirm ...**, and starts a
-twelve-second window; only the second click sends. While the guarded request
-runs, the card is cyan and reads **Running...**. The checklist buttons call the
-same guarded commands and routes as Device; they do not add a second controller
-path. **Send and print** stays disabled until the current slice, sender
-authority, and either fresh commissioning evidence or a current Ready Preflight
-are present. A blocked combined action now raises a visible dialog and updates
-the checklist.
+blocked steps retain their reason, and Home & Register shows its remaining
+five-minute freshness window. **Home & Register** uses an
+inline two-click confirmation: the first click turns that card amber, changes
+its button to **Confirm Home & Register**, and starts a twelve-second window;
+only the second click sends. While the guarded request runs, the card is cyan
+and reads **Running...**. Home & Register alone satisfies the required
+home/registration/pen-clear evidence, so a completed Device action can turn
+that card green without a separate Pen Up & Park step. **Pen Up & Park**
+remains available in Device as an optional P115-confirmed GP2 full retract and
+off-bed park. The checklist buttons call the same guarded routes as Device;
+they do not add a second controller path. **Send and print** stays disabled
+until the current slice, sender authority, and fresh home/registration/pen-clear
+evidence or a current Ready Preflight are present.
 
 While authenticated, the Host also polls the read-only Sender monitor every
-1.5 seconds for `controllerProbe.commissioningEvidence`. Fresh P113/P116
-timestamps update Home + register and Pen clear + park even when the macro was
-run from Converter's embedded Device console, phone HMI, or another authorized
-client. Completed physical steps therefore turn green out of order while the
-Next instruction still points to Slice plate; stale or invalidated evidence
-turns them off again. The same poll maps Sender `controllerProbe.activeOperation`
-for P113/P116 so a macro started from another operator surface displays the
-top card's **Running...** state before its acknowledged evidence turns it
-green.
+1.5 seconds for `controllerProbe.commissioningEvidence`. A fresh P113 timestamp
+updates Home + register and its included pen-clear state even when the macro
+was run from Converter's embedded Device console, phone HMI, or another
+authorized client. Expired or invalidated evidence turns the card off again.
+The same poll maps Sender `controllerProbe.activeOperation` for P113/P116 so a
+macro started from another operator surface displays the top card's
+**Running...** state before its acknowledged evidence turns it green.
 
 The client:
 
@@ -713,9 +712,10 @@ Idle state, and no active job, Device exposes explicitly confirmed **Home &
 Register (G65 P113)** and **Pen Up & Park (G65 P116)** actions. Each requires a
 warning confirmation, takes an owner lease, and refreshes controller
 status/settings afterward. Because restart clears volatile safety evidence,
-the normal operator sequence is Home & Register → Pen Up & Park → Send and
-print. The Client uses a 12-minute commissioning request timeout while other
-requests keep their normal 20-second bound.
+the normal operator sequence is Home & Register → Send and print. Pen Up &
+Park is optional full-retract/off-bed service; it does not need to be rerun
+after Home & Register. The Client uses a 12-minute commissioning request
+timeout while other requests keep their normal 20-second bound.
 
 ## Build and test
 
@@ -1131,9 +1131,10 @@ with the explicit Python 3.13 executable:
   Pi sender before any **Check sender** click. Slicing the default artwork then
   enabled **Send to printer** with “Upload is available” and no manual Device
   step.
-- Live WPF inspection verified the five-card Print order ribbon, completed
-  Slice/Connect states, the cyan current-step outline, disabled out-of-order
-  Send & print, and advancement to “Next: Home & Register” after slicing.
+- WPF and view-model verification covers the four-card Print order ribbon,
+  completed Slice/Connect states, the cyan current-step outline, Home &
+  Register's visible second-click confirmation/running state, and advancement
+  to Send & print with P113-only home/registration/pen-clear evidence.
 - Sender client tests verify bearer auth, one owner lease, exact file hash and
   idempotency, required upload headers, Uploaded -> Validated -> Preflight ->
   Start ordering, structured safety reasons, and zero HTTP calls for gated

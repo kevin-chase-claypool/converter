@@ -271,7 +271,6 @@ public sealed class SenderMainViewModelTests
             OwnerLease: null));
         var now = DateTimeOffset.UtcNow;
         viewModel.MarkHomeAndRegistrationEvidence(now);
-        viewModel.MarkPenClearAndParkEvidence(now);
         var requested = new List<DeviceSendIntent>();
         viewModel.SendToDeviceRequested +=
             (_, args) => requested.Add(args.Intent);
@@ -348,7 +347,6 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
         var now = DateTimeOffset.UtcNow;
         viewModel.MarkHomeAndRegistrationEvidence(now);
-        viewModel.MarkPenClearAndParkEvidence(now);
         Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
     }
 
@@ -363,7 +361,7 @@ public sealed class SenderMainViewModelTests
         var now = DateTimeOffset.UtcNow;
         viewModel.HasSource = true;
 
-        Assert.Equal(5, viewModel.PrintReadinessSteps.Count);
+        Assert.Equal(4, viewModel.PrintReadinessSteps.Count);
         Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
         Assert.Equal(
             "Next: Slice plate.",
@@ -394,15 +392,7 @@ public sealed class SenderMainViewModelTests
 
         Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
         Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
-        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
-        Assert.StartsWith(
-            "Next: Pen Up & Park",
-            viewModel.PrintReadinessSummary);
-
-        viewModel.MarkPenClearAndParkEvidence(now);
-
-        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
-        Assert.True(viewModel.PrintReadinessSteps[4].IsCurrent);
+        Assert.True(viewModel.HasFreshPenClearEvidence);
         Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
         Assert.Equal(
             "Ready. Choose Send and print.",
@@ -418,7 +408,7 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
-    public void Blocked_preflight_marks_confirmed_home_and_highlights_pen_clear()
+    public void Blocked_pen_clear_preflight_keeps_print_locked()
     {
         var viewModel = new MainViewModel(
             "http://127.0.0.1:8766/",
@@ -442,22 +432,21 @@ public sealed class SenderMainViewModelTests
         viewModel.SetSenderPreflightBlocked(
             "Safety preflight failed",
             [
-                "Pen-clear state is not confirmed.",
-                "Post-clear park position is not confirmed."
+                "Pen-clear state is not confirmed."
             ]);
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
-        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.False(viewModel.HasFreshPenClearEvidence);
         Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
-        Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
+        Assert.False(viewModel.PrintReadinessSteps[3].IsCurrent);
         Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
-        Assert.StartsWith(
-            "Next: Pen Up & Park",
+        Assert.Equal(
+            "Next: Home & Register to refresh pen-clear evidence.",
             viewModel.PrintReadinessSummary);
     }
 
     [Fact]
-    public void Remote_commissioning_evidence_updates_out_of_order_checklist_steps()
+    public void Remote_p113_evidence_confirms_pen_clear_without_parking()
     {
         var viewModel = new MainViewModel(
             "http://127.0.0.1:8766/",
@@ -474,36 +463,16 @@ public sealed class SenderMainViewModelTests
                 Homed: false,
                 Registered: false,
                 PenClear: true,
-                Parked: true,
+                Parked: false,
                 HomedObservedAt: null,
                 RegisteredObservedAt: null,
                 PenClearObservedAt: penAt,
-                ParkedObservedAt: penAt),
+                ParkedObservedAt: null),
             now));
 
         Assert.False(viewModel.HasFreshHomeAndRegistrationEvidence);
-        Assert.True(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.HasFreshPenClearEvidence);
         Assert.False(viewModel.PrintReadinessSteps[2].IsComplete);
-        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
-        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
-        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
-
-        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
-            new ControllerSafetyEvidenceSnapshot(
-                Homed: true,
-                Registered: true,
-                PenClear: false,
-                Parked: false,
-                HomedObservedAt: homeAt,
-                RegisteredObservedAt: homeAt,
-                PenClearObservedAt: null,
-                ParkedObservedAt: null),
-            now));
-
-        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
-        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
-        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
-        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
         Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
         Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
 
@@ -512,17 +481,16 @@ public sealed class SenderMainViewModelTests
                 Homed: true,
                 Registered: true,
                 PenClear: true,
-                Parked: true,
+                Parked: false,
                 HomedObservedAt: homeAt,
                 RegisteredObservedAt: homeAt,
                 PenClearObservedAt: penAt,
-                ParkedObservedAt: penAt),
+                ParkedObservedAt: null),
             now));
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
-        Assert.True(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.True(viewModel.HasFreshPenClearEvidence);
         Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
-        Assert.True(viewModel.PrintReadinessSteps[3].IsComplete);
         Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
         Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
 
@@ -539,20 +507,39 @@ public sealed class SenderMainViewModelTests
             now));
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
-        Assert.False(viewModel.HasFreshPenClearAndParkEvidence);
+        Assert.False(viewModel.HasFreshPenClearEvidence);
         Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
-        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.False(viewModel.HasFreshCommissioningEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
 
         Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
             new ControllerSafetyEvidenceSnapshot(
                 Homed: true,
                 Registered: true,
                 PenClear: true,
-                Parked: true,
+                Parked: false,
+                HomedObservedAt: homeAt,
+                RegisteredObservedAt: homeAt,
+                PenClearObservedAt: penAt,
+                ParkedObservedAt: null),
+            now));
+
+        Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
+        Assert.True(viewModel.HasFreshPenClearEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.HasFreshCommissioningEvidence);
+
+        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+            new ControllerSafetyEvidenceSnapshot(
+                Homed: true,
+                Registered: true,
+                PenClear: true,
+                Parked: false,
                 HomedObservedAt: now.AddMinutes(-6),
                 RegisteredObservedAt: now.AddMinutes(-6),
                 PenClearObservedAt: now.AddMinutes(-6),
-                ParkedObservedAt: now.AddMinutes(-6)),
+                ParkedObservedAt: null),
             now));
 
         Assert.False(viewModel.HasFreshCommissioningEvidence);
@@ -684,9 +671,11 @@ public sealed class SenderMainViewModelTests
 
         viewModel.PenUpAndParkCommand.Execute(null);
         Assert.Single(requested);
-        Assert.Equal(
-            PrintReadinessStepState.Confirming,
-            viewModel.PrintReadinessSteps[3].State);
+        Assert.True(viewModel.HasArmedCommissioningAction);
+        Assert.Contains(
+            "Confirm Pen Up & Park",
+            viewModel.PrintReadinessSummary,
+            StringComparison.Ordinal);
 
         viewModel.PenUpAndParkCommand.Execute(null);
         Assert.Equal(
@@ -695,9 +684,11 @@ public sealed class SenderMainViewModelTests
                 ControllerCommissioningAction.PenUpAndPark
             ],
             requested);
+        Assert.True(viewModel.IsCommissioningActionRunning(
+            ControllerCommissioningAction.PenUpAndPark));
         Assert.Equal(
-            PrintReadinessStepState.Running,
-            viewModel.PrintReadinessSteps[3].State);
+            "Running Pen Up & Park (G65 P116) - waiting for controller acknowledgement.",
+            viewModel.PrintReadinessSummary);
         Assert.True(viewModel.CompleteCommissioningAction(
             ControllerCommissioningAction.PenUpAndPark));
 
@@ -747,20 +738,20 @@ public sealed class SenderMainViewModelTests
         viewModel.CommissioningRequested +=
             (_, args) => requested.Add(args.Action);
 
-        viewModel.PenUpAndParkCommand.Execute(null);
+        viewModel.HomeAndRegisterCommand.Execute(null);
 
         Assert.Empty(requested);
-        Assert.True(viewModel.PrintReadinessSteps[3].IsConfirming);
-        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsConfirming);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsComplete);
         Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
         Assert.Equal(
-            "Confirm Pen Up & Park",
-            viewModel.PrintReadinessSteps[3].ActionLabel);
+            "Confirm Home & Register",
+            viewModel.PrintReadinessSteps[2].ActionLabel);
         Assert.Equal(
             "Confirm · click again within 12 s",
-            viewModel.PrintReadinessSteps[3].Status);
+            viewModel.PrintReadinessSteps[2].Status);
         Assert.Contains(
-            "Confirm Pen Up & Park",
+            "Confirm Home & Register",
             viewModel.PrintReadinessSummary,
             StringComparison.Ordinal);
 
@@ -768,31 +759,31 @@ public sealed class SenderMainViewModelTests
             DateTimeOffset.UtcNow.AddSeconds(13));
 
         Assert.Empty(requested);
-        Assert.False(viewModel.PrintReadinessSteps[3].IsConfirming);
-        Assert.Equal("Pen Up & Park", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsConfirming);
+        Assert.Equal("Home & Register", viewModel.PrintReadinessSteps[2].ActionLabel);
         Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
         Assert.Contains(
             "timed out",
             viewModel.CommissioningStatus,
             StringComparison.OrdinalIgnoreCase);
 
-        viewModel.PenUpAndParkCommand.Execute(null);
-        viewModel.PenUpAndParkCommand.Execute(null);
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        viewModel.HomeAndRegisterCommand.Execute(null);
 
         Assert.Equal(
-            [ControllerCommissioningAction.PenUpAndPark],
+            [ControllerCommissioningAction.HomeAndRegister],
             requested);
-        Assert.True(viewModel.PrintReadinessSteps[3].IsRunning);
-        Assert.Equal("Running...", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsRunning);
+        Assert.Equal("Running...", viewModel.PrintReadinessSteps[2].ActionLabel);
         Assert.Equal(
-            "Running Pen Up & Park (G65 P116) - waiting for controller acknowledgement.",
+            "Running Home & Register (G65 P113) - waiting for controller acknowledgement.",
             viewModel.PrintReadinessSummary);
 
         Assert.True(viewModel.CompleteCommissioningAction(
-            ControllerCommissioningAction.PenUpAndPark));
+            ControllerCommissioningAction.HomeAndRegister));
 
-        Assert.False(viewModel.PrintReadinessSteps[3].IsRunning);
-        Assert.Equal("Pen Up & Park", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsRunning);
+        Assert.Equal("Home & Register", viewModel.PrintReadinessSteps[2].ActionLabel);
     }
 
     [Fact]
@@ -822,19 +813,19 @@ public sealed class SenderMainViewModelTests
             capabilities));
 
         Assert.True(viewModel.ApplyRemoteCommissioningOperation(
-            "Pen Up & Park (G65 P116)"));
+            "Home & Register (G65 P113)"));
 
-        Assert.True(viewModel.PrintReadinessSteps[3].IsRunning);
-        Assert.Equal("Running...", viewModel.PrintReadinessSteps[3].ActionLabel);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsRunning);
+        Assert.Equal("Running...", viewModel.PrintReadinessSteps[2].ActionLabel);
         Assert.Equal(
-            "Running Pen Up & Park (G65 P116) - waiting for controller acknowledgement.",
+            "Running Home & Register (G65 P113) - waiting for controller acknowledgement.",
             viewModel.PrintReadinessSummary);
         Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
         Assert.False(viewModel.CanRunCommissioning);
 
         Assert.True(viewModel.ApplyRemoteCommissioningOperation(null));
 
-        Assert.False(viewModel.PrintReadinessSteps[3].IsRunning);
+        Assert.False(viewModel.PrintReadinessSteps[2].IsRunning);
         Assert.Equal("Next: Slice plate.", viewModel.PrintReadinessSummary);
         Assert.True(viewModel.CanRunCommissioning);
     }

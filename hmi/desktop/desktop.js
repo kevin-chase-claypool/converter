@@ -346,7 +346,7 @@
     } else if (confirmingPen) {
       message = "Confirm the bed and travel envelope are clear before running G65 P116 PEN UP + PARK.";
     } else if (enabled) {
-      message = "Controller is connected, fresh and Idle. Commands require a second confirmation click.";
+      message = "Controller is connected, fresh and Idle. Home & Register includes pen-clear and is sufficient to print; Pen Up & Park is optional full retract/park. Both use a second confirmation click.";
     } else {
       message = "Requires hardware authority, commissioning capability, a connected fresh Idle controller and no active job.";
     }
@@ -358,7 +358,7 @@
         '</button>' +
         '<button type="button" class="button operator-stop" data-operator-action="commission-pen"' +
           ((enabled || confirmingPen) ? '' : ' disabled') + '>' +
-          (confirmingPen ? "Confirm Pen Up &amp; Park" : "Pen Up &amp; Park (G65 P116)") +
+          (confirmingPen ? "Confirm Pen Up &amp; Park" : "Pen Up &amp; Park (optional)") +
         '</button>' +
       '</div>' +
       '<p class="operator-message' + (app.operator.error ? ' error' : '') +

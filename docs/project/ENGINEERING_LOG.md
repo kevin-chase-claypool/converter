@@ -1,5 +1,48 @@
 # Engineering Log
 
+<a id="elog-20261222-home-register-satisfies-print-preflight"></a>
+### 🟨 2026-12-22 - RP23CNC/SENDER/PREFLIGHT/VERIFIED - Restore Home & Register-only print workflow
+
+- Git history showed the 2026-12-21 controller-bound provider added an off-bed
+  park requirement and stopped counting P113 as pen-clear, making P116
+  mandatory. That broke the operator's established Home & Register-only
+  workflow.
+- Exact P113 completion now records home, P100 registration, and pre-start
+  pen-clear with `parked=false`; P116 remains optional P115-confirmed GP2
+  full-retract/off-bed park. Preflight still requires fresh Idle, home,
+  registration, pen-clear, matching profile/plan, and input baseline, but not
+  park. End-of-job completion still requires confirmed clear and measured park.
+- Converter's checklist is now Slice → Connect sender → Home & Register →
+  Print; Device/HMI label Pen Up & Park as optional. P116 → P113 ordering also
+  passes without repeating P116.
+- Regression first failed on missing pen-clear and park. Release build is clean,
+  suite passes **512/512**, HMI Node/desktop smoke pass, and HMI Python passes
+  **75/75**. Evidence: `RPSW-20261222-002`; ADR-109.
+- Category: rp23cnc-software, windows-software, grblhal, sender, preflight,
+  safety, p113, p116, home-register, checklist.
+
+<a id="elog-20261222-live-commissioning-bed-gantry-preview"></a>
+### 🟨 2026-12-22 - SENDER/HMI/LIVE-PREVIEW/VERIFIED - Animate bed and gantries during commissioning
+
+- Live P113 observation showed Sender held the Telnet reader gate while waiting
+  for the long `G65` response; positions remained at the starting park until
+  completion, and HMI treated only active jobs as gantry-motion-active.
+- Commissioning lines now write without holding the reader, then use
+  exclusive foreground `?` polling until exact completion and two fresh Idle
+  reports. MPos and WCO latch independently across partial reports; a
+  best-effort `$#` read seeds the current G54 offset for visual alignment.
+- HMI live plasma recognizes P113/P116, rotates the bed from work/full A,
+  displays a translucent cyan full XY gantry cross from work X/Y over the
+  latest Completed preview, and uses a commissioning palette without plasma
+  sparks. Asset version advances to `20261222-livecommission`.
+- Delayed-response transport coverage proves live Run/A/WCO/work positions
+  before the P113 task completes. HMI helpers cover commissioning activation,
+  work mapping, full-A fallback, and palette selection. .NET Release passes
+  **512/512**, HMI Python **75/75**, Node/desktop smoke pass. No autonomous
+  physical macro was triggered. Evidence: `WSW-20261222-020`.
+- Category: windows-software, rp23cnc-software, sender, grblhal, live-preview,
+  webgl, plasma, commissioning, p113, p116, gantry, rotating-bed.
+
 <a id="elog-20261222-checklist-commissioning-confirmation-state"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/COMMISSIONING/DEPLOYED - Show confirm and running state
 

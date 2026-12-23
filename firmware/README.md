@@ -96,6 +96,9 @@ host .gcode -> grblHAL on RP23CNC: X/Y/A motion, spindle/tool output state
   and verify the toolhead is retracted before any homing or scan. The verified
   production entry point is `G65 P113`: its unified wrapper performs the safe
   pen clear and dwell, the one physical X/Y `$H`, and then `G65 P100 Q0`.
+  Completion of P113 is sufficient pre-start home, registration, and
+  pen-clear evidence for printing; P116 remains the optional P115-confirmed
+  GP2 full-retract and off-bed park service action.
   Q3/Q4 remain locked. See
   [`grblhal/HOMING_AND_MAGNETIC_CALIBRATION.md`](grblhal/HOMING_AND_MAGNETIC_CALIBRATION.md).
   Two named constants, `#<axis_center_correction_x>` and `_y`, move the

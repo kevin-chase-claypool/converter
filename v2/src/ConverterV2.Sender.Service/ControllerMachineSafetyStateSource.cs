@@ -71,7 +71,7 @@ public sealed class ControllerMachineSafetyStateSource :
             now,
             maximumAge,
             "Park evidence is stale.",
-            reasons);
+            null);
 
         var activeProfile = string.IsNullOrWhiteSpace(
             _options.ActiveProfileId)
@@ -133,7 +133,7 @@ public sealed class ControllerMachineSafetyStateSource :
         DateTimeOffset now,
         TimeSpan maximumAge,
         string staleReason,
-        ICollection<string> reasons)
+        ICollection<string>? reasons)
     {
         if (!confirmed || observedAt is null)
         {
@@ -143,7 +143,7 @@ public sealed class ControllerMachineSafetyStateSource :
         var age = now - observedAt.Value;
         if (age < TimeSpan.Zero || age > maximumAge)
         {
-            reasons.Add(staleReason);
+            reasons?.Add(staleReason);
             return false;
         }
 

@@ -69,6 +69,25 @@ public sealed class GrblHalProbeTests
     }
 
     [Fact]
+    public void Coordinate_system_query_extracts_g54_offset()
+    {
+        var parsed = GrblHalStatusParser.TryParseCoordinateSystemOffset(
+            [
+                "[TLO:0.000]",
+                "[G54:-229.837,-193.475,0.000,1234.500]",
+                "[G55:0.000,0.000,0.000,0.000]"
+            ],
+            "G54",
+            out var offset);
+
+        Assert.True(parsed);
+        Assert.Equal(-229.837, offset?.X);
+        Assert.Equal(-193.475, offset?.Y);
+        Assert.Equal(0, offset?.Z);
+        Assert.Equal(1234.5, offset?.A);
+    }
+
+    [Fact]
     public async Task Telnet_client_captures_banner_and_reads_only_status_query()
     {
         const string banner = "GrblHAL 1.1f ['$' or '$HELP' for help]";

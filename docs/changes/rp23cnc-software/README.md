@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-020` | verified | [Animate bed and gantries during Home & Register and Park](../windows-software/2026/2026-12-22-live-commissioning-bed-gantry-preview.md) | `sender`, `grblhal`, `live-preview`, `webgl`, `plasma`, `commissioning`, `p113`, `p116`, `gantry`, `rotating-bed` |
 | 2026-12-22 | `WSW-20261222-017` | verified | [Sync remote commissioning evidence into the Converter checklist](../windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md) | `converter-v2`, `print-order`, `checklist`, `commissioning`, `evidence`, `p113`, `p116` |
 | 2026-12-22 | `WSW-20261222-016` | verified | [Expose guarded commissioning macros in the desktop Device console](../windows-software/2026/2026-12-22-desktop-hmi-commissioning-macros.md) | `hmi`, `desktop`, `converter-v2`, `commissioning`, `p113`, `p116`, `macros` |
 | 2026-12-22 | `WSW-20261222-015` | verified | [Drive live plasma glow from acknowledged M3/M5 tool state](../windows-software/2026/2026-12-22-pen-state-live-plasma.md) | `sender`, `telemetry`, `plasma`, `m3`, `m5`, `p115`, `webgl`, `hmi` |
@@ -21,6 +22,7 @@ Newest changes appear first.
 | 2026-12-22 | `WSW-20261222-003` | verified | [Refresh embedded Device HMI assets after deployment](../windows-software/2026/2026-12-22-embedded-webview-preview-refresh.md) | `converter-v2`, `webview2`, `hmi`, `cache`, `reload`, `live-preview` |
 | 2026-12-22 | `WSW-20261222-002` | implemented | [Add wheel and pinch zoom to the live preview](../windows-software/2026/2026-12-22-hmi-preview-wheel-pinch-zoom.md) | `converter-v2`, `hmi`, `live-preview`, `zoom`, `pinch`, `vector` |
 | 2026-12-22 | `WSW-20261222-001` | implemented | [Add phone and laptop operator controls to the HMI](../windows-software/2026/2026-12-22-phone-and-laptop-operator-controls.md) | `converter-v2`, `hmi`, `phone`, `laptop`, `operator-controls`, `start`, `pause`, `resume`, `stop`, `feed-override`, `tailscale` |
+| 2026-12-22 | `RPSW-20261222-002` | verified | [Make successful Home & Register sufficient for Preflight](2026/2026-12-22-home-register-satisfies-print-preflight.md) | `grblhal`, `sender`, `safety`, `preflight`, `p113`, `p116`, `home-register`, `checklist` |
 | 2026-12-22 | `RPSW-20261222-001` | implemented | [Enable protected commissioning macros on the phone HMI](2026/2026-12-22-enable-phone-protected-commissioning-macros.md) | `hmi`, `phone`, `operator-controls`, `commissioning`, `macro`, `p113`, `p116`, `home-register`, `pen-up-park`, `tailscale`, `safety` |
 | 2026-12-21 | `WSW-20261221-022` | implemented | [Render a rotating-bed plasma-style live print preview](../windows-software/2026/2026-12-21-plasma-bed-progress-preview.md) | `converter-v2`, `hmi`, `live-preview`, `plasma`, `rotating-bed`, `print-progress`, `a-axis`, `sender` |
 | 2026-12-21 | `WSW-20261221-021` | implemented | [Fit the touch HMI to narrow phone viewports](../windows-software/2026/2026-12-21-phone-hmi-responsive-layout.md) | `converter-v2`, `hmi`, `phone`, `responsive`, `mobile-browser`, `tailscale` |
