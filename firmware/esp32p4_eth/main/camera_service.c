@@ -24,6 +24,7 @@
 #define CAMERA_I2C_FREQ_HZ 400000
 #define CAMERA_BUFFER_COUNT 3
 #define CAMERA_JPEG_QUALITY 80
+#define CAMERA_WARMUP_FRAMES 10
 
 static const char *TAG = "xytheta_camera";
 
@@ -238,6 +239,18 @@ static esp_err_t initialize_camera(void)
     enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_STREAMON, &type), fail, TAG, "Start video stream");
     s_streaming = true;
+
+    for (uint32_t i = 0; i < CAMERA_WARMUP_FRAMES; ++i) {
+        struct v4l2_buffer buffer = {
+            .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+            .memory = V4L2_MEMORY_MMAP,
+        };
+        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_DQBUF, &buffer), fail, TAG,
+                          "Warm-up dequeue %u", i);
+        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG,
+                          "Warm-up requeue %u", i);
+        vTaskDelay(pdMS_TO_TICKS(60));
+    }
 
     xSemaphoreTake(s_status_lock, portMAX_DELAY);
     s_status.width = s_video_format.fmt.pix.width;

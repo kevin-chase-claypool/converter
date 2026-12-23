@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261223-esp32p4-camera-service"></a>
-### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Deploy ESP32-P4 camera service and probe OV5647
+### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Deploy ESP32-P4 camera service and bring up OV5647
 
 - Added firmware 0.2.0 with an optional esp_video 2.2 OV5647 MIPI-CSI/ISP
   path, hardware-JPEG quality 80, `/camera/status`, `/camera/frame.jpg`, and
@@ -16,15 +16,20 @@
 - The user confirmed a Waveshare OV5647 and corrected a reported reversed
   ribbon before probing. Iteration through signed 0.2.4 established that the
   GPIO8/7 SCCB bus answers only at audio-device address `0x18`; OV5647 `0x36`
-  does not acknowledge and no `/dev/video0` device is created. No image exists.
-- Risk: inspect/reseat both ribbon ends and check contacts/module condition
-  after reversed insertion; substitute known-good cable/camera if `0x36` stays
-  absent. Deliberate rollback and image-quality tests remain open.
+  did not acknowledge and no `/dev/video0` device was created.
+- After both ribbon ends were inspected/reseated and PoE was power-cycled,
+  camera 0.2.4 became ready at 800x800, quality 80. Early frames showed
+  startup corruption; 0.2.6 discards ten frames spaced 60 ms and returned a
+  clean first JPEG through the PI4: HTTP 200, 75,642 bytes, 15.8 ms, SHA-256
+  `f487f73d...e7c1db98`, showing the expected ceiling and woven fixture.
+- Risk: the bring-up image is not optics/metrology validation. Focus/exposure,
+  orientation, 800x1280/native FoV, sustained capture/Ethernet load, PoE
+  thermal margin and deliberate bad-image rollback remain open.
 - Evidence: `RPSW-20261223-003`;
   `docs/report/lab-notes/2026-12-23-esp32p4-camera-probe.md`;
   `firmware/esp32p4_eth/README.md`.
 - Category: rp23cnc-software, hardware, esp32-p4, camera, mipi-csi, ov5647,
-  jpeg, ota, raspberry-pi, poe, sensor-not-found.
+  jpeg, ota, raspberry-pi, poe, image-capture.
 
 <a id="elog-20261223-esp32p4-poe-pi4-path"></a>
 ### 🟩 2026-12-23 - HARDWARE/RP23CNC-SOFTWARE/VERIFIED - Run ESP32-P4 on production PoE and verify PI4 OTA check

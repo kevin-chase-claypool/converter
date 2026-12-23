@@ -47,9 +47,9 @@ The machine-side deployment on 2026-11-13 uses:
   the firmware signing private key is not installed on the PI. With laptop USB
   disconnected, the ESP32-P4 at `10.10.10.3` is reachable through `eth0` at
   100 Mbps full duplex and its PI4-triggered update check reads this manifest.
-  The service has published and rolled out signed camera diagnostics through
-  0.2.4 via the switch; the ESP32 booted each release and returned healthy
-  over Ethernet.
+  The service has published and rolled out signed camera firmware through
+  0.2.6 via the switch; the ESP32 booted each release, returned healthy over
+  Ethernet and is returning clean OV5647 hardware-JPEG stills through the PI4.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for

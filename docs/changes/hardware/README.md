@@ -8,7 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-23 | `RPSW-20261223-003` | implemented | [Add the ESP32-P4 camera capture service](../rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) | `esp32-p4`, `camera`, `mipi-csi`, `ov5647`, `jpeg`, `ota`, `raspberry-pi`, `poe` |
+| 2026-12-23 | `RPSW-20261223-003` | verified | [Add the ESP32-P4 camera capture service](../rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) | `esp32-p4`, `camera`, `mipi-csi`, `ov5647`, `jpeg`, `ota`, `raspberry-pi`, `poe` |
 | 2026-12-23 | `RPSW-20261223-002` | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](../rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) | `esp32-p4`, `raspberry-pi`, `ota`, `release-server`, `networkmanager`, `static-ip`, `signed-firmware` |
 | 2026-12-23 | `RPSW-20261223-001` | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](../rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) | `esp32-p4`, `ethernet`, `poe`, `ota`, `signed-firmware`, `raspberry-pi`, `static-ip`, `rollback` |
 | 2026-12-23 | `HW-20261223-001` | verified | [Verify the ESP32-P4 production PoE and PI4 path](2026/2026-12-23-esp32p4-poe-pi4-path.md) | `esp32-p4`, `poe`, `ethernet`, `raspberry-pi`, `ota`, `camera-connected` |

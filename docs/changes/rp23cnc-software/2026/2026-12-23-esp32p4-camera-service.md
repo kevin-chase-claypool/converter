@@ -5,7 +5,7 @@ category: rp23cnc-software
 affected_categories:
   - rp23cnc-software
   - hardware
-status: implemented
+status: verified
 components:
   - firmware/esp32p4_eth
 tags:
@@ -28,15 +28,12 @@ related:
 
 ## Summary
 
-ESP32-P4 firmware version 0.2.0 adds an optional OV5647 MIPI-CSI/ISP capture
+ESP32-P4 firmware version 0.2.6 adds an optional OV5647 MIPI-CSI/ISP capture
 service and hardware-JPEG still endpoint while preserving the production
-Ethernet and signed OTA behavior. Signed 0.2.0 was deployed through the actual
-PI4 over the PoE switch and now runs from `ota_1`.
-
-The user confirmed the connected camera as a Waveshare OV5647 module.
-Iterative signed diagnostics through version 0.2.4 show that the SCCB bus on
-GPIO8/7 responds only at the audio device address `0x18`; the OV5647's required
-`0x36` address does not acknowledge. No capture device or frame was created.
+Ethernet and signed OTA behavior. Signed releases through 0.2.6 were deployed
+through the actual PI4 over the PoE switch. After the ribbon was corrected and
+reseated at both ends and PoE was cycled, the OV5647 acknowledged at SCCB
+`0x36`; the camera returned a clean 800x800 hardware JPEG.
 
 ## Reason
 
@@ -60,25 +57,30 @@ OTA, or any independent motion/safety boundary.
   returns `image/jpeg`, records counters, and always requeues the V4L2 buffer.
 - `/health` now includes camera state. Camera initialization failure is logged
   as degraded state while Ethernet and OTA continue normally.
-- Bumped firmware to 0.2.0, built it, signed its release and published binary
-  before manifest on the PI4.
+- Versions 0.2.1–0.2.4 added stage-specific SCCB diagnostics and an owned-bus
+  address scan. Versions 0.2.5–0.2.6 discard ten startup frames, spaced 60 ms
+  apart, before marking capture ready.
+- Each version was built, signed, published binary-before-manifest on the PI4,
+  delivered by real OTA, and confirmed healthy over Ethernet.
 
 ## Verification
 
-- ESP-IDF v5.5.4 build passed; binary 998,144 bytes, SHA-256
-  `c9f048c7eed1e9cde91580e1f1116a23397c9c3bdbd801bfb98bcb2f376d1b62`,
-  with 88% of one OTA slot still free.
+- ESP-IDF v5.5.4 builds passed throughout; version 0.2.0 started at 998,144
+  bytes and the final warm-up build remains about 1 MB with 88% of an OTA slot
+  free.
 - Release signature and digest verified locally and hashes matched on the PI4.
-- Actual PI4-triggered OTA observed download through 998,144 bytes, signature
-  and digest verification, reboot, and `ota_1` healthy as version 0.2.0.
-- Final `/health`: Ethernet 100 Mbps full duplex, OTA idle, camera `error`,
-  zero encoded frames. Version 0.2.4 reports `no supported sensor device
-  (No such file or directory errno=2); SCCB addresses: 0x18`.
-- No image exists. Raw log/state evidence is in
+- Actual PI4-triggered OTA repeatedly downloaded a signed newer release,
+  verified it, rebooted to the inactive slot, and restored Ethernet/OTA.
+- Diagnostic 0.2.4 found only SCCB `0x18` (audio) on GPIO8/7, narrowing the
+  fault to the ribbon/camera electrical path. After both ends were
+  inspected/reseated and PoE cycled, camera status became `ready` at
+  800x800, quality 80, and SCCB `0x36` was available.
+- Early frames exposed a warm-up artifact. Final 0.2.6 returned its first JPEG
+  as HTTP 200 `image/jpeg`, 75,642 bytes, in 15.8 ms:
+  SHA-256 `f487f73d62adc4a26b0c70c553f4de52daa1bfbfbbb701059b8992c0e7c1db98`.
+  The image shows the expected ceiling and woven fixture.
+- Raw log/state evidence is in
   `docs/report/lab-notes/2026-12-23-esp32p4-camera-probe.md`.
-- Versions 0.2.1–0.2.4 were each signed, published on the real PI4, pulled
-  over the switch, and booted successfully, demonstrating repeatable signed
-  rollout while camera recovery work continued.
 
 ## Struggles and rejected approaches
 
@@ -89,24 +91,23 @@ OTA, or any independent motion/safety boundary.
 - Camera initialization was deliberately not made part of the boot-validation
   gate. A missing/unsupported camera must not roll back a working network/OTA
   image or make the node unreachable.
-- A frame is not synthesized, substituted, or inferred from link status.
-  `ESP_ERR_NOT_FOUND` is reported as failure until the sensor is identified.
+- No frame was synthesized, substituted, or inferred from link status during
+  the sensor failure. Once the physical path was restored, actual frames
+  exposed first-frame corruption and auto-exposure settling; both were fixed
+  by timed warm-up frames rather than serving the first encoded frame.
 - Adding managed camera dependencies exposed their upstream example Markdown
   to the repository link checker. `tools/docs_index.py` now excludes the
   generated `managed_components` tree alongside Git and `node_modules`.
 
 ## Risks and follow-up
 
-- The connected camera is confirmed as a Waveshare OV5647. GPIO8/7 SCL/SDA
-  match the carrier-board schematic and the bus answers at `0x18` (audio), so
-  the failure is narrowed to ribbon seating/contact/power/clock/camera
-  condition rather than sensor selection.
-- The user reported the ribbon was initially reversed and later corrected.
-  Contact/ribbon/sensor condition after that event has not been inspected by
-  the assistant; the software error alone does not prove damage. Reseat both
-  ribbon ends, then try a known-good cable/module if `0x36` remains absent.
-- Deliberate bad-image rollback, sustained camera/Ethernet load, image
-  quality/focus and metrology suitability remain open.
+- The first usable image is a bring-up frame of the ceiling. Optics, focus,
+  exposure/white-balance behavior, orientation and metrology suitability have
+  not been characterized.
+- The configured 800x1280 sensor mode supplied an 800x800 frame; the desired
+  native mode/FoV and possible crop need follow-up.
+- Deliberate bad-image rollback, sustained capture/Ethernet load, PSRAM/CPU,
+  PoE current and thermal margin remain open.
 
 ## Files
 
@@ -117,7 +118,8 @@ OTA, or any independent motion/safety boundary.
   startup boundary.
 - `firmware/esp32p4_eth/README.md`: operating/status documentation.
 - `camera-inspection/README.md`, `architecture.md`, `roadmap.md`,
-  `hardware-inventory.md`: implemented service versus failed sensor probe.
+  `hardware-inventory.md`: verified service, recovered sensor path and remaining
+  image-characterization work.
 - `hmi/README.md`, `docs/integration/INTERFACES.md`, `docs/hardware/BOM.md`,
   `docs/decisions/ADR-019-esp32p4-signed-pi-ota.md`: rollout and interface
   state.

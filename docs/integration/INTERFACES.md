@@ -60,8 +60,8 @@ the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
 0.2.x diagnostics repeatedly; the ESP32 verified and downloaded them through
 the switch, booted the alternating slot, and restored Ethernet/OTA service.
 The camera route belongs only to the vision node and conveys no motion or
-RP23CNC control authority. Its current 0.2.4 status is degraded: no OV5647 at
-SCCB `0x36`, so `/camera/frame.jpg` is unavailable.
+RP23CNC control authority. Current 0.2.6 reports the OV5647 ready at 800x800;
+`/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up.
 
 ## Host to grblHAL
 

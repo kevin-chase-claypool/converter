@@ -130,14 +130,54 @@ both ends, contact/ribbon integrity, camera power/clock, or damage/condition
 of the camera after the reported reversed insertion. The software evidence
 alone does not prove which item failed and does not prove physical damage.
 
-## Next checks
+## Hardware recovery and first image
 
-1. Power down PoE, inspect and reseat the ribbon at both the board `CAMERA`
-   connector and the camera-module connector, checking pin 1/contact side and
-   contacts for damage.
-2. Power-cycle through PoE and confirm `/camera/status` sees `0x36`.
-3. If `0x36` remains absent, substitute a known-good OV5647/ribbon to separate
-   camera/cable damage from the carrier-board CSI power/clock path.
-4. Only after `/camera/status` is `ready`, request `/camera/frame.jpg` through
-   the PI4, inspect the JPEG, and record dimensions, focus, exposure,
-   orientation, latency and sustained-load behavior.
+The user powered down and inspected/reseated the ribbon at both ends, then
+power-cycled through PoE. On the fresh boot:
+
+```text
+version: 0.2.4, running_partition ota_1
+camera.state: ready
+camera.detail: capture ready
+width: 800
+height: 800
+jpeg_quality: 80
+```
+
+The first request after camera initialization produced a mostly black JPEG
+with corrupted color strips at the top. Subsequent requests produced valid
+frames; the sixth request returned 73,465 bytes showing the dark ceiling and
+woven fixture at upper right. This was a pipeline warm-up artifact rather than
+an optics or encoding failure.
+
+Version 0.2.5 discarded four frames without inter-frame delay; its first frame
+was structurally clean but still dark/green because it was taken before
+auto-exposure stabilized. Version 0.2.6 discards ten frames with 60 ms between
+them before setting camera ready. Its first JPEG was clean and naturally
+exposed:
+
+```text
+version: 0.2.6, running_partition ota_1
+GET /camera/frame.jpg: HTTP 200, image/jpeg
+bytes: 75,642
+transfer/capture time: 15.8 ms
+frames_encoded: 1
+SHA-256: f487f73d62adc4a26b0c70c553f4de52daa1bfbfbbb701059b8992c0e7c1db98
+```
+
+The frame shows the ceiling surface and woven fixture toward which the user
+confirmed the camera is intentionally aimed. Local evidence:
+`work/esp32p4-camera-captures/ov5647-first-frame-0.2.6-800x800.jpg`
+(ignored working evidence, not committed media).
+
+## Remaining checks
+
+1. Characterize lens/focus, exposure, white balance, orientation and still
+   quality; the current frame is a hardware bring-up image, not a metrology
+   qualification.
+2. Determine why the requested OV5647 RAW8 800x1280 mode enumerates 800x800 and
+   validate the desired native mode and FoV.
+3. Measure sustained still capture, frame rate/bandwidth, PSRAM/CPU, Ethernet,
+   PoE current and thermal behavior under illumination.
+4. Exercise deliberate bad-image rollback and then integrate preview/scanning
+   with the PI4 HMI without crossing the single-motion-authority boundary.

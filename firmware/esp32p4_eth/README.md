@@ -26,18 +26,19 @@ laptop sees neither USB serial nor its direct Ethernet link. The signed 0.1.1
 foundation first passed bench slot switching, then production PoE and the
 actual PI4-triggered manifest check.
 
-Versions 0.2.0 through 0.2.4 add and diagnose the optional OV5647 MIPI-CSI/ISP
-capture path. Each signed release was delivered through the permanent PI4 over
-the switch; Ethernet and OTA stayed healthy. Version 0.2.4 is running from
-`ota_1` and reports: `no supported sensor device (No such file or directory
-errno=2); SCCB addresses: 0x18`.
+Versions 0.2.0 through 0.2.6 add, diagnose and warm up the optional OV5647
+MIPI-CSI/ISP capture path. Each signed release was delivered through the
+permanent PI4 over the switch; Ethernet and OTA stayed healthy. After both
+ribbon ends were inspected/reseated and PoE was cycled, SCCB address `0x36`
+appeared and version 0.2.4 captured valid 800x800 frames.
 
-The SCCB bus on GPIO8/7 is electrically responsive—`0x18` is the onboard audio
-device—but the OV5647's required `0x36` address does not acknowledge. No
-supported sensor device is created and no image is available. The attached
-module is confirmed as a Waveshare OV5647 camera; inspection/reseating of both
-ribbon ends, cabling condition, and sensor condition after the reported
-reversed insertion remain the next hardware checks. Automatic rollback of an
+Version 0.2.6 is running from `ota_1`. It discards ten startup frames with a
+60 ms spacing before reporting `camera ready`. The first `/camera/frame.jpg`
+request returned a clean 800x800 hardware JPEG at quality 80: 75,642 bytes,
+HTTP 200, about 16 ms capture/transfer time, SHA-256
+`f487f73d62adc4a26b0c70c553f4de52daa1bfbfbbb701059b8992c0e7c1db98`.
+The image shows the ceiling toward which the camera is intentionally pointed,
+including the woven fixture at upper right. Automatic rollback of an
 intentionally bad image remains to exercise.
 
 Build and hardware verification results are recorded in the
