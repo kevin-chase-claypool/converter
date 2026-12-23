@@ -44,7 +44,9 @@ The machine-side deployment on 2026-11-13 uses:
   ESP32-P4 release read-only from
   `/var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/` on
   `http://10.10.10.1:8080/`. It holds the signed binary and manifest only;
-  the firmware signing private key is not installed on the PI.
+  the firmware signing private key is not installed on the PI. With laptop USB
+  disconnected, the ESP32-P4 at `10.10.10.3` is reachable through `eth0` at
+  100 Mbps full duplex and its PI4-triggered update check reads this manifest.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for

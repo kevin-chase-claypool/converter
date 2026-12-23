@@ -7,6 +7,7 @@ Newest changes appear first.
 |---|---|---|---|---|
 | 2026-12-23 | `RPSW-20261223-002` | rp23cnc-software, hardware | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) |
 | 2026-12-23 | `RPSW-20261223-001` | rp23cnc-software, hardware | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) |
+| 2026-12-23 | `HW-20261223-001` | hardware, rp23cnc-software | verified | [Verify the ESP32-P4 production PoE and PI4 path](hardware/2026/2026-12-23-esp32p4-poe-pi4-path.md) |
 | 2026-12-17 | `RPSW-20261217-001` | rp23cnc-software | implemented | [Repair the kiosk fullscreen state after display wake](rp23cnc-software/2026/2026-12-17-rpi4-hmi-wake-fullscreen-repair.md) |
 | 2026-12-15 | `RPSW-20261215-002` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 0.2 mm west and south](rp23cnc-software/2026/2026-12-15-p100-west-0-2-south-0-2.md) |
 | 2026-12-15 | `RPSW-20261215-001` | rp23cnc-software, hardware | implemented | [Move the P100 registered center 1 mm east and 0.3 mm south](rp23cnc-software/2026/2026-12-15-p100-east-1-south-0-3.md) |

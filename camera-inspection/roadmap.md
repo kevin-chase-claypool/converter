@@ -10,7 +10,7 @@
 
 ## Phase 1 — CoreZB motion and networking
 - [ ] Build/harden camera gantry; home repeatedly; measure positional repeatability.
-- [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. The PI4 release service is installed at `10.10.10.1:8080`; production PoE and an end-to-end update through that PI4 address remain open.
+- [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. The PI4 release service is installed at `10.10.10.1:8080`; with laptop USB disconnected, the board runs on switch PoE at 100 Mbps and completes the PI4-triggered signed-manifest check as up-to-date. A newer-release PI4 rollout and deliberate rollback remain open.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

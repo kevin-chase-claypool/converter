@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261223-esp32p4-poe-pi4-path"></a>
+### 🟩 2026-12-23 - HARDWARE/RP23CNC-SOFTWARE/VERIFIED - Run ESP32-P4 on production PoE and verify PI4 OTA check
+
+- The laptop no longer enumerated the ESP32 CH343 on `COM7` and its direct
+  Ethernet adapter was disconnected. The board therefore booted and operated
+  from the plotter switch PoE connection with no laptop USB.
+- PI4 `eth0` at `10.10.10.1/24` reached the ESP32 at `10.10.10.3`: ping 3/3
+  average 0.237 ms, MAC `e8:f6:0a:e8:00:6a`, and `/health` reported a
+  100 Mbps full-duplex link running version 0.1.1 from `ota_0`.
+- The real PI4 `POST /ota/check` returned 202 and then `up-to-date / no newer
+  signed release`. The PI4 service logged the ESP32's successful GET of
+  `/xytheta-esp32p4/manifest.json`; no slot change was needed because versions
+  matched.
+- A camera was reported physically connected. Firmware 0.1.1 does not
+  initialize or expose MIPI-CSI, so exact module identity, driver, optics and
+  image quality remain untested. A newer PI4-hosted image rollout and
+  deliberate rollback also remain open.
+- Evidence: `HW-20261223-001`;
+  `docs/report/lab-notes/2026-12-23-esp32p4-poe-pi4-path.md`;
+  `firmware/esp32p4_eth/README.md`; `docs/hardware/BOM.md`;
+  `camera-inspection/hardware-inventory.md`.
+- Category: hardware, rp23cnc-software, esp32-p4, poe, ethernet, raspberry-pi,
+  ota, camera-connected, image-pending.
+
 <a id="elog-20261223-esp32p4-pi4-ota-release-server"></a>
 ### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Deploy PI4-hosted ESP32-P4 OTA release server
 

@@ -96,9 +96,9 @@ Detailed commands, timings, and the corrected 404/autoconnect faults are in
 
 ## Risks and follow-up
 
-- The ESP32 remained powered and networked through the laptop bench connection
-  during this deployment. Moving it to the switch's PoE port and running the
-  update check through the actual PI4 remains the next physical acceptance.
+- The ESP32 was still on the laptop bench during this deployment. It has since
+  passed production PoE and actual PI4-triggered manifest-check acceptance;
+  see `HW-20261223-001`.
 - The published version equals the running ESP32 version, so the first
   production-path check should report up-to-date. A later signed newer build
   must still prove an actual PI4-hosted slot switch.

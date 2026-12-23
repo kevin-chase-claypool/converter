@@ -23,9 +23,13 @@ Version 0.1.1 is the production-configured application restored to `ota_0`
 after bench verification. Reachability and a complete signed download/reboot
 to `ota_1` passed through a temporary laptop `.100` release server. The
 permanent PI4 at `10.10.10.1` now runs the enabled read-only release service
-and serves the signed 0.1.1 manifest and image. The board is still on the
-direct laptop bench link; repeating `/ota/check` through the PI4 and the
-production PoE power path remain to be commissioned.
+and serves the signed 0.1.1 manifest and image. The board is deployed on the
+plotter switch with PoE supplying power; the laptop sees neither USB serial nor
+its direct Ethernet link. Through the PI4, the board links at 100 Mbps full
+duplex, answers ping, and completes `/ota/check` against the PI4 manifest as
+`up-to-date` because the published and running versions match. Publishing a
+newer signed release through the PI4 and rollback of an intentionally bad
+image remain to be exercised.
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).

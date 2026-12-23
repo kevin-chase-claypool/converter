@@ -104,12 +104,12 @@ safe update boundary are required before camera work can begin.
 
 ## Risks and follow-up
 
-- The successful OTA smoke test used the laptop server. The PI4 service is now
-  installed and tested locally; repeating the update through the actual PI4
-  address remains open until the board is moved from its direct laptop link to
-  the plotter switch.
-- The device was bench-powered by USB-C through the laptop hub; PoE class,
-  switch port, no-USB power-up, and sustained load need physical verification.
+- The successful signed-slot switch used the laptop server. The board has since
+  moved to production PoE and completed the actual PI4-triggered signed
+  manifest check as up-to-date; a newer signed image through that path remains
+  the rollout proof (`HW-20261223-001`).
+- Production PoE/no-USB power-up and the switch path passed for the endpoint
+  check; PoE class margin and sustained camera/network load remain to verify.
 - An intentionally failing v0.1.2 rollback run remains to prove the configured
   automatic rollback end to end.
 - The manifest signature authenticates firmware over plain HTTP but provides

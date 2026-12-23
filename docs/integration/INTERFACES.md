@@ -53,6 +53,12 @@ or motion API. See
 [`ADR-019`](../decisions/ADR-019-esp32p4-signed-pi-ota.md) and the executable
 contract in [`firmware/esp32p4_eth/README.md`](../../firmware/esp32p4_eth/README.md).
 
+The production switch/PoE path is hardware-verified with laptop USB absent:
+the PI4 reaches the ESP32 at 100 Mbps full duplex, and `POST /ota/check`
+fetches the PI4 manifest and reports `up-to-date` when both sides hold
+version 0.1.1. Installing a newer signed image through this path remains the
+next rollout check.
+
 ## Host to grblHAL
 
 Transport is not yet fixed. Candidate transports are USB serial, Ethernet, and
