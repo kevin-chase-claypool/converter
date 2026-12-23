@@ -52,7 +52,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Calibration targets | Black center and perimeter circles referenced to embedded magnets | **Proposed** | On rigid rotating surface; removable magnets only for placement |
+| Optical fiducial ring | Provisional 20 AprilTag-family IDs around an 18-inch bed rim; older 14-inch planning baseline | **Manufacturing hold** | Owner geometry is 15-inch stock / 14.5-inch requested drawing; actual OV5647 mounted FOV, tag family/quiet zone, tape footprint and mechanical retention remain unmeasured. No print-ready file released; see `fiducial-ring/README.md` |
 
 ## 3. Other camera alternatives discussed
 
@@ -105,3 +105,14 @@ Check receipts or delivered parts before changing any selection to **Purchased**
   charging-while-powered-off behavior remain to be verified or recorded.
 - The owned UeeKKoo ESP32-P4-POE-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Its headless internal-flash Ethernet and signed-OTA foundation is implemented and bench-verified without microSD. Exact CSI camera/driver compatibility and production PoE operation remain validation items.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.
+
+## December 2026 optical-ring gate
+
+The camera and ESP32 still endpoint are working, but the physical fiducial ring
+is not print-ready. The owner-confirmed rotating-bed geometry is 18-inch bed,
+15-inch round stock, 14.5-inch requested drawing circle and a 0.25-inch
+stock-edge tape band. The provisional 12 mm tag centered near 218 mm would
+have an outer-corner radius of about 224.079 mm, leaving about 4.521 mm to the
+nominal rim before quiet zone, tolerance or fastening. Mounted OV5647
+working-distance/FOV/pixel-scale evidence and the real mechanical attachment
+are still required; no parametric CAD/STL/tag artwork is released.

@@ -63,6 +63,40 @@ The camera route belongs only to the vision node and conveys no motion or
 RP23CNC control authority. Current 0.2.6 reports the OV5647 ready at 800x800;
 `/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up.
 
+## Offline post-print analysis records
+
+This is an internal Windows analysis interface, not a camera or motion
+endpoint. The first implementation is
+`software/converter_core/post_print/`; nothing on the Pi or ESP32 calls it yet.
+
+| Record | Contract |
+|---|---|
+| `xytheta-post-print-job-v1` | Pins SVG/G-code SHA-256, converter/settings version, approved profile schema, 12-hex fingerprint and full canonical SHA-256, planned paper-to-bed transform, and executed paper/bed/angle samples with optional controller A |
+| `xytheta-post-print-inspection-v1` | Pins job ID, job-manifest SHA-256 and approved profile; requires `capture_started_after_confirmed_park`; records separate bed registration, optional paper registration and observed paper centerlines with uncertainty/tile IDs |
+| Residual analysis | Matches geometry only; preserves ambiguous candidate IDs/scores, missing strokes, extra observations and lengths; retains paper/bed residual vectors and excludes ambiguous observations from fitting |
+| Candidate proposal | Unapproved `theta-bed-compensation-v2` profile formed by adding required residual correction to the approved baseline at supported angle/spatial stations; coverage and 5 mm bound remain unchanged |
+| Validation report | Baseline versus candidate predicted RMS/maximum, improvement, missing/extra strokes and lengths, independent pattern/job IDs and repeated-pattern scatter; passing means eligible for explicit review only |
+| Review record | Explicit approved/rejected decision; approval assigns the next caller-supplied generation and `future_prints_only`, with `activation_performed: false` and no completed-job mutation |
+
+The full canonical profile SHA-256 supplements the existing 12-hex
+fingerprint. Either profile identity mismatch, a job/manifest mismatch or a
+capture that started before confirmed pen end-print park is rejected with
+`PostPrintContractError`. The measured paper transform is compared with the
+planned transform; a change is paper-movement evidence and blocks a permanent
+candidate rather than becoming a bed correction.
+
+Residual sign follows the existing compensation convention:
+
+```text
+candidate_correction = approved_correction - R(theta) * residual_bed
+```
+
+The module has no planner, G-code emitter, serial/network transport, file-store
+or activation path. Pi persistence, durable capture packaging, schema/hash
+negotiation, three-generation retention and converter use of an approved
+future generation remain unimplemented. See
+[`ADR-020`](../decisions/ADR-020-offline-post-print-calibration-analysis.md).
+
 ## Host to grblHAL
 
 Transport is not yet fixed. Candidate transports are USB serial, Ethernet, and

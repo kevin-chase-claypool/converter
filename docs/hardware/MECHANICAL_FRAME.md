@@ -26,6 +26,18 @@ maximum correction inside the `184.15 mm` limit, producing a current nominal
 planning radius of `183.008 mm` with a final corrected envelope no larger than
 `184.15 mm`.
 
+### Optical fiducial-ring envelope
+
+The camera fiducial ring is on manufacturing hold. A permanent marker must
+clear the verified drawing and tape footprint as well as the mechanical rim
+features. The provisional 12 mm tag at 218 mm center radius has an outer
+corner near 224.079 mm, leaving about 4.521 mm to the nominal 228.6 mm bed
+edge before quiet zone, print tolerance, fastening or retaining features.
+Actual bed-radius/annulus dimensions, attachment repeatability, tape footprint
+and OV5647 mounted FOV/pixel scale are not yet measured, so no printable ring
+file is released. See
+[`camera-inspection/fiducial-ring/README.md`](../../camera-inspection/fiducial-ring/README.md).
+
 ## Y drag-chain path
 
 Current configuration, reported by the operator on 2026-10-25:

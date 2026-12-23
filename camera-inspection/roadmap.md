@@ -45,6 +45,13 @@
 - [ ] Define a post-print scan command and scan-tile pose capture; no live pen-exposure synchronization required for the initial design.
 
 ## Phase 3 — Metrology and inspection
+- **Partial implementation (2026-12-23):** Windows
+  `converter_core.post_print` now verifies pinned job/profile/registration
+  records, matches unambiguous synthetic strokes, reports ambiguity plus
+  missing/extra ink, computes residuals and fits a baseline-plus-delta
+  `theta-bed-compensation-v2` candidate. Eight synthetic tests pass. Camera
+  calibration, real fiducial/ink detection, image stitching and overlays
+  remain open, so the phase stays unchecked.
 - [ ] Calibrate optics and paper-plane projection.
 - [ ] Implement center/index optical target detection.
 - [ ] Fit multi-angle perimeter target orbit and quantify repeatability.
@@ -53,6 +60,12 @@
 - [ ] Display expected/actual/deviation layers and quantitative error metrics.
 
 ## Phase 4 — Compensation and validation
+- **Partial implementation (2026-12-23):** Candidate fitting and held-out
+  validation against baseline/candidate RMS, maximum, missing/extra ink and
+  repeated-pattern scatter exist offline with explicit future-print review.
+  No real print, camera-derived station density, profile-store activation,
+  rollback or physical before/after gate has run, so the phase stays
+  unchecked.
 - [ ] Independently validate actual angular accuracy and XY center estimates.
 - [ ] Diagnose and mechanically fix nonrepeatable errors.
 - [ ] Build correction table(s) for verified repeatable errors.
@@ -83,3 +96,14 @@
 - [ ] Fit and version a correction profile for the SVG-to-G-code converter; do not automatically compensate every observed discrepancy.
 - [ ] Test corrected G-code on new patterns and compare before/after errors independently.
 - [ ] Keep continuous inspection as a later optional research milestone.
+
+## Fiducial-ring enabling deliverable
+
+- **Manufacturing hold (2026-12-23):** The provisional 20-tag/12 mm/218 mm
+  layout was checked against the owner-confirmed 18-inch bed, 15-inch stock
+  and 14.5-inch requested drawing circle. Outer-corner radius is about
+  `224.079 mm`, leaving about `4.521 mm` nominal radial allowance before quiet
+  zone, tolerance and fastening. Mounted OV5647 FOV/pixel scale, AprilTag
+  family, actual tape footprint and repeatable attachment are unmeasured. No
+  CAD/STL/tag artwork is released. See
+  [`fiducial-ring/README.md`](fiducial-ring/README.md).

@@ -1,6 +1,11 @@
 # Inspection software — initial implementation plan
 
-Status: **proposed / not yet implemented**. This plan complements [calibration.md](calibration.md), not a claim of working closed-loop inspection.
+Status: **partially implemented (2026-12-23)**. The Windows offline,
+read-only synthetic analysis slice exists under
+`software/converter_core/post_print/`; camera/Pi scanning, real image
+registration/extraction, durable profile management and closed-loop hardware
+integration do not. This plan complements [calibration.md](calibration.md),
+not a claim of working closed-loop inspection.
 
 ## Objective and scope
 
@@ -124,6 +129,29 @@ Use **paper coordinates** as the canonical expected geometry; do not reconstruct
 ## First coding slice
 
 Start with **offline, read-only inspection**: load expected SVG centerlines, camera calibration and a set of static sample images with known fiducials; compute a locked global image-to-paper transform and export a deviation overlay + CSV. Add synthetic unit tests for known translations, rotations, camera offset, center eccentricity, theta-ratio drift, missing strokes, and false-registration masking. Do not connect real-time correction or overwrite the current converter compensation pipeline in this slice. The next slice is a versioned print-to-print calibration learner with held-out validation.
+
+### Implemented foundation (2026-12-23)
+
+The first code landed at the record/residual/candidate seam rather than the
+image-decoder seam. `converter_core.post_print` now:
+
+- validates immutable executed-job, inspection, registration and pinned
+  `theta-bed-compensation-v2` profile records;
+- matches unambiguous registered paper centerlines to executed strokes,
+  reports ambiguity/missing/extra ink and measures paper/bed residuals;
+- adds a residual-derived delta to the currently approved mesh and preserves
+  its coverage and 5 mm bound;
+- validates held-out jobs and repeated patterns against the baseline;
+- returns an explicit future-print approval/rejection record without writing
+  or activating anything.
+
+Eight synthetic tests pass for translation, rotation, center offset,
+ambiguity, paper-shift separation, identity/manifest rejection,
+missing/extra ink, repeatability and review gates. Production thresholds,
+static-image registration, ink extraction, overlays, durable records and
+converter/Pi activation remain future work. Finer mesh stations are supported
+by the representation, but adaptive density and regional held-out validation
+must be implemented after measured camera uncertainty exists.
 
 Related: [Optical calibration plan](calibration.md), [magnetic registration](../docs/decisions/ADR-003-controller-owned-magnetic-registration.md), [theta drift diagnosis](../docs/changes/windows-software/2026/2026-09-30-theta-drift-diagnosis-and-calibration-plot.md), [dense rotation-center calibration](../docs/changes/windows-software/2026/2026-10-23-dense-rotation-center-calibration.md).
 

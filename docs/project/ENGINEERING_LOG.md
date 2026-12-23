@@ -1,5 +1,57 @@
 # Engineering Log
 
+<a id="elog-20261223-offline-post-print-foundation"></a>
+### 🟨 2026-12-23 - WINDOWS-SOFTWARE/HARDWARE/IMPLEMENTED - Add offline post-print adjustment foundation
+
+- Added `software/converter_core/post_print/`: immutable job and inspection
+  contracts pin the approved profile by schema, 12-hex fingerprint and full
+  canonical SHA-256; capture must begin after confirmed pen end-print park.
+- Deterministic open-stroke matching reports overlapping/competing references,
+  missing strokes and extra ink instead of forcing provenance. Registered
+  residual vectors feed a candidate that adds the required machine-XY delta to
+  the currently approved `theta-bed-compensation-v2` mesh, preserving coverage,
+  units and the 5 mm correction bound.
+- Validation compares complete baseline/candidate residuals on disjoint jobs
+  and independent pattern IDs, including RMS, maximum, improvement,
+  missing/extra ink and repeated-pattern scatter. Review is a pure record:
+  approval assigns the next supplied generation for future prints only and
+  reports no activation; rejection assigns no generation.
+- `software.tests.test_post_print_adjustment`: **8/8** passed on Windows Python
+  3.13.13. Noiseless translation `(0.45,-0.30) mm`, rotation `0.08 deg` and
+  center offset `(0.80,-0.60) mm` fixtures were recovered exactly at printed
+  precision; held-out candidate RMS was `0.000000000 mm`. These are synthetic
+  invariants, not camera or machine-performance claims.
+- The new suite plus bed-compensation and rotation-calibration suites passed
+  **75/75**; complete converter discovery passed **846 tests with one expected
+  OpenGL-context skip**. Documentation index generation and validation passed.
+- Risk: the module starts after capture/registration/ink extraction and is not
+  connected to the Pi store or planner. Real thresholds and adaptive finer
+  mesh density require measured camera uncertainty and independent prints.
+- Evidence: `WSW-20261223-001`,
+  `docs/report/lab-notes/2026-12-23-offline-post-print-synthetic-inspection.md`;
+  `docs/decisions/ADR-020-offline-post-print-calibration-analysis.md`.
+- Category: windows-software, hardware, camera-inspection, post-print,
+  residuals, bed-compensation, calibration, synthetic-tests, validation.
+
+<a id="elog-20261223-fiducial-ring-printability-hold"></a>
+### 🟥 2026-12-23 - HARDWARE/BLOCKED - Hold 18-inch fiducial-ring manufacture
+
+- The owner-confirmed physical geometry is 18-inch bed, 15-inch round stock,
+  14.5-inch requested drawing circle and a 0.25-inch stock-edge tape margin.
+  The camera plan's older 14-inch printable-circle baseline is smaller and
+  cannot be used as the only clearance fact.
+- The provisional 12 mm tag at 218 mm center radius has an outer-corner radius
+  of about `224.079 mm`, leaving about `4.521 mm` to the nominal 228.6 mm rim
+  before quiet zone, process tolerance, fasteners or retaining features.
+- Mounted OV5647 working distance/focus/usable FOV and pixel scale, tag family
+  and quiet zone, actual tape footprint and repeatable latch/fastening remain
+  unmeasured. No CAD, STL, tag artwork or print instructions were released.
+- Evidence: `camera-inspection/fiducial-ring/README.md`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-printability-hold.md`;
+  `WSW-20261223-001`.
+- Category: hardware, camera-inspection, fiducial-ring, april-tag, optics,
+  mechanical-clearance, blocked.
+
 <a id="elog-20261223-esp32p4-camera-service"></a>
 ### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Deploy ESP32-P4 camera service and bring up OV5647
 

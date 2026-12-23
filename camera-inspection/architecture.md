@@ -52,6 +52,19 @@ Pen-pressure/load-cell controller is separate from ioSender. Do not invent a pre
 5. Windows checks the Pi's approved calibration profile ID, content hash and schema compatibility **before generating compensated G-code**. It applies the correction once using the converter's existing XYθ kinematics, submits the job with profile/hash and stroke-to-G-code manifest, and the Pi verifies the job before streaming to RP23CNC. The profile is pinned for the accepted job; new models affect future jobs only.
 6. Pi stores inspection history and approves new model versions only after independent validation. The legacy bed compensation field can remain the numerical correction engine while camera observations replace the manual acquisition workflow. No automatic self-promotion of unvalidated profiles.
 
+### Implemented offline analysis seam (2026-12-23)
+
+`software/converter_core/post_print/` now provides the Windows record and
+calculation seam below the still-unimplemented Pi capture/extraction path.
+It accepts immutable job, registration, observed-stroke and approved-profile
+records; verifies full content identity and confirmed post-park capture;
+matches unambiguous strokes while preserving ambiguity/missing/extra evidence;
+computes paper and bed residuals; adds a candidate delta to the approved
+`theta-bed-compensation-v2` profile; validates held-out jobs/patterns; and
+returns explicit future-print review records without activation or motion.
+Its eight synthetic tests and the live camera/Pi path are separate evidence
+classes. See `docs/decisions/ADR-020-offline-post-print-calibration-analysis.md`.
+
 ## Purpose of the two post-print fiducial layers
 
 Bed fiducials are the **stable physical reference**: first register the rotating bed relative to the calibrated camera/machine frame, then register the sheet using its separate paper fiducials relative to that bed. Only after both checks pass should Windows project the job's executed stroke trajectories and measure ink residuals. This is why both fiducial types are necessary even though neither requires a routine pre-print scan. Bed fiducials anchor the physical rotary frame; paper fiducials identify the sheet pose; the resulting residuals characterize the printed geometry. Distinguish persistent bed/rotary model errors from per-job paper placement, and never treat a sheet offset as a permanent rotary correction. A post-print observation cannot by itself time-localize paper movement during the print.

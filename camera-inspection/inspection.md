@@ -53,6 +53,41 @@ The bed-first post-print scan supplies the physical reference for the entire ins
 
 Full-resolution JPEG tiles are **intermediate data**, not permanent calibration history. Keep them on Pi microSD until Windows has synchronized and verified them, extracted fiducial/stroke geometry, completed calibration evaluation, and the Pi has durably committed the outcome and acknowledged completion. Then automatically delete JPEGs and retain compact geometric measurements, confidence, executed-trajectory correspondence, model/validation metadata and hashes. If the laptop is offline or transfer/analysis fails, preserve recoverable JPEGs and resume on reconnect; a user-confirmed Cancel Sync & Revert can close the pending transaction and trigger automatic cleanup after the Pi commits the cancellation. Do not erase files needed by an unresolved job. Approved calibration geometry is retained for current and two previous approved generations only; unchanged evaluations do not consume a generation.
 
+## Implemented offline Windows analysis foundation (2026-12-23)
+
+`software/converter_core/post_print/` is the first concrete implementation of
+this comparison boundary. It begins after optical registration and ink
+extraction, consumes immutable JSON-compatible records, and has no motion,
+camera, planner or profile-store connection.
+
+- The job manifest pins source/G-code hashes, converter/settings version, the
+  exact approved compensation profile, planned paper-to-bed geometry and
+  executed paper/bed/angle trajectories. The inspection package pins the same
+  job/profile and records separate bed/paper registration plus observed
+  centerlines with uncertainty and tile IDs. Wrong identity or capture before
+  confirmed pen park is rejected.
+- Matching uses actual observed geometry only. Identical/substantially
+  overlapping executed strokes, near-equal reference candidates and duplicate
+  observations are recorded as ambiguous rather than assigned. Missing and
+  extra ink remain separate counts and lengths. Closed-loop parameterization
+  has not been qualified for fitting.
+- Signed residuals are retained in paper coordinates and rotated into bed
+  coordinates when the measured paper transform is available. A paper
+  transform different from the planned print transform marks paper movement
+  and blocks a permanent candidate.
+- Candidate fitting adds `-R(theta) * residual_bed` to the approved
+  `theta-bed-compensation-v2` correction at supported angle/spatial stations.
+  Validation predicts complete-mesh baseline and candidate residuals on
+  disjoint jobs and independent patterns, including missing/extra ink and
+  repeated-pattern scatter. Approval is an explicit record scoped to future
+  prints; analysis never activates a profile.
+
+Eight synthetic tests pass. They establish record, sign, rotation, ambiguity
+and review invariants only: there is not yet a real scan input, measured
+camera tolerance or production improvement result. Adaptive finer mesh
+sampling may use more stations per angle where camera uncertainty and
+held-out regional evidence justify it, but is not enabled by density alone.
+
 ## Artwork-in-place optical reference workflow
 
 Do not require the operator to remove the finished drawing for registration. With the pen parked and the outer tag ring unobstructed, use CoreZB and Theta motion to estimate bed center from multi-angle tag trajectories **before** registering optical θ=0° with unique east-side tag B00. The camera then scans completed ink with the paper still taped down. Paper fiducials are optional; without them, avoid best-fit artwork alignment that conceals true global errors, and flag cases where paper shift and machine error cannot be distinguished. Do not assume the inspection system has a Hall-effect center or Theta-index sensor.

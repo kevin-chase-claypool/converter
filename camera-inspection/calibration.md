@@ -1,7 +1,22 @@
 # Optical calibration, rotary characterization and compensation
 
 ## Permanent coded fiducial ring — selected concept
-- Bed: 18-inch diameter (457.2 mm); central printable area: 14-inch diameter (355.6 mm); available outer annulus: 2 inches (50.8 mm) radially. Keep all permanent bed markers outside the printable area and sufficiently close to the bed rim to leave room for painter's tape securing the paper.
+
+> **Manufacturing hold (2026-12-23):** No print-ready CAD, STL, tag artwork or
+> print instructions are released. The owner-confirmed installed geometry is
+> an 18-inch bed, 15-inch round stock, 14.5-inch requested drawing circle and
+> 0.25-inch stock-edge tape band; the 14-inch value below is the older
+> conservative camera-planning baseline. Mounted OV5647 FOV/pixel scale, tag
+> family/quiet zone, actual tape footprint and repeatable fastening remain
+> unmeasured. See the [fiducial-ring print gate](fiducial-ring/README.md).
+
+- Earlier provisional bed baseline: 18-inch diameter (457.2 mm); assumed
+  central printable area: 14-inch diameter (355.6 mm); nominal residual
+  annulus: 2 inches (50.8 mm) radially. Owner-confirmed geometry now reaches a
+  15-inch stock edge (381.0 mm diameter, 190.5 mm radius) and 14.5-inch
+  requested drawing circle (368.3 mm diameter, 184.15 mm radius). Keep all
+  permanent bed markers outside the verified ink/tape footprint and
+  sufficiently clear of the rim for repeatable attachment.
 - Provisional layout: **20 unique AprilTag-family IDs** distributed approximately evenly around the rim (nominally 18° apart), approximately **12 mm square** with centers near **218 mm radius**. Exact dimensions, border/quiet zone, edge clearance, travel and detectability must be verified using the real camera, optics, lighting and mounting method before manufacture. IDs are unique; no custom hand-designed codes.
 - The **historical Theta index location is directly east (+X) of bed center**, but a Hall-effect index/center sensor must **not** be assumed available to the camera inspection subsystem. Use the calibrated CoreZB camera and outer fiducials to establish optical center and angular zero. Define B00 aligned to the east optical station as θ=0° after calibration; distinguish this optical datum from any controller magnetic home or encoder reference that actually exists.
 - **Precision placement is not required**: markers need only be fixed, individually recognizable, visible, and approximately spaced for coverage. Commissioning measures and records each marker's actual bed-frame coordinates and orientation **relative to the optically established Theta-zero reference**; never treat nominal 18° spacing as measured ground truth.
@@ -13,11 +28,18 @@
 2. **Find bed center first**: rotate Theta while observing one or more outer-ring tags at known camera poses; fit the observed orbits to estimate the physical rotation center in the calibrated camera/gantry frame. Use a coarse center estimate for safe scanning, refine with multi-angle observations, and report uncertainty.
 3. **Establish Theta zero second**: search for unique B00, rotate it to its calibrated east-side optical datum, and set/register optical θ=0°. This is a repeatable optical datum, not proof of absolute angle accuracy. Coordinate controller offsets carefully so G-code angle conventions remain consistent.
 4. Index through the approximately 20 unique tags and register their **actual** positions and orientations; exact mounting angles are unnecessary. Check repeated approaches, clockwise/counterclockwise hysteresis, camera-station repeatability and multiple revolutions.
-5. After every completed print and confirmed pen park, repeat center verification then optical θ=0° registration and selected tag checks. **Leave the completed drawing and painter's tape in place**: all required bed tags are outside the 14-inch printable region, in the uncovered outer annulus.
+5. After every completed print and confirmed pen park, repeat center verification then optical θ=0° registration and selected tag checks. **Leave the completed drawing and painter's tape in place**: all required bed tags must lie outside the verified drawing/stock/tape footprint in an uncovered outer annulus.
 6. Scan the completed artwork with recorded Theta and CoreZB poses. **Paper fiducials are optional**, not required; match identifiable ink geometry to the executed stroke manifest in bed-referenced coordinates. Do not freely align away global translation/rotation errors; flag ambiguous paper shifts.
 7. Windows fits and independently validates any candidate correction. Pi commits the approved outcome, preserves the three-generation retention rule, and releases the next-submission gate. Do not promote from ring offsets alone.
 
 **Visibility prerequisite:** Tape, paper, clamps and other fixtures must not obscure the outer fiducial ring. CoreZB must reach the east inspection station and see enough tags at the chosen working distance. If the ring is obscured, fail safely rather than infer center or zero.
+
+The provisional 12 mm square at 218 mm center radius has an outer-corner
+radius of about 224.079 mm, leaving only about 4.521 mm to the nominal
+228.6 mm bed edge before quiet zone, process tolerance, retaining features or
+fasteners. That is not enough evidence for manufacture. Commissioning must
+measure the actual bed annulus and attachment before a parametric ring file
+is generated.
 
 ## Errors to characterize
 - XY offset between nominal origin and fitted rotary center.

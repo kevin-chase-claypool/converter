@@ -19,6 +19,53 @@ with a live preview of the simulated machine motion.
   Its second tab, **Maps**, embeds a local copy of `piebro/plotting-maps` for
   turning OpenStreetMap exports into plotter SVGs.
 
+## Offline post-print adjustment analysis
+
+`converter_core/post_print/` is the first Windows-side analysis slice for the
+camera post-print loop. It is an importable, deterministic library only: it
+has no connection to the converter UI, planner, G-code emitter, machine
+transport, ESP32 camera or Pi profile store.
+
+The sequence is:
+
+1. `verify_inspection_contract` checks that an executed-job manifest, captured
+   inspection package and approved profile pin the same job, paper-to-bed
+   transform, `theta-bed-compensation-v2` schema, 12-hex fingerprint and full
+   canonical SHA-256. Capture must have started after confirmed pen
+   end-print park.
+2. `analyze_residuals` matches observed registered paper centerlines to
+   executed trajectories. It reports missing and extra ink, preserves raw
+   overlap/multiple-candidate ambiguity, and excludes ambiguous observations
+   from fitted samples. A measured paper shift blocks a permanent candidate.
+3. `fit_candidate` bins unambiguous bed-frame residuals by angle and spatial
+   cell and adds the required correction to the currently approved profile.
+   It creates the same `BedCompensationProfile` representation rather than
+   introducing a second correction layer.
+4. `validate_candidate` compares complete baseline and candidate residuals on
+   disjoint jobs and independent pattern IDs. It reports RMS, maximum,
+   improvement, missing/extra strokes and lengths, and repeated-pattern
+   scatter.
+5. `record_review` records an explicit approval or rejection. Approval requires
+   passing validation, assigns only the caller-supplied next generation, and
+   is scoped to future prints with `activation_performed: false`. Nothing is
+   written or activated.
+
+The included fitting policy is deliberately coarse and its thresholds are
+synthetic regression values, not production tolerances. The profile schema
+already permits more spatial samples per angle; adaptive finer sampling can
+be added after measured camera uncertainty shows which regions need it.
+
+Run the offline suite with the explicit Python 3.13 installation:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  -m unittest software.tests.test_post_print_adjustment -v
+```
+
+See `camera-inspection/inspection.md`, `camera-inspection/IMPLEMENTATION_PLAN.md`
+and `docs/decisions/ADR-020-offline-post-print-calibration-analysis.md` for
+the current boundary and remaining capture/store/activation work.
+
 ## Run
 
 Double-click `..\converter.bat` from the repo root. The launcher verifies the

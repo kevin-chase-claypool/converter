@@ -4,7 +4,15 @@
 
 This subproject extends the existing XYθ pen plotter with an independent camera gantry, image-based stroke inspection, optical rotary calibration, and a Pi-hosted local sender/HMI on the Raspberry Pi Touch Display 2.
 
-> **Project status:** The ESP32-P4 headless Ethernet and signed-OTA foundation is implemented and bench-verified. Camera capture, inspection, calibration management, and compensation integration remain design/feasibility work; no inspection or compensation software is claimed implemented. Purchase status is not inferred from selections or shopping carts.
+> **Project status:** The ESP32-P4 Ethernet/signed-OTA foundation and a
+> production OV5647 still endpoint are implemented and bench-verified. A
+> Windows offline synthetic analysis slice now verifies profiles and executed
+> trajectories, matches ink observations, fits a candidate addition to the
+> existing compensation mesh, validates held-out evidence and records explicit
+> future-print review without activation. Camera/Pi scanning, AprilTag and
+> optical registration, ink extraction, stitched imagery, durable profile
+> management and live integration remain unimplemented. Purchase status is not
+> inferred from selections or shopping carts.
 
 ## Navigate the project
 
@@ -20,6 +28,7 @@ system.
 | **[Architecture](architecture.md)** | Host/ESP32-P4/RP23CNC responsibilities, Ethernet, coordinate systems and synchronization |
 | **[Inspection](inspection.md)** | Captured ink vs executed G-code, projection, segmentation, error metrics and overlays |
 | **[Calibration](calibration.md)** | Permanent bed AprilTag ring, optional paper fiducials, optical center/Theta-zero registration, rotary characterization and validation |
+| **[Fiducial-ring print gate](fiducial-ring/README.md)** | Verified geometry, provisional arithmetic, manufacturing hold and required optical/mechanical evidence |
 | **[Touchscreen](touchscreen.md)** | Native 720×1280 hierarchical touch HMI, Home/Run/Jog/Tools/Inspect and Back buttons |
 | **[Roadmap](roadmap.md)** | Phases, milestones, verification tasks and unresolved decisions |
 
@@ -64,3 +73,19 @@ The ESP32-P4 now handles MIPI-CSI still capture and hardware JPEG encoding over 
 ## Post-print registration and version synchronization
 
 After verified safe completion, every job requires **optical bed-center and Theta-zero registration** and artwork scanning while the drawing remains taped down. Paper fiducials are optional, not mandatory, and paper movement may remain ambiguous without them. The bed frame describes rotary mechanics; the paper frame describes sheet placement when observable. Keep their models separately versioned. Windows must synchronize and verify the Pi-approved calibration profile before applying compensation through the existing converter engine, and the Pi must verify the pinned profile/hash when accepting G-code. See [architecture.md](architecture.md), [calibration.md](calibration.md), and [inspection.md](inspection.md).
+
+## December 2026 offline analysis foundation
+
+`software/converter_core/post_print/` implements the first read-only analysis
+seam behind [ADR-020](../docs/decisions/ADR-020-offline-post-print-calibration-analysis.md).
+It consumes immutable job/inspection records after capture and ink extraction;
+it does not operate a camera or machine. Eight synthetic tests cover pinned
+profile/manifest rejection, confirmed-park capture, translation/rotation/center
+residuals, overlap ambiguity, missing/extra ink, paper-shift separation,
+baseline-plus-residual mesh fitting, independent held-out validation,
+repeatability and explicit review. These results are software evidence only.
+
+The optical fiducial ring is **not print-ready**: the mounted camera FOV,
+focused pixel scale, tag family/quiet zone, actual tape footprint and
+repeatable mechanical attachment remain unmeasured. See the
+[`fiducial-ring print gate`](fiducial-ring/README.md).

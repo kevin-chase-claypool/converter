@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-23 | `WSW-20261223-001` | implemented | [Add an offline post-print adjustment foundation](../windows-software/2026/2026-12-23-offline-post-print-adjustment-foundation.md) | `camera-inspection`, `post-print`, `calibration`, `bed-compensation`, `residual-analysis`, `synthetic-tests`, `fiducial-ring` |
 | 2026-12-23 | `RPSW-20261223-003` | verified | [Add the ESP32-P4 camera capture service](../rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) | `esp32-p4`, `camera`, `mipi-csi`, `ov5647`, `jpeg`, `ota`, `raspberry-pi`, `poe` |
 | 2026-12-23 | `RPSW-20261223-002` | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](../rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) | `esp32-p4`, `raspberry-pi`, `ota`, `release-server`, `networkmanager`, `static-ip`, `signed-firmware` |
 | 2026-12-23 | `RPSW-20261223-001` | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](../rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) | `esp32-p4`, `ethernet`, `poe`, `ota`, `signed-firmware`, `raspberry-pi`, `static-ip`, `rollback` |
