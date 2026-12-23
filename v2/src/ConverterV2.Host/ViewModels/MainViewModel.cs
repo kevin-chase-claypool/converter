@@ -411,6 +411,18 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedPreparationTool.Kind ==
             PreparationToolKind.Cmyk;
 
+    public bool IsCmykPreviewSurface =>
+        IsCmykWorkflow && !IsDeviceStage;
+
+    public bool IsSingleArtworkPreviewStage =>
+        IsPreviewStage && IsSingleArtworkWorkflow;
+
+    public string CmykProcessSectionLabel =>
+        IsPrepareStage ? "PREPARE / PROCESS" : "PREVIEW / PROCESS";
+
+    public string CmykFeatureSectionLabel =>
+        IsPrepareStage ? "FEATURE / CMYK" : "PREVIEW / CMYK";
+
     public bool IsSingleArtworkWorkflow =>
         SelectedPreparationTool.Kind ==
             PreparationToolKind.SingleArtwork;
@@ -1807,6 +1819,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
         if (IsCmykWorkflow)
         {
+            SetStage(WorkflowStage.Preview);
             if (Cmyk.PreviewCommand.CanExecute(null))
             {
                 Cmyk.PreviewCommand.Execute(null);
@@ -2024,6 +2037,10 @@ public sealed partial class MainViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(IsSingleArtworkStage));
         OnPropertyChanged(nameof(IsCmykStage));
+        OnPropertyChanged(nameof(IsCmykPreviewSurface));
+        OnPropertyChanged(nameof(IsSingleArtworkPreviewStage));
+        OnPropertyChanged(nameof(CmykProcessSectionLabel));
+        OnPropertyChanged(nameof(CmykFeatureSectionLabel));
         OnPropertyChanged(nameof(IsSingleArtworkWorkflow));
         OnPropertyChanged(nameof(IsCmykWorkflow));
         OnPropertyChanged(nameof(WorkflowBreadcrumb));

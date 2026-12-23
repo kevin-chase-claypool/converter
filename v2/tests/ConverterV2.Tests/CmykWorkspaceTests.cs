@@ -92,6 +92,33 @@ public sealed class CmykWorkspaceViewModelTests
     }
 
     [Fact]
+    public void Preview_only_action_enters_preview_stage_for_cmyk()
+    {
+        var viewModel = CreateMainViewModel();
+        viewModel.OpenCmykCommand.Execute(null);
+        var requested = new List<CmykPreviewRequestedEventArgs>();
+        viewModel.Cmyk.PreviewRequested +=
+            (_, args) => requested.Add(args);
+        viewModel.Cmyk.SetImage(@"C:\art\portrait.png");
+        viewModel.Cmyk.SetPreviewReady("Preview ready");
+        requested.Clear();
+
+        Assert.True(viewModel.PreviewActionCommand.CanExecute(null));
+        viewModel.PreviewActionCommand.Execute(null);
+
+        Assert.Equal(
+            WorkflowStage.Preview,
+            viewModel.SelectedStage);
+        Assert.True(viewModel.IsPreviewStage);
+        Assert.False(viewModel.IsPrepareStage);
+        Assert.False(viewModel.IsCmykStage);
+        Assert.True(viewModel.IsCmykPreviewSurface);
+        Assert.False(viewModel.IsSingleArtworkPreviewStage);
+        Assert.Single(requested);
+        Assert.True(requested[0].RegenerateGeometry);
+    }
+
+    [Fact]
     public void All_screens_force_fixed_parked_angles()
     {
         var cmyk = new CmykWorkspaceViewModel();

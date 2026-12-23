@@ -1160,7 +1160,7 @@ public partial class MainWindow : Window
             _cmykPreviewSnapshot = snapshot;
             _viewModel.Cmyk.SetPreviewReady(
                 snapshot.Summary);
-            if (_viewModel.IsCmykStage)
+            if (_viewModel.IsCmykPreviewSurface)
             {
                 ApplyCmykPreviewScene(resetView: true);
             }
@@ -2076,7 +2076,7 @@ public partial class MainWindow : Window
         if (e.PropertyName !=
                 nameof(MainViewModel.SelectedStage) &&
             e.PropertyName !=
-                nameof(MainViewModel.IsCmykStage))
+                nameof(MainViewModel.IsCmykPreviewSurface))
         {
             return;
         }
@@ -2085,7 +2085,7 @@ public partial class MainWindow : Window
             await NavigateDeviceAsync();
             return;
         }
-        if (_viewModel.IsCmykStage)
+        if (_viewModel.IsCmykPreviewSurface)
         {
             ApplyCmykPreviewScene(resetView: false);
             return;

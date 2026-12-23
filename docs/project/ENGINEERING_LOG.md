@@ -1,5 +1,24 @@
 # Engineering Log
 
+<a id="elog-20261222-cmyk-preview-only-stage"></a>
+### 🟩 2026-12-22 - CONVERTER V2/CMYK/PREVIEW/DEPLOYED - Enter Preview from Preview only
+
+- CMYK already auto-previewed inside Prepare, so the header **Preview only**
+  command regenerated the same scene and left `SelectedStage=Prepare`, which
+  looked like a no-op. The red regression expected Preview and observed
+  Prepare.
+- `PreviewAction` now enters Preview for CMYK. A separate
+  `IsCmykPreviewSurface` predicate keeps the screened GPU/source view, CMYK
+  sidebars and status active in Prepare and Preview while generic
+  single-artwork Motion-review panels stay hidden.
+- MainWindow applies CMYK scenes through the preview-surface predicate, and
+  sidebar headings switch to `PREVIEW / PROCESS` and `PREVIEW / CMYK`.
+- Verification: Release build is clean; full suite passes **513/513**; live WPF
+  loaded `001-leaf-1.png`, clicked More actions → Preview only, activated the
+  top Preview tab, showed `PREVIEW / CMYK`, and retained the four-ink GPU view.
+  Evidence: `WSW-20261222-022`.
+- Category: windows-software, converter-v2, cmyk, preview, workflow, gpu, wpf.
+
 <a id="elog-20261222-checklist-disabled-button-style"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/UI/DEPLOYED - Keep disabled Print button dark
 

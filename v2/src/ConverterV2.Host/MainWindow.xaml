@@ -382,12 +382,12 @@
                     </ScrollViewer>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsCmykStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsCmykPreviewSurface, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="PREPARE / PROCESS" />
+                                       Text="{Binding CmykProcessSectionLabel}" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
@@ -475,7 +475,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsPreviewStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsSingleArtworkPreviewStage, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
@@ -614,12 +614,12 @@
                                     <DataTrigger Binding="{Binding IsDeviceStage}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                    <DataTrigger Binding="{Binding IsCmykPreviewSurface}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding IsCmykPreviewSurface}" Value="True" />
                                             <Condition Binding="{Binding Cmyk.ShowScreenedGpuPreview}" Value="True" />
                                         </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
@@ -653,7 +653,7 @@
                                 <Style.Triggers>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding IsCmykPreviewSurface}" Value="True" />
                                             <Condition Binding="{Binding Cmyk.ShowImagePreview}" Value="True" />
                                         </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
@@ -724,7 +724,7 @@
                                 <Style.Triggers>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding IsCmykPreviewSurface}" Value="True" />
                                             <Condition Binding="{Binding Cmyk.ShowScreenedGpuPreview}" Value="True" />
                                         </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Collapsed" />
@@ -751,7 +751,7 @@
                             <Style TargetType="Border">
                                 <Setter Property="Visibility" Value="Visible" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                    <DataTrigger Binding="{Binding IsCmykPreviewSurface}" Value="True">
                                         <Setter Property="Visibility" Value="Collapsed" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -777,7 +777,7 @@
                                 <Style.Triggers>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding IsCmykStage}" Value="True" />
+                                            <Condition Binding="{Binding IsCmykPreviewSurface}" Value="True" />
                                             <Condition Binding="{Binding Cmyk.ShowImagePreview}" Value="True" />
                                         </MultiDataTrigger.Conditions>
                                         <Setter Property="Visibility" Value="Visible" />
@@ -916,12 +916,12 @@
                     </ScrollViewer>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsCmykStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsCmykPreviewSurface, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="FEATURE / CMYK" />
+                                       Text="{Binding CmykFeatureSectionLabel}" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
@@ -1770,7 +1770,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto"
-                                  Visibility="{Binding IsPreviewStage, Converter={StaticResource BoolToVisibility}}">
+                                  Visibility="{Binding IsSingleArtworkPreviewStage, Converter={StaticResource BoolToVisibility}}">
                         <StackPanel>
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
@@ -2127,7 +2127,7 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Visible" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                <DataTrigger Binding="{Binding IsCmykPreviewSurface}" Value="True">
                                     <Setter Property="Visibility" Value="Collapsed" />
                                 </DataTrigger>
                             </Style.Triggers>
@@ -2144,7 +2144,7 @@
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
                             <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsCmykStage}" Value="True">
+                                <DataTrigger Binding="{Binding IsCmykPreviewSurface}" Value="True">
                                     <Setter Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </Style.Triggers>

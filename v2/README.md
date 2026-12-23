@@ -788,8 +788,11 @@ and fingerprint used by either backend.
 
 Select **CMYK** from the **Feature settings** selector in **Prepare** to use
 the native four-plate desktop export. The top workflow bar remains **Prepare**,
-**Preview**, and **Device**; Convert and CMYK are tools inside Prepare. Choose
-one raster image, review the live four-ink screen preview or switch back to
+**Preview**, and **Device**; Convert and CMYK are selected as tools inside
+Prepare. Choosing **Preview only** or the top **Preview** tab enters the
+Preview stage while retaining the CMYK process/feature sidebars and the live
+screened GPU view. Choose one raster image, review the four-ink screen preview
+or switch back to
 the source raster, toggle individual inks, and select one of eleven production
 screen styles plus the page, margin, spacing, pen, resolution, and seed
 controls. CMYK always uses fixed cumulative parked-angle motion. Production
@@ -934,7 +937,9 @@ export reports the saved output path. All show line count, file size, elapsed
 planner time, and the current motion-authority gate. Exact slices and exports
 retain G-code-readback motion guards. Memory-only Preview does not satisfy the
 upload gate; Slice plate or Export does, and Start still requires fresh sender
-safety evidence.
+safety evidence. For CMYK, Preview keeps the screened four-ink GPU scene and
+CMYK settings instead of the single-artwork Motion review panel, and never
+publishes G-code.
 
 ### Device
 
