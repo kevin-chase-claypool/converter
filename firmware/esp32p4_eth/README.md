@@ -21,9 +21,11 @@ application, configuration, and both OTA slots all live in internal flash.
 
 Version 0.1.1 is the production-configured application restored to `ota_0`
 after bench verification. Reachability and a complete signed download/reboot
-to `ota_1` passed through a temporary laptop `.100` release server; the
-permanent `.1` PI4 server and production PoE power path remain to be
-commissioned.
+to `ota_1` passed through a temporary laptop `.100` release server. The
+permanent PI4 at `10.10.10.1` now runs the enabled read-only release service
+and serves the signed 0.1.1 manifest and image. The board is still on the
+direct laptop bench link; repeating `/ota/check` through the PI4 and the
+production PoE power path remain to be commissioned.
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
@@ -134,7 +136,7 @@ Copies of the service unit and the release directory are deliberately separate
 from the private signing key.
 
 ```bash
-sudo install -d -m 0755 /var/lib/xytheta-esp32p4-ota
+sudo install -d -m 0755 /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4
 sudo install -m 0644 firmware/esp32p4_eth/pi/xytheta-esp32p4-ota.service \
   /etc/systemd/system/xytheta-esp32p4-ota.service
 sudo systemctl daemon-reload
@@ -146,11 +148,11 @@ file that has not arrived:
 
 ```bash
 sudo install -m 0644 release/xytheta-esp32p4/xytheta-esp32p4-eth.bin \
-  /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4-eth.bin
+  /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/xytheta-esp32p4-eth.bin
 sudo install -m 0644 release/xytheta-esp32p4/manifest.json \
-  /var/lib/xytheta-esp32p4-ota/manifest.json.new
-sudo mv /var/lib/xytheta-esp32p4-ota/manifest.json.new \
-  /var/lib/xytheta-esp32p4-ota/manifest.json
+  /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/manifest.json.new
+sudo mv /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/manifest.json.new \
+  /var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/manifest.json
 ```
 
 Trigger a check and inspect progress:

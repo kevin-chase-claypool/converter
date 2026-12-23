@@ -1,7 +1,7 @@
 # ADR-019: Signed, PI4-hosted OTA for the ESP32-P4 Ethernet endpoint
 
-- Status: accepted and implemented; PI4 deployment and production PoE
-  verification pending
+- Status: accepted and implemented; PI4 service deployed, end-to-end PI4 update
+  and production PoE verification pending
 - Date: 2026-12-23
 
 ## Context

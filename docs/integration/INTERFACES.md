@@ -26,7 +26,7 @@ Changing one side of a seam means updating both documents in the same commit.
 
 The ESP32-P4 is an independent headless endpoint on the closed plotter
 Ethernet switch. It is not a G-code sender and has no motion-control authority.
-The PI4 is planned at `10.10.10.1/24`, the RP23CNC remains at
+The PI4 wired interface is deployed at `10.10.10.1/24`, the RP23CNC remains at
 `10.10.10.2/24`, and the ESP32 uses static `10.10.10.3/24`. The ESP32 boots and
 serves from internal flash without a microSD card.
 
@@ -39,7 +39,8 @@ The commissioning HTTP interface is:
 | `POST /ota/check` | Queue one update check; `202` accepts, `409` means an update is already active. Request body is unused |
 
 The trigger accepts no URL, command, binary, or configuration. The application
-fetches its fixed manifest URL from the PI4 release server. It accepts only a
+fetches its fixed manifest URL from the enabled PI4 release service at
+`10.10.10.1:8080/xytheta-esp32p4/manifest.json`. It accepts only a
 schema-1 ECDSA P-256 signed manifest for a numerically newer firmware version,
 understands only a validated `.bin` basename within that fixed directory, and
 checks the signed byte count and SHA-256 while writing the inactive OTA slot.

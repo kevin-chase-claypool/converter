@@ -36,6 +36,15 @@ The machine-side deployment on 2026-11-13 uses:
   settings and power API on port 8765.
 - System service `xytheta-display-power.service` for two-stage inactivity
   display power control.
+- NetworkManager profile `converter-machine-eth0` assigns wired `eth0`
+  `10.10.10.1/24` with no gateway, DNS, default route, or IPv6. Wi-Fi and
+  Tailscale retain management access; RP23CNC remains reachable at
+  `10.10.10.2`.
+- Enabled system service `xytheta-esp32p4-ota.service` serves the signed
+  ESP32-P4 release read-only from
+  `/var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/` on
+  `http://10.10.10.1:8080/`. It holds the signed binary and manifest only;
+  the firmware signing private key is not installed on the PI.
 - `~/.config/labwc/autostart` to restart the singleton kiosk service after
   labwc starts. The prior QML autostart file is backed up beside it as
   `autostart.before-xytheta-web-20261113`; the QML files remain installed for

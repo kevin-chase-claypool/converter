@@ -79,6 +79,9 @@ safe update boundary are required before camera work can begin.
   downloaded and verified signed v0.1.1, rebooted, and reported `ota_1`
   healthy. The final v0.1.1 build was then restored with the permanent PI4
   URL and reported `ota_0` healthy.
+- The actual PI4 wired interface was subsequently set to `10.10.10.1/24` and
+  its read-only release service installed and enabled. It serves the signed
+  0.1.1 manifest and binary with matching hashes; see `RPSW-20261223-002`.
 - Full evidence is in
   `docs/report/lab-notes/2026-12-23-esp32p4-ethernet-ota-foundation.md`.
 
@@ -101,8 +104,10 @@ safe update boundary are required before camera work can begin.
 
 ## Risks and follow-up
 
-- The successful OTA smoke test used the laptop server. Installing the release
-  unit on the actual PI4 at `10.10.10.1` and repeating the update remains open.
+- The successful OTA smoke test used the laptop server. The PI4 service is now
+  installed and tested locally; repeating the update through the actual PI4
+  address remains open until the board is moved from its direct laptop link to
+  the plotter switch.
 - The device was bench-powered by USB-C through the laptop hub; PoE class,
   switch port, no-USB power-up, and sustained load need physical verification.
 - An intentionally failing v0.1.2 rollback run remains to prove the configured

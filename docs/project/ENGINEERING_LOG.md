@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261223-esp32p4-pi4-ota-release-server"></a>
+### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Deploy PI4-hosted ESP32-P4 OTA release server
+
+- RPI4-HMI was reachable over Wi-Fi/Tailscale with the repository deployment
+  key. Its wired NetworkManager profile had manual `10.10.10.10/24` and
+  autoconnect disabled. The profile was backed up, changed to
+  `10.10.10.1/24`, and set to autoconnect.
+- Installed and enabled `xytheta-esp32p4-ota.service`, bound only to
+  `10.10.10.1:8080`, and published the verified signed 0.1.1 manifest and
+  binary below
+  `/var/lib/xytheta-esp32p4-ota/xytheta-esp32p4/`. The private signing key was
+  not transferred to the PI.
+- The initial request returned 404 because the release files were one
+  directory too high; the files and repository installation commands were
+  corrected to include the fixed URL's `xytheta-esp32p4` segment. The saved
+  profile also required autoconnect before power-cycle persistence.
+- After service restart and a real PI reboot, `eth0` returned at
+  `10.10.10.1/24`, the service was enabled/active, manifest and binary GETs
+  returned 200 (737,888 bytes, SHA-256 `753b7f0b...4deaf5`), and the RP23CNC
+  remained reachable at `10.10.10.2`.
+- Risk: the ESP32 remained on its direct laptop-hub bench connection. Moving
+  it to the switch's PoE port and repeating `/ota/check` through the actual PI4
+  address remain open.
+- Evidence: `RPSW-20261223-002`;
+  `docs/report/lab-notes/2026-12-23-esp32p4-pi4-ota-release-server.md`;
+  `hmi/README.md`; `firmware/esp32p4_eth/README.md`.
+- Category: rp23cnc-software, hardware, raspberry-pi, esp32-p4, ota,
+  release-server, networkmanager, static-ip, autoconnect, signed-firmware.
+
 <a id="elog-20261223-esp32p4-ethernet-ota-foundation"></a>
 ### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add ESP32-P4 Ethernet and signed OTA foundation
 

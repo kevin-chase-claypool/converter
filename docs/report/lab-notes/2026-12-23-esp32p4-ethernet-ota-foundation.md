@@ -182,9 +182,10 @@ the `.100` bench URL.
 - Move the board to its PoE port on the three-port plotter switch, remove USB-C
   power, confirm the expected link and static address from the PI4, and record
   PoE voltage/class compatibility.
-- Configure the PI4 Ethernet interface as `10.10.10.1/24`, install the release
-  service, publish the signed 0.1.1 release there, and repeat the proven
-  `/ota/check` path through the actual PI4 address.
+- Repeat the proven `/ota/check` path through the actual PI4 address after
+  moving the ESP32 from its direct laptop link to the plotter switch. The PI4
+  address, service, and signed 0.1.1 publication are recorded in
+  [`2026-12-23-esp32p4-pi4-ota-release-server.md`](2026-12-23-esp32p4-pi4-ota-release-server.md).
 - Exercise rollback deliberately before relying on unattended OTA.
 - Secure Boot and flash encryption are not enabled; serial access remains the
   physical recovery and overwrite path.
