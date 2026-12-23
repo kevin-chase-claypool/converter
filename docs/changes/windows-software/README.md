@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-021` | verified | [Keep disabled checklist buttons in the dark visual language](2026/2026-12-22-checklist-disabled-button-style.md) | `converter-v2`, `print-order`, `checklist`, `wpf`, `disabled`, `styling` |
 | 2026-12-22 | `WSW-20261222-020` | verified | [Animate bed and gantries during Home & Register and Park](2026/2026-12-22-live-commissioning-bed-gantry-preview.md) | `sender`, `grblhal`, `live-preview`, `webgl`, `plasma`, `commissioning`, `p113`, `p116`, `gantry`, `rotating-bed` |
 | 2026-12-22 | `WSW-20261222-019` | verified | [Show commissioning confirmation and running state in the checklist](2026/2026-12-22-checklist-commissioning-confirmation-state.md) | `converter-v2`, `print-order`, `checklist`, `commissioning`, `confirmation`, `p113`, `p116` |
 | 2026-12-22 | `WSW-20261222-018` | verified | [Replace the generic Converter V2 application icon](2026/2026-12-22-converter-v2-application-icon.md) | `converter-v2`, `desktop`, `wpf`, `icon`, `taskbar` |

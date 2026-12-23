@@ -1,5 +1,21 @@
 # Engineering Log
 
+<a id="elog-20261222-checklist-disabled-button-style"></a>
+### 🟩 2026-12-22 - CONVERTER V2/CHECKLIST/UI/DEPLOYED - Keep disabled Print button dark
+
+- The disabled Print card turned white because WPF's default button template
+  supplied disabled system chrome over the checklist style. A style trigger
+  alone was insufficient.
+- `ChecklistButtonStyle` now owns a flat Border/ContentPresenter control
+  template with explicit enabled, hover, pressed, and disabled visuals; Print
+  remains command-disabled but uses the same dark/muted palette as the other
+  cards.
+- Release build is clean, Release suite passes **512/512**, and live WPF
+  inspection on relaunched Host PID `40832` showed all four buttons consistent
+  with Print visibly muted. Evidence: `WSW-20261222-021`.
+- Category: windows-software, converter-v2, print-order, checklist, wpf,
+  disabled, styling.
+
 <a id="elog-20261222-home-register-satisfies-print-preflight"></a>
 ### 🟩 2026-12-22 - RP23CNC/SENDER/PREFLIGHT/DEPLOYED - Restore Home & Register-only print workflow
 

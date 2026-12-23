@@ -102,6 +102,57 @@
                     <Setter Property="MinHeight" Value="28" />
                     <Setter Property="FontSize" Value="11" />
                     <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="ChecklistButtonChrome"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="3"
+                                        SnapsToDevicePixels="True">
+                                    <ContentPresenter Margin="{TemplateBinding Padding}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      RecognizesAccessKey="True"
+                                                      TextElement.Foreground="{TemplateBinding Foreground}" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="ChecklistButtonChrome"
+                                                Property="Background"
+                                                Value="#2D4A60" />
+                                        <Setter TargetName="ChecklistButtonChrome"
+                                                Property="BorderBrush"
+                                                Value="#65D8E8" />
+                                    </Trigger>
+                                    <Trigger Property="IsPressed" Value="True">
+                                        <Setter TargetName="ChecklistButtonChrome"
+                                                Property="Background"
+                                                Value="#1A2E3D" />
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter TargetName="ChecklistButtonChrome"
+                                                Property="Background"
+                                                Value="#162632" />
+                                        <Setter TargetName="ChecklistButtonChrome"
+                                                Property="BorderBrush"
+                                                Value="#304654" />
+                                        <Setter Property="Foreground"
+                                                Value="#718595" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Background" Value="#162632" />
+                            <Setter Property="BorderBrush" Value="#304654" />
+                            <Setter Property="Foreground" Value="#718595" />
+                            <Setter Property="Opacity" Value="1" />
+                        </Trigger>
+                    </Style.Triggers>
                 </Style>
             </Border.Resources>
             <Grid>

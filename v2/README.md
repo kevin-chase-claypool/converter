@@ -625,7 +625,10 @@ remains available in Device as an optional P115-confirmed GP2 full retract and
 off-bed park. The checklist buttons call the same guarded routes as Device;
 they do not add a second controller path. **Send and print** stays disabled
 until the current slice, sender authority, and fresh home/registration/pen-clear
-evidence or a current Ready Preflight are present.
+evidence or a current Ready Preflight are present. Checklist buttons share one
+explicit dark control template across enabled, hover, pressed, and disabled
+states, so a disabled **Send & print** stays muted slate rather than reverting
+to WPF's light system chrome.
 
 While authenticated, the Host also polls the read-only Sender monitor every
 1.5 seconds for `controllerProbe.commissioningEvidence`. A fresh P113 timestamp
