@@ -95,6 +95,7 @@ class FiducialRingTests(unittest.TestCase):
     def test_step_3mf_and_layout_are_internally_consistent(self):
         step_path = GEN_DIR / f"{STEM}.step"
         mf_path = GEN_DIR / f"{STEM}.3mf"
+        first_layer_path = GEN_DIR / f"{STEM}-first-layer-swap.3mf"
         preview_path = GEN_DIR / "fiducial-ring-preview.png"
         layout = json.loads(
             (GEN_DIR / "fiducial-ring-layout.json").read_text(encoding="utf-8")
@@ -114,7 +115,12 @@ class FiducialRingTests(unittest.TestCase):
             layout["fiducials"]["family"], "AprilTag tag36h11"
         )
 
-        for name in (step_path.name, mf_path.name, preview_path.name):
+        for name in (
+            step_path.name,
+            mf_path.name,
+            first_layer_path.name,
+            preview_path.name,
+        ):
             digest = hashlib.sha256((GEN_DIR / name).read_bytes()).hexdigest()
             self.assertEqual(layout["artifacts"][name], digest)
 
@@ -129,6 +135,29 @@ class FiducialRingTests(unittest.TestCase):
         )
         self.assertEqual(len(model.findall(".//core:mesh", namespace)), 1)
         self.assertEqual(len(model.findall(".//core:item", namespace)), 1)
+
+        with ZipFile(first_layer_path) as archive:
+            self.assertIsNone(archive.testzip())
+            first_model = ElementTree.fromstring(
+                archive.read("3D/3dmodel.model")
+            )
+        first_bases = first_model.findall(".//core:base", namespace)
+        self.assertEqual(
+            [base.attrib["name"] for base in first_bases],
+            ["White fiducials first, then black body after one swap"],
+        )
+        self.assertEqual(
+            len(first_model.findall(".//core:mesh", namespace)), 1
+        )
+        self.assertTrue(layout["print_variants"]["first_layer_swap"]["pre_flipped"])
+        self.assertEqual(
+            layout["print_variants"]["first_layer_swap"]["first_filament"],
+            "white",
+        )
+        self.assertEqual(
+            layout["print_variants"]["first_layer_swap"]["swap_after_layer"],
+            1,
+        )
 
         step_text = step_path.read_text(encoding="utf-8", errors="replace")
         self.assertIn("ISO-10303-21", step_text)

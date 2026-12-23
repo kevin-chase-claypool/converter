@@ -89,6 +89,9 @@ The optical fiducial ring now has **prototype STEP/3MF files** for the
 owner-directed outer-1-inch band: a 20-tag `tag36h11` layout with a 1.2 mm
 black base and 0.2 mm raised white foreground for one filament swap. The
 generated view decodes all 20 IDs and OrcaSlicer reports one manifold mesh.
+Two print variants are provided: a pre-flipped first-layer-swap 3MF for a
+manual white-to-black change with no AMS/MMU, and a normal-orientation
+black-then-white fallback.
 Mounted camera decode, printed dimensions/contrast, physical tape/rim fit and
 repeatable mechanical attachment remain qualification checks. See the
 [`fiducial-ring prototype`](fiducial-ring/README.md).

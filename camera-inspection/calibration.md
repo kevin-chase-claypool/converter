@@ -8,7 +8,9 @@
 > and machine-readable layout now exist in
 > [`fiducial-ring/`](fiducial-ring/README.md). The prototype uses 20 real
 > `tag36h11` IDs `B00`-`B19`, 12 mm coded squares, a 1.5 mm one-module quiet
-> zone and a mid-band `215.9 mm` center radius. Mounted OV5647 physical decode,
+> zone and a mid-band `215.9 mm` center radius. One 3MF is pre-flipped for a
+> manual white layer-1 then black-body swap with no AMS; the normal
+> black-body-first/white-relief 3MF remains available. Mounted OV5647 physical decode,
 > printed dimensions, material contrast, actual tape/rim clearance and
 > repeatable fastening remain first-article checks. The owner-confirmed
 > installed geometry is an 18-inch bed, 15-inch round stock, 14.5-inch

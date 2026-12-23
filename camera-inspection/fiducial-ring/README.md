@@ -15,7 +15,8 @@ commissioning evidence without the checks below.
 | File | Purpose |
 |---|---|
 | [`fiducial-ring-18in-outer-1in.step`](fiducial-ring-18in-outer-1in.step) | Colored CadQuery assembly: black annular background and white fiducial relief |
-| [`fiducial-ring-18in-outer-1in.3mf`](fiducial-ring-18in-outer-1in.3mf) | Single manifold OrcaSlicer print mesh with the two Z levels preserved |
+| [`fiducial-ring-18in-outer-1in-first-layer-swap.3mf`](fiducial-ring-18in-outer-1in-first-layer-swap.3mf) | Pre-flipped single manifold mesh for manual white layer 1, then one swap to black for the remaining body |
+| [`fiducial-ring-18in-outer-1in.3mf`](fiducial-ring-18in-outer-1in.3mf) | Normal-orientation single manifold fallback: black body first, then one swap to white for the final relief layer |
 | [`fiducial-ring-layout.json`](fiducial-ring-layout.json) | Exact family/IDs/module patterns, transforms, dimensions, provenance and artifact hashes |
 | [`fiducial-ring-preview.png`](fiducial-ring-preview.png) | Top-view layout proof, not a physical photograph |
 | [`generate_fiducial_ring.py`](../../tools/cad/generate_fiducial_ring.py) | Reproducible parametric generator |
@@ -34,7 +35,8 @@ black background and white fiducial foreground.
 | Raised white relief | `0.20 mm` |
 | Total thickness | `1.40 mm` |
 | Recommended layer height | `0.20 mm` |
-| Filament change start Z | `1.20 mm` after six black layers |
+| Swap for first-layer variant | White layer 1, then black through `Z=1.40 mm` |
+| Swap for normal fallback | Black through `Z=1.20 mm`, then white final layer |
 | Tag family | AprilTag `tag36h11`, OpenCV `DICT_APRILTAG_36h11` |
 | Tag count / IDs | 20 unique tags, `B00`-`B19` |
 | Coded marker size | `8 x 8` modules = `12.0 mm` square |
@@ -71,7 +73,32 @@ geometry continues from `Z=1.20` through `Z=1.40 mm`:
 This produces standard dark-on-light fiducials inside white quiet zones while
 the surrounding ring remains black.
 
-## OrcaSlicer procedure
+## OrcaSlicer procedure — manual first-layer swap, no AMS
+
+Use `fiducial-ring-18in-outer-1in-first-layer-swap.3mf`.
+
+1. The 3MF is already pre-flipped. Its first `0.20 mm` contains only the white
+   quiet-zone/data-cell islands; the full annular black body begins at
+   `Z=0.20 mm` and continues through `1.40 mm`.
+2. Use one extruder and one filament slot. Do not configure AMS, MMU or a
+   second extruder.
+3. Set every layer including the first to `0.20 mm`. Set the first filament to
+   white. Disable generated supports. Avoid a standard brim because white brim
+   around the internal data cells would change the fiducial pattern.
+4. Print layer 1 only. At `Z=0.20 mm`, manually pause or use the printer's
+   filament-change command, replace white with black, and continue.
+5. The remaining six layers are black. Remove the print and turn it over so
+   the originally bed-facing white/black tag face points outward/up.
+6. The visible fiducials remain relief geometry: white surfaces are `0.20 mm`
+   proud of the black cells. They are not flush co-planar inlays, and the
+   first layer consists of isolated islands. Confirm every quiet-zone frame
+   and white cell adhered before using the ring.
+
+This is the owner-selected first-layer-swap process. It is less forgiving than
+the normal orientation because the disconnected pattern prints directly on
+the build plate and six black layers are deposited above it.
+
+## OrcaSlicer procedure — normal top-relief fallback
 
 1. Load `fiducial-ring-18in-outer-1in.3mf`. It is one manifold object with two
    exposed Z levels: `0-1.20 mm` and `1.20-1.40 mm`.
@@ -102,6 +129,9 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
   tessellates as one watertight component in Trimesh.
 - The installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
   `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`.
+- The installed OrcaSlicer CLI also loaded the pre-flipped first-layer-swap
+  3MF with `--info`: exit 0, the same envelope, `manifold = yes`,
+  `number_of_parts = 1`.
 - `tools.tests.test_fiducial_ring` passes `3/3` with Python 3.12 and checks
   tag decoding, annulus bounds, volumes, colors, ZIP/XML integrity and artifact
   hashes.

@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261223-fiducial-ring-first-layer-swap"></a>
+### 🟨 2026-12-23 - HARDWARE/IMPLEMENTED - Add manual first-layer-swap fiducial-ring 3MF
+
+- Owner selected a single manual color change after layer 1 with no AMS/MMU.
+  Added `fiducial-ring-18in-outer-1in-first-layer-swap.3mf`, the same manifold
+  union mesh pre-flipped so white-only fiducial islands occupy
+  `Z=0.00-0.20 mm` and the full black annular body occupies
+  `Z=0.20-1.40 mm`.
+- Process: one extruder; white for layer 1 at 0.20 mm; manually swap to black
+  before layer 2; print six black layers; turn the finished ring over so the
+  fiducial face points outward. The normal black-then-white final-relief 3MF
+  remains as the more forgiving fallback.
+- Installed OrcaSlicer `--info` loaded the new file: exit 0,
+  `457.199280 x 457.199646 x 1.400000 mm`, `manifold = yes`,
+  `number_of_parts = 1`, volume `41831.445312 mm^3`.
+- Risk: the first layer is disconnected white islands with no continuous bed
+  base. Any lost island corrupts a tag. White remains 0.20 mm proud of black
+  cells after turnover, so this is a first-layer relief process, not a flush
+  embedded inlay.
+- Evidence: `HW-20261223-003`;
+  `camera-inspection/fiducial-ring/README.md`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-outer-1in-prototype.md`.
+- Category: hardware, camera-inspection, fiducial-ring, 3mf, orcaslicer,
+  manual-filament-swap, first-layer.
+
 <a id="elog-20261223-fiducial-ring-outer-1in-prototype"></a>
 ### 🟨 2026-12-23 - HARDWARE/WINDOWS-SOFTWARE/IMPLEMENTED - Generate outer-1-inch fiducial-ring STEP and 3MF prototype
 

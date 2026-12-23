@@ -51,8 +51,9 @@ outer 1-inch radial band of the 18-inch rotating bed:
   quiet zone, centered at `215.9 mm` radius;
 - `1.2 mm` black base plus `0.2 mm` raised white quiet-zone/data-cell relief
   for one black-to-white filament swap;
-- colored STEP assembly, one-manifold-mesh 3MF, layout JSON and top-view
-  preview.
+- colored STEP assembly, one-manifold-mesh normal-orientation 3MF,
+  pre-flipped 3MF for a manual white-layer-1/black-body swap without AMS,
+  layout JSON and top-view preview.
 
 The model is a printable optical prototype, not a commissioned metrology
 reference. Physical tag decode at the real camera scale, first-article

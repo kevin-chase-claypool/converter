@@ -250,14 +250,19 @@ def write_3mf(
     print_mesh: tuple[
         list[tuple[float, float, float]], list[tuple[int, int, int]]
     ],
+    *,
+    material_name: str,
+    display_color: str,
+    description: str,
+    note: str,
 ) -> None:
     model = f"""<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
   <metadata name="Title">XYtheta 18-inch outer-1-inch fiducial ring prototype</metadata>
-  <metadata name="Description">Single manifold print mesh; black filament through Z={SWAP_Z_MM:.2f} mm, then one swap to white for raised tag36h11 foreground</metadata>
+  <metadata name="Description">{escape(description)}</metadata>
   <resources>
     <basematerials id="1">
-      <base name="Black background then white relief after one swap" displaycolor="#141414FF"/>
+      <base name="{escape(material_name)}" displaycolor="{display_color}"/>
     </basematerials>
 {mesh_xml(2, *print_mesh, material_index=0, name="fiducial_ring_18in_outer_1in")}
   </resources>
@@ -278,14 +283,6 @@ def write_3mf(
   <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
 </Relationships>
 """
-    note = (
-        "XYtheta fiducial-ring prototype\n"
-        "The 3MF is one manifold print mesh. Use black for layers through "
-        f"Z={SWAP_Z_MM:.2f} mm and switch once to white for the final "
-        f"{WHITE_RELIEF_MM:.2f} mm.\n"
-        "This model is not optically qualified until the printed IDs are "
-        "decoded with the actual mounted camera and lighting.\n"
-    )
     entries = {
         "[Content_Types].xml": content_types,
         "_rels/.rels": relationships,
@@ -366,6 +363,7 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
     stem = output_dir / STEM
     step_path = stem.with_suffix(".step")
     mf_path = stem.with_suffix(".3mf")
+    first_layer_mf_path = output_dir / f"{STEM}-first-layer-swap.3mf"
     preview_path = output_dir / "fiducial-ring-preview.png"
     layout_path = output_dir / "fiducial-ring-layout.json"
 
@@ -387,8 +385,60 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
     if not print_union.isValid():
         raise ValueError("combined black/white print mesh is not a valid solid")
     print_mesh = tessellate(print_union)
+    first_layer_print = (
+        print_union.rotate(
+            cq.Vector(0.0, 0.0, 0.0),
+            cq.Vector(1.0, 0.0, 0.0),
+            180.0,
+        )
+        .translate((0.0, 0.0, TOTAL_THICKNESS_MM))
+        .clean()
+    )
+    if (
+        not first_layer_print.isValid()
+        or abs(first_layer_print.Volume() - print_union.Volume()) > 1e-6
+    ):
+        raise ValueError("first-layer-swap orientation is not equivalent")
+    first_layer_mesh = tessellate(first_layer_print)
     white_mesh = tessellate(white_compound)
-    write_3mf(mf_path, print_mesh)
+    write_3mf(
+        mf_path,
+        print_mesh,
+        material_name="Black background then white relief after one swap",
+        display_color="#141414FF",
+        description=(
+            "Single manifold print mesh; black filament through "
+            f"Z={SWAP_Z_MM:.2f} mm, then one swap to white for raised "
+            "tag36h11 foreground"
+        ),
+        note=(
+            "XYtheta fiducial-ring prototype - top-relief orientation\n"
+            "The 3MF is one manifold print mesh. Use black for layers through "
+            f"Z={SWAP_Z_MM:.2f} mm and switch once to white for the final "
+            f"{WHITE_RELIEF_MM:.2f} mm.\n"
+            "This model is not optically qualified until the printed IDs are "
+            "decoded with the actual mounted camera and lighting.\n"
+        ),
+    )
+    write_3mf(
+        first_layer_mf_path,
+        first_layer_mesh,
+        material_name="White fiducials first, then black body after one swap",
+        display_color="#F5F5F5FF",
+        description=(
+            "Pre-flipped single manifold mesh; print white fiducial layer at "
+            "Z=0.00-0.20 mm, swap once to black, then print body through "
+            "Z=1.40 mm"
+        ),
+        note=(
+            "XYtheta fiducial-ring prototype - first-layer-swap orientation\n"
+            "Use white for layer 1 only (Z=0.00-0.20 mm). Swap once to black "
+            "before layer 2 and print the ring body through Z=1.40 mm. Turn "
+            "the finished ring over so the fiducial face points outward.\n"
+            "This model is not optically qualified until the printed IDs are "
+            "decoded with the actual mounted camera and lighting.\n"
+        ),
+    )
     render_preview(preview_path, masks)
 
     base_box = base.val().BoundingBox()
@@ -464,6 +514,8 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "white_mesh_triangles": len(white_mesh[1]),
             "print_mesh_vertices": len(print_mesh[0]),
             "print_mesh_triangles": len(print_mesh[1]),
+            "first_layer_print_vertices": len(first_layer_mesh[0]),
+            "first_layer_print_triangles": len(first_layer_mesh[1]),
         },
         "qualification": {
             "tag_family_encoded_by_opencv": True,
@@ -471,9 +523,31 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "mounted_ov5647_fov_and_focus": "pending",
             "fastening_and_first_article_dimensions": "pending",
         },
+        "print_variants": {
+            "top_relief": {
+                "file": mf_path.name,
+                "first_filament": "black",
+                "swap_to": "white",
+                "swap_before_layer": 7,
+                "swap_z_mm": 1.2,
+                "layer_height_mm": 0.2,
+                "post_print": "use printed top face as fiducial face",
+            },
+            "first_layer_swap": {
+                "file": first_layer_mf_path.name,
+                "pre_flipped": True,
+                "first_filament": "white",
+                "swap_to": "black",
+                "swap_after_layer": 1,
+                "swap_z_mm": 0.2,
+                "layer_height_mm": 0.2,
+                "post_print": "turn ring over so printed fiducial face is outward",
+            },
+        },
         "artifacts": {
             step_path.name: sha256_file(step_path),
             mf_path.name: sha256_file(mf_path),
+            first_layer_mf_path.name: sha256_file(first_layer_mf_path),
             preview_path.name: sha256_file(preview_path),
         },
     }

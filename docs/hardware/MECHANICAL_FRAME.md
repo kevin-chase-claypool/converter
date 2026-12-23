@@ -35,6 +35,8 @@ zone. The black base is 1.2 mm thick; raised white geometry continues to
 1.4 mm for one filament swap. The modeled white footprint clears the ring
 edges by about 5.1 mm, and the ring inner radius is nominally 12.7 mm outside
 the 15-inch stock edge. A colored STEP and one-mesh manifold 3MF are available,
+plus a pre-flipped variant for a manual white layer-1 then black-body swap
+without AMS,
 but actual printed bed rim, material shrink, tape path, fastening repeatability
 and mounted-camera decode still require first-article measurement. See
 [`camera-inspection/fiducial-ring/README.md`](../../camera-inspection/fiducial-ring/README.md).

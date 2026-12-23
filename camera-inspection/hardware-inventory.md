@@ -52,7 +52,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone, 1.2 mm black base + 0.2 mm white relief | **Prototype files generated; first article pending** | Colored STEP and single-mesh manifold 3MF are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast and repeatable mechanical retention remain qualification checks. |
+| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone, 1.2 mm black base + 0.2 mm white relief | **Prototype files generated; first article pending** | Colored STEP plus normal and pre-flipped first-layer/manual-swap manifold 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast and repeatable mechanical retention remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
