@@ -603,14 +603,21 @@ enable the send actions without a separate Device click. **Check sender**
 remains the retry action after a transient network or token failure. A missing
 token stays locked, and render self-tests skip the startup request.
 
-Convert also shows a persistent **PRINT ORDER** checklist between the header
-and work area. It presents four numbered cards with live state, a one-line
-Next instruction, and the next action button:
+Convert and CMYK both show a persistent **PRINT ORDER** checklist between the
+header and work area. It presents four numbered cards with live state, a
+one-line Next instruction, and the next action button. Convert uses:
 
 1. **Slice** -> **Slice plate**;
 2. **Connect sender** -> **Check sender**;
 3. **Home + register** -> **Home & Register** (includes M5 pen-clear);
 4. **Print** -> **Send & print**.
+
+CMYK uses the same sequence for its audited package:
+
+1. **Generate CMYK** -> audited Y → C → M → K package and manifest;
+2. **Connect sender** -> **Check sender**;
+3. **Home + register** -> **Home & Register** (includes M5 pen-clear);
+4. **Print** -> **Send to printer / Send & print**.
 
 Completed steps turn green, the current step is outlined in cyan, waiting or
 blocked steps retain their reason, and Home & Register shows its remaining
@@ -692,7 +699,10 @@ Start, Stop, or Fault terminates automatic continuation; restart never resumes
 it from stale evidence. The work queue exposes queued packages plus persisted
 last-10 history through the monitor stream and `/api/v1/work-queue`. The mock
 sender has no hardware authority or completion source, so Send and print is
-disabled there and Send to printer remains usable.
+disabled there and Send to printer remains usable. Converter's upload-print
+split action also requires fresh Home & Register evidence before enabling
+Send and print; upload-only Send to printer needs only the generated manifest
+and authenticated Sender.
 
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command

@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-023` | verified | [Give CMYK the same package print-order workflow as Convert](2026/2026-12-22-cmyk-package-print-order-checklist.md) | `converter-v2`, `cmyk`, `package`, `print-order`, `checklist`, `sender`, `preflight` |
 | 2026-12-22 | `WSW-20261222-022` | verified | [Make CMYK Preview only enter the Preview stage](2026/2026-12-22-cmyk-preview-only-stage.md) | `converter-v2`, `cmyk`, `preview`, `workflow`, `gpu`, `wpf` |
 | 2026-12-22 | `WSW-20261222-021` | verified | [Keep disabled checklist buttons in the dark visual language](2026/2026-12-22-checklist-disabled-button-style.md) | `converter-v2`, `print-order`, `checklist`, `wpf`, `disabled`, `styling` |
 | 2026-12-22 | `WSW-20261222-020` | verified | [Animate bed and gantries during Home & Register and Park](2026/2026-12-22-live-commissioning-bed-gantry-preview.md) | `sender`, `grblhal`, `live-preview`, `webgl`, `plasma`, `commissioning`, `p113`, `p116`, `gantry`, `rotating-bed` |

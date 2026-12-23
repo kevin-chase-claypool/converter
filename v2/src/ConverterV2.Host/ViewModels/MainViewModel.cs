@@ -483,7 +483,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public bool CanUploadAndPrintCmykPackage =>
         CanUploadCmykPackage &&
-        HasHardwareAuthority;
+        HasHardwareAuthority &&
+        (HasFreshSafeState || HasFreshCommissioningEvidence);
 
     public bool IsUploadAndPrintSelected =>
         SelectedDeviceSendChoice.Intent ==
@@ -2078,6 +2079,12 @@ public sealed partial class MainViewModel : ObservableObject
             reasons.Add(
                 "The sender has not reported authoritative hardware control, so CMYK print cannot start.");
         }
+        if (IsUploadAndPrintSelected &&
+            !(HasFreshSafeState || HasFreshCommissioningEvidence))
+        {
+            reasons.Add(
+                "Fresh Home & Register evidence is required before Send and print can start the CMYK package.");
+        }
 
         if (IsSenderBusy)
         {
@@ -2176,8 +2183,15 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (!IsSingleArtworkWorkflow)
         {
-            PrintReadinessSteps = Array.Empty<PrintReadinessStep>();
-            PrintReadinessSummary = string.Empty;
+            if (IsCmykWorkflow)
+            {
+                RefreshCmykPrintReadiness(observedAt);
+            }
+            else
+            {
+                PrintReadinessSteps = Array.Empty<PrintReadinessStep>();
+                PrintReadinessSummary = string.Empty;
+            }
             return;
         }
 
@@ -2318,33 +2332,199 @@ public sealed partial class MainViewModel : ObservableObject
                 printState)
         ];
 
+        PrintReadinessSummary =
+            ActiveCommissioningSummary() ??
+            (!HasSource
+                ? "Load artwork to begin."
+                : IsPlanning
+                    ? "Slicing the current artwork."
+                    : !sliceComplete
+                        ? "Next: Slice plate."
+                        : !HasAuthenticatedSender
+                            ? "Next: connect to the Pi sender."
+                            : !HasHardwareAuthority
+                                ? "Sender connected, but hardware control is unavailable."
+                                : !homeComplete
+                                    ? "Next: Home & Register with the bed clear and pen lifted."
+                                    : !penComplete
+                                        ? "Next: Home & Register to refresh pen-clear evidence."
+                                        : "Ready. Choose Send and print.");
+    }
+
+    private void RefreshCmykPrintReadiness(DateTimeOffset? observedAt)
+    {
+        var now = observedAt ?? DateTimeOffset.UtcNow;
+        _displayedHomeFreshnessMinutes =
+            GetRemainingFreshnessMinutes(
+                _homeRegistrationEvidenceExpiresAt,
+                now);
+        var packageComplete =
+            Cmyk.HasResult &&
+            !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
+        var senderComplete =
+            HasAuthenticatedSender &&
+            HasHardwareAuthority;
+        var homeComplete =
+            HasFreshHomeAndRegistrationEvidence ||
+            HasFreshSafeState;
+        var penComplete =
+            HasFreshPenClearEvidence ||
+            HasFreshSafeState;
+        var homeArmed =
+            _armedCommissioningAction ==
+            ControllerCommissioningAction.HomeAndRegister;
+        var homeRunning = IsCommissioningActionRunning(
+            ControllerCommissioningAction.HomeAndRegister);
+
+        var generateState = packageComplete
+            ? PrintReadinessStepState.Complete
+            : Cmyk.HasImage || Cmyk.IsBusy
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var generateStatus = packageComplete
+            ? "Complete · audited Y → C → M → K package"
+            : Cmyk.IsBusy
+                ? "Generating four CMYK programs…"
+                : Cmyk.HasImage
+                    ? "Next · generate audited package"
+                    : "Choose a CMYK image to begin";
+
+        var senderState = senderComplete
+            ? PrintReadinessStepState.Complete
+            : packageComplete
+                ? PrintReadinessStepState.Current
+                : PrintReadinessStepState.Waiting;
+        var senderStatus = senderComplete
+            ? "Complete · hardware authority"
+            : IsSenderBusy && !HasAuthenticatedSender
+                ? "Connecting…"
+                : HasAuthenticatedSender
+                    ? "Connected · motion locked"
+                    : packageComplete
+                        ? "Next · authenticate sender"
+                        : "Waiting for CMYK package";
+
+        var homeState = homeRunning
+            ? PrintReadinessStepState.Running
+            : homeArmed
+                ? PrintReadinessStepState.Confirming
+                : homeComplete
+                    ? PrintReadinessStepState.Complete
+                    : packageComplete && senderComplete
+                        ? PrintReadinessStepState.Current
+                        : PrintReadinessStepState.Waiting;
+        var homeStatus = homeRunning
+            ? "Running · wait for controller acknowledgement"
+            : homeArmed
+                ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
+                : homeComplete
+                    ? FormatFreshness(
+                        "Confirmed (pen clear)",
+                        _homeRegistrationEvidenceExpiresAt,
+                        now)
+                    : packageComplete && senderComplete
+                        ? "Next · bed clear, pen lifted"
+                        : !senderComplete
+                            ? "Waiting for sender"
+                            : "Waiting for CMYK package";
+        if (!homeComplete &&
+            !homeArmed &&
+            !homeRunning &&
+            HasAuthenticatedSender &&
+            HasHardwareAuthority &&
+            !CanRunCommissioningActions)
+        {
+            homeStatus = "Blocked · sender capability unavailable";
+            homeState = PrintReadinessStepState.Blocked;
+        }
+
+        var printReady =
+            packageComplete &&
+            senderComplete &&
+            homeComplete &&
+            penComplete;
+        var printState = printReady && !HasActiveCommissioningAction
+            ? PrintReadinessStepState.Current
+            : PrintReadinessStepState.Waiting;
+        var printStatus = HasActiveCommissioningAction
+            ? "Waiting for commissioning action"
+            : printReady
+                ? "Next · Send & print"
+                : "Waiting for steps above";
+
+        PrintReadinessSteps =
+        [
+            new(
+                1,
+                "Generate CMYK",
+                generateStatus,
+                "Generate CMYK",
+                SlicePlateActionCommand,
+                generateState),
+            new(
+                2,
+                "Connect sender",
+                senderStatus,
+                "Check sender",
+                CheckSenderCommand,
+                senderState),
+            new(
+                3,
+                "Home + register",
+                homeStatus,
+                homeRunning
+                    ? "Running..."
+                    : homeArmed
+                        ? "Confirm Home & Register"
+                        : "Home & Register",
+                HomeAndRegisterCommand,
+                homeState),
+            new(
+                4,
+                "Print",
+                printStatus,
+                "Send & print",
+                SendAndPrintCommand,
+                printState)
+        ];
+
+        PrintReadinessSummary =
+            ActiveCommissioningSummary() ??
+            (!Cmyk.HasImage
+                ? "Choose a CMYK image to begin."
+                : Cmyk.IsBusy
+                    ? "Generating the audited CMYK package."
+                    : !packageComplete
+                        ? "Next: Generate CMYK."
+                        : !HasAuthenticatedSender
+                            ? "Next: connect to the Pi sender."
+                            : !HasHardwareAuthority
+                                ? "Sender connected, but hardware control is unavailable."
+                                : !homeComplete || !penComplete
+                                    ? "Next: Home & Register with the bed clear and pen lifted."
+                                    : "Ready. Choose Send to printer or Send & print.");
+    }
+
+    private string? ActiveCommissioningSummary()
+    {
         var runningAction =
             _runningCommissioningAction ??
             _remoteRunningCommissioningAction;
-        PrintReadinessSummary =
-            runningAction is { } running
-                ? $"Running {CommissioningActionTitle(running)} " +
-                  $"({CommissioningActionCode(running)}) - waiting for " +
-                  "controller acknowledgement."
-                : _armedCommissioningAction is { } armed
-                    ? $"Confirm {CommissioningActionTitle(armed)}: click " +
-                      $"Confirm {CommissioningActionTitle(armed)} again " +
-                      $"within {(int)CommissioningConfirmationLifetime.TotalSeconds} seconds."
-                    : !HasSource
-                        ? "Load artwork to begin."
-                        : IsPlanning
-                            ? "Slicing the current artwork."
-                            : !sliceComplete
-                                ? "Next: Slice plate."
-                                : !HasAuthenticatedSender
-                                    ? "Next: connect to the Pi sender."
-                                    : !HasHardwareAuthority
-                                        ? "Sender connected, but hardware control is unavailable."
-                                        : !homeComplete
-                                            ? "Next: Home & Register with the bed clear and pen lifted."
-                                            : !penComplete
-                                                ? "Next: Home & Register to refresh pen-clear evidence."
-                                                : "Ready. Choose Send and print.";
+        if (runningAction is { } running)
+        {
+            return
+                $"Running {CommissioningActionTitle(running)} " +
+                $"({CommissioningActionCode(running)}) - waiting for " +
+                "controller acknowledgement.";
+        }
+        if (_armedCommissioningAction is { } armed)
+        {
+            return
+                $"Confirm {CommissioningActionTitle(armed)}: click " +
+                $"Confirm {CommissioningActionTitle(armed)} again " +
+                $"within {(int)CommissioningConfirmationLifetime.TotalSeconds} seconds.";
+        }
+        return null;
     }
 
     private static string FormatFreshness(

@@ -92,8 +92,7 @@
                 Padding="18,9"
                 Background="#0D1924"
                 BorderBrush="#21384A"
-                BorderThickness="0,0,0,1"
-                Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
+                BorderThickness="0,0,0,1">
             <Border.Resources>
                 <Style x:Key="ChecklistButtonStyle"
                        TargetType="Button"

@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261222-cmyk-package-print-order-checklist"></a>
+### 🟩 2026-12-22 - CONVERTER V2/CMYK/PACKAGE/DEPLOYED - Restore print-order workflow parity
+
+- CMYK already had atomic Y→C→M→K package upload, work-queue state and
+  automatic channel continuation, but the top Print Order checklist was hidden
+  by a single-artwork-only visibility binding. Its Windows upload-print gate
+  also checked hardware authority without fresh P113 evidence.
+- The checklist now stays visible for CMYK: Generate CMYK → Connect sender →
+  Home + Register → Print. Package result + manifest completes Generate,
+  authenticated hardware authority completes Connect, and fresh P113 evidence
+  completes Home. Send to printer uploads the package without motion once
+  generated/authenticated; Send and print additionally requires fresh
+  commissioning/safe-state evidence and uses the existing package print route.
+- Regression first failed with four expected CMYK steps and zero actual. Final
+  coverage verifies upload-only availability before Home, upload-print locked
+  until P113, and both choices ready afterward.
+- Verification: Release build clean, full suite **514/514**, and live WPF CMYK
+  selection showed Generate CMYK current, Connect sender complete, Home
+  waiting for package, and Print waiting. Evidence: `WSW-20261222-023`.
+- Category: windows-software, converter-v2, cmyk, package, print-order,
+  checklist, sender, preflight.
+
 <a id="elog-20261222-cmyk-preview-only-stage"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/CMYK/PREVIEW/DEPLOYED - Enter Preview from Preview only
 

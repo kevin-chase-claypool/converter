@@ -187,6 +187,14 @@ public sealed class SenderMainViewModelTests
             ControllerProbe: null,
             OwnerLease: null));
 
+        Assert.False(viewModel.CanSendToDevice);
+        Assert.False(viewModel.SendToDeviceCommand.CanExecute(null));
+        Assert.Contains(
+            "Home & Register",
+            viewModel.DeviceGateSummary,
+            StringComparison.Ordinal);
+        viewModel.MarkHomeAndRegistrationEvidence(
+            DateTimeOffset.UtcNow);
         Assert.True(viewModel.CanSendToDevice);
         Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
         Assert.Contains(
@@ -198,6 +206,52 @@ public sealed class SenderMainViewModelTests
             (_, args) => requested = args.Intent;
         viewModel.SendToDeviceCommand.Execute(null);
         Assert.Equal(DeviceSendIntent.UploadAndPrint, requested);
+    }
+
+    [Fact]
+    public void Cmyk_print_order_matches_convert_workflow_after_package_generation()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        viewModel.SelectedPreparationTool =
+            PreparationToolCatalog.Cmyk;
+        viewModel.Cmyk.SetImage(@"C:\art\portrait.png");
+        viewModel.Cmyk.SetPreviewReady("Preview ready");
+
+        Assert.Equal(4, viewModel.PrintReadinessSteps.Count);
+        Assert.True(viewModel.PrintReadinessSteps[0].IsCurrent);
+        Assert.Equal("Generate CMYK", viewModel.PrintReadinessSteps[0].ActionLabel);
+
+        viewModel.Cmyk.SetResult(CreateCmykResult());
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "hardware",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            Capabilities: CreateCommissioningCapabilities()));
+
+        Assert.True(viewModel.PrintReadinessSteps[0].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[1].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsCurrent);
+        Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+
+        viewModel.MarkHomeAndRegistrationEvidence(
+            DateTimeOffset.UtcNow);
+
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
+        Assert.True(viewModel.SendToPrinterCommand.CanExecute(null));
+        Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.Equal(
+            "Ready. Choose Send to printer or Send & print.",
+            viewModel.PrintReadinessSummary);
     }
 
     [Fact]

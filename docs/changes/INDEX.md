@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-023` | windows-software | verified | [Give CMYK the same package print-order workflow as Convert](windows-software/2026/2026-12-22-cmyk-package-print-order-checklist.md) |
 | 2026-12-22 | `WSW-20261222-022` | windows-software | verified | [Make CMYK Preview only enter the Preview stage](windows-software/2026/2026-12-22-cmyk-preview-only-stage.md) |
 | 2026-12-22 | `WSW-20261222-021` | windows-software | verified | [Keep disabled checklist buttons in the dark visual language](windows-software/2026/2026-12-22-checklist-disabled-button-style.md) |
 | 2026-12-22 | `WSW-20261222-020` | windows-software, rp23cnc-software | verified | [Animate bed and gantries during Home & Register and Park](windows-software/2026/2026-12-22-live-commissioning-bed-gantry-preview.md) |
