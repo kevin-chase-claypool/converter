@@ -34,7 +34,7 @@ The staging service was deployed and verified on 2026-12-12:
 | Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
-| Existing HMI | `xytheta-hmi-web.service` active on `0a3cb029-20261223180914` |
+| Existing HMI | `xytheta-hmi-web.service` active on `0f51ca95-20261223182300` |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
 Latest post-storm deployment (2026-12-22, Connected/fresh Idle with no active
@@ -44,14 +44,15 @@ job/operation): Sender `0a3cb029-20261223180728` is active as PID `2227`,
 It includes manual sequential Y→C→M→K pen-change gating, Sender-owned
 P115-boundary pause-after-stroke, per-command-kind phase telemetry, non-fatal
 startup connect, and the established-poll detach/dispose cleanup. HMI
-`0a3cb029-20261223180914` is active as PID `2654`, `NRestarts=0`, over rollback
-`514cd54f-dirty-20261223021324` with archive SHA-256
-`8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`.
+`0f51ca95-20261223182300` is active as PID `4016`, `NRestarts=0`, over rollback
+`0a3cb029-20261223180914` with archive SHA-256
+`6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`.
 Both services passed checksum and health gates. The phone and desktop
-documents request `20261222-smartops` assets; served scripts passed
-`AwaitingPenChange`, sequential prompt, `pause-after-stroke`, and phase/package
-ETA checks. HMI policy reports both runtime controls and commissioning
-macros enabled.
+documents request `20261222-singlepause` assets; served scripts passed one
+Pause/no After stroke, `AwaitingPenChange`, sequential prompt, pause-boundary,
+and phase/package ETA checks. HMI policy reports both runtime controls and
+commissioning macros enabled. Sender release `0a3cb029-20261223180728`
+remained active with `NRestarts=0`.
 
 After the storm power-up, `eth0` had physical carrier but NetworkManager left
 `converter-machine-eth0` inactive because `autoconnect=false`. The existing

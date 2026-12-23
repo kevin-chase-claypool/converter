@@ -77,11 +77,13 @@ without claiming that operator-controlled pen-change waits are machine time.
   renderer checks pass; the full HMI Python suite passes **78/78**.
 - After the storm power-up, the existing isolated Ethernet profile was raised
   without changing settings and clean Sender/HMI releases
-  `0a3cb029-20261223180728` / `0a3cb029-20261223180914` were deployed. Sender
-  reached connected/fresh Idle with zero restarts, no active job/operation, and
-  an empty queue. Windows Host was rebuilt and relaunched. No homing, macro,
-  package, pen-change, boundary-pause, physical link-drop, or motion validation
-  was performed.
+  `0a3cb029-20261223180728` / `0f51ca95-20261223182300` are active. Sender
+  remains connected/fresh Idle with zero restarts, no active job/operation, and
+  an empty queue. Windows Host was rebuilt and relaunched as PID `38824`; visual
+  Device inspection confirmed one Pause control and no After stroke button on
+  both the embedded HMI and Windows panel. No homing, macro, package,
+  pen-change, boundary-pause, physical link-drop, or motion validation was
+  performed.
 
 ## Files
 

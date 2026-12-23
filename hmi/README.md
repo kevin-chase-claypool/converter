@@ -425,30 +425,30 @@ The manual pen-change, pause-after-stroke, phase-aware ETA, cache-busted asset,
 phone, and embedded desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-0a3cb029-20261223180914
+0f51ca95-20261223182300
 ```
 
 Previous rollback release:
 
 ```text
-514cd54f-dirty-20261223021324
+0a3cb029-20261223180914
 ```
 
 The archive SHA-256 was
-`8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`.
+`6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`.
 Exactly two HMI releases remain. The active release is built from clean commit
-`0a3cb029`; the rollback keeps the earlier checksummed `dirty` suffix. The
-bundle contains only the allowlisted HMI/deployment paths; unrelated workspace
-changes, including untracked `G-code`, `host`, and `ioSender`, are not
-included.
+`0f51ca95`; the rollback keeps clean `0a3cb029`. The bundle contains only the
+allowlisted HMI/deployment paths; unrelated workspace changes, including
+untracked `G-code`, `host`, and `ioSender`, are not included.
 
 Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
 `{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
-entry documents requested `20261222-smartops` assets; the served phone and
-desktop scripts contain `AwaitingPenChange`, sequential Cyan/Magenta/Black
-prompts, `pause-after-stroke`, status text, and phase/package ETA display.
+entry documents requested `20261222-singlepause` assets; the served phone and
+desktop scripts contain one Pause button with no After stroke control,
+`AwaitingPenChange`, sequential Cyan/Magenta/Black prompts, safe pause-boundary
+handling, status text, and phase/package ETA display.
 `operator-controls.js` maps its single `canPause` policy to Sender's
 `canPauseAfterStroke` capability and exposes package pen-change eligibility;
 `server.py` maps the fixed pause-after-stroke and package routes.
@@ -456,11 +456,12 @@ The installed unit invokes `server.py` with both proxy flags.
 `/api/sender/monitor` reported no active job/operation and an empty queue.
 After the storm power-down, the existing isolated Ethernet profile was brought
 up without changing its settings; the default route remained on Wi-Fi. Sender
-then reported Connected/fresh Idle with `hasHardwareAuthority=true`. The clean
-Sender OTA `0a3cb029-20261223180728` is active as PID `2227` with zero restarts,
-including the final established-poll detach/dispose cleanup. One installer
-curl probe timed out at 3 seconds after receiving data, so page, script,
-policy, monitor, and service checks were repeated independently and all
+reports Connected/fresh Idle with `hasHardwareAuthority=true`. Sender
+`0a3cb029-20261223180728` remains active as PID `2227` with zero restarts,
+including the final established-poll detach/dispose cleanup. HMI
+`0f51ca95-20261223182300` is active as PID `4016` with zero restarts. One
+installer curl probe timed out at 3 seconds after receiving data, so page,
+script, policy, monitor, and service checks were repeated independently and all
 passed. No homing, macro, job, or motion command was sent.
 
 ### HMI OTA

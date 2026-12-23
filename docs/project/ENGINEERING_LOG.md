@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-single-safe-pause-control"></a>
-### 🟩 2026-12-22 - HMI/CONVERTER/OPERATOR/PENDING - Replace After stroke with one safe Pause button
+### 🟩 2026-12-22 - HMI/CONVERTER/OPERATOR/DEPLOYED - Replace After stroke with one safe Pause button
 
 - The operator rejected separate **Pause** and **After stroke** buttons. Phone,
   desktop, and Converter Device now expose one Pause control; shared policy
@@ -18,7 +18,19 @@
   Device view-model **7/7**, Node syntax/phone/desktop/ETA/renderer checks, and
   HMI Python **78/78** pass. One full Debug run saw the existing two-second
   loopback Sender startup timeout; the test passed alone and the complete rerun
-  passed. No motion was induced. Evidence: `WSW-20261222-026`, `ADR-111`.
+  passed.
+- HMI OTA `0f51ca95-20261223182300` is active as PID `4016`,
+  `NRestarts=0`, archive SHA-256
+  `6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`,
+  rollback `0a3cb029-20261223180914`. The 3-second installer curl timed out
+  after receiving data, but independent service/page/script/policy checks all
+  passed on `20261222-singlepause`, with Sender still Connected/fresh Idle.
+  Windows Host rebuilt with zero warnings/errors and relaunched as PID
+  `38824`. Visual Device inspection showed the embedded HMI with Start, Pause,
+  Stop and the right-side controls with Pause, Resume, Stop; no After stroke
+  remained. All were disabled because no uploaded/active job existed while
+  macros stayed available. No motion was induced.
+- Evidence: `WSW-20261222-026`, `ADR-111`.
 - Category: windows-software, rp23cnc-software, converter-v2, hmi, sender,
   operator-controls, pause, device-ui.
 

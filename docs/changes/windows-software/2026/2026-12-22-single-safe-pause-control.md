@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi/app.js
   - hmi/desktop/desktop.js
@@ -77,6 +77,20 @@ receives the new scripts.
 - One full Debug run hit a transient two-second timeout in the loopback Sender
   process integration test; that test passed in isolation and the complete
   suite then passed **522/522**.
+- HMI OTA `0f51ca95-20261223182300` is active as PID `4016` with
+  `NRestarts=0`, archive SHA-256
+  `6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`,
+  rollback `0a3cb029-20261223180914`. A timed-out 3-second installer curl
+  probe was followed by independent service checks and full page/script
+  fetches on `20261222-singlepause`: phone and desktop single-Pause checks
+  passed, no After stroke control was served, runtime/commissioning policy was
+  enabled, and Sender remained Connected/fresh Idle.
+- Windows Converter Release rebuilt with zero warnings/errors and launched as
+  Host PID `38824` (responding). Visual inspection of Device showed the
+  embedded phone/desktop HMI with exactly Start, Pause, and Stop, and the
+  right-side Device controls with exactly Pause, Resume, and Stop. No After
+  stroke control remained. Controls were disabled because no uploaded or
+  active job existed, while macros remained available.
 
 ## Struggles and rejected approaches
 
@@ -97,9 +111,9 @@ receives the new scripts.
 - Start still requires a sliced/uploaded job whose Sender state is uploadable,
   and Pause/Stop only apply while a job is active. An Idle machine showing a
   completed historical job correctly disables those controls.
-- No live motion, pause boundary, or resume action was induced during offline
-  verification. Deployment and UI reload verification are recorded after the
-  HMI and Windows Host update.
+- No live motion, pause boundary, or resume action was induced during
+  verification. A physical paused-job/resume exercise remains for the next
+  supervised print.
 
 ## Files
 

@@ -63,23 +63,23 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    0a3cb029-20261223180914
-rollback  514cd54f-dirty-20261223021324
-archive   8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0
+active    0f51ca95-20261223182300
+rollback  0a3cb029-20261223180914
+archive   6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b
 ```
 
 Both release directories are `0755 root:root`. The latest bundle passed
 checksum, service, HTTPS-policy, settings, camera, and Sender health gates and
 remained active after the transaction. Independent post-OTA checks confirmed
-`xytheta-hmi-web.service` active/running as PID `2654` with `NRestarts=0`,
-phone and desktop documents on `20261222-smartops`, served feature markers,
-runtime/commissioning policy both enabled, and Sender reporting
-Connected/fresh Idle. One installer curl probe timed out at 3 seconds after
-receiving 2,707 bytes, so the full page/script/policy checks were repeated
-separately and passed.
+`xytheta-hmi-web.service` active/running as PID `4016` with `NRestarts=0`,
+phone and desktop documents on `20261222-singlepause`, one Pause button in the
+served scripts with no After stroke control, runtime/commissioning policy both
+enabled, and Sender reporting Connected/fresh Idle. One installer curl probe
+timed out at 3 seconds after receiving 2,707 bytes, so the full page/script/
+policy checks were repeated separately and passed.
 
-The active release is built from clean commit `0a3cb029`. The rollback keeps
-the earlier pre-commit `dirty` suffix. The allowlisted bundle does not include
+The active release is built from clean commit `0f51ca95`. The rollback keeps
+the prior clean `0a3cb029` release. The allowlisted bundle does not include
 unrelated workspace edits such as untracked `G-code`, `host`, and `ioSender`.
 The camera configuration was created disabled and the installed 0640 root-owned
 file is preserved by later OTAs.

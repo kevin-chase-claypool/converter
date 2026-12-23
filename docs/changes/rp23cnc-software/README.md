@@ -9,7 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-22 | `WSW-20261222-026` | implemented | [Use one Pause button for the safe pen-up pause](../windows-software/2026/2026-12-22-single-safe-pause-control.md) | `converter-v2`, `hmi`, `sender`, `pause`, `pen-up`, `operator-controls`, `device-ui` |
+| 2026-12-22 | `WSW-20261222-026` | verified | [Use one Pause button for the safe pen-up pause](../windows-software/2026/2026-12-22-single-safe-pause-control.md) | `converter-v2`, `hmi`, `sender`, `pause`, `pen-up`, `operator-controls`, `device-ui` |
 | 2026-12-22 | `WSW-20261222-025` | verified | [Add sequential pen changes, boundary pause, and phase-aware ETA](../windows-software/2026/2026-12-22-manual-pen-change-pause-after-stroke-phase-eta.md) | `converter-v2`, `cmyk`, `pen-change`, `pause-after-stroke`, `phase-eta`, `package-eta`, `sender`, `hmi`, `reconnect`, `storm` |
 | 2026-12-22 | `WSW-20261222-024` | verified | [Operate the FIFO print package from every HMI surface](../windows-software/2026/2026-12-22-hmi-package-queue-print.md) | `hmi`, `phone`, `desktop`, `converter-v2`, `cmyk`, `package`, `work-queue`, `sender`, `operator-controls` |
 | 2026-12-22 | `WSW-20261222-020` | verified | [Animate bed and gantries during Home & Register and Park](../windows-software/2026/2026-12-22-live-commissioning-bed-gantry-preview.md) | `sender`, `grblhal`, `live-preview`, `webgl`, `plasma`, `commissioning`, `p113`, `p116`, `gantry`, `rotating-bed` |

@@ -1976,11 +1976,15 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   counts and acknowledgement timing feed phase-aware ETA and whole-package
   motion remaining from stored or measured channel timing, excluding manual
   waits. Full Debug/Release .NET **522/522**, Node smoke/ETA/renderer, and HMI
-  Python **78/78** pass. Clean Sender/HMI releases `0a3cb029-20261223180728` /
-  `0a3cb029-20261223180914` are live and verified Connected/fresh Idle; Windows
-  Host was rebuilt and relaunched. Progress 2026-12-22: operator rejected the
+  Python **78/78** pass. Clean Sender release `0a3cb029-20261223180728` is live
+  and verified Connected/fresh Idle; Windows Host was rebuilt and relaunched.
+  Progress 2026-12-22: operator rejected the
   additional **After stroke** control; phone, desktop, and Device now expose
-  one safe Pause backed by the same boundary route, with Stop immediate.
+  one safe Pause backed by the same boundary route, with Stop immediate. HMI
+  `0f51ca95-20261223182300` and rebuilt Windows Host PID `38824` are active;
+  served assets are `20261222-singlepause` and visual Device inspection showed
+  no extra button. Physical paused-job/resume validation remains for a
+  supervised print.
   Evidence: `WSW-20261222-025`, `WSW-20261222-026`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout
