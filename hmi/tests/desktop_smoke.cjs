@@ -203,6 +203,14 @@ const context = vm.createContext({
         }));}
       });
     }
+    if (url === "/api/sender/work-queue/packages/package-fresh/print") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify(
+          queuePackage("fresh","InProgress",0,{autoPrintArmed:true})
+        ));}
+      });
+    }
     let body;
     if (url === "/api/sender/diagnostics") {
       body = {
@@ -602,6 +610,130 @@ async function verify() {
   );
   assert.equal(requests.at(-1).method, "POST");
   assert.equal(requests.at(-1).body, "");
+
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:11,
+    eventKind:"package-queued",
+    timestamp:"2026-12-13T03:06:00Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Idle",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:false,
+        canPause:false,
+        canResume:false,
+        canStop:false,
+        isPersistent:false
+      }
+    },
+    activeJob:null,
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Idle",
+      isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[
+        queuePackage("fresh","Queued",0),
+        queuePackage("later","Queued",0)
+      ],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  });
+  await new Promise(setImmediate);
+  assert.match(nodes.content.innerHTML, /data-print-package="package-fresh"/);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-print-package="package-fresh"[^>]+disabled/
+  );
+  assert.match(
+    nodes.content.innerHTML,
+    /data-print-package="package-later"[^>]+disabled/
+  );
+  assert.match(nodes.content.innerHTML, /Start package print/);
+
+  const packagePrintClick = function(packageId) {
+    events["content:click"]({
+      target:{
+        closest(selector){
+          return selector === "[data-print-package]" ?
+            {disabled:false,dataset:{printPackage:packageId}} : null;
+        }
+      }
+    });
+  };
+  packagePrintClick("package-fresh");
+  assert.match(nodes.content.innerHTML, /Confirm start package print/);
+  assert.match(nodes.content.innerHTML, /Yellow first/);
+  assert.match(nodes.content.innerHTML, /C → M → K/);
+  assert.match(nodes.content.innerHTML, /verified completion and fresh safety/);
+  assert.match(nodes.content.innerHTML, /Physical E-stop remains independent/);
+  const beforePackagePrint = requests.length;
+  packagePrintClick("package-fresh");
+  await new Promise(setImmediate);
+  assert.equal(requests.length, beforePackagePrint + 1);
+  assert.equal(
+    requests.at(-1).url,
+    "/api/sender/work-queue/packages/package-fresh/print"
+  );
+  assert.equal(requests.at(-1).method, "POST");
+  assert.equal(requests.at(-1).body, "");
+  assert.match(nodes.content.innerHTML, /Auto-print armed/);
+  assert.match(nodes.content.innerHTML, /Resume package print/);
+
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:12,
+    eventKind:"job-running",
+    timestamp:"2026-12-13T03:06:05Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Run",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:true,
+        canPause:true,
+        canResume:false,
+        canStop:true,
+        isPersistent:false
+      }
+    },
+    activeJob:{
+      id:"fresh-Y",
+      name:"fresh-Y.gcode",
+      profileId:"desktop-profile",
+      state:"Running",
+      revision:1,
+      lineCount:42,
+      motionMode:"XThetaYTheta"
+    },
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Run",
+      isFresh:true,
+      activeOperation:"Running fresh-Y.gcode"
+    },
+    workQueue:{
+      queue:[queuePackage("fresh","InProgress",0,{autoPrintArmed:true})],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  });
+  await new Promise(setImmediate);
+  assert.match(
+    nodes.content.innerHTML,
+    /data-print-package="package-fresh"[^>]+disabled/
+  );
 
   console.log("Desktop browser smoke checks passed: laptop operator controls with feed/Start/Pause/Resume/Stop confirmations, away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera state, and integrity state.");
 }

@@ -66,7 +66,7 @@ and off-bed park. A supervised two-inch square completed automatically in
 | Persistent settings | read-only snapshot; writes disabled |
 | Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and exact expected asserted-input baseline |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
-| HMI operator proxy | typed feed/hold/resume/stop, guarded Start and reprint; disabled by default |
+| HMI operator proxy | typed feed/hold/resume/stop, guarded job Start, FIFO-head package Start/Resume, and history reprint; disabled by default |
 | HMI commissioning proxy | separate default-off opt-in exposing only guarded P113 and P116; requires the operator proxy flag |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
 | Diagnostics | authenticated read-only status/storage/integrity/support bundle |
@@ -185,6 +185,17 @@ its server-side bearer token, runs Validate and Preflight for `Uploaded`,
 the lease before returning the final response. It rejects `Interrupted` and
 other non-startable states without attempting automatic recovery. The browser
 never receives the bearer or owner-lease token.
+
+`hmi/server.py` also exposes the bodyless, same-origin-only
+`POST /api/sender/work-queue/packages/{packageId}/print` route under the same
+runtime-control flag. It claims and releases the owner lease server-side around
+the Sender's fixed package-print endpoint. The Sender, not the HMI, verifies
+FIFO-head identity, validates/preflights/starts the first incomplete Yellow →
+Cyan → Magenta → Black channel, and owns automatic continuation after trusted
+completion and fresh safety evidence. The phone, desktop, and embedded
+Converter Device views share `operator-controls.js` eligibility and request
+policy; non-head packages and active-job/stale/policy-off states remain
+disabled.
 
 ### Diagnostics and support routes
 
@@ -772,7 +783,8 @@ loads the sender credential through systemd.
 The HMI runtime and commissioning proxy flags remain off by default in the
 generic CLI because Tailscale Serve uses the same HMI origin. The deployed Pi
 unit intentionally enables both for authenticated phone/laptop operator use.
-It exposes only the typed feed/hold/resume/stop, Start, reprint and two fixed
+It exposes only the typed feed/hold/resume/stop, job Start, FIFO-head package
+Start/Resume, history reprint and two fixed
 commissioning routes above to clients that can reach the tailnet-only HMI.
 
 ## Integration test fixture

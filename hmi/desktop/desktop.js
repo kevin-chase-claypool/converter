@@ -223,6 +223,16 @@
       );
   }
 
+  function canPrintOperator(packageId) {
+    return !!operatorControls &&
+      operatorControls.canPrintPackage(
+        readySnapshot(),
+        app.runtimeControlsEnabled,
+        app.operator.busy,
+        packageId
+      );
+  }
+
   function canPauseOperator() {
     return !!operatorControls &&
       operatorControls.canPause(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
@@ -378,6 +388,23 @@
       if (data && typeof data.feedOverridePercent === "number") {
         var snapshot = readySnapshot();
         if (snapshot.status) snapshot.status.runtimeControls = data;
+      } else if (data && Array.isArray(data.programs)) {
+        var queueSnapshot = readySnapshot();
+        if (queueSnapshot.workQueue &&
+            Array.isArray(queueSnapshot.workQueue.queue)) {
+          var replaced = false;
+          queueSnapshot.workQueue.queue =
+            queueSnapshot.workQueue.queue.map(function (item) {
+              if (item && item.id === data.id) {
+                replaced = true;
+                return data;
+              }
+              return item;
+            });
+          if (!replaced && data.state !== "Completed") {
+            queueSnapshot.workQueue.queue.push(data);
+          }
+        }
       } else if (data && data.id) {
         var snapshot = readySnapshot();
         if (snapshot.latestJob && snapshot.latestJob.id === data.id) {
@@ -512,6 +539,24 @@
     );
   }
 
+  function handlePrintPackage(packageId) {
+    var packageRecord = workQueueSnapshot().queue.find(function (item) {
+      return item && item.id === packageId;
+    });
+    if (!packageRecord || !canPrintOperator(packageId)) return;
+    if (!operatorConfirming("print-package", packageRecord)) {
+      app.operator.confirmAction = "print-package";
+      app.operator.confirmJobId = packageId;
+      app.operator.error = "";
+      render();
+      return;
+    }
+    operatorRequest(
+      function () { return operatorControls.requestPrintPackage(packageId); },
+      "Package print requested: Yellow starts first; Cyan → Magenta → Black advance after verified completion and fresh safety."
+    );
+  }
+
   function currentJob() {
     var snapshot = readySnapshot();
     return snapshot.activeJob || snapshot.latestJob;
@@ -572,6 +617,24 @@
     var timing=isPast
       ? '<small>Completed '+escapeHtml(dateLabel(pkg.completedAt))+'</small>'
       : '<small>Next '+escapeHtml(current||"—")+' · '+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+' complete</small>';
+    var packagePrint="";
+    if(!isPast){
+      var confirmingPrint=operatorConfirming("print-package",pkg);
+      var printEnabled=canPrintOperator(pkg.id);
+      var printLabel=pkg.state==="Queued"
+        ? (confirmingPrint?"Confirm start package print":"▶ Start package print")
+        : (confirmingPrint?"Confirm resume package print":"↻ Resume package print");
+      var printNote=index>0
+        ? "Waiting for the package ahead in the FIFO queue."
+        : "Requires enabled operator controls, hardware authority, a fresh connected Idle controller and no active job.";
+      packagePrint='<div class="queue-reprint-row queue-print-row"><button type="button" class="button queue-reprint queue-package-action" data-print-package="'+
+        escapeHtml(pkg.id)+'"'+(printEnabled?'':' disabled')+'>'+printLabel+'</button></div>'+
+        (confirmingPrint
+          ? '<small class="queue-reprint-note queue-action-note">Yellow first; C → M → K advance only after verified completion and fresh safety. Physical E-stop remains independent.</small>'
+          : (!printEnabled&&printNote
+            ? '<small class="queue-reprint-note queue-action-note">'+escapeHtml(printNote)+'</small>'
+            : ''));
+    }
     var reprint="";
     if(isPast){
       var confirming=app.operator&&app.operator.confirmAction==="reprint"&&
@@ -587,7 +650,7 @@
         escapeHtml((pkg.order||[]).join(" → "))+' · '+escapeHtml(pkg.profileId||"")+'</small></div>'+
         badge(queuePackageLabel(pkg.state),queuePackageStyle(pkg.state))+'</header>'+
       '<div class="queue-steps" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+steps+'</div>'+
-      timing+executionNote+reprint+'</article>';
+      timing+executionNote+packagePrint+reprint+'</article>';
   }
 
   function workQueueBody(items,isPast,emptyText) {
@@ -1453,6 +1516,13 @@
   });
 
   content.addEventListener("click", function (event) {
+    var printButton = event.target.closest("[data-print-package]");
+    if (printButton) {
+      if (!printButton.disabled) {
+        handlePrintPackage(printButton.dataset.printPackage);
+      }
+      return;
+    }
     var reprintButton = event.target.closest("[data-reprint-package]");
     if (reprintButton) {
       if (!reprintButton.disabled) {
@@ -1553,7 +1623,21 @@
         var previousSignature = overviewSnapshotSignature(app.snapshot);
         app.snapshot = snapshot;
         var nextJob = snapshot.activeJob || snapshot.latestJob;
-        if (app.operator.confirmJobId &&
+        var packageConfirmation =
+          app.operator.confirmAction === "print-package" ||
+          app.operator.confirmAction === "reprint";
+        if (packageConfirmation) {
+          var queue = snapshot.workQueue || {};
+          var packageItems = app.operator.confirmAction === "reprint" ?
+            queue.pastPrints : queue.queue;
+          if (!Array.isArray(packageItems) ||
+              !packageItems.some(function (item) {
+                return item && item.id === app.operator.confirmJobId;
+              })) {
+            app.operator.confirmAction = "";
+            app.operator.confirmJobId = "";
+          }
+        } else if (app.operator.confirmJobId &&
             (!nextJob || nextJob.id !== app.operator.confirmJobId ||
              nextJob.state !== previousState)) {
           app.operator.confirmAction = "";

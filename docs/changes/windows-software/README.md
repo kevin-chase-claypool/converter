@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-024` | verified | [Operate the FIFO print package from every HMI surface](2026/2026-12-22-hmi-package-queue-print.md) | `hmi`, `phone`, `desktop`, `converter-v2`, `cmyk`, `package`, `work-queue`, `sender`, `operator-controls` |
 | 2026-12-22 | `WSW-20261222-023` | verified | [Give CMYK the same package print-order workflow as Convert](2026/2026-12-22-cmyk-package-print-order-checklist.md) | `converter-v2`, `cmyk`, `package`, `print-order`, `checklist`, `sender`, `preflight` |
 | 2026-12-22 | `WSW-20261222-022` | verified | [Make CMYK Preview only enter the Preview stage](2026/2026-12-22-cmyk-preview-only-stage.md) | `converter-v2`, `cmyk`, `preview`, `workflow`, `gpu`, `wpf` |
 | 2026-12-22 | `WSW-20261222-021` | verified | [Keep disabled checklist buttons in the dark visual language](2026/2026-12-22-checklist-disabled-button-style.md) | `converter-v2`, `print-order`, `checklist`, `wpf`, `disabled`, `styling` |

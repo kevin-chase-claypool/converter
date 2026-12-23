@@ -140,6 +140,17 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
           reprintOfPackageId:"package-past"
         });
       }
+      if(url.startsWith("/api/sender/work-queue/packages/")&&url.endsWith("/print")){
+        if(runtime.failStatus){
+          return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Package print rejected"});
+        }
+        return jsonResponse(200,queuePackageSummary({
+          id:"package-head",
+          name:"sunset",
+          state:"InProgress",
+          autoPrintArmed:true
+        }));
+      }
       if(url.startsWith("/api/sender/controller/commissioning/")){
         if(runtime.failStatus){
           return jsonResponse(runtime.failStatus,{error:runtime.failMessage||"Commissioning macro rejected"});
@@ -201,6 +212,12 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
       return {disabled:false,dataset:{reprint:packageId,reprintName:name||"portrait"}};
     }}});
   }
+  function printPackage(packageId){
+    events["view:click"]({target:{closest(selector){
+      return selector.indexOf("[data-print-package]")>=0?
+        {disabled:false,dataset:{printPackage:packageId}}:null;
+    }}});
+  }
   function emitSnapshot(snapshot) {
     assert.ok(eventSource,"No sender EventSource in this boot");
     eventSource.readyState=1;
@@ -210,7 +227,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
       lastEventId:snapshot.streamId+":"+snapshot.sequence
     });
   }
-  return {nodes,window,page,action,reprint,timers,intervals,events,emitSnapshot,requests,eventSource:()=>eventSource};
+  return {nodes,window,page,action,reprint,printPackage,timers,intervals,events,emitSnapshot,requests,eventSource:()=>eventSource};
 }
 function senderSnapshot(options) {
   options=options||{};
@@ -306,7 +323,8 @@ function queuePackageSummary(options) {
     startedAt:null,
     completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null,
     autoPrintArmed:!!options.autoPrintArmed,
-    autoPrintBlockedReason:options.autoPrintBlockedReason||null
+    autoPrintBlockedReason:options.autoPrintBlockedReason||null,
+    reprintOfPackageId:options.reprintOfPackageId||null
   };
 }
 function controllerSettingsSnapshot(options) {
@@ -1103,6 +1121,9 @@ function controllerSettingsSnapshot(options) {
   assert.match(queueView.nodes.view.innerHTML,/Auto-print blocked: Safety snapshot unavailable/);
   assert.match(queueView.nodes.view.innerHTML,/Upload only · waiting for a print request/);
   assert.match(queueView.nodes.view.innerHTML,/queue-channel current/);
+  assert.match(queueView.nodes.view.innerHTML,/data-print-package="package-active"[^>]+disabled/);
+  assert.match(queueView.nodes.view.innerHTML,/data-print-package="package-upload-only"[^>]+disabled/);
+  assert.match(queueView.nodes.view.innerHTML,/Waiting for the package ahead in the FIFO queue/);
   assert.match(queueView.nodes.view.innerHTML,/data-reprint="package-past"[^>]+disabled/);
 
   const reprintReady=boot("","#/run",null,{runtimeControlsEnabled:true});
@@ -1134,6 +1155,65 @@ function controllerSettingsSnapshot(options) {
   );
   assert.equal(reprintReady.requests.at(-1).method,"POST");
   assert.equal(reprintReady.requests.at(-1).body,"");
+
+  const printReady=boot("","#/run",null,{runtimeControlsEnabled:true});
+  await new Promise(setImmediate);
+  const queuedPackage=queuePackageSummary({id:"package-head",name:"sunset",state:"Queued"});
+  const waitingPackage=queuePackageSummary({id:"package-waiting",name:"night",state:"Queued"});
+  printReady.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:34,hasHardwareAuthority:true,
+    canStartMotion:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[queuedPackage,waitingPackage],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  }));
+  assert.match(printReady.nodes.view.innerHTML,/data-print-package="package-head"/);
+  assert.doesNotMatch(printReady.nodes.view.innerHTML,/data-print-package="package-head"[^>]+disabled/);
+  assert.match(printReady.nodes.view.innerHTML,/data-print-package="package-waiting"[^>]+disabled/);
+  assert.match(printReady.nodes.view.innerHTML,/Start package print/);
+  assert.match(printReady.nodes.view.innerHTML,/Waiting for the package ahead in the FIFO queue/);
+  printReady.printPackage("package-head");
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/Start package print for sunset/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/Yellow \(Y\) first/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/C → M → K/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/verified completion and fresh safety checks/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/Physical E-stop remains independent/);
+  const beforePrint=printReady.requests.length;
+  printReady.action("dialog-confirm","dialog-root");
+  await new Promise(setImmediate);
+  await new Promise(setImmediate);
+  assert.equal(printReady.requests.length,beforePrint+1);
+  assert.equal(
+    printReady.requests.at(-1).url,
+    "/api/sender/work-queue/packages/package-head/print"
+  );
+  assert.equal(printReady.requests.at(-1).method,"POST");
+  assert.equal(printReady.requests.at(-1).body,"");
+  assert.match(printReady.nodes.view.innerHTML,/Auto-print armed/);
+  assert.match(printReady.nodes.view.innerHTML,/Resume package print/);
+
+  printReady.emitSnapshot(senderSnapshot({
+    id:"package-head-Y",state:"Running",active:true,sequence:35,
+    hasHardwareAuthority:true,canStartMotion:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Run",isFresh:true,
+      activeOperation:"Running sunset-Y.gcode"
+    },
+    workQueue:{
+      queue:[queuePackageSummary({
+        id:"package-head",name:"sunset",state:"InProgress",autoPrintArmed:true
+      })],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  }));
+  assert.match(printReady.nodes.view.innerHTML,/data-print-package="package-head"[^>]+disabled/);
 
   console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop, feed override and protected commissioning macros, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){

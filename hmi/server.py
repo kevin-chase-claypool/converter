@@ -73,6 +73,9 @@ START_PATH = re.compile(
 REPRINT_PATH = re.compile(
     r"^/api/sender/work-queue/packages/([A-Za-z0-9._-]{1,128})/reprint$"
 )
+PACKAGE_PRINT_PATH = re.compile(
+    r"^/api/sender/work-queue/packages/([A-Za-z0-9._-]{1,128})/print$"
+)
 OPERATOR_OWNER_ID = "xytheta-hmi-operator"
 STATIC_FILES = {
     "",
@@ -292,7 +295,8 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             return
         start_match = START_PATH.fullmatch(path)
         reprint_match = REPRINT_PATH.fullmatch(path)
-        if start_match or reprint_match:
+        package_print_match = PACKAGE_PRINT_PATH.fullmatch(path)
+        if start_match or reprint_match or package_print_match:
             if not self.allow_runtime_controls:
                 self.relay_json_response(
                     403,
@@ -313,8 +317,12 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
                 return
             if start_match:
                 self.proxy_sender_start(start_match.group(1))
-            else:
+            elif reprint_match:
                 self.proxy_sender_reprint(reprint_match.group(1))
+            else:
+                self.proxy_sender_print_package(
+                    package_print_match.group(1)
+                )
             return
         sender_runtime_path = SENDER_RUNTIME_POST_PATHS.get(path)
         if sender_runtime_path is not None:
@@ -717,13 +725,29 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
             self.relay_sender_json(outcome, "Sender operator control")
 
     def proxy_sender_reprint(self, package_id: str) -> None:
+        self.proxy_sender_package_action(package_id, "reprint")
+
+    def proxy_sender_print_package(self, package_id: str) -> None:
+        self.proxy_sender_package_action(package_id, "print")
+
+    def proxy_sender_package_action(
+        self,
+        package_id: str,
+        action: str,
+    ) -> None:
+        if action not in {"print", "reprint"}:
+            raise ValueError("Unsupported package action")
+        action_label = "Reprint" if action == "reprint" else "Package print"
         try:
             content_length = int(self.headers.get("Content-Length", "0") or "0")
         except ValueError:
             self.send_error(400, "Invalid Content-Length")
             return
         if content_length != 0:
-            self.send_error(400, "Reprint does not accept a request body")
+            self.send_error(
+                400,
+                f"{action_label} does not accept a request body",
+            )
             return
 
         try:
@@ -748,7 +772,7 @@ class HmiRequestHandler(SimpleHTTPRequestHandler):
         try:
             outcome = self.exchange_sender_json(
                 "POST",
-                f"/api/v1/work-queue/packages/{package_id}/reprint",
+                f"/api/v1/work-queue/packages/{package_id}/{action}",
                 lease_token=lease_token,
                 timeout=30,
             )

@@ -355,6 +355,17 @@
     var timing=isPast
       ? '<span>Completed</span><span>'+escapeHtml(pkg.completedAt||"—")+'</span>'
       : '<span>Current / next</span><span>'+escapeHtml(current||"—")+'</span>';
+    var packagePrint="";
+    if(!isPast){
+      var printEnabled=canPrintPackage(pkg.id);
+      var printLabel=pkg.state==="Queued"?"▶ Start package print":"↻ Resume package print";
+      var printNote=index>0
+        ? "Waiting for the package ahead in the FIFO queue."
+        : "Requires enabled operator controls, hardware authority, a fresh connected Idle controller and no active job.";
+      packagePrint='<div class="queue-reprint-row queue-print-row"><button type="button" class="btn ghost queue-package-action" data-print-package="'+
+        escapeHtml(pkg.id)+'"'+(printEnabled?'':' disabled')+'>'+printLabel+'</button></div>'+
+        (!printEnabled&&printNote?'<p class="small queue-action-note">'+escapeHtml(printNote)+'</p>':'');
+    }
     var reprint="";
     if(isPast){
       var reprintEnabled=canReprintPackage(pkg.id);
@@ -368,7 +379,7 @@
       '<div class="queue-order" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+channels+'</div>'+
       '<div class="meta"><span>Queue order</span><span>'+escapeHtml((pkg.order||[]).join(" → "))+'</span>'+
         '<span>Complete</span><span>'+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+'</span>'+
-        timing+'</div>'+executionNote+reprint+
+        timing+'</div>'+executionNote+packagePrint+reprint+
       '</div>';
   }
   function renderWorkQueueCards() {
@@ -518,6 +529,17 @@
     var controls=operatorControls();
     return runtimeChannelAvailable()&&!!controls&&
       controls.canReprintPackage(
+        operatorSnapshot(),
+        app.sender.runtimeControlsEnabled,
+        app.sender.runtimeBusy,
+        packageId
+      );
+  }
+  function canPrintPackage(packageId) {
+    if(app.demo)return false;
+    var controls=operatorControls();
+    return runtimeChannelAvailable()&&!!controls&&
+      controls.canPrintPackage(
         operatorSnapshot(),
         app.sender.runtimeControlsEnabled,
         app.sender.runtimeBusy,
@@ -1302,6 +1324,18 @@
       applyRuntimeSnapshot(data);
       return;
     }
+    if(data&&Array.isArray(data.programs)){
+      var workQueue=app.sender.workQueue;
+      if(workQueue&&Array.isArray(workQueue.queue)){
+        var replaced=false;
+        workQueue.queue=workQueue.queue.map(function(item){
+          if(item&&item.id===data.id){replaced=true;return data;}
+          return item;
+        });
+        if(!replaced&&data.state!=="Completed")workQueue.queue.push(data);
+      }
+      return;
+    }
     if(!data||!data.id)return;
     if(app.sender.activeJob&&app.sender.activeJob.id===data.id){
       app.sender.activeJob=data;
@@ -1380,6 +1414,14 @@
       return controls.requestReprintPackage(packageId);
     },"Reprint requested: fresh Y → C → M → K copy for "+
       (packageName||"history package")+" is validating and starting.");
+  }
+  function requestPrintPackage(packageId,packageName) {
+    var controls=operatorControls();
+    if(!controls||!canPrintPackage(packageId))return Promise.resolve(null);
+    return senderOperatorRequest(function(){
+      return controls.requestPrintPackage(packageId);
+    },"Package print requested for "+(packageName||"package")+
+      ": Yellow starts first; Cyan → Magenta → Black advance after verified completion and fresh safety.");
   }
   function applySenderConnection(state,error){
     if(app.demo)return;
@@ -1806,9 +1848,25 @@
     render();
   }
   root.addEventListener("click",function(e){
-    var b=e.target.closest("[data-page], [data-action], [data-choose], [data-jog], [data-reprint]");
+    var b=e.target.closest("[data-page], [data-action], [data-choose], [data-jog], [data-reprint], [data-print-package]");
     if(!b||b.disabled)return;
     if(b.dataset.page){go(b.dataset.page);return;}
+    if(b.dataset.printPackage){
+      var printPackageId=b.dataset.printPackage;
+      var printPackage=senderWorkQueue().queue.find(function(item){
+        return item&&item.id===printPackageId;
+      });
+      if(!printPackage||!canPrintPackage(printPackageId)){
+        toast("Package print requires the FIFO-head package, enabled operator controls, a fresh connected Idle controller and no active job.");
+        return;
+      }
+      var resuming=printPackage.state!=="Queued";
+      ask((resuming?"Resume":"Start")+" package print for "+escapeHtml(printPackage.name||"package")+"?",
+        "The package order is Yellow → Cyan → Magenta → Black. The Sender starts Yellow (Y) first and resumes at the next incomplete channel. C → M → K advance only after verified completion and fresh safety checks. Physical E-stop remains independent.",
+        function(){requestPrintPackage(printPackageId,printPackage.name);},
+        resuming?"Resume package print":"Start package print");
+      return;
+    }
     if(b.dataset.reprint){
       var packageId=b.dataset.reprint;
       var packageName=b.dataset.reprintName||"this package";

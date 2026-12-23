@@ -3,6 +3,7 @@
   "use strict";
 
   var startableStates = ["Uploaded", "Validated", "Ready", "Stopped"];
+  var packagePrintStates = ["Queued", "Blocked", "InProgress"];
   var runtimeActions = ["hold", "resume", "stop"];
   var commissioningPaths = {
     "home-register":"/api/sender/controller/commissioning/home-register",
@@ -69,6 +70,27 @@
     var head = pending[0];
     return !!head && head.reprintOfPackageId === packageId &&
       (head.state === "Queued" || head.state === "Blocked");
+  }
+
+  function canPrintPackage(snapshot, enabled, busy, packageId) {
+    if (!available(snapshot, enabled, busy) || snapshot.activeJob) return false;
+    var service = status(snapshot);
+    var capabilities = service.capabilities || {};
+    var probe = snapshot.controllerProbe || {};
+    if (capabilities.canStartMotion !== true ||
+        probe.connectionState !== "Connected" ||
+        probe.isFresh !== true ||
+        probe.controllerState !== "Idle" ||
+        probe.activeOperation) {
+      return false;
+    }
+    var queue = snapshot.workQueue || {};
+    var pending = Array.isArray(queue.queue) ? queue.queue : [];
+    var head = pending[0];
+    var value = String(packageId || "");
+    return !!head &&
+      head.id === value &&
+      packagePrintStates.indexOf(head.state) >= 0;
   }
 
   function canPause(snapshot, enabled, busy) {
@@ -184,12 +206,24 @@
     );
   }
 
+  function requestPrintPackage(packageId) {
+    var value = String(packageId || "");
+    if (!/^[A-Za-z0-9._-]{1,128}$/.test(value)) {
+      return Promise.reject(new Error("Invalid package identifier"));
+    }
+    return post(
+      "/api/sender/work-queue/packages/" +
+      encodeURIComponent(value) + "/print"
+    );
+  }
+
   global.XYThetaOperatorControls = {
     job: job,
     runtime: runtime,
     available: available,
     canStart: canStart,
     canReprintPackage: canReprintPackage,
+    canPrintPackage: canPrintPackage,
     canPause: canPause,
     canResume: canResume,
     canStop: canStop,
@@ -200,6 +234,7 @@
     requestRuntimeAction: requestRuntimeAction,
     requestCommissioningAction: requestCommissioningAction,
     requestStartJob: requestStartJob,
-    requestReprintPackage: requestReprintPackage
+    requestReprintPackage: requestReprintPackage,
+    requestPrintPackage: requestPrintPackage
   };
 })(window);

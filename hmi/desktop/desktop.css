@@ -485,13 +485,15 @@ button { cursor: pointer; }
   margin-top: 12px;
 }
 
-.queue-reprint {
+.queue-reprint,
+.queue-package-action {
   min-height: 38px;
   padding: 8px 14px;
   font-size: 13px;
 }
 
-.queue-reprint-note {
+.queue-reprint-note,
+.queue-action-note {
   display: block;
   margin-top: 6px;
   color: var(--muted);

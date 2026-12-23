@@ -697,7 +697,12 @@ validates/preflights/starts Y and advances C → M → K only after verified
 controller completion and a fresh safety check for each next channel. Safety,
 Start, Stop, or Fault terminates automatic continuation; restart never resumes
 it from stale evidence. The work queue exposes queued packages plus persisted
-last-10 history through the monitor stream and `/api/v1/work-queue`. The mock
+last-10 history through the monitor stream and `/api/v1/work-queue`. The phone
+touch HMI, `/desktop/` console, and embedded Device console all expose a
+confirmation-protected **Start package print** / **Resume package print**
+action for the FIFO-head package through the fixed owner-leased HMI proxy;
+later packages show a disabled FIFO wait, and an active job keeps the action
+locked. The Sender remains the sole channel-sequence authority. The mock
 sender has no hardware authority or completion source, so Send and print is
 disabled there and Send to printer remains usable. Converter's upload-print
 split action also requires fresh Home & Register evidence before enabling

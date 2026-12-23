@@ -45,6 +45,11 @@ REPRINT_BODY = (
     b'{"id":"reprint-package-1","name":"portrait","state":"InProgress",'
     b'"reprintOfPackageId":"package-past"}'
 )
+PACKAGE_PRINT_BODY = (
+    b'{"id":"package-head","name":"sunset","state":"InProgress",'
+    b'"autoPrintArmed":true,"currentChannel":"Y","completedPrograms":0,'
+    b'"totalPrograms":4,"order":["Y","C","M","K"],"programs":[]}'
+)
 HOME_REGISTER_BODY = (
     b'{"action":"HomeAndRegister","command":"G65 P113",'
     b'"controllerState":"Idle","observedAt":"2026-12-22T17:30:00Z",'
@@ -171,6 +176,12 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
                 self.send_error(409)
                 return
             self.send_json(200, REPRINT_BODY)
+            return
+        if self.path == "/api/v1/work-queue/packages/package-head/print":
+            if self.headers.get("X-Owner-Lease") != OPERATOR_LEASE_TOKEN:
+                self.send_error(409)
+                return
+            self.send_json(200, PACKAGE_PRINT_BODY)
             return
         if self.path in {
             "/api/v1/controller/home-register",
@@ -843,6 +854,91 @@ class MonitorProxyTests(unittest.TestCase):
                 self.assertEqual(expected, raised.exception.code)
         self.assertEqual([], FakeSenderHandler.post_requests)
 
+    def test_operator_package_print_is_disabled_by_default(self):
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url(
+                "/api/sender/work-queue/packages/package-head/print"
+            ),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(request, timeout=5)
+        self.assertEqual(403, raised.exception.code)
+        self.assertIn(
+            b"Operator controls are disabled",
+            raised.exception.read(),
+        )
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+    def test_operator_package_print_claims_lease_and_releases_it(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        request = Request(
+            self.proxy_url(
+                "/api/sender/work-queue/packages/package-head/print"
+            ),
+            headers={"Origin": origin},
+            method="POST",
+        )
+        with urlopen(request, timeout=5) as response:
+            body = response.read()
+        self.assertEqual(PACKAGE_PRINT_BODY, body)
+        self.assertNotIn(TEST_TOKEN.encode(), body)
+        self.assertNotIn(OPERATOR_LEASE_TOKEN.encode(), body)
+        self.assertEqual(
+            [
+                "/api/v1/owner/claim",
+                "/api/v1/work-queue/packages/package-head/print",
+                "/api/v1/owner/release",
+            ],
+            [entry[0] for entry in FakeSenderHandler.post_requests],
+        )
+        self.assertEqual(
+            ["", OPERATOR_LEASE_TOKEN, OPERATOR_LEASE_TOKEN],
+            FakeSenderHandler.lease_headers,
+        )
+
+    def test_operator_package_print_rejects_cross_origin_body_and_suffix(self):
+        self.configure_runtime_controls(True)
+        origin = f"http://127.0.0.1:{self.hmi.server_port}"
+        for headers, body, expected in (
+            ({"Origin": "https://evil.example"}, b"", 403),
+            ({"Origin": origin}, b"unexpected", 400),
+        ):
+            with self.subTest(status=expected):
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(
+                        Request(
+                            self.proxy_url(
+                                "/api/sender/work-queue/packages/"
+                                "package-head/print"
+                            ),
+                            data=body,
+                            headers=headers,
+                            method="POST",
+                        ),
+                        timeout=5,
+                    )
+                self.assertEqual(expected, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
+        with self.assertRaises(HTTPError) as raised:
+            urlopen(
+                Request(
+                    self.proxy_url(
+                        "/api/sender/work-queue/packages/"
+                        "package-head/print/extra"
+                    ),
+                    headers={"Origin": origin},
+                    method="POST",
+                ),
+                timeout=5,
+            )
+        self.assertEqual(404, raised.exception.code)
+        self.assertEqual([], FakeSenderHandler.post_requests)
+
     def test_commissioning_macros_are_disabled_by_default(self):
         with urlopen(
             self.proxy_url("/api/sender/runtime-policy"),
@@ -1172,7 +1268,8 @@ class MonitorProxyTests(unittest.TestCase):
         )
         self.assertIn(".status-link{display:inline-flex", css)
         self.assertIn("html.phone-fit-active .status-link{", css)
-        self.assertIn(".queue-reprint{", css)
+        self.assertIn(".queue-reprint,.queue-package-action{", css)
+        self.assertIn(".queue-action-note{", css)
         self.assertIn(
             ".splash-overlay .splash-core{width:34%;"
             "font-size:clamp(44px,8.5vw,58px)}",
@@ -1217,14 +1314,14 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
             viewport_fit = response.read().decode("utf-8")
 
-        self.assertIn('src="./live-preview.js?v=20261222-livecommission"', html)
-        self.assertIn('src="../live-preview.js?v=20261222-livecommission"', desktop_html)
-        self.assertIn('src="./plasma-renderer.js?v=20261222-livecommission"', html)
-        self.assertIn('src="../plasma-renderer.js?v=20261222-livecommission"', desktop_html)
-        self.assertIn('src="../eta-estimator.js?v=20261222-livecommission"', desktop_html)
-        self.assertIn('src="./operator-controls.js?v=20261222-livecommission"', html)
-        self.assertIn('src="../operator-controls.js?v=20261222-livecommission"', desktop_html)
-        self.assertIn('src="./viewport-fit.js?v=20261222-livecommission"', html)
+        self.assertIn('src="./live-preview.js?v=20261222-packagequeue"', html)
+        self.assertIn('src="../live-preview.js?v=20261222-packagequeue"', desktop_html)
+        self.assertIn('src="./plasma-renderer.js?v=20261222-packagequeue"', html)
+        self.assertIn('src="../plasma-renderer.js?v=20261222-packagequeue"', desktop_html)
+        self.assertIn('src="../eta-estimator.js?v=20261222-packagequeue"', desktop_html)
+        self.assertIn('src="./operator-controls.js?v=20261222-packagequeue"', html)
+        self.assertIn('src="../operator-controls.js?v=20261222-packagequeue"', desktop_html)
+        self.assertIn('src="./viewport-fit.js?v=20261222-packagequeue"', html)
         self.assertNotIn("viewport-fit.js", desktop_html)
         self.assertEqual('"cache"', entry_headers["Clear-Site-Data"])
         self.assertIn("workCoordinateOffset", script)

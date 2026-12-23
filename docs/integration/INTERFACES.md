@@ -170,6 +170,7 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `POST /api/sender/controller/runtime/resume` | active-job resume |
 | `POST /api/sender/controller/runtime/stop` | active-job controlled stop |
 | `POST /api/sender/jobs/{id}/start` | bodyless Validate/Preflight/Start of a permitted job |
+| `POST /api/sender/work-queue/packages/{id}/print` | bodyless, owner-leased FIFO-head package Validate/Preflight/Start with Sender-owned Y→C→M→K continuation |
 | `POST /api/sender/controller/commissioning/home-register` | bodyless guarded Sender `G65 P113` through the HMI-owned lease and confirmation header |
 | `POST /api/sender/controller/commissioning/pen-up-park` | bodyless guarded Sender `G65 P116` through the HMI-owned lease and confirmation header |
 | `GET /api/settings/status` | loopback settings `GET /status` |
@@ -192,9 +193,13 @@ WebView reload clears its disk/cache storage and calls a real CoreWebView2
 reload so new preview/operator code replaces stale cached assets.
 Settings and operator mutations require same-origin browser requests and
 bounded bodies. With `--allow-runtime-controls`, the phone touch view and
-laptop `/desktop/` view expose feed override, Start/Resume, Pause, and Stop.
-Start claims the owner lease server-side, runs Validate/Preflight as required,
-calls Sender Start only from Ready, and releases the lease before replying.
+laptop `/desktop/` view expose feed override, Start/Resume, Pause, Stop, and
+FIFO-head package Start/Resume. Job Start claims the owner lease server-side,
+runs Validate/Preflight as required, calls Sender Start only from Ready, and
+releases the lease before replying. Package Start/Resume maps one fixed
+bodyless route to Sender `/api/v1/work-queue/packages/{id}/print`; the HMI owns
+only the short-lived lease, while Sender enforces FIFO order and starts Yellow
+or the first incomplete channel before owning C → M → K continuation.
 The separate `--allow-commissioning-macros` flag requires runtime controls and
 adds only the two fixed commissioning rows above. Their browser requests carry
 no command, body, confirmation value or upstream path: the HMI server attaches
@@ -206,18 +211,21 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`196706ea-dirty-20261222174048` (rollback
-`7e1796f4-dirty-20261222172407`) enables both proxy flags. Post-deploy
+`b2c86c15-dirty-20261223010300` (rollback
+`a1951488-dirty-20261223000955`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
-fresh Idle and no active operation. No motion-producing macro request was sent
+fresh Idle, no active job or operation, and an empty work queue. Both HMI
+documents requested `20261222-packagequeue` assets, the served operator policy
+and desktop scripts contain the guarded package action, and the installed
+proxy contains the fixed `/print` route. No motion-producing request was sent
 during deployment verification.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`0452163d-20261213032455` and rollback
-`c0cc8929-20261213031921` are deployed. The OTA transaction owns only
+`b2c86c15-dirty-20261223010300` and rollback
+`a1951488-dirty-20261223000955` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.
@@ -237,6 +245,7 @@ The workflow gate distinguishes non-motion upload from motion authority:
 | Start Print | upload evidence, `hasHardwareAuthority=true`, current Ready safety, matching revision |
 | Upload + fresh preflight + Start | hardware authority, then a new upload/validate/preflight sequence that returns Ready |
 | CMYK Upload and print | authenticated sender, passed four-program manifest, `hasHardwareAuthority=true`, FIFO head, fresh safety for each channel, and verified completion before continuation |
+| HMI CMYK package Start/Resume | runtime policy enabled, `hasHardwareAuthority=true`, `canStartMotion=true`, connected fresh Idle/no active operation, no active job, and target package at FIFO head |
 
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains
@@ -287,6 +296,15 @@ resume motion from stale safety evidence. There is no HTTP completion route.
 The real grblHAL transport now produces verified completion evidence and the
 supervisor consumes it automatically; mock mode still cannot produce it, so
 packages stay queued without an explicit test completion call.
+
+The phone touch HMI, `/desktop/` browser console, and embedded Converter V2
+Device console expose the same confirmation-protected **Start package print**
+or **Resume package print** action on the FIFO-head queued package. The fixed
+same-origin HMI route is bodyless and uses the HMI server's owner lease; the
+browser cannot choose a channel or upstream path. Non-head packages remain
+disabled and show the FIFO wait. The Sender still starts Yellow first for a new
+package (or the first incomplete channel on resume) and continues C → M → K
+only after trusted completion and fresh safety checks.
 
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support

@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-package-queue-print"></a>
+### 🟩 2026-12-22 - HMI/PACKAGE/QUEUE/DEPLOYED - Operate FIFO package print from every surface
+
+- Sender already exposed owner-leased package printing that starts Yellow,
+  queues C → M → K, and advances only after trusted completion plus fresh
+  safety; the phone, `/desktop/`, and embedded Converter Device queue cards
+  were display-only and exposed no action for that existing route.
+- Added the fixed bodyless same-origin HMI `/print` proxy with server-owned
+  owner lease and shared `canPrintPackage` / `requestPrintPackage` controls.
+  FIFO-head cards now expose confirmed **Start package print** or **Resume
+  package print**; later cards show a FIFO wait, active/stale/policy-off states
+  remain locked, and package responses are kept out of single-job state.
+- Regression first failed on the missing proxy route, old asset version, and
+  absent UI control. Final HMI Python passed **78/78** plus phone/desktop Node
+  smoke, syntax, and compile checks, including cross-origin/body/suffix
+  rejection, lease claim/release, credentials absence, active-job lockout,
+  confirmation, empty POST, FIFO head/non-head behavior, and cache versions.
+- HMI OTA `b2c86c15-dirty-20261223010300` is active with rollback
+  `a1951488-dirty-20261223000955` and archive SHA-256
+  `87cc18b4b3c5ec5fcaf7fe8f27919fc9f7a86b6779a7702e799de135114c4ba8`.
+  Both page documents served `20261222-packagequeue` assets and all helper
+  units were active. Controller stayed connected/fresh Idle with no active job
+  or operation and an empty queue; no motion-producing POST was sent.
+- Evidence: `WSW-20261222-024`.
+- Category: windows-software, rp23cnc-software, hmi, phone, desktop,
+  converter-v2, cmyk, package, work-queue, sender, operator-controls.
+
 <a id="elog-20261222-cmyk-package-print-order-checklist"></a>
 ### 🟩 2026-12-22 - CONVERTER V2/CMYK/PACKAGE/DEPLOYED - Restore print-order workflow parity
 

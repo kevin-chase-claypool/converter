@@ -6,8 +6,9 @@ adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
-confirmation-protected Stop, guarded history Reprint, and the touch console's
-two protected controller macros. Home & Register includes pen-clear and is
+confirmation-protected Stop, guarded FIFO-head package Start/Resume, guarded
+history Reprint, and the touch console's two protected controller macros.
+Home & Register includes pen-clear and is
 sufficient to print; Pen Up & Park is optional full retract/off-bed park. The Pi-local HMI server keeps the Sender
 bearer token and temporary owner lease server-side, so neither browser receives
 either credential.
@@ -25,7 +26,8 @@ while swiping the themed interface.
 The server's `--allow-runtime-controls` and
 `--allow-commissioning-macros` flags are off by default for generic checkouts
 and enabled by the deployed unit. The runtime flag exposes only the fixed typed
-job-runtime routes and one Start route. The separate commissioning flag adds
+job-runtime routes, one job Start route, and one FIFO-head package Start/Resume
+route. The separate commissioning flag adds
 only Home & Register (`G65 P113`) and Pen Up & Park (`G65 P116`) through the
 Sender's existing guarded routes; it requires the runtime flag. Neither flag
 exposes a generic Sender passthrough, bearer token, G-code upload, jogging,
@@ -117,8 +119,10 @@ The browser console monitors:
   non-scaling strokes so detail stays sharp;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
-  **Auto-print blocked** execution notes, and a last-10 completed-package
-  **Past prints** history with confirmation-protected **Reprint** actions;
+  **Auto-print blocked** execution notes, confirmation-protected FIFO-head
+  **Start package print** / **Resume package print** actions on both surfaces,
+  and a last-10 completed-package **Past prints** history with
+  confirmation-protected **Reprint** actions;
 - controller connection/freshness/state, machine position, active operation,
   and read-only controller-probe health;
 - a compact read-only controller-settings subset on **System status**,
@@ -210,6 +214,18 @@ Stopped. The confirmation explains that the Pi will validate and preflight
 before motion. Pause/Resume/Stop and feed controls follow the matching
 Sender-reported runtime capability. The browser receives no raw G-code, bearer
 token, or owner-lease token.
+
+Each queued package card exposes one **Start package print** action for a
+Queued package or **Resume package print** for the next incomplete channel of a
+Blocked/InProgress package without an active job. It is enabled only for the
+FIFO head when runtime controls and `canStartMotion` are enabled, hardware
+authority is present, the controller is connected/fresh and Idle with no active
+operation, and no job is active. Every later package stays disabled with a
+FIFO-waiting note. Confirmation explains that Yellow starts first (or the first
+incomplete channel on resume) and that C → M → K advance in the Sender only
+after verified completion and fresh safety checks; the physical E-stop remains
+independent. The phone, laptop console, and embedded Converter V2 Device view
+all show the same queued-package action.
 
 The touch **Pen tools** page enables **Home & Register** and **Pen Lift & Park**
 only when the commissioning proxy policy is enabled, the Sender reports
@@ -316,6 +332,7 @@ POST /api/sender/controller/runtime/hold
 POST /api/sender/controller/runtime/resume
 POST /api/sender/controller/runtime/stop
 POST /api/sender/jobs/{jobId}/start
+POST /api/sender/work-queue/packages/{packageId}/print
 ```
 
 The feed endpoint accepts only JSON with one integer `percent` from `10` to
@@ -330,6 +347,14 @@ and Preflight when the job state requires them, invokes Start only after Ready,
 and releases the lease before returning the final job JSON. It accepts only
 Uploaded, Validated, Ready, or Stopped jobs; Interrupted jobs require the
 separate reviewed recovery flow.
+
+The package-print route is bodyless, same-origin-only, and accepted only for
+the FIFO-head package. The HMI server claims and releases the same owner lease
+around the Sender's fixed `/api/v1/work-queue/packages/{packageId}/print`
+route. Browser input cannot choose a channel, command, or upstream path. The
+Sender remains authoritative for FIFO order, Validate, Preflight, freshly
+arming automatic continuation after Yellow starts, and advancing C → M → K
+only after trusted channel-completion and safety evidence.
 
 With both `--allow-runtime-controls` and `--allow-commissioning-macros`, the
 HMI server adds exactly two more bodyless same-origin routes:
@@ -367,22 +392,21 @@ through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The interactive-preview zoom, fitted phone layout, persistent status link,
-compact splash logo, guarded history-reprint and protected phone commissioning
-macro HMI OTA was deployed on 2026-12-22. Active release:
+The guarded FIFO package-print/resume, cache-busted asset, phone, and embedded
+desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-196706ea-dirty-20261222174048
+b2c86c15-dirty-20261223010300
 ```
 
 Previous rollback release:
 
 ```text
-7e1796f4-dirty-20261222172407
+a1951488-dirty-20261223000955
 ```
 
 The archive SHA-256 was
-`76ed0fbff4635ee77775124c232278720ebc6cf1aaf28063f788345bf7aed99b`.
+`87cc18b4b3c5ec5fcaf7fe8f27919fc9f7a86b6779a7702e799de135114c4ba8`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed. The bundle contains
 only the allowlisted HMI/deployment paths; unrelated workspace changes,
@@ -391,13 +415,17 @@ including untracked `G-code`, `host`, and `ioSender`, are not included.
 Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
-`{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. The
-remote `app.js` and `operator-controls.js` contain the commissioning gate and
-fixed routes, and the installed unit invokes `server.py` with both proxy flags.
+`{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
+entry documents requested `20261222-packagequeue` assets; the served
+`operator-controls.js` exposes `canPrintPackage` / `requestPrintPackage`, the
+desktop script renders `data-print-package`, and the installed `server.py`
+contains the fixed package-print route. The installed unit invokes `server.py`
+with both proxy flags.
 `/api/sender/monitor` reported `grblhal-telnet`, hardware authority true,
-commissioning capability true, connected fresh Idle and no active operation.
-No motion-producing macro POST was used during OTA or verification; a planned
-physical phone request remains the final supervised acceptance check.
+commissioning capability true, connected fresh Idle, no active job/operation,
+and an empty work queue. No package-print or macro POST was used during OTA or
+verification; the first package-print request remains a supervised operator
+acceptance check.
 
 ### HMI OTA
 
@@ -648,8 +676,9 @@ diagnostics.
    preview, work queue, last-10 past prints, fault/hold/recovery status, and the
    required registration plan. The fixed transport deck and desktop operator
    deck provide feed override, Start/Resume, Pause, and confirmation-protected
-   Stop under Sender-reported authority and state. Completed history cards
-   expose the guarded **Reprint** action on both views.
+   Stop under Sender-reported authority and state. The FIFO-head queued package
+   exposes guarded **Start package print** / **Resume package print**, and
+   completed history cards expose guarded **Reprint**, on both views.
 2. **TOOLS → Pen tools:** in live mode, **Home & Register** sends only guarded
    `G65 P113` through the Sender commissioning route; **Pen Lift & Park** sends
    only guarded `G65 P116`. Both require the adjacent policy, Sender capability,
@@ -710,7 +739,7 @@ Python suite checks token injection and absence, the fixed preview and
 commissioning routes, default-off policy, lease and confirmation-header
 handling, cross-origin/body rejection, source-file denial, loopback
 sender/camera enforcement, camera disabled/ready/unreachable states, bounded
-still and MJPEG relay behavior, and systemd credential parsing. The `75/75`
+still and MJPEG relay behavior, and systemd credential parsing. The `78/78`
 Python suite passed on the Windows development host. The deployed Chromium page is
 tested through its loopback DevTools endpoint with coordinate-level touch input.
 The 2026-12-12 network-information deployment was rendered natively at
@@ -745,6 +774,12 @@ The 2026-12-12 network-information deployment was rendered natively at
   paths, claim/release the owner lease, and send only the exact Sender
   confirmation header for each fixed action. No lease or Sender token reaches
   the response.
+- Package-queue tests prove the new print action is default-disabled and
+  rejects cross-origin, bodies, and suffixes; when enabled it claims/releases
+  the owner lease around the fixed `/print` route. Touch and desktop smoke
+  suites cover FIFO-head enablement, non-head waiting, active-job lockout,
+  second-click confirmation, bodyless POST, package-response handling, and
+  retained auto-print state.
 - The camera adapter makes zero upstream requests while disabled, normalizes
   device status, bounds still size and client count, relays MJPEG bytes without
   buffering a full stream, and rejects non-loopback configuration.

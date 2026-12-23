@@ -25,9 +25,10 @@ console is a wide, sidebar-based monitoring view intended for a laptop or
 desktop. Both consume the same read-only sender snapshot and Pi settings. Neither
 surface receives the Sender bearer token, owner-lease token or arbitrary Sender
 access. The deployed Pi HMI intentionally enables its fixed operator proxy:
-authenticated tailnet clients can use job runtime, guarded Start/reprint and
-the touch console's guarded Home & Register (`G65 P113`) and Pen Up & Park
-(`G65 P116`) actions. The single Pi Sender remains the motion authority and
+authenticated tailnet clients can use job runtime, guarded job Start, FIFO-head
+package Start/Resume, history reprint, and the touch console's guarded Home &
+Register (`G65 P113`) and Pen Up & Park (`G65 P116`) actions. The single Pi
+Sender remains the motion authority and
 applies the hardware-authority, state, safety-evidence and completion checks.
 Tailnet ACLs are therefore part of the motion-control trust boundary.
 
