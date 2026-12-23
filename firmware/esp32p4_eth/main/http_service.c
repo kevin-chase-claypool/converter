@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "camera_service.h"
 #include "cJSON.h"
 #include "esp_app_desc.h"
 #include "esp_http_server.h"
@@ -69,7 +70,33 @@ static esp_err_t health_handler(httpd_req_t *request)
     cJSON_AddStringToObject(ethernet, "ipv4", network_ipv4_address());
     cJSON_AddStringToObject(ethernet, "netmask", network_ipv4_netmask());
     cJSON_AddStringToObject(ethernet, "gateway", network_ipv4_gateway());
+    camera_status_t camera;
+    camera_service_get_status(&camera);
+    cJSON *camera_json = cJSON_AddObjectToObject(root, "camera");
+    cJSON_AddStringToObject(camera_json, "state", camera_state_name(camera.state));
+    cJSON_AddBoolToObject(camera_json, "ready", camera.state == CAMERA_STATE_READY);
+    cJSON_AddStringToObject(camera_json, "detail", camera.detail);
+    cJSON_AddNumberToObject(camera_json, "frames_encoded", camera.frames_encoded);
     add_ota_status(root);
+    return send_json(request, root);
+}
+
+static esp_err_t camera_status_handler(httpd_req_t *request)
+{
+    camera_status_t camera;
+    camera_service_get_status(&camera);
+    cJSON *root = cJSON_CreateObject();
+    if (root == NULL) {
+        return httpd_resp_send_err(request, HTTPD_500_INTERNAL_SERVER_ERROR, "JSON allocation failed");
+    }
+    cJSON_AddStringToObject(root, "state", camera_state_name(camera.state));
+    cJSON_AddBoolToObject(root, "ready", camera.state == CAMERA_STATE_READY);
+    cJSON_AddStringToObject(root, "detail", camera.detail);
+    cJSON_AddNumberToObject(root, "width", camera.width);
+    cJSON_AddNumberToObject(root, "height", camera.height);
+    cJSON_AddNumberToObject(root, "jpeg_quality", camera.jpeg_quality);
+    cJSON_AddNumberToObject(root, "frames_encoded", camera.frames_encoded);
+    cJSON_AddNumberToObject(root, "last_jpeg_bytes", camera.last_jpeg_bytes);
     return send_json(request, root);
 }
 
@@ -116,6 +143,8 @@ esp_err_t http_service_start(void)
         {.uri = "/health", .method = HTTP_GET, .handler = health_handler},
         {.uri = "/ota/status", .method = HTTP_GET, .handler = ota_status_handler},
         {.uri = "/ota/check", .method = HTTP_POST, .handler = ota_check_handler},
+        {.uri = "/camera/status", .method = HTTP_GET, .handler = camera_status_handler},
+        {.uri = "/camera/frame.jpg", .method = HTTP_GET, .handler = camera_service_frame_handler},
     };
     for (size_t i = 0; i < sizeof(routes) / sizeof(routes[0]); ++i) {
         err = httpd_register_uri_handler(s_server, &routes[i]);

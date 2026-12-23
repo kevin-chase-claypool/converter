@@ -4,6 +4,7 @@
 #include "esp_netif.h"
 #include "esp_ota_ops.h"
 #include "esp_system.h"
+#include "camera_service.h"
 #include "http_service.h"
 #include "nvs.h"
 #include "nvs_flash.h"
@@ -56,6 +57,10 @@ void app_main(void)
     }
 
     ota_service_confirm_running_image();
+    err = camera_service_start();
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "Camera unavailable; network endpoint remains healthy: %s", esp_err_to_name(err));
+    }
     ESP_LOGI(TAG, "Ready at http://%s/health", network_ipv4_address());
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(10000));

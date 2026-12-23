@@ -4,16 +4,19 @@ idf_component_register(
         "network.c"
         "http_service.c"
         "ota_service.c"
+        "camera_service.c"
     INCLUDE_DIRS "."
     PRIV_REQUIRES
         app_update
         esp_app_format
+        esp_driver_jpeg
         esp_event
         esp_http_client
         esp_http_server
         esp_netif
         esp_eth
         esp_timer
+        esp_video
         json
         mbedtls
         nvs_flash

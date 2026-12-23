@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261223-esp32p4-camera-service"></a>
+### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Deploy ESP32-P4 camera service and probe OV5647
+
+- Added firmware 0.2.0 with an optional esp_video 2.2 OV5647 MIPI-CSI/ISP
+  path, hardware-JPEG quality 80, `/camera/status`, `/camera/frame.jpg`, and
+  camera state in `/health`. Camera failure is degraded state and does not
+  block Ethernet or rollback confirmation.
+- The build is 998,144 bytes (SHA-256 `c9f048c7...376d1b62`), signed and
+  verified against the embedded P-256 public key. Binary and manifest were
+  published on the actual PI4.
+- The PI4 triggered the real production OTA. The ESP32 downloaded through the
+  switch, verified and rebooted from `ota_0` to `ota_1`, and returned healthy
+  as version 0.2.0 with 100 Mbps full-duplex Ethernet and OTA idle.
+- Camera probe result: `initialization failed: ESP_ERR_NOT_FOUND`, zero frames.
+  The user corrected a reported reversed ribbon before the probe, but the
+  exact attached module was not identified and no image was produced.
+- Risk: driver currently targets OV5647; an Arducam Camera Module 3/IMX708
+  would not match. If it is OV5647, sensor SCCB/supply/clock/contact condition
+  needs diagnosis. Deliberate rollback and image-quality tests remain open.
+- Evidence: `RPSW-20261223-003`;
+  `docs/report/lab-notes/2026-12-23-esp32p4-camera-probe.md`;
+  `firmware/esp32p4_eth/README.md`.
+- Category: rp23cnc-software, hardware, esp32-p4, camera, mipi-csi, ov5647,
+  jpeg, ota, raspberry-pi, poe, sensor-not-found.
+
 <a id="elog-20261223-esp32p4-poe-pi4-path"></a>
 ### 🟩 2026-12-23 - HARDWARE/RP23CNC-SOFTWARE/VERIFIED - Run ESP32-P4 on production PoE and verify PI4 OTA check
 

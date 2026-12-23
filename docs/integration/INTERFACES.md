@@ -34,9 +34,11 @@ The commissioning HTTP interface is:
 
 | Request | Contract |
 |---|---|
-| `GET /` or `GET /health` | Read-only schema-1 JSON containing firmware version, uptime, Ethernet link/speed/duplex/MAC, static IPv4 configuration, and OTA status |
+| `GET /` or `GET /health` | Read-only schema-1 JSON containing firmware version, uptime, Ethernet link/speed/duplex/MAC, static IPv4 configuration, camera state, and OTA status |
 | `GET /ota/status` | Read-only OTA state, detail, running partition, available version, and byte progress |
 | `POST /ota/check` | Queue one update check; `202` accepts, `409` means an update is already active. Request body is unused |
+| `GET /camera/status` | Read-only camera state, detail, image dimensions/quality, encoded-frame count, and last JPEG byte count |
+| `GET /camera/frame.jpg` | When the supported sensor is ready, waits for a completed MIPI-CSI frame and returns one hardware-encoded JPEG; returns 503 when camera initialization failed or the camera is busy |
 
 The trigger accepts no URL, command, binary, or configuration. The application
 fetches its fixed manifest URL from the enabled PI4 release service at
@@ -54,10 +56,10 @@ or motion API. See
 contract in [`firmware/esp32p4_eth/README.md`](../../firmware/esp32p4_eth/README.md).
 
 The production switch/PoE path is hardware-verified with laptop USB absent:
-the PI4 reaches the ESP32 at 100 Mbps full duplex, and `POST /ota/check`
-fetches the PI4 manifest and reports `up-to-date` when both sides hold
-version 0.1.1. Installing a newer signed image through this path remains the
-next rollout check.
+the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
+version 0.2.0, the ESP32 verified and downloaded it through the switch, booted
+it from `ota_1`, and restored Ethernet/OTA service. The camera route belongs
+only to the vision node and conveys no motion or RP23CNC control authority.
 
 ## Host to grblHAL
 

@@ -282,8 +282,9 @@ def expected_files(notes: list[dict[str, object]]) -> dict[Path, str]:
 def markdown_link_errors() -> list[str]:
     errors = []
     link_pattern = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
+    excluded_parts = {".git", "node_modules", "managed_components"}
     for path in ROOT.rglob("*.md"):
-        if ".git" in path.parts or "node_modules" in path.parts:
+        if excluded_parts.intersection(path.parts):
             continue
         text = path.read_text(encoding="utf-8")
         for target in link_pattern.findall(text):

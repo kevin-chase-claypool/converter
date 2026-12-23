@@ -1,0 +1,307 @@
+#include "camera_service.h"
+
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <sys/mman.h>
+#include <unistd.h>
+
+#include "driver/jpeg_encode.h"
+#include "esp_check.h"
+#include "esp_log.h"
+#include "esp_video_device.h"
+#include "esp_video_init.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+#include "linux/videodev2.h"
+
+#define CAMERA_I2C_PORT 1
+#define CAMERA_I2C_SCL_GPIO 8
+#define CAMERA_I2C_SDA_GPIO 7
+#define CAMERA_I2C_FREQ_HZ 400000
+#define CAMERA_BUFFER_COUNT 3
+#define CAMERA_JPEG_QUALITY 80
+
+static const char *TAG = "xytheta_camera";
+
+static SemaphoreHandle_t s_status_lock;
+static SemaphoreHandle_t s_capture_lock;
+static camera_status_t s_status;
+
+static int s_video_fd = -1;
+static uint8_t *s_video_buffers[CAMERA_BUFFER_COUNT];
+static uint32_t s_video_buffer_size;
+static struct v4l2_format s_video_format;
+static bool s_streaming;
+
+static jpeg_encoder_handle_t s_jpeg_encoder;
+static jpeg_encode_cfg_t s_jpeg_config;
+static uint8_t *s_jpeg_buffer;
+static uint32_t s_jpeg_buffer_size;
+
+static void set_state(camera_state_t state, const char *detail)
+{
+    if (s_status_lock != NULL) {
+        xSemaphoreTake(s_status_lock, portMAX_DELAY);
+    }
+    s_status.state = state;
+    strlcpy(s_status.detail, detail, sizeof(s_status.detail));
+    if (s_status_lock != NULL) {
+        xSemaphoreGive(s_status_lock);
+    }
+}
+
+const char *camera_state_name(camera_state_t state)
+{
+    switch (state) {
+    case CAMERA_STATE_NOT_STARTED: return "not-started";
+    case CAMERA_STATE_INITIALIZING: return "initializing";
+    case CAMERA_STATE_READY: return "ready";
+    case CAMERA_STATE_ERROR: return "error";
+    }
+    return "unknown";
+}
+
+void camera_service_get_status(camera_status_t *status)
+{
+    if (s_status_lock != NULL) {
+        xSemaphoreTake(s_status_lock, portMAX_DELAY);
+    }
+    *status = s_status;
+    if (s_status_lock != NULL) {
+        xSemaphoreGive(s_status_lock);
+    }
+}
+
+static esp_err_t configure_jpeg(const struct v4l2_format *format)
+{
+    memset(&s_jpeg_config, 0, sizeof(s_jpeg_config));
+    s_jpeg_config.width = format->fmt.pix.width;
+    s_jpeg_config.height = format->fmt.pix.height;
+    s_jpeg_config.image_quality = CAMERA_JPEG_QUALITY;
+
+    uint32_t input_size;
+    switch (format->fmt.pix.pixelformat) {
+    case V4L2_PIX_FMT_RGB565:
+        s_jpeg_config.src_type = JPEG_ENCODE_IN_FORMAT_RGB565;
+        s_jpeg_config.sub_sample = JPEG_DOWN_SAMPLING_YUV422;
+        input_size = s_jpeg_config.width * s_jpeg_config.height * 2;
+        break;
+    case V4L2_PIX_FMT_RGB24:
+        s_jpeg_config.src_type = JPEG_ENCODE_IN_FORMAT_RGB888;
+        s_jpeg_config.sub_sample = JPEG_DOWN_SAMPLING_YUV444;
+        input_size = s_jpeg_config.width * s_jpeg_config.height * 3;
+        break;
+    case V4L2_PIX_FMT_UYVY:
+        s_jpeg_config.src_type = JPEG_ENCODE_IN_FORMAT_YUV422;
+        s_jpeg_config.sub_sample = JPEG_DOWN_SAMPLING_YUV422;
+        input_size = s_jpeg_config.width * s_jpeg_config.height * 2;
+        break;
+    default:
+        return ESP_ERR_NOT_SUPPORTED;
+    }
+
+    s_jpeg_buffer_size = input_size * 3 / 4;
+    jpeg_encode_memory_alloc_cfg_t memory = {
+        .buffer_direction = JPEG_DEC_ALLOC_OUTPUT_BUFFER,
+    };
+    size_t allocated = 0;
+    s_jpeg_buffer = jpeg_alloc_encoder_mem(s_jpeg_buffer_size, &memory, &allocated);
+    ESP_RETURN_ON_FALSE(s_jpeg_buffer != NULL, ESP_ERR_NO_MEM, TAG, "Allocate JPEG output buffer");
+    s_jpeg_buffer_size = (uint32_t)allocated;
+    return ESP_OK;
+}
+
+static esp_err_t initialize_camera(void)
+{
+    esp_err_t ret = ESP_OK;
+    esp_video_init_csi_config_t csi = {
+        .sccb_config = {
+            .init_sccb = true,
+            .i2c_config = {
+                .port = CAMERA_I2C_PORT,
+                .scl_pin = CAMERA_I2C_SCL_GPIO,
+                .sda_pin = CAMERA_I2C_SDA_GPIO,
+            },
+            .freq = CAMERA_I2C_FREQ_HZ,
+        },
+        .reset_pin = GPIO_NUM_NC,
+        .pwdn_pin = GPIO_NUM_NC,
+    };
+    esp_video_init_config_t config = {
+        .csi = &csi,
+    };
+
+    set_state(CAMERA_STATE_INITIALIZING, "initializing MIPI-CSI camera");
+    ret = esp_video_init(&config);
+    if (ret != ESP_OK) {
+        return ret;
+    }
+
+    s_video_fd = open(ESP_VIDEO_MIPI_CSI_DEVICE_NAME, O_RDWR);
+    ESP_RETURN_ON_FALSE(s_video_fd >= 0, ESP_ERR_NOT_FOUND, TAG, "Open %s: %s",
+                        ESP_VIDEO_MIPI_CSI_DEVICE_NAME, strerror(errno));
+
+    memset(&s_video_format, 0, sizeof(s_video_format));
+    s_video_format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+    ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_G_FMT, &s_video_format), fail, TAG, "Read video format");
+
+    if (s_video_format.fmt.pix.pixelformat == V4L2_PIX_FMT_RGB565X) {
+        s_video_format.fmt.pix.pixelformat = V4L2_PIX_FMT_RGB565;
+        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_S_FMT, &s_video_format), fail, TAG,
+                          "Select little-endian RGB565");
+    }
+    ESP_LOGI(TAG, "Video format %ux%u fourcc=0x%08x bytes=%u", s_video_format.fmt.pix.width,
+             s_video_format.fmt.pix.height, (unsigned)s_video_format.fmt.pix.pixelformat,
+             s_video_format.fmt.pix.sizeimage);
+
+    struct v4l2_requestbuffers request = {
+        .count = CAMERA_BUFFER_COUNT,
+        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+        .memory = V4L2_MEMORY_MMAP,
+    };
+    ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_REQBUFS, &request), fail, TAG, "Request video buffers");
+    ESP_GOTO_ON_FALSE(request.count >= CAMERA_BUFFER_COUNT, ESP_ERR_NO_MEM, fail, TAG,
+                      "Insufficient video buffers: %u", request.count);
+
+    for (uint32_t i = 0; i < CAMERA_BUFFER_COUNT; ++i) {
+        struct v4l2_buffer buffer = {
+            .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+            .memory = V4L2_MEMORY_MMAP,
+            .index = i,
+        };
+        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QUERYBUF, &buffer), fail, TAG,
+                          "Query video buffer %u", i);
+        s_video_buffers[i] = mmap(NULL, buffer.length, PROT_READ | PROT_WRITE, MAP_SHARED, s_video_fd,
+                                  buffer.m.offset);
+        ESP_GOTO_ON_FALSE(s_video_buffers[i] != MAP_FAILED, ESP_ERR_NO_MEM, fail, TAG,
+                          "Map video buffer %u", i);
+        s_video_buffer_size = buffer.length;
+        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG, "Queue video buffer %u", i);
+    }
+
+    jpeg_encode_engine_cfg_t engine = {
+        .timeout_ms = 5000,
+    };
+    ESP_GOTO_ON_ERROR(jpeg_new_encoder_engine(&engine, &s_jpeg_encoder), fail, TAG,
+                      "Create hardware JPEG encoder");
+    ESP_GOTO_ON_ERROR(configure_jpeg(&s_video_format), fail, TAG, "Configure hardware JPEG encoder");
+
+    enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+    ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_STREAMON, &type), fail, TAG, "Start video stream");
+    s_streaming = true;
+
+    xSemaphoreTake(s_status_lock, portMAX_DELAY);
+    s_status.width = s_video_format.fmt.pix.width;
+    s_status.height = s_video_format.fmt.pix.height;
+    s_status.jpeg_quality = CAMERA_JPEG_QUALITY;
+    xSemaphoreGive(s_status_lock);
+    set_state(CAMERA_STATE_READY, "capture ready");
+    return ESP_OK;
+
+fail:
+    if (s_streaming) {
+        enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
+        ioctl(s_video_fd, VIDIOC_STREAMOFF, &type);
+        s_streaming = false;
+    }
+    if (s_jpeg_encoder != NULL) {
+        jpeg_del_encoder_engine(s_jpeg_encoder);
+        s_jpeg_encoder = NULL;
+    }
+    if (s_jpeg_buffer != NULL) {
+        free(s_jpeg_buffer);
+        s_jpeg_buffer = NULL;
+    }
+    if (s_video_fd >= 0) {
+        close(s_video_fd);
+        s_video_fd = -1;
+    }
+    return ret;
+}
+
+esp_err_t camera_service_start(void)
+{
+    s_status_lock = xSemaphoreCreateMutex();
+    s_capture_lock = xSemaphoreCreateMutex();
+    if (s_status_lock == NULL || s_capture_lock == NULL) {
+        return ESP_ERR_NO_MEM;
+    }
+    memset(&s_status, 0, sizeof(s_status));
+    s_status.state = CAMERA_STATE_NOT_STARTED;
+    strlcpy(s_status.detail, "camera service not started", sizeof(s_status.detail));
+
+    const esp_err_t err = initialize_camera();
+    if (err != ESP_OK) {
+        char detail[160];
+        snprintf(detail, sizeof(detail), "initialization failed: %s", esp_err_to_name(err));
+        set_state(CAMERA_STATE_ERROR, detail);
+        ESP_LOGE(TAG, "%s", detail);
+    }
+    return err;
+}
+
+esp_err_t camera_service_frame_handler(httpd_req_t *request)
+{
+    camera_status_t status;
+    camera_service_get_status(&status);
+    if (status.state != CAMERA_STATE_READY) {
+        httpd_resp_set_status(request, "503 Service Unavailable");
+        httpd_resp_set_type(request, "application/json");
+        httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+        return httpd_resp_sendstr(request, "{\"error\":\"camera unavailable\",\"detail\":\"see /camera/status\"}\n");
+    }
+
+    if (xSemaphoreTake(s_capture_lock, pdMS_TO_TICKS(10000)) != pdPASS) {
+        httpd_resp_set_status(request, "503 Service Unavailable");
+        httpd_resp_set_type(request, "application/json");
+        httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+        return httpd_resp_sendstr(request, "{\"error\":\"camera busy\"}\n");
+    }
+
+    struct v4l2_buffer buffer = {
+        .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+        .memory = V4L2_MEMORY_MMAP,
+    };
+    esp_err_t err = ESP_OK;
+    bool dequeued = false;
+    if (ioctl(s_video_fd, VIDIOC_DQBUF, &buffer) != 0) {
+        err = ESP_FAIL;
+        ESP_LOGE(TAG, "Dequeue frame failed");
+        goto out;
+    }
+    dequeued = true;
+    if (!(buffer.flags & V4L2_BUF_FLAG_DONE) || buffer.index >= CAMERA_BUFFER_COUNT) {
+        err = ESP_ERR_INVALID_RESPONSE;
+        ESP_LOGE(TAG, "Invalid dequeued frame");
+        goto out;
+    }
+
+    uint32_t encoded_size = 0;
+    err = jpeg_encoder_process(s_jpeg_encoder, &s_jpeg_config, s_video_buffers[buffer.index],
+                               s_video_buffer_size, s_jpeg_buffer, s_jpeg_buffer_size, &encoded_size);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG, "JPEG encode failed: %s", esp_err_to_name(err));
+        goto out;
+    }
+
+    httpd_resp_set_type(request, "image/jpeg");
+    httpd_resp_set_hdr(request, "Cache-Control", "no-store");
+    err = httpd_resp_send(request, (const char *)s_jpeg_buffer, encoded_size);
+    if (err == ESP_OK) {
+        xSemaphoreTake(s_status_lock, portMAX_DELAY);
+        s_status.frames_encoded++;
+        s_status.last_jpeg_bytes = encoded_size;
+        xSemaphoreGive(s_status_lock);
+        ESP_LOGI(TAG, "Captured JPEG: %u bytes", encoded_size);
+    }
+
+out:
+    if (dequeued && ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
+        ESP_LOGE(TAG, "Requeue frame failed");
+    }
+    xSemaphoreGive(s_capture_lock);
+    return err;
+}

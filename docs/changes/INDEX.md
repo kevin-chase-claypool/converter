@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-23 | `RPSW-20261223-003` | rp23cnc-software, hardware | implemented | [Add the ESP32-P4 camera capture service](rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) |
 | 2026-12-23 | `RPSW-20261223-002` | rp23cnc-software, hardware | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) |
 | 2026-12-23 | `RPSW-20261223-001` | rp23cnc-software, hardware | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) |
 | 2026-12-23 | `HW-20261223-001` | hardware, rp23cnc-software | verified | [Verify the ESP32-P4 production PoE and PI4 path](hardware/2026/2026-12-23-esp32p4-poe-pi4-path.md) |

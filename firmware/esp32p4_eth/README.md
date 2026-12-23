@@ -10,6 +10,8 @@ The firmware is intentionally limited to the commissioning foundation:
   GPIO52.
 - Static IPv4 address `10.10.10.3/24`, gateway `10.10.10.1`.
 - Read-only `GET /`, `GET /health`, and `GET /ota/status`.
+- `GET /camera/status` and a hardware-JPEG `GET /camera/frame.jpg` when a
+  supported MIPI-CSI sensor starts.
 - Operator-triggered, signed OTA through the Raspberry Pi at `10.10.10.1`.
 - Two 8 MiB OTA application slots in the onboard 32 MB flash and automatic
   rollback unless the new image brings up its services.
@@ -19,17 +21,18 @@ application, configuration, and both OTA slots all live in internal flash.
 
 ## Current verification
 
-Version 0.1.1 is the production-configured application restored to `ota_0`
-after bench verification. Reachability and a complete signed download/reboot
-to `ota_1` passed through a temporary laptop `.100` release server. The
-permanent PI4 at `10.10.10.1` now runs the enabled read-only release service
-and serves the signed 0.1.1 manifest and image. The board is deployed on the
-plotter switch with PoE supplying power; the laptop sees neither USB serial nor
-its direct Ethernet link. Through the PI4, the board links at 100 Mbps full
-duplex, answers ping, and completes `/ota/check` against the PI4 manifest as
-`up-to-date` because the published and running versions match. Publishing a
-newer signed release through the PI4 and rollback of an intentionally bad
-image remain to be exercised.
+The board is deployed on the plotter switch with PoE supplying power; the
+laptop sees neither USB serial nor its direct Ethernet link. The signed 0.1.1
+foundation first passed bench slot switching, then production PoE and the
+actual PI4-triggered manifest check.
+
+Version 0.2.0 adds the optional OV5647 MIPI-CSI/ISP capture path. It was signed
+and published on the permanent PI4, downloaded by the ESP32 through the switch,
+and booted from `ota_1`; Ethernet and OTA returned healthy. The camera service
+reported `initialization failed: ESP_ERR_NOT_FOUND`, so no supported OV5647
+sensor was detected and no image is available. The exact attached module or
+hardware path remains unresolved. Automatic rollback of an intentionally bad
+image also remains to be exercised.
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
@@ -86,6 +89,12 @@ MAC and IPv4 configuration, and OTA state:
 ```bash
 curl http://10.10.10.3/health
 ```
+
+When the camera is ready, `GET /camera/frame.jpg` waits for a completed V4L2
+frame, encodes it with the ESP32-P4 hardware JPEG engine, and returns one
+`image/jpeg`. `GET /camera/status` reports dimensions, quality, encoded-frame
+count, and initialization detail. Camera errors do not fail the network or OTA
+services.
 
 There is no automatic update polling. The PI4 or an operator explicitly starts
 each update check.

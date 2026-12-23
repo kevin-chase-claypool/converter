@@ -38,7 +38,7 @@
 | Hardware | Model / details discussed | Status | Verification needed |
 |---|---|---|---|
 | Vision MCU board | UeeKKoo `ESP32-P4-POE-ETH`, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | **Owned / commissioning** | ESP32-P4 rev v3.2 and 32 MB onboard flash identified over USB; headless Ethernet/OTA foundation is bench-verified. Verify production PoE class/port, CSI pinout/driver, and camera throughput |
-| CSI camera | OV5647 5 MP adjustable-focus module was selected | **User reports a camera physically connected to the ESP32-P4 on 2026-12-23** | Identify exact module; firmware v0.1.1 does not initialize MIPI-CSI. Verify sensor driver, lens, connector pinout/orientation, supported modes, focus and image quality |
+| CSI camera | OV5647 5 MP adjustable-focus module was selected | **Camera physically connected to the corrected connector orientation on 2026-12-23; identity still unconfirmed** | Firmware v0.2.0 initializes the OV5647 MIPI-CSI/ISP path but returns `ESP_ERR_NOT_FOUND`. Identify the actual attached module, inspect the cable after the initial reversed insertion, and verify I2C detection, driver, modes, focus and image quality before claiming camera bring-up |
 | CSI cable | 200 mm 22-to-15-pin ribbon | **Selected; purchase unconfirmed** | Pinout, orientation, length suitability |
 | Network switch | Steloproad 3-port Gigabit PoE switch, 12–48 V advertised | **Selected; purchase unconfirmed** | Actual port count, 12 V input and PoE output capability |
 | Lighting | BTF-LIGHTING 12 V, 4000 K COB LED strip | **Selected; purchase unconfirmed** | Two ~500 mm stationary segments, wiring |

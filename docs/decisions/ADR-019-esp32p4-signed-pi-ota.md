@@ -1,7 +1,7 @@
 # ADR-019: Signed, PI4-hosted OTA for the ESP32-P4 Ethernet endpoint
 
-- Status: accepted and implemented; production PoE path and PI4-triggered
-  manifest check verified, newer-release PI4 rollout and rollback pending
+- Status: accepted and implemented; production PoE path and real signed PI4
+  rollout to `ota_1` verified, deliberate rollback pending
 - Date: 2026-12-23
 
 ## Context
