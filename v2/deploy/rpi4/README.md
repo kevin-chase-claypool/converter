@@ -37,23 +37,24 @@ The staging service was deployed and verified on 2026-12-12:
 | Existing HMI | `xytheta-hmi-web.service` remained active |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-Latest deployment (2026-12-22, after the Plasma job reached `Completed` and
-the controller returned to Idle): Sender
-`70ae945f-dirty-20261222220222` is active as PID `327725`, with rollback
-`9fa5bf8e-dirty-20261222215018`. It retains acknowledged tool state, stream
-phase, command kind/index/phase timing, rolling acknowledgement rate, and
-latency, and publishes `commissioningEvidence` for P113/P116. The service
-restart cleared all four volatile evidence flags; the rebuilt Windows
-Converter Release is polling that field while awaiting an operator macro run.
+Latest deployment (2026-12-22, controller Idle with no active job or
+operation): Sender `a1951488-dirty-20261223000928` is active as PID `331678`,
+with rollback `70ae945f-dirty-20261222220222`. It restores P113-only
+home/registration/pre-start-pen-clear Preflight, keeps P116 as optional
+P115-confirmed full-retract/park, and streams live status during long
+commissioning writes. Sender restart cleared all volatile evidence. HMI
+`a1951488-dirty-20261223000955` is active with cache-busted
+`20261222-livecommission` assets.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured
 with hardware authority, job-runtime controls, guarded commissioning, exact
 `ZA` baseline, and `converter-v2-python-bridge` profile. The clean two-inch
 square and later operator print were run under that configuration. Restarting
-the service clears volatile evidence, so operators refresh P113 then P116
-before job authority is used. The exact release target can change; preserving
-the reviewed environment and retaining explicit gates is the stable contract.
+the service clears volatile evidence, so operators refresh P113 before job
+authority is used. P116 remains available as optional full retract and
+off-bed park. The exact release target can change; preserving the reviewed
+environment and retaining explicit gates is the stable contract.
 
 The Task 5 deployment on 2026-12-12 also replaced the HMI static server with
 `hmi/server.py`. `xytheta-hmi-web.service` now loads

@@ -86,7 +86,13 @@ center frame is a valid print start position.
   passed **512/512**. HMI smoke and desktop smoke pass; the HMI Python suite
   passed **75/75**.
 - No P113/P116 macro, firmware setting, or controller command bytes changed.
-  Deployment verification is recorded after release activation below.
+- Sender `a1951488-dirty-20261223000928` is active as PID `331678` over rollback
+  `70ae945f-dirty-20261222220222`; HMI
+  `a1951488-dirty-20261223000955` is active over rollback
+  `ff695f96-dirty-20261222215652`, and Windows Converter Release was relaunched
+  as PID `30928`. Live UI exposes four checklist cards with Home & Register as
+  the sole commissioning prerequisite. Sender restart cleared prior volatile
+  evidence as designed; the next operator P113 run exercises live activation.
 
 ## Struggles and rejected approaches
 

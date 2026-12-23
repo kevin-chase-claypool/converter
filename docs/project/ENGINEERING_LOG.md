@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-home-register-satisfies-print-preflight"></a>
-### 🟨 2026-12-22 - RP23CNC/SENDER/PREFLIGHT/VERIFIED - Restore Home & Register-only print workflow
+### 🟩 2026-12-22 - RP23CNC/SENDER/PREFLIGHT/DEPLOYED - Restore Home & Register-only print workflow
 
 - Git history showed the 2026-12-21 controller-bound provider added an off-bed
   park requirement and stopped counting P113 as pen-clear, making P116
@@ -18,11 +18,17 @@
 - Regression first failed on missing pen-clear and park. Release build is clean,
   suite passes **512/512**, HMI Node/desktop smoke pass, and HMI Python passes
   **75/75**. Evidence: `RPSW-20261222-002`; ADR-109.
+- Deployment: Sender `a1951488-dirty-20261223000928` is active as PID `331678`
+  over rollback `70ae945f-dirty-20261222220222`; HMI
+  `a1951488-dirty-20261223000955` is active over rollback
+  `ff695f96-dirty-20261222215652`; Windows Release PID `30928` shows the new
+  four-card checklist. Restart cleared volatile evidence; one fresh P113 run
+  validates live activation.
 - Category: rp23cnc-software, windows-software, grblhal, sender, preflight,
   safety, p113, p116, home-register, checklist.
 
 <a id="elog-20261222-live-commissioning-bed-gantry-preview"></a>
-### 🟨 2026-12-22 - SENDER/HMI/LIVE-PREVIEW/VERIFIED - Animate bed and gantries during commissioning
+### 🟩 2026-12-22 - SENDER/HMI/LIVE-PREVIEW/DEPLOYED - Animate bed and gantries during commissioning
 
 - Live P113 observation showed Sender held the Telnet reader gate while waiting
   for the long `G65` response; positions remained at the starting park until
@@ -40,6 +46,10 @@
   work mapping, full-A fallback, and palette selection. .NET Release passes
   **512/512**, HMI Python **75/75**, Node/desktop smoke pass. No autonomous
   physical macro was triggered. Evidence: `WSW-20261222-020`.
+- Deployment: the Sender/HMI releases above serve
+  `live-preview.js?v=20261222-livecommission` and report connected fresh Idle
+  after restart. Operator-supervised P113/P116 motion remains the final live
+  visual check.
 - Category: windows-software, rp23cnc-software, sender, grblhal, live-preview,
   webgl, plasma, commissioning, p113, p116, gantry, rotating-bed.
 
