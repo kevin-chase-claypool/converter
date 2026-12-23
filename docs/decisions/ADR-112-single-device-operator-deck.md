@@ -62,8 +62,13 @@ process and feature sidebars.
   ViewModel operator availability.
 - Phone/desktop Node smoke, syntax, ETA, and WebGL renderer checks pass; HMI
   Python passes **83/83**.
-- Live visual verification is recorded after the matching HMI and Host
-  deployment.
+- HMI `c281917d-20261223204621` and rebuilt Windows Host PID `34308` are
+  active. Live visual verification confirmed the embedded HMI is monitor-only
+  with no action controls, the right sidebar starts with one Operator Deck and
+  per-control reasons, duplicate service/queue controls are gone, and the
+  dedicated monitor preview has no overlap. Sender was disconnected after a
+  later external Pi reboot with a differing runtime network profile, so no
+  live job control was sent.
 
 ## Files
 

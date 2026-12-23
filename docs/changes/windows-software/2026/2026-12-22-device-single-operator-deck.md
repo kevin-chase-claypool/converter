@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - v2/src/ConverterV2.Host/Views/DeviceOperatorDeck.xaml
   - v2/src/ConverterV2.Host/Views/DeviceControllerSettingsPanel.xaml
@@ -89,8 +89,21 @@ the user needed to slice, send, home/register, connect Sender, or start a job.
 - Node syntax, phone smoke, desktop smoke, ETA-estimator, and WebGL renderer
   checks pass; HMI Python passes **83/83**.
 - Prepare and Preview sidebars were not changed.
-- Live post-deploy layout and embedded monitor-mode verification are recorded
-  after the matching HMI and Host deployment.
+- HMI OTA `c281917d-20261223204621` is active as PID `3255` with
+  `NRestarts=0`, archive SHA-256
+  `c319e05dad3786177495aca30440ad6e8db1c23877bcec92f47285c151dfee8f`,
+  rollback `99f04c16-20261223204316`. First live inspection found the legacy
+  multi-pane Current print card overlapped at embedded width; monitor mode was
+  changed to a dedicated single Live monitor preview card and the asset key
+  advanced to `20261222-monitor`. Repeat visual inspection showed clean
+  non-overlapping cards.
+- Windows Release rebuilt with zero warnings/errors and launched as Host PID
+  `34308`. Visual Device inspection confirmed the embedded pane is monitor-only
+  with no sidebar, navigation, Operator Controls, or Protected Commissioning;
+  the right side starts with one Operator Deck, a reason beneath Start, Pause,
+  and Stop, and a Next action card. Home & Register was removed from Device
+  service actions, and the conditional Print Packages card replaces embedded
+  queue controls.
 
 ## Struggles and rejected approaches
 
@@ -113,6 +126,11 @@ the user needed to slice, send, home/register, connect Sender, or start a job.
   single Sender job; the phone/desktop full consoles remain available for that
   workflow.
 - No live job was started or paused during verification.
+- During final verification the Pi rebooted and its runtime machine profile
+  came up as `10.10.10.1/24`, `autoconnect=yes`, unlike the repository profile.
+  This was not changed by the deployment. The controller Telnet listener reset
+  before its banner, so Sender was disconnected and the deck correctly showed
+  reasons rather than enabling controls.
 
 ## Files
 

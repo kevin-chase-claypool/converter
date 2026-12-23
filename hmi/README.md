@@ -433,23 +433,23 @@ The kiosk starts at the live monitor URL, not forced demo mode. **Home → Syste
 status → Try interactive demo** remains available for simulation review.
 
 The manual pen-change, single safe Pause, phase-aware ETA, live MAX17043
-battery percentage, cache-busted asset, phone, and embedded desktop HMI OTA was
-deployed on 2026-12-22. Active release:
+battery percentage, monitor-only embedded presentation, cache-busted asset,
+phone, and desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-f499fa74-20261223194121
+c281917d-20261223204621
 ```
 
 Previous rollback release:
 
 ```text
-0f51ca95-20261223182300
+99f04c16-20261223204316
 ```
 
 The archive SHA-256 was
-`dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`.
+`c319e05dad3786177495aca30440ad6e8db1c23877bcec92f47285c151dfee8f`.
 Exactly two HMI releases remain. The active release is built from clean commit
-`f499fa74`; the rollback keeps clean `0f51ca95`. The bundle contains only the
+`c281917d`; the rollback keeps clean `99f04c16`. The bundle contains only the
 allowlisted HMI/deployment paths; unrelated workspace changes, including
 untracked `G-code`, `host`, and `ioSender`, are not included.
 
@@ -457,27 +457,29 @@ Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
 `{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
-entry documents requested `20261222-battery` assets; the served phone and
+entry documents requested `20261222-monitor` assets; the served phone and
 desktop scripts contain one Pause button with no After stroke control,
 `AwaitingPenChange`, sequential Cyan/Magenta/Black prompts, safe pause-boundary
-handling, a 30-second-refresh battery percentage pill, and phase/package ETA display.
+handling, a 30-second-refresh battery percentage pill, phase/package ETA, and
+desktop `embed=monitor` presentation.
 `operator-controls.js` maps its single `canPause` policy to Sender's
 `canPauseAfterStroke` capability and exposes package pen-change eligibility;
 `server.py` maps the fixed pause-after-stroke and package routes.
 The installed unit invokes `server.py` with both proxy flags.
 `/api/sender/monitor` reported no active job/operation and an empty queue.
-After the storm power-down, the existing isolated Ethernet profile was brought
-up without changing its settings; the default route remained on Wi-Fi. Sender
-reports Connected/fresh Idle with `hasHardwareAuthority=true`. Sender
-`0a3cb029-20261223180728` remains active as PID `2227` with zero restarts,
-including the final established-poll detach/dispose cleanup. HMI
-`f499fa74-20261223194121` is active as PID `6986` with zero restarts.
-`/api/settings/battery` returned a fresh snapshot at `23.1%`, `3.896 V`, and
-charging; the embedded HMI visibly displayed the rounded battery pill. One
-installer curl probe timed out at 3 seconds after receiving data, so page,
-script, battery endpoint, policy, monitor, and service checks were repeated
-independently and all passed. No homing, macro, job, or motion command was
-sent.
+Sender `0a3cb029-20261223180728` remains active as PID `2227` with zero
+restarts. HMI `c281917d-20261223204621` is active as PID `3255` with zero
+restarts. `/api/settings/battery` returned a fresh `82.4%`, `4.08 V`, not
+charging. Converter Device visual verification confirmed that `embed=monitor`
+hides the sidebar/navigation and all operator/commissioning controls, shows
+the live overview, metrics, battery and dedicated preview without overlap, and
+leaves Operator Controls to the Windows Operator Deck. One installer curl probe
+timed out at 3 seconds after receiving data, so page, script, service, visual,
+and endpoint checks were repeated independently and passed. No homing, macro,
+job, or motion command was sent. The Pi rebooted during verification with an
+externally changed machine profile (`10.10.10.1/24`, `autoconnect=yes`), so
+Sender was left `Disconnected` and that network change was not modified here;
+see [`../docs/integration/MACHINE_NETWORK.md`](../docs/integration/MACHINE_NETWORK.md).
 
 ### HMI OTA
 

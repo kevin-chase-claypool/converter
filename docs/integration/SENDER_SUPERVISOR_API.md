@@ -51,13 +51,15 @@ and off-bed park. A supervised two-inch square completed automatically in
 After the storm power-down, the existing `converter-machine-eth0` profile was
 raised without changing settings on 2026-12-22. Clean Sender release
 `0a3cb029-20261223180728` is active as PID `2227` with `NRestarts=0`; it
-reports `grblhal-telnet`, `hasHardwareAuthority=true`, Connected/fresh Idle,
-no active job/operation, and an empty queue. The command phase and boundary
-pause fields below are present on that live service. HMI release
-`f499fa74-20261223194121` is active with the single safe Pause control and live
-battery percentage (phone and desktop assets `20261222-battery`), and Windows
-Host PID `35328` was relaunched after the battery pill was visually verified in
-the embedded Device HMI.
+reported Connected/fresh Idle with hardware authority, no active
+job/operation, and an empty queue before a later external Pi reboot changed the
+runtime Ethernet profile and left controller observation disconnected. The
+network profile was not modified by the deployment. HMI release
+`c281917d-20261223204621` is active with one safe Pause, live battery
+percentage, and desktop `embed=monitor` (assets `20261222-monitor`). Windows
+Host PID `34308` was rebuilt and relaunched; Device visual verification showed
+the read-only monitor and single Operator Deck without overlap or duplicate
+controls.
 
 ## Runtime boundary
 

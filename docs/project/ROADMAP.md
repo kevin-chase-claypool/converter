@@ -1990,7 +1990,14 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   **83/83**; assets advance to `20261222-battery`. HMI
   `f499fa74-20261223194121` is active (PID `6986`, zero restarts), and the
   embedded Converter Device HMI visibly shows the live rounded percentage and
-  charging state.
+  charging state. Progress 2026-12-22: approved Device consolidation is
+  deployed—HMI `c281917d-20261223204621` and Windows Host PID `34308` show one
+  Operator Deck with per-control reasons and a read-only monitor-only embedded
+  HMI; conditional Print Packages preserves CMYK queue/pen-change actions.
+  Full Debug/Release .NET **525/525** and HMI Python **83/83** pass. Live
+  motion-button validation remains pending because an external Pi reboot left
+  controller observation disconnected. Evidence: `WSW-20261222-028`,
+  `ADR-112`.
   Evidence: `WSW-20261222-025`, `WSW-20261222-026`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout

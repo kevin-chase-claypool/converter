@@ -63,25 +63,25 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    f499fa74-20261223194121
-rollback  0f51ca95-20261223182300
-archive   dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6
+active    c281917d-20261223204621
+rollback  99f04c16-20261223204316
+archive   c319e05dad3786177495aca30440ad6e8db1c23877bcec92f47285c151dfee8f
 ```
 
 Both release directories are `0755 root:root`. The latest bundle passed
 checksum, service, HTTPS-policy, settings, camera, and Sender health gates and
 remained active after the transaction. Independent post-OTA checks confirmed
-`xytheta-hmi-web.service` active/running as PID `6986` with `NRestarts=0`,
-phone and desktop documents on `20261222-battery`, one Pause/no After stroke,
-and the live read-only battery endpoint. `/api/settings/battery` returned a
-fresh guard snapshot (`23.1%`, `3.896 V`, charging). The Converter embedded HMI
-visibly showed the rounded battery pill (`24% · Charging`). One installer curl
-probe timed out at 3 seconds after receiving data, so the full page, script,
-battery endpoint, service, and policy checks were repeated separately and
-passed.
+`xytheta-hmi-web.service` active/running as PID `3255` with `NRestarts=0`,
+phone and desktop documents on `20261222-monitor`, and the read-only battery
+snapshot (`82.4%`, `4.08 V`, not charging). The Converter embedded HMI in
+`embed=monitor` mode was visually verified without sidebar, operator controls,
+commissioning actions, or card overlap; it shows live status, metrics, battery,
+and a dedicated Live monitor preview. One installer curl probe timed out at
+3 seconds after receiving data, so page, script, service, and visual checks
+were repeated separately and passed.
 
-The active release is built from clean commit `f499fa74`. The rollback keeps
-clean `0f51ca95`. The allowlisted bundle does not include
+The active release is built from clean commit `c281917d`. The rollback keeps
+clean `99f04c16`. The allowlisted bundle does not include
 unrelated workspace edits such as untracked `G-code`, `host`, and `ioSender`.
 The camera configuration was created disabled and the installed 0640 root-owned
 file is preserved by later OTAs.

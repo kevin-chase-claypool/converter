@@ -34,7 +34,7 @@ The staging service was deployed and verified on 2026-12-12:
 | Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
-| Existing HMI | `xytheta-hmi-web.service` active on `f499fa74-20261223194121` |
+| Existing HMI | `xytheta-hmi-web.service` active on `c281917d-20261223204621` |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
 Latest post-storm deployment (2026-12-22, Connected/fresh Idle with no active
@@ -44,16 +44,18 @@ job/operation): Sender `0a3cb029-20261223180728` is active as PID `2227`,
 It includes manual sequential Y→C→M→K pen-change gating, Sender-owned
 P115-boundary pause-after-stroke, per-command-kind phase telemetry, non-fatal
 startup connect, and the established-poll detach/dispose cleanup. HMI
-`f499fa74-20261223194121` is active as PID `6986`, `NRestarts=0`, over rollback
-`0f51ca95-20261223182300` with archive SHA-256
-`dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`.
+`c281917d-20261223204621` is active as PID `3255`, `NRestarts=0`, over rollback
+`99f04c16-20261223204316` with archive SHA-256
+`c319e05dad3786177495aca30440ad6e8db1c23877bcec92f47285c151dfee8f`.
 Both services passed checksum and health gates. The phone and desktop
-documents request `20261222-battery` assets; served scripts passed one
+documents request `20261222-monitor` assets; served scripts passed one
 Pause/no After stroke, `AwaitingPenChange`, sequential prompt, pause-boundary,
-phase/package ETA, and battery-pill checks. The read-only battery endpoint
-returned a fresh charging snapshot (`23.1%`, `3.896 V`), and the embedded HMI
-displayed the live rounded percentage. HMI policy reports both runtime controls
-and commissioning macros enabled. Sender release
+phase/package ETA, battery-pill, and desktop `embed=monitor` checks. The
+read-only battery endpoint returned a fresh `82.4%`, `4.08 V`, not-charging
+snapshot. Converter Device visual inspection confirmed the read-only monitor,
+single Operator Deck with per-control reasons, no duplicate Home & Register,
+and clean non-overlapping preview layout. HMI policy reports both runtime
+controls and commissioning macros enabled. Sender release
 `0a3cb029-20261223180728` remained active with `NRestarts=0`.
 
 After the storm power-up, `eth0` had physical carrier but NetworkManager left
@@ -61,10 +63,19 @@ After the storm power-up, `eth0` had physical carrier but NetworkManager left
 profile was activated without changing settings: `eth0` received
 `10.10.10.10/24`, `10.10.10.2` routed through `eth0`, and the default route
 remained on Wi-Fi. Sender then connected to `10.10.10.2:23` and reached fresh
-Idle with `hasHardwareAuthority=true`. The previous disconnected OTA attempt
+Idle with `hasHardwareAuthority=true` before a later external Pi reboot. The
+previous disconnected OTA attempt
 (`514cd54f-dirty-20261223020859`) remains the earlier failure that motivated
 non-fatal startup handling. No homing, macro, job, or motion command was sent
 during this deployment.
+
+During the final Verification the Pi rebooted and its live
+`converter-machine-eth0` profile came back as `10.10.10.1/24`,
+`autoconnect=yes` (the repository source profile remains `10.10.10.10/24`,
+`autoconnect=false`). This change was not made by the deployment. The
+controller's Telnet port accepted TCP but reset before its banner, so Sender
+remained `Disconnected` with no active job/operation. The runtime profile was
+not altered.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured

@@ -9,8 +9,15 @@ profile was brought up without changing its settings: `eth0` reports
 `10.10.10.10/24`, `10.10.10.2` routes through `eth0`, and the default route
 remained on Wi-Fi. The controller became reachable at `10.10.10.2:23`.
 
-A deliberate reboot will still require the manual activation sequence below
-until `autoconnect` is separately approved.
+During the final Device/HMI verification the Pi rebooted. Its runtime
+NetworkManager profile came back as `10.10.10.1/24` with `autoconnect=yes`;
+the repository profile remains `10.10.10.10/24` with `autoconnect=false`.
+That runtime change was not made by the deployment. The controller ARP entry
+was reachable, but its Telnet listener accepted TCP and reset before sending a
+grblHAL banner, leaving Sender `Disconnected`. The owner should confirm whether
+the `.1` / autoconnect change was intentional before changing or relying on
+either profile. The repository profile still requires deliberate activation
+after reboot until this discrepancy is reconciled.
 
 One staged NetworkManager profile exists:
 

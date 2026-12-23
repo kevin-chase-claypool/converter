@@ -220,19 +220,21 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`f499fa74-20261223194121` (rollback
-`0f51ca95-20261223182300`) enables both proxy flags. Post-deploy
+`c281917d-20261223204621` (rollback
+`99f04c16-20261223204316`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
-Connected/fresh Idle, no active job or operation, and an empty work queue.
+no active job or operation, and an empty work queue before a later external Pi
+reboot left controller observation `Disconnected`.
 After the storm power-up, the existing isolated Ethernet profile was raised
 without changing its settings; the default route stayed on Wi-Fi. Both HMI
-documents requested `20261222-battery` assets, and the served scripts
+documents requested `20261222-monitor` assets, and the served scripts
 passed one Pause/no After stroke, AwaitingPenChange, sequential prompt,
 pause-boundary, phase/package ETA, and battery-pill checks. The battery
-endpoint currently returns the live MAX17043 snapshot; the Converter embedded
-HMI visibly shows the rounded percentage and charging state. The installed
+endpoint returned a fresh MAX17043 snapshot; the Converter embedded HMI in
+`embed=monitor` mode was visually verified with no sidebar/operator controls
+and no card overlap. The installed
 proxy contains the fixed `/print`, `/pause-after-stroke`, and
 `/api/settings/battery` routes. No motion-producing request was sent during
 verification.
@@ -244,10 +246,17 @@ pen-change mode, pause-after-stroke, and phase telemetry. The live reconnect
 path is regression-tested on loopback and deployed; no physical link drop was
 induced during OTA verification.
 
+During final UI verification the Pi rebooted and its runtime
+`converter-machine-eth0` profile came back as `10.10.10.1/24`,
+`autoconnect=yes`, differing from the repository profile. This was not changed
+by the deployment. The controller Telnet endpoint reset before its banner, so
+Sender remained disconnected with no active job/operation; runtime network
+settings were left untouched.
+
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`f499fa74-20261223194121` and rollback
-`0f51ca95-20261223182300` are deployed. The OTA transaction owns only
+`c281917d-20261223204621` and rollback
+`99f04c16-20261223204316` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.

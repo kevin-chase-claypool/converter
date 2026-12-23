@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-device-single-operator-deck"></a>
-### 🟩 2026-12-22 - CONVERTER/DEVICE/UX/IMPLEMENTED - Use one Operator Deck and monitor-only embedded HMI
+### 🟩 2026-12-22 - CONVERTER/DEVICE/UX/DEPLOYED - Use one Operator Deck and monitor-only embedded HMI
 
 - Converter Device had operator controls in the embedded desktop HMI, a
   duplicate Windows Pause/Resume/Stop deck, a separate Start print button, and
@@ -13,22 +13,33 @@
   Stop remains immediate.
 - Converter opens the embedded HMI with `embed=monitor`: its sidebar,
   navigation, operator controls and commissioning actions disappear, leaving
-  read-only status, position, preview, progress, current print, camera and
-  battery. Normal phone and desktop HMI layouts stay full consoles.
+  read-only status, metrics, dedicated live preview, camera and battery.
+  Normal phone and desktop HMI layouts stay full consoles.
 - Home & Register remains only in the workflow checklist. Device **Service
   Actions** retains only optional Pen Up & Park. A conditional **Print
   Packages** card in the Windows sidebar preserves FIFO Start/Resume/Retry and
   singular manual Cyan/Magenta/Black pen confirmation after removing the
   embedded action controls.
 - Verification: full Debug and isolated Release .NET **525/525**, Node
-  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **83/83** (two existing
-  rejection tests hit transient Windows socket aborts in the batch run and
-  both passed immediately in isolation). Assets advance to
+  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **83/83** clean rerun.
+  Assets advance to
   `20261222-operatordeck`; live verification then found the legacy Current
   print card's multi-pane metrics overlapped at embedded width, so monitor mode
   uses a dedicated single Live monitor preview card and advances to
   `20261222-monitor`.
-  Evidence: `WSW-20261222-028`, `ADR-112`.
+- HMI OTA `c281917d-20261223204621` is active as PID `3255`,
+  `NRestarts=0`, archive SHA-256
+  `c319e05dad3786177495aca30440ad6e8db1c23877bcec92f47285c151dfee8f`,
+  rollback `99f04c16-20261223204316`. Windows Release rebuilt cleanly and
+  relaunched as Host PID `34308`. Visual Device inspection confirmed the
+  read-only monitor (no sidebar/actions, clean non-overlapping preview),
+  Operator Deck first with Start/Pause/Stop and reasons, and no duplicate
+  Home & Register or embedded queue controls. During verification the Pi
+  rebooted with an externally changed `10.10.10.1/24`, `autoconnect=yes`
+  machine profile; controller Telnet reset before its banner, leaving Sender
+  disconnected and all deck controls correctly disabled with reasons. The
+  runtime network change was not modified. No motion was sent.
+- Evidence: `WSW-20261222-028`, `ADR-112`.
 - Category: windows-software, rp23cnc-software, converter-v2, device,
   operator-controls, usability, embedded-hmi.
 
