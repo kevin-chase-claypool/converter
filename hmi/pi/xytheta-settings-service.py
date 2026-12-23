@@ -2,6 +2,7 @@
 """Local-only, allowlisted settings API for the XY-Theta HMI."""
 
 import json
+import math
 import pathlib
 import re
 import subprocess
@@ -19,6 +20,8 @@ TIMEOUT_FILE = pathlib.Path(
 SCREEN_OFF_FILE = pathlib.Path(
     "/var/lib/xytheta-settings/screen-off-minutes.json"
 )
+BATTERY_STATUS_FILE = pathlib.Path("/run/xytheta-battery/status.json")
+BATTERY_STALE_SECONDS = 90.0
 ALLOWED_TIMEOUTS = (0, 1, 5, 10, 30)
 ALLOWED_SCREEN_OFFS = (0, 1, 5, 15, 30, 60)
 DEFAULT_SCREEN_OFF_MINUTES = 30
@@ -66,6 +69,87 @@ def read_screen_off():
         )
     except (OSError, ValueError, KeyError, TypeError):
         return DEFAULT_SCREEN_OFF_MINUTES
+
+
+def battery_status(now=None):
+    """Return the latest read-only MAX17043 fuel-gauge snapshot."""
+    current = time.time() if now is None else float(now)
+    unavailable = dict(
+        available=False,
+        ok=False,
+        percent=None,
+        voltage_volts=None,
+        charging=None,
+        stale=True,
+        age_seconds=None,
+        updated_at=None,
+        error="Battery status is unavailable.",
+    )
+    try:
+        raw = json.loads(BATTERY_STATUS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        unavailable["error"] = f"Battery status unavailable: {error}"
+        return unavailable
+    if not isinstance(raw, dict):
+        unavailable["error"] = "Battery status is invalid."
+        return unavailable
+
+    updated = raw.get("updated_at")
+    updated_at = (
+        float(updated)
+        if isinstance(updated, (int, float))
+        and not isinstance(updated, bool)
+        and math.isfinite(float(updated))
+        else None
+    )
+    age = (
+        max(0.0, current - updated_at)
+        if updated_at is not None
+        else None
+    )
+    stale = age is None or age > BATTERY_STALE_SECONDS
+    ok = raw.get("ok") is True
+    if not ok:
+        unavailable.update(
+            updated_at=updated_at,
+            age_seconds=round(age, 1) if age is not None else None,
+            stale=stale,
+            error=str(raw.get("error") or "Battery read failed.")[:200],
+        )
+        return unavailable
+    percent = raw.get("percent")
+    voltage = raw.get("voltage_volts")
+    charging = raw.get("charging_enabled")
+    if (
+        isinstance(percent, bool)
+        or not isinstance(percent, (int, float))
+        or not math.isfinite(float(percent))
+        or not 0.0 <= float(percent) <= 101.0
+        or isinstance(voltage, bool)
+        or not isinstance(voltage, (int, float))
+        or not math.isfinite(float(voltage))
+        or not 2.4 <= float(voltage) <= 4.5
+        or not isinstance(charging, bool)
+    ):
+        unavailable.update(
+            updated_at=updated_at,
+            age_seconds=round(age, 1) if age is not None else None,
+            stale=stale,
+            error=str(raw.get("error") or "Battery reading is invalid or unavailable.")[:200],
+        )
+        return unavailable
+
+    return dict(
+        available=ok,
+        ok=ok,
+        percent=round(max(0.0, min(100.0, float(percent))), 1),
+        voltage_volts=round(float(voltage), 3),
+        charging=charging,
+        stale=stale,
+        age_seconds=round(age, 1) if age is not None else None,
+        updated_at=updated_at,
+        error=None if ok else str(raw.get("error") or "Battery read failed.")[:200],
+    )
 
 
 def validate_inactivity(timeout_minutes, screen_off_minutes):
@@ -265,6 +349,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(200, dict(minutes=read_timeout()))
             if self.path == "/screen-off":
                 return self.respond(200, dict(minutes=read_screen_off()))
+            if self.path == "/battery":
+                return self.respond(200, battery_status())
             if self.path == "/status":
                 brightness = (
                     int(BACKLIGHT.read_text()) if BACKLIGHT.exists() else 15

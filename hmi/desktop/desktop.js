@@ -13,6 +13,8 @@
     diagnosticsQueued: false,
     network: null,
     brightness: null,
+    battery: null,
+    batteryError: "",
     timeoutMinutes: null,
     settingsError: "",
     runtimeControlsEnabled: false,
@@ -45,6 +47,7 @@
   var content = document.getElementById("content");
   var nav = document.getElementById("desktop-nav");
   var pageTitle = document.getElementById("page-title");
+  var batteryPill = document.getElementById("battery-pill");
   var connectionPill = document.getElementById("connection-pill");
   var lastUpdated = document.getElementById("last-updated");
   var runtimePolicyBadge = document.getElementById("runtime-policy-badge");
@@ -745,6 +748,40 @@
     return "waiting";
   }
 
+  function batteryView() {
+    var data = app.battery;
+    if (!data || data.available !== true || typeof data.percent !== "number") {
+      return {
+        available: false,
+        label: "Battery —",
+        detail: app.batteryError || (data && data.error) || "Battery status unavailable",
+        kind: "waiting",
+        charging: false
+      };
+    }
+    var percent = Math.max(0, Math.min(100, Number(data.percent)));
+    var charging = data.charging === true;
+    var stale = data.stale === true;
+    var kind = stale ? "waiting" : percent < 20 ? "bad" : charging ? "good" :
+      percent < 50 ? "waiting" : "good";
+    var detail = percent.toFixed(1) + "% · " + (charging ? "charging" : "on battery");
+    if (typeof data.voltage_volts === "number") {
+      detail += " · " + data.voltage_volts.toFixed(3) + " V";
+    }
+    if (typeof data.age_seconds === "number") {
+      detail += " · updated " + Math.round(data.age_seconds) + " s ago";
+    }
+    if (stale) detail += " · stale";
+    return {
+      available: true,
+      label: "Battery " + Math.round(percent) + "%" +
+        (charging ? " · Charging" : "") + (stale ? " · Stale" : ""),
+      detail: detail,
+      kind: kind,
+      charging: charging
+    };
+  }
+
   function card(title, body, classes) {
     return '<section class="card ' + (classes || "") + '"><div class="card-header"><h2>' +
       escapeHtml(title) + '</h2></div>' + body + '</section>';
@@ -1295,11 +1332,14 @@
   }
 
   function renderNetwork() {
+    var battery = batteryView();
     return '<div class="dashboard-grid">' +
       card("Pi network interfaces", networkState(app.network), "wide") +
       card("Pi display settings", meta([
         ["Display brightness", app.brightness === null ? "Unavailable" : String(app.brightness) + " / 31"],
         ["Display timeout", app.timeoutMinutes === null ? "Unavailable" : String(app.timeoutMinutes) + " minutes"],
+        ["HMI battery", escapeHtml(battery.detail)],
+        ["Battery source", "X728 MAX17043 fuel gauge"],
         ["Settings path", app.settingsError ? escapeHtml(app.settingsError) : "Same-origin via HMI proxy"]
       ]), "third") +
       card("Remote access", meta([
@@ -1556,6 +1596,12 @@
     };
     renderNav();
     pageTitle.textContent = sections[app.section].title;
+    var battery = batteryView();
+    batteryPill.textContent = battery.label;
+    batteryPill.className = "status-pill battery-pill " + battery.kind +
+      (battery.charging ? " charging" : "");
+    batteryPill.setAttribute("title", battery.detail);
+    batteryPill.setAttribute("aria-label", "HMI " + battery.detail);
     connectionPill.textContent = statusLabel();
     connectionPill.className = "status-pill " + statusClass();
     runtimePolicyBadge.textContent = app.runtimeControlsEnabled ?
@@ -1593,6 +1639,17 @@
       render();
     }).catch(function (error) {
       app.settingsError = error.message || "Pi settings unavailable";
+      render();
+    });
+  }
+
+  function loadBattery() {
+    app.batteryError = "";
+    fetchJson("/api/settings/battery").then(function (data) {
+      app.battery = data || null;
+      render();
+    }).catch(function (error) {
+      app.batteryError = error.message || "Battery status unavailable";
       render();
     });
   }
@@ -1781,6 +1838,7 @@
   render();
   loadRuntimePolicy();
   loadSettings();
+  loadBattery();
   loadSenderDiagnostics();
   loadCameraStatus(false);
   if (typeof setInterval === "function") {
@@ -1792,5 +1850,8 @@
         loadCameraStatus(false);
       }
     }, 5000);
+    setInterval(function () {
+      loadBattery();
+    }, 30000);
   }
 })();

@@ -30,6 +30,11 @@ SETTINGS_STATUS_BODY = (
     b'"ethernet":{"interface":"eth0","state":"unavailable","ipv4":[]},'
     b'"brightness":20}'
 )
+SETTINGS_BATTERY_BODY = (
+    b'{"available":true,"ok":true,"percent":17.5,"voltage_volts":3.865,'
+    b'"charging":true,"stale":false,"age_seconds":12.0,'
+    b'"updated_at":1798054415.0,"error":null}'
+)
 SENDER_DIAGNOSTICS_BODY = (
     b'{"serviceMode":"mock","hasHardwareAuthority":false,'
     b'"runtime":{"buildId":"test-build"},"jobs":[]}'
@@ -275,6 +280,9 @@ class FakeSettingsHandler(BaseHTTPRequestHandler):
         )
         if self.path == "/status":
             self.send_json(200, SETTINGS_STATUS_BODY)
+            return
+        if self.path == "/battery":
+            self.send_json(200, SETTINGS_BATTERY_BODY)
             return
         if self.path == "/timeout":
             self.send_json(200, b'{"minutes":5}')
@@ -1331,15 +1339,15 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
             viewport_fit = response.read().decode("utf-8")
 
-        self.assertIn('src="./live-preview.js?v=20261222-singlepause"', html)
-        self.assertIn('src="../live-preview.js?v=20261222-singlepause"', desktop_html)
-        self.assertIn('src="./plasma-renderer.js?v=20261222-singlepause"', html)
-        self.assertIn('src="../plasma-renderer.js?v=20261222-singlepause"', desktop_html)
-        self.assertIn('src="./eta-estimator.js?v=20261222-singlepause"', html)
-        self.assertIn('src="../eta-estimator.js?v=20261222-singlepause"', desktop_html)
-        self.assertIn('src="./operator-controls.js?v=20261222-singlepause"', html)
-        self.assertIn('src="../operator-controls.js?v=20261222-singlepause"', desktop_html)
-        self.assertIn('src="./viewport-fit.js?v=20261222-singlepause"', html)
+        self.assertIn('src="./live-preview.js?v=20261222-battery"', html)
+        self.assertIn('src="../live-preview.js?v=20261222-battery"', desktop_html)
+        self.assertIn('src="./plasma-renderer.js?v=20261222-battery"', html)
+        self.assertIn('src="../plasma-renderer.js?v=20261222-battery"', desktop_html)
+        self.assertIn('src="./eta-estimator.js?v=20261222-battery"', html)
+        self.assertIn('src="../eta-estimator.js?v=20261222-battery"', desktop_html)
+        self.assertIn('src="./operator-controls.js?v=20261222-battery"', html)
+        self.assertIn('src="../operator-controls.js?v=20261222-battery"', desktop_html)
+        self.assertIn('src="./viewport-fit.js?v=20261222-battery"', html)
         self.assertNotIn("viewport-fit.js", desktop_html)
         self.assertEqual('"cache"', entry_headers["Clear-Site-Data"])
         self.assertIn("workCoordinateOffset", script)
@@ -1402,6 +1410,21 @@ class MonitorProxyTests(unittest.TestCase):
         self.assertEqual("application/json", content_type)
         self.assertEqual(
             ("GET", "/status", "", b""),
+            FakeSettingsHandler.requests[-1],
+        )
+
+    def test_pi_battery_status_is_proxied_read_only(self):
+        with urlopen(
+            self.proxy_url("/api/settings/battery"),
+            timeout=5,
+        ) as response:
+            body = response.read()
+            content_type = response.headers["Content-Type"]
+
+        self.assertEqual(SETTINGS_BATTERY_BODY, body)
+        self.assertEqual("application/json", content_type)
+        self.assertEqual(
+            ("GET", "/battery", "", b""),
             FakeSettingsHandler.requests[-1],
         )
 

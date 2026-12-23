@@ -1,5 +1,25 @@
 # Engineering Log
 
+<a id="elog-20261222-hmi-battery-percent"></a>
+### 🟩 2026-12-22 - HMI/BATTERY/TELEMETRY/IMPLEMENTED - Show live MAX17043 charge percentage
+
+- The X728 MAX17043 guard already wrote percent and voltage every 30 seconds to
+  `/run/xytheta-battery/status.json`, but no HMI surface displayed it. The live
+  pre-deploy reading was 17.5% at 3.865 V with charging enabled.
+- Added validated read-only settings route `/battery`, fixed same-origin proxy
+  `/api/settings/battery`, and a 30-second phone/desktop header pill showing
+  rounded percent and `CHG` while charging. Low readings use danger styling;
+  unavailable/failed or older-than-90-second readings never present an old
+  percent as current.
+- Pi settings now shows charge percent, charging/on-battery state, cell
+  voltage, snapshot age, and fuel-gauge source. The proposed operator-interface
+  mockup includes the same persistent battery indicator.
+- Verification: HMI Python **83/83**, Node syntax/phone/desktop/ETA/WebGL checks,
+  and focused battery/settings/proxy tests pass. Assets advance from
+  `20261222-singlepause` to `20261222-battery`. Evidence: `WSW-20261222-027`.
+- Category: windows-software, rp23cnc-software, hmi, battery, max17043, x728,
+  telemetry, pi-settings.
+
 <a id="elog-20261222-single-safe-pause-control"></a>
 ### 🟩 2026-12-22 - HMI/CONVERTER/OPERATOR/DEPLOYED - Replace After stroke with one safe Pause button
 

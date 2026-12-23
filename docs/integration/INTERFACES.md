@@ -175,6 +175,7 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `POST /api/sender/controller/commissioning/home-register` | bodyless guarded Sender `G65 P113` through the HMI-owned lease and confirmation header |
 | `POST /api/sender/controller/commissioning/pen-up-park` | bodyless guarded Sender `G65 P116` through the HMI-owned lease and confirmation header |
 | `GET /api/settings/status` | loopback settings `GET /status` |
+| `GET /api/settings/battery` | read-only MAX17043 charge, voltage, charging, and snapshot age |
 | `GET /api/settings/timeout` | loopback settings `GET /timeout` |
 | `POST /api/settings/brightness` | loopback settings `POST /brightness` |
 | `POST /api/settings/timeout` | loopback settings `POST /timeout` |

@@ -13,6 +13,9 @@ Home & Register includes pen-clear and is
 sufficient to print; Pen Up & Park is optional full retract/off-bed park. The Pi-local HMI server keeps the Sender
 bearer token and temporary owner lease server-side, so neither browser receives
 either credential.
+Both phone and desktop headers show a live HMI battery percentage from the
+X728 MAX17043 fuel gauge; **Pi settings** adds charge state, cell voltage, and
+reading age. Low or stale readings change the battery pill to a warning.
 
 The selected **Theta Turnstone** visual theme uses pure black surfaces with
 red/gold status accents, original carved-stone vector borders, the SIL OFL
@@ -341,6 +344,7 @@ URLs can take effect:
 /api/sender/storage
 /api/sender/storage/integrity
 /api/settings/status
+/api/settings/battery
 /api/settings/timeout
 /api/settings/screen-off
 /api/settings/brightness
@@ -617,7 +621,12 @@ The battery guard reads the X728 V2.5 MAX17043 fuel gauge at I²C address
 `0x36`, disables charging at or above 80%, resumes at or below 75%, and holds
 the last valid state inside that band. A first boot or corrupt state inside the
 band fails closed with charging disabled. It publishes read-only state at
-`/run/xytheta-battery/status.json`; the HMI has no charger override.
+`/run/xytheta-battery/status.json`; the HMI has no charger override. The
+settings service validates that snapshot and exposes `/api/settings/battery`
+through the same-origin proxy. Phone and desktop HMI headers refresh the
+battery pill every 30 seconds; a missing, failed, or older-than-90-second
+reading is shown as unavailable or stale rather than reusing an old percent as
+current.
 
 Power actions stop the HMI and its local services; they do not itself prove that
 the plotter is idle or the pen is parked. The operator confirmation says so,

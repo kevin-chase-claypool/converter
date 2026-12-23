@@ -25,6 +25,15 @@ button:disabled{cursor:not-allowed;opacity:.46;filter:grayscale(.2)}
 .status-link.warn{border-color:#e0bd73;color:#6e4800}.status-link.warn .status-link-dot{background:#c17d08;box-shadow:0 0 0 3px #c17d0822}
 .status-link.danger{border-color:#e5a4a4;color:#8c2020;background:#fff3f3}.status-link.danger .status-link-dot{background:#c03939;box-shadow:0 0 0 3px #c0393922}
 .status-link-chevron{flex:0 0 auto;font-size:21px;line-height:1;color:inherit;opacity:.72}
+.battery-pill{display:inline-flex;align-items:center;gap:7px;flex:0 0 auto;min-width:92px;height:48px;padding:5px 9px;border:1px solid #c5d3e5;border-radius:11px;background:#f2f6fb;color:#173863;overflow:hidden}
+.battery-shell{position:relative;display:block;flex:0 0 auto;width:24px;height:13px;border:2px solid currentColor;border-radius:3px}
+.battery-shell::after{content:"";position:absolute;top:2px;right:-6px;width:3px;height:5px;border-radius:0 2px 2px 0;background:currentColor}
+.battery-shell i{position:absolute;inset:2px 2px 2px 2px;border-radius:1px;background:currentColor;transform:scaleX(var(--battery-level,0));transform-origin:left center;transition:transform .3s ease}
+.battery-copy{display:grid;min-width:0;line-height:1.05}
+.battery-copy small{font-size:8px;font-weight:850;letter-spacing:.07em;color:#63758b}
+.battery-copy strong{font-size:12px;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
+.battery-pill.good{border-color:#9ed3bb;color:#075c36}.battery-pill.warn{border-color:#e0bd73;color:#865100;background:#fff7e4}.battery-pill.danger{border-color:#e5a4a4;color:#a42727;background:#fff0f0}
+.battery-pill.charging .battery-shell{filter:drop-shadow(0 0 3px currentColor)}
 .dro{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:9px 12px;gap:8px;background:#fff;border-bottom:1px solid #dce3ed}
 .axis{min-width:0;background:#eff3f9;border-radius:10px;padding:9px 5px;text-align:center}
 .axis small{display:block;font-size:12px;font-weight:800;color:#52657e}
@@ -219,6 +228,10 @@ h3{font-size:16px}
   .status-link-copy strong{font-size:12px}
   .status-link-dot{width:7px;height:7px}
   .status-link-chevron{font-size:18px}
+  .battery-pill{min-width:0;height:44px;padding:4px 6px;gap:4px}
+  .battery-copy small{display:none}
+  .battery-copy strong{font-size:11px}
+  .battery-shell{width:21px;height:12px}
   .back{width:42px;height:42px;font-size:26px}
   .brand-mark{width:38px;height:38px;font-size:13px}
   .bar-title{font-size:18px;letter-spacing:.015em}
@@ -266,6 +279,10 @@ html.phone-fit-active .status-link-copy small{font-size:8px}
 html.phone-fit-active .status-link-copy strong{font-size:12px}
 html.phone-fit-active .status-link-dot{width:7px;height:7px}
 html.phone-fit-active .status-link-chevron{font-size:18px}
+html.phone-fit-active .battery-pill{min-width:0;height:44px;padding:4px 6px;gap:4px}
+html.phone-fit-active .battery-copy small{display:none}
+html.phone-fit-active .battery-copy strong{font-size:11px}
+html.phone-fit-active .battery-shell{width:21px;height:12px}
 html.phone-fit-active .back{width:42px;height:42px;font-size:26px}
 html.phone-fit-active .brand-mark{width:38px;height:38px;font-size:13px}
 html.phone-fit-active .bar-title{font-size:18px;letter-spacing:.015em}

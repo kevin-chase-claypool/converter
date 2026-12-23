@@ -165,6 +165,7 @@ button { cursor: pointer; }
 .status-pill.good { background: #dff5ea; color: var(--green); }
 .status-pill.waiting { background: #fff0cc; color: var(--amber); }
 .status-pill.bad { background: #fde7e9; color: var(--red); }
+.battery-pill { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .button {
   min-height: 38px;

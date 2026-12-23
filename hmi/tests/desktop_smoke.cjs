@@ -32,7 +32,10 @@ function makeNode(id) {
     innerHTML:"",
     textContent:"",
     className:"",
+    attributes:{},
     classList:{add(){},remove(){}},
+    setAttribute(name, value){this.attributes[name]=String(value);},
+    getAttribute(name){return this.attributes[name] ?? null;},
     addEventListener(name, callback){events[id+":"+name]=callback;}
   };
 }
@@ -80,7 +83,7 @@ function queuePackage(name, state, completedPrograms, options) {
 }
 
 for (const id of [
-  "content", "desktop-nav", "page-title", "connection-pill",
+  "content", "desktop-nav", "page-title", "battery-pill", "connection-pill",
   "last-updated", "refresh-button", "toast", "runtime-policy-badge",
   "browser-policy-text"
 ]) {
@@ -116,6 +119,15 @@ const context = vm.createContext({
         json(){return Promise.resolve({
           runtimeControlsEnabled,
           commissioningMacrosEnabled
+        });}
+      });
+    }
+    if (url === "/api/settings/battery") {
+      return Promise.resolve({
+        ok:true,
+        json(){return Promise.resolve({
+          available:true,ok:true,percent:17.5,voltage_volts:3.865,
+          charging:true,stale:false,age_seconds:12,updated_at:1234,error:null
         });}
       });
     }
@@ -359,6 +371,7 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /browser-test\.gcode/);
   assert.match(nodes.content.innerHTML, /Xθ \/ Yθ/);
   assert.equal(nodes["connection-pill"].textContent, "Live");
+  assert.match(nodes["battery-pill"].textContent, /Battery 18% · Charging/);
 
   monitorCallbacks.onSnapshot({
     streamId:"desktop-stream",

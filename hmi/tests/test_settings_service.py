@@ -1,5 +1,6 @@
 """Focused tests for the Pi settings service network-status contract."""
 
+import json
 import importlib.util
 import pathlib
 import tempfile
@@ -149,6 +150,74 @@ class InactivitySettingsTests(unittest.TestCase):
             path = pathlib.Path(directory) / "settings" / "minutes.json"
             SERVICE.write_minutes(path, 15)
             self.assertEqual(path.read_text(encoding="utf-8"), '{"minutes": 15}')
+
+
+class BatteryStatusTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.status_path = pathlib.Path(self.temporary.name) / "battery.json"
+        self.patch = mock.patch.object(
+            SERVICE, "BATTERY_STATUS_FILE", self.status_path
+        )
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.temporary.cleanup()
+
+    def write_status(self, **overrides):
+        document = {
+            "ok": True,
+            "percent": 17.5,
+            "voltage_volts": 3.865,
+            "charging_enabled": True,
+            "updated_at": 970.0,
+            "error": None,
+        }
+        document.update(overrides)
+        self.status_path.write_text(json.dumps(document), encoding="utf-8")
+
+    def test_reports_fresh_charge_percent_and_charging_state(self):
+        self.write_status()
+        status = SERVICE.battery_status(now=1000.0)
+
+        self.assertTrue(status["available"])
+        self.assertTrue(status["ok"])
+        self.assertEqual(status["percent"], 17.5)
+        self.assertEqual(status["voltage_volts"], 3.865)
+        self.assertTrue(status["charging"])
+        self.assertFalse(status["stale"])
+        self.assertEqual(status["age_seconds"], 30.0)
+        self.assertIsNone(status["error"])
+
+    def test_marks_old_reading_stale_but_keeps_last_percent(self):
+        self.write_status(updated_at=800.0)
+        status = SERVICE.battery_status(now=1000.0)
+
+        self.assertTrue(status["available"])
+        self.assertEqual(status["percent"], 17.5)
+        self.assertTrue(status["stale"])
+        self.assertEqual(status["age_seconds"], 200.0)
+
+    def test_missing_or_corrupt_status_is_unavailable(self):
+        status = SERVICE.battery_status(now=1000.0)
+        self.assertFalse(status["available"])
+        self.assertIsNone(status["percent"])
+        self.assertTrue(status["stale"])
+
+        self.status_path.write_text("not json", encoding="utf-8")
+        status = SERVICE.battery_status(now=1000.0)
+        self.assertFalse(status["available"])
+        self.assertIn("Battery status unavailable", status["error"])
+
+    def test_failed_gauge_read_does_not_expose_old_percent(self):
+        self.write_status(ok=False, error="I2C unavailable")
+        status = SERVICE.battery_status(now=1000.0)
+
+        self.assertFalse(status["available"])
+        self.assertFalse(status["ok"])
+        self.assertIsNone(status["percent"])
+        self.assertEqual(status["error"], "I2C unavailable")
 
 
 if __name__ == "__main__":

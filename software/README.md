@@ -397,7 +397,9 @@ until the sender reports hardware authority and current safe-state evidence.
 The webview itself has no host bridge or motion authority. V2's Sender owns the
 real grblHAL connection, streaming, runtime pause/resume/stop, and explicitly
 guarded P113/P116 commissioning actions; V2 does not open a second controller
-path or expose arbitrary macros or persistent setting writes.
+path or expose arbitrary macros or persistent setting writes. The embedded
+HMI header also displays the Raspberry Pi's live MAX17043 battery percentage
+and charging state; use **Pi settings** in that HMI for voltage and reading age.
 
 The persistent upper-right send menu presents two workflow-aware actions:
 

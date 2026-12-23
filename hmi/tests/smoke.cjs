@@ -104,6 +104,12 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
           ethernet:{interface:"eth0",state:"connected",connection:"converter-machine-eth0",mode:"manual",ipv4:["10.10.10.10/24"],gateway:"",carrier:true}
         });
       }
+      if(url==="/api/settings/battery"){
+        return jsonResponse(200,runtime.batteryStatus||{
+          available:true,ok:true,percent:17.5,voltage_volts:3.865,
+          charging:true,stale:false,age_seconds:12,updated_at:1234,error:null
+        });
+      }
       if(url==="/api/settings/timeout"){
         return jsonResponse(200,{minutes:runtime.timeoutMinutes===undefined?5:runtime.timeoutMinutes});
       }
@@ -853,6 +859,17 @@ function controllerSettingsSnapshot(options) {
 }
 
 (async function(){
+  const batteryUi=boot("","",null,{runtimeControlsEnabled:false});
+  await new Promise(setImmediate);
+  assert.match(batteryUi.nodes["app-bar"].innerHTML,/battery-pill danger charging/);
+  assert.match(batteryUi.nodes["app-bar"].innerHTML,/18% · CHG/);
+  batteryUi.page("settings");
+  await new Promise(setImmediate);
+  assert.match(batteryUi.nodes.view.innerHTML,/HMI battery/);
+  assert.match(batteryUi.nodes.view.innerHTML,/17\.5%/);
+  assert.match(batteryUi.nodes.view.innerHTML,/3\.865 V/);
+  assert.match(batteryUi.nodes.view.innerHTML,/Charging/);
+
   const macroReady=boot("","#/pen",null,{
     runtimeControlsEnabled:true,
     commissioningMacrosEnabled:true

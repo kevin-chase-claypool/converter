@@ -21,6 +21,7 @@ SENDER_TOKEN_ENV = "CONVERTER_V2_SENDER_TOKEN"
 SENDER_TOKEN_CREDENTIAL = "sender-token"
 SETTINGS_GET_PATHS = {
     "/api/settings/status": "/status",
+    "/api/settings/battery": "/battery",
     "/api/settings/timeout": "/timeout",
     "/api/settings/screen-off": "/screen-off",
 }

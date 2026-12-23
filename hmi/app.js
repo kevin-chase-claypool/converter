@@ -43,6 +43,12 @@
     },
     dialog: null,
     brightness: null,
+    battery: {
+      data: null,
+      loading: false,
+      attempted: false,
+      error: ""
+    },
     timeoutMinutes: 5,
     screenOffMinutes: 30,
     networkWifi: unavailableNetworkInterface(),
@@ -207,6 +213,69 @@
       detail:detail,
       aria:"Current status: "+label+". "+detail+". Open Run details."
     };
+  }
+  function batteryView() {
+    var data=app.battery && app.battery.data;
+    if(!data||data.available!==true||typeof data.percent!=="number"){
+      var message=app.battery&&app.battery.error?
+        app.battery.error:
+        data&&data.error?data.error:"Battery status unavailable";
+      return {
+        available:false,
+        percent:null,
+        level:0,
+        text:"—",
+        detail:message,
+        aria:"HMI battery status unavailable. "+message,
+        kind:"warn",
+        charging:false,
+        stale:true
+      };
+    }
+    var percent=Math.max(0,Math.min(100,Number(data.percent)));
+    var rounded=Math.round(percent);
+    var charging=data.charging===true;
+    var stale=data.stale===true;
+    var kind=stale?"warn":percent<20?"danger":charging?"good":percent<50?"warn":"good";
+    var detail=percent.toFixed(1)+"% · "+(charging?"charging":"on battery");
+    if(typeof data.voltage_volts==="number")detail+=" · "+data.voltage_volts.toFixed(3)+" V";
+    if(typeof data.age_seconds==="number")detail+=" · updated "+Math.round(data.age_seconds)+" s ago";
+    if(stale)detail+=" · stale";
+    return {
+      available:true,
+      percent:percent,
+      level:percent,
+      text:rounded+"%"+(charging?" · CHG":"")+(stale?" · STALE":""),
+      detail:detail,
+      aria:"HMI battery "+percent.toFixed(1)+" percent, "+
+        (charging?"charging":"not charging")+(stale?", stale reading":""),
+      kind:kind,
+      charging:charging,
+      stale:stale
+    };
+  }
+  function batteryPillMarkup() {
+    var view=batteryView();
+    return '<span class="battery-pill '+escapeHtml(view.kind)+
+      (view.charging?" charging":"")+'" style="--battery-level:'+(view.level/100)+'"'+
+      ' role="status" aria-label="'+escapeHtml(view.aria)+'" title="'+escapeHtml(view.detail)+'">'+
+      '<span class="battery-shell" aria-hidden="true"><i></i></span>'+
+      '<span class="battery-copy"><small>BATTERY</small><strong data-battery-label>'+
+      escapeHtml(view.text)+'</strong></span></span>';
+  }
+  function updateAppBar() {
+    var page=pages[app.page]?app.page:"home";
+    var bar='<div class="brand-mark" aria-hidden="true">XYθ</div>';
+    if(page!=="home")bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
+    var runtimeMode=!app.demo&&runtimeChannelAvailable();
+    var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
+      app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
+    var barMarkup=bar+
+      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
+      badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
+      batteryPillMarkup()+
+      statusLinkMarkup();
+    setMarkup(document.getElementById("app-bar"),barMarkup);
   }
   function statusLinkMarkup() {
     var view=persistentStatusView();
@@ -919,6 +988,22 @@
       if (app.page === "settings") render();
     });
   }
+  function refreshBatteryStatus(force) {
+    var state=app.battery;
+    if(state.loading||(!force&&state.attempted))return;
+    state.attempted=true;
+    state.loading=true;
+    state.error="";
+    settingsRequest("/battery").then(function(data) {
+      state.data=data||null;
+    }).catch(function(error) {
+      state.error=error.message||"Battery status service unavailable";
+    }).finally(function() {
+      state.loading=false;
+      updateAppBar();
+      if(app.page==="settings")render();
+    });
+  }
   function saveBrightness(value) {
     value = Math.max(1, Math.min(31, Number(value)));
     app.brightness = value;
@@ -1204,6 +1289,14 @@
     var brightnessValue = app.brightness === null ? 1 : app.brightness;
     var settingsReady = app.brightness !== null && !app.settingsError;
     var powerEnabled = settingsReady && !app.systemActionPending && app.machine === "idle";
+    var battery=batteryView();
+    var batteryData=app.battery.data||{};
+    var batteryPercent=battery.available?Number(batteryData.percent).toFixed(1)+"%":"Unavailable";
+    var batteryCharge=battery.available?(batteryData.charging?"Charging":"On battery"):"—";
+    var batteryVoltage=battery.available&&typeof batteryData.voltage_volts==="number"?
+      Number(batteryData.voltage_volts).toFixed(3)+" V":"—";
+    var batteryAge=battery.available&&typeof batteryData.age_seconds==="number"?
+      Math.round(batteryData.age_seconds)+" s ago":"—";
     return '<div class="stack">'+
       strip("<b>LOCAL PI CONTROLS.</b> Brightness, timeout and power actions affect this Raspberry Pi immediately. They are not simulation controls.","warn")+
       (app.settingsError?strip("<b>Settings service unavailable.</b> "+escapeHtml(app.settingsError),"danger"):'')+
@@ -1216,6 +1309,9 @@
           button("75%","brightness-23","ghost",settingsReady)+
           button("100%","brightness-31","ghost",settingsReady)+
         '</div>',false)+
+      card('<div class="split"><h2>HMI battery</h2>'+badge(battery.stale?"STALE":battery.available?"LIVE":"CHECKING",battery.kind)+'</div>'+
+        meta([["Charge",batteryPercent],["Power",batteryCharge],["Cell voltage",batteryVoltage],["Last reading",batteryAge],["Source","X728 MAX17043 fuel gauge"]])+
+        '<p class="small muted">Read-only charge state from the HMI battery guard. While Linux is running, the guard keeps the pack between 75% and 80%.</p>',false)+
       card('<h2>Touch-resume splash</h2>'+
         '<p class="small muted">After this idle period, the branded splash appears over the current page. Touch returns to that page.</p>'+
         '<div class="choice-row">'+
@@ -1654,16 +1750,7 @@
   function render(resetScroll){
     var previousScroll=root.scrollTop||0;
     var page=pages[app.page]?app.page:"home";
-    var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
-    if(page!=="home") bar='<button class="back" type="button" data-action="back" aria-label="Go back">‹</button>';
-    var runtimeMode=!app.demo&&runtimeChannelAvailable();
-    var monitorMode=app.demo?"SIMULATION":senderConnected()?(runtimeMode?"RUNTIME + MONITOR":"READ-ONLY MONITOR"):
-      app.sender.connection==="connecting"||app.sender.connection==="reconnecting"?"MONITOR CONNECTING":"MONITOR OFFLINE";
-    var barMarkup=bar+
-      '<div class="bar-title">'+pages[page][0]+'<div class="bar-sub">Theta Turnstone · '+monitorMode+'</div></div>'+
-      badge(app.demo?"DEMO":senderConnected()?(runtimeMode?"RUNTIME CONTROL":"READ ONLY"):"OFFLINE",app.demo||senderConnected()?"blue":"warn")+
-      statusLinkMarkup();
-    setMarkup(document.getElementById("app-bar"),barMarkup);
+    updateAppBar();
     updateDro();
     var pageChanged=setMarkup(root,renderers[page]());
     if(pageChanged)bindCameraMedia();
@@ -1671,6 +1758,7 @@
     if(pageChanged||resetScroll===true)root.scrollTop=resetScroll===true?0:previousScroll;
     syncLivePreview();
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);
+    if(!app.battery.attempted)refreshBatteryStatus(false);
   }
   function bindCameraMedia(){
     if(typeof root.querySelector!=="function")return;
@@ -2040,6 +2128,7 @@
   connectSenderMonitor();
   refreshCameraStatus(false);
   if(typeof setInterval==="function")setInterval(function(){refreshCameraStatus(false);},5000);
+  if(typeof setInterval==="function")setInterval(function(){refreshBatteryStatus(true);},30000);
   if(typeof setInterval==="function")setInterval(updateRunClock,1000);
   setSplash("startup");
   startupSplashTimer=setTimeout(function(){
