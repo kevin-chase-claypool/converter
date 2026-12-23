@@ -1,5 +1,47 @@
 # Engineering Log
 
+<a id="elog-20261222-preserve-registration-cmyk-channels"></a>
+### 🟩 2026-12-22 - RP23CNC/SENDER/CONTINUITY/DEPLOYED - Preserve P113 across YCMK channels
+
+- The real Sender kept P113 home/P100 registration in memory but applied a
+  five-minute wall-clock limit, so a long Y channel could finish normally and
+  park, then block C as stale. Converter's mirrored checklist independently
+  expired the same evidence after five minutes. The user rejected that
+  blocker: Home & Register is once per package.
+- Removed the evidence TTL from Sender and Converter UI. Stop/reset, alarm or
+  transport fault, disconnect, and Sender restart still clear evidence.
+  Accepted normal completion of a registration-preserving converter program
+  retains G54/home and refreshes clear/park facts; G10/G92/home/frame-changing
+  or unknown commands clear retained evidence. Every channel still emits its
+  own M5 clear, commissioned full retract, measured G53 park, and M2.
+- Regression first failed with Y complete and C blocked after exceeding the
+  former limit. Paired real-transport tests now prove normal completion
+  advances to C without P113 while `G10 L20` blocks; commissioning and
+  ViewModel tests prove persistent evidence with profile/plan failures still
+  blocking and the 12-second click confirmation unchanged.
+- Verification: Release build clean, full Release **516/516**, Debug
+  **516/516**. Sender OTA `20a30fee-dirty-20261223014008` is active as PID
+  `336232` with rollback `a1951488-dirty-20261223000928` and archive SHA-256
+  `9c560b63f215dce171e421e6ea1b2a01f5a3fcb38584400e7dc887bf518b0ab9`.
+  Live controller stayed connected/fresh Idle with no active job/operation and
+  an empty queue. HMI `20a30fee-dirty-20261223014358` is active over rollback
+  `b2c86c15-dirty-20261223010300` (archive SHA-256
+  `d9965320e342e72e101d4e1129ee2295089d994a717084a5741c587c9123264c`) with
+  `20261222-packagepark` operator clarifications in phone/desktop/Device.
+  No motion command was sent.
+- After those checks, Pi `eth0` dropped to `NO-CARRIER`/NetworkManager
+  `unavailable`; Sender's last grblHAL status was `2026-12-23T01:41:14Z` and
+  hardware observation is now `Disconnected`. Sender, HMI, and tailnet
+  services remain active with no active job/operation and an empty queue; the
+  isolated switch/cable/RP23CNC link needs physical inspection before motion.
+- Obsolete `Sender__Safety__EvidenceMaxAgeMs=300000` was removed from the root
+  environment with backup
+  `/etc/converter-v2/sender.env.bak-no-evidence-ttl-20261223T0141Z`; remaining
+  bytes matched exactly and mode is `0600 root:root`.
+- Evidence: `RPSW-20261222-003`, `ADR-110`.
+- Category: rp23cnc-software, windows-software, sender, safety, p113,
+  registration, cmyk, package, ycmk, work-queue, converter-v2.
+
 <a id="elog-20261222-hmi-package-queue-print"></a>
 ### 🟩 2026-12-22 - HMI/PACKAGE/QUEUE/DEPLOYED - Operate FIFO package print from every surface
 

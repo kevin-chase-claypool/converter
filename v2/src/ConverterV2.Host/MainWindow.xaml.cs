@@ -2621,8 +2621,7 @@ public partial class MainWindow : Window
             _viewModel.ApplyRemoteCommissioningOperation(
                 snapshot.ControllerProbe?.ActiveOperation);
             _viewModel.ApplyRemoteCommissioningEvidence(
-                snapshot.ControllerProbe?.CommissioningEvidence,
-                DateTimeOffset.UtcNow);
+                snapshot.ControllerProbe?.CommissioningEvidence);
         }
         catch (OperationCanceledException) when (
             _senderLifetime.IsCancellationRequested)

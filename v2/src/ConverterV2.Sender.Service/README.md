@@ -104,19 +104,26 @@ expected flag block. Probe `P` is dynamic because the toolhead asserts
 GP27/`PRB` for both `CONTACT_READY` and `CLEAR_READY`; both commissioning
 macros begin with M5 and `P116` additionally requires exact `P115` clear
 completion. With the baseline set to `ZA`, raw `Pn:ZAP` matches; an unexpected
-`B` or missing `Z` still blocks. Evidence is held in memory and invalidated by
-a job start, stop/reset, alarm, disconnect, or service restart.
+`B` or missing `Z` still blocks. Evidence is held in memory until stop/reset,
+alarm or transport fault, disconnect, or service restart. Starting a normal
+job drops only the optional parked claim. Accepted normal completion with a
+registration-preserving converter command stream restores pen-clear and parked
+facts while retaining the previously established home and P100 registration,
+so Y → C → M → K does not repeat P113. A completion whose stream contains a
+home/work-coordinate mutation clears the retained evidence and requires fresh
+commissioning.
 
 The safety source is configured by:
 
 ```text
 Sender__Safety__ActiveProfileId=<required selected machine profile>
-Sender__Safety__EvidenceMaxAgeMs=300000
 ```
 
-Missing or stale required evidence, a profile mismatch, plan bytes that fail
-their stored SHA-256 check, a stale/non-Idle controller, or an asserted-input
-set that differs from the configured exact baseline block Preflight. The RPI4-HMI
+Missing required evidence, a profile mismatch, plan bytes that fail their
+stored SHA-256 check, a stale/non-Idle controller observation, or an
+asserted-input set that differs from the configured exact baseline block
+Preflight; elapsed wall time alone does not invalidate controller-bound
+evidence. The RPI4-HMI
 deployment enables only read-only observation; hardware authority, runtime
 controls, and commissioning actions remain off.
 Reconnect and character-counting flow control remain open. The real transport

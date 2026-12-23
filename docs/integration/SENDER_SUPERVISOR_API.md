@@ -24,7 +24,9 @@ status/settings reads, lockstep `ok`-acknowledged G-code streaming, and realtime
 feed/hold/resume/reset bytes. Its volatile evidence ledger and
 `ControllerMachineSafetyStateSource` replace the mock-only unsafe provider.
 Evidence is accepted only after exact `G65 P113` or `G65 P116` completion
-messages followed by fresh Idle status.
+messages followed by fresh Idle status. It remains in memory until a
+controller stop/reset, fault or transport failure, disconnect, or Sender
+restart; elapsed wall time alone does not expire it.
 
 On 2026-12-21 the isolated machine switch was installed and the Pi
 `converter-machine-eth0` profile was activated at `10.10.10.10/24`. RP23CNC at
@@ -326,8 +328,8 @@ frame alignment; failure never blocks the guarded macro.
 timestamps for P113/P116 without exposing it as motion authority. It is
 included in the probe fingerprint, so phone, desktop, and Converter V2 can
 observe macro completion even when the action was initiated through another
-authorized UI. Consumers apply their own freshness window; Sender restart or
-reset/invalidation clears the flags/timestamps. Successful P113 sets `homed`,
+authorized UI. Consumers mirror the flags without a wall-clock freshness
+window; Sender restart or controller invalidation clears them. Successful P113 sets `homed`,
 `registered`, and `penClear`, with `parked=false`; P116 also sets `parked=true`
 and preserves registration. Preflight requires `penClear`, not `parked`.
 
@@ -495,6 +497,11 @@ safety rejection, or a Start failure disarms continuation. The continuation
 set is process-local and deliberately cleared at startup, so a sender restart
 never resumes a package from stale safety evidence; the operator must issue a
 new guarded print request. After K completes, the package moves to `pastPrints`.
+Each generated channel ends with M5 clear, optional commissioned full retract,
+measured G53 park, and M2. Accepted completion of a registration-preserving
+channel keeps the established G54 registration valid, so C → M → K does not
+repeat P113 and no elapsed-time blocker is applied. One package therefore
+requires one Home & Register before Y.
 
 Real job lines use `JobCommandTimeoutMs` (default 30 s) so bounded P115 B12
 toolhead waits can complete, and the final Idle wait uses
@@ -573,10 +580,14 @@ Requires the owner lease. Evaluates current machine safety evidence and moves
 A failure returns `409` with a `reasons` array and leaves the job `Validated`.
 The default mock provider is deliberately unsafe/unavailable, so it cannot
 make a real job Ready. The deployed service uses the opt-in real transport
-provider, which reads fresh observation plus unexpired in-memory evidence,
-verifies stored plan bytes against the job SHA-256, and requires
-`Sender:Safety:ActiveProfileId` to match. Evidence is invalidated by job start,
-stop/reset, alarm, disconnect, or service restart. Preflight is a non-motion
+provider, which reads fresh controller observation plus controller-bound
+in-memory evidence, verifies stored plan bytes against the job SHA-256, and
+requires `Sender:Safety:ActiveProfileId` to match. Stop/reset, alarm or
+transport fault, disconnect, and service restart clear the evidence. Starting
+a job clears only optional parked state; an accepted normal completion retains
+home/P100 registration and refreshes clear/park facts when the command stream
+is registration-preserving. A completion containing a home/work-coordinate
+mutation clears the retained evidence. Preflight is a non-motion
 evaluation and is available after validated upload under ADR-028; Start remains
 gated separately.
 
@@ -660,7 +671,7 @@ Controller Idle -> Run
 
 `Starting` is persisted before the mock transport call so a process failure
 during start cannot be mistaken for an unstarted upload. Start re-evaluates
-current safety evidence; stale/mismatched evidence downgrades the job to
+current safety evidence; missing/mismatched evidence downgrades the job to
 `Validated` and rejects Start.
 
 ### POST `/api/v1/jobs/{id}/pause`

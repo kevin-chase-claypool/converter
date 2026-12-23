@@ -484,10 +484,8 @@ public sealed class ControllerCommissioningTests
             store,
             new ControllerSafetyOptions
             {
-                ActiveProfileId = job.ProfileId,
-                EvidenceMaxAgeMs = 300_000
-            },
-            new FixedTimeProvider(DateTimeOffset.UtcNow.AddSeconds(1)));
+                ActiveProfileId = job.ProfileId
+            });
 
         var snapshot = await safety.ReadSnapshotAsync(
             job,
@@ -534,10 +532,8 @@ public sealed class ControllerCommissioningTests
             store,
             new ControllerSafetyOptions
             {
-                ActiveProfileId = job.ProfileId,
-                EvidenceMaxAgeMs = 300_000
-            },
-            new FixedTimeProvider(DateTimeOffset.UtcNow.AddSeconds(1)));
+                ActiveProfileId = job.ProfileId
+            });
 
         var snapshot = await safety.ReadSnapshotAsync(
             job,
@@ -551,7 +547,7 @@ public sealed class ControllerCommissioningTests
     }
 
     [Fact]
-    public async Task Missing_profile_stale_evidence_and_tampered_plan_block()
+    public async Task Missing_profile_and_tampered_plan_block_without_erasing_evidence()
     {
         var bytes = Encoding.UTF8.GetBytes("G21\nM2\n");
         var mismatchedHash = new string('0', 64);
@@ -582,20 +578,18 @@ public sealed class ControllerCommissioningTests
             store,
             new ControllerSafetyOptions
             {
-                ActiveProfileId = null,
-                EvidenceMaxAgeMs = 1_000
-            },
-            new FixedTimeProvider(DateTimeOffset.UtcNow.AddMinutes(10)));
+                ActiveProfileId = null
+            });
 
         var snapshot = await safety.ReadSnapshotAsync(
             job,
             TestContext.Current.CancellationToken);
         var reasons = MachineSafetyGate.Evaluate(job, snapshot);
 
-        Assert.False(snapshot.Homed);
-        Assert.False(snapshot.Registered);
-        Assert.False(snapshot.PenClear);
-        Assert.False(snapshot.Parked);
+        Assert.True(snapshot.Homed);
+        Assert.True(snapshot.Registered);
+        Assert.True(snapshot.PenClear);
+        Assert.True(snapshot.Parked);
         Assert.Null(snapshot.LoadedPlanSha256);
         Assert.Contains(
             snapshot.BlockingReasons,
@@ -603,7 +597,6 @@ public sealed class ControllerCommissioningTests
         Assert.Contains(
             snapshot.BlockingReasons,
             reason => reason.Contains("Stored plan verification failed"));
-        Assert.Contains(reasons, reason => reason.Contains("stale"));
         Assert.Contains(reasons, reason => reason.Contains("profile"));
         Assert.Contains(reasons, reason => reason.Contains("hash"));
     }
@@ -700,11 +693,6 @@ public sealed class ControllerCommissioningTests
             idempotencyKeyHash: null,
             cancellationToken);
         return store;
-    }
-
-    private sealed class FixedTimeProvider(DateTimeOffset value) : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => value;
     }
 
     private static async Task WaitForAsync(Func<bool> condition)

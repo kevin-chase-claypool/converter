@@ -530,13 +530,18 @@ off. Real-transport selection also activates
 by two fresh Idle reports records home, P100 registration, and pre-start
 pen-clear; `G65 P116` additionally records optional full-retract/off-bed park.
 Preflight does not require the optional park. It also requires a configured
-matching
-`Sender:Safety:ActiveProfileId`, unexpired evidence, a verified immutable plan,
-and a non-probe `Pn:` set that exactly matches
+matching `Sender:Safety:ActiveProfileId`, controller-bound evidence, a
+verified immutable plan, and a non-probe `Pn:` set that exactly matches
 `Sender:ControllerTransport:ExpectedAssertedInputPinFlags`. The setting
 defaults empty; `ZA` is the bench-supported RP23U5XBB baseline. Probe `P` is
 excluded because it asserts for both contact-ready and clear-ready toolhead
-states. Any added or missing expected non-probe flag still blocks.
+states. Any added or missing expected non-probe flag still blocks. Evidence
+does not expire by elapsed time: stop/reset, fault, disconnect, transport
+failure, or service restart clears it. A normal completed converter channel
+retains established home/P100 registration and refreshes clear/park evidence
+from its verified M2/P115/G53 completion, so Y → C → M → K needs one Home &
+Register, not one per channel. A completed job containing a home/work-
+coordinate mutation clears the retained evidence.
 
 The real-transport commissioning routes are separately default-off and require
 explicit hardware authority plus lease and confirmation headers. The real
@@ -620,8 +625,9 @@ CMYK uses the same sequence for its audited package:
 4. **Print** -> **Send to printer / Send & print**.
 
 Completed steps turn green, the current step is outlined in cyan, waiting or
-blocked steps retain their reason, and Home & Register shows its remaining
-five-minute freshness window. **Home & Register** uses an
+blocked steps retain their reason, and Home & Register remains confirmed
+without a wall-clock countdown until Sender reports invalidation or restart.
+**Home & Register** uses an
 inline two-click confirmation: the first click turns that card amber, changes
 its button to **Confirm Home & Register**, and starts a twelve-second window;
 only the second click sends. While the guarded request runs, the card is cyan
@@ -702,7 +708,10 @@ touch HMI, `/desktop/` console, and embedded Device console all expose a
 confirmation-protected **Start package print** / **Resume package print**
 action for the FIFO-head package through the fixed owner-leased HMI proxy;
 later packages show a disabled FIFO wait, and an active job keeps the action
-locked. The Sender remains the sole channel-sequence authority. The mock
+locked. Each channel program still ends with M5 clear, optional commissioned
+full retract, measured G53 park, and M2 before the Sender starts the next
+channel from G54 center; no intermediate P113 is required. The Sender remains
+the sole channel-sequence authority. The mock
 sender has no hardware authority or completion source, so Send and print is
 disabled there and Send to printer remains usable. Converter's upload-print
 split action also requires fresh Home & Register evidence before enabling

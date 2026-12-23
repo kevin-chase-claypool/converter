@@ -1180,6 +1180,8 @@ function controllerSettingsSnapshot(options) {
   assert.match(printReady.nodes.view.innerHTML,/Waiting for the package ahead in the FIFO queue/);
   printReady.printPackage("package-head");
   assert.match(printReady.nodes["dialog-root"].innerHTML,/Start package print for sunset/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/One Home & Register covers the full package/);
+  assert.match(printReady.nodes["dialog-root"].innerHTML,/each channel clears and parks before the next/);
   assert.match(printReady.nodes["dialog-root"].innerHTML,/Yellow \(Y\) first/);
   assert.match(printReady.nodes["dialog-root"].innerHTML,/C → M → K/);
   assert.match(printReady.nodes["dialog-root"].innerHTML,/verified completion and fresh safety checks/);

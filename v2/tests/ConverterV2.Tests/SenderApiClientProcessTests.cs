@@ -320,8 +320,7 @@ public sealed class SenderApiClientProcessTests
                     System.Globalization.CultureInfo.InvariantCulture),
                 ["Sender__ControllerProbe__PollIntervalMs"] = "50",
                 ["Sender__ControllerProbe__StaleAfterMs"] = "2000",
-                ["Sender__Safety__ActiveProfileId"] = "commissioning-profile",
-                ["Sender__Safety__EvidenceMaxAgeMs"] = "300000"
+                ["Sender__Safety__ActiveProfileId"] = "commissioning-profile"
             });
         try
         {

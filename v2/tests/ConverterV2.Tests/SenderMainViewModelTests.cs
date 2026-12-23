@@ -405,7 +405,7 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
-    public void Print_order_checklist_advances_and_expires_with_verified_steps()
+    public void Print_order_checklist_advances_and_persists_with_verified_steps()
     {
         var viewModel = new MainViewModel(
             "http://127.0.0.1:8766/",
@@ -455,10 +455,10 @@ public sealed class SenderMainViewModelTests
         viewModel.RefreshSafetyEvidence(
             now + TimeSpan.FromMinutes(6));
 
-        Assert.False(viewModel.HasFreshCommissioningEvidence);
-        Assert.True(viewModel.PrintReadinessSteps[2].IsCurrent);
-        Assert.False(viewModel.PrintReadinessSteps[3].IsComplete);
-        Assert.False(viewModel.SendAndPrintCommand.CanExecute(null));
+        Assert.True(viewModel.HasFreshCommissioningEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.PrintReadinessSteps[3].IsCurrent);
+        Assert.True(viewModel.SendAndPrintCommand.CanExecute(null));
     }
 
     [Fact]
@@ -521,8 +521,7 @@ public sealed class SenderMainViewModelTests
                 HomedObservedAt: null,
                 RegisteredObservedAt: null,
                 PenClearObservedAt: penAt,
-                ParkedObservedAt: null),
-            now));
+                ParkedObservedAt: null)));
 
         Assert.False(viewModel.HasFreshHomeAndRegistrationEvidence);
         Assert.True(viewModel.HasFreshPenClearEvidence);
@@ -539,8 +538,7 @@ public sealed class SenderMainViewModelTests
                 HomedObservedAt: homeAt,
                 RegisteredObservedAt: homeAt,
                 PenClearObservedAt: penAt,
-                ParkedObservedAt: null),
-            now));
+                ParkedObservedAt: null)));
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
         Assert.True(viewModel.HasFreshPenClearEvidence);
@@ -557,8 +555,7 @@ public sealed class SenderMainViewModelTests
                 HomedObservedAt: homeAt,
                 RegisteredObservedAt: homeAt,
                 PenClearObservedAt: null,
-                ParkedObservedAt: null),
-            now));
+                ParkedObservedAt: null)));
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
         Assert.False(viewModel.HasFreshPenClearEvidence);
@@ -576,15 +573,14 @@ public sealed class SenderMainViewModelTests
                 HomedObservedAt: homeAt,
                 RegisteredObservedAt: homeAt,
                 PenClearObservedAt: penAt,
-                ParkedObservedAt: null),
-            now));
+                ParkedObservedAt: null)));
 
         Assert.True(viewModel.HasFreshHomeAndRegistrationEvidence);
         Assert.True(viewModel.HasFreshPenClearEvidence);
         Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
         Assert.True(viewModel.HasFreshCommissioningEvidence);
 
-        Assert.True(viewModel.ApplyRemoteCommissioningEvidence(
+        Assert.False(viewModel.ApplyRemoteCommissioningEvidence(
             new ControllerSafetyEvidenceSnapshot(
                 Homed: true,
                 Registered: true,
@@ -593,11 +589,10 @@ public sealed class SenderMainViewModelTests
                 HomedObservedAt: now.AddMinutes(-6),
                 RegisteredObservedAt: now.AddMinutes(-6),
                 PenClearObservedAt: now.AddMinutes(-6),
-                ParkedObservedAt: null),
-            now));
+                ParkedObservedAt: null)));
 
-        Assert.False(viewModel.HasFreshCommissioningEvidence);
-        Assert.False(viewModel.PrintReadinessSteps[2].IsComplete);
+        Assert.True(viewModel.HasFreshCommissioningEvidence);
+        Assert.True(viewModel.PrintReadinessSteps[2].IsComplete);
     }
 
     [Fact]

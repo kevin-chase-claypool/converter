@@ -14,8 +14,6 @@ namespace ConverterV2.Host.ViewModels;
 public sealed partial class MainViewModel : ObservableObject
 {
     private const double MaximumPenDiameterMm = 6.0;
-    private static readonly TimeSpan SafetyEvidenceLifetime =
-        TimeSpan.FromMinutes(5);
     private static readonly TimeSpan CommissioningConfirmationLifetime =
         TimeSpan.FromSeconds(12);
     private static readonly Regex NativeArtworkMetricsPattern = new(
@@ -36,11 +34,6 @@ public sealed partial class MainViewModel : ObservableObject
         PreparationToolCatalog.SingleArtwork;
     private PlannerSettingsProfile? _baseSettingsProfile;
     private bool _syncingPenWidthText;
-    private DateTimeOffset? _preflightEvidenceExpiresAt;
-    private DateTimeOffset? _homeRegistrationEvidenceExpiresAt;
-    private DateTimeOffset? _penClearEvidenceExpiresAt;
-    private int? _displayedHomeFreshnessMinutes;
-    private int? _displayedPenFreshnessMinutes;
     private ControllerCommissioningAction? _armedCommissioningAction;
     private DateTimeOffset? _commissioningConfirmationExpiresAt;
     private ControllerCommissioningAction? _runningCommissioningAction;
@@ -937,7 +930,6 @@ public sealed partial class MainViewModel : ObservableObject
         if (isCurrent)
         {
             HasFreshSafeState = false;
-            _preflightEvidenceExpiresAt = null;
             HasMatchingJobProfile =
                 !string.IsNullOrWhiteSpace(SenderProfileId);
             SenderJobId = string.Empty;
@@ -985,7 +977,6 @@ public sealed partial class MainViewModel : ObservableObject
         HasTransientSlice = false;
         _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
-        _preflightEvidenceExpiresAt = null;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
@@ -1007,7 +998,6 @@ public sealed partial class MainViewModel : ObservableObject
         HasTransientSlice = false;
         _preparedOutputFingerprint = null;
         HasFreshSafeState = false;
-        _preflightEvidenceExpiresAt = null;
         HasMatchingJobProfile = false;
         SenderJobId = string.Empty;
         SenderJobStatus = "No sender job selected.";
@@ -1283,11 +1273,8 @@ public sealed partial class MainViewModel : ObservableObject
         _senderControllerState = status.ControllerState;
         _activeSenderJobId = status.ActiveJobId;
         HasFreshSafeState = false;
-        _preflightEvidenceExpiresAt = null;
         if (isNewConnection)
         {
-            _homeRegistrationEvidenceExpiresAt = null;
-            _penClearEvidenceExpiresAt = null;
             HasFreshHomeAndRegistrationEvidence = false;
             HasFreshPenClearEvidence = false;
         }
@@ -1319,9 +1306,6 @@ public sealed partial class MainViewModel : ObservableObject
         _senderControllerState = SenderControllerState.Disconnected;
         _activeSenderJobId = null;
         HasFreshSafeState = false;
-        _preflightEvidenceExpiresAt = null;
-        _homeRegistrationEvidenceExpiresAt = null;
-        _penClearEvidenceExpiresAt = null;
         HasFreshHomeAndRegistrationEvidence = false;
         HasFreshPenClearEvidence = false;
         SenderConnectionStatus = message;
@@ -1344,14 +1328,10 @@ public sealed partial class MainViewModel : ObservableObject
             preflightPassed &&
             job.State == SenderJobState.Ready;
         HasFreshSafeState = preflightReady;
-        var now = DateTimeOffset.UtcNow;
-        _preflightEvidenceExpiresAt = preflightReady
-            ? now + SafetyEvidenceLifetime
-            : null;
         if (preflightReady)
         {
-            SetHomeAndRegistrationEvidence(now + SafetyEvidenceLifetime);
-            SetPenClearEvidence(now + SafetyEvidenceLifetime);
+            SetHomeAndRegistrationEvidence();
+            SetPenClearEvidence();
         }
         SenderJobStatus =
             $"{job.Name} | {job.State} | rev {job.Revision} | {job.ProfileId}";
@@ -1375,7 +1355,6 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyCollection<string>? reasons = null)
     {
         HasFreshSafeState = false;
-        _preflightEvidenceExpiresAt = null;
         SenderJobStatus = message;
         if (reasons is { Count: > 0 })
         {
@@ -1387,17 +1366,15 @@ public sealed partial class MainViewModel : ObservableObject
     public void MarkHomeAndRegistrationEvidence(
         DateTimeOffset observedAt)
     {
-        var expiresAt = observedAt + SafetyEvidenceLifetime;
-        SetHomeAndRegistrationEvidence(expiresAt);
-        SetPenClearEvidence(expiresAt);
+        SetHomeAndRegistrationEvidence();
+        SetPenClearEvidence();
         NotifySenderCommandStates();
     }
 
     public void MarkPenClearEvidence(
         DateTimeOffset observedAt)
     {
-        SetPenClearEvidence(
-            observedAt + SafetyEvidenceLifetime);
+        SetPenClearEvidence();
         NotifySenderCommandStates();
     }
 
@@ -1405,7 +1382,6 @@ public sealed partial class MainViewModel : ObservableObject
         IReadOnlyCollection<string> reasons)
     {
         ArgumentNullException.ThrowIfNull(reasons);
-        var now = DateTimeOffset.UtcNow + SafetyEvidenceLifetime;
         var homeConfirmed = !reasons.Any(
             reason =>
                 reason.Contains(
@@ -1430,11 +1406,11 @@ public sealed partial class MainViewModel : ObservableObject
                     StringComparison.OrdinalIgnoreCase));
         if (homeConfirmed)
         {
-            SetHomeAndRegistrationEvidence(now);
+            SetHomeAndRegistrationEvidence();
         }
         if (homeConfirmed && penConfirmed)
         {
-            SetPenClearEvidence(now);
+            SetPenClearEvidence();
         }
         RefreshPrintReadiness();
     }
@@ -1456,45 +1432,7 @@ public sealed partial class MainViewModel : ObservableObject
             commissioningConfirmationChanged = true;
         }
 
-        var evidenceExpired = false;
-        if (_preflightEvidenceExpiresAt is { } preflightExpiry &&
-            preflightExpiry <= now &&
-            HasFreshSafeState)
-        {
-            _preflightEvidenceExpiresAt = null;
-            HasFreshSafeState = false;
-            evidenceExpired = true;
-        }
-        if (_homeRegistrationEvidenceExpiresAt is { } homeExpiry &&
-            homeExpiry <= now &&
-            HasFreshHomeAndRegistrationEvidence)
-        {
-            _homeRegistrationEvidenceExpiresAt = null;
-            HasFreshHomeAndRegistrationEvidence = false;
-            evidenceExpired = true;
-        }
-        if (_penClearEvidenceExpiresAt is { } penExpiry &&
-            penExpiry <= now &&
-            HasFreshPenClearEvidence)
-        {
-            _penClearEvidenceExpiresAt = null;
-            HasFreshPenClearEvidence = false;
-            evidenceExpired = true;
-        }
-
-        if (evidenceExpired)
-        {
-            UpdateGate();
-            return;
-        }
-
-        if (commissioningConfirmationChanged ||
-            GetRemainingFreshnessMinutes(
-                _homeRegistrationEvidenceExpiresAt,
-                now) != _displayedHomeFreshnessMinutes ||
-            GetRemainingFreshnessMinutes(
-                _penClearEvidenceExpiresAt,
-                now) != _displayedPenFreshnessMinutes)
+        if (commissioningConfirmationChanged)
         {
             RefreshPrintReadiness(now);
         }
@@ -1551,70 +1489,31 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     public bool ApplyRemoteCommissioningEvidence(
-        ControllerSafetyEvidenceSnapshot? evidence,
-        DateTimeOffset now)
+        ControllerSafetyEvidenceSnapshot? evidence)
     {
-        var homeObservedAt = evidence?.HomedObservedAt;
-        var registrationObservedAt = evidence?.RegisteredObservedAt;
-        var penObservedAt = evidence?.PenClearObservedAt;
-        var homeFresh =
-            IsFreshEvidence(evidence?.Homed == true, homeObservedAt, now) &&
-            IsFreshEvidence(
-                evidence?.Registered == true,
-                registrationObservedAt,
-                now);
-        var penFresh = IsFreshEvidence(
-            evidence?.PenClear == true,
-            penObservedAt,
-            now);
-        var homeExpiresAt = homeFresh
-            ? new[] { homeObservedAt!.Value, registrationObservedAt!.Value }
-                .Min() + SafetyEvidenceLifetime
-            : (DateTimeOffset?)null;
-        var penExpiresAt = penFresh
-            ? penObservedAt!.Value + SafetyEvidenceLifetime
-            : (DateTimeOffset?)null;
-        if (HasFreshHomeAndRegistrationEvidence == homeFresh &&
-            HasFreshPenClearEvidence == penFresh &&
-            _homeRegistrationEvidenceExpiresAt == homeExpiresAt &&
-            _penClearEvidenceExpiresAt == penExpiresAt)
+        var homeConfirmed =
+            evidence?.Homed == true &&
+            evidence.Registered == true;
+        var penConfirmed = evidence?.PenClear == true;
+        if (HasFreshHomeAndRegistrationEvidence == homeConfirmed &&
+            HasFreshPenClearEvidence == penConfirmed)
         {
             return false;
         }
 
-        _homeRegistrationEvidenceExpiresAt = homeExpiresAt;
-        _penClearEvidenceExpiresAt = penExpiresAt;
-        HasFreshHomeAndRegistrationEvidence = homeFresh;
-        HasFreshPenClearEvidence = penFresh;
+        HasFreshHomeAndRegistrationEvidence = homeConfirmed;
+        HasFreshPenClearEvidence = penConfirmed;
         NotifySenderCommandStates();
         return true;
     }
 
-    private static bool IsFreshEvidence(
-        bool confirmed,
-        DateTimeOffset? observedAt,
-        DateTimeOffset now)
+    private void SetHomeAndRegistrationEvidence()
     {
-        if (!confirmed || observedAt is null)
-        {
-            return false;
-        }
-        var age = now - observedAt.Value;
-        return age >= -TimeSpan.FromSeconds(30) &&
-            age <= SafetyEvidenceLifetime;
-    }
-
-    private void SetHomeAndRegistrationEvidence(
-        DateTimeOffset expiresAt)
-    {
-        _homeRegistrationEvidenceExpiresAt = expiresAt;
         HasFreshHomeAndRegistrationEvidence = true;
     }
 
-    private void SetPenClearEvidence(
-        DateTimeOffset expiresAt)
+    private void SetPenClearEvidence()
     {
-        _penClearEvidenceExpiresAt = expiresAt;
         HasFreshPenClearEvidence = true;
     }
 
@@ -2195,15 +2094,6 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var now = observedAt ?? DateTimeOffset.UtcNow;
-        _displayedHomeFreshnessMinutes =
-            GetRemainingFreshnessMinutes(
-                _homeRegistrationEvidenceExpiresAt,
-                now);
-        _displayedPenFreshnessMinutes =
-            GetRemainingFreshnessMinutes(
-                _penClearEvidenceExpiresAt,
-                now);
         var sliceComplete = HasCurrentUploadableOutput;
         var senderComplete =
             HasAuthenticatedSender &&
@@ -2262,10 +2152,7 @@ public sealed partial class MainViewModel : ObservableObject
             : homeArmed
                 ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
                 : homeComplete
-                    ? FormatFreshness(
-                        "Confirmed (pen clear)",
-                        _homeRegistrationEvidenceExpiresAt,
-                        now)
+                    ? "Confirmed (pen clear)"
                     : sliceComplete && senderComplete
                         ? "Next · bed clear, pen lifted"
                         : !senderComplete
@@ -2353,11 +2240,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void RefreshCmykPrintReadiness(DateTimeOffset? observedAt)
     {
-        var now = observedAt ?? DateTimeOffset.UtcNow;
-        _displayedHomeFreshnessMinutes =
-            GetRemainingFreshnessMinutes(
-                _homeRegistrationEvidenceExpiresAt,
-                now);
         var packageComplete =
             Cmyk.HasResult &&
             !string.IsNullOrWhiteSpace(Cmyk.ManifestPath);
@@ -2418,10 +2300,7 @@ public sealed partial class MainViewModel : ObservableObject
             : homeArmed
                 ? $"Confirm · click again within {(int)CommissioningConfirmationLifetime.TotalSeconds} s"
                 : homeComplete
-                    ? FormatFreshness(
-                        "Confirmed (pen clear)",
-                        _homeRegistrationEvidenceExpiresAt,
-                        now)
+                    ? "Confirmed (pen clear)"
                     : packageComplete && senderComplete
                         ? "Next · bed clear, pen lifted"
                         : !senderComplete
@@ -2525,41 +2404,6 @@ public sealed partial class MainViewModel : ObservableObject
                 $"within {(int)CommissioningConfirmationLifetime.TotalSeconds} seconds.";
         }
         return null;
-    }
-
-    private static string FormatFreshness(
-        string prefix,
-        DateTimeOffset? expiresAt,
-        DateTimeOffset now)
-    {
-        if (expiresAt is null)
-        {
-            return $"{prefix} · device confirmed";
-        }
-
-        var remaining = expiresAt.Value - now;
-        if (remaining <= TimeSpan.Zero)
-        {
-            return $"{prefix} expired · run again";
-        }
-
-        return
-            $"{prefix} · {Math.Max(0, (int)Math.Ceiling(remaining.TotalMinutes)):0} min left";
-    }
-
-    private static int? GetRemainingFreshnessMinutes(
-        DateTimeOffset? expiresAt,
-        DateTimeOffset now)
-    {
-        if (expiresAt is null)
-        {
-            return null;
-        }
-
-        var remaining = expiresAt.Value - now;
-        return remaining <= TimeSpan.Zero
-            ? 0
-            : (int)Math.Ceiling(remaining.TotalMinutes);
     }
 
     private void NotifyPlaybackCommandStates()

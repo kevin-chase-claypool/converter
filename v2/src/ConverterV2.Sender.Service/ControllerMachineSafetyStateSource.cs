@@ -8,19 +8,15 @@ public sealed class ControllerMachineSafetyStateSource :
     private readonly IControllerTransport _transport;
     private readonly IJobStore _store;
     private readonly ControllerSafetyOptions _options;
-    private readonly TimeProvider _timeProvider;
 
     public ControllerMachineSafetyStateSource(
         IControllerTransport transport,
         IJobStore store,
-        ControllerSafetyOptions options,
-        TimeProvider? timeProvider = null)
+        ControllerSafetyOptions options)
     {
         _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         _store = store ?? throw new ArgumentNullException(nameof(store));
         _options = options ?? throw new ArgumentNullException(nameof(options));
-        _timeProvider = timeProvider ?? TimeProvider.System;
-        _options.Validate();
     }
 
     public async ValueTask<MachineSafetySnapshot> ReadSnapshotAsync(
@@ -39,39 +35,20 @@ public sealed class ControllerMachineSafetyStateSource :
 
         var observation = observationSource.GetObservation();
         var evidence = evidenceSource.GetSafetyEvidence();
-        var now = _timeProvider.GetUtcNow();
         var reasons = new List<string>();
-        var maximumAge = TimeSpan.FromMilliseconds(
-            _options.EvidenceMaxAgeMs);
-
-        var homed = HasFreshEvidence(
+        var homed = HasEvidence(
             evidence.Homed,
-            evidence.HomedObservedAt,
-            now,
-            maximumAge,
-            "Machine home evidence is stale.",
+            "Machine home is not confirmed.",
             reasons);
-        var registered = HasFreshEvidence(
+        var registered = HasEvidence(
             evidence.Registered,
-            evidence.RegisteredObservedAt,
-            now,
-            maximumAge,
-            "P100 registration evidence is stale.",
+            "P100 registration is not confirmed.",
             reasons);
-        var penClear = HasFreshEvidence(
+        var penClear = HasEvidence(
             evidence.PenClear,
-            evidence.PenClearObservedAt,
-            now,
-            maximumAge,
-            "Pen-clear evidence is stale.",
+            "Pen-clear state is not confirmed.",
             reasons);
-        var parked = HasFreshEvidence(
-            evidence.Parked,
-            evidence.ParkedObservedAt,
-            now,
-            maximumAge,
-            "Park evidence is stale.",
-            null);
+        var parked = evidence.Parked;
 
         var activeProfile = string.IsNullOrWhiteSpace(
             _options.ActiveProfileId)
@@ -123,27 +100,18 @@ public sealed class ControllerMachineSafetyStateSource :
             ActiveProfileId: activeProfile,
             LoadedPlanSha256: verifiedPlanSha256,
             LoadedPlanRevision: verifiedPlanRevision,
-            ObservedAt: now,
+            ObservedAt: DateTimeOffset.UtcNow,
             BlockingReasons: reasons);
     }
 
-    private static bool HasFreshEvidence(
+    private static bool HasEvidence(
         bool confirmed,
-        DateTimeOffset? observedAt,
-        DateTimeOffset now,
-        TimeSpan maximumAge,
-        string staleReason,
+        string missingReason,
         ICollection<string>? reasons)
     {
-        if (!confirmed || observedAt is null)
+        if (!confirmed)
         {
-            return false;
-        }
-
-        var age = now - observedAt.Value;
-        if (age < TimeSpan.Zero || age > maximumAge)
-        {
-            reasons?.Add(staleReason);
+            reasons?.Add(missingReason);
             return false;
         }
 

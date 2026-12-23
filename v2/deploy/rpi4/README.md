@@ -27,7 +27,7 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `5a6d3599-dirty-20261221225203` at staging time |
+| Release | `20a30fee-dirty-20261223014008` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
 | Health | `grblhal-telnet`, fresh connected Idle, with the desktop-ready environment preserved |
@@ -38,14 +38,30 @@ The staging service was deployed and verified on 2026-12-12:
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
 Latest deployment (2026-12-22, controller Idle with no active job or
-operation): Sender `a1951488-dirty-20261223000928` is active as PID `331678`,
-with rollback `70ae945f-dirty-20261222220222`. It restores P113-only
-home/registration/pre-start-pen-clear Preflight, keeps P116 as optional
-P115-confirmed full-retract/park, and streams live status during long
-commissioning writes; its live snapshot exposes latched WCO and derived work
-position. Sender restart cleared all volatile evidence. HMI
-`a1951488-dirty-20261223000955` is active with cache-busted
-`20261222-livecommission` assets.
+operation): Sender `20a30fee-dirty-20261223014008` is active as PID `336232`,
+with rollback `a1951488-dirty-20261223000928` and archive SHA-256
+`9c560b63f215dce171e421e6ea1b2a01f5a3fcb38584400e7dc887bf518b0ab9`.
+It removes the five-minute evidence-expiry blocker and P100 is retained across
+verified registration-preserving Y→C→M→K channels; home/registration still
+clear on stop/reset, fault/transport failure, disconnect, Sender restart, or a
+job that mutates homing/work coordinates. Sender restart cleared all volatile
+evidence and the live monitor remained connected/fresh Idle with no active job
+or operation and an empty queue. The obsolete
+`Sender__Safety__EvidenceMaxAgeMs` line was removed from the preserved root
+environment after backing it up to
+`/etc/converter-v2/sender.env.bak-no-evidence-ttl-20261223T0141Z`; every other
+byte was verified unchanged and mode remains `0600 root:root`. HMI
+`20a30fee-dirty-20261223014358` is active over rollback
+`b2c86c15-dirty-20261223010300` with cache-busted `20261222-packagepark`
+assets and the explicit one-registration/clear-and-park package wording.
+
+After those post-OTA checks, `eth0` lost carrier (`NO-CARRIER`, NetworkManager
+state `unavailable`) and Sender's last grblHAL status was at
+`2026-12-23T01:41:14Z`. The Sender, HMI, Tailscale, and tailnet HTTPS remain
+active, with no active job/operation and an empty queue, but hardware
+observation is currently `Disconnected` until the isolated Ethernet switch,
+cable, or RP23CNC link is restored. No automatic interface/profile change was
+made.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured

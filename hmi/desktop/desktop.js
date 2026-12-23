@@ -553,7 +553,7 @@
     }
     operatorRequest(
       function () { return operatorControls.requestPrintPackage(packageId); },
-      "Package print requested: Yellow starts first; Cyan → Magenta → Black advance after verified completion and fresh safety."
+      "Package print requested: Yellow starts first; one Home & Register covers all four channels; Cyan → Magenta → Black advance after verified completion and fresh safety."
     );
   }
 
@@ -595,7 +595,7 @@
       return '<small class="queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</small>';
     }
     if(pkg.autoPrintArmed){
-      return '<small class="queue-mode">Auto-print armed · advances after verified completion and fresh safety.</small>';
+      return '<small class="queue-mode">Auto-print armed · one registration · clears and parks between channels · advances after verified completion and fresh safety.</small>';
     }
     var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
       return program.state!=="Uploaded"&&program.state!=="Completed";
@@ -630,7 +630,7 @@
       packagePrint='<div class="queue-reprint-row queue-print-row"><button type="button" class="button queue-reprint queue-package-action" data-print-package="'+
         escapeHtml(pkg.id)+'"'+(printEnabled?'':' disabled')+'>'+printLabel+'</button></div>'+
         (confirmingPrint
-          ? '<small class="queue-reprint-note queue-action-note">Yellow first; C → M → K advance only after verified completion and fresh safety. Physical E-stop remains independent.</small>'
+          ? '<small class="queue-reprint-note queue-action-note">Yellow first; one Home & Register covers all four channels; each channel clears and parks before the next. C → M → K advance only after verified completion and fresh safety. Physical E-stop remains independent.</small>'
           : (!printEnabled&&printNote
             ? '<small class="queue-reprint-note queue-action-note">'+escapeHtml(printNote)+'</small>'
             : ''));

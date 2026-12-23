@@ -416,7 +416,13 @@ In **CMYK**, Send to printer verifies the four manifest paths/hashes and queues
 one package in Yellow → Cyan → Magenta → Black order without starting it. Send
 and print additionally asks the sender to validate/preflight/start Y and to
 advance C → M → K only after verified controller completion and a fresh safety
-check for each channel. A blocked safety check leaves the package Blocked for
+check for each channel. Home & Register is one pre-package operation: verified
+normal channel completion retains the registered G54 frame and does not repeat
+P113 between Y, C, M, and K. Every channel's own program still ends with M5
+pen clear, commissioned full retract, measured G53 park, and M2; the next
+channel starts back at G54 center. Stop/reset, fault, disconnect, Sender
+restart, or a job that changes homing/work coordinates still invalidates the
+retained evidence. A blocked safety check leaves the package Blocked for
 operator retry. The Pi sender persists the queue and last-10 completed history
 shown by the HMI. The deployed mock transport has no hardware authority or
 completion source, so Send and print remains disabled there and Send to printer

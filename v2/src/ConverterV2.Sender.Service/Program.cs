@@ -60,7 +60,6 @@ var controllerSafetyOptions =
         .GetSection(ControllerSafetyOptions.SectionName)
         .Get<ControllerSafetyOptions>() ??
     new ControllerSafetyOptions();
-controllerSafetyOptions.Validate();
 if (controllerTransportOptions.Enabled &&
     controllerProbeOptions.Enabled)
 {

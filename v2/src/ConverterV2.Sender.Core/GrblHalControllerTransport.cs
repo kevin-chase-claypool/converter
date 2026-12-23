@@ -10,6 +10,7 @@ public sealed partial class GrblHalControllerTransport :
     IControllerSafetyEvidenceSource,
     IControllerCommissioningTransport,
     IControllerJobCompletionEvidenceSource,
+    IControllerJobCompletionTransport,
     IAsyncDisposable
 {
     private const byte FeedOverrideReset = 0x90;
@@ -20,6 +21,10 @@ public sealed partial class GrblHalControllerTransport :
     private const byte FeedHold = (byte)'!';
     private const byte CycleStart = (byte)'~';
     private const byte SoftReset = 0x18;
+    private static readonly double[] RegistrationPreservingGCodes =
+        [0, 1, 2, 3, 4, 17, 21, 53, 54, 65, 90, 94];
+    private static readonly double[] RegistrationPreservingMCodes =
+        [2, 3, 5, 30, 64, 65];
 
     private readonly object _gate = new();
     private readonly SemaphoreSlim _connectGate = new(1, 1);
@@ -33,6 +38,8 @@ public sealed partial class GrblHalControllerTransport :
     private Task? _jobTask;
     private TaskCompletionSource<SenderJobCompletionEvidence>? _jobCompletion;
     private string? _jobCompletionId;
+    private DateTimeOffset? _verifiedCompletionObservedAt;
+    private bool _verifiedCompletionPreservesRegistration = true;
     private SenderControllerState _state = SenderControllerState.Disconnected;
     private ControllerConfigurationSnapshot _configuration;
     private int _feedOverridePercent = 100;
@@ -304,6 +311,8 @@ public sealed partial class GrblHalControllerTransport :
             _jobCancellation = jobCancellation;
             _jobCompletion = completion;
             _jobCompletionId = job.Summary.Id;
+            _verifiedCompletionObservedAt = null;
+            _verifiedCompletionPreservesRegistration = true;
             _activeOperation = $"Running {job.Summary.Name}";
             _operationStartedAt = DateTimeOffset.UtcNow;
             _activeJobCompletedCommands = 0;
@@ -532,6 +541,35 @@ public sealed partial class GrblHalControllerTransport :
         return completion.WaitAsync(cancellationToken);
     }
 
+    public Task NotifyJobCompletedAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        DateTimeOffset? completedAt;
+        bool preservesRegistration;
+        lock (_gate)
+        {
+            completedAt = _verifiedCompletionObservedAt;
+            preservesRegistration =
+                _verifiedCompletionPreservesRegistration;
+            _verifiedCompletionObservedAt = null;
+            _verifiedCompletionPreservesRegistration = true;
+        }
+
+        if (completedAt is { } observedAt)
+        {
+            if (preservesRegistration)
+            {
+                _safetyEvidence.RecordVerifiedJobCompletion(observedAt);
+            }
+            else
+            {
+                _safetyEvidence.InvalidateAll();
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_disposed)
@@ -630,6 +668,8 @@ public sealed partial class GrblHalControllerTransport :
     {
         try
         {
+            var preservesMachineRegistration =
+                lines.All(IsRegistrationPreservingJobCommand);
             var penClear = false;
             var penCommandClear = false;
             var toolState = ControllerToolState.Unknown;
@@ -700,9 +740,14 @@ public sealed partial class GrblHalControllerTransport :
                 PenClear: penClear,
                 Parked: parked,
                 completedAt);
-            completion.TrySetResult(evidence);
             lock (_gate)
             {
+                _verifiedCompletionObservedAt =
+                    evidence.MissingReasons.Count == 0
+                        ? completedAt
+                        : null;
+                _verifiedCompletionPreservesRegistration =
+                    preservesMachineRegistration;
                 _activeJobCompletedCommands = lines.Count;
                 _activeOperation = null;
                 _operationStartedAt = null;
@@ -715,6 +760,7 @@ public sealed partial class GrblHalControllerTransport :
                 _feedOverridePercent = 100;
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
+            completion.TrySetResult(evidence);
         }
         catch (OperationCanceledException) when (
             cancellationToken.IsCancellationRequested)
@@ -724,6 +770,8 @@ public sealed partial class GrblHalControllerTransport :
             ClearActiveOperation();
             lock (_gate)
             {
+                _verifiedCompletionObservedAt = null;
+                _verifiedCompletionPreservesRegistration = true;
                 _activeJobStreamPhase =
                     ControllerJobStreamPhase.Stopped;
                 _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
@@ -737,6 +785,8 @@ public sealed partial class GrblHalControllerTransport :
             ClearActiveOperation();
             lock (_gate)
             {
+                _verifiedCompletionObservedAt = null;
+                _verifiedCompletionPreservesRegistration = true;
                 _activeJobStreamPhase =
                     ControllerJobStreamPhase.Faulted;
                 _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
@@ -972,6 +1022,73 @@ public sealed partial class GrblHalControllerTransport :
         }
 
         return false;
+    }
+
+    private static bool IsRegistrationPreservingJobCommand(string line)
+    {
+        var command = StripComments(line).Trim();
+        if (command.Length == 0)
+        {
+            return true;
+        }
+
+        var gCodes = new List<double>();
+        var pValues = new List<double>();
+        foreach (var token in command.Split(
+                     ' ',
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token.Length < 2 ||
+                !double.TryParse(
+                    token.AsSpan(1),
+                    NumberStyles.Float,
+                    CultureInfo.InvariantCulture,
+                    out var value))
+            {
+                return false;
+            }
+
+            var letter = char.ToUpperInvariant(token[0]);
+            if (letter == 'G')
+            {
+                if (!RegistrationPreservingGCodes.Any(
+                        allowed =>
+                            Math.Abs(allowed - value) <= 1e-9))
+                {
+                    return false;
+                }
+                gCodes.Add(value);
+                continue;
+            }
+
+            if (letter == 'M')
+            {
+                if (!RegistrationPreservingMCodes.Any(
+                        allowed =>
+                            Math.Abs(allowed - value) <= 1e-9))
+                {
+                    return false;
+                }
+                continue;
+            }
+
+            if (letter == 'P')
+            {
+                pValues.Add(value);
+                continue;
+            }
+
+            if ("XYZABCFIJKQRSTDHLW".IndexOf(letter) < 0)
+            {
+                return false;
+            }
+        }
+
+        return !gCodes.Any(code =>
+                Math.Abs(code - 65) <= 1e-9) ||
+            (pValues.Count > 0 &&
+             pValues.All(value =>
+                 Math.Abs(value - 115) <= 1e-9));
     }
 
     private static string StripComments(string line)

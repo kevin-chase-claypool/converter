@@ -77,6 +77,27 @@ internal sealed class ControllerSafetyEvidenceTracker
         }
     }
 
+    public void RecordVerifiedJobCompletion(DateTimeOffset observedAt)
+    {
+        lock (_gate)
+        {
+            // Completion can refresh home/registration continuity only when
+            // both facts were already established before the job. This never
+            // fabricates commissioning evidence from Idle or a completed file.
+            if (!_homed || !_registered)
+            {
+                return;
+            }
+
+            _homedObservedAt = observedAt;
+            _registeredObservedAt = observedAt;
+            _penClear = true;
+            _penClearObservedAt = observedAt;
+            _parked = true;
+            _parkedObservedAt = observedAt;
+        }
+    }
+
     public void InvalidateAll()
     {
         lock (_gate)

@@ -333,7 +333,7 @@
       return '<p class="small queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</p>';
     }
     if(pkg.autoPrintArmed){
-      return '<p class="small queue-mode">Auto-print armed · advances after verified completion and fresh safety.</p>';
+      return '<p class="small queue-mode">Auto-print armed · one registration · clears and parks between channels · advances after verified completion and fresh safety.</p>';
     }
     var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
       return program.state!=="Uploaded"&&program.state!=="Completed";
@@ -1421,7 +1421,7 @@
     return senderOperatorRequest(function(){
       return controls.requestPrintPackage(packageId);
     },"Package print requested for "+(packageName||"package")+
-      ": Yellow starts first; Cyan → Magenta → Black advance after verified completion and fresh safety.");
+      ": Yellow starts first; one Home & Register covers all four channels; Cyan → Magenta → Black advance after verified completion and fresh safety.");
   }
   function applySenderConnection(state,error){
     if(app.demo)return;
@@ -1862,7 +1862,7 @@
       }
       var resuming=printPackage.state!=="Queued";
       ask((resuming?"Resume":"Start")+" package print for "+escapeHtml(printPackage.name||"package")+"?",
-        "The package order is Yellow → Cyan → Magenta → Black. The Sender starts Yellow (Y) first and resumes at the next incomplete channel. C → M → K advance only after verified completion and fresh safety checks. Physical E-stop remains independent.",
+        "The package order is Yellow → Cyan → Magenta → Black. One Home & Register covers the full package; each channel clears and parks before the next. The Sender starts Yellow (Y) first and resumes at the next incomplete channel. C → M → K advance only after verified completion and fresh safety checks. Physical E-stop remains independent.",
         function(){requestPrintPackage(printPackageId,printPackage.name);},
         resuming?"Resume package print":"Start package print");
       return;

@@ -671,6 +671,8 @@ async function verify() {
   };
   packagePrintClick("package-fresh");
   assert.match(nodes.content.innerHTML, /Confirm start package print/);
+  assert.match(nodes.content.innerHTML, /one Home & Register covers all four channels/i);
+  assert.match(nodes.content.innerHTML, /each channel clears and parks before the next/i);
   assert.match(nodes.content.innerHTML, /Yellow first/);
   assert.match(nodes.content.innerHTML, /C → M → K/);
   assert.match(nodes.content.innerHTML, /verified completion and fresh safety/);

@@ -289,6 +289,157 @@ public sealed class GrblHalControllerTransportTests
         Assert.Equal(8, finished.ActiveJobTotalCommands);
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("G10 L20 P1 X1 Y2\n", false)]
+    public async Task Long_verified_channel_preserves_registration_without_rehoming(
+        string registrationChange,
+        bool shouldAdvance)
+    {
+        await using var controller =
+            CreateRegistrationContinuityController(
+                TimeSpan.FromMilliseconds(1_250));
+        var jobStore = new InMemoryJobStore();
+        await using var transport = new GrblHalControllerTransport(
+            CreateConnectionOptions(controller.Port),
+            new GrblHalControllerTransportOptions
+            {
+                Enabled = true,
+                EnableHardwareAuthority = true,
+                EnableCommissioningActions = true,
+                CommandTimeoutMs = 2_000,
+                JobCommandTimeoutMs = 5_000,
+                JobCompletionTimeoutMs = 5_000
+            });
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+        var safetySource = new ControllerMachineSafetyStateSource(
+            transport,
+            jobStore,
+            new ControllerSafetyOptions
+            {
+                ActiveProfileId = "registration-profile"
+            });
+        var supervisor = new SenderSupervisor(
+            transport,
+            jobStore,
+            safetySource,
+            workQueueStore: new InMemoryWorkQueueStore());
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
+        await supervisor.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var program = RegistrationPreservingProgram(registrationChange);
+        var package = await supervisor.UploadPackageAsync(
+            new SenderPackageUploadRequest(
+                "long-package",
+                "registration-profile",
+                "long-package-set.json",
+                SenderPrintPackageContract.OrderedChannels
+                    .Select(channel => new SenderPackageProgramUpload(
+                        channel,
+                        $"long-package-{channel}.gcode",
+                        $"(channel {channel})\n" + program))
+                    .ToArray()),
+            TestContext.Current.CancellationToken);
+
+        await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+        var started = Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue);
+        Assert.Equal(WorkQueuePackageState.InProgress, started.State);
+        Assert.Equal("Y", started.CurrentChannel);
+        Assert.Equal(SenderJobState.Running, started.Programs[0].State);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+        var snapshot = supervisor.GetWorkQueueSnapshot();
+        var observations = new List<string>();
+        void Observe(SenderWorkQueueSnapshot value)
+        {
+            var signature = value.Queue.Count == 0
+                ? "past:" + value.PastPrints.Count
+                : string.Join(
+                    ",",
+                    value.Queue[0].Programs.Select(program =>
+                        program.State));
+            if (observations.Count == 0 ||
+                observations[^1] != signature)
+            {
+                observations.Add(signature);
+            }
+        }
+        Observe(snapshot);
+
+        if (shouldAdvance)
+        {
+            while (DateTimeOffset.UtcNow < deadline &&
+                   !(snapshot.Queue.Count == 1 &&
+                     snapshot.Queue[0].CurrentChannel == "C" &&
+                     snapshot.Queue[0].Programs[1].State ==
+                         SenderJobState.Running))
+            {
+                await Task.Delay(
+                    20,
+                    TestContext.Current.CancellationToken);
+                snapshot = supervisor.GetWorkQueueSnapshot();
+                Observe(snapshot);
+            }
+            Assert.True(
+                snapshot.Queue.Count == 1,
+                $"Package left the queue, seen={string.Join(" | ", observations)}");
+            var active = Assert.Single(snapshot.Queue);
+            Assert.True(
+                active.CurrentChannel == "C" &&
+                active.Programs[1].State == SenderJobState.Running,
+                $"Package did not advance to C: state={active.State}, " +
+                $"channel={active.CurrentChannel}, " +
+                $"yc={active.Programs[1].State}, " +
+                $"reason={active.AutoPrintBlockedReason}, " +
+                $"seen={string.Join(" | ", observations)}");
+            Assert.Equal("C", active.CurrentChannel);
+            Assert.True(active.AutoPrintArmed);
+            Assert.Null(active.AutoPrintBlockedReason);
+            Assert.NotNull(supervisor.GetStatus().ActiveJobId);
+        }
+        else
+        {
+            while (DateTimeOffset.UtcNow < deadline &&
+                   !(snapshot.Queue.Count == 1 &&
+                     snapshot.Queue[0].State ==
+                         WorkQueuePackageState.Blocked))
+            {
+                await Task.Delay(
+                    20,
+                    TestContext.Current.CancellationToken);
+                snapshot = supervisor.GetWorkQueueSnapshot();
+                Observe(snapshot);
+            }
+            Assert.True(
+                snapshot.Queue.Count == 1,
+                $"Package left the queue, seen={string.Join(" | ", observations)}");
+            var blocked = Assert.Single(snapshot.Queue);
+            Assert.True(
+                blocked.State == WorkQueuePackageState.Blocked,
+                $"Package did not block: state={blocked.State}, " +
+                $"channel={blocked.CurrentChannel}, " +
+                $"yc={blocked.Programs[1].State}, " +
+                $"reason={blocked.AutoPrintBlockedReason}, " +
+                $"seen={string.Join(" | ", observations)}");
+            Assert.Equal("C", blocked.CurrentChannel);
+            Assert.Equal(
+                SenderJobState.Validated,
+                blocked.Programs[1].State);
+            Assert.False(blocked.AutoPrintArmed);
+            Assert.Contains(
+                "registration",
+                blocked.AutoPrintBlockedReason,
+                StringComparison.OrdinalIgnoreCase);
+            Assert.Null(supervisor.GetStatus().ActiveJobId);
+        }
+    }
+
     [Fact]
     public async Task Probe_publishes_acknowledged_pen_tool_state_changes()
     {
@@ -595,6 +746,79 @@ public sealed class GrblHalControllerTransportTests
                         FakeGrblHalResponse.Line("ok"));
                 }
             });
+    }
+
+    private static FakeGrblHalController
+        CreateRegistrationContinuityController(TimeSpan jobDelay)
+    {
+        const string status =
+            "<Idle|MPos:-10.000,-436.000,0.000,0.000|FS:0,0|Ov:100,100,100>";
+        const string p113Complete =
+            "[MSG:P113 HOME + REGISTER wrapper complete]";
+        const string p115Complete =
+            "[MSG:P115 toolhead completion acknowledged]";
+        return new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = async (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return FakeGrblHalResponse.Line(status);
+                    }
+
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.CommandLine)
+                    {
+                        if (request.Payload == "G65 P113")
+                        {
+                            return FakeGrblHalResponse.FromLines(
+                                p113Complete,
+                                "ok");
+                        }
+                        if (request.Payload.StartsWith(
+                                "G65 P115 ",
+                                StringComparison.Ordinal))
+                        {
+                            return FakeGrblHalResponse.FromLines(
+                                p115Complete,
+                                "ok");
+                        }
+                        if (request.Payload == "M64 P0")
+                        {
+                            await Task.Delay(
+                                jobDelay,
+                                cancellationToken);
+                            return FakeGrblHalResponse.Line("ok");
+                        }
+                    }
+
+                    return FakeGrblHalResponse.Line("ok");
+                }
+            });
+    }
+
+    private static string RegistrationPreservingProgram(
+        string registrationChange)
+    {
+        return
+            "G21\n" +
+            "G90\n" +
+            "G94\n" +
+            "G17\n" +
+            "G54\n" +
+            "G0 F3000\n" +
+            "M5\n" +
+            "G65 P115 Q0 A1 W2\n" +
+            registrationChange +
+            "M65 P0\n" +
+            "G4 P3.0\n" +
+            "G65 P115 Q0 A3 W1\n" +
+            "M64 P0\n" +
+            "G53 G1 X-10 Y-436 F3000\n" +
+            "M2\n";
     }
 
     private static GrblHalControllerTransport CreateTransport(

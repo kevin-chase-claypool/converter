@@ -211,21 +211,21 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`b2c86c15-dirty-20261223010300` (rollback
-`a1951488-dirty-20261223000955`) enables both proxy flags. Post-deploy
+`20a30fee-dirty-20261223014358` (rollback
+`b2c86c15-dirty-20261223010300`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
 fresh Idle, no active job or operation, and an empty work queue. Both HMI
-documents requested `20261222-packagequeue` assets, the served operator policy
-and desktop scripts contain the guarded package action, and the installed
-proxy contains the fixed `/print` route. No motion-producing request was sent
-during deployment verification.
+documents requested `20261222-packagepark` assets, and the served app/desktop
+scripts contain both the guarded package action and the explicit
+one-registration/clear-and-park explanation. The installed proxy contains the fixed
+`/print` route. No motion-producing request was sent during verification.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`b2c86c15-dirty-20261223010300` and rollback
-`a1951488-dirty-20261223000955` are deployed. The OTA transaction owns only
+`20a30fee-dirty-20261223014358` and rollback
+`b2c86c15-dirty-20261223010300` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.
@@ -296,6 +296,12 @@ resume motion from stale safety evidence. There is no HTTP completion route.
 The real grblHAL transport now produces verified completion evidence and the
 supervisor consumes it automatically; mock mode still cannot produce it, so
 packages stay queued without an explicit test completion call.
+Each generated channel ends with M5 PEN_CLEAR, optional commissioned full
+retract, measured G53 park, and M2. Trusted completion of a registration-
+preserving channel retains the existing home/P100 G54 evidence and refreshes
+clear/park facts, so Y → C → M → K does not repeat Home & Register and has no
+wall-clock evidence expiry. Stop/reset, fault, disconnect, Sender restart, or
+a program containing a home/work-coordinate mutation still clears the evidence.
 
 The phone touch HMI, `/desktop/` browser console, and embedded Converter V2
 Device console expose the same confirmation-protected **Start package print**
@@ -356,12 +362,17 @@ require current controller Idle, home, P100 registration, pen-clear, matching
 profile, plan hash, and revision. Off-bed park is optional pre-start evidence.
 The default mock
 configuration remains fail-closed. When the opt-in real grblHAL transport is
-selected, `ControllerMachineSafetyStateSource` accepts only unexpired evidence
+selected, `ControllerMachineSafetyStateSource` accepts volatile evidence
 created by exact successful `G65 P113` or `G65 P116` completion messages
 followed by two consecutive fresh Idle status reports. P113 records home,
 registration, and pre-start pen-clear from its M5 clearance dwell while
 leaving `parked=false`; P116 optionally adds P115-confirmed full retract and
-off-bed park. The provider rejects stale state,
+off-bed park. Elapsed time does not expire this evidence; stop/reset, alarm or
+transport fault, disconnect, and service restart clear it. An accepted normal
+completion retains home/P100 registration and refreshes clear/park evidence
+when the program used registration-preserving converter commands; a program
+containing a home/work-coordinate mutation clears the retained evidence. The
+provider rejects stale controller observation,
 plan-hash failures, and any non-probe `Pn:` set different from the configured
 exact baseline. The baseline defaults empty; the verified RP23U5XBB `ZA`
 setting can be selected explicitly. The dynamic clear-ready/contact-ready

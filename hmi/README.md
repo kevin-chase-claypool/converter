@@ -396,17 +396,17 @@ The guarded FIFO package-print/resume, cache-busted asset, phone, and embedded
 desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-b2c86c15-dirty-20261223010300
+20a30fee-dirty-20261223014358
 ```
 
 Previous rollback release:
 
 ```text
-a1951488-dirty-20261223000955
+b2c86c15-dirty-20261223010300
 ```
 
 The archive SHA-256 was
-`87cc18b4b3c5ec5fcaf7fe8f27919fc9f7a86b6779a7702e799de135114c4ba8`.
+`d9965320e342e72e101d4e1129ee2295089d994a717084a5741c587c9123264c`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed. The bundle contains
 only the allowlisted HMI/deployment paths; unrelated workspace changes,
@@ -416,7 +416,9 @@ Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
 `{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
-entry documents requested `20261222-packagequeue` assets; the served
+entry documents requested `20261222-packagepark` assets; the served app and
+desktop scripts explicitly say one Home & Register covers all four channels
+and each channel clears/parks before the next. The
 `operator-controls.js` exposes `canPrintPackage` / `requestPrintPackage`, the
 desktop script renders `data-print-package`, and the installed `server.py`
 contains the fixed package-print route. The installed unit invokes `server.py`
@@ -425,7 +427,9 @@ with both proxy flags.
 commissioning capability true, connected fresh Idle, no active job/operation,
 and an empty work queue. No package-print or macro POST was used during OTA or
 verification; the first package-print request remains a supervised operator
-acceptance check.
+acceptance check. After this HMI verification the machine Ethernet lost
+carrier; the current hardware-link condition is recorded in
+[`../v2/deploy/rpi4/README.md`](../v2/deploy/rpi4/README.md).
 
 ### HMI OTA
 
