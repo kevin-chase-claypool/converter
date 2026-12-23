@@ -99,11 +99,12 @@
 
 ## Fiducial-ring enabling deliverable
 
-- **Manufacturing hold (2026-12-23):** The provisional 20-tag/12 mm/218 mm
-  layout was checked against the owner-confirmed 18-inch bed, 15-inch stock
-  and 14.5-inch requested drawing circle. Outer-corner radius is about
-  `224.079 mm`, leaving about `4.521 mm` nominal radial allowance before quiet
-  zone, tolerance and fastening. Mounted OV5647 FOV/pixel scale, AprilTag
-  family, actual tape footprint and repeatable attachment are unmeasured. No
-  CAD/STL/tag artwork is released. See
+- **Prototype generated (2026-12-23):** The owner directed the outer 1-inch
+  band and a single black-to-white filament swap. Generated colored STEP
+  assembly and one-mesh manifold 3MF for an 18-inch-OD / 16-inch-ID ring with
+  20 real `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone and 215.9 mm
+  center radius. OpenCV self-decode resolves all IDs in the generated top
+  view. Still unchecked: mounted OV5647 physical decode at the real working
+  distance/lighting, printed dimensional/contrast first article, actual
+  tape/rim fit and repeatable mechanical retention. See
   [`fiducial-ring/README.md`](fiducial-ring/README.md).

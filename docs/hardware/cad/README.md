@@ -38,6 +38,37 @@ The helper implements Onshape API-key request signing using `ONSHAPE_ACCESS_KEY`
 `ONSHAPE_SECRET_KEY`, and `ONSHAPE_BASE_URL`. It uses only the Python standard
 library.
 
+## Camera optical fiducial ring prototype
+
+The first camera-ring prototype is generated under
+[`camera-inspection/fiducial-ring/`](../../../camera-inspection/fiducial-ring/README.md)
+rather than copied into this reference-CAD directory. It uses the owner-requested
+outer 1-inch radial band of the 18-inch rotating bed:
+
+- outer diameter `457.2 mm`, inner diameter `406.4 mm`;
+- 20 unique AprilTag `tag36h11` IDs from OpenCV's real dictionary;
+- 12 mm coded square (`8 x 8` modules at `1.5 mm`), plus a one-module white
+  quiet zone, centered at `215.9 mm` radius;
+- `1.2 mm` black base plus `0.2 mm` raised white quiet-zone/data-cell relief
+  for one black-to-white filament swap;
+- colored STEP assembly, one-manifold-mesh 3MF, layout JSON and top-view
+  preview.
+
+The model is a printable optical prototype, not a commissioned metrology
+reference. Physical tag decode at the real camera scale, first-article
+dimensions/contrast and a repeatable attachment remain open.
+
+The generator runs with Python 3.12 and CadQuery, OpenCV contrib, NumPy and
+Pillow:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" `
+  tools\cad\generate_fiducial_ring.py
+```
+
+`camera-inspection/fiducial-ring/README.md` records the exact OrcaSlicer
+layer-change procedure and qualification checks.
+
 ## Tecmojo 14130201 sliding shelf
 
 This section documents reference CAD for the Tecmojo 1U adjustable-depth sliding

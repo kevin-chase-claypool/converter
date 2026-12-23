@@ -52,7 +52,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | Provisional 20 AprilTag-family IDs around an 18-inch bed rim; older 14-inch planning baseline | **Manufacturing hold** | Owner geometry is 15-inch stock / 14.5-inch requested drawing; actual OV5647 mounted FOV, tag family/quiet zone, tape footprint and mechanical retention remain unmeasured. No print-ready file released; see `fiducial-ring/README.md` |
+| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone, 1.2 mm black base + 0.2 mm white relief | **Prototype files generated; first article pending** | Colored STEP and single-mesh manifold 3MF are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast and repeatable mechanical retention remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -106,13 +106,13 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 - The owned UeeKKoo ESP32-P4-POE-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Its headless internal-flash Ethernet and signed-OTA foundation is implemented and bench-verified without microSD. Exact CSI camera/driver compatibility and production PoE operation remain validation items.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.
 
-## December 2026 optical-ring gate
+## December 2026 optical-ring prototype
 
-The camera and ESP32 still endpoint are working, but the physical fiducial ring
-is not print-ready. The owner-confirmed rotating-bed geometry is 18-inch bed,
-15-inch round stock, 14.5-inch requested drawing circle and a 0.25-inch
-stock-edge tape band. The provisional 12 mm tag centered near 218 mm would
-have an outer-corner radius of about 224.079 mm, leaving about 4.521 mm to the
-nominal rim before quiet zone, tolerance or fastening. Mounted OV5647
-working-distance/FOV/pixel-scale evidence and the real mechanical attachment
-are still required; no parametric CAD/STL/tag artwork is released.
+The owner directed use of the outer 1-inch radial band and one filament swap
+from black background to white fiducials. The generated prototype is an
+18-inch-OD / 16-inch-ID ring with 20 unique `tag36h11` tags centered at
+215.9 mm radius. Its black base is 1.20 mm thick; raised white quiet-zone and
+white data-cell geometry continues to 1.40 mm. OpenCV decoded all 20 IDs from
+the generated top view, and OrcaSlicer reports the 3MF as one manifold part.
+Physical mounted-camera decode, printed-dimension/contrast checks and a
+repeatable fastening method remain required before commissioning.

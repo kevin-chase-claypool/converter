@@ -2,13 +2,18 @@
 
 ## Permanent coded fiducial ring — selected concept
 
-> **Manufacturing hold (2026-12-23):** No print-ready CAD, STL, tag artwork or
-> print instructions are released. The owner-confirmed installed geometry is
-> an 18-inch bed, 15-inch round stock, 14.5-inch requested drawing circle and
-> 0.25-inch stock-edge tape band; the 14-inch value below is the older
-> conservative camera-planning baseline. Mounted OV5647 FOV/pixel scale, tag
-> family/quiet zone, actual tape footprint and repeatable fastening remain
-> unmeasured. See the [fiducial-ring print gate](fiducial-ring/README.md).
+> **Prototype released; qualification pending (2026-12-23):** The owner
+> directed generation of a printable ring using the outer 1 inch and one
+> black-to-white filament swap. A colored STEP, one-mesh manifold 3MF, preview
+> and machine-readable layout now exist in
+> [`fiducial-ring/`](fiducial-ring/README.md). The prototype uses 20 real
+> `tag36h11` IDs `B00`-`B19`, 12 mm coded squares, a 1.5 mm one-module quiet
+> zone and a mid-band `215.9 mm` center radius. Mounted OV5647 physical decode,
+> printed dimensions, material contrast, actual tape/rim clearance and
+> repeatable fastening remain first-article checks. The owner-confirmed
+> installed geometry is an 18-inch bed, 15-inch round stock, 14.5-inch
+> requested drawing circle and 0.25-inch stock-edge tape band; the 14-inch
+> value below is the older conservative camera-planning baseline.
 
 - Earlier provisional bed baseline: 18-inch diameter (457.2 mm); assumed
   central printable area: 14-inch diameter (355.6 mm); nominal residual
@@ -17,7 +22,7 @@
   requested drawing circle (368.3 mm diameter, 184.15 mm radius). Keep all
   permanent bed markers outside the verified ink/tape footprint and
   sufficiently clear of the rim for repeatable attachment.
-- Provisional layout: **20 unique AprilTag-family IDs** distributed approximately evenly around the rim (nominally 18° apart), approximately **12 mm square** with centers near **218 mm radius**. Exact dimensions, border/quiet zone, edge clearance, travel and detectability must be verified using the real camera, optics, lighting and mounting method before manufacture. IDs are unique; no custom hand-designed codes.
+- Released prototype layout: **20 unique `tag36h11` IDs** (`B00`-`B19`) distributed evenly around the outer-1-inch band (18° apart), with **12 mm coded squares**, one `1.5 mm` quiet-zone module and **215.9 mm** center radius. The STEP/3MF files use these exact dimensions. Detectability at the real camera, optics, lighting, recess contrast and mounting method remains to be verified before production promotion; commissioned actual poses replace nominal spacing.
 - The **historical Theta index location is directly east (+X) of bed center**, but a Hall-effect index/center sensor must **not** be assumed available to the camera inspection subsystem. Use the calibrated CoreZB camera and outer fiducials to establish optical center and angular zero. Define B00 aligned to the east optical station as θ=0° after calibration; distinguish this optical datum from any controller magnetic home or encoder reference that actually exists.
 - **Precision placement is not required**: markers need only be fixed, individually recognizable, visible, and approximately spaced for coverage. Commissioning measures and records each marker's actual bed-frame coordinates and orientation **relative to the optically established Theta-zero reference**; never treat nominal 18° spacing as measured ground truth.
 - The registered map is a repeatable relative baseline, **not an independently calibrated absolute angular standard**. Avoid claiming it can uniquely separate Theta angle error from commissioning motion error, camera pose, or fiducial geometry. Inspect actual artwork as outcome evidence; dedicated paper fiducials are optional, not mandatory. Without independent paper references, global displacement and paper movement can be ambiguous. Validate candidate corrections before promotion.
@@ -34,12 +39,11 @@
 
 **Visibility prerequisite:** Tape, paper, clamps and other fixtures must not obscure the outer fiducial ring. CoreZB must reach the east inspection station and see enough tags at the chosen working distance. If the ring is obscured, fail safely rather than infer center or zero.
 
-The provisional 12 mm square at 218 mm center radius has an outer-corner
-radius of about 224.079 mm, leaving only about 4.521 mm to the nominal
-228.6 mm bed edge before quiet zone, process tolerance, retaining features or
-fasteners. That is not enough evidence for manufacture. Commissioning must
-measure the actual bed annulus and attachment before a parametric ring file
-is generated.
+The released prototype moves the tag center to the mid-radius of the requested
+outer-1-inch band (`215.9 mm`) and includes the quiet zone. Its complete
+white footprint has about `5.073 mm` nominal clearance to the outer ring edge
+and `5.199 mm` to the inner ring edge. Those are model clearances, not proof of
+fit to the physical bed rim or fastening hardware.
 
 ## Errors to characterize
 - XY offset between nominal origin and fitted rotary center.

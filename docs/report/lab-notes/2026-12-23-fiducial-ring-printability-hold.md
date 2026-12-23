@@ -72,3 +72,10 @@ software work.
 The release checklist is
 [`camera-inspection/fiducial-ring/README.md`](../../../camera-inspection/fiducial-ring/README.md).
 The post-print software milestone is recorded in `WSW-20261223-001`.
+
+**Later update:** The owner subsequently directed an outer-1-inch prototype
+and one black-to-white filament swap. This note remains the record of why the
+earlier provisional 12 mm / 218 mm layout was not silently released. Prototype
+generation, OrcaSlicer validation and the remaining first-article checks are
+recorded in
+[`2026-12-23-fiducial-ring-outer-1in-prototype.md`](2026-12-23-fiducial-ring-outer-1in-prototype.md).

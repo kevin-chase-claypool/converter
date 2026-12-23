@@ -1,0 +1,520 @@
+{
+  "artifacts": {
+    "fiducial-ring-18in-outer-1in.3mf": "c047566e65f46b8f0800e6353bc0e0c625b678db32a340dbcada392f08993e0a",
+    "fiducial-ring-18in-outer-1in.step": "d8592e478bc30f7090b612070689aabac6b116c5ba46b4babc8f2280482fbcdd",
+    "fiducial-ring-preview.png": "8620e8b238acb399c84d4c219ea82668bf4f592d06a45c6b45c07a3034947978"
+  },
+  "colors": {
+    "background": {
+      "name": "black",
+      "rgb": [
+        20,
+        20,
+        20
+      ]
+    },
+    "foreground": {
+      "name": "white",
+      "rgb": [
+        245,
+        245,
+        245
+      ]
+    },
+    "process": "one filament swap at Z=1.20 mm for 0.20 mm layers"
+  },
+  "fiducials": {
+    "angle_pitch_deg": 18.0,
+    "center_radius_mm": 215.89999999999998,
+    "coded_modules_per_side": 8,
+    "coded_side_mm": 12.0,
+    "count": 20,
+    "family": "AprilTag tag36h11",
+    "ids": [
+      "B00",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10",
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B15",
+      "B16",
+      "B17",
+      "B18",
+      "B19"
+    ],
+    "inner_radial_clearance_mm": 5.198999999999984,
+    "local_axes": {
+      "B00": "east/+X optical zero; row top points outward",
+      "positive_u": "clockwise tangent (tag right when top points outward)",
+      "positive_v": "radially outward"
+    },
+    "maximum_white_radius_mm": 223.526892793686,
+    "minimum_white_radius_mm": 208.39899999999997,
+    "module_mm": 1.5,
+    "opencv_dictionary": "DICT_APRILTAG_36h11",
+    "outer_radial_clearance_mm": 5.073107206314006,
+    "quiet_zone_modules": 1,
+    "tags": [
+      {
+        "angle_deg": 0.0,
+        "center_x_mm": 215.89999999999998,
+        "center_y_mm": 0.0,
+        "id": "B00",
+        "opencv_id": 0,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBWBBBBW",
+          "WBBWWBWBBW",
+          "WBBBBWBWBW",
+          "WBBBBWWBBW",
+          "WBWBWWWBBW",
+          "WBWBWBWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 18.0,
+        "center_x_mm": 205.33310186812363,
+        "center_y_mm": 66.71676908555114,
+        "id": "B01",
+        "opencv_id": 1,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBBWBBBW",
+          "WBWBWWBWBW",
+          "WBBBBWWBBW",
+          "WBBBWWWWBW",
+          "WBWWWBWBBW",
+          "WBBWWBWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 36.0,
+        "center_x_mm": 174.66676908555112,
+        "center_y_mm": 126.90283596994493,
+        "id": "B02",
+        "opencv_id": 2,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWWWBBBW",
+          "WBBBWBBBBW",
+          "WBWBBWBBBW",
+          "WBBBBBBWBW",
+          "WBBWBBWBBW",
+          "WBWWWBWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 54.0,
+        "center_x_mm": 126.90283596994493,
+        "center_y_mm": 174.66676908555112,
+        "id": "B03",
+        "opencv_id": 3,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBBWWBBW",
+          "WBBWBBWWBW",
+          "WBWBBWBWBW",
+          "WBWWWBBWBW",
+          "WBWWWBBBBW",
+          "WBWBBWWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 72.0,
+        "center_x_mm": 66.71676908555115,
+        "center_y_mm": 205.33310186812363,
+        "id": "B04",
+        "opencv_id": 4,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWBBBWBW",
+          "WBBBBBBWBW",
+          "WBBWBWBBBW",
+          "WBWWWWBWBW",
+          "WBBBWWWWBW",
+          "WBBWBWWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 90.0,
+        "center_x_mm": 1.3220062196795676e-14,
+        "center_y_mm": 215.89999999999998,
+        "id": "B05",
+        "opencv_id": 5,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBWWBWBW",
+          "WBBWWWBBBW",
+          "WBWWBWBWBW",
+          "WBBWWBWWBW",
+          "WBWBBBWWBW",
+          "WBBBWWWWBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 108.0,
+        "center_x_mm": -66.71676908555112,
+        "center_y_mm": 205.33310186812366,
+        "id": "B06",
+        "opencv_id": 6,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBWBBBBW",
+          "WBBWBBBBBW",
+          "WBWBWWWBBW",
+          "WBWBBWBWBW",
+          "WBBWWBWBBW",
+          "WBWBBBBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 126.0,
+        "center_x_mm": -126.90283596994492,
+        "center_y_mm": 174.66676908555112,
+        "id": "B07",
+        "opencv_id": 7,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBWBWBBW",
+          "WBWWWBBBBW",
+          "WBBWWWBWBW",
+          "WBBBWBWBBW",
+          "WBBWWBBBBW",
+          "WBBBWBBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 144.0,
+        "center_x_mm": -174.66676908555112,
+        "center_y_mm": 126.90283596994496,
+        "id": "B08",
+        "opencv_id": 8,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBWWBWBW",
+          "WBBWBWWWBW",
+          "WBWWWWWBBW",
+          "WBWWWBBBBW",
+          "WBWWBWBWBW",
+          "WBBBBWBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 162.0,
+        "center_x_mm": -205.33310186812363,
+        "center_y_mm": 66.71676908555116,
+        "id": "B09",
+        "opencv_id": 9,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWBBWWBW",
+          "WBWBBBWBBW",
+          "WBBBBBWBBW",
+          "WBWWBWBWBW",
+          "WBWBWBBWBW",
+          "WBWBBWBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 180.0,
+        "center_x_mm": -215.89999999999998,
+        "center_y_mm": 2.6440124393591353e-14,
+        "id": "B10",
+        "opencv_id": 10,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWWBBBBW",
+          "WBBWWWBWBW",
+          "WBWBBBWBBW",
+          "WBBWBWWWBW",
+          "WBWWWWBBBW",
+          "WBWBWWBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 198.0,
+        "center_x_mm": -205.33310186812366,
+        "center_y_mm": -66.7167690855511,
+        "id": "B11",
+        "opencv_id": 11,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBWBWBBW",
+          "WBWWBBWWBW",
+          "WBBWBBBWBW",
+          "WBWBWBBWBW",
+          "WBWWWWWWBW",
+          "WBWWWWBBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 216.0,
+        "center_x_mm": -174.66676908555112,
+        "center_y_mm": -126.90283596994492,
+        "id": "B12",
+        "opencv_id": 12,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWBWWBBW",
+          "WBBWBWBBBW",
+          "WBWWBBWBBW",
+          "WBWBBWBBBW",
+          "WBBWBWWWBW",
+          "WBBBBBWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 234.0,
+        "center_x_mm": -126.90283596994496,
+        "center_y_mm": -174.66676908555112,
+        "id": "B13",
+        "opencv_id": 13,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWWWWWBBW",
+          "WBWBBBBWBW",
+          "WBWWBBBBBW",
+          "WBWBWWBWBW",
+          "WBBBWBWWBW",
+          "WBWBBBWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 252.0,
+        "center_x_mm": -66.71676908555118,
+        "center_y_mm": -205.33310186812363,
+        "id": "B14",
+        "opencv_id": 14,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBBWBWBW",
+          "WBWWWWBBBW",
+          "WBBBWBBWBW",
+          "WBBBWBWWBW",
+          "WBWBBWBWBW",
+          "WBWWBBWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 270.0,
+        "center_x_mm": -3.9660186590387026e-14,
+        "center_y_mm": -215.89999999999998,
+        "id": "B15",
+        "opencv_id": 15,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWWWBWBW",
+          "WBBWWBBWBW",
+          "WBBBWBWBBW",
+          "WBBBBWWBBW",
+          "WBBBWBBWBW",
+          "WBBBWBWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 288.0,
+        "center_x_mm": 66.7167690855511,
+        "center_y_mm": -205.33310186812366,
+        "id": "B16",
+        "opencv_id": 16,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBBWWWBW",
+          "WBBBWBWBBW",
+          "WBWBWBWWBW",
+          "WBWWWWWBBW",
+          "WBWBBWWBBW",
+          "WBBWWBWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 306.0,
+        "center_x_mm": 126.90283596994489,
+        "center_y_mm": -174.66676908555115,
+        "id": "B17",
+        "opencv_id": 17,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBBWWBBBW",
+          "WBWBBBWWBW",
+          "WBBWWBWWBW",
+          "WBBWWWBWBW",
+          "WBWWBBBBBW",
+          "WBBWBWWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 324.0,
+        "center_x_mm": 174.66676908555112,
+        "center_y_mm": -126.90283596994499,
+        "id": "B18",
+        "opencv_id": 18,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBWBBBWBBW",
+          "WBBBBWBBBW",
+          "WBWWWBBWBW",
+          "WBBWBBWBBW",
+          "WBBWWWWWBW",
+          "WBBWBWWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      },
+      {
+        "angle_deg": 342.0,
+        "center_x_mm": 205.33310186812363,
+        "center_y_mm": -66.71676908555119,
+        "id": "B19",
+        "opencv_id": 19,
+        "rows": [
+          "WWWWWWWWWW",
+          "WBBBBBBBBW",
+          "WBBWBWBWBW",
+          "WBWWBWWWBW",
+          "WBBBBWWBBW",
+          "WBWBWBBBBW",
+          "WBWWBBBWBW",
+          "WBWWWWWBBW",
+          "WBBBBBBBBW",
+          "WWWWWWWWWW"
+        ]
+      }
+    ],
+    "total_footprint_mm": 15.0,
+    "total_footprint_modules": 10,
+    "white_geometry_overlap_mm": 0.001
+  },
+  "geometry_check": {
+    "base_bounds_mm": {
+      "x": [
+        -228.60000010000005,
+        228.60071406215934
+      ],
+      "y": [
+        -228.60053557154984,
+        228.60053557154984
+      ],
+      "z": [
+        -0.0007140621593435727,
+        1.2007140621593435
+      ]
+    },
+    "black_mesh_triangles": 10056,
+    "black_mesh_vertices": 5028,
+    "cadquery_version": "2.6.1",
+    "opencv_version": "4.13.0",
+    "print_mesh_triangles": 13320,
+    "print_mesh_vertices": 6660,
+    "white_bounds_mm": {
+      "x": [
+        -223.4010001,
+        223.4010001
+      ],
+      "y": [
+        -223.4010001,
+        223.4010001
+      ],
+      "z": [
+        1.1989998999999365,
+        1.4000001000000637
+      ]
+    },
+    "white_mesh_triangles": 3152,
+    "white_mesh_vertices": 1632
+  },
+  "qualification": {
+    "fastening_and_first_article_dimensions": "pending",
+    "mounted_ov5647_fov_and_focus": "pending",
+    "physical_decode_at_mounted_camera_scale": "pending",
+    "tag_family_encoded_by_opencv": true
+  },
+  "ring": {
+    "base_thickness_mm": 1.2,
+    "base_z_mm": [
+      0.0,
+      1.2
+    ],
+    "inner_diameter_mm": 406.4,
+    "inner_radius_mm": 203.2,
+    "outer_diameter_mm": 457.2,
+    "outer_radius_mm": 228.6,
+    "radial_width_mm": 25.4,
+    "recommended_layer_height_mm": 0.2,
+    "swap_z_mm": 1.2,
+    "total_thickness_mm": 1.4,
+    "white_relief_mm": 0.2,
+    "white_z_mm": [
+      1.2,
+      1.4
+    ]
+  },
+  "schema": "xytheta-fiducial-ring-layout-v1",
+  "status": "prototype-printable-optically-unqualified",
+  "units": "mm"
+}

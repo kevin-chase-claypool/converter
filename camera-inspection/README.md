@@ -28,7 +28,7 @@ system.
 | **[Architecture](architecture.md)** | Host/ESP32-P4/RP23CNC responsibilities, Ethernet, coordinate systems and synchronization |
 | **[Inspection](inspection.md)** | Captured ink vs executed G-code, projection, segmentation, error metrics and overlays |
 | **[Calibration](calibration.md)** | Permanent bed AprilTag ring, optional paper fiducials, optical center/Theta-zero registration, rotary characterization and validation |
-| **[Fiducial-ring print gate](fiducial-ring/README.md)** | Verified geometry, provisional arithmetic, manufacturing hold and required optical/mechanical evidence |
+| **[Fiducial-ring prototype](fiducial-ring/README.md)** | Outer-1-inch 18-inch ring geometry, STEP/3MF files, one-swap print procedure and remaining optical/mechanical qualification |
 | **[Touchscreen](touchscreen.md)** | Native 720×1280 hierarchical touch HMI, Home/Run/Jog/Tools/Inspect and Back buttons |
 | **[Roadmap](roadmap.md)** | Phases, milestones, verification tasks and unresolved decisions |
 
@@ -85,7 +85,10 @@ residuals, overlap ambiguity, missing/extra ink, paper-shift separation,
 baseline-plus-residual mesh fitting, independent held-out validation,
 repeatability and explicit review. These results are software evidence only.
 
-The optical fiducial ring is **not print-ready**: the mounted camera FOV,
-focused pixel scale, tag family/quiet zone, actual tape footprint and
-repeatable mechanical attachment remain unmeasured. See the
-[`fiducial-ring print gate`](fiducial-ring/README.md).
+The optical fiducial ring now has **prototype STEP/3MF files** for the
+owner-directed outer-1-inch band: a 20-tag `tag36h11` layout with a 1.2 mm
+black base and 0.2 mm raised white foreground for one filament swap. The
+generated view decodes all 20 IDs and OrcaSlicer reports one manifold mesh.
+Mounted camera decode, printed dimensions/contrast, physical tape/rim fit and
+repeatable mechanical attachment remain qualification checks. See the
+[`fiducial-ring prototype`](fiducial-ring/README.md).

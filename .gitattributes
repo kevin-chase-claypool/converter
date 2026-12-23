@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.bat text eol=crlf
+*.3mf -text
+*.png -text
+*.step -text

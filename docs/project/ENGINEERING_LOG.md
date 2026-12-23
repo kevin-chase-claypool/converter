@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261223-fiducial-ring-outer-1in-prototype"></a>
+### 🟨 2026-12-23 - HARDWARE/WINDOWS-SOFTWARE/IMPLEMENTED - Generate outer-1-inch fiducial-ring STEP and 3MF prototype
+
+- Owner directed a printable ring using the outer 1 inch and one
+  black-to-white filament swap. Generated an 18-inch-OD / 16-inch-ID ring with
+  20 OpenCV-encoded `tag36h11` IDs, 12 mm coded squares, a 1.5 mm one-module
+  quiet zone and 215.9 mm center radius.
+- CadQuery exported a colored STEP assembly and a single Boolean-unioned
+  manifold print mesh. Black base spans `Z=0-1.20 mm`; raised white quiet
+  zones/data cells continue to `1.40 mm`. At 0.20 mm layers, swap once to
+  white before layer 7.
+- OpenCV decoded all IDs `0-19` from the full generated top view.
+  `tools.tests.test_fiducial_ring`: **3/3** passed, including solid validity,
+  annulus clearances about `5.199/5.073 mm`, artifact hashes and STEP/3MF
+  structure.
+- Installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
+  `457.199280 x 457.199646 x 1.400000 mm`, `manifold = yes`,
+  `number_of_parts = 1`, volume `41831.503906 mm^3`.
+- Risk: no physical print or mounted-camera decode was performed. Printed
+  dimensions, recess contrast, tag resolution at the real working distance,
+  flat seating and a repeatable fastener remain first-article checks.
+- Evidence: `HW-20261223-002`;
+  `camera-inspection/fiducial-ring/README.md`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-outer-1in-prototype.md`.
+- Category: hardware, windows-software, camera-inspection, fiducial-ring,
+  april-tag, tag36h11, cadquery, step, 3mf, orcaslicer, color-swap.
+
 <a id="elog-20261223-offline-post-print-foundation"></a>
 ### 🟨 2026-12-23 - WINDOWS-SOFTWARE/HARDWARE/IMPLEMENTED - Add offline post-print adjustment foundation
 

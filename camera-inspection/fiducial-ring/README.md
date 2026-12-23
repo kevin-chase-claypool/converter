@@ -1,86 +1,128 @@
-# 18-inch optical fiducial ring — print gate
+# 18-inch outer-1-inch optical fiducial ring prototype
 
-**Status: manufacturing hold. No print-ready CAD, STL or tag sheet is released
-by this repository state.**
+**Status: prototype STEP/3MF generated at the owner's direction; optical and
+first-article qualification pending.**
 
-This gate prevents a provisional concept from becoming hardware whose tag size,
-placement or fastening conflicts with the installed bed and the real OV5647
-view. It is an enabling deliverable for optical bed registration; it does not
-authorize camera-gantry motion or a calibration profile.
+The files in this directory allow a physical prototype to be printed and
+tested with the installed OV5647. They do not establish that the chosen tag
+module size is resolvable at the real camera working distance, that one color
+swap yields reliable decode contrast, or that the unfeatured ring stays
+registered to the rotating bed. Do not treat a successful print as
+commissioning evidence without the checks below.
 
-## Evidence currently available
+## Released prototype files
 
-| Item | Current evidence | Use |
-|---|---|---|
-| Rotating bed | Owner-confirmed physical diameter `18 in` = `457.2 mm`, radius `228.6 mm` | Outer envelope |
-| Paper stock | Owner-confirmed round stock diameter `15 in` = `381.0 mm`, radius `190.5 mm` | Keep fiducials outside routine paper/tape footprint |
-| Drawing envelope | Owner-requested diameter `14.5 in` = `368.3 mm`, radius `184.15 mm` | Existing ink/pen envelope; not a manufacturing clearance measurement |
-| Tape margin | `0.25 in` = `6.35 mm` radially between drawing and stock boundaries | Do not place permanent tags in this band |
-| Provisional optical baseline | About 20 unique AprilTag-family IDs `B00`-`B19`, nominal `18 deg` spacing, about `12 mm` squares near `218 mm` radius | Candidate for measurement only |
-| Camera | Waveshare 5 MP OV5647 captures an `800 x 800`, quality-80 hardware JPEG on the ESP32-P4 | Sensor/capture exists; not optical metrology evidence |
+| File | Purpose |
+|---|---|
+| [`fiducial-ring-18in-outer-1in.step`](fiducial-ring-18in-outer-1in.step) | Colored CadQuery assembly: black annular background and white fiducial relief |
+| [`fiducial-ring-18in-outer-1in.3mf`](fiducial-ring-18in-outer-1in.3mf) | Single manifold OrcaSlicer print mesh with the two Z levels preserved |
+| [`fiducial-ring-layout.json`](fiducial-ring-layout.json) | Exact family/IDs/module patterns, transforms, dimensions, provenance and artifact hashes |
+| [`fiducial-ring-preview.png`](fiducial-ring-preview.png) | Top-view layout proof, not a physical photograph |
+| [`generate_fiducial_ring.py`](../../tools/cad/generate_fiducial_ring.py) | Reproducible parametric generator |
 
-The camera-inspection concept previously used a conservative 14-inch printable
-diameter. The owner-confirmed installed geometry above is larger: 15-inch
-stock and a 14.5-inch requested drawing envelope. No ring should be printed
-against the old 14-inch number without resolving that difference.
+## Chosen prototype geometry
 
-## Arithmetic check, not approval
+The owner directed use of the **outer 1 inch** and a **single color swap** with
+black background and white fiducial foreground.
 
-The provisional 12 mm square at a 218 mm center radius has an outer corner
-radius of about:
+| Property | Value |
+|---|---:|
+| Ring outer diameter | `18 in` = `457.2 mm` |
+| Ring inner diameter | `16 in` = `406.4 mm` |
+| Radial band width | `1 in` = `25.4 mm` |
+| Black base thickness | `1.20 mm` |
+| Raised white relief | `0.20 mm` |
+| Total thickness | `1.40 mm` |
+| Recommended layer height | `0.20 mm` |
+| Filament change start Z | `1.20 mm` after six black layers |
+| Tag family | AprilTag `tag36h11`, OpenCV `DICT_APRILTAG_36h11` |
+| Tag count / IDs | 20 unique tags, `B00`-`B19` |
+| Coded marker size | `8 x 8` modules = `12.0 mm` square |
+| Module pitch | `1.5 mm` |
+| White quiet zone | one module = `1.5 mm` on every side |
+| Total per-tag footprint | `10 x 10` modules = `15.0 mm` square |
+| Tag center radius | `215.9 mm`, mid-band |
+| Angular spacing | `18 deg` |
+| `B00` datum | east / `+X`; the tag's top points radially outward |
 
-```text
-hypot(218 + 6, 6) = 224.08 mm
-```
+The generated white geometry is slightly overlapped by `0.001 mm` for a valid
+OpenCascade Boolean union. This has no practical print-scale effect. The
+nominal white footprint spans radius `208.4-223.526 mm`, leaving about
+`5.199 mm` to the ring inner edge and `5.073 mm` to the outer rim after the
+overlap allowance. This clearance is to the declared ring edges only; the
+actual printed bed rim, tape path, fastening and material shrink still require
+first-article measurement.
 
-That leaves only about `4.52 mm` to the nominal 228.6 mm bed edge before
-accounting for printing tolerance, a quiet zone, a retaining lip, fasteners,
-chamfers or the actual bed perimeter. The 20-tag angular pitch at that radius
-is ample, so radial and mechanical clearance is the binding issue.
+The installed drawing/stock geometry remains larger than the earlier 14-inch
+camera-planning baseline: 14.5-inch requested drawing circle (`184.15 mm`
+radius) and 15-inch stock (`190.5 mm` radius). The new ring inner radius is
+`203.2 mm`, leaving `12.7 mm` nominally outside the stock edge.
 
-These calculations show why the provisional layout cannot be released as a
-print file. They do not establish that 12 mm, 218 mm, five-module tags or a
-specific AprilTag family are valid.
+## Why the geometry has two heights
 
-## Required evidence before generating CAD or print instructions
+The base annulus runs from `Z=0` through `Z=1.20 mm`. Only the white-module
+geometry continues from `Z=1.20` through `Z=1.40 mm`:
 
-1. Measure the actual printed bed outer radius and usable annular surface,
-   including rim finish, fasteners, existing magnets, tape path and any latch
-   or locating feature.
-2. Define how the fiducial ring attaches without removing the bed or exposing
-   tags to pen, paper, tape or handling damage. Verify repeatable seating and
-   that the attachment cannot shift the optical baseline.
-3. Select one real AprilTag family and generator, its exact printed outer
-   dimension and quiet-zone rule, then verify IDs `B00`-`B19` decode reliably
-   with the actual libcamera/decoder resolution used on the Pi.
-4. Mount the actual OV5647 at its intended working height, focus it on the
-   paper plane under the intended lighting, and measure pixel scale, distortion,
-   usable field of view and detection repeatability at both inner and outer
-   radial clearance limits. The current ceiling view and unresolved
-   `800 x 1280` versus `800 x 800` mode do not supply those values.
-5. Measure the physical tape footprint while the completed drawing remains
-   installed. The majority of the outer annulus must remain available for
-   tape, and every permanent tag must remain visible.
-6. Record material, thickness, printer/process tolerance, mounting orientation,
-   center definition for `B00`, and a first-article dimensional check.
-7. Generate the tag artwork from the selected family's encoder, not a
-   hand-designed code. Only after the measured layout and first article pass
-   should a parametric SVG/CAD/STL and manufacturing instructions be released.
+- the one-module white quiet-zone frame around each tag is raised;
+- the white data cells from the encoded `tag36h11` pattern are raised;
+- the black border and black data cells remain at the `1.20 mm` black base
+  surface, recessed by `0.20 mm` relative to white.
 
-## Release acceptance
+This produces standard dark-on-light fiducials inside white quiet zones while
+the surrounding ring remains black.
 
-- Every permanent tag lies outside the verified stock/tape/ink envelope.
-- The complete tag including quiet zone and retaining feature lies inside the
-  measured usable bed annulus with a stated tolerance and mechanical margin.
-- `B00` has one unambiguous east-station optical datum.
-- All 20 printed IDs are unique and detected at the planned working distance,
-  angle and lighting.
-- Rotation through a full revolution demonstrates that no fixture, cable,
-  latch or tape hides a required tag.
-- The ring remains mechanically fixed through repeated mounting, rotation and
-  inspection; the commissioned tag poses are then measured relative to the
-  optical center and zero rather than assumed exact.
+## OrcaSlicer procedure
 
-Until those checks have evidence, the ring remains a blocked hardware
-deliverable. See [calibration.md](../calibration.md) and
-[ADR-012](../../docs/decisions/ADR-012-bed-stock-and-tape-margin.md).
+1. Load `fiducial-ring-18in-outer-1in.3mf`. It is one manifold object with two
+   exposed Z levels: `0-1.20 mm` and `1.20-1.40 mm`.
+2. Select the printer/material profile and verify the outer footprint fits the
+   selected build plate. The model is a flat `457.2 mm` ring and contains no
+   generated brim, supports or attachment features.
+3. Set a `0.20 mm` layer height, including the first layer if possible, so the
+   six lower layers end exactly at `1.20 mm`.
+4. Load black for the first filament.
+5. Add **one color change / filament swap** at the next layer after `Z=1.20 mm`
+   (layer 7 when layers are numbered from 1). Change to white.
+6. Slice and preview. The six lower layers should be black. The final layer
+   should contain only the raised quiet-zone frames and white data cells.
+7. Do not assign a second extruder to the model. The 3MF is intentionally a
+   single mesh because the print process is one global filament change by Z.
+
+No material, nozzle, temperature, speed or bed-adhesion recipe is asserted.
+The chosen filament pair must maintain contrast and bond at the swap layer.
+
+## Verification already completed
+
+- The generator encoded all 20 patterns with OpenCV's real
+  `DICT_APRILTAG_36h11` dictionary rather than hand-authored patterns.
+- OpenCV detected all IDs `0-19` from the full generated top-view preview at
+  approximately five pixels per module. The preview has no perspective blur,
+  camera noise, lighting gradient or physical recess shadow.
+- Each white relief Boolean result is a valid CadQuery solid. The print union
+  tessellates as one watertight component in Trimesh.
+- The installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
+  `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`.
+- `tools.tests.test_fiducial_ring` passes `3/3` with Python 3.12 and checks
+  tag decoding, annulus bounds, volumes, colors, ZIP/XML integrity and artifact
+  hashes.
+
+## Physical qualification still required
+
+1. Measure printed OD/ID, thickness and tag module pitch with calipers and
+   confirm no lift/warp prevents flat seating on the rotating bed.
+2. Decode all `B00`-`B19` with the real mounted OV5647 at its actual working
+   distance, focus, resolution, exposure and lighting while tags pass through
+   the planned station orientations.
+3. Verify white/black contrast survives extrusion lines and the one-layer
+   0.20 mm recess. Resize the coded square, quiet zone or relief if decode
+   repeatability is inadequate.
+4. Define and test a repeatable latch/fastening method. This prototype has no
+   holes, clips, locating lip or fixture because the actual bed rim and
+   available annular hardware have not been measured.
+5. Commission actual tag centers/orientations relative to the optically
+   estimated center and `B00` zero. Nominal 18-degree spacing is not measured
+   angular ground truth.
+
+Only after those checks should the dimensions be frozen and the ring promoted
+to a production inspection reference. The open printability gate is now a
+prototype qualification gate, not a reason to withhold these generated files.

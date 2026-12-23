@@ -28,14 +28,15 @@ planning radius of `183.008 mm` with a final corrected envelope no larger than
 
 ### Optical fiducial-ring envelope
 
-The camera fiducial ring is on manufacturing hold. A permanent marker must
-clear the verified drawing and tape footprint as well as the mechanical rim
-features. The provisional 12 mm tag at 218 mm center radius has an outer
-corner near 224.079 mm, leaving about 4.521 mm to the nominal 228.6 mm bed
-edge before quiet zone, print tolerance, fastening or retaining features.
-Actual bed-radius/annulus dimensions, attachment repeatability, tape footprint
-and OV5647 mounted FOV/pixel scale are not yet measured, so no printable ring
-file is released. See
+An owner-directed prototype ring now occupies the requested outer 1-inch
+radial band: 457.2 mm OD and 406.4 mm ID. Twenty `tag36h11` patterns are
+centered at 215.9 mm radius with 12 mm coded squares and a 1.5 mm white quiet
+zone. The black base is 1.2 mm thick; raised white geometry continues to
+1.4 mm for one filament swap. The modeled white footprint clears the ring
+edges by about 5.1 mm, and the ring inner radius is nominally 12.7 mm outside
+the 15-inch stock edge. A colored STEP and one-mesh manifold 3MF are available,
+but actual printed bed rim, material shrink, tape path, fastening repeatability
+and mounted-camera decode still require first-article measurement. See
 [`camera-inspection/fiducial-ring/README.md`](../../camera-inspection/fiducial-ring/README.md).
 
 ## Y drag-chain path
