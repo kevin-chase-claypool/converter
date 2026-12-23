@@ -31,7 +31,20 @@ RING_RADIAL_WIDTH_MM = 25.4
 RING_INNER_RADIUS_MM = RING_OUTER_RADIUS_MM - RING_RADIAL_WIDTH_MM
 TAG_COUNT = 20
 TAG_CENTER_RADIUS_MM = (RING_OUTER_RADIUS_MM + RING_INNER_RADIUS_MM) / 2.0
-TAG_ANGLE_PITCH_DEG = 360.0 / TAG_COUNT
+MAGNET_CENTER_RADIUS_MM = 223.675804
+MAGNET_CENTER_X_MM = MAGNET_CENTER_RADIUS_MM
+MAGNET_CENTER_Y_MM = 0.0
+MAGNET_ANGLE_DEG = 0.0
+MAGNET_NOMINAL_DIAMETER_MM = 6.0
+MAGNET_DIAMETER_TOLERANCE_IN = 0.005
+MAGNET_DIAMETER_TOLERANCE_MM = MAGNET_DIAMETER_TOLERANCE_IN * 25.4
+MAGNET_HOLE_DIAMETER_MM = (
+    MAGNET_NOMINAL_DIAMETER_MM + MAGNET_DIAMETER_TOLERANCE_MM
+)
+MAGNET_HOLE_RADIUS_MM = MAGNET_HOLE_DIAMETER_MM / 2.0
+ANGULAR_STATION_COUNT = TAG_COUNT + 1
+TAG_ANGLE_PITCH_DEG = 360.0 / ANGULAR_STATION_COUNT
+TAG_ANGLE_OFFSET_DEG = TAG_ANGLE_PITCH_DEG
 
 TAG_FAMILY = "AprilTag tag36h11"
 TAG_COUNT_CODED_MODULES = 8
@@ -101,7 +114,7 @@ def make_white_relief(masks: list[np.ndarray]) -> tuple[list[cq.Solid], dict]:
     solids: list[cq.Solid] = []
     tag_records = []
     for tag_id, mask in enumerate(masks):
-        angle_deg = tag_id * TAG_ANGLE_PITCH_DEG
+        angle_deg = TAG_ANGLE_OFFSET_DEG + tag_id * TAG_ANGLE_PITCH_DEG
         rows, columns = mask.shape
         boxes = []
         for row in range(rows):
@@ -191,7 +204,7 @@ def make_first_layer_inlay_white_solids(masks: list[np.ndarray]) -> list[cq.Soli
     """Return flipped white volumes occupying only the bottom 0.20 mm."""
     print_solids: list[cq.Solid] = []
     for tag_id, mask in enumerate(masks):
-        angle_deg = tag_id * TAG_ANGLE_PITCH_DEG
+        angle_deg = TAG_ANGLE_OFFSET_DEG + tag_id * TAG_ANGLE_PITCH_DEG
         rows, columns = mask.shape
         boxes = []
         for row in range(rows):
@@ -248,13 +261,26 @@ def make_first_layer_inlay_white_solids(masks: list[np.ndarray]) -> list[cq.Soli
     return print_solids
 
 
+def magnet_hole_solid(height_mm: float) -> cq.Solid:
+    return cq.Solid.makeCylinder(
+        MAGNET_HOLE_RADIUS_MM,
+        height_mm + 2.0,
+        cq.Vector(MAGNET_CENTER_X_MM, MAGNET_CENTER_Y_MM, -1.0),
+        cq.Vector(0.0, 0.0, 1.0),
+    )
+
+
 def make_base_ring():
-    return (
+    ring = (
         cq.Workplane("XY")
         .circle(RING_OUTER_RADIUS_MM)
         .circle(RING_INNER_RADIUS_MM)
         .extrude(BASE_THICKNESS_MM)
+        .val()
+        .cut(magnet_hole_solid(BASE_THICKNESS_MM))
+        .clean()
     )
+    return cq.Workplane("XY").newObject([ring])
 
 
 def tessellate(shape) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
@@ -454,8 +480,26 @@ def render_preview(path: Path, masks: list[np.ndarray]) -> None:
         outline=(125, 130, 138),
         width=2,
     )
+    magnet_x, magnet_y = pixel(MAGNET_CENTER_X_MM, MAGNET_CENTER_Y_MM)
+    hole_radius = MAGNET_HOLE_RADIUS_MM * scale
+    draw.ellipse(
+        (
+            magnet_x - hole_radius,
+            magnet_y - hole_radius,
+            magnet_x + hole_radius,
+            magnet_y + hole_radius,
+        ),
+        fill=(47, 52, 61),
+        outline=(255, 190, 80),
+        width=2,
+    )
+    draw.text(
+        (magnet_x - 18.0, magnet_y + hole_radius + 8.0),
+        "MAG 0 deg",
+        fill=(255, 190, 80),
+    )
     for tag_id, mask in enumerate(masks):
-        angle = tag_id * TAG_ANGLE_PITCH_DEG
+        angle = TAG_ANGLE_OFFSET_DEG + tag_id * TAG_ANGLE_PITCH_DEG
         rows, columns = mask.shape
         for row in range(rows):
             for column in range(columns):
@@ -472,7 +516,11 @@ def render_preview(path: Path, masks: list[np.ndarray]) -> None:
                     for x_mm, y_mm in module_polygon
                 ]
                 draw.polygon(points, fill=WHITE)
-    draw.text((18, 16), "B00 at east (+X); IDs increase counter-clockwise", fill=WHITE)
+    draw.text(
+        (18, 16),
+        "MAG at east 0 deg; B00 at +17.142857 deg; IDs increase counter-clockwise",
+        fill=WHITE,
+    )
     draw.text(
         (18, size - 30),
         "18 in OD / 16 in ID / 20 x tag36h11 / top-view prototype",
@@ -487,6 +535,16 @@ def sha256_file(path: Path) -> str:
 
 def generate(output_dir: Path = GEN_DIR) -> dict:
     output_dir.mkdir(parents=True, exist_ok=True)
+    if (
+        MAGNET_CENTER_RADIUS_MM + MAGNET_HOLE_RADIUS_MM
+        >= RING_OUTER_RADIUS_MM
+    ):
+        raise ValueError("magnet clearance hole breaks through the outer ring rim")
+    if (
+        MAGNET_CENTER_RADIUS_MM - MAGNET_HOLE_RADIUS_MM
+        <= RING_INNER_RADIUS_MM
+    ):
+        raise ValueError("magnet clearance hole breaks through the inner ring edge")
     masks = build_marker_masks()
     white_solids, geometry = make_white_relief(masks)
     base = make_base_ring()
@@ -525,6 +583,8 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
         .circle(RING_INNER_RADIUS_MM)
         .extrude(TOTAL_THICKNESS_MM)
         .val()
+        .cut(magnet_hole_solid(TOTAL_THICKNESS_MM))
+        .clean()
     )
     black_inlay_body = full_inlay_ring.cut(*inlay_white_solids).clean()
     if not black_inlay_body.isValid():
@@ -585,10 +645,44 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "base_z_mm": [0.0, BASE_THICKNESS_MM],
             "white_z_mm": [BASE_THICKNESS_MM, TOTAL_THICKNESS_MM],
         },
+        "magnet_index": {
+            "purpose": (
+                "clearance through-opening over the already embedded east "
+                "perimeter index magnet; ring does not contain a magnet"
+            ),
+            "angle_deg": MAGNET_ANGLE_DEG,
+            "center_radius_mm": MAGNET_CENTER_RADIUS_MM,
+            "center_x_mm": MAGNET_CENTER_X_MM,
+            "center_y_mm": MAGNET_CENTER_Y_MM,
+            "nominal_magnet_diameter_mm": MAGNET_NOMINAL_DIAMETER_MM,
+            "diameter_tolerance_in": MAGNET_DIAMETER_TOLERANCE_IN,
+            "diameter_tolerance_mm": MAGNET_DIAMETER_TOLERANCE_MM,
+            "hole_diameter_mm": MAGNET_HOLE_DIAMETER_MM,
+            "hole_radius_mm": MAGNET_HOLE_RADIUS_MM,
+            "through_hole": True,
+            "hole_inner_radius_mm": (
+                MAGNET_CENTER_RADIUS_MM - MAGNET_HOLE_RADIUS_MM
+            ),
+            "hole_outer_radius_mm": (
+                MAGNET_CENTER_RADIUS_MM + MAGNET_HOLE_RADIUS_MM
+            ),
+            "inner_ring_clearance_mm": (
+                MAGNET_CENTER_RADIUS_MM
+                - MAGNET_HOLE_RADIUS_MM
+                - RING_INNER_RADIUS_MM
+            ),
+            "outer_ring_clearance_mm": (
+                RING_OUTER_RADIUS_MM
+                - MAGNET_CENTER_RADIUS_MM
+                - MAGNET_HOLE_RADIUS_MM
+            ),
+            "source": "firmware/grblhal/macros/P112.macro measured radius",
+        },
         "fiducials": {
             "family": TAG_FAMILY,
             "opencv_dictionary": "DICT_APRILTAG_36h11",
             "count": TAG_COUNT,
+            "angular_station_count": ANGULAR_STATION_COUNT,
             "ids": [record["id"] for record in geometry["tags"]],
             "coded_modules_per_side": TAG_COUNT_CODED_MODULES,
             "coded_side_mm": TAG_CODED_SIDE_MM,
@@ -599,10 +693,15 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "white_geometry_overlap_mm": WHITE_GEOMETRY_OVERLAP_MM,
             "center_radius_mm": TAG_CENTER_RADIUS_MM,
             "angle_pitch_deg": TAG_ANGLE_PITCH_DEG,
+            "angle_offset_deg": TAG_ANGLE_OFFSET_DEG,
+            "magnet_centered_between_ids": ["B19", "B00"],
             "local_axes": {
                 "positive_u": "clockwise tangent (tag right when top points outward)",
                 "positive_v": "radially outward",
-                "B00": "east/+X optical zero; row top points outward",
+                "B00": (
+                    "+17.142857 deg from east magnet placement datum; "
+                    "row top points radially outward"
+                ),
             },
             "minimum_white_radius_mm": geometry["minimum_white_radius_mm"],
             "maximum_white_radius_mm": geometry["maximum_white_radius_mm"],
@@ -617,7 +716,10 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
         "colors": {
             "background": {"name": "black", "rgb": list(BLACK)},
             "foreground": {"name": "white", "rgb": list(WHITE)},
-            "process": "one filament swap at Z=1.20 mm for 0.20 mm layers",
+            "process": (
+                "normal relief: swap at Z=1.20 mm; flush inlay: both colors "
+                "co-planar on layer 1 with manual mid-layer change"
+            ),
         },
         "geometry_check": {
             "cadquery_version": cq.__version__,
@@ -699,8 +801,8 @@ def main() -> None:
     print(
         f"Generated {args.output_dir}: OD {RING_OUTER_DIAMETER_MM:g} mm, "
         f"ID {2 * RING_INNER_RADIUS_MM:g} mm, "
-        f"{TAG_COUNT} {TAG_FAMILY} tags, "
-        f"swap Z {SWAP_Z_MM:g} mm"
+        f"{TAG_COUNT} {TAG_FAMILY} tags at {TAG_ANGLE_PITCH_DEG:.6f} deg pitch, "
+        f"{MAGNET_HOLE_DIAMETER_MM:.3f} mm east magnet hole"
     )
     print(
         "Nominal radial clearance: "

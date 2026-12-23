@@ -31,7 +31,11 @@ planning radius of `183.008 mm` with a final corrected envelope no larger than
 An owner-directed prototype ring now occupies the requested outer 1-inch
 radial band: 457.2 mm OD and 406.4 mm ID. Twenty `tag36h11` patterns are
 centered at 215.9 mm radius with 12 mm coded squares and a 1.5 mm white quiet
-zone. The black base is 1.2 mm thick; raised white geometry continues to
+zone on 20 of 21 equal `17.142857°` stations. The remaining station is an east
+`6.127 mm` through-hole centered at the P112-documented `223.675804 mm`
+center-to-index-magnet radius; it locates over the already embedded magnet
+during gluing and leaves about 1.861 mm nominal material to the outer rim.
+The black base is 1.2 mm thick; raised white geometry continues to
 1.4 mm for one filament swap. The modeled white footprint clears the ring
 edges by about 5.1 mm, and the ring inner radius is nominally 12.7 mm outside
 the 15-inch stock edge. A colored STEP and one-mesh manifold 3MF are available,

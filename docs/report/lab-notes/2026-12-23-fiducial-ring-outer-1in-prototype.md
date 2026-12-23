@@ -1,5 +1,10 @@
 # Lab Note: 2026-12-23 - Generate outer-1-inch fiducial-ring prototype
 
+> **Historical artifact snapshot:** The ring was subsequently regenerated
+> with the east index-magnet through-hole and 21-station angular layout.
+> Current geometry, hashes and Orca checks are in
+> [`2026-12-23-fiducial-ring-east-magnet-hole.md`](2026-12-23-fiducial-ring-east-magnet-hole.md).
+
 ## Objective
 
 Create a STEP source model and OrcaSlicer-loadable 3MF for a printable

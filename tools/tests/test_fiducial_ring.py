@@ -79,6 +79,9 @@ class FiducialRingTests(unittest.TestCase):
                 - self.generator.RING_INNER_RADIUS_MM**2
             )
             * self.generator.BASE_THICKNESS_MM
+            - math.pi
+            * self.generator.MAGNET_HOLE_RADIUS_MM**2
+            * self.generator.BASE_THICKNESS_MM
         )
         self.assertAlmostEqual(base_volume, expected_base, places=3)
         expected_white = (
@@ -113,6 +116,34 @@ class FiducialRingTests(unittest.TestCase):
         self.assertEqual(layout["fiducials"]["count"], 20)
         self.assertEqual(
             layout["fiducials"]["family"], "AprilTag tag36h11"
+        )
+        magnet = layout["magnet_index"]
+        self.assertAlmostEqual(magnet["center_radius_mm"], 223.675804)
+        self.assertAlmostEqual(
+            magnet["hole_diameter_mm"],
+            6.0 + 0.005 * 25.4,
+            places=12,
+        )
+        self.assertTrue(magnet["through_hole"])
+        self.assertGreater(magnet["outer_ring_clearance_mm"], 1.8)
+        self.assertAlmostEqual(
+            layout["fiducials"]["angle_pitch_deg"],
+            360.0 / 21.0,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            layout["fiducials"]["tags"][0]["angle_deg"],
+            360.0 / 21.0,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            layout["fiducials"]["tags"][-1]["angle_deg"],
+            360.0 - 360.0 / 21.0,
+            places=12,
+        )
+        self.assertEqual(
+            layout["fiducials"]["magnet_centered_between_ids"],
+            ["B19", "B00"],
         )
 
         for name in (

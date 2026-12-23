@@ -11,7 +11,10 @@
 > zone and a mid-band `215.9 mm` center radius. One pre-flipped two-material
 > 3MF embeds flush white fiducials in the complementary black first layer for
 > a manual mid-layer swap with no AMS; the normal
-> black-body-first/white-relief 3MF remains available. Mounted OV5647 physical decode,
+> black-body-first/white-relief 3MF remains available. Each ring has an east
+> `6.127 mm` through-hole centered at the documented `223.675804 mm`
+> center-to-index-magnet radius; tags use the remaining 20 of 21 equally
+> spaced angular stations. Mounted OV5647 physical decode,
 > printed dimensions, material contrast, actual tape/rim clearance and
 > repeatable fastening remain first-article checks. The owner-confirmed
 > installed geometry is an 18-inch bed, 15-inch round stock, 14.5-inch
@@ -25,9 +28,9 @@
   requested drawing circle (368.3 mm diameter, 184.15 mm radius). Keep all
   permanent bed markers outside the verified ink/tape footprint and
   sufficiently clear of the rim for repeatable attachment.
-- Released prototype layout: **20 unique `tag36h11` IDs** (`B00`-`B19`) distributed evenly around the outer-1-inch band (18° apart), with **12 mm coded squares**, one `1.5 mm` quiet-zone module and **215.9 mm** center radius. The STEP/3MF files use these exact dimensions. Detectability at the real camera, optics, lighting, recess contrast and mounting method remains to be verified before production promotion; commissioned actual poses replace nominal spacing.
-- The **historical Theta index location is directly east (+X) of bed center**, but a Hall-effect index/center sensor must **not** be assumed available to the camera inspection subsystem. Use the calibrated CoreZB camera and outer fiducials to establish optical center and angular zero. Define B00 aligned to the east optical station as θ=0° after calibration; distinguish this optical datum from any controller magnetic home or encoder reference that actually exists.
-- **Precision placement is not required**: markers need only be fixed, individually recognizable, visible, and approximately spaced for coverage. Commissioning measures and records each marker's actual bed-frame coordinates and orientation **relative to the optically established Theta-zero reference**; never treat nominal 18° spacing as measured ground truth.
+- Released prototype layout: **20 unique `tag36h11` IDs** (`B00`-`B19`) occupy the non-magnet stations of a **21-position, `17.142857°` pitch** pattern. `B00` is `+17.142857°` counter-clockwise from east; `B19` is `-17.142857°`. The ring's east through-hole is `6.127 mm` diameter (`6.000 mm + 0.005 in`) at `223.675804 mm` radius and clears the already embedded bed magnet; the ring holds no magnet. Tags retain **12 mm coded squares**, one `1.5 mm` quiet-zone module and **215.9 mm** center radius. Detectability at the real camera, optics, lighting, recess contrast and mounting method remains to be verified before production promotion; commissioned actual poses replace nominal spacing.
+- The **embedded perimeter Theta index magnet is directly east (+X) of bed center** at the documented `223.675804 mm` radius. The ring through-hole is a glue-placement clearance over that magnet; the magnet is not part of the printed ring and P112's approximately 2 mm inboard sensor scan path is not the magnet center. A Hall-effect index/center sensor must still **not** be assumed available to the camera inspection subsystem. Use the calibrated CoreZB camera and outer fiducials to establish optical center and angular zero; bring B00 to the calibrated east optical station for optical θ=0° after calibration, noting that ring installation starts with B00 one pitch counter-clockwise from the east magnet.
+- **Precision placement is not required**: the magnet hole provides repeatable rough placement, while markers supply optical observations. Commissioning measures and records each marker's actual bed-frame coordinates and orientation **relative to the optically established Theta-zero reference**; never treat nominal `17.142857°` spacing as measured ground truth.
 - The registered map is a repeatable relative baseline, **not an independently calibrated absolute angular standard**. Avoid claiming it can uniquely separate Theta angle error from commissioning motion error, camera pose, or fiducial geometry. Inspect actual artwork as outcome evidence; dedicated paper fiducials are optional, not mandatory. Without independent paper references, global displacement and paper movement can be ambiguous. Validate candidate corrections before promotion.
 - Keep bed tags mechanically stable and out of tape/pen contact. Paper fiducials are a separate reference frame; never use the bed ring as a substitute for paper registration.
 

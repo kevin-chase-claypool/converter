@@ -39,14 +39,16 @@ black background and white fiducial foreground.
 | Swap for first-layer inlay | During layer 1: white paths first, manual change to black before any black layer-1 path |
 | Swap for normal fallback | Black through `Z=1.20 mm`, then white final layer |
 | Tag family | AprilTag `tag36h11`, OpenCV `DICT_APRILTAG_36h11` |
-| Tag count / IDs | 20 unique tags, `B00`-`B19` |
+| Tag count / IDs | 20 unique tags, `B00`-`B19`, plus the east magnet clearance station |
 | Coded marker size | `8 x 8` modules = `12.0 mm` square |
 | Module pitch | `1.5 mm` |
 | White quiet zone | one module = `1.5 mm` on every side |
 | Total per-tag footprint | `10 x 10` modules = `15.0 mm` square |
 | Tag center radius | `215.9 mm`, mid-band |
-| Angular spacing | `18 deg` |
-| `B00` datum | east / `+X`; the tag's top points radially outward |
+| Angular stations | 21 evenly spaced positions: 20 tags + east magnet |
+| Angular pitch | `360 / 21` = `17.142857 deg` |
+| `B00` datum | `+17.142857 deg` counter-clockwise from the east magnet; the tag's top points radially outward |
+| `B19` position | `-17.142857 deg` (`342.857143 deg`) |
 
 The generated white geometry is slightly overlapped by `0.001 mm` for a valid
 OpenCascade Boolean union. This has no practical print-scale effect. The
@@ -55,6 +57,36 @@ nominal white footprint spans radius `208.4-223.526 mm`, leaving about
 overlap allowance. This clearance is to the declared ring edges only; the
 actual printed bed rim, tape path, fastening and material shrink still require
 first-article measurement.
+
+## East embedded-index-magnet clearance
+
+The ring does **not** contain or encapsulate a magnet. It has a through-hole
+that locates over the already embedded outer perimeter index magnet in the
+rotating bed.
+
+| Property | Value |
+|---|---:|
+| Authoritative center-to-index radius | `223.675804 mm` |
+| Hole center | east / `+X`, `(223.675804, 0) mm` |
+| Nominal magnet diameter | `6.000 mm` |
+| Diameter allowance | `0.005 in` = `0.127 mm` |
+| Through-hole diameter | `6.127 mm` |
+| Hole outer radial extent | `226.739304 mm` |
+| Remaining nominal material to outer `228.6 mm` rim | `1.860696 mm` |
+| Hole inner radial extent | `220.612304 mm` |
+| Source | `firmware/grblhal/macros/P112.macro` measured radius |
+
+The hole passes through the full `1.40 mm` ring thickness, so it does not
+depend on magnet thickness. The `223.675804 mm` value is the center-to-index
+radius used by P112; the P112 sensor path stops about 2 mm inboard for machine
+travel clearance and is not the magnet center radius.
+
+The 20 tags fill the remaining 20 angular stations. The east magnet center is
+exactly halfway between `B19` at `-17.142857 deg` and `B00` at
+`+17.142857 deg`. The historical optical convention must therefore change:
+the embedded east magnet is the placement/zero reference, and `B00` is one
+station counter-clockwise rather than at east. Commission all actual tag poses
+relative to that reference; the nominal station angles are not measured truth.
 
 The installed drawing/stock geometry remains larger than the earlier 14-inch
 camera-planning baseline: 14.5-inch requested drawing circle (`184.15 mm`
@@ -147,11 +179,12 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
 - Each white relief Boolean result is a valid CadQuery solid. The print union
   tessellates as one watertight component in Trimesh.
 - The installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
-  `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`.
+  `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`,
+  volume `41794.484375 mm^3` including the east through-hole.
 - The installed OrcaSlicer CLI loaded the pre-flipped first-layer-inlay 3MF
   with `--info`: exit 0, the same envelope, `manifold = yes`,
   `number_of_parts = 59` (one continuous black body plus 58 white inlay
-  volumes grouped under one colored object).
+  volumes grouped under one colored object), volume `48179.710938 mm^3`.
 - `tools.tests.test_fiducial_ring` passes `3/3` with Python 3.12 and checks
   tag decoding, annulus bounds, volumes, colors, ZIP/XML integrity and artifact
   hashes.
@@ -163,15 +196,16 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
 2. Decode all `B00`-`B19` with the real mounted OV5647 at its actual working
    distance, focus, resolution, exposure and lighting while tags pass through
    the planned station orientations.
-3. Verify white/black contrast survives extrusion lines and the one-layer
-   0.20 mm recess. Resize the coded square, quiet zone or relief if decode
+3. Verify white/black contrast for both the flush inlay and normal relief
+   options. Resize the coded square, quiet zone or relief if decode
    repeatability is inadequate.
-4. Define and test a repeatable latch/fastening method. This prototype has no
-   holes, clips, locating lip or fixture because the actual bed rim and
-   available annular hardware have not been measured.
+4. Test fit and repeatable seating of the `6.127 mm` through-hole over the
+   existing `223.675804 mm` radius east magnet. The hole is a clearance
+   locating feature, not a latch or structural fastener; no clips or locking
+   feature are modeled.
 5. Commission actual tag centers/orientations relative to the optically
-   estimated center and `B00` zero. Nominal 18-degree spacing is not measured
-   angular ground truth.
+   estimated center and east magnet station. `B00` is nominally
+   `+17.142857 deg` from east; nominal spacing is not measured angular truth.
 
 Only after those checks should the dimensions be frozen and the ring promoted
 to a production inspection reference. The open printability gate is now a

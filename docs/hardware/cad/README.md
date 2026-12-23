@@ -48,7 +48,11 @@ outer 1-inch radial band of the 18-inch rotating bed:
 - outer diameter `457.2 mm`, inner diameter `406.4 mm`;
 - 20 unique AprilTag `tag36h11` IDs from OpenCV's real dictionary;
 - 12 mm coded square (`8 x 8` modules at `1.5 mm`), plus a one-module white
-  quiet zone, centered at `215.9 mm` radius;
+  quiet zone, centered at `215.9 mm` radius on 20 of 21 equal `17.142857°`
+  angular stations;
+- east `6.127 mm` through-hole at `223.675804 mm` center radius, matching the
+  documented embedded index-magnet radius with `0.005 in` diametral clearance;
+  `B00` is `+17.142857°` and `B19` is `-17.142857°` around that station;
 - `1.2 mm` black base plus `0.2 mm` raised white quiet-zone/data-cell relief
   for one black-to-white filament swap;
 - colored STEP assembly, one-manifold-mesh normal-orientation relief 3MF,

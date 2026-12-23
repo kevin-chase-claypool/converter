@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261223-fiducial-ring-east-magnet-hole"></a>
+### 🟨 2026-12-23 - HARDWARE/WINDOWS-SOFTWARE/IMPLEMENTED - Add east index-magnet clearance and re-index fiducial ring
+
+- Owner clarified the existing embedded perimeter index magnet is used only to
+  position the glue-on ring; the printed ring contains no magnet and does not
+  need a thickness-dependent pocket. `P112.macro` supplies the authoritative
+  center-to-index radius `223.675804 mm`.
+- Added a full-depth `6.127 mm` through-hole at east/+X `(223.675804, 0) mm`:
+  6.000 mm nominal magnet + 0.005 in = 0.127 mm diametral allowance. The hole
+  outer edge is `226.739304 mm`, leaving `1.860696 mm` nominal material to the
+  outer `228.6 mm` rim.
+- Re-indexed 20 tags over the remaining 20 of 21 equal stations:
+  `17.142857 deg` pitch, east magnet at `0`, B00 at `+17.142857`, B19 at
+  `-17.142857`. Tags keep 215.9 mm radius, 12 mm code and 1.5 mm quiet zone.
+- Regenerated colored STEP, normal relief 3MF, flush first-layer inlay 3MF,
+  preview and layout JSON. OpenCV decodes all IDs; tests passed 3/3. Orca
+  `--info` reports the normal 3MF manifold/one part at
+  `41794.484375 mm^3`; the inlay is manifold/59 grouped parts at
+  `48179.710938 mm^3`.
+- Risk: only about 1.861 mm nominal annular material remains outside the
+  clearance hole; first-article fit and rim strength are essential.
+- Evidence: `HW-20261223-005`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-east-magnet-hole.md`;
+  `camera-inspection/fiducial-ring/README.md`.
+- Category: hardware, windows-software, camera-inspection, fiducial-ring,
+  p112, index-magnet, clearance-hole, angular-layout, step, 3mf.
+
 <a id="elog-20261223-fiducial-ring-flush-inlay"></a>
 ### 🟨 2026-12-23 - HARDWARE/CORRECTED - Replace overhanging first-layer swap with flush inlay
 

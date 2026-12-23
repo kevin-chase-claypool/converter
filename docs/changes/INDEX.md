@@ -9,6 +9,7 @@ Newest changes appear first.
 | 2026-12-23 | `RPSW-20261223-003` | rp23cnc-software, hardware | verified | [Add the ESP32-P4 camera capture service](rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) |
 | 2026-12-23 | `RPSW-20261223-002` | rp23cnc-software, hardware | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) |
 | 2026-12-23 | `RPSW-20261223-001` | rp23cnc-software, hardware | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) |
+| 2026-12-23 | `HW-20261223-005` | hardware | implemented | [Add east index-magnet clearance and re-index fiducial stations](hardware/2026/2026-12-23-fiducial-ring-east-magnet-hole.md) |
 | 2026-12-23 | `HW-20261223-004` | hardware | implemented | [Replace overhanging swap variant with flush first-layer fiducial inlay](hardware/2026/2026-12-23-fiducial-ring-flush-inlay.md) |
 | 2026-12-23 | `HW-20261223-003` | hardware | superseded | [Add pre-flipped first-layer-swap fiducial-ring 3MF](hardware/2026/2026-12-23-fiducial-ring-first-layer-swap.md) |
 | 2026-12-23 | `HW-20261223-002` | hardware, windows-software | implemented | [Generate outer-1-inch fiducial-ring STEP and 3MF prototype](hardware/2026/2026-12-23-fiducial-ring-outer-1in-prototype.md) |
