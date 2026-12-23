@@ -10,6 +10,7 @@ idf_component_register(
         app_update
         esp_app_format
         esp_driver_jpeg
+        esp_driver_i2c
         esp_event
         esp_http_client
         esp_http_server

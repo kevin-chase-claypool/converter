@@ -26,13 +26,19 @@ laptop sees neither USB serial nor its direct Ethernet link. The signed 0.1.1
 foundation first passed bench slot switching, then production PoE and the
 actual PI4-triggered manifest check.
 
-Version 0.2.0 adds the optional OV5647 MIPI-CSI/ISP capture path. It was signed
-and published on the permanent PI4, downloaded by the ESP32 through the switch,
-and booted from `ota_1`; Ethernet and OTA returned healthy. The camera service
-reported `initialization failed: ESP_ERR_NOT_FOUND`, so no supported OV5647
-sensor was detected and no image is available. The exact attached module or
-hardware path remains unresolved. Automatic rollback of an intentionally bad
-image also remains to be exercised.
+Versions 0.2.0 through 0.2.4 add and diagnose the optional OV5647 MIPI-CSI/ISP
+capture path. Each signed release was delivered through the permanent PI4 over
+the switch; Ethernet and OTA stayed healthy. Version 0.2.4 is running from
+`ota_1` and reports: `no supported sensor device (No such file or directory
+errno=2); SCCB addresses: 0x18`.
+
+The SCCB bus on GPIO8/7 is electrically responsive—`0x18` is the onboard audio
+device—but the OV5647's required `0x36` address does not acknowledge. No
+supported sensor device is created and no image is available. The attached
+module is confirmed as a Waveshare OV5647 camera; inspection/reseating of both
+ribbon ends, cabling condition, and sensor condition after the reported
+reversed insertion remain the next hardware checks. Automatic rollback of an
+intentionally bad image remains to exercise.
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).

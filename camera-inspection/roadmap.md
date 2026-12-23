@@ -11,7 +11,7 @@
 ## Phase 1 — CoreZB motion and networking
 - [ ] Build/harden camera gantry; home repeatedly; measure positional repeatability.
 - [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. The PI4 release service at `10.10.10.1:8080` delivered signed 0.2.0 through the production PoE/switch path; the ESP32 booted `ota_1` and returned healthy. A deliberately failing rollback test remains open.
-- [ ] Identify the physically connected sensor and obtain an image. Version 0.2.0 implements OV5647 CSI/ISP capture with `/camera/status` and hardware-JPEG `/camera/frame.jpg`, but returns `ESP_ERR_NOT_FOUND`.
+- [ ] Obtain the first OV5647 image. Version 0.2.4 implements CSI/ISP capture with `/camera/status` and hardware-JPEG `/camera/frame.jpg`. The Waveshare OV5647 is confirmed; GPIO8/7 SCCB sees only audio `0x18`, so `0x36` must be restored by inspecting/reseating both ribbon ends and checking camera/cable condition.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

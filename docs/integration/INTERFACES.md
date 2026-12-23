@@ -57,9 +57,11 @@ contract in [`firmware/esp32p4_eth/README.md`](../../firmware/esp32p4_eth/README
 
 The production switch/PoE path is hardware-verified with laptop USB absent:
 the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
-version 0.2.0, the ESP32 verified and downloaded it through the switch, booted
-it from `ota_1`, and restored Ethernet/OTA service. The camera route belongs
-only to the vision node and conveys no motion or RP23CNC control authority.
+0.2.x diagnostics repeatedly; the ESP32 verified and downloaded them through
+the switch, booted the alternating slot, and restored Ethernet/OTA service.
+The camera route belongs only to the vision node and conveys no motion or
+RP23CNC control authority. Its current 0.2.4 status is degraded: no OV5647 at
+SCCB `0x36`, so `/camera/frame.jpg` is unavailable.
 
 ## Host to grblHAL
 

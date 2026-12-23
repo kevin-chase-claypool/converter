@@ -7,18 +7,19 @@
   path, hardware-JPEG quality 80, `/camera/status`, `/camera/frame.jpg`, and
   camera state in `/health`. Camera failure is degraded state and does not
   block Ethernet or rollback confirmation.
-- The build is 998,144 bytes (SHA-256 `c9f048c7...376d1b62`), signed and
-  verified against the embedded P-256 public key. Binary and manifest were
-  published on the actual PI4.
+- The initial 0.2.0 build is 998,144 bytes (SHA-256
+  `c9f048c7...376d1b62`), signed and verified against the embedded P-256
+  public key. Binary and manifest were published on the actual PI4.
 - The PI4 triggered the real production OTA. The ESP32 downloaded through the
   switch, verified and rebooted from `ota_0` to `ota_1`, and returned healthy
   as version 0.2.0 with 100 Mbps full-duplex Ethernet and OTA idle.
-- Camera probe result: `initialization failed: ESP_ERR_NOT_FOUND`, zero frames.
-  The user corrected a reported reversed ribbon before the probe, but the
-  exact attached module was not identified and no image was produced.
-- Risk: driver currently targets OV5647; an Arducam Camera Module 3/IMX708
-  would not match. If it is OV5647, sensor SCCB/supply/clock/contact condition
-  needs diagnosis. Deliberate rollback and image-quality tests remain open.
+- The user confirmed a Waveshare OV5647 and corrected a reported reversed
+  ribbon before probing. Iteration through signed 0.2.4 established that the
+  GPIO8/7 SCCB bus answers only at audio-device address `0x18`; OV5647 `0x36`
+  does not acknowledge and no `/dev/video0` device is created. No image exists.
+- Risk: inspect/reseat both ribbon ends and check contacts/module condition
+  after reversed insertion; substitute known-good cable/camera if `0x36` stays
+  absent. Deliberate rollback and image-quality tests remain open.
 - Evidence: `RPSW-20261223-003`;
   `docs/report/lab-notes/2026-12-23-esp32p4-camera-probe.md`;
   `firmware/esp32p4_eth/README.md`.

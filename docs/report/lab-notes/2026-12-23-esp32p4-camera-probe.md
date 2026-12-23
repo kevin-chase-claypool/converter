@@ -16,9 +16,10 @@ image from the camera connected to the board's MIPI-CSI connector.
   quality 80.
 - SCCB configuration: I2C port 1, SCL GPIO8, SDA GPIO7, 400 kHz; camera
   reset/power-down unconnected, matching the board family reference.
+- Camera: Waveshare Pi Camera Module Kit, 5 MP OV5647 adjustable-focus sensor,
+  Amazon ASIN `B071VSVY5X`, confirmed by the user.
 - Camera history: the user reported the ribbon was initially inserted
-  backward and stated it was corrected before this firmware probe. The exact
-  attached camera model was not independently identified.
+  backward and stated it was corrected before this firmware probe.
 
 ## Build and release
 
@@ -99,26 +100,44 @@ actual PI4 -> ESP32 pull over the switch -> inactive-slot write -> reboot to
 
 ## Camera result
 
-The camera service did not find a supported OV5647 sensor and produced no
-frame. `GET /camera/frame.jpg` is therefore unavailable and no image can be
-shown. `ESP_ERR_NOT_FOUND` is consistent with a sensor/probe mismatch or an
-unavailable SCCB sensor, but this single error does not distinguish among:
+The camera service did not create a supported OV5647 capture device and
+produced no frame. Subsequent signed diagnostics were delivered through the
+same real PI4 OTA path:
 
-- the attached module is not an OV5647 (for example, the separately listed
-  Arducam Camera Module 3/IMX708);
-- connector contact/ribbon damage or residual seating/orientation problem
-  after the reported reversed insertion;
-- incorrect SCCB routing/power/clock assumptions for this exact UeeKKoo board.
+- 0.2.1/0.2.2 confirmed that the failure needed stage-specific reporting; the
+  high-level `ESP_ERR_NOT_FOUND` was not sufficient.
+- 0.2.3 initialized the SCCB bus itself on GPIO8/7 and showed that the camera
+  helper returned without registering `/dev/video0`.
+- 0.2.4 owns that bus, scans addresses `0x08..0x77`, and reports:
 
-No physical damage conclusion is drawn from the software error.
+```text
+version 0.2.4, running_partition ota_1
+camera.state: error
+camera.detail: no supported sensor device
+  (No such file or directory errno=2); SCCB addresses: 0x18
+frames_encoded: 0
+binary: 999,456 bytes
+SHA-256: 01413dd58a1c35723bcc83f7ea46f101d4e216997e4c70960fe3a1d78a220095
+```
+
+The SCCB bus is electrically responsive: `0x18` is consistent with the
+board's onboard audio codec. The OV5647 must acknowledge at `0x36`, and that
+address is absent. GPIO8 is the board schematic's `ESP_I2C_SCL` and GPIO7 is
+`ESP_I2C_SDA`, so the selected controller pins match the documented board.
+
+This narrows the fault to the camera electrical path: ribbon seating at one or
+both ends, contact/ribbon integrity, camera power/clock, or damage/condition
+of the camera after the reported reversed insertion. The software evidence
+alone does not prove which item failed and does not prove physical damage.
 
 ## Next checks
 
-1. Identify the actual camera module by product link, board marking, or photo.
-2. If it is OV5647, inspect the ribbon and connector contacts and confirm
-   sensor I2C acknowledgement/address and camera supply/clock.
-3. If it is IMX708/Camera Module 3, select/port the correct sensor driver
-   instead of retrying OV5647.
+1. Power down PoE, inspect and reseat the ribbon at both the board `CAMERA`
+   connector and the camera-module connector, checking pin 1/contact side and
+   contacts for damage.
+2. Power-cycle through PoE and confirm `/camera/status` sees `0x36`.
+3. If `0x36` remains absent, substitute a known-good OV5647/ribbon to separate
+   camera/cable damage from the carrier-board CSI power/clock path.
 4. Only after `/camera/status` is `ready`, request `/camera/frame.jpg` through
    the PI4, inspect the JPEG, and record dimensions, focus, exposure,
    orientation, latency and sustained-load behavior.

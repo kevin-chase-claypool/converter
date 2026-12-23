@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include "driver/jpeg_encode.h"
+#include "driver/i2c_master.h"
 #include "esp_check.h"
 #include "esp_log.h"
 #include "esp_video_device.h"
@@ -40,6 +41,8 @@ static jpeg_encoder_handle_t s_jpeg_encoder;
 static jpeg_encode_cfg_t s_jpeg_config;
 static uint8_t *s_jpeg_buffer;
 static uint32_t s_jpeg_buffer_size;
+static i2c_master_bus_handle_t s_i2c_bus;
+static char s_failure_detail[160];
 
 static void set_state(camera_state_t state, const char *detail)
 {
@@ -114,17 +117,50 @@ static esp_err_t configure_jpeg(const struct v4l2_format *format)
     return ESP_OK;
 }
 
+static void scan_sccb(char *output, size_t output_size)
+{
+    size_t used = 0;
+    int found = 0;
+    for (uint8_t address = 0x08; address <= 0x77; ++address) {
+        if (i2c_master_probe(s_i2c_bus, address, pdMS_TO_TICKS(20)) == ESP_OK) {
+            const int written = snprintf(output + used, output_size - used, "%s0x%02x",
+                                         found == 0 ? "" : ",", address);
+            if (written < 0 || (size_t)written >= output_size - used) {
+                break;
+            }
+            used += (size_t)written;
+            found++;
+        }
+    }
+    if (found == 0) {
+        strlcpy(output, "none", output_size);
+    }
+}
+
 static esp_err_t initialize_camera(void)
 {
     esp_err_t ret = ESP_OK;
+    i2c_master_bus_config_t i2c_bus = {
+        .clk_source = I2C_CLK_SRC_DEFAULT,
+        .i2c_port = CAMERA_I2C_PORT,
+        .scl_io_num = CAMERA_I2C_SCL_GPIO,
+        .sda_io_num = CAMERA_I2C_SDA_GPIO,
+        .glitch_ignore_cnt = 7,
+        .flags.enable_internal_pullup = true,
+    };
+    ret = i2c_new_master_bus(&i2c_bus, &s_i2c_bus);
+    if (ret != ESP_OK) {
+        snprintf(s_failure_detail, sizeof(s_failure_detail),
+                 "SCCB bus %d on SCL=%d/SDA=%d creation failed: %s",
+                 CAMERA_I2C_PORT, CAMERA_I2C_SCL_GPIO, CAMERA_I2C_SDA_GPIO,
+                 esp_err_to_name(ret));
+        return ret;
+    }
+
     esp_video_init_csi_config_t csi = {
         .sccb_config = {
-            .init_sccb = true,
-            .i2c_config = {
-                .port = CAMERA_I2C_PORT,
-                .scl_pin = CAMERA_I2C_SCL_GPIO,
-                .sda_pin = CAMERA_I2C_SDA_GPIO,
-            },
+            .init_sccb = false,
+            .i2c_handle = s_i2c_bus,
             .freq = CAMERA_I2C_FREQ_HZ,
         },
         .reset_pin = GPIO_NUM_NC,
@@ -137,12 +173,22 @@ static esp_err_t initialize_camera(void)
     set_state(CAMERA_STATE_INITIALIZING, "initializing MIPI-CSI camera");
     ret = esp_video_init(&config);
     if (ret != ESP_OK) {
+        char addresses[96];
+        scan_sccb(addresses, sizeof(addresses));
+        snprintf(s_failure_detail, sizeof(s_failure_detail),
+                 "sensor probe failed (%s); SCCB addresses: %s", esp_err_to_name(ret), addresses);
         return ret;
     }
 
+    char sccb_addresses[96];
+    scan_sccb(sccb_addresses, sizeof(sccb_addresses));
     s_video_fd = open(ESP_VIDEO_MIPI_CSI_DEVICE_NAME, O_RDWR);
-    ESP_RETURN_ON_FALSE(s_video_fd >= 0, ESP_ERR_NOT_FOUND, TAG, "Open %s: %s",
-                        ESP_VIDEO_MIPI_CSI_DEVICE_NAME, strerror(errno));
+    if (s_video_fd < 0) {
+        snprintf(s_failure_detail, sizeof(s_failure_detail),
+                 "no supported sensor device (%s errno=%d); SCCB addresses: %s",
+                 strerror(errno), errno, sccb_addresses);
+        return ESP_FAIL;
+    }
 
     memset(&s_video_format, 0, sizeof(s_video_format));
     s_video_format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
@@ -236,7 +282,11 @@ esp_err_t camera_service_start(void)
     const esp_err_t err = initialize_camera();
     if (err != ESP_OK) {
         char detail[160];
-        snprintf(detail, sizeof(detail), "initialization failed: %s", esp_err_to_name(err));
+        if (s_failure_detail[0] != '\0') {
+            strlcpy(detail, s_failure_detail, sizeof(detail));
+        } else {
+            snprintf(detail, sizeof(detail), "initialization failed: %s", esp_err_to_name(err));
+        }
         set_state(CAMERA_STATE_ERROR, detail);
         ESP_LOGE(TAG, "%s", detail);
     }

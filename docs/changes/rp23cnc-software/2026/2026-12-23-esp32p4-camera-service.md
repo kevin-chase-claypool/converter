@@ -33,9 +33,10 @@ service and hardware-JPEG still endpoint while preserving the production
 Ethernet and signed OTA behavior. Signed 0.2.0 was deployed through the actual
 PI4 over the PoE switch and now runs from `ota_1`.
 
-The first camera probe returned `ESP_ERR_NOT_FOUND`. No supported OV5647 sensor
-was detected, no frame was captured, and the exact attached camera or remaining
-hardware issue is unresolved.
+The user confirmed the connected camera as a Waveshare OV5647 module.
+Iterative signed diagnostics through version 0.2.4 show that the SCCB bus on
+GPIO8/7 responds only at the audio device address `0x18`; the OV5647's required
+`0x36` address does not acknowledge. No capture device or frame was created.
 
 ## Reason
 
@@ -48,8 +49,9 @@ OTA, or any independent motion/safety boundary.
 
 - Added `main/idf_component.yml` with esp_video 2.2.0 and configured the
   OV5647 MIPI RAW8 800x1280 50 FPS mode plus ISP pipeline controller.
-- Added `camera_service.c/.h`: initializes esp_video on MIPI-CSI with SCCB
-  port 1/GPIO8/7 at 400 kHz, selects the V4L2 capture path, allocates three
+- Added `camera_service.c/.h`: owns the SCCB master bus on port 1/GPIO8/7 at
+  400 kHz, scans camera addresses for diagnostics, initializes esp_video on
+  MIPI-CSI when a supported device appears, selects the V4L2 capture path, allocates three
   mmap frame buffers, and owns one ESP32-P4 hardware JPEG encoder at quality
   80.
 - `GET /camera/status` reports state, detail, dimensions, quality, frame count
@@ -70,9 +72,13 @@ OTA, or any independent motion/safety boundary.
 - Actual PI4-triggered OTA observed download through 998,144 bytes, signature
   and digest verification, reboot, and `ota_1` healthy as version 0.2.0.
 - Final `/health`: Ethernet 100 Mbps full duplex, OTA idle, camera `error`,
-  detail `initialization failed: ESP_ERR_NOT_FOUND`, zero encoded frames.
+  zero encoded frames. Version 0.2.4 reports `no supported sensor device
+  (No such file or directory errno=2); SCCB addresses: 0x18`.
 - No image exists. Raw log/state evidence is in
   `docs/report/lab-notes/2026-12-23-esp32p4-camera-probe.md`.
+- Versions 0.2.1–0.2.4 were each signed, published on the real PI4, pulled
+  over the switch, and booted successfully, demonstrating repeatable signed
+  rollout while camera recovery work continued.
 
 ## Struggles and rejected approaches
 
@@ -91,14 +97,14 @@ OTA, or any independent motion/safety boundary.
 
 ## Risks and follow-up
 
-- The exact camera module is unknown. The driver currently supports the
-  configured OV5647 path; an Arducam Camera Module 3/IMX708 would require a
-  different supported sensor implementation.
+- The connected camera is confirmed as a Waveshare OV5647. GPIO8/7 SCL/SDA
+  match the carrier-board schematic and the bus answers at `0x18` (audio), so
+  the failure is narrowed to ribbon seating/contact/power/clock/camera
+  condition rather than sensor selection.
 - The user reported the ribbon was initially reversed and later corrected.
   Contact/ribbon/sensor condition after that event has not been inspected by
-  the assistant; the software error alone does not prove damage.
-- If the module is OV5647, next diagnose I2C acknowledgement, supply, clock,
-  reset/power-down and connector pin mapping before changing source.
+  the assistant; the software error alone does not prove damage. Reseat both
+  ribbon ends, then try a known-good cable/module if `0x36` remains absent.
 - Deliberate bad-image rollback, sustained camera/Ethernet load, image
   quality/focus and metrology suitability remain open.
 
