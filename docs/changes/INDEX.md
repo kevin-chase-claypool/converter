@@ -5,7 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | implemented | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |
+| 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | verified | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |
 | 2026-12-22 | `WSW-20261222-026` | windows-software, rp23cnc-software | verified | [Use one Pause button for the safe pen-up pause](windows-software/2026/2026-12-22-single-safe-pause-control.md) |
 | 2026-12-22 | `WSW-20261222-025` | windows-software, rp23cnc-software | verified | [Add sequential pen changes, boundary pause, and phase-aware ETA](windows-software/2026/2026-12-22-manual-pen-change-pause-after-stroke-phase-eta.md) |
 | 2026-12-22 | `WSW-20261222-024` | windows-software, rp23cnc-software | verified | [Operate the FIFO print package from every HMI surface](windows-software/2026/2026-12-22-hmi-package-queue-print.md) |

@@ -220,19 +220,22 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`0f51ca95-20261223182300` (rollback
-`0a3cb029-20261223180914`) enables both proxy flags. Post-deploy
+`f499fa74-20261223194121` (rollback
+`0f51ca95-20261223182300`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
 Connected/fresh Idle, no active job or operation, and an empty work queue.
 After the storm power-up, the existing isolated Ethernet profile was raised
 without changing its settings; the default route stayed on Wi-Fi. Both HMI
-documents requested `20261222-singlepause` assets, and the served scripts
+documents requested `20261222-battery` assets, and the served scripts
 passed one Pause/no After stroke, AwaitingPenChange, sequential prompt,
-pause-boundary, and phase/package ETA checks. The installed proxy contains the
-fixed `/print` and `pause-after-stroke` routes. No motion-producing request was
-sent during verification.
+pause-boundary, phase/package ETA, and battery-pill checks. The battery
+endpoint currently returns the live MAX17043 snapshot; the Converter embedded
+HMI visibly shows the rounded percentage and charging state. The installed
+proxy contains the fixed `/print`, `/pause-after-stroke`, and
+`/api/settings/battery` routes. No motion-producing request was sent during
+verification.
 
 The active Sender release is `0a3cb029-20261223180728` (rollback
 `514cd54f-dirty-20261223021152`), PID `2227`, `NRestarts=0`. It includes
@@ -243,8 +246,8 @@ induced during OTA verification.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`0f51ca95-20261223182300` and rollback
-`0a3cb029-20261223180914` are deployed. The OTA transaction owns only
+`f499fa74-20261223194121` and rollback
+`0f51ca95-20261223182300` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.

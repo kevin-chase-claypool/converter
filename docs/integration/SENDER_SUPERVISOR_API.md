@@ -54,9 +54,10 @@ raised without changing settings on 2026-12-22. Clean Sender release
 reports `grblhal-telnet`, `hasHardwareAuthority=true`, Connected/fresh Idle,
 no active job/operation, and an empty queue. The command phase and boundary
 pause fields below are present on that live service. HMI release
-`0f51ca95-20261223182300` is active with the single safe Pause control (phone
-and desktop assets `20261222-singlepause`), and Windows Host PID `38824` was
-rebuilt and relaunched after visual single-Pause verification.
+`f499fa74-20261223194121` is active with the single safe Pause control and live
+battery percentage (phone and desktop assets `20261222-battery`), and Windows
+Host PID `35328` was relaunched after the battery pill was visually verified in
+the embedded Device HMI.
 
 ## Runtime boundary
 

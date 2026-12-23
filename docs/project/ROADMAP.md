@@ -1987,7 +1987,10 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   supervised print. Progress 2026-12-22: the existing X728 MAX17043 snapshot
   is now exposed read-only and shown as a 30-second-refresh battery pill in
   phone/desktop headers plus a detailed Pi settings card. HMI Python passes
-  **83/83**; assets advance to `20261222-battery`.
+  **83/83**; assets advance to `20261222-battery`. HMI
+  `f499fa74-20261223194121` is active (PID `6986`, zero restarts), and the
+  embedded Converter Device HMI visibly shows the live rounded percentage and
+  charging state.
   Evidence: `WSW-20261222-025`, `WSW-20261222-026`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout

@@ -1,7 +1,7 @@
 # Engineering Log
 
 <a id="elog-20261222-hmi-battery-percent"></a>
-### 🟩 2026-12-22 - HMI/BATTERY/TELEMETRY/IMPLEMENTED - Show live MAX17043 charge percentage
+### 🟩 2026-12-22 - HMI/BATTERY/TELEMETRY/DEPLOYED - Show live MAX17043 charge percentage
 
 - The X728 MAX17043 guard already wrote percent and voltage every 30 seconds to
   `/run/xytheta-battery/status.json`, but no HMI surface displayed it. The live
@@ -16,7 +16,16 @@
   mockup includes the same persistent battery indicator.
 - Verification: HMI Python **83/83**, Node syntax/phone/desktop/ETA/WebGL checks,
   and focused battery/settings/proxy tests pass. Assets advance from
-  `20261222-singlepause` to `20261222-battery`. Evidence: `WSW-20261222-027`.
+  `20261222-singlepause` to `20261222-battery`.
+- HMI OTA `f499fa74-20261223194121` is active as PID `6986`,
+  `NRestarts=0`, archive SHA-256
+  `dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`,
+  rollback `0f51ca95-20261223182300`. The 3-second installer curl timed out
+  after receiving data, but independent service/page/script checks passed.
+  `/api/settings/battery` returned fresh `23.1%`, `3.896 V`, charging, age
+  `11.2 s`; the relaunched Converter Device HMI visibly showed `24% · Charging`.
+  Windows Host is PID `35328` (responding). No motion was sent.
+- Evidence: `WSW-20261222-027`.
 - Category: windows-software, rp23cnc-software, hmi, battery, max17043, x728,
   telemetry, pi-settings.
 

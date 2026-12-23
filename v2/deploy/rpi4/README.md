@@ -34,7 +34,7 @@ The staging service was deployed and verified on 2026-12-12:
 | Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
-| Existing HMI | `xytheta-hmi-web.service` active on `0f51ca95-20261223182300` |
+| Existing HMI | `xytheta-hmi-web.service` active on `f499fa74-20261223194121` |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
 Latest post-storm deployment (2026-12-22, Connected/fresh Idle with no active
@@ -44,15 +44,17 @@ job/operation): Sender `0a3cb029-20261223180728` is active as PID `2227`,
 It includes manual sequential Y→C→M→K pen-change gating, Sender-owned
 P115-boundary pause-after-stroke, per-command-kind phase telemetry, non-fatal
 startup connect, and the established-poll detach/dispose cleanup. HMI
-`0f51ca95-20261223182300` is active as PID `4016`, `NRestarts=0`, over rollback
-`0a3cb029-20261223180914` with archive SHA-256
-`6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`.
+`f499fa74-20261223194121` is active as PID `6986`, `NRestarts=0`, over rollback
+`0f51ca95-20261223182300` with archive SHA-256
+`dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`.
 Both services passed checksum and health gates. The phone and desktop
-documents request `20261222-singlepause` assets; served scripts passed one
+documents request `20261222-battery` assets; served scripts passed one
 Pause/no After stroke, `AwaitingPenChange`, sequential prompt, pause-boundary,
-and phase/package ETA checks. HMI policy reports both runtime controls and
-commissioning macros enabled. Sender release `0a3cb029-20261223180728`
-remained active with `NRestarts=0`.
+phase/package ETA, and battery-pill checks. The read-only battery endpoint
+returned a fresh charging snapshot (`23.1%`, `3.896 V`), and the embedded HMI
+displayed the live rounded percentage. HMI policy reports both runtime controls
+and commissioning macros enabled. Sender release
+`0a3cb029-20261223180728` remained active with `NRestarts=0`.
 
 After the storm power-up, `eth0` had physical carrier but NetworkManager left
 `converter-machine-eth0` inactive because `autoconnect=false`. The existing

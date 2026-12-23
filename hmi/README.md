@@ -425,23 +425,24 @@ through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The manual pen-change, pause-after-stroke, phase-aware ETA, cache-busted asset,
-phone, and embedded desktop HMI OTA was deployed on 2026-12-22. Active release:
+The manual pen-change, single safe Pause, phase-aware ETA, live MAX17043
+battery percentage, cache-busted asset, phone, and embedded desktop HMI OTA was
+deployed on 2026-12-22. Active release:
 
 ```text
-0f51ca95-20261223182300
+f499fa74-20261223194121
 ```
 
 Previous rollback release:
 
 ```text
-0a3cb029-20261223180914
+0f51ca95-20261223182300
 ```
 
 The archive SHA-256 was
-`6899867f3da264ff300094808c96f2dacf6c8a0851fb1a0b2fdad75946f71a4b`.
+`dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`.
 Exactly two HMI releases remain. The active release is built from clean commit
-`0f51ca95`; the rollback keeps clean `0a3cb029`. The bundle contains only the
+`f499fa74`; the rollback keeps clean `0f51ca95`. The bundle contains only the
 allowlisted HMI/deployment paths; unrelated workspace changes, including
 untracked `G-code`, `host`, and `ioSender`, are not included.
 
@@ -449,10 +450,10 @@ Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
 `{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
-entry documents requested `20261222-singlepause` assets; the served phone and
+entry documents requested `20261222-battery` assets; the served phone and
 desktop scripts contain one Pause button with no After stroke control,
 `AwaitingPenChange`, sequential Cyan/Magenta/Black prompts, safe pause-boundary
-handling, status text, and phase/package ETA display.
+handling, a 30-second-refresh battery percentage pill, and phase/package ETA display.
 `operator-controls.js` maps its single `canPause` policy to Sender's
 `canPauseAfterStroke` capability and exposes package pen-change eligibility;
 `server.py` maps the fixed pause-after-stroke and package routes.
@@ -463,10 +464,13 @@ up without changing its settings; the default route remained on Wi-Fi. Sender
 reports Connected/fresh Idle with `hasHardwareAuthority=true`. Sender
 `0a3cb029-20261223180728` remains active as PID `2227` with zero restarts,
 including the final established-poll detach/dispose cleanup. HMI
-`0f51ca95-20261223182300` is active as PID `4016` with zero restarts. One
+`f499fa74-20261223194121` is active as PID `6986` with zero restarts.
+`/api/settings/battery` returned a fresh snapshot at `23.1%`, `3.896 V`, and
+charging; the embedded HMI visibly displayed the rounded battery pill. One
 installer curl probe timed out at 3 seconds after receiving data, so page,
-script, policy, monitor, and service checks were repeated independently and all
-passed. No homing, macro, job, or motion command was sent.
+script, battery endpoint, policy, monitor, and service checks were repeated
+independently and all passed. No homing, macro, job, or motion command was
+sent.
 
 ### HMI OTA
 

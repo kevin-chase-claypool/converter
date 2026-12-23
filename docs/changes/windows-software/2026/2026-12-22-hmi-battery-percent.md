@@ -5,7 +5,7 @@ category: windows-software
 affected_categories:
   - windows-software
   - rp23cnc-software
-status: implemented
+status: verified
 components:
   - hmi/pi/xytheta-settings-service.py
   - hmi/server.py
@@ -75,6 +75,14 @@ while using the touch screen, phone, or embedded Device console.
   settings card; desktop smoke verifies `Battery 18% · Charging`.
 - Live pre-deploy snapshot: X728 status was healthy, percent `17.5`,
   voltage `3.865 V`, `charging_enabled=true`, battery-guard service active.
+- HMI OTA `f499fa74-20261223194121` is active as PID `6986` with
+  `NRestarts=0`, archive SHA-256
+  `dc4ae21e4979cc2e9139133ce44d91bb5fedbf47287e45f7f427f180b0b4d0a6`,
+  rollback `0f51ca95-20261223182300`. Independent post-OTA checks passed for
+  both entry documents, served battery UI markers, and
+  `/api/settings/battery`; the live reading was `23.1%`, `3.896 V`, charging,
+  fresh, age `11.2 seconds`. The embedded Converter Device HMI visibly showed
+  the rounded `24% · Charging` pill after relaunch.
 
 ## Struggles and rejected approaches
 
@@ -94,8 +102,9 @@ while using the touch screen, phone, or embedded Device console.
   measurement. It can move abruptly under load or charging.
 - The pill refreshes every 30 seconds to match the guard poll. A reading older
   than 90 seconds is marked stale.
-- Deployment and served-route verification are recorded after the matching HMI
-  OTA.
+- The live display was verified in the Converter embedded HMI. The separate
+  physical touch panel and a remote phone browser were not photographed during
+  this check, though both consume the same verified assets/endpoint.
 
 ## Files
 
