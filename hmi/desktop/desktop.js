@@ -238,12 +238,6 @@
       operatorControls.canPause(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
   }
 
-  function canPauseAfterStrokeOperator() {
-    return !!operatorControls &&
-      operatorControls.canPauseAfterStroke(
-        readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
-  }
-
   function canResumeOperator() {
     return !!operatorControls &&
       operatorControls.canResume(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
@@ -285,7 +279,6 @@
     var startable = canStartOperator();
     var resumable = canResumeOperator();
     var pausable = canPauseOperator();
-    var pauseAfterStroke = canPauseAfterStrokeOperator();
     var stoppable = canStopOperator();
     var runtime = operatorControls ?
       operatorControls.runtime(readySnapshot()) || {} : {};
@@ -315,15 +308,15 @@
     } else if (resumable) {
       message = "Job is held and ready to resume.";
     } else if (pausable || stoppable) {
-      message = "Feed override, Pause and Stop are available while the job is active.";
+      message = "Feed override, safe Pause and Stop are available while the job is active.";
     } else {
       message = "No uploaded or active job is available for operator control.";
     }
     var startLabel = confirmingStart ? "Confirm start" :
       resumable ? "▶ Resume" : "▶ Start";
     var stopLabel = confirmingStop ? "Confirm stop" : "■ Stop";
-    var strokePauseLabel = runtime.pausedAfterStroke ? "Paused at pen-up" :
-      runtime.pauseAfterStrokePending ? "Pause queued…" : "After stroke";
+    var pauseLabel = runtime.pausedAfterStroke ? "Paused at pen-up" :
+      runtime.pauseAfterStrokePending ? "Pause queued…" : "Ⅱ Pause";
     return '<div class="operator-deck" data-operator-controls>' +
       '<div class="operator-feed">' +
         '<span class="operator-feed-value"><small>FEED OVERRIDE</small><b data-operator-feed-label>' +
@@ -342,9 +335,7 @@
         '<button type="button" class="button operator-start" data-operator-action="' +
           startAction + '"' + (startDisabled ? ' disabled' : '') + '>' + startLabel + '</button>' +
         '<button type="button" class="button operator-pause" data-operator-action="pause"' +
-          (pausable ? '' : ' disabled') + '>Ⅱ Pause</button>' +
-        '<button type="button" class="button operator-pause" data-operator-action="pause-after-stroke"' +
-          (pauseAfterStroke ? '' : ' disabled') + '>' + strokePauseLabel + '</button>' +
+          (pausable ? '' : ' disabled') + '>' + pauseLabel + '</button>' +
         '<button type="button" class="button operator-stop" data-operator-action="stop"' +
           (stoppable ? '' : ' disabled') + '>' + stopLabel + '</button>' +
       '</div>' +
@@ -490,16 +481,6 @@
     }
     if (action === "pause") {
       if (!canPauseOperator()) return;
-      app.operator.confirmAction = "";
-      app.operator.confirmJobId = "";
-      operatorRequest(
-        function () { return operatorControls.requestRuntimeAction("hold"); },
-        "Feed hold acknowledged by sender."
-      );
-      return;
-    }
-    if (action === "pause-after-stroke") {
-      if (!canPauseAfterStrokeOperator()) return;
       app.operator.confirmAction = "";
       app.operator.confirmJobId = "";
       operatorRequest(
@@ -1464,8 +1445,6 @@
           operatorControls.canStart(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canPause:operatorControls ?
           operatorControls.canPause(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
-        canPauseAfterStroke:operatorControls ?
-          operatorControls.canPauseAfterStroke(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canResume:operatorControls ?
           operatorControls.canResume(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canStop:operatorControls ?

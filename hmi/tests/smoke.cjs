@@ -388,7 +388,7 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes["app-bar"].innerHTML,/data-persistent-status/);
   assert.match(s.nodes.transport.innerHTML,/>Start<\/button>/);
   assert.match(s.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
-  assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.match(s.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="stop"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-down"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
@@ -628,7 +628,7 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.view.innerHTML,/READ-ONLY MONITOR/);
   assert.match(s.nodes.view.innerHTML,/data-elapsed/);
   assert.match(s.nodes.view.innerHTML,/2m 5s/);
-  assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.match(s.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
   assert.match(s.nodes.transport.innerHTML,/data-action="stop"[^>]+disabled/);
 
   s.page("home");
@@ -770,7 +770,7 @@ function controllerSettingsSnapshot(options) {
     s.page(page);
     assert.ok(s.nodes.view.innerHTML.includes(text),"Failed page "+page);
     assert.match(s.nodes.transport.innerHTML,/data-action="start"/,"Missing global Start on "+page);
-    assert.match(s.nodes.transport.innerHTML,/data-action="hold"[^>]+>Pause</,"Missing global Pause on "+page);
+    assert.match(s.nodes.transport.innerHTML,/data-action="pause"[^>]+>Pause</,"Missing global Pause on "+page);
     assert.match(s.nodes.transport.innerHTML,/data-action="stop"[^>]+>Stop</,"Missing global Stop on "+page);
     assert.match(s.nodes.transport.innerHTML,/data-action="feed-down"/,"Missing global feed decrease on "+page);
     assert.match(s.nodes.transport.innerHTML,/data-action="feed-up"/,"Missing global feed increase on "+page);
@@ -803,8 +803,8 @@ function controllerSettingsSnapshot(options) {
   assert.match(s.nodes.transport.innerHTML,/100%/);
   s.page("system");
   s.action("start","transport");
-  assert.doesNotMatch(s.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
-  s.action("hold","transport");
+  assert.doesNotMatch(s.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
+  s.action("pause","transport");
   assert.match(s.nodes.transport.innerHTML,/data-action="resume"[^>]*>Resume</);
   assert.doesNotMatch(s.nodes.transport.innerHTML,/data-action="resume"[^>]+disabled/);
   s.action("resume","transport");
@@ -974,6 +974,7 @@ function controllerSettingsSnapshot(options) {
       feedOverridePercent:75,
       canAdjustFeedOverride:true,
       canPause:true,
+      canPauseAfterStroke:true,
       canResume:false,
       canStop:true,
       isPersistent:false
@@ -984,7 +985,8 @@ function controllerSettingsSnapshot(options) {
   assert.match(live.nodes["app-bar"].innerHTML,/RUNTIME \+ MONITOR/);
   assert.match(live.nodes["app-bar"].innerHTML,/RUNTIME CONTROL/);
   assert.match(live.nodes.transport.innerHTML,/75%/);
-  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="pause-after-stroke"/);
   assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="stop"[^>]+disabled/);
   assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
   assert.match(live.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
@@ -996,17 +998,33 @@ function controllerSettingsSnapshot(options) {
   assert.equal(live.requests.at(-1).body,'{"percent":85}');
   assert.match(live.nodes.transport.innerHTML,/85%/);
 
-  live.action("hold","transport");
+  live.action("pause","transport");
   await new Promise(setImmediate);
-  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/hold");
+  assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/pause-after-stroke");
   assert.equal(live.requests.at(-1).body,"");
+  assert.match(live.nodes.transport.innerHTML,/Pause queued/);
+  live.emitSnapshot(senderSnapshot({
+    state:"Held",sequence:22,hasHardwareAuthority:true,
+    runtimeControls:{
+      feedOverridePercent:75,canAdjustFeedOverride:false,
+      canPause:false,canPauseAfterStroke:false,
+      pauseAfterStrokePending:false,pausedAfterStroke:true,
+      canResume:true,canStop:true,isPersistent:false
+    },
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:"Running plotter-art.gcode",activeJobToolState:"Clear",
+      activeJobPausedAfterStroke:true
+    }
+  }));
+  assert.match(live.nodes.view.innerHTML,/Paused safely at pen-up/);
   assert.match(live.nodes.transport.innerHTML,/data-action="resume"[^>]*>Resume</);
   assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="resume"[^>]+disabled/);
 
   live.action("resume","transport");
   await new Promise(setImmediate);
   assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/resume");
-  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.doesNotMatch(live.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
 
   const beforeStop=live.requests.length;
   live.action("stop","transport");
@@ -1017,13 +1035,13 @@ function controllerSettingsSnapshot(options) {
   assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/stop");
   assert.equal(live.requests.at(-1).method,"POST");
 
-  const strokePause=boot("","#/run",null,{runtimeControlsEnabled:true});
+  const noSafePause=boot("","#/run",null,{runtimeControlsEnabled:true});
   await new Promise(setImmediate);
-  strokePause.emitSnapshot(senderSnapshot({
+  noSafePause.emitSnapshot(senderSnapshot({
     state:"Running",sequence:22,hasHardwareAuthority:true,
     runtimeControls:{
       feedOverridePercent:100,canAdjustFeedOverride:true,
-      canPause:true,canPauseAfterStroke:true,
+      canPause:true,canPauseAfterStroke:false,
       pauseAfterStrokePending:false,pausedAfterStroke:false,
       canResume:false,canStop:true,isPersistent:false
     },
@@ -1033,35 +1051,12 @@ function controllerSettingsSnapshot(options) {
       activeJobToolState:"Engaged"
     }
   }));
-  assert.doesNotMatch(
-    strokePause.nodes.transport.innerHTML,
-    /data-action="pause-after-stroke"[^>]+disabled/
+  assert.match(
+    noSafePause.nodes.transport.innerHTML,
+    /data-action="pause"[^>]+disabled/
   );
-  strokePause.action("pause-after-stroke","transport");
-  await new Promise(setImmediate);
-  assert.equal(
-    strokePause.requests.at(-1).url,
-    "/api/sender/controller/runtime/pause-after-stroke"
-  );
-  assert.equal(strokePause.requests.at(-1).method,"POST");
-  assert.equal(strokePause.requests.at(-1).body,"");
-  assert.match(strokePause.nodes.transport.innerHTML,/Pause queued/);
-  strokePause.emitSnapshot(senderSnapshot({
-    state:"Held",sequence:23,hasHardwareAuthority:true,
-    runtimeControls:{
-      feedOverridePercent:100,canAdjustFeedOverride:false,
-      canPause:false,canPauseAfterStroke:false,
-      pauseAfterStrokePending:false,pausedAfterStroke:true,
-      canResume:true,canStop:true,isPersistent:false
-    },
-    controllerProbe:{
-      connectionState:"Connected",controllerState:"Idle",
-      isFresh:true,activeOperation:"Running plotter-art.gcode",
-      activeJobToolState:"Clear",activeJobPausedAfterStroke:true
-    }
-  }));
-  assert.match(strokePause.nodes.view.innerHTML,/Paused safely at pen-up/);
-  assert.match(strokePause.nodes.transport.innerHTML,/data-action="resume"[^>]*>Resume</);
+  assert.doesNotMatch(noSafePause.nodes.transport.innerHTML,/data-action="pause-after-stroke"/);
+  assert.doesNotMatch(noSafePause.nodes.transport.innerHTML,/After stroke/);
 
   const startReady=boot("","#/home",null,{runtimeControlsEnabled:true});
   await new Promise(setImmediate);
@@ -1094,7 +1089,7 @@ function controllerSettingsSnapshot(options) {
   policyOff.emitSnapshot(senderSnapshot({state:"Running",sequence:22,feedOverridePercent:65}));
   assert.match(policyOff.nodes["app-bar"].innerHTML,/READ-ONLY MONITOR/);
   assert.match(policyOff.nodes.transport.innerHTML,/65%/);
-  assert.match(policyOff.nodes.transport.innerHTML,/data-action="hold"[^>]+disabled/);
+  assert.match(policyOff.nodes.transport.innerHTML,/data-action="pause"[^>]+disabled/);
   assert.match(policyOff.nodes.transport.innerHTML,/data-action="feed-up"[^>]+disabled/);
 
   const rejected=boot("","#/home",null,{

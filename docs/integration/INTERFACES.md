@@ -195,8 +195,8 @@ reload so new preview/operator code replaces stale cached assets.
 Settings and operator mutations require same-origin browser requests and
 bounded bodies. With `--allow-runtime-controls`, the phone touch view and
 laptop `/desktop/` view expose feed override, Start/Resume, Pause, Stop, and
-FIFO-head package Start/Resume plus manual pen-change confirmation. **After
-stroke** posts the fixed bodyless `pause-after-stroke` route; Sender continues
+FIFO-head package Start/Resume plus manual pen-change confirmation. The single
+**Pause** button posts the fixed bodyless `pause-after-stroke` route; Sender continues
 the current stroke and holds the stream only after the next acknowledged M5
 and P115 pen-clear. The pending request lives in Sender memory and survives a
 browser disconnect; Resume releases the same stream without a mid-stroke hold.
@@ -263,7 +263,7 @@ The workflow gate distinguishes non-motion upload from motion authority:
 | Upload + fresh preflight + Start | hardware authority, then a new upload/validate/preflight sequence that returns Ready |
 | CMYK Upload and print | authenticated sender, passed four-program manifest, `hasHardwareAuthority=true`, FIFO head, fresh safety for each channel, and verified completion before continuation |
 | HMI CMYK package Start/Resume | runtime policy enabled, `hasHardwareAuthority=true`, `canStartMotion=true`, connected fresh Idle/no active operation, no active job, and target package at FIFO head |
-| HMI Pause after stroke | runtime policy enabled, authority, active Running job, and a P115-confirmed clear boundary in the stream; Sender holds at that boundary |
+| HMI Pause | runtime policy enabled, authority, active Running job, and a P115-confirmed clear boundary in the stream; Sender holds at that boundary |
 
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains

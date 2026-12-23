@@ -483,11 +483,13 @@ and job-scoped runtime controls. Sessions report separate observation,
 runtime-control, persistent-write, and motion capabilities. Feed override is
 nonpersistent and adjustable only while Running or Held; typed hold,
 pause-after-stroke, resume, and stop actions use the active job without
-requiring the owner lease. Pause-after-stroke waits for the next acknowledged
-M5/P115 pen-clear boundary instead of interrupting a stroke; Resume releases
-the same stream gate. Converter V2's Device sidebar displays grouped read-only
-settings, unknown IDs, fingerprint/freshness, and live feed override plus
-Pause/After stroke/Resume/Stop. The real transport publishes per-command-kind
+requiring the owner lease. The operator surfaces expose one **Pause** button,
+which calls the deferred route and waits for the next acknowledged M5/P115
+pen-clear boundary instead of interrupting a stroke; Resume releases the same
+stream gate. Immediate hold remains available on the API for compatibility,
+while Stop remains the immediate controlled stop. Converter V2's Device
+sidebar displays grouped read-only settings, unknown IDs, fingerprint/freshness,
+and live feed override plus Pause/Resume/Stop. The real transport publishes per-command-kind
 counts and acknowledgement latency so the phone, desktop, and embedded UI show
 phase-aware ETA and whole-package motion remaining from live, planned, or
 measured completed-channel timing. Persistent `$` writes are not exposed. The

@@ -1,5 +1,27 @@
 # Engineering Log
 
+<a id="elog-20261222-single-safe-pause-control"></a>
+### 🟩 2026-12-22 - HMI/CONVERTER/OPERATOR/PENDING - Replace After stroke with one safe Pause button
+
+- The operator rejected separate **Pause** and **After stroke** buttons. Phone,
+  desktop, and Converter Device now expose one Pause control; shared policy
+  maps it to Sender `canPauseAfterStroke` and the UI only enables it for a
+  Running job with a P115-confirmed pen-clear boundary. The button posts the
+  existing `pause-after-stroke` route and shows queued/paused state. Resume
+  releases the same gate; Stop remains the immediate controlled stop.
+- Removed the Converter Device `PauseAfterStroke` enum/command and returned all
+  operator rows to three buttons (Start/Resume, Pause, Stop). The immediate hold
+  route stays API-compatible without a second visible control. HMI assets
+  advance to `20261222-singlepause` so the embedded WebView cannot retain the
+  retired button.
+- Verification: full Debug and isolated Release .NET **522/522**, focused
+  Device view-model **7/7**, Node syntax/phone/desktop/ETA/renderer checks, and
+  HMI Python **78/78** pass. One full Debug run saw the existing two-second
+  loopback Sender startup timeout; the test passed alone and the complete rerun
+  passed. No motion was induced. Evidence: `WSW-20261222-026`, `ADR-111`.
+- Category: windows-software, rp23cnc-software, converter-v2, hmi, sender,
+  operator-controls, pause, device-ui.
+
 <a id="elog-20261222-manual-pen-change-boundary-pause-eta"></a>
 ### 🟩 2026-12-22 - SENDER/HMI/CMYK/ETA/DEPLOYED - Sequential pen changes, boundary pause, and phase ETA
 

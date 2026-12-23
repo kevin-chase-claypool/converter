@@ -559,10 +559,11 @@ without requiring the owner lease. Capabilities separate controller
 observation, runtime controls, persistent writes, and motion authority;
 persistent `$` writes remain disabled.
 
-`pause-after-stroke` is Sender-owned. A running job whose stream contains
-`M5` followed by `G65 P115 Q0/Q1` can arm it; the current stroke finishes and
-the stream gate stops before the next command only after the acknowledged
-clear boundary. Resume releases the same gate. The real transport also counts
+`pause-after-stroke` is Sender-owned and is what every operator UI exposes as
+its single **Pause** button. A running job whose stream contains `M5` followed
+by `G65 P115 Q0/Q1` can arm it; the current stroke finishes and the stream gate
+stops before the next command only after the acknowledged clear boundary.
+Resume releases the same gate; Stop is the immediate controlled stop. The real transport also counts
 Draw, Travel, Tool, Dwell, and Other commands and publishes remaining counts
 plus exponentially weighted acknowledgement latency so phone, desktop, and
 Converter ETA displays can blend phase-aware estimates with the calibrated
@@ -754,11 +755,11 @@ with Idle/no-active-job checks, sender/HMI health verification, and rollback:
 ```
 
 The Device sidebar also shows grouped read-only controller settings, unknown
-IDs, fingerprint/freshness, and live feed override plus Pause, After stroke,
-Resume, and Stop controls gated by Sender-reported runtime capabilities.
-**After stroke** waits for the next acknowledged P115 pen-clear and shows
-pending/paused status while Resume continues from that boundary. Persistent
-controller-setting writes remain desktop-only future work.
+IDs, fingerprint/freshness, and live feed override plus Pause, Resume, and Stop
+controls gated by Sender-reported runtime capabilities. **Pause** waits for
+the next acknowledged P115 pen-clear and shows pending/paused status while
+Resume continues from that boundary. Stop is the immediate controlled stop.
+Persistent controller-setting writes remain desktop-only future work.
 
 When the sender reports commissioning capability with hardware authority,
 Idle state, and no active job, Device exposes explicitly confirmed **Home &

@@ -6,7 +6,7 @@ adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
-**Pause after stroke**, confirmation-protected Stop, guarded FIFO-head package
+single-button safe **Pause**, confirmation-protected Stop, guarded FIFO-head package
 Start/Resume/pen-change confirmation, guarded history Reprint, and the touch
 console's two protected controller macros.
 Home & Register includes pen-clear and is
@@ -218,13 +218,15 @@ before motion. Pause/Resume/Stop and feed controls follow the matching
 Sender-reported runtime capability. The browser receives no raw G-code, bearer
 token, or owner-lease token.
 
-Both views expose **Pause** (immediate feed hold) and **After stroke**.
-Pause-after-stroke is Sender-owned: the requested state survives page/network
+Both views expose one **Pause** button. It posts the fixed Sender-owned
+`pause-after-stroke` route: the requested state survives page/network
 disconnects, the current stroke continues, and the stream holds only after the
 next acknowledged `M5` plus `G65 P115` pen-clear. The UI shows **Pause queued**
 while pending and **Paused safely at pen-up** after the boundary; Resume
-continues from that boundary without sending a mid-stroke hold. Jobs without
-a P115 clear boundary fail closed and cannot arm this action.
+continues from that boundary without sending a mid-stroke hold. Pause stays
+disabled when no Running job has a P115 clear boundary; Stop remains the
+immediate controlled-stop command. There is no separate **After stroke**
+button.
 
 Each queued package card exposes one **Start package print** action for a
 Queued package or **Resume package print** for the next incomplete channel of a
@@ -447,8 +449,9 @@ display-power, battery-guard and Sender services active. Tailnet
 entry documents requested `20261222-smartops` assets; the served phone and
 desktop scripts contain `AwaitingPenChange`, sequential Cyan/Magenta/Black
 prompts, `pause-after-stroke`, status text, and phase/package ETA display.
-`operator-controls.js` exposes `canPauseAfterStroke` and package pen-change
-eligibility; `server.py` maps the fixed pause-after-stroke and package routes.
+`operator-controls.js` maps its single `canPause` policy to Sender's
+`canPauseAfterStroke` capability and exposes package pen-change eligibility;
+`server.py` maps the fixed pause-after-stroke and package routes.
 The installed unit invokes `server.py` with both proxy flags.
 `/api/sender/monitor` reported no active job/operation and an empty queue.
 After the storm power-down, the existing isolated Ethernet profile was brought

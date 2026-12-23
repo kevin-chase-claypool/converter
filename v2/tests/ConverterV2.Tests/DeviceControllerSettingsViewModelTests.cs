@@ -166,6 +166,7 @@ public sealed class DeviceControllerSettingsViewModelTests
                 80,
                 canAdjust: true,
                 canPause: true,
+                canPauseAfterStroke: true,
                 canStop: true));
         Assert.True(viewModel.IncreaseFeedBy10Command.CanExecute(null));
         Assert.True(viewModel.PauseActiveJobCommand.CanExecute(null));
@@ -204,7 +205,6 @@ public sealed class DeviceControllerSettingsViewModelTests
                 canResume: false,
                 canStop: true));
         Assert.True(viewModel.PauseActiveJobCommand.CanExecute(null));
-        Assert.True(viewModel.PauseAfterStrokeCommand.CanExecute(null));
         Assert.False(viewModel.ResumeActiveJobCommand.CanExecute(null));
         Assert.True(viewModel.StopActiveJobCommand.CanExecute(null));
 
@@ -218,20 +218,13 @@ public sealed class DeviceControllerSettingsViewModelTests
         viewModel.CancelRuntimeUpdate();
         Assert.False(viewModel.IsRuntimeBusy);
         Assert.True(viewModel.PauseActiveJobCommand.CanExecute(null));
-        viewModel.PauseAfterStrokeCommand.Execute(null);
-        Assert.Equal(
-            [
-                RuntimeJobControlAction.Pause,
-                RuntimeJobControlAction.PauseAfterStroke
-            ],
-            actions);
-        viewModel.CancelRuntimeUpdate();
 
         viewModel.SetRuntime(
             Runtime(
                 80,
                 canAdjust: true,
-                canPause: false,
+                canPause: true,
+                canPauseAfterStroke: false,
                 canResume: true,
                 canStop: true));
         Assert.False(viewModel.PauseActiveJobCommand.CanExecute(null));
@@ -244,7 +237,6 @@ public sealed class DeviceControllerSettingsViewModelTests
         Assert.Equal(
             [
                 RuntimeJobControlAction.Pause,
-                RuntimeJobControlAction.PauseAfterStroke,
                 RuntimeJobControlAction.Resume,
                 RuntimeJobControlAction.Stop
             ],

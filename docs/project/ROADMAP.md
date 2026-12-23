@@ -1978,7 +1978,10 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   waits. Full Debug/Release .NET **522/522**, Node smoke/ETA/renderer, and HMI
   Python **78/78** pass. Clean Sender/HMI releases `0a3cb029-20261223180728` /
   `0a3cb029-20261223180914` are live and verified Connected/fresh Idle; Windows
-  Host was rebuilt and relaunched. Evidence: `WSW-20261222-025`, `ADR-111`.
+  Host was rebuilt and relaunched. Progress 2026-12-22: operator rejected the
+  additional **After stroke** control; phone, desktop, and Device now expose
+  one safe Pause backed by the same boundary route, with Stop immediate.
+  Evidence: `WSW-20261222-025`, `WSW-20261222-026`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout
   and start the replacement before RP23CNC releases the previous telnet

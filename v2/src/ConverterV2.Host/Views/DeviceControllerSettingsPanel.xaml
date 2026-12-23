@@ -168,17 +168,12 @@
                             Content="+10"
                             ToolTip="Increase runtime feed override by 10 percent." />
                 </UniformGrid>
-                <UniformGrid Margin="0,8,0,0" Columns="4">
+                <UniformGrid Margin="0,8,0,0" Columns="3">
                     <Button Margin="0,0,4,0"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding PauseActiveJobCommand}"
                             Content="Pause"
-                            ToolTip="Request job-scoped feed hold through the supervisor." />
-                    <Button Margin="0,0,4,0"
-                            Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding PauseAfterStrokeCommand}"
-                            Content="After stroke"
-                            ToolTip="Continue through the current stroke, then hold only after P115 confirms the pen is clear." />
+                            ToolTip="Finish the current stroke, lift the pen, then wait before sending the next movement." />
                     <Button Margin="0,0,4,0"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding ResumeActiveJobCommand}"
@@ -193,7 +188,7 @@
                            FontSize="9"
                            Foreground="#6F879A"
                            TextWrapping="Wrap"
-                           Text="Pause holds now. After stroke waits for the next P115-confirmed pen-up before holding. Controls are available while Running or Held and do not modify persistent $ settings. Stop is not the physical emergency stop." />
+                           Text="Pause finishes the current stroke, lifts the pen, and waits at the next P115-confirmed pen-up. Controls are available while Running or Held and do not modify persistent $ settings. Stop is not the physical emergency stop." />
             </StackPanel>
         </Border>
     </StackPanel>

@@ -1594,9 +1594,6 @@ public partial class MainWindow : Window
             var runtime = e.Action switch
             {
                 RuntimeJobControlAction.Pause =>
-                    await client.PauseActiveJobAsync(
-                        _senderLifetime.Token),
-                RuntimeJobControlAction.PauseAfterStroke =>
                     await client.PauseActiveJobAfterStrokeAsync(
                         _senderLifetime.Token),
                 RuntimeJobControlAction.Resume =>
@@ -1615,8 +1612,6 @@ public partial class MainWindow : Window
                 e.Action switch
                 {
                     RuntimeJobControlAction.Pause =>
-                        "Sender acknowledged job-scoped feed hold.",
-                    RuntimeJobControlAction.PauseAfterStroke =>
                         "Sender will pause after the next P115-confirmed pen-up.",
                     RuntimeJobControlAction.Resume =>
                         "Sender acknowledged job-scoped resume.",

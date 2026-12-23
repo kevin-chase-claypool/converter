@@ -35,6 +35,8 @@ without claiming that operator-controlled pen-change waits are machine time.
   continues through the current stroke, observes the acknowledged clear
   boundary, and holds before sending the next command. Resume releases that
   same gate; Stop cancels it and follows the existing controlled-stop path.
+  Every operator surface exposes exactly one **Pause** button backed by this
+  route and enabled only when Sender reports the safe-boundary capability.
 - The real transport counts Draw, Travel, Tool, Dwell, and Other commands and
   publishes completed/total counts plus exponentially weighted acknowledgement
   latency. HMI ETA blends remaining per-phase time with the calibrated plan
@@ -53,6 +55,10 @@ without claiming that operator-controlled pen-change waits are machine time.
 - A boundary pause leaves the controller stream idle at a confirmed pen-up
   rather than freezing a planner mid-segment. Resume does not need another
   cycle-start byte because the stream gate, not controller feed hold, owns it.
+- There is no separate **After stroke** button. The ordinary Pause action has
+  the safe boundary semantics, while Stop remains the immediate controlled
+  stop. The immediate hold route stays API-compatible but is not a second
+  operator control.
 - Phase ETA improves as each command kind has acknowledgement samples. The
   current classification is deliberately coarse: all M3/M5/P115 commands share
   Tool, and G53 park remains Travel. Missing samples fall back to the calibrated

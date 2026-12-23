@@ -140,8 +140,12 @@ const context = vm.createContext({
           feedOverridePercent:JSON.parse(options.body).percent,
           canAdjustFeedOverride:true,
           canPause:true,
+          canPauseAfterStroke:true,
+          pauseAfterStrokePending:false,
+          pausedAfterStroke:false,
           canResume:false,
-          canStop:true
+          canStop:true,
+          isPersistent:false
         }));}
       });
     }
@@ -426,10 +430,7 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /data-operator-action="commission-pen"/);
   assert.match(nodes.content.innerHTML, /data-operator-action="pause"/);
   assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause"[^>]+disabled/);
-  assert.doesNotMatch(
-    nodes.content.innerHTML,
-    /data-operator-action="pause-after-stroke"[^>]+disabled/
-  );
+  assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause-after-stroke"/);
   assert.equal(nodes["runtime-policy-badge"].textContent, "Operator controls");
 
   const contentClick = function(action) {
@@ -449,11 +450,10 @@ async function verify() {
 
   contentClick("pause");
   await new Promise(setImmediate);
-  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/hold");
-  assert.match(nodes.content.innerHTML, /data-operator-action="resume"/);
-  contentClick("resume");
-  await new Promise(setImmediate);
-  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/resume");
+  assert.equal(requests.at(-1).url, "/api/sender/controller/runtime/pause-after-stroke");
+  assert.equal(requests.at(-1).method, "POST");
+  assert.equal(requests.at(-1).body, "");
+  assert.match(nodes.content.innerHTML, /Pause queued/);
 
   contentClick("stop");
   assert.match(nodes.content.innerHTML, /Confirm stop/);
@@ -871,11 +871,9 @@ async function verify() {
     workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}
   });
   await new Promise(setImmediate);
-  assert.doesNotMatch(
-    nodes.content.innerHTML,
-    /data-operator-action="pause-after-stroke"[^>]+disabled/
-  );
-  contentClick("pause-after-stroke");
+  assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause"[^>]+disabled/);
+  assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause-after-stroke"/);
+  contentClick("pause");
   await new Promise(setImmediate);
   assert.equal(
     requests.at(-1).url,

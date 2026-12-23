@@ -100,12 +100,6 @@
   function canPause(snapshot, enabled, busy) {
     var controls = runtime(snapshot);
     return available(snapshot, enabled, busy) &&
-      !!controls && controls.canPause === true;
-  }
-
-  function canPauseAfterStroke(snapshot, enabled, busy) {
-    var controls = runtime(snapshot);
-    return available(snapshot, enabled, busy) &&
       !!controls && controls.canPauseAfterStroke === true;
   }
 
@@ -235,7 +229,6 @@
     canReprintPackage: canReprintPackage,
     canPrintPackage: canPrintPackage,
     canPause: canPause,
-    canPauseAfterStroke: canPauseAfterStroke,
     canResume: canResume,
     canStop: canStop,
     canAdjustFeed: canAdjustFeed,

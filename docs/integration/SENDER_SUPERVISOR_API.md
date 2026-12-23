@@ -203,6 +203,10 @@ transport observes the acknowledged M5/P115 clear boundary. The supervisor
 transitions the job from Running to Held when the gate is reached. Resume
 releases that gate and continues the same stream; Stop cancels the gate and
 uses the existing controlled-stop sequence.
+Every operator surface exposes one **Pause** button backed by
+`pause-after-stroke`; it is disabled unless that safe boundary is available.
+The immediate `hold` route remains available on the API for compatibility but
+has no separate button in the phone, desktop, or Converter Device UI.
 
 ### HMI operator Start proxy
 

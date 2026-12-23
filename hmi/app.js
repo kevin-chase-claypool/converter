@@ -286,6 +286,9 @@
           feedOverridePercent:runtime.feedOverridePercent,
           canAdjustFeedOverride:runtime.canAdjustFeedOverride,
           canPause:runtime.canPause,
+          canPauseAfterStroke:runtime.canPauseAfterStroke,
+          pauseAfterStrokePending:runtime.pauseAfterStrokePending,
+          pausedAfterStroke:runtime.pausedAfterStroke,
           canResume:runtime.canResume,
           canStop:runtime.canStop,
           isPersistent:runtime.isPersistent
@@ -613,13 +616,7 @@
         packageId
       );
   }
-  function canHold() {
-    if(app.demo) return app.machine === "run";
-    var runtime = senderRuntimeControls();
-    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
-      !!runtime && runtime.canPause === true;
-  }
-  function canPauseAfterStroke() {
+  function canPause() {
     if(app.demo) return app.machine === "run";
     var runtime = senderRuntimeControls();
     return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
@@ -1638,7 +1635,8 @@
     var feedEnabled=canFeedOverride();
     var feedTitle=app.sender.runtimeError?' title="'+escapeHtml(app.sender.runtimeError)+'"':"";
     var runtime=senderRuntimeControls();
-    var strokePauseLabel=runtime&&runtime.pauseAfterStrokePending?"Pause queued…":"After stroke";
+    var pauseLabel=runtime&&runtime.pauseAfterStrokePending?"Pause queued…":
+      runtime&&runtime.pausedAfterStroke?"Paused at pen-up":"Pause";
     setMarkup(document.getElementById("transport"),
       '<div class="transport-feed"'+feedTitle+'>'+
         '<span class="transport-feed-copy"><small>FEED</small><b id="override-label">'+app.override+'%</b></span>'+
@@ -1649,8 +1647,7 @@
       '</div>'+
       '<div class="transport-actions">'+
         button(canResume()?"Resume":"Start",canResume()?"resume":"start","green",canResume()||canStart())+
-        button("Pause","hold","amber",canHold())+
-        button(strokePauseLabel,"pause-after-stroke","amber",canPauseAfterStroke())+
+        button(pauseLabel,"pause","amber",canPause())+
         button("Stop","stop","red",canStop())+
       '</div>');
   }
@@ -1844,14 +1841,9 @@
         requestFeedOverride(feedTarget);
         return;
       }
-      if(name==="hold"){
-        if(!canHold()){toast("Pause is not available from the current sender state.");return;}
-        requestActiveJobAction("hold","Feed hold acknowledged by sender.");
-        return;
-      }
-      if(name==="pause-after-stroke"){
-        if(!canPauseAfterStroke()){
-          toast("Pause after stroke requires a running job with a P115 pen-clear boundary.");
+      if(name==="pause"){
+        if(!canPause()){
+          toast("Pause requires a running job with a P115 pen-clear boundary. Use Stop for an immediate controlled stop.");
           return;
         }
         requestActiveJobAction(
@@ -1904,9 +1896,7 @@
     }
     if(name==="start"&&canStart()){
       app.machine="run";app.stage="drawing";app.done=false;toast("Simulated drawing started.");
-    }else if(name==="hold"&&canHold()){
-      app.machine="hold";app.stage="held";toast("Simulated feed hold.");
-    }else if(name==="pause-after-stroke"&&canPauseAfterStroke()){
+    }else if(name==="pause"&&canPause()){
       app.machine="hold";app.stage="held";toast("Simulated pause at next pen-up.");
     }else if(name==="resume"&&canResume()){
       app.machine="run";app.stage="drawing";toast("Simulated run resumed.");
