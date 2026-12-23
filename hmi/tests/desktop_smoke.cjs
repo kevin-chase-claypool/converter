@@ -18,6 +18,8 @@ const etaEstimatorSource = fs.readFileSync(
 new vm.Script(source, {filename:"desktop.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
 new vm.Script(etaEstimatorSource, {filename:"eta-estimator.js"});
+assert.match(source, /embed=monitor/);
+assert.match(source, /body\.classList\.add\("embed-monitor"\)/);
 
 const nodes = {};
 const events = {};

@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-028` | implemented | [Replace duplicate Device controls with one Operator Deck](../windows-software/2026/2026-12-22-device-single-operator-deck.md) | `converter-v2`, `device`, `operator-controls`, `usability`, `monitor`, `start`, `pause`, `stop`, `service-actions`, `embedded-hmi` |
 | 2026-12-22 | `WSW-20261222-027` | verified | [Show live HMI battery percentage](../windows-software/2026/2026-12-22-hmi-battery-percent.md) | `hmi`, `battery`, `max17043`, `x728`, `telemetry`, `pi-settings`, `desktop`, `phone` |
 | 2026-12-22 | `WSW-20261222-026` | verified | [Use one Pause button for the safe pen-up pause](../windows-software/2026/2026-12-22-single-safe-pause-control.md) | `converter-v2`, `hmi`, `sender`, `pause`, `pen-up`, `operator-controls`, `device-ui` |
 | 2026-12-22 | `WSW-20261222-025` | verified | [Add sequential pen changes, boundary pause, and phase-aware ETA](../windows-software/2026/2026-12-22-manual-pen-change-pause-after-stroke-phase-eta.md) | `converter-v2`, `cmyk`, `pen-change`, `pause-after-stroke`, `phase-eta`, `package-eta`, `sender`, `hmi`, `reconnect`, `storm` |

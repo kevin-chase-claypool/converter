@@ -118,9 +118,13 @@ public partial class MainWindow : Window
             ViewModel_FeedOverrideRequested;
         _viewModel.ControllerSettings.RuntimeJobActionRequested +=
             ViewModel_RuntimeJobActionRequested;
+        _viewModel.ControllerSettings.StartJobRequested +=
+            ViewModel_StartJobRequested;
         _viewModel.SendToDeviceRequested +=
             ViewModel_SendToDeviceRequested;
         _viewModel.StartPrintRequested += ViewModel_StartPrintRequested;
+        _viewModel.OperatorPackageActionRequested +=
+            ViewModel_OperatorPackageActionRequested;
         _viewModel.CommissioningRequested +=
             ViewModel_CommissioningRequested;
         _viewModel.RefreshSenderDiagnosticsRequested +=
@@ -1949,6 +1953,23 @@ public partial class MainWindow : Window
 
     private async void ViewModel_StartPrintRequested(object? sender, EventArgs e)
     {
+        await StartPrintAsync();
+    }
+
+    private async void ViewModel_StartJobRequested(object? sender, EventArgs e)
+    {
+        try
+        {
+            await StartPrintAsync();
+        }
+        finally
+        {
+            _viewModel.ControllerSettings.CancelRuntimeUpdate();
+        }
+    }
+
+    private async Task StartPrintAsync()
+    {
         if (!_viewModel.CanStartPrintAction ||
             string.IsNullOrWhiteSpace(_viewModel.SenderJobId))
         {
@@ -1979,6 +2000,55 @@ public partial class MainWindow : Window
             }
             _viewModel.SetSenderOperationStatus(
                 "Start Print failed: " + FormatSenderError(exception));
+        }
+        finally
+        {
+            _viewModel.SetSenderBusy(false);
+        }
+    }
+
+    private async void ViewModel_OperatorPackageActionRequested(
+        object? sender,
+        EventArgs e)
+    {
+        if (!_viewModel.CanPrintOperatorPackage ||
+            string.IsNullOrWhiteSpace(_viewModel.OperatorPackageId))
+        {
+            return;
+        }
+
+        var confirmed = MessageBox.Show(
+            this,
+            _viewModel.OperatorPackageReason +
+            "\n\nConfirm the paper, bed, toolhead and physical E-stop.",
+            _viewModel.OperatorPackageActionLabel,
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning) == MessageBoxResult.Yes;
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var packageId = _viewModel.OperatorPackageId;
+        _viewModel.SetSenderBusy(
+            true,
+            "Requesting CMYK package print...");
+        try
+        {
+            var client = GetOrCreateSenderClient();
+            var package = await client.PrintPackageAsync(
+                packageId,
+                _senderLifetime.Token);
+            _viewModel.SetSenderPackage(package);
+            _viewModel.SetSenderOperationStatus(
+                $"Sender accepted package {package.Name}: {package.State}.");
+            await RefreshControllerSettingsAsync(client);
+        }
+        catch (Exception exception)
+        {
+            _viewModel.SetSenderOperationStatus(
+                "Package print failed: " +
+                FormatSenderError(exception));
         }
         finally
         {
@@ -2060,7 +2130,7 @@ public partial class MainWindow : Window
 
     private void DeviceBrowser_StatusChanged(object? sender, Views.DeviceBrowserStatus status)
     {
-        _viewModel.SetDeviceStatus(status.Message, status.Url);
+        _viewModel.SetDeviceStatus(status.Message);
     }
 
     private async void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -2110,7 +2180,30 @@ public partial class MainWindow : Window
     private async Task NavigateDeviceAsync()
     {
         _viewModel.SetDeviceStatus("Initializing the embedded device HMI...");
-        await DeviceBrowser.NavigateAsync(_viewModel.DeviceUrl);
+        await DeviceBrowser.NavigateAsync(
+            BuildDeviceMonitorUrl(_viewModel.DeviceUrl));
+    }
+
+    private static string BuildDeviceMonitorUrl(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp &&
+             uri.Scheme != Uri.UriSchemeHttps))
+        {
+            return url;
+        }
+
+        var parameters = uri.Query
+            .TrimStart('?')
+            .Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(parameter => !parameter.StartsWith(
+                "embed=",
+                StringComparison.OrdinalIgnoreCase))
+            .Append("embed=monitor");
+        return new UriBuilder(uri)
+        {
+            Query = string.Join("&", parameters)
+        }.Uri.AbsoluteUri;
     }
 
     private ISenderApiClient GetOrCreateSenderClient()
@@ -2621,6 +2714,7 @@ public partial class MainWindow : Window
         {
             var snapshot = await _senderClient.GetMonitorAsync(
                 _senderLifetime.Token);
+            _viewModel.ApplySenderMonitor(snapshot);
             _viewModel.ApplyRemoteCommissioningOperation(
                 snapshot.ControllerProbe?.ActiveOperation);
             _viewModel.ApplyRemoteCommissioningEvidence(

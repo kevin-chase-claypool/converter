@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-028` | windows-software, rp23cnc-software | implemented | [Replace duplicate Device controls with one Operator Deck](windows-software/2026/2026-12-22-device-single-operator-deck.md) |
 | 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | verified | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |
 | 2026-12-22 | `WSW-20261222-026` | windows-software, rp23cnc-software | verified | [Use one Pause button for the safe pen-up pause](windows-software/2026/2026-12-22-single-safe-pause-control.md) |
 | 2026-12-22 | `WSW-20261222-025` | windows-software, rp23cnc-software | verified | [Add sequential pen changes, boundary pause, and phase-aware ETA](windows-software/2026/2026-12-22-manual-pen-change-pause-after-stroke-phase-eta.md) |

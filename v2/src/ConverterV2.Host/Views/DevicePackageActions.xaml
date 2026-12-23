@@ -1,0 +1,33 @@
+<UserControl x:Class="ConverterV2.Host.Views.DevicePackageActions"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border Style="{StaticResource CardBorderStyle}">
+        <StackPanel>
+            <TextBlock FontSize="10"
+                       FontWeight="SemiBold"
+                       Foreground="#7DD5E2"
+                       Text="PRINT PACKAGES" />
+            <TextBlock Margin="0,6,0,0"
+                       FontSize="13"
+                       FontWeight="SemiBold"
+                       Foreground="#EAF2F8"
+                       TextWrapping="Wrap"
+                       Text="{Binding OperatorPackageName}" />
+            <TextBlock Margin="0,3,0,0"
+                       FontSize="10"
+                       Foreground="#AFC0CE"
+                       TextWrapping="Wrap"
+                       Text="{Binding OperatorPackageStatus}" />
+            <Button Margin="0,9,0,0"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Command="{Binding OperatorPackageActionCommand}"
+                    Content="{Binding OperatorPackageActionLabel}"
+                    ToolTip="{Binding OperatorPackageReason}" />
+            <TextBlock Margin="0,6,0,0"
+                       FontSize="10"
+                       Foreground="#AFC0CE"
+                       TextWrapping="Wrap"
+                       Text="{Binding OperatorPackageReason}" />
+        </StackPanel>
+    </Border>
+</UserControl>

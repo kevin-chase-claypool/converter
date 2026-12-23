@@ -27,6 +27,10 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.CanStartPrint);
         Assert.True(viewModel.CanUploadGcode);
         Assert.False(viewModel.CanStartPrintAction);
+        Assert.False(viewModel.ControllerSettings.CanStart);
+        Assert.Contains(
+            "No uploaded job",
+            viewModel.ControllerSettings.PrimaryJobReason);
         Assert.False(viewModel.CanUploadAndStart);
         Assert.Contains(
             "Start Print remains locked",
@@ -61,6 +65,13 @@ public sealed class SenderMainViewModelTests
         Assert.True(viewModel.CanStartPrint);
         Assert.True(viewModel.CanStartPrintAction);
         Assert.True(viewModel.CanUploadAndStart);
+        Assert.True(viewModel.ControllerSettings.CanStart);
+        Assert.Equal(
+            "Start",
+            viewModel.ControllerSettings.PrimaryJobLabel);
+        Assert.Contains(
+            "Ready",
+            viewModel.ControllerSettings.PrimaryJobReason);
     }
 
     [Fact]
@@ -124,6 +135,10 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.CanUploadGcode);
         Assert.False(viewModel.CanUploadAndStart);
         Assert.False(viewModel.CanStartPrintAction);
+        Assert.False(viewModel.ControllerSettings.CanStart);
+        Assert.Contains(
+            "work-queue",
+            viewModel.ControllerSettings.PrimaryJobReason);
         Assert.True(viewModel.CanUploadCmykPackage);
         Assert.True(viewModel.CanSendToDevice);
         Assert.True(viewModel.SendToDeviceCommand.CanExecute(null));
@@ -910,6 +925,53 @@ public sealed class SenderMainViewModelTests
         Assert.False(viewModel.PenUpAndParkCommand.CanExecute(null));
     }
 
+    [Fact]
+    public void Operator_package_card_tracks_fifo_package_and_manual_pen_prompt()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var packageRequests = 0;
+        viewModel.OperatorPackageActionRequested += (_, _) =>
+            packageRequests++;
+
+        viewModel.ApplySenderMonitor(CreatePackageMonitor(
+            WorkQueuePackageState.Queued,
+            completedPrograms: 0,
+            currentChannel: "Y"));
+        Assert.True(viewModel.HasOperatorPackage);
+        Assert.True(viewModel.CanPrintOperatorPackage);
+        Assert.Equal("Start package print", viewModel.OperatorPackageActionLabel);
+        Assert.True(viewModel.OperatorPackageActionCommand.CanExecute(null));
+        viewModel.OperatorPackageActionCommand.Execute(null);
+        Assert.Equal(1, packageRequests);
+
+        viewModel.ApplySenderMonitor(CreatePackageMonitor(
+            WorkQueuePackageState.AwaitingPenChange,
+            completedPrograms: 1,
+            currentChannel: "C"));
+        Assert.True(viewModel.CanPrintOperatorPackage);
+        Assert.Equal(
+            "Confirm Cyan pen · Start C",
+            viewModel.OperatorPackageActionLabel);
+        Assert.Contains("Install the Cyan pen", viewModel.OperatorPackageReason);
+        Assert.Contains(
+            "Home & Register is not repeated",
+            viewModel.OperatorPackageReason);
+
+        viewModel.ApplySenderMonitor(CreatePackageMonitor(
+            WorkQueuePackageState.Queued,
+            completedPrograms: 0,
+            currentChannel: "Y",
+            active: true));
+        Assert.False(viewModel.CanPrintOperatorPackage);
+        Assert.Contains(
+            "active job finishes",
+            viewModel.OperatorPackageReason);
+    }
+
     private static CmykWorkspaceExportResult CreateCmykResult()
     {
         return new CmykWorkspaceExportResult(
@@ -964,6 +1026,74 @@ public sealed class SenderMainViewModelTests
             now,
             Revision: 2,
             SenderMotionMode.XYOnly);
+    }
+
+    private static SenderMonitorSnapshot CreatePackageMonitor(
+        WorkQueuePackageState state,
+        int completedPrograms,
+        string? currentChannel,
+        bool active = false)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var programs = SenderPrintPackageContract.OrderedChannels
+            .Select((channel, index) => new SenderQueueProgramSummary(
+                channel,
+                SenderPrintPackageContract.Label(channel),
+                $"job-{channel}",
+                $"{channel}.gcode",
+                new string(channel[0], 64).ToLowerInvariant(),
+                index < completedPrograms
+                    ? SenderJobState.Completed
+                    : SenderJobState.Uploaded,
+                null,
+                null))
+            .ToArray();
+        var package = new SenderPackageSummary(
+            "package-1",
+            "portrait",
+            "plotter-profile",
+            "portrait-set.json",
+            state,
+            ["Y", "C", "M", "K"],
+            programs,
+            currentChannel,
+            null,
+            completedPrograms,
+            4,
+            now,
+            now,
+            state == WorkQueuePackageState.InProgress ? now : null,
+            null);
+        var probe = new ControllerProbeSnapshot(
+            "grblhal-telnet-controller",
+            true,
+            ControllerProbeConnectionState.Connected,
+            "10.10.10.2:23",
+            null,
+            active ? GrblHalControllerState.Run : GrblHalControllerState.Idle,
+            active ? "Run" : "Idle",
+            null,
+            now,
+            now,
+            true,
+            null,
+            active ? "Running Y.gcode" : null);
+        return new SenderMonitorSnapshot(
+            "stream",
+            1,
+            "test",
+            now,
+            new SenderStatusSnapshot(
+                "grblhal-telnet",
+                true,
+                active ? SenderControllerState.Run : SenderControllerState.Idle,
+                active ? "job-Y" : null,
+                now,
+                CreateCommissioningCapabilities()),
+            active ? CreateJob(SenderJobState.Running) : null,
+            null,
+            new SenderWorkQueueSnapshot([package], [], 10, now),
+            probe);
     }
 
     private static SenderControllerCapabilities

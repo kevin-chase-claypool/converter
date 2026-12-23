@@ -536,17 +536,17 @@
                             <TextBlock FontSize="10"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource AccentBrush}"
-                                       Text="DEVICE / HMI" />
+                                       Text="DEVICE / MONITOR" />
                             <TextBlock Margin="0,6,0,14"
                                        FontSize="22"
                                        FontWeight="SemiBold"
-                                       Text="Embedded webview" />
+                                       Text="Read-only machine monitor" />
 
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
                                                Foreground="#7DD5E2"
-                                               Text="HMI URL" />
+                                               Text="HMI monitor URL" />
                                     <TextBox Margin="0,7,0,0"
                                              Padding="8"
                                              Background="#0A131C"
@@ -556,7 +556,7 @@
                                     <Button Margin="0,10,0,0"
                                             Style="{StaticResource PrimaryButtonStyle}"
                                             Command="{Binding NavigateDeviceCommand}"
-                                            Content="Open / reload webview" />
+                                             Content="Open / reload monitor" />
                                     <TextBlock Margin="0,10,0,0"
                                                FontSize="11"
                                                Foreground="#AFC0CE"
@@ -574,19 +574,19 @@
                                 <StackPanel>
                                     <TextBlock FontWeight="SemiBold"
                                                Foreground="#F3BE72"
-                                               Text="Pi-owned operator surface" />
+                                               Text="Monitor only" />
                                     <TextBlock Margin="0,5,0,0"
                                                FontSize="11"
                                                Foreground="#D7BE9A"
                                                TextWrapping="Wrap"
-                                               Text="The embedded HMI uses only the Pi Sender's authenticated operator routes. It has no upload backend; Converter V2 upload and Send/Start Print remain gated by the Windows workflow supervisor." />
+                                               Text="This embedded view shows live position, preview, progress, controller state and battery. It has no machine-action buttons; Start/Resume, Pause, Stop and feed override live once in the Operator Deck on the right." />
                                 </StackPanel>
                             </Border>
 
                             <TextBlock FontSize="11"
                                        Foreground="{StaticResource MutedTextBrush}"
                                        TextWrapping="Wrap"
-                                       Text="The desktop default URL points at the Pi loopback design. Use a configured proxy or Tailscale Serve address and never expose the local settings API." />
+                                       Text="Converter adds monitor-only presentation automatically to the configured HMI URL. The normal phone and desktop HMI layouts remain unchanged." />
                         </StackPanel>
                     </ScrollViewer>
                 </Grid>
@@ -1959,6 +1959,14 @@
                                        FontWeight="SemiBold"
                                        Text="Printer control" />
 
+                            <views:DeviceOperatorDeck
+                                Margin="0,0,0,10"
+                                DataContext="{Binding ControllerSettings}" />
+
+                            <views:DevicePackageActions
+                                Margin="0,0,0,10"
+                                Visibility="{Binding HasOperatorPackage, Converter={StaticResource BoolToVisibility}}" />
+
                             <Border Style="{StaticResource CardBorderStyle}">
                                 <StackPanel>
                                     <TextBlock FontSize="10"
@@ -2032,16 +2040,12 @@
                                 <StackPanel>
                                     <TextBlock FontSize="10"
                                                Foreground="#6FD8C6"
-                                               Text="CONTROLLER SAFETY EVIDENCE" />
+                                               Text="SERVICE ACTIONS" />
                                     <TextBlock Margin="0,6,0,0"
                                                FontSize="11"
                                                Foreground="#C4D3DF"
                                                TextWrapping="Wrap"
                                                Text="{Binding CommissioningStatus}" />
-                                    <Button Margin="0,8,0,0"
-                                            Style="{StaticResource SecondaryButtonStyle}"
-                                            Command="{Binding HomeAndRegisterCommand}"
-                                            Content="Home &amp; Register (G65 P113)" />
                                     <Button Margin="0,6,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding PenUpAndParkCommand}"
@@ -2050,33 +2054,9 @@
                                                FontSize="10"
                                                Foreground="#6F879A"
                                                TextWrapping="Wrap"
-                                               Text="Home &amp; Register alone is enough to print after a Sender restart; it includes the M5 pen-clear dwell. Pen Up &amp; Park remains available when you want the full GP2 retract and off-bed park. Both actions use the guarded controller routes." />
+                                               Text="Home &amp; Register remains in the workflow checklist above. Pen Up &amp; Park is the optional GP2 full-retract/off-bed service action and appears only here." />
                                 </StackPanel>
                             </Border>
-
-                            <Border Style="{StaticResource CardBorderStyle}">
-                                <StackPanel>
-                                    <TextBlock FontSize="10"
-                                               Foreground="#F3BE72"
-                                               Text="SENDER AUTHORITY GATE" />
-                                    <TextBlock Margin="0,6,0,0"
-                                               FontSize="11"
-                                               Foreground="#C9B18D"
-                                               TextWrapping="Wrap"
-                                               Text="{Binding DeviceGateSummary}" />
-                                </StackPanel>
-                            </Border>
-
-                            <StackPanel Visibility="{Binding IsSingleArtworkWorkflow, Converter={StaticResource BoolToVisibility}}">
-                                <Button Style="{StaticResource PrimaryButtonStyle}"
-                                        Command="{Binding StartPrintCommand}"
-                                        Content="Start print" />
-                                <TextBlock Margin="0,10,0,0"
-                                           FontSize="10"
-                                           Foreground="#6F879A"
-                                           TextWrapping="Wrap"
-                                           Text="Convert mode uses the upper-right action menu. Slice plate builds exact executable G-code in memory without a save dialog. Send to printer sends that current slice as one immutable job without starting motion. Send and print requires hardware authority and performs fresh preflight and start checks. Export G-code is optional. Start print remains available for an already uploaded Ready job." />
-                            </StackPanel>
 
                             <StackPanel Visibility="{Binding IsCmykWorkflow, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Margin="0,0,0,10"

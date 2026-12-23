@@ -389,17 +389,23 @@ Production Wave screens stay on the fixed-angle generator. The physical
 four-pen overlay remains pending. See
 [`../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md`](../docs/architecture/CONVERTER_V2_CMYK_SHARED_A_GCODE.md).
 
-The Device stage displays the operator-served HMI and uses a separate typed
-Windows sender client. With a configured sender URL, user-environment bearer
-token, matching profile, and planned job, it can upload immutable G-code,
-validate the stored hash, and request Preflight. Start Print remains disabled
-until the sender reports hardware authority and current safe-state evidence.
-The webview itself has no host bridge or motion authority. V2's Sender owns the
-real grblHAL connection, streaming, runtime pause/resume/stop, and explicitly
+The Device stage uses a separate typed Windows sender client. With a configured
+sender URL, user-environment bearer token, matching profile, and planned job,
+it can upload immutable G-code, validate the stored hash, and request
+Preflight. The embedded HMI is opened in monitor-only presentation: it shows
+live position, preview, progress, controller status, current print, camera,
+battery percentage, and charging state but exposes no machine-action buttons.
+The right sidebar starts with one **Operator Deck** containing feed override,
+a combined **Start/Resume** primary action, **Pause**, **Stop**, a plain reason
+under each disabled control, and a **Next action** line.
+When a CMYK package is queued, a separate **Print Packages** card appears below
+it with the FIFO Start/Resume/Retry or singular manual pen-change confirmation;
+the embedded monitor remains read-only.
+
+The webview has no host bridge or motion authority. V2's Sender owns the real
+grblHAL connection, streaming, runtime pause/resume/stop, and explicitly
 guarded P113/P116 commissioning actions; V2 does not open a second controller
-path or expose arbitrary macros or persistent setting writes. The embedded
-HMI header also displays the Raspberry Pi's live MAX17043 battery percentage
-and charging state; use **Pi settings** in that HMI for voltage and reading age.
+path or expose arbitrary macros or persistent setting writes.
 
 The persistent upper-right send menu presents two workflow-aware actions:
 
@@ -408,8 +414,8 @@ The persistent upper-right send menu presents two workflow-aware actions:
   with fresh sender safety checks.
 
 The Device stage keeps sender connection, diagnostics, controller settings, and
-the **Start print** action for an already uploaded Ready job; it no longer
-duplicates the send dropdown. In **Convert** (single-pen/single-program output),
+the Operator Deck. Its Start action requires a current planned/uploaded Ready
+job; it does not duplicate the send dropdown. In **Convert** (single-pen/single-program output),
 Send to printer uploads, validates, and attempts non-motion Preflight; Send and
 print requires hardware authority and performs a new upload → validate →
 preflight → start sequence. Results left from the other preparation workflow
@@ -491,7 +497,8 @@ pen-clear boundary instead of interrupting a stroke; Resume releases the same
 stream gate. Immediate hold remains available on the API for compatibility,
 while Stop remains the immediate controlled stop. Converter V2's Device
 sidebar displays grouped read-only settings, unknown IDs, fingerprint/freshness,
-and live feed override plus Pause/Resume/Stop. The real transport publishes per-command-kind
+and the Operator Deck's feed override plus combined Start/Resume, Pause, and
+Stop controls with per-control reasons. The real transport publishes per-command-kind
 counts and acknowledgement latency so the phone, desktop, and embedded UI show
 phase-aware ETA and whole-package motion remaining from live, planned, or
 measured completed-channel timing. Persistent `$` writes are not exposed. The

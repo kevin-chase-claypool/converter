@@ -245,6 +245,74 @@ public sealed class DeviceControllerSettingsViewModelTests
     }
 
     [Fact]
+    public void Primary_operator_control_combines_start_and_resume_with_reasons()
+    {
+        var viewModel = new DeviceControllerSettingsViewModel();
+        var actions = new List<RuntimeJobControlAction>();
+        var startRequests = 0;
+        viewModel.RuntimeJobActionRequested += (_, args) =>
+            actions.Add(args.Action);
+        viewModel.StartJobRequested += (_, _) => startRequests++;
+
+        viewModel.SetOperatorAvailability(
+            canStart: true,
+            "Ready. All safety checks passed.");
+
+        Assert.Equal("Start", viewModel.PrimaryJobLabel);
+        Assert.True(viewModel.PrimaryJobCommand.CanExecute(null));
+        Assert.Equal(
+            "Ready. All safety checks passed.",
+            viewModel.PrimaryJobReason);
+
+        viewModel.PrimaryJobCommand.Execute(null);
+        Assert.Equal(1, startRequests);
+        Assert.True(viewModel.IsRuntimeBusy);
+        Assert.Empty(actions);
+
+        viewModel.CancelRuntimeUpdate();
+        viewModel.SetRuntime(
+            Runtime(
+                100,
+                canAdjust: false,
+                canPause: false,
+                canPauseAfterStroke: false,
+                canResume: true,
+                canStop: true));
+
+        Assert.Equal("Resume", viewModel.PrimaryJobLabel);
+        Assert.True(viewModel.PrimaryJobCommand.CanExecute(null));
+        Assert.Contains(
+            "same confirmed pen-up",
+            viewModel.PrimaryJobReason);
+        viewModel.PrimaryJobCommand.Execute(null);
+        Assert.Equal(
+            [RuntimeJobControlAction.Resume],
+            actions);
+        Assert.Contains("Immediate controlled", viewModel.StopReason);
+    }
+
+    [Fact]
+    public void Pause_reason_distinguishes_missing_safe_boundary()
+    {
+        var viewModel = new DeviceControllerSettingsViewModel();
+        viewModel.SetRuntime(
+            Runtime(
+                100,
+                canAdjust: true,
+                canPause: true,
+                canPauseAfterStroke: false,
+                canStop: true));
+
+        Assert.False(viewModel.PauseActiveJobCommand.CanExecute(null));
+        Assert.Contains(
+            "no confirmed M5/P115 pen-up boundary",
+            viewModel.PauseReason);
+        Assert.Contains(
+            "Pause waits",
+            viewModel.OperatorNextAction);
+    }
+
+    [Fact]
     public void Main_view_model_syncs_controller_settings_with_sender_status()
     {
         var viewModel = new MainViewModel(

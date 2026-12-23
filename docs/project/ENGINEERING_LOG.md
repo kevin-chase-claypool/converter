@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261222-device-single-operator-deck"></a>
+### 🟩 2026-12-22 - CONVERTER/DEVICE/UX/IMPLEMENTED - Use one Operator Deck and monitor-only embedded HMI
+
+- Converter Device had operator controls in the embedded desktop HMI, a
+  duplicate Windows Pause/Resume/Stop deck, a separate Start print button, and
+  Home & Register repeated in the checklist, embedded HMI and Device card.
+- Device now places one **Operator Deck** first in the right sidebar: feed
+  override, combined Start/Resume, Pause, Stop, a reason under each disabled
+  control, and a **Next action** line. Start/Resume delegates to the existing
+  Windows Start or Sender Resume path; Pause remains the safe pen-up gate and
+  Stop remains immediate.
+- Converter opens the embedded HMI with `embed=monitor`: its sidebar,
+  navigation, operator controls and commissioning actions disappear, leaving
+  read-only status, position, preview, progress, current print, camera and
+  battery. Normal phone and desktop HMI layouts stay full consoles.
+- Home & Register remains only in the workflow checklist. Device **Service
+  Actions** retains only optional Pen Up & Park. A conditional **Print
+  Packages** card in the Windows sidebar preserves FIFO Start/Resume/Retry and
+  singular manual Cyan/Magenta/Black pen confirmation after removing the
+  embedded action controls.
+- Verification: full Debug and isolated Release .NET **525/525**, Node
+  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **83/83** (two existing
+  rejection tests hit transient Windows socket aborts in the batch run and
+  both passed immediately in isolation). Assets advance to
+  `20261222-operatordeck`. Live layout verification follows deployment.
+  Evidence: `WSW-20261222-028`, `ADR-112`.
+- Category: windows-software, rp23cnc-software, converter-v2, device,
+  operator-controls, usability, embedded-hmi.
+
 <a id="elog-20261222-hmi-battery-percent"></a>
 ### 🟩 2026-12-22 - HMI/BATTERY/TELEMETRY/DEPLOYED - Show live MAX17043 charge percentage
 

@@ -1,6 +1,12 @@
 (function () {
   "use strict";
 
+  var embedMonitor =
+    /(?:^|[?&])embed=monitor(?:&|$)/.test(window.location.search || "");
+  if (embedMonitor && document.body) {
+    document.body.classList.add("embed-monitor");
+  }
+
   var app = {
     section: "overview",
     connection: "connecting",
@@ -1306,6 +1312,12 @@
 
   function renderOverview() {
     var job = currentJob();
+    if (embedMonitor) {
+      return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
+        overviewJobCard(job) +
+        overviewCameraCard() +
+      '</div>';
+    }
     return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
       (job ? card("Operator controls", operatorControlsMarkup(job), "wide") : "") +
       card("Protected commissioning", commissioningMarkup(), "wide") +

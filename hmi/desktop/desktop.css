@@ -46,6 +46,18 @@ button { cursor: pointer; }
   grid-template-columns: 250px minmax(0, 1fr);
 }
 
+body.embed-monitor .desktop-shell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.embed-monitor .sidebar {
+  display: none;
+}
+
+body.embed-monitor .topbar {
+  padding-left: 20px;
+}
+
 .sidebar {
   position: sticky;
   top: 0;

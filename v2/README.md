@@ -688,8 +688,9 @@ The client:
 The persistent upper-right send menu is an Orca-style split action with **Send
 to printer** and **Send and print**. Results left from the other preparation
 workflow cannot activate either action. Device retains sender setup,
-diagnostics, controller status, and **Start print** for an already uploaded
-Ready job without duplicating the send menu.
+diagnostics, controller status, and the single **Operator Deck** whose
+Start/Resume action covers an already uploaded Ready job without duplicating
+the send menu.
 
 For **Convert**, **Slice plate** first creates a current in-memory exact output
 without a save dialog. Send to printer then becomes available with an
@@ -717,11 +718,13 @@ controller completion and a fresh safety check for each next channel. Safety,
 Start, Stop, or Fault terminates automatic continuation; restart never resumes
 it from stale evidence. The work queue exposes queued packages plus persisted
 last-10 history through the monitor stream and `/api/v1/work-queue`. The phone
-touch HMI, `/desktop/` console, and embedded Device console all expose a
+touch HMI and `/desktop/` console expose a
 confirmation-protected **Start package print** / **Resume package print**
 action for the FIFO-head package through the fixed owner-leased HMI proxy;
 later packages show a disabled FIFO wait, and an active job keeps the action
-locked. Each channel program still ends with M5 clear, optional commissioned
+locked. Windows Device exposes the same package/pen-change action in a
+conditional **Print Packages** sidebar card while its embedded HMI remains
+monitor-only. Each channel program still ends with M5 clear, optional commissioned
 full retract, measured G53 park, and M2 before the Sender starts the next
 channel from G54 center; no intermediate P113 is required. The Sender remains
 the sole channel-sequence authority. The mock
@@ -754,22 +757,24 @@ with Idle/no-active-job checks, sender/HMI health verification, and rollback:
   -IdentityFile <ssh-key>
 ```
 
-The Device sidebar also shows grouped read-only controller settings, unknown
-IDs, fingerprint/freshness, and live feed override plus Pause, Resume, and Stop
-controls gated by Sender-reported runtime capabilities. **Pause** waits for
-the next acknowledged P115 pen-clear and shows pending/paused status while
-Resume continues from that boundary. Stop is the immediate controlled stop.
+The Device sidebar places the **Operator Deck** first, followed by the
+conditional package card, sender diagnostics, and grouped read-only controller
+settings. The deck shows feed override; a combined Start/Resume primary
+action; Pause; Stop; a plain reason beneath every disabled control; and a
+**Next action** line. **Pause** waits for the next acknowledged P115 pen-clear
+while Resume continues from that boundary; Stop is immediate. The embedded
+HMI is opened with `embed=monitor`, hiding its navigation and action controls
+and showing live status, preview, progress, battery, and current print only.
 Persistent controller-setting writes remain desktop-only future work.
 
-When the sender reports commissioning capability with hardware authority,
-Idle state, and no active job, Device exposes explicitly confirmed **Home &
-Register (G65 P113)** and **Pen Up & Park (G65 P116)** actions. Each requires a
-warning confirmation, takes an owner lease, and refreshes controller
-status/settings afterward. Because restart clears volatile safety evidence,
-the normal operator sequence is Home & Register → Send and print. Pen Up &
-Park is optional full-retract/off-bed service; it does not need to be rerun
-after Home & Register. The Client uses a 12-minute commissioning request
-timeout while other requests keep their normal 20-second bound.
+Home & Register remains in the top checklist. Device **Service Actions**
+contains only the optional, explicitly confirmed **Pen Up & Park (G65 P116)**;
+it no longer duplicates Home & Register. Both guarded actions use an owner
+lease and refresh controller status afterward. Because restart clears volatile
+safety evidence, the normal operator sequence is Home & Register → Send and
+print. Pen Up & Park is optional full-retract/off-bed service. The Client uses
+a 12-minute commissioning request timeout while other requests keep their
+normal 20-second bound.
 
 ## Build and test
 

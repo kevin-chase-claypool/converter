@@ -231,6 +231,13 @@ disabled when no Running job has a P115 clear boundary; Stop remains the
 immediate controlled-stop command. There is no separate **After stroke**
 button.
 
+The desktop console also supports the presentation-only query
+`?embed=monitor`. That mode hides its sidebar/navigation and omits Operator
+Controls and Protected Commissioning, leaving live status, position, preview,
+progress, current print, camera, and battery for Converter V2's read-only
+Device pane. Normal phone and `/desktop/` pages remain full operator consoles;
+embed mode adds no API authority.
+
 Each queued package card exposes one **Start package print** action for a
 Queued package or **Resume package print** for the next incomplete channel of a
 Blocked/InProgress package without an active job. It is enabled only for the

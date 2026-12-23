@@ -74,6 +74,9 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         IncreaseFeedBy10Command = new RelayCommand(
             () => RequestFeed(Math.Min(200, FeedOverridePercent + 10)),
             () => CanIncreaseFeed);
+        PrimaryJobCommand = new RelayCommand(
+            RequestPrimaryJob,
+            () => CanPrimaryJob);
         PauseActiveJobCommand = new RelayCommand(
             () => RequestRuntimeJobAction(
                 RuntimeJobControlAction.Pause),
@@ -96,6 +99,8 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     public event EventHandler<RuntimeJobActionRequestedEventArgs>?
         RuntimeJobActionRequested;
 
+    public event EventHandler? StartJobRequested;
+
     public ObservableCollection<ControllerSettingRowViewModel> VisibleSettings
     { get; } = [];
 
@@ -113,6 +118,8 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     public RelayCommand IncreaseFeedBy1Command { get; }
 
     public RelayCommand IncreaseFeedBy10Command { get; }
+
+    public RelayCommand PrimaryJobCommand { get; }
 
     public RelayCommand PauseActiveJobCommand { get; }
 
@@ -158,6 +165,13 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     private bool _canPause;
 
     [ObservableProperty]
+    private bool _canStart;
+
+    [ObservableProperty]
+    private string _startBlockedReason =
+        "No uploaded job. Slice and send the plate first.";
+
+    [ObservableProperty]
     private bool _pauseAfterStrokePending;
 
     [ObservableProperty]
@@ -198,6 +212,53 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     public string FeedOverrideText =>
         $"{FeedOverridePercent}%";
 
+    private bool _runtimeCanPause;
+
+    public bool CanPrimaryJob =>
+        !IsRuntimeBusy &&
+        (CanResume || CanStart);
+
+    public string PrimaryJobLabel =>
+        CanResume
+            ? "Resume"
+            : "Start";
+
+    public string PrimaryJobReason =>
+        IsRuntimeBusy
+            ? "Sending command to the Sender…"
+            : CanResume
+                ? "Continues from the same confirmed pen-up."
+                : CanStart
+                    ? "Ready. All safety checks passed."
+                    : StartBlockedReason;
+
+    public string PauseReason =>
+        PauseAfterStrokePending
+            ? "Pause queued. Waiting for the next confirmed pen-up."
+            : PausedAfterStroke
+                ? "Paused safely at a confirmed pen-up."
+                : CanPause
+                    ? "Finishes the current stroke, lifts the pen, then waits."
+                    : _runtimeCanPause
+                        ? "Current job has no confirmed M5/P115 pen-up boundary."
+                        : "No active job. Pause becomes available after Start.";
+
+    public string StopReason =>
+        CanStop
+            ? "Immediate controlled software stop. Not the physical E-stop."
+            : "No active job. Stop becomes available after Start.";
+
+    public string OperatorNextAction =>
+        IsRuntimeBusy
+            ? "Sending command to the Sender…"
+            : CanResume
+                ? "Press Resume to continue from the same pen-up."
+                : CanStart
+                    ? "Start is ready. Press Start to begin the job."
+                    : CanPause || CanStop
+                        ? "Pause waits for the next confirmed pen-up. Stop is immediate."
+                        : StartBlockedReason;
+
     partial void OnSearchTextChanged(string value)
     {
         ApplyFilter();
@@ -235,6 +296,26 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         NotifyRuntimeJobCommandStates();
     }
 
+    partial void OnCanStartChanged(bool value)
+    {
+        NotifyRuntimeJobCommandStates();
+    }
+
+    partial void OnStartBlockedReasonChanged(string value)
+    {
+        NotifyRuntimeJobCommandStates();
+    }
+
+    partial void OnPauseAfterStrokePendingChanged(bool value)
+    {
+        NotifyRuntimeJobCommandStates();
+    }
+
+    partial void OnPausedAfterStrokeChanged(bool value)
+    {
+        NotifyRuntimeJobCommandStates();
+    }
+
     partial void OnCanResumeChanged(bool value)
     {
         NotifyRuntimeJobCommandStates();
@@ -268,6 +349,7 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         else
         {
             CanAdjustFeedOverride = false;
+            _runtimeCanPause = false;
             CanPause = false;
             CanResume = false;
             CanStop = false;
@@ -324,6 +406,7 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         IsAvailable = false;
         IsRuntimeBusy = false;
         CanAdjustFeedOverride = false;
+        _runtimeCanPause = false;
         CanPause = false;
         PauseAfterStrokePending = false;
         PausedAfterStroke = false;
@@ -350,6 +433,7 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
             10,
             200);
         CanAdjustFeedOverride = runtime.CanAdjustFeedOverride;
+        _runtimeCanPause = runtime.CanPause;
         CanPause = runtime.CanPauseAfterStroke;
         PauseAfterStrokePending = runtime.PauseAfterStrokePending;
         PausedAfterStroke = runtime.PausedAfterStroke;
@@ -382,6 +466,7 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     {
         IsRuntimeBusy = false;
         CanAdjustFeedOverride = false;
+        _runtimeCanPause = false;
         CanPause = false;
         PauseAfterStrokePending = false;
         PausedAfterStroke = false;
@@ -393,6 +478,17 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     public void CancelRuntimeUpdate()
     {
         IsRuntimeBusy = false;
+    }
+
+    public void SetOperatorAvailability(
+        bool canStart,
+        string blockedReason)
+    {
+        CanStart = canStart;
+        StartBlockedReason = string.IsNullOrWhiteSpace(blockedReason)
+            ? "Start is not available from the current workflow state."
+            : blockedReason.Trim();
+        NotifyRuntimeJobCommandStates();
     }
 
     private void RequestRefresh()
@@ -442,6 +538,28 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         RuntimeJobActionRequested?.Invoke(
             this,
             new RuntimeJobActionRequestedEventArgs(action));
+    }
+
+    private void RequestPrimaryJob()
+    {
+        if (IsRuntimeBusy)
+        {
+            return;
+        }
+
+        if (CanResume)
+        {
+            RequestRuntimeJobAction(RuntimeJobControlAction.Resume);
+            return;
+        }
+
+        if (!CanStart)
+        {
+            return;
+        }
+
+        IsRuntimeBusy = true;
+        StartJobRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void ApplyFilter()
@@ -498,6 +616,13 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
 
     private void NotifyRuntimeJobCommandStates()
     {
+        OnPropertyChanged(nameof(CanPrimaryJob));
+        OnPropertyChanged(nameof(PrimaryJobLabel));
+        OnPropertyChanged(nameof(PrimaryJobReason));
+        OnPropertyChanged(nameof(PauseReason));
+        OnPropertyChanged(nameof(StopReason));
+        OnPropertyChanged(nameof(OperatorNextAction));
+        PrimaryJobCommand.NotifyCanExecuteChanged();
         PauseActiveJobCommand.NotifyCanExecuteChanged();
         ResumeActiveJobCommand.NotifyCanExecuteChanged();
         StopActiveJobCommand.NotifyCanExecuteChanged();

@@ -92,6 +92,8 @@ public sealed partial class MainViewModel : ObservableObject
 
     public event EventHandler? StartPrintRequested;
 
+    public event EventHandler? OperatorPackageActionRequested;
+
     public event EventHandler<ControllerCommissioningRequestedEventArgs>?
         CommissioningRequested;
 
@@ -307,6 +309,29 @@ public sealed partial class MainViewModel : ObservableObject
     private string _cmykPackageStatus = "No CMYK package uploaded.";
 
     [ObservableProperty]
+    private bool _hasOperatorPackage;
+
+    [ObservableProperty]
+    private string _operatorPackageName = "No queued CMYK package.";
+
+    [ObservableProperty]
+    private string _operatorPackageStatus = string.Empty;
+
+    [ObservableProperty]
+    private string _operatorPackageActionLabel = "Start package print";
+
+    [ObservableProperty]
+    private string _operatorPackageReason =
+        "Send a CMYK package to the printer first.";
+
+    [ObservableProperty]
+    private bool _canPrintOperatorPackage;
+
+    public string? OperatorPackageId { get; private set; }
+
+    private SenderMonitorSnapshot? _lastSenderMonitor;
+
+    [ObservableProperty]
     private bool _requireCmykPenChange = true;
 
     [ObservableProperty]
@@ -520,6 +545,60 @@ public sealed partial class MainViewModel : ObservableObject
         !IsSenderBusy &&
         !HasActiveCommissioningAction &&
         !string.IsNullOrWhiteSpace(SenderJobId);
+
+    public string OperatorStartBlockedReason
+    {
+        get
+        {
+            if (CanStartPrintAction)
+            {
+                return "Ready. All safety checks passed.";
+            }
+
+            if (IsCmykWorkflow)
+            {
+                return "CMYK packages start from their work-queue card so pen-change continuation stays armed.";
+            }
+
+            if (IsSenderBusy)
+            {
+                return "A Sender operation is already in progress.";
+            }
+
+            if (HasActiveCommissioningAction)
+            {
+                return "A controller operation is in progress.";
+            }
+
+            if (IsPlanning || IsPreviewPlanning)
+            {
+                return "Wait for the current planning operation to finish.";
+            }
+
+            if (string.IsNullOrWhiteSpace(SenderJobId))
+            {
+                return "No uploaded job. Slice the plate, then send it to the printer.";
+            }
+
+            if (!HasAuthenticatedSender)
+            {
+                return "Connect to the Pi Sender first.";
+            }
+
+            if (!HasHardwareAuthority)
+            {
+                return "The Sender has not reported hardware authority.";
+            }
+
+            if (!HasFreshSafeState && !HasFreshCommissioningEvidence)
+            {
+                return "Home & Register and fresh safety evidence are required.";
+            }
+
+            return CurrentGate.StartPrintReasons.FirstOrDefault()
+                ?? "Start is not available from the current workflow state.";
+        }
+    }
 
     public bool HasFreshCommissioningEvidence =>
         HasFreshHomeAndRegistrationEvidence &&
@@ -1356,6 +1435,149 @@ public sealed partial class MainViewModel : ObservableObject
             $"queue order {order}.";
     }
 
+    public void ApplySenderMonitor(SenderMonitorSnapshot? snapshot)
+    {
+        _lastSenderMonitor = snapshot;
+        RefreshOperatorPackageState();
+    }
+
+    public void RefreshOperatorPackageState()
+    {
+        var snapshot = _lastSenderMonitor;
+        var package = snapshot?.WorkQueue?.Queue.FirstOrDefault();
+        HasOperatorPackage = package is not null;
+        if (package is null)
+        {
+            OperatorPackageId = null;
+            OperatorPackageName = "No queued CMYK package.";
+            OperatorPackageStatus = string.Empty;
+            OperatorPackageActionLabel = "Start package print";
+            OperatorPackageReason =
+                "Send a CMYK package to the printer first.";
+            CanPrintOperatorPackage = false;
+            return;
+        }
+
+        OperatorPackageId = package.Id;
+        OperatorPackageName = package.Name;
+        OperatorPackageStatus =
+            $"{package.State} · {package.CompletedPrograms}/{package.TotalPrograms} complete";
+        var probe = snapshot?.ControllerProbe;
+        var activeJob = snapshot?.ActiveJob is not null ||
+            !string.IsNullOrWhiteSpace(probe?.ActiveOperation);
+        var controllerReady =
+            snapshot?.Status.HasHardwareAuthority == true &&
+            snapshot.Status.Capabilities?.CanStartMotion == true &&
+            probe?.ConnectionState ==
+                ControllerProbeConnectionState.Connected &&
+            probe.IsFresh &&
+            probe.ControllerState == GrblHalControllerState.Idle;
+        var packageStateSupported = package.State is
+            WorkQueuePackageState.Queued or
+            WorkQueuePackageState.InProgress or
+            WorkQueuePackageState.Blocked or
+            WorkQueuePackageState.AwaitingPenChange;
+        var eligible =
+            packageStateSupported &&
+            controllerReady &&
+            !activeJob &&
+            !IsSenderBusy &&
+            !HasActiveCommissioningAction;
+
+        if (package.State == WorkQueuePackageState.AwaitingPenChange)
+        {
+            var channel = package.CurrentChannel ?? "next";
+            var next = package.Programs.FirstOrDefault(program =>
+                string.Equals(
+                    program.Channel,
+                    package.CurrentChannel,
+                    StringComparison.Ordinal));
+            var penLabel = next?.Label ??
+                (SenderPrintPackageContract.IsKnownChannel(channel)
+                    ? SenderPrintPackageContract.Label(channel)
+                    : "next");
+            OperatorPackageActionLabel =
+                $"Confirm {penLabel} pen · Start {channel}";
+            OperatorPackageReason = eligible
+                ? $"Install the {penLabel} pen. The previous channel is complete, clear, and parked; Home & Register is not repeated."
+                : OperatorPackageBlockedReason(
+                    snapshot!,
+                    package,
+                    activeJob);
+        }
+        else
+        {
+            OperatorPackageActionLabel = package.State switch
+            {
+                WorkQueuePackageState.Queued => "Start package print",
+                WorkQueuePackageState.Blocked => "Retry package print",
+                WorkQueuePackageState.InProgress => "Resume package print",
+                _ => "Package print unavailable"
+            };
+            OperatorPackageReason = eligible
+                ? package.State switch
+                {
+                    WorkQueuePackageState.Queued =>
+                        "Starts Yellow first; one Home & Register covers all four channels.",
+                    WorkQueuePackageState.Blocked =>
+                        "Resolve the block, then retry the FIFO-head package.",
+                    WorkQueuePackageState.InProgress =>
+                        "Resumes at the next incomplete channel.",
+                    _ => "Package print is not available."
+                }
+                : OperatorPackageBlockedReason(
+                    snapshot!,
+                    package,
+                    activeJob);
+        }
+
+        CanPrintOperatorPackage = eligible;
+    }
+
+    private string OperatorPackageBlockedReason(
+        SenderMonitorSnapshot snapshot,
+        SenderPackageSummary package,
+        bool activeJob)
+    {
+        if (IsSenderBusy)
+        {
+            return "A Sender operation is already in progress.";
+        }
+
+        if (HasActiveCommissioningAction)
+        {
+            return "A controller operation is in progress.";
+        }
+
+        if (!snapshot.Status.HasHardwareAuthority)
+        {
+            return "The Sender has not reported hardware authority.";
+        }
+
+        if (activeJob)
+        {
+            return "Package actions unlock when the active job finishes.";
+        }
+
+        if (snapshot.ControllerProbe is not
+            {
+                ConnectionState: ControllerProbeConnectionState.Connected,
+                IsFresh: true,
+                ControllerState: GrblHalControllerState.Idle
+            })
+        {
+            return "Connect Sender to a fresh, connected, Idle controller first.";
+        }
+
+        if (package.State == WorkQueuePackageState.Blocked &&
+            !string.IsNullOrWhiteSpace(package.AutoPrintBlockedReason))
+        {
+            return package.AutoPrintBlockedReason;
+        }
+
+        return "This package cannot print from its current state.";
+    }
+
     public void SetSenderPreflightBlocked(
         string message,
         IReadOnlyCollection<string>? reasons = null)
@@ -1616,6 +1838,11 @@ public sealed partial class MainViewModel : ObservableObject
         NotifySenderCommandStates();
     }
 
+    partial void OnCanPrintOperatorPackageChanged(bool value)
+    {
+        OperatorPackageActionCommand.NotifyCanExecuteChanged();
+    }
+
     partial void OnHasAuthenticatedSenderChanged(bool value)
     {
         UpdateGate();
@@ -1843,6 +2070,12 @@ public sealed partial class MainViewModel : ObservableObject
         StartPrintRequested?.Invoke(this, EventArgs.Empty);
     }
 
+    [RelayCommand(CanExecute = nameof(CanPrintOperatorPackage))]
+    private void OperatorPackageAction()
+    {
+        OperatorPackageActionRequested?.Invoke(this, EventArgs.Empty);
+    }
+
     [RelayCommand(CanExecute = nameof(CanHomeAndRegister))]
     private void HomeAndRegister()
     {
@@ -2052,6 +2285,7 @@ public sealed partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(DeviceSendButtonLabel));
         OnPropertyChanged(nameof(DeviceGateSummary));
         OnPropertyChanged(nameof(CanStartPrintAction));
+        OnPropertyChanged(nameof(OperatorStartBlockedReason));
         OnPropertyChanged(nameof(CanUploadAndStart));
         OnPropertyChanged(nameof(CanUseSenderDiagnostics));
         OnPropertyChanged(nameof(HasArmedCommissioningAction));
@@ -2070,6 +2304,10 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSenderDiagnosticsCommand.NotifyCanExecuteChanged();
         InspectSenderStorageCommand.NotifyCanExecuteChanged();
         DownloadSupportBundleCommand.NotifyCanExecuteChanged();
+        ControllerSettings.SetOperatorAvailability(
+            CanStartPrintAction,
+            OperatorStartBlockedReason);
+        RefreshOperatorPackageState();
         RefreshPrintReadiness();
     }
 
