@@ -2,8 +2,15 @@
 
 ## Current state
 
-RPI4-HMI is managed over Wi-Fi. `eth0` has no carrier and is intentionally not
-active until the physical switch is installed.
+RPI4-HMI is managed over Wi-Fi. The switch and machine link are installed.
+After the storm power-down, `eth0` reported carrier but NetworkManager left the
+manual profile inactive, as designed by `autoconnect=false`. On 2026-12-22 the
+profile was brought up without changing its settings: `eth0` reports
+`10.10.10.10/24`, `10.10.10.2` routes through `eth0`, and the default route
+remained on Wi-Fi. The controller became reachable at `10.10.10.2:23`.
+
+A deliberate reboot will still require the manual activation sequence below
+until `autoconnect` is separately approved.
 
 One staged NetworkManager profile exists:
 

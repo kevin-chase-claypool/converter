@@ -90,14 +90,32 @@ attached, preventing the new monitor retry loop from reconnecting.
   status link closes is disposed and reconnected as connection 2.
 - Phone and desktop Node smoke, syntax, ETA-estimator, and WebGL renderer checks
   passed; HMI Python passed **78/78**.
-- Sender, phone, desktop, and embedded Device code was deployed as
-  `514cd54f-dirty-20261223021152` / `514cd54f-dirty-20261223021324` with
-  `20261222-smartops` assets and verified for served content, proxy policy,
-  and empty/no-active-job state. No motion request was sent.
 - The first Sender OTA attempt rolled back because startup controller connect
   timed out while the plotter was off. After non-fatal startup was added, the
   corrected OTA health passed with zero service restarts and `Disconnected`
   hardware observation.
+- After the storm power-up, `converter-machine-eth0` had physical carrier but
+  remained inactive because `autoconnect=false`. The existing profile was
+  activated without edits; `eth0` received `10.10.10.10/24`, the machine route
+  used `eth0`, and the Wi-Fi default route remained intact. Sender reached
+  Connected/fresh Idle with hardware authority enabled.
+- Clean Sender OTA `0a3cb029-20261223180728` (PID `2227`, `NRestarts=0`,
+  archive SHA-256
+  `58ff7582088a15a28bbb82ce0e467a837c9f06de38ae3d289c44ad7ac87530a8`,
+  rollback `514cd54f-dirty-20261223021152`) passed install/health gates.
+  Clean HMI OTA `0a3cb029-20261223180914` (PID `2654`, `NRestarts=0`, archive
+  SHA-256
+  `8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`,
+  rollback `514cd54f-dirty-20261223021324`) also installed. One installer
+  curl probe timed out after receiving data; independent page, script, policy,
+  monitor, and service checks all passed.
+- Both phone and desktop documents request `20261222-smartops`; served scripts
+  passed the sequential prompt, `pause-after-stroke`, and phase/package ETA
+  marker checks. Runtime and commissioning proxy policy both remain enabled.
+  No active job/operation or queued package existed and no motion was sent.
+- Windows Converter Release rebuilt with zero warnings/errors and was launched
+  as Host PID `36516`; the process is responding and inherited the updated
+  Device controls.
 
 ## Struggles and rejected approaches
 
@@ -117,14 +135,11 @@ attached, preventing the new monitor retry loop from reconnecting.
 
 ## Risks and follow-up
 
-- The operator powered the plotter off because of an approaching storm before
-  live validation. No homing, macro, reconnect-to-hardware, package print, pen
-  change, boundary pause, or ETA accuracy check was performed on hardware.
-- The active Sender build `514cd54f-dirty-20261223021152` predates the final
-  established-link detach cleanup. It survives startup link-down, but a link
-  lost after connection may require a Sender restart or safe OTA of this
-  verified commit. Do not contact the controller until power is intentionally
-  restored.
+- The plotter is powered and Sender observes it Connected/fresh Idle, but no
+  homing, macro, package print, physical pen change, boundary pause, reconnect
+  drop, or ETA accuracy check was performed after deployment.
+- The reconnect cleanup is covered by loopback regression and deployed; a
+  physical Ethernet drop was not intentionally induced during this verification.
 - Command-phase classification is coarse: all M3/M5/P115 commands are Tool,
   and G53 park is Travel. Early estimates may report pending until each
   remaining phase has acknowledgement samples; manual pen-change time is

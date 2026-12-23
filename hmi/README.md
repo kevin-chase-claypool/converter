@@ -423,21 +423,22 @@ The manual pen-change, pause-after-stroke, phase-aware ETA, cache-busted asset,
 phone, and embedded desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-514cd54f-dirty-20261223021324
+0a3cb029-20261223180914
 ```
 
 Previous rollback release:
 
 ```text
-20a30fee-dirty-20261223014358
+514cd54f-dirty-20261223021324
 ```
 
 The archive SHA-256 was
-`2f2cb8693a7e37c6f5fed3758cf39bf1c1b6b50adf0214affd401e036a0e40d9`.
-Exactly two HMI releases remain. The `dirty` suffix records the checksummed
-working-tree build used before this change was committed. The bundle contains
-only the allowlisted HMI/deployment paths; unrelated workspace changes,
-including untracked `G-code`, `host`, and `ioSender`, are not included.
+`8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`.
+Exactly two HMI releases remain. The active release is built from clean commit
+`0a3cb029`; the rollback keeps the earlier checksummed `dirty` suffix. The
+bundle contains only the allowlisted HMI/deployment paths; unrelated workspace
+changes, including untracked `G-code`, `host`, and `ioSender`, are not
+included.
 
 Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
@@ -450,12 +451,14 @@ prompts, `pause-after-stroke`, status text, and phase/package ETA display.
 eligibility; `server.py` maps the fixed pause-after-stroke and package routes.
 The installed unit invokes `server.py` with both proxy flags.
 `/api/sender/monitor` reported no active job/operation and an empty queue.
-The operator intentionally powered the plotter off because of an approaching
-storm, so hardware observation is `Disconnected`; no hardware or motion
-validation was attempted. The Sender service stayed active with zero restarts.
-The deployed Sender build handles initial connect failure, but the final local
-cleanup that detaches an already-established dead client so the monitor can
-actually reconnect awaits the next safe Sender OTA.
+After the storm power-down, the existing isolated Ethernet profile was brought
+up without changing its settings; the default route remained on Wi-Fi. Sender
+then reported Connected/fresh Idle with `hasHardwareAuthority=true`. The clean
+Sender OTA `0a3cb029-20261223180728` is active as PID `2227` with zero restarts,
+including the final established-poll detach/dispose cleanup. One installer
+curl probe timed out at 3 seconds after receiving data, so page, script,
+policy, monitor, and service checks were repeated independently and all
+passed. No homing, macro, job, or motion command was sent.
 
 ### HMI OTA
 
@@ -581,9 +584,11 @@ storage. Do not run a second full HMI locally merely to provide remote access.
 - On 2026-12-21 the switch was installed and
   `converter-machine-eth0` was manually activated: `eth0` is connected at
   `10.10.10.10/24`, RP23CNC responds at `10.10.10.2`, and fresh Idle telemetry
-  is available through the sender's read-only probe. `autoconnect=false`
-  remains, so a Pi reboot still requires the profile to be raised. Wi-Fi
-  remains the management and internet path.
+  is available through the Sender. After the storm power-down on 2026-12-22,
+  `eth0` again had carrier while the profile remained inactive because
+  `autoconnect=false`; it was raised manually without editing settings.
+  Another Pi reboot still requires the same activation. Wi-Fi remains the
+  management and internet path.
 - Restart Pi and Power off Pi each require an explicit confirmation dialog.
   The backend additionally requires the exact `RESTART` or `POWER OFF`
   confirmation value and accepts the POST only from the local HMI origin.

@@ -219,29 +219,30 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`514cd54f-dirty-20261223021324` (rollback
-`20a30fee-dirty-20261223014358`) enables both proxy flags. Post-deploy
+`0a3cb029-20261223180914` (rollback
+`514cd54f-dirty-20261223021324`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
-no active job or operation, and an empty work queue. The plotter had been
-intentionally powered off for a storm, so controller observation was
-`Disconnected`. Both HMI documents requested `20261222-smartops` assets, and
-the served scripts contain AwaitingPenChange, sequential pen prompts,
-pause-after-stroke, and phase/package ETA rendering. The installed proxy
-contains the fixed `/print` and `pause-after-stroke` routes. No motion-producing
-request was sent during verification.
+Connected/fresh Idle, no active job or operation, and an empty work queue.
+After the storm power-up, the existing isolated Ethernet profile was raised
+without changing its settings; the default route stayed on Wi-Fi. Both HMI
+documents requested `20261222-smartops` assets, and the served scripts passed
+AwaitingPenChange, sequential prompt, pause-after-stroke, and phase/package ETA
+checks. The installed proxy contains the fixed `/print` and `pause-after-stroke`
+routes. No motion-producing request was sent during verification.
 
-The active Sender release `514cd54f-dirty-20261223021152` handles initial
-connection failure without exiting, but predates the final established-poll
-detach cleanup. The local contract above now requires a dropped client to be
-released so the monitor can reconnect; that code is tested offline and awaits
-the next safe Sender OTA after the storm power-down.
+The active Sender release is `0a3cb029-20261223180728` (rollback
+`514cd54f-dirty-20261223021152`), PID `2227`, `NRestarts=0`. It includes
+non-fatal initial connect, established-poll detach/dispose cleanup, manual
+pen-change mode, pause-after-stroke, and phase telemetry. The live reconnect
+path is regression-tested on loopback and deployed; no physical link drop was
+induced during OTA verification.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`514cd54f-dirty-20261223021324` and rollback
-`20a30fee-dirty-20261223014358` are deployed. The OTA transaction owns only
+`0a3cb029-20261223180914` and rollback
+`514cd54f-dirty-20261223021324` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.
@@ -458,7 +459,11 @@ disabled, and `autoconnect=false`. On 2026-12-21 the profile was manually
 activated after the switch installation: `eth0` reported carrier and connected,
 RP23CNC at `10.10.10.2` answered ping and Telnet port 23 as `GrblHAL 1.1f`,
 and the sender's read-only probe became fresh `Idle` at zero position. Wi-Fi
-remains the management/default-route path. See
+remained the management/default-route path. After the storm power-down,
+`eth0` had carrier but the manual profile was inactive until re-raised on
+2026-12-22; no network settings changed, and Sender connected to fresh Idle
+again with hardware authority enabled. `autoconnect=false` still means a
+future Pi reboot needs the same deliberate activation. See
 [`MACHINE_NETWORK.md`](MACHINE_NETWORK.md) for the switch-install activation
 and rollback sequence.
 

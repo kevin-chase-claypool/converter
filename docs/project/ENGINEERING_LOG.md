@@ -24,15 +24,29 @@
   back. Startup now stays healthy and the monitor retries. Final review then
   found an established poll failure left `_client` attached; the current tree
   detaches/disposes it, cancels the active stream, invalidates evidence, and
-  allows a fresh connection without auto-resume. That final cleanup is local
-  and was not deployed during the storm power-down.
+  allows a fresh connection without auto-resume.
+- After the operator restored power, `eth0` had carrier but
+  `converter-machine-eth0` remained inactive because `autoconnect=false`.
+  The existing profile was raised without changing settings: `eth0` took
+  `10.10.10.10/24`, `10.10.10.2` routed through `eth0`, and Wi-Fi kept the
+  default route. Sender connected and reached Connected/fresh Idle with
+  hardware authority enabled.
 - Verification: full Debug and isolated Release .NET **522/522**, JavaScript
-  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **78/78** pass. Sender
-  `514cd54f-dirty-20261223021152` and HMI
-  `514cd54f-dirty-20261223021324` are active with `20261222-smartops` assets,
-  zero Sender restarts, no active job/operation, empty queue, and hardware
-  `Disconnected` after the operator shut everything down for the approaching
-  storm. No homing, macro, reconnect-to-hardware, or motion test was sent.
+  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **78/78** pass. Clean
+  Sender OTA `0a3cb029-20261223180728` is active as PID `2227`, `NRestarts=0`,
+  over rollback `514cd54f-dirty-20261223021152`, archive SHA-256
+  `58ff7582088a15a28bbb82ce0e467a837c9f06de38ae3d289c44ad7ac87530a8`.
+  Clean HMI OTA `0a3cb029-20261223180914` is active as PID `2654`,
+  `NRestarts=0`, over rollback `514cd54f-dirty-20261223021324`, archive SHA-256
+  `8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`.
+  Both page documents request `20261222-smartops`; served prompt,
+  pause-after-stroke, ETA, policy, and monitor checks pass. One 3-second HMI
+  installer curl probe timed out after receiving data, and a repeat full-page,
+  script, policy, monitor, and service pass succeeded. Controller is
+  Connected/fresh Idle with no active job/operation and an empty queue.
+- Windows Converter Release rebuilt with zero warnings/errors and was launched
+  as Host PID `36516` (responding). No homing, macro, job, link-drop, or motion
+  command was sent.
 - Evidence: `WSW-20261222-025`, `ADR-111`.
 - Category: windows-software, rp23cnc-software, sender, hmi, converter-v2,
   cmyk, package, pen-change, pause-after-stroke, phase-eta, reconnect, storm.

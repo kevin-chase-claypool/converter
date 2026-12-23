@@ -59,7 +59,7 @@ without claiming that operator-controlled pen-change waits are machine time.
   plan or report that the motion estimate is pending.
 - Manual-mode package time excludes human wait and cannot be presented as an
   autonomous projected finish. Character-counting flow control and clean
-  shutdown of the old controller session during hot OTA remain open.
+  shutdown qualification across repeated hot OTAs remain open.
 
 ## Verification
 
@@ -69,8 +69,13 @@ without claiming that operator-controlled pen-change waits are machine time.
   established-link reconnect.
 - JavaScript syntax, phone smoke, desktop smoke, ETA-estimator, and WebGL
   renderer checks pass; the full HMI Python suite passes **78/78**.
-- No live motion or controller validation was attempted after the operator
-  powered the plotter off for an approaching storm.
+- After the storm power-up, the existing isolated Ethernet profile was raised
+  without changing settings and clean Sender/HMI releases
+  `0a3cb029-20261223180728` / `0a3cb029-20261223180914` were deployed. Sender
+  reached connected/fresh Idle with zero restarts, no active job/operation, and
+  an empty queue. Windows Host was rebuilt and relaunched. No homing, macro,
+  package, pen-change, boundary-pause, physical link-drop, or motion validation
+  was performed.
 
 ## Files
 

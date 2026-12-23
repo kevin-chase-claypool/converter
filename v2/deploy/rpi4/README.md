@@ -27,47 +27,41 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `514cd54f-dirty-20261223021152` |
+| Release | `0a3cb029-20261223180728` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
-| Health | `grblhal-telnet`, active with controller `Disconnected` while the operator intentionally left the plotter off for a storm |
+| Health | `grblhal-telnet`, hardware authority enabled, controller Connected/fresh Idle, zero restarts |
 | Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
-| Existing HMI | `xytheta-hmi-web.service` remained active |
+| Existing HMI | `xytheta-hmi-web.service` active on `0a3cb029-20261223180914` |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-Latest deployment (2026-12-22, no active job/operation): Sender
-`514cd54f-dirty-20261223021152` is active as PID `339228`, with rollback
-`20a30fee-dirty-20261223014008` and archive SHA-256
-`074e7b68f6eeb485808b53fee96a9f5e3dc8922f0d2de5e2f844e98ac22f74b3`.
-It adds manual sequential Y→C→M→K pen-change gating, Sender-owned
-P115-boundary pause-after-stroke, and per-command-kind phase telemetry. HMI
-`514cd54f-dirty-20261223021324` is active over rollback
-`20a30fee-dirty-20261223014358` (archive SHA-256
-`2f2cb8693a7e37c6f5fed3758cf39bf1c1b6b50adf0214affd401e036a0e40d9`) with
-`20261222-smartops` assets, sequential Cyan/Magenta/Black prompts, pause
-status, and phase/package ETA.
+Latest post-storm deployment (2026-12-22, Connected/fresh Idle with no active
+job/operation): Sender `0a3cb029-20261223180728` is active as PID `2227`,
+`NRestarts=0`, with rollback `514cd54f-dirty-20261223021152` and archive SHA-256
+`58ff7582088a15a28bbb82ce0e467a837c9f06de38ae3d289c44ad7ac87530a8`.
+It includes manual sequential Y→C→M→K pen-change gating, Sender-owned
+P115-boundary pause-after-stroke, per-command-kind phase telemetry, non-fatal
+startup connect, and the established-poll detach/dispose cleanup. HMI
+`0a3cb029-20261223180914` is active as PID `2654`, `NRestarts=0`, over rollback
+`514cd54f-dirty-20261223021324` with archive SHA-256
+`8638ebe71333f4bbcfecb75a882d3b51070efe19ee868540dfd48f849943aee0`.
+Both services passed checksum and health gates. The phone and desktop
+documents request `20261222-smartops` assets; served scripts passed
+`AwaitingPenChange`, sequential prompt, `pause-after-stroke`, and phase/package
+ETA checks. HMI policy reports both runtime controls and commissioning
+macros enabled.
 
-The operator intentionally powered the plotter off because of an approaching
-storm before this OTA, so `eth0` is `NO-CARRIER` and hardware observation is
-already `Disconnected`. The first Sender OTA attempt
-(`514cd54f-dirty-20261223020859`) rolled back because startup `ConnectAsync`
-terminated the host when the controller was unreachable. Startup now logs that
-failure, keeps `/healthz` available, and `ControllerProbeMonitor` retries at
-the configured reconnect interval. Corrected OTA health passed with zero
-service restarts, no active job/operation, and an empty queue. No network
-profile change, controller command, or motion test was performed.
-
-The active `514cd54f-dirty-20261223021152` build contains the startup
-connection-retry fix, but it was cut before the final established-link cleanup.
-If the controller disappears after Sender was already connected, that deployed
-build can remain detached until the Sender service is restarted or a newer
-release is installed. The current working tree now detaches and disposes the
-dead client after a poll failure so `ControllerProbeMonitor` can reconnect
-without restart; loopback regression coverage is in
-`GrblHalControllerTransportTests`. That final cleanup was not deployed because
-the operator intentionally powered the plotter off for the storm.
+After the storm power-up, `eth0` had physical carrier but NetworkManager left
+`converter-machine-eth0` inactive because `autoconnect=false`. The existing
+profile was activated without changing settings: `eth0` received
+`10.10.10.10/24`, `10.10.10.2` routed through `eth0`, and the default route
+remained on Wi-Fi. Sender then connected to `10.10.10.2:23` and reached fresh
+Idle with `hasHardwareAuthority=true`. The previous disconnected OTA attempt
+(`514cd54f-dirty-20261223020859`) remains the earlier failure that motivated
+non-fatal startup handling. No homing, macro, job, or motion command was sent
+during this deployment.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured

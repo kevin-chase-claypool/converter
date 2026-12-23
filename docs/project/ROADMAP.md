@@ -1976,7 +1976,9 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   counts and acknowledgement timing feed phase-aware ETA and whole-package
   motion remaining from stored or measured channel timing, excluding manual
   waits. Full Debug/Release .NET **522/522**, Node smoke/ETA/renderer, and HMI
-  Python **78/78** pass. Evidence: `WSW-20261222-025`, `ADR-111`.
+  Python **78/78** pass. Clean Sender/HMI releases `0a3cb029-20261223180728` /
+  `0a3cb029-20261223180914` are live and verified Connected/fresh Idle; Windows
+  Host was rebuilt and relaunched. Evidence: `WSW-20261222-025`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout
   and start the replacement before RP23CNC releases the previous telnet
@@ -1990,9 +1992,12 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   health success, and repeated idle OTA tests require no manual pause.
   Progress 2026-12-22: initial controller connection failure now keeps Sender
   alive for monitor retry, and an established poll failure detaches/disposes
-  the stale client so a later retry can reconnect without auto-resume. Clean
-  old-session shutdown during a hot OTA and safe post-storm redeployment remain
-  open. Evidence: `WSW-20261222-025`.
+  the stale client so a later retry can reconnect without auto-resume. After
+  the storm power-up and manual Ethernet-profile activation, clean Sender OTA
+  `0a3cb029-20261223180728` completed while the controller was connected and
+  reached fresh Idle with `NRestarts=0`. Repeated hot OTAs, explicit shutdown-
+  timeout drain measurement, and physical link-drop verification remain open.
+  Evidence: `WSW-20261222-025`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
