@@ -52,7 +52,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone, 1.2 mm black base + 0.2 mm white relief | **Prototype files generated; first article pending** | Colored STEP plus normal and pre-flipped first-layer/manual-swap manifold 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast and repeatable mechanical retention remain qualification checks. |
+| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone, black/white first-layer co-planar inlay option | **Prototype files generated; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast and repeatable mechanical retention remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -108,11 +108,14 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 
 ## December 2026 optical-ring prototype
 
-The owner directed use of the outer 1-inch radial band and one filament swap
-from black background to white fiducials. The generated prototype is an
+The owner directed use of the outer 1-inch radial band with black background
+and white fiducials. The generated prototype is an
 18-inch-OD / 16-inch-ID ring with 20 unique `tag36h11` tags centered at
 215.9 mm radius. Its black base is 1.20 mm thick; raised white quiet-zone and
-white data-cell geometry continues to 1.40 mm. OpenCV decoded all 20 IDs from
-the generated top view, and OrcaSlicer reports the 3MF as one manifold part.
+white data-cell geometry continues to 1.40 mm for the normal relief print.
+The alternative pre-flipped two-material 3MF puts white fiducials and
+complementary black background co-planar on layer 1 for a flush embedded-color
+print with manual mid-layer filament change. OpenCV decoded all 20 IDs from
+the generated top view, and OrcaSlicer loads both 3MFs.
 Physical mounted-camera decode, printed-dimension/contrast checks and a
 repeatable fastening method remain required before commissioning.

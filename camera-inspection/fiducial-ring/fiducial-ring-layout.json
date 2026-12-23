@@ -1,8 +1,8 @@
 {
   "artifacts": {
-    "fiducial-ring-18in-outer-1in-first-layer-swap.3mf": "c9c04a28bfc8fe1a3210faea80fcd724c857ec73688d679d2e44237b18f9d507",
+    "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf": "ab202706db5e1b3b28fd3915d221e0d97557eedb9e529975d7e42ce410e771d4",
     "fiducial-ring-18in-outer-1in.3mf": "63c4066f3b40dc22f86b35dc3066afe12e6adce07ebf626bbabe1c25255246cc",
-    "fiducial-ring-18in-outer-1in.step": "7bb4ad596e9a66316d3e37aa66819dcd3ccf7b03a0557203a171398242811d04",
+    "fiducial-ring-18in-outer-1in.step": "b3b3eba3e9a6cee989e849c702094193fc0a13e0293b47fbc0b9fd5c6d137008",
     "fiducial-ring-preview.png": "8620e8b238acb399c84d4c219ea82668bf4f592d06a45c6b45c07a3034947978"
   },
   "colors": {
@@ -469,8 +469,13 @@
     "black_mesh_triangles": 10056,
     "black_mesh_vertices": 5028,
     "cadquery_version": "2.6.1",
-    "first_layer_print_triangles": 13320,
-    "first_layer_print_vertices": 6660,
+    "inlay_black_triangles": 13320,
+    "inlay_black_vertices": 6660,
+    "inlay_black_volume_mm3": 47754.56558768181,
+    "inlay_full_ring_volume_mm3": 48238.55201008175,
+    "inlay_white_triangles": 3152,
+    "inlay_white_vertices": 1632,
+    "inlay_white_volume_mm3": 483.9864223999994,
     "opencv_version": "4.13.0",
     "print_mesh_triangles": 13320,
     "print_mesh_vertices": 6660,
@@ -492,15 +497,22 @@
     "white_mesh_vertices": 1632
   },
   "print_variants": {
-    "first_layer_swap": {
-      "file": "fiducial-ring-18in-outer-1in-first-layer-swap.3mf",
-      "first_filament": "white",
+    "first_layer_inlay": {
+      "co_planar_first_layer_z_mm": [
+        0.0,
+        0.2
+      ],
+      "file": "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf",
+      "first_layer_is_complementary_black_and_white": true,
       "layer_height_mm": 0.2,
-      "post_print": "turn ring over so printed fiducial face is outward",
-      "pre_flipped": true,
-      "swap_after_layer": 1,
-      "swap_to": "black",
-      "swap_z_mm": 0.2
+      "manual_single_extruder_sequence": "print all white layer-1 paths first, pause/swap once to black during layer 1, print remaining black layer-1 paths and all upper layers",
+      "materials": [
+        "white",
+        "black"
+      ],
+      "overhang_relief_mm": 0.0,
+      "post_print": "turn ring over so flush inlaid fiducial face is outward",
+      "pre_flipped": true
     },
     "top_relief": {
       "file": "fiducial-ring-18in-outer-1in.3mf",

@@ -106,8 +106,9 @@
   center radius. OpenCV self-decode resolves all IDs in the generated top
   view. Still unchecked: mounted OV5647 physical decode at the real working
   distance/lighting, printed dimensional/contrast first article, actual
-  tape/rim fit and repeatable mechanical retention. A second pre-flipped 3MF
-  supports the owner-requested manual first-layer white-to-black swap with no
-  AMS; physical first-layer retention remains a specific first-article risk.
+  tape/rim fit and repeatable mechanical retention. A second pre-flipped
+  two-material 3MF makes white and black co-planar complements on layer 1 for
+  a manual mid-layer white-to-black change with no AMS; the sliced toolpath
+  must group white paths first and physical first-article checks remain.
   See
   [`fiducial-ring/README.md`](fiducial-ring/README.md).

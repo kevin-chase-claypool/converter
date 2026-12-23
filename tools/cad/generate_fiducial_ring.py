@@ -187,6 +187,67 @@ def make_white_relief(masks: list[np.ndarray]) -> tuple[list[cq.Solid], dict]:
     }
 
 
+def make_first_layer_inlay_white_solids(masks: list[np.ndarray]) -> list[cq.Solid]:
+    """Return flipped white volumes occupying only the bottom 0.20 mm."""
+    print_solids: list[cq.Solid] = []
+    for tag_id, mask in enumerate(masks):
+        angle_deg = tag_id * TAG_ANGLE_PITCH_DEG
+        rows, columns = mask.shape
+        boxes = []
+        for row in range(rows):
+            column = 0
+            while column < columns:
+                if not mask[row, column]:
+                    column += 1
+                    continue
+                run_start = column
+                while column < columns and mask[row, column]:
+                    column += 1
+                run_length = column - run_start
+                boxes.append(
+                    cq.Solid.makeBox(
+                        run_length * TAG_MODULE_MM
+                        + 2.0 * WHITE_GEOMETRY_OVERLAP_MM,
+                        TAG_MODULE_MM + 2.0 * WHITE_GEOMETRY_OVERLAP_MM,
+                        WHITE_RELIEF_MM,
+                        cq.Vector(
+                            (run_start - TAG_TOTAL_MODULES / 2.0) * TAG_MODULE_MM
+                            - WHITE_GEOMETRY_OVERLAP_MM,
+                            (TAG_TOTAL_MODULES / 2.0 - row - 1.0) * TAG_MODULE_MM
+                            - WHITE_GEOMETRY_OVERLAP_MM,
+                            0.0,
+                        ),
+                    )
+                )
+        fused = boxes[0].fuse(*boxes[1:]).clean()
+        if not fused.isValid():
+            raise ValueError(f"inlay relief for B{tag_id:02d} is not valid")
+        center_x = TAG_CENTER_RADIUS_MM * math.cos(math.radians(angle_deg))
+        center_y = TAG_CENTER_RADIUS_MM * math.sin(math.radians(angle_deg))
+        for solid in fused.Solids():
+            visible = (
+                solid.rotate(
+                    cq.Vector(0.0, 0.0, 0.0),
+                    cq.Vector(0.0, 0.0, 1.0),
+                    angle_deg - 90.0,
+                )
+                .translate((center_x, center_y, BASE_THICKNESS_MM))
+            )
+            printed = (
+                visible.rotate(
+                    cq.Vector(0.0, 0.0, 0.0),
+                    cq.Vector(1.0, 0.0, 0.0),
+                    180.0,
+                )
+                .translate((0.0, 0.0, TOTAL_THICKNESS_MM))
+                .clean()
+            )
+            if not printed.isValid():
+                raise ValueError(f"printed inlay for B{tag_id:02d} is not valid")
+            print_solids.append(printed)
+    return print_solids
+
+
 def make_base_ring():
     return (
         cq.Workplane("XY")
@@ -297,6 +358,77 @@ def write_3mf(
             archive.writestr(info, text.encode("utf-8"))
 
 
+def write_inlay_3mf(
+    path: Path,
+    white_mesh: tuple[
+        list[tuple[float, float, float]], list[tuple[int, int, int]]
+    ],
+    black_mesh: tuple[
+        list[tuple[float, float, float]], list[tuple[int, int, int]]
+    ],
+) -> None:
+    """Write a two-material co-planar first-layer inlay as one grouped object."""
+    model = f"""<?xml version="1.0" encoding="UTF-8"?>
+<model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
+  <metadata name="Title">XYtheta fiducial-ring flush first-layer inlay</metadata>
+  <metadata name="Description">Pre-flipped two-material inlay; white fiducial islands and complementary black background are co-planar at Z=0.00 mm; black body continues through Z=1.40 mm; no support overhang</metadata>
+  <resources>
+    <basematerials id="1">
+      <base name="White fiducial inlay" displaycolor="#F5F5F5FF"/>
+      <base name="Black embedded body" displaycolor="#141414FF"/>
+    </basematerials>
+{mesh_xml(2, *white_mesh, material_index=0, name="white_fiducial_inlay")}
+{mesh_xml(3, *black_mesh, material_index=1, name="black_body_with_flush_cavities")}
+    <object id="4" name="fiducial_ring_flush_first_layer_inlay" type="model">
+      <components>
+        <component objectid="2"/>
+        <component objectid="3"/>
+      </components>
+    </object>
+  </resources>
+  <build>
+    <item objectid="4"/>
+  </build>
+</model>
+"""
+    content_types = """<?xml version="1.0" encoding="UTF-8"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/>
+  <Default Extension="txt" ContentType="text/plain"/>
+</Types>
+"""
+    relationships = """<?xml version="1.0" encoding="UTF-8"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
+</Relationships>
+"""
+    note = (
+        "XYtheta fiducial-ring prototype - flush first-layer inlay\n"
+        "Pre-flipped print orientation. White fiducials (material 1) and "
+        "black body (material 2) are co-planar on Z=0.00-0.20 mm. The black "
+        "body is continuous from Z=0.20-1.40 mm, so there is no overhang.\n"
+        "For manual single-extruder printing: slice material 1 first on "
+        "layer 1, pause after all white layer-1 paths and before any black "
+        "path, swap white to black once, finish layer 1 and print the rest. "
+        "Turn the finished ring over so the flush fiducial face is outward.\n"
+        "This is not AMS-free automatic slicing: the mid-layer pause/order "
+        "must be present in the generated toolpath.\n"
+    )
+    entries = {
+        "[Content_Types].xml": content_types,
+        "_rels/.rels": relationships,
+        "3D/3dmodel.model": model,
+        "Metadata/README.txt": note,
+    }
+    with ZipFile(path, "w", compression=ZIP_DEFLATED) as archive:
+        for name, text in entries.items():
+            info = ZipInfo(name, date_time=(2026, 12, 23, 0, 0, 0))
+            info.compress_type = ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, text.encode("utf-8"))
+
+
 def render_preview(path: Path, masks: list[np.ndarray]) -> None:
     size = 1600
     margin_px = 36.0
@@ -363,7 +495,7 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
     stem = output_dir / STEM
     step_path = stem.with_suffix(".step")
     mf_path = stem.with_suffix(".3mf")
-    first_layer_mf_path = output_dir / f"{STEM}-first-layer-swap.3mf"
+    first_layer_mf_path = output_dir / f"{STEM}-first-layer-inlay.3mf"
     preview_path = output_dir / "fiducial-ring-preview.png"
     layout_path = output_dir / "fiducial-ring-layout.json"
 
@@ -385,21 +517,27 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
     if not print_union.isValid():
         raise ValueError("combined black/white print mesh is not a valid solid")
     print_mesh = tessellate(print_union)
-    first_layer_print = (
-        print_union.rotate(
-            cq.Vector(0.0, 0.0, 0.0),
-            cq.Vector(1.0, 0.0, 0.0),
-            180.0,
-        )
-        .translate((0.0, 0.0, TOTAL_THICKNESS_MM))
-        .clean()
+    inlay_white_solids = make_first_layer_inlay_white_solids(masks)
+    inlay_white_compound = cq.Compound.makeCompound(inlay_white_solids)
+    full_inlay_ring = (
+        cq.Workplane("XY")
+        .circle(RING_OUTER_RADIUS_MM)
+        .circle(RING_INNER_RADIUS_MM)
+        .extrude(TOTAL_THICKNESS_MM)
+        .val()
     )
-    if (
-        not first_layer_print.isValid()
-        or abs(first_layer_print.Volume() - print_union.Volume()) > 1e-6
-    ):
-        raise ValueError("first-layer-swap orientation is not equivalent")
-    first_layer_mesh = tessellate(first_layer_print)
+    black_inlay_body = full_inlay_ring.cut(*inlay_white_solids).clean()
+    if not black_inlay_body.isValid():
+        raise ValueError("black first-layer inlay body is not valid")
+    if len(black_inlay_body.Solids()) != 1:
+        raise ValueError("black first-layer inlay body must be one solid")
+    white_inlay_mesh = tessellate(inlay_white_compound)
+    black_inlay_mesh = tessellate(black_inlay_body)
+    combined_volume = (
+        black_inlay_body.Volume() + inlay_white_compound.Volume()
+    )
+    if abs(combined_volume - full_inlay_ring.Volume()) > 1e-4:
+        raise ValueError("first-layer inlay colors do not fill the ring volume")
     white_mesh = tessellate(white_compound)
     write_3mf(
         mf_path,
@@ -420,24 +558,10 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "decoded with the actual mounted camera and lighting.\n"
         ),
     )
-    write_3mf(
+    write_inlay_3mf(
         first_layer_mf_path,
-        first_layer_mesh,
-        material_name="White fiducials first, then black body after one swap",
-        display_color="#F5F5F5FF",
-        description=(
-            "Pre-flipped single manifold mesh; print white fiducial layer at "
-            "Z=0.00-0.20 mm, swap once to black, then print body through "
-            "Z=1.40 mm"
-        ),
-        note=(
-            "XYtheta fiducial-ring prototype - first-layer-swap orientation\n"
-            "Use white for layer 1 only (Z=0.00-0.20 mm). Swap once to black "
-            "before layer 2 and print the ring body through Z=1.40 mm. Turn "
-            "the finished ring over so the fiducial face points outward.\n"
-            "This model is not optically qualified until the printed IDs are "
-            "decoded with the actual mounted camera and lighting.\n"
-        ),
+        white_inlay_mesh,
+        black_inlay_mesh,
     )
     render_preview(preview_path, masks)
 
@@ -514,8 +638,13 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "white_mesh_triangles": len(white_mesh[1]),
             "print_mesh_vertices": len(print_mesh[0]),
             "print_mesh_triangles": len(print_mesh[1]),
-            "first_layer_print_vertices": len(first_layer_mesh[0]),
-            "first_layer_print_triangles": len(first_layer_mesh[1]),
+            "inlay_white_vertices": len(white_inlay_mesh[0]),
+            "inlay_white_triangles": len(white_inlay_mesh[1]),
+            "inlay_black_vertices": len(black_inlay_mesh[0]),
+            "inlay_black_triangles": len(black_inlay_mesh[1]),
+            "inlay_black_volume_mm3": black_inlay_body.Volume(),
+            "inlay_white_volume_mm3": inlay_white_compound.Volume(),
+            "inlay_full_ring_volume_mm3": full_inlay_ring.Volume(),
         },
         "qualification": {
             "tag_family_encoded_by_opencv": True,
@@ -533,15 +662,20 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
                 "layer_height_mm": 0.2,
                 "post_print": "use printed top face as fiducial face",
             },
-            "first_layer_swap": {
+            "first_layer_inlay": {
                 "file": first_layer_mf_path.name,
                 "pre_flipped": True,
-                "first_filament": "white",
-                "swap_to": "black",
-                "swap_after_layer": 1,
-                "swap_z_mm": 0.2,
+                "materials": ["white", "black"],
+                "co_planar_first_layer_z_mm": [0.0, 0.2],
+                "first_layer_is_complementary_black_and_white": True,
+                "overhang_relief_mm": 0.0,
                 "layer_height_mm": 0.2,
-                "post_print": "turn ring over so printed fiducial face is outward",
+                "manual_single_extruder_sequence": (
+                    "print all white layer-1 paths first, pause/swap once to "
+                    "black during layer 1, print remaining black layer-1 paths "
+                    "and all upper layers"
+                ),
+                "post_print": "turn ring over so flush inlaid fiducial face is outward",
             },
         },
         "artifacts": {

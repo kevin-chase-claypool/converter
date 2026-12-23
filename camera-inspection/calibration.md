@@ -8,8 +8,9 @@
 > and machine-readable layout now exist in
 > [`fiducial-ring/`](fiducial-ring/README.md). The prototype uses 20 real
 > `tag36h11` IDs `B00`-`B19`, 12 mm coded squares, a 1.5 mm one-module quiet
-> zone and a mid-band `215.9 mm` center radius. One 3MF is pre-flipped for a
-> manual white layer-1 then black-body swap with no AMS; the normal
+> zone and a mid-band `215.9 mm` center radius. One pre-flipped two-material
+> 3MF embeds flush white fiducials in the complementary black first layer for
+> a manual mid-layer swap with no AMS; the normal
 > black-body-first/white-relief 3MF remains available. Mounted OV5647 physical decode,
 > printed dimensions, material contrast, actual tape/rim clearance and
 > repeatable fastening remain first-article checks. The owner-confirmed

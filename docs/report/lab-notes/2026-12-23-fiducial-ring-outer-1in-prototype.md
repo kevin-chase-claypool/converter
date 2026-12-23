@@ -56,11 +56,11 @@ filament swap by Z, not two simultaneously printed materials.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `fiducial-ring-18in-outer-1in.step` | `3,241,604` | `7bb4ad596e9a66316d3e37aa66819dcd3ccf7b03a0557203a171398242811d04` |
+| `fiducial-ring-18in-outer-1in.step` | `3,241,604` | `b3b3eba3e9a6cee989e849c702094193fc0a13e0293b47fbc0b9fd5c6d137008` |
 | `fiducial-ring-18in-outer-1in.3mf` | `155,116` | `63c4066f3b40dc22f86b35dc3066afe12e6adce07ebf626bbabe1c25255246cc` |
-| `fiducial-ring-18in-outer-1in-first-layer-swap.3mf` | `155,423` | `c9c04a28bfc8fe1a3210faea80fcd724c857ec73688d679d2e44237b18f9d507` |
+| `fiducial-ring-18in-outer-1in-first-layer-inlay.3mf` | `186,168` | `ab202706db5e1b3b28fd3915d221e0d97557eedb9e529975d7e42ce410e771d4` |
 | `fiducial-ring-preview.png` | `39,099` | `8620e8b238acb399c84d4c219ea82668bf4f592d06a45c6b45c07a3034947978` |
-| `fiducial-ring-layout.json` | `13,596` | machine-readable layout and hashes of the other artifacts |
+| `fiducial-ring-layout.json` | `14,119` | machine-readable layout and hashes of the other artifacts |
 
 The layout JSON stores all 20 `10 x 10` white/black module rows and the
 generated artifact hashes.
@@ -122,36 +122,41 @@ volume = 41831.503906
 OrcaSlicer's info view centers Z around zero for reporting; the 3MF source
 mesh remains `Z=0-1.40 mm`.
 
-### Manual first-layer-swap variant
+### Flush first-layer inlay variant
 
-At the owner's direction, a second single-manifold 3MF was generated with the
-same union mesh rotated 180 degrees about X and translated to start at Z=0.
-This produces the print-ready face-down orientation for a single-extruder,
-no-AMS manual swap:
+The first attempted pre-flipped single-mesh variant was rejected: it placed
+only white islands on layer 1 and started a full black annulus one layer
+above, creating unsupported recesses/overhang surfaces. It was removed.
+
+The replacement `fiducial-ring-18in-outer-1in-first-layer-inlay.3mf` is a
+two-material grouped object in pre-flipped print orientation:
 
 ```text
-Z 0.00-0.20 mm   white fiducial islands only (layer 1)
-Z 0.20-1.40 mm   black annular body (layers 2-7)
+layer 1, Z 0.00-0.20 mm   white fiducial volumes + complementary black body
+layers 2-7, Z 0.20-1.40 mm   continuous full black annulus
 ```
 
-The user starts with white in the only filament slot, prints layer 1 at a
-0.20 mm layer height, manually swaps to black before layer 2, and prints the
-remaining six layers. The completed ring is then turned over so the printed
-fiducial face points outward. This requires no AMS, MMU or second extruder.
+The white and black bottom surfaces are co-planar at `Z=0`. The black body is
+cut only where white occupies the bottom 0.20 mm; its volume plus white volume
+equals the full 1.40 mm ring volume, so there is no overhang and no support
+material is required. Layer 2 is continuously supported by the combined first
+layer. After printing, the ring is turned over so the flush white-in-black
+face points outward.
 
-OrcaSlicer `--info` on
-`fiducial-ring-18in-outer-1in-first-layer-swap.3mf` returned exit 0, the same
-`457.199280 x 457.199646 x 1.400000 mm` envelope,
-`number_of_facets = 13320`, `manifold = yes`, `number_of_parts = 1` and
-volume `41831.445312 mm^3`. The tiny volume difference from the normal
-orientation is floating-point/tessellation reporting.
+With one extruder and no AMS, the toolpath must print all white layer-1
+geometry first, pause while still on layer 1, swap manually to black, then
+print the complementary black layer-1 geometry and all upper layers. The 3MF
+carries two named materials/parts, but a generic 3MF does not itself insert a
+mid-layer pause. The operator must configure/verify that ordering or insert
+one manual pause after the last white layer-1 extrusion. The normal
+`fiducial-ring-18in-outer-1in.3mf` top-relief print remains available as a
+simpler one-change-at-Z-1.20 fallback.
 
-This process leaves the white geometry 0.20 mm proud of black cells when
-viewed pattern-side-up; it is a first-layer relief print, not a flush
-two-material inlay. Its first layer is disconnected and therefore requires
-careful first-layer adhesion. The normal
-`fiducial-ring-18in-outer-1in.3mf` fallback remains the more forgiving
-orientation.
+OrcaSlicer `--info` on the inlay returned exit 0,
+`457.199280 x 457.199646 x 1.400000 mm`, `number_of_facets = 16472`,
+`manifold = yes`, `number_of_parts = 59` (one black body and 58 white islands
+grouped as the colored object), and volume `48225.640625 mm^3`. CadQuery
+verified the black plus white volumes equal the full ring volume.
 
 ## Print interpretation
 

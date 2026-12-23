@@ -15,7 +15,7 @@ commissioning evidence without the checks below.
 | File | Purpose |
 |---|---|
 | [`fiducial-ring-18in-outer-1in.step`](fiducial-ring-18in-outer-1in.step) | Colored CadQuery assembly: black annular background and white fiducial relief |
-| [`fiducial-ring-18in-outer-1in-first-layer-swap.3mf`](fiducial-ring-18in-outer-1in-first-layer-swap.3mf) | Pre-flipped single manifold mesh for manual white layer 1, then one swap to black for the remaining body |
+| [`fiducial-ring-18in-outer-1in-first-layer-inlay.3mf`](fiducial-ring-18in-outer-1in-first-layer-inlay.3mf) | Pre-flipped two-material grouped mesh; white fiducials and complementary black background are co-planar on layer 1, with a continuous black body above and no overhang |
 | [`fiducial-ring-18in-outer-1in.3mf`](fiducial-ring-18in-outer-1in.3mf) | Normal-orientation single manifold fallback: black body first, then one swap to white for the final relief layer |
 | [`fiducial-ring-layout.json`](fiducial-ring-layout.json) | Exact family/IDs/module patterns, transforms, dimensions, provenance and artifact hashes |
 | [`fiducial-ring-preview.png`](fiducial-ring-preview.png) | Top-view layout proof, not a physical photograph |
@@ -32,10 +32,11 @@ black background and white fiducial foreground.
 | Ring inner diameter | `16 in` = `406.4 mm` |
 | Radial band width | `1 in` = `25.4 mm` |
 | Black base thickness | `1.20 mm` |
-| Raised white relief | `0.20 mm` |
+| Normal top-relief white height | `0.20 mm` above black |
+| First-layer inlay | Flush white and black complements, both at `Z=0.00-0.20 mm` |
 | Total thickness | `1.40 mm` |
 | Recommended layer height | `0.20 mm` |
-| Swap for first-layer variant | White layer 1, then black through `Z=1.40 mm` |
+| Swap for first-layer inlay | During layer 1: white paths first, manual change to black before any black layer-1 path |
 | Swap for normal fallback | Black through `Z=1.20 mm`, then white final layer |
 | Tag family | AprilTag `tag36h11`, OpenCV `DICT_APRILTAG_36h11` |
 | Tag count / IDs | 20 unique tags, `B00`-`B19` |
@@ -73,30 +74,48 @@ geometry continues from `Z=1.20` through `Z=1.40 mm`:
 This produces standard dark-on-light fiducials inside white quiet zones while
 the surrounding ring remains black.
 
-## OrcaSlicer procedure — manual first-layer swap, no AMS
+## OrcaSlicer procedure — flush first-layer inlay
 
-Use `fiducial-ring-18in-outer-1in-first-layer-swap.3mf`.
+Use `fiducial-ring-18in-outer-1in-first-layer-inlay.3mf`.
 
-1. The 3MF is already pre-flipped. Its first `0.20 mm` contains only the white
-   quiet-zone/data-cell islands; the full annular black body begins at
-   `Z=0.20 mm` and continues through `1.40 mm`.
-2. Use one extruder and one filament slot. Do not configure AMS, MMU or a
-   second extruder.
-3. Set every layer including the first to `0.20 mm`. Set the first filament to
-   white. Disable generated supports. Avoid a standard brim because white brim
-   around the internal data cells would change the fiducial pattern.
-4. Print layer 1 only. At `Z=0.20 mm`, manually pause or use the printer's
-   filament-change command, replace white with black, and continue.
-5. The remaining six layers are black. Remove the print and turn it over so
-   the originally bed-facing white/black tag face points outward/up.
-6. The visible fiducials remain relief geometry: white surfaces are `0.20 mm`
-   proud of the black cells. They are not flush co-planar inlays, and the
-   first layer consists of isolated islands. Confirm every quiet-zone frame
-   and white cell adhered before using the ring.
+The 3MF is pre-flipped and grouped as one object with two colored parts:
 
-This is the owner-selected first-layer-swap process. It is less forgiving than
-the normal orientation because the disconnected pattern prints directly on
-the build plate and six black layers are deposited above it.
+- `white_fiducial_inlay` contains every white quiet-zone/data region from
+  `Z=0.00-0.20 mm`;
+- `black_body_with_flush_cavities` contains the complementary black regions on
+  `Z=0.00-0.20 mm` plus the full annular body from `Z=0.20-1.40 mm`.
+
+On layer 1, every point across the annulus is either white or black at the
+same Z. Layer 2 has a continuous black annulus supported by both colors below
+it. There is no first-layer island beneath an otherwise full overhanging
+ring, and no support material is needed.
+
+### Manual single-extruder sequence
+
+1. Import the 3MF as one grouped object. Preserve the white part as material 1
+   and the black body as material 2.
+2. Set all layers, including the first, to `0.20 mm`; disable supports.
+3. Slice so Orca emits **all white layer-1 paths before any black path**.
+4. At the end of the white layer-1 paths and still within layer 1, manually
+   pause and swap the single spool from white to black.
+5. Resume. Black prints the complementary gap-filling background on layer 1,
+   then the full annulus through `Z=1.40 mm`.
+6. Remove the ring and turn it over so the flush, originally bed-facing
+   white/black face points outward/up.
+
+This 3MF encodes the two colors and their geometry, but generic 3MF does not
+execute a toolpath pause by itself. No-AMS printing therefore requires either:
+
+- Orca/manual-change configuration that assigns the two colored parts to the
+  same physical extruder and inserts the swap only after all white layer-1
+  paths; or
+- post-slicing insertion of one manual pause/M600 at the material boundary in
+  layer 1.
+
+Verify from the sliced preview/G-code that white layer-1 paths are contiguous
+and no black layer-1 extrusion occurs before the pause. If a single-filament
+slicer alternates or prints black before white, it cannot produce the inlay
+with only one manual swap.
 
 ## OrcaSlicer procedure — normal top-relief fallback
 
@@ -129,9 +148,10 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
   tessellates as one watertight component in Trimesh.
 - The installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
   `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`.
-- The installed OrcaSlicer CLI also loaded the pre-flipped first-layer-swap
-  3MF with `--info`: exit 0, the same envelope, `manifold = yes`,
-  `number_of_parts = 1`.
+- The installed OrcaSlicer CLI loaded the pre-flipped first-layer-inlay 3MF
+  with `--info`: exit 0, the same envelope, `manifold = yes`,
+  `number_of_parts = 59` (one continuous black body plus 58 white inlay
+  volumes grouped under one colored object).
 - `tools.tests.test_fiducial_ring` passes `3/3` with Python 3.12 and checks
   tag decoding, annulus bounds, volumes, colors, ZIP/XML integrity and artifact
   hashes.

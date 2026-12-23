@@ -1,7 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261223-fiducial-ring-flush-inlay"></a>
+### 🟨 2026-12-23 - HARDWARE/CORRECTED - Replace overhanging first-layer swap with flush inlay
+
+- Review found `HW-20261223-003` was wrong: its face-down single mesh put only
+  white islands on layer 1 and the full black annulus at `Z=0.20-1.40 mm`,
+  creating unsupported recess/overhang surfaces. The file was removed and the
+  change note marked superseded.
+- Replacement `fiducial-ring-18in-outer-1in-first-layer-inlay.3mf` is one
+  grouped object with two colored volumes. White fiducials and the
+  complementary black body both occupy `Z=0.00-0.20 mm`; a continuous full
+  black annulus continues from `Z=0.20-1.40 mm`. White plus black volume equals
+  the full ring volume, so no cavity is printed under air/support.
+- For the owner's single-extruder/no-AMS setup, the toolpath must print all
+  white layer-1 geometry first, pause while still on layer 1, swap once to
+  black, then print the complementary black layer-1 geometry and all upper
+  layers. Generic 3MF stores colors/geometry but must be verified/configured
+  to produce that mid-layer order.
+- Installed OrcaSlicer `--info` loaded the inlay: exit 0,
+  `457.199280 x 457.199646 x 1.400000 mm`, `number_of_facets = 16472`,
+  `manifold = yes`, `number_of_parts = 59` (one black body plus 58 grouped
+  white islands), volume `48225.640625 mm^3`. Tests passed 3/3.
+- Evidence: `HW-20261223-004`;
+  `camera-inspection/fiducial-ring/README.md`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-outer-1in-prototype.md`.
+- Category: hardware, camera-inspection, fiducial-ring, 3mf, first-layer-inlay,
+  embedded-color, manual-filament-swap, corrected.
+
 <a id="elog-20261223-fiducial-ring-first-layer-swap"></a>
-### 🟨 2026-12-23 - HARDWARE/IMPLEMENTED - Add manual first-layer-swap fiducial-ring 3MF
+### 🟥 2026-12-23 - HARDWARE/SUPERSEDED - Add manual first-layer-swap fiducial-ring 3MF
+
+- **Superseded by `HW-20261223-004`:** The single-mesh pre-flipped variant
+  created unsupported recesses/overhang surfaces and was removed.
 
 - Owner selected a single manual color change after layer 1 with no AMS/MMU.
   Added `fiducial-ring-18in-outer-1in-first-layer-swap.3mf`, the same manifold

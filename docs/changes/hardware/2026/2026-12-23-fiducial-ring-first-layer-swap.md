@@ -11,16 +11,23 @@ tags:
   - orcaslicer
   - manual-filament-swap
   - first-layer
-status: implemented
+status: superseded
 components:
   - camera-inspection/fiducial-ring
   - tools/cad/generate_fiducial_ring.py
   - tools/tests/test_fiducial_ring.py
 related:
   - HW-20261223-002
+  - HW-20261223-004
 ---
 
 # Add pre-flipped first-layer-swap fiducial-ring 3MF
+
+> **Superseded by `HW-20261223-004`:** This first attempt placed only white
+> islands on layer 1 and started the full black annulus above, creating an
+> unsupported recess/overhang surface. Its 3MF was removed. The replacement is
+> a co-planar two-material first-layer inlay with complementary black support
+> on the same layer.
 
 ## Summary
 

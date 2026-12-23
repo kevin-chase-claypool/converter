@@ -95,7 +95,7 @@ class FiducialRingTests(unittest.TestCase):
     def test_step_3mf_and_layout_are_internally_consistent(self):
         step_path = GEN_DIR / f"{STEM}.step"
         mf_path = GEN_DIR / f"{STEM}.3mf"
-        first_layer_path = GEN_DIR / f"{STEM}-first-layer-swap.3mf"
+        first_layer_path = GEN_DIR / f"{STEM}-first-layer-inlay.3mf"
         preview_path = GEN_DIR / "fiducial-ring-preview.png"
         layout = json.loads(
             (GEN_DIR / "fiducial-ring-layout.json").read_text(encoding="utf-8")
@@ -144,19 +144,24 @@ class FiducialRingTests(unittest.TestCase):
         first_bases = first_model.findall(".//core:base", namespace)
         self.assertEqual(
             [base.attrib["name"] for base in first_bases],
-            ["White fiducials first, then black body after one swap"],
+            ["White fiducial inlay", "Black embedded body"],
         )
         self.assertEqual(
-            len(first_model.findall(".//core:mesh", namespace)), 1
+            len(first_model.findall(".//core:mesh", namespace)), 2
         )
-        self.assertTrue(layout["print_variants"]["first_layer_swap"]["pre_flipped"])
+        inlay = layout["print_variants"]["first_layer_inlay"]
+        self.assertTrue(inlay["pre_flipped"])
         self.assertEqual(
-            layout["print_variants"]["first_layer_swap"]["first_filament"],
-            "white",
+            inlay["co_planar_first_layer_z_mm"],
+            [0.0, 0.2],
         )
-        self.assertEqual(
-            layout["print_variants"]["first_layer_swap"]["swap_after_layer"],
-            1,
+        self.assertTrue(inlay["first_layer_is_complementary_black_and_white"])
+        self.assertEqual(inlay["overhang_relief_mm"], 0.0)
+        self.assertAlmostEqual(
+            layout["geometry_check"]["inlay_black_volume_mm3"]
+            + layout["geometry_check"]["inlay_white_volume_mm3"],
+            layout["geometry_check"]["inlay_full_ring_volume_mm3"],
+            places=6,
         )
 
         step_text = step_path.read_text(encoding="utf-8", errors="replace")
