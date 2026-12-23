@@ -44,14 +44,23 @@ public sealed record SenderPackageUploadRequest(
     string ProfileId,
     string ManifestName,
     IReadOnlyList<SenderPackageProgramUpload> Programs,
-    string? IdempotencyKey = null);
+    string? IdempotencyKey = null,
+    SenderPackagePenChangeMode PenChangeMode =
+        SenderPackagePenChangeMode.Automatic);
+
+public enum SenderPackagePenChangeMode
+{
+    Automatic,
+    Manual
+}
 
 public enum WorkQueuePackageState
 {
     Queued,
     InProgress,
     Blocked,
-    Completed
+    Completed,
+    AwaitingPenChange
 }
 
 public sealed record SenderQueueProgramSummary(
@@ -62,7 +71,9 @@ public sealed record SenderQueueProgramSummary(
     string Sha256,
     SenderJobState State,
     DateTimeOffset? StartedAt,
-    DateTimeOffset? FinishedAt);
+    DateTimeOffset? FinishedAt,
+    int? EstimatedDurationSeconds = null,
+    int LineCount = 0);
 
 public sealed record SenderPackageSummary(
     string Id,
@@ -82,7 +93,9 @@ public sealed record SenderPackageSummary(
     DateTimeOffset? CompletedAt,
     bool AutoPrintArmed = false,
     string? AutoPrintBlockedReason = null,
-    string? ReprintOfPackageId = null);
+    string? ReprintOfPackageId = null,
+    SenderPackagePenChangeMode PenChangeMode =
+        SenderPackagePenChangeMode.Automatic);
 
 public sealed record SenderWorkQueueSnapshot(
     IReadOnlyList<SenderPackageSummary> Queue,

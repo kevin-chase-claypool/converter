@@ -41,8 +41,8 @@ title bar, taskbar, and Alt-Tab entry share the plotter visual language.
 | `ConverterV2.Planning` | `IPlannerBackend`, typed settings/profiles, plan records, and the authoritative Python process bridge |
 | `ConverterV2.NativePlanning` | Capability-routed native geometry, fill, fixed/rTheta/tangent motion, bed compensation, and Python fallback |
 | `ConverterV2.Sender.Core` | Sender state, job identity, controller-session contract, read-only settings parser, mock runtime controls, and lifecycle |
-| `ConverterV2.Sender.Client` | Windows bearer client for settings/runtime reads, job-scoped feed/hold/resume/stop, owner-lease upload/preflight, diagnostics, and support bundle |
-| `ConverterV2.Sender.Service` | Loopback-only staging host with job lifecycle, controller settings/runtime routes, SSE/preview, storage integrity, diagnostics, and support bundle |
+| `ConverterV2.Sender.Client` | Windows bearer client for settings/runtime reads, job-scoped feed/hold/pause-after-stroke/resume/stop, owner-lease package upload/preflight, diagnostics, and support bundle |
+| `ConverterV2.Sender.Service` | Loopback-only supervisor host with real/mock controller session, phase telemetry, boundary pause, CMYK queue/pen-change mode, SSE/preview, storage integrity, diagnostics, and support bundle |
 | `ConverterV2.Preview` | One-time path flattening into GPU buffers, OpenGL renderer, camera, projection, and offscreen readback |
 | `ConverterV2.Host` | WPF workflow shell, planner command, WebView2 Device stage, viewport input, and render self-test |
 | `ConverterV2.Telemetry` | Disconnected SignalR client boundary only |
@@ -523,9 +523,9 @@ The core project now also contains an explicit opt-in
 fresh status, `$$` settings, lockstep G-code line/`ok` streaming, and the
 realtime feed/hold/resume/reset bytes. It is mutually exclusive with the
 separate read-only probe and defaults disabled. The current Pi deployment still
-runs the real transport with the expected `ZA` baseline for wireless read-only
-observation and keeps hardware authority, runtime controls, and commissioning
-off. Real-transport selection also activates
+uses the real transport on the isolated machine network with the bench-supported
+`ZA` baseline and its authority, runtime, and commissioning gates explicitly
+enabled. Real-transport selection also activates
 `ControllerMachineSafetyStateSource`: exact `G65 P113` acknowledgement followed
 by two fresh Idle reports records home, P100 registration, and pre-start
 pen-clear; `G65 P116` additionally records optional full-retract/off-bed park.
@@ -546,15 +546,27 @@ coordinate mutation clears the retained evidence.
 The real-transport commissioning routes are separately default-off and require
 explicit hardware authority plus lease and confirmation headers. The real
 transport now supplies M2/P115/Parked completion evidence to the supervisor;
-reconnect, character-counting flow control, and live drawing qualification
-remain open.
+failed startup leaves the service alive for monitor retry; an established poll
+failure tears down the dead client, cancels the active stream, invalidates
+evidence, and allows a fresh `ControllerProbeMonitor` connection without
+auto-resume. Character-counting flow control remains open.
 
-The mock controller session also exposes an authenticated read-only settings
+The controller session also exposes an authenticated read-only settings
 snapshot and nonpersistent runtime controls. Feed override is adjustable only
-while Running or Held; typed hold/resume/stop actions resolve the active job
+while Running or Held; typed hold, pause-after-stroke, resume, and stop actions
+resolve the active job
 without requiring the owner lease. Capabilities separate controller
 observation, runtime controls, persistent writes, and motion authority;
 persistent `$` writes remain disabled.
+
+`pause-after-stroke` is Sender-owned. A running job whose stream contains
+`M5` followed by `G65 P115 Q0/Q1` can arm it; the current stroke finishes and
+the stream gate stops before the next command only after the acknowledged
+clear boundary. Resume releases the same gate. The real transport also counts
+Draw, Travel, Tool, Dwell, and Other commands and publishes remaining counts
+plus exponentially weighted acknowledgement latency so phone, desktop, and
+Converter ETA displays can blend phase-aware estimates with the calibrated
+plan.
 
 The service also exposes authenticated `/api/v1/events`, `/api/v1/monitor`, and
 `/api/v1/jobs/{id}/preview.svg`. Event IDs combine a process stream ID with a
@@ -669,8 +681,8 @@ The client:
 - validates the stored program;
 - evaluates Preflight and surfaces `reasons`.
 - reads controller identity/settings and current runtime capabilities;
-- changes feed override and requests active-job hold/resume/stop without taking
-  the owner lease.
+- changes feed override and requests active-job hold, P115-boundary
+  pause-after-stroke, resume, and stop without taking the owner lease.
 
 The persistent upper-right send menu is an Orca-style split action with **Send
 to printer** and **Send and print**. Results left from the other preparation
@@ -718,6 +730,18 @@ split action also requires fresh Home & Register evidence before enabling
 Send and print; upload-only Send to printer needs only the generated manifest
 and authenticated Sender.
 
+The Device CMYK panel's **Pause for pen change between Y → C → M → K** checkbox
+defaults on and uploads `penChangeMode: Manual`. In that mode each verified
+channel clears and parks, process-local continuation is disarmed, and Sender
+reports `AwaitingPenChange` with one next channel. Phone, desktop, and embedded
+Converter cards then display **Confirm pen change · Start C/M/K** and name only
+Cyan after Y, Magenta after C, or Black after M. Confirming retains the
+established registration and starts only that channel. Clearing the checkbox
+uploads `Automatic` mode for the prior unattended continuation behavior.
+Queue cards also show whole-package motion remaining from live phase ETA,
+stored planned duration, or the measured completed-channel rate; manual
+pen-change waits are excluded.
+
 The Device sidebar can refresh diagnostics, inspect job identity, and save a
 redacted support bundle. Sender token rotation is a root maintenance command
 with Idle/no-active-job checks, sender/HMI health verification, and rollback:
@@ -730,8 +754,10 @@ with Idle/no-active-job checks, sender/HMI health verification, and rollback:
 ```
 
 The Device sidebar also shows grouped read-only controller settings, unknown
-IDs, fingerprint/freshness, and live feed-override plus pause/resume/stop
-controls gated by the sender-reported runtime capabilities. Persistent
+IDs, fingerprint/freshness, and live feed override plus Pause, After stroke,
+Resume, and Stop controls gated by Sender-reported runtime capabilities.
+**After stroke** waits for the next acknowledged P115 pen-clear and shows
+pending/paused status while Resume continues from that boundary. Persistent
 controller-setting writes remain desktop-only future work.
 
 When the sender reports commissioning capability with hardware authority,
@@ -1030,7 +1056,8 @@ with the explicit Python 3.13 executable:
 ## Current verification
 
 - Production and test builds: zero warnings, zero errors.
-- xUnit v3/MTP: 379 passed, zero failed or skipped after native CMYK desktop
+- xUnit v3/MTP: **522/522** pass in full Debug and isolated Release, zero failed
+  or skipped after native CMYK desktop
   tuning, tool pen/motion defaults, measured ink profiles, embedded ICC
   conversion, sharpening and k-only cleanup, subtractive four-ink preview,
   registration/import, presets, export progress/cancellation, fixed-angle
@@ -1188,10 +1215,21 @@ with the explicit Python 3.13 executable:
   Uploaded -> Validated -> Ready -> Starting is enforced; Start rechecks current
   safety evidence; Interrupted jobs require reviewed-safe recovery.
 - Controller-session slice: settings parsing/fingerprint/unknown-ID retention,
-  explicit capabilities, state-scoped feed override, job-scoped hold/resume/stop
-  without an owner lease, process routes, and Device-stage controls are covered.
-  No persistent settings-write route exists.
-- HMI runtime proxy: fixed feed/hold/resume/stop routes are disabled by default,
+  explicit capabilities, state-scoped feed override, job-scoped
+  hold/pause-after-stroke/resume/stop without an owner lease, phase telemetry,
+  process routes, and Device-stage controls are covered. No persistent
+  settings-write route exists.
+- Sender reconnect coverage proves a failed initial connection keeps the
+  service alive and that an established poll failure disposes the stale client
+  and allows the monitor to open a fresh loopback controller session without
+  resuming the interrupted job.
+- CMYK package coverage proves manual mode parks Y, exposes only C, preserves
+  registration, advances through singular pen-change confirmations, and
+  preserves mode across reprint; automatic mode remains unchanged. Queue
+  program duration/line metadata and phase-aware/package ETA helpers are
+  covered by .NET and Node tests.
+- HMI runtime proxy: fixed feed/hold/pause-after-stroke/resume/stop routes are
+  disabled by default,
   require explicit `--allow-runtime-controls`, validate exact payloads, keep the
   bearer token server-side, and expose only a small read-only settings subset.
 - Sender monitor: process stream IDs, monotonic sequences, active/latest job
@@ -1256,10 +1294,11 @@ Evidence:
 - The live CMYK preview is bounded page-space screen guidance. It is not a
   full-fidelity render, machine-motion projection, or substitute for export
   audit and physical overlay validation.
-- No full ioSender migration, persistent controller-setting writes, or real
-  controller transport.
+- No full ioSender migration, persistent controller-setting writes, or raw
+  controller/macro route outside the typed Sender supervisor.
 - Tailnet-only Serve is the authenticated Windows-to-Pi route; Funnel, Tailscale
   SSH, and subnet routing remain outside this boundary.
-- No controller connection, streaming, homing, calibration, or physical motion.
+- No second controller connection, direct browser streaming, arbitrary macro,
+  calibration, or motion path outside the guarded Sender supervisor.
 - No changes to firmware, settings, Python production behavior, or machine
   interfaces.

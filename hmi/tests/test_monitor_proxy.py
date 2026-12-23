@@ -41,6 +41,12 @@ RUNTIME_CONTROL_BODY = (
     b'{"feedOverridePercent":85,"canAdjustFeedOverride":true,'
     b'"canPause":true,"canResume":false,"canStop":true,"isPersistent":false}'
 )
+PAUSE_AFTER_STROKE_BODY = (
+    b'{"feedOverridePercent":100,"canAdjustFeedOverride":true,'
+    b'"canPause":true,"canPauseAfterStroke":false,'
+    b'"pauseAfterStrokePending":true,"pausedAfterStroke":false,'
+    b'"canResume":false,"canStop":true,"isPersistent":false}'
+)
 REPRINT_BODY = (
     b'{"id":"reprint-package-1","name":"portrait","state":"InProgress",'
     b'"reprintOfPackageId":"package-past"}'
@@ -231,10 +237,16 @@ class FakeSenderHandler(BaseHTTPRequestHandler):
         if self.path in {
             "/api/v1/controller/runtime/feed-override",
             "/api/v1/controller/runtime/hold",
+            "/api/v1/controller/runtime/pause-after-stroke",
             "/api/v1/controller/runtime/resume",
             "/api/v1/controller/runtime/stop",
         }:
-            self.send_json(200, RUNTIME_CONTROL_BODY)
+            self.send_json(
+                200,
+                PAUSE_AFTER_STROKE_BODY
+                if self.path.endswith("/pause-after-stroke")
+                else RUNTIME_CONTROL_BODY,
+            )
             return
         self.send_error(404)
 
@@ -593,7 +605,7 @@ class MonitorProxyTests(unittest.TestCase):
             FakeSenderHandler.post_requests[-1],
         )
 
-        for action in ("hold", "resume", "stop"):
+        for action in ("hold", "pause-after-stroke", "resume", "stop"):
             with self.subTest(action=action):
                 request = Request(
                     self.proxy_url(
@@ -603,7 +615,12 @@ class MonitorProxyTests(unittest.TestCase):
                     method="POST",
                 )
                 with urlopen(request, timeout=5) as response:
-                    self.assertEqual(RUNTIME_CONTROL_BODY, response.read())
+                    self.assertEqual(
+                        PAUSE_AFTER_STROKE_BODY
+                        if action == "pause-after-stroke"
+                        else RUNTIME_CONTROL_BODY,
+                        response.read(),
+                    )
                 self.assertEqual(
                     (
                         f"/api/v1/controller/runtime/{action}",
@@ -1314,14 +1331,15 @@ class MonitorProxyTests(unittest.TestCase):
         with urlopen(self.proxy_url("/viewport-fit.js"), timeout=5) as response:
             viewport_fit = response.read().decode("utf-8")
 
-        self.assertIn('src="./live-preview.js?v=20261222-packagepark"', html)
-        self.assertIn('src="../live-preview.js?v=20261222-packagepark"', desktop_html)
-        self.assertIn('src="./plasma-renderer.js?v=20261222-packagepark"', html)
-        self.assertIn('src="../plasma-renderer.js?v=20261222-packagepark"', desktop_html)
-        self.assertIn('src="../eta-estimator.js?v=20261222-packagepark"', desktop_html)
-        self.assertIn('src="./operator-controls.js?v=20261222-packagepark"', html)
-        self.assertIn('src="../operator-controls.js?v=20261222-packagepark"', desktop_html)
-        self.assertIn('src="./viewport-fit.js?v=20261222-packagepark"', html)
+        self.assertIn('src="./live-preview.js?v=20261222-smartops"', html)
+        self.assertIn('src="../live-preview.js?v=20261222-smartops"', desktop_html)
+        self.assertIn('src="./plasma-renderer.js?v=20261222-smartops"', html)
+        self.assertIn('src="../plasma-renderer.js?v=20261222-smartops"', desktop_html)
+        self.assertIn('src="./eta-estimator.js?v=20261222-smartops"', html)
+        self.assertIn('src="../eta-estimator.js?v=20261222-smartops"', desktop_html)
+        self.assertIn('src="./operator-controls.js?v=20261222-smartops"', html)
+        self.assertIn('src="../operator-controls.js?v=20261222-smartops"', desktop_html)
+        self.assertIn('src="./viewport-fit.js?v=20261222-smartops"', html)
         self.assertNotIn("viewport-fit.js", desktop_html)
         self.assertEqual('"cache"', entry_headers["Clear-Site-Data"])
         self.assertIn("workCoordinateOffset", script)

@@ -36,6 +36,29 @@ assert.ok(Math.abs(engaged.remainingSeconds - 7208) < 0.001);
 assert.ok(engaged.confidence > 0.7);
 assert.match(engaged.source, /Measured acknowledgements blended/);
 
+const phaseAware = estimator.estimate({
+  state:"Running",
+  startedAt,
+  estimatedDurationSeconds:3600
+}, {
+  activeJobCompletedCommands:1255,
+  activeJobTotalCommands:2510,
+  activeJobToolState:"Engaged",
+  activeJobCommandPhases:[
+    {kind:"Tool",totalCommands:10,completedCommands:5,sampleCount:5,averageAcknowledgementMs:1000},
+    {kind:"Draw",totalCommands:1000,completedCommands:500,sampleCount:500,averageAcknowledgementMs:100},
+    {kind:"Travel",totalCommands:1000,completedCommands:500,sampleCount:500,averageAcknowledgementMs:50},
+    {kind:"Other",totalCommands:500,completedCommands:250,sampleCount:250,averageAcknowledgementMs:10}
+  ]
+}, now);
+assert.equal(phaseAware.phaseRemainingSeconds, 82.5);
+assert.equal(phaseAware.phaseBreakdown.draw, 50);
+assert.equal(phaseAware.phaseBreakdown.travel, 25);
+assert.equal(phaseAware.phaseBreakdown.tool, 5);
+assert.equal(phaseAware.phaseBreakdown.other, 2.5);
+assert.match(phaseAware.source, /Phase-aware acknowledgements/);
+assert.ok(phaseAware.remainingSeconds < plannedOnly.remainingSeconds);
+
 const clear = estimator.estimate({
   state:"Running",
   startedAt,

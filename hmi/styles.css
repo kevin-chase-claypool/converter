@@ -42,7 +42,7 @@ button:disabled{cursor:not-allowed;opacity:.46;filter:grayscale(.2)}
 .transport-step:disabled,.transport-reset:disabled{opacity:1;background:#202b36;color:#8f9cac;border-color:#384657}
 .transport-slider{width:100%;min-height:56px;accent-color:#135fd6}
 .transport-slider:disabled{opacity:.55}
-.transport-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.transport-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 .transport .btn{min-height:64px;border-radius:12px;font-size:18px}
 .transport .btn:disabled{opacity:1;background:#e7ecf3!important;color:#5c6b7f!important;border-color:#cbd5e2!important}
 .transport-actions .btn.green:disabled{background:#2f7255!important;color:#e6f1eb!important;border-color:#437b63!important}
@@ -207,6 +207,7 @@ h3{font-size:16px}
 .queue-reprint-row{display:flex;justify-content:flex-end;margin-top:10px}
 .queue-reprint,.queue-package-action{min-height:46px;padding:8px 14px;font-size:13px}
 .queue-action-note{margin:6px 0 0;color:#52637a;text-align:right}
+.queue-eta{margin:6px 0 0;color:#52637a}
 @media(max-width:600px){
   :root{--transport-height:clamp(154px,27dvh,184px)}
   .app-shell{grid-template-rows:58px 68px minmax(0,1fr) var(--transport-height);border-width:5px}
@@ -250,7 +251,7 @@ h3{font-size:16px}
   .transport-step,.transport-reset{height:40px;padding:0 3px;font-size:11px}
   .transport-slider{min-width:0;min-height:40px}
   .transport-actions{gap:4px}
-  .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
+  .transport .btn{min-width:0;min-height:50px;padding:5px 2px;font-size:12.5px}
   .splash-overlay .splash-core{width:34%;font-size:clamp(44px,8.5vw,58px)}
 }
 html.phone-fit-active,html.phone-fit-active body{width:var(--phone-fit-width);height:var(--phone-fit-height);overflow:hidden}
@@ -297,7 +298,7 @@ html.phone-fit-active .transport-feed-copy b{font-size:13px}
 html.phone-fit-active .transport-step,html.phone-fit-active .transport-reset{height:40px;padding:0 3px;font-size:11px}
 html.phone-fit-active .transport-slider{min-width:0;min-height:40px}
 html.phone-fit-active .transport-actions{gap:4px}
-html.phone-fit-active .transport .btn{min-width:0;min-height:50px;padding:5px 3px;font-size:14px}
+html.phone-fit-active .transport .btn{min-width:0;min-height:50px;padding:5px 2px;font-size:12.5px}
 html.phone-fit-active .splash-overlay .splash-core{width:34%;font-size:clamp(44px,8.5vw,58px)}
 html.phone-fit-active .splash-overlay,html.phone-fit-active .scrim{inset:auto;left:0;top:0;width:var(--phone-fit-width);height:var(--phone-fit-height)}
 html.phone-fit-active .splash-stage{width:min(84%,430px)}

@@ -168,12 +168,17 @@
                             Content="+10"
                             ToolTip="Increase runtime feed override by 10 percent." />
                 </UniformGrid>
-                <UniformGrid Margin="0,8,0,0" Columns="3">
+                <UniformGrid Margin="0,8,0,0" Columns="4">
                     <Button Margin="0,0,4,0"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding PauseActiveJobCommand}"
-                            Content="Pause job"
+                            Content="Pause"
                             ToolTip="Request job-scoped feed hold through the supervisor." />
+                    <Button Margin="0,0,4,0"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Command="{Binding PauseAfterStrokeCommand}"
+                            Content="After stroke"
+                            ToolTip="Continue through the current stroke, then hold only after P115 confirms the pen is clear." />
                     <Button Margin="0,0,4,0"
                             Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding ResumeActiveJobCommand}"
@@ -181,14 +186,14 @@
                             ToolTip="Request job-scoped cycle start through the supervisor." />
                     <Button Style="{StaticResource SecondaryButtonStyle}"
                             Command="{Binding StopActiveJobCommand}"
-                            Content="Stop job"
+                            Content="Stop"
                             ToolTip="Request a controlled software stop. This is not the physical emergency stop." />
                 </UniformGrid>
                 <TextBlock Margin="0,7,0,0"
                            FontSize="9"
                            Foreground="#6F879A"
                            TextWrapping="Wrap"
-                           Text="Job-scoped runtime controls. Available while Running or Held; they do not modify persistent $ settings. Stop is a software command, not the physical emergency stop." />
+                           Text="Pause holds now. After stroke waits for the next P115-confirmed pen-up before holding. Controls are available while Running or Held and do not modify persistent $ settings. Stop is not the physical emergency stop." />
             </StackPanel>
         </Border>
     </StackPanel>

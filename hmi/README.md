@@ -6,8 +6,9 @@ adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry
 Pi Touch Display 2. A separate wide browser console is available at `/desktop/`.
 Both surfaces share the operator policy and same-origin requests in
 `operator-controls.js`: feed override, Start for an uploaded job, Pause/Resume,
-confirmation-protected Stop, guarded FIFO-head package Start/Resume, guarded
-history Reprint, and the touch console's two protected controller macros.
+**Pause after stroke**, confirmation-protected Stop, guarded FIFO-head package
+Start/Resume/pen-change confirmation, guarded history Reprint, and the touch
+console's two protected controller macros.
 Home & Register includes pen-clear and is
 sufficient to print; Pen Up & Park is optional full retract/off-bed park. The Pi-local HMI server keeps the Sender
 bearer token and temporary owner lease server-side, so neither browser receives
@@ -119,8 +120,10 @@ The browser console monitors:
   non-scaling strokes so detail stays sharp;
 - FIFO CMYK package work queue in visible **Y → C → M → K** order with
   per-program state plus **Upload only**, **Auto-print armed**, or
-  **Auto-print blocked** execution notes, confirmation-protected FIFO-head
-  **Start package print** / **Resume package print** actions on both surfaces,
+  **Auto-print blocked** execution notes, **Awaiting pen change** between
+  manually changed colors, confirmation-protected FIFO-head
+  **Start package print** / **Resume package print** /
+  **Confirm pen change · Start C/M/K** actions on both surfaces,
   and a last-10 completed-package **Past prints** history with
   confirmation-protected **Reprint** actions;
 - controller connection/freshness/state, machine position, active operation,
@@ -215,6 +218,14 @@ before motion. Pause/Resume/Stop and feed controls follow the matching
 Sender-reported runtime capability. The browser receives no raw G-code, bearer
 token, or owner-lease token.
 
+Both views expose **Pause** (immediate feed hold) and **After stroke**.
+Pause-after-stroke is Sender-owned: the requested state survives page/network
+disconnects, the current stroke continues, and the stream holds only after the
+next acknowledged `M5` plus `G65 P115` pen-clear. The UI shows **Pause queued**
+while pending and **Paused safely at pen-up** after the boundary; Resume
+continues from that boundary without sending a mid-stroke hold. Jobs without
+a P115 clear boundary fail closed and cannot arm this action.
+
 Each queued package card exposes one **Start package print** action for a
 Queued package or **Resume package print** for the next incomplete channel of a
 Blocked/InProgress package without an active job. It is enabled only for the
@@ -226,6 +237,20 @@ incomplete channel on resume) and that C → M → K advance in the Sender only
 after verified completion and fresh safety checks; the physical E-stop remains
 independent. The phone, laptop console, and embedded Converter V2 Device view
 all show the same queued-package action.
+
+Packages uploaded with manual pen-change mode enter **AwaitingPenChange**
+after every verified channel park. The prompt is sequential and singular:
+after Y completes it asks only for the Cyan pen, after C only Magenta, and
+after M only Black. Confirmation uses **Confirm pen change · Start C/M/K**;
+the Sender retains registration, starts only that next channel, and clears and
+parks it before the following prompt. Automatic-advance packages keep the
+previous Y → C → M → K behavior.
+
+Current print ETA is phase-aware: acknowledged command timing is grouped into
+Drawing, Travel, Pen, Dwell, and Other work and blended with the calibrated
+plan. Queue cards and overview also show estimated whole-package motion
+remaining; manual pen-change waits are excluded because their duration is
+operator-controlled.
 
 The touch **Pen tools** page enables **Home & Register** and **Pen Lift & Park**
 only when the commissioning proxy policy is enabled, the Sender reports
@@ -329,6 +354,7 @@ With `--allow-runtime-controls`, the HMI server additionally exposes only:
 ```text
 POST /api/sender/controller/runtime/feed-override
 POST /api/sender/controller/runtime/hold
+POST /api/sender/controller/runtime/pause-after-stroke
 POST /api/sender/controller/runtime/resume
 POST /api/sender/controller/runtime/stop
 POST /api/sender/jobs/{jobId}/start
@@ -336,7 +362,8 @@ POST /api/sender/work-queue/packages/{packageId}/print
 ```
 
 The feed endpoint accepts only JSON with one integer `percent` from `10` to
-`200`; the hold/resume/stop routes accept no request body. These are job-scoped
+`200`; the hold/pause-after-stroke/resume/stop routes accept no request body.
+These are job-scoped
 runtime actions, not persistent controller settings. They do not require the
 desktop owner lease, so the phone or laptop HMI can adjust or pause an active
 job. The Sender service owns the controller boundary and final action gate.
@@ -392,21 +419,21 @@ through this proxy.
 The kiosk starts at the live monitor URL, not forced demo mode. **Home → System
 status → Try interactive demo** remains available for simulation review.
 
-The guarded FIFO package-print/resume, cache-busted asset, phone, and embedded
-desktop HMI OTA was deployed on 2026-12-22. Active release:
+The manual pen-change, pause-after-stroke, phase-aware ETA, cache-busted asset,
+phone, and embedded desktop HMI OTA was deployed on 2026-12-22. Active release:
 
 ```text
-20a30fee-dirty-20261223014358
+514cd54f-dirty-20261223021324
 ```
 
 Previous rollback release:
 
 ```text
-b2c86c15-dirty-20261223010300
+20a30fee-dirty-20261223014358
 ```
 
 The archive SHA-256 was
-`d9965320e342e72e101d4e1129ee2295089d994a717084a5741c587c9123264c`.
+`2f2cb8693a7e37c6f5fed3758cf39bf1c1b6b50adf0214affd401e036a0e40d9`.
 Exactly two HMI releases remain. The `dirty` suffix records the checksummed
 working-tree build used before this change was committed. The bundle contains
 only the allowlisted HMI/deployment paths; unrelated workspace changes,
@@ -416,20 +443,19 @@ Post-deploy verification showed the HMI web, user kiosk, settings, camera,
 display-power, battery-guard and Sender services active. Tailnet
 `/api/sender/runtime-policy` returned
 `{"runtimeControlsEnabled":true,"commissioningMacrosEnabled":true}`. Both
-entry documents requested `20261222-packagepark` assets; the served app and
-desktop scripts explicitly say one Home & Register covers all four channels
-and each channel clears/parks before the next. The
-`operator-controls.js` exposes `canPrintPackage` / `requestPrintPackage`, the
-desktop script renders `data-print-package`, and the installed `server.py`
-contains the fixed package-print route. The installed unit invokes `server.py`
-with both proxy flags.
-`/api/sender/monitor` reported `grblhal-telnet`, hardware authority true,
-commissioning capability true, connected fresh Idle, no active job/operation,
-and an empty work queue. No package-print or macro POST was used during OTA or
-verification; the first package-print request remains a supervised operator
-acceptance check. After this HMI verification the machine Ethernet lost
-carrier; the current hardware-link condition is recorded in
-[`../v2/deploy/rpi4/README.md`](../v2/deploy/rpi4/README.md).
+entry documents requested `20261222-smartops` assets; the served phone and
+desktop scripts contain `AwaitingPenChange`, sequential Cyan/Magenta/Black
+prompts, `pause-after-stroke`, status text, and phase/package ETA display.
+`operator-controls.js` exposes `canPauseAfterStroke` and package pen-change
+eligibility; `server.py` maps the fixed pause-after-stroke and package routes.
+The installed unit invokes `server.py` with both proxy flags.
+`/api/sender/monitor` reported no active job/operation and an empty queue.
+The operator intentionally powered the plotter off because of an approaching
+storm, so hardware observation is `Disconnected`; no hardware or motion
+validation was attempted. The Sender service stayed active with zero restarts.
+The deployed Sender build handles initial connect failure, but the final local
+cleanup that detaches an already-established dead client so the monitor can
+actually reconnect awaits the next safe Sender OTA.
 
 ### HMI OTA
 

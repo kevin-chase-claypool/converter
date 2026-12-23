@@ -263,6 +263,24 @@ app.MapPost(
     });
 
 app.MapPost(
+    "/api/v1/controller/runtime/pause-after-stroke",
+    async (
+        SenderSupervisor supervisor,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            return Results.Ok(
+                await supervisor.PauseActiveJobAfterStrokeAsync(
+                    cancellationToken));
+        }
+        catch (Exception exception)
+        {
+            return MapException(exception);
+        }
+    });
+
+app.MapPost(
     "/api/v1/controller/runtime/resume",
     async (
         SenderSupervisor supervisor,
@@ -521,9 +539,13 @@ app.MapPost(
         SenderPackageUploadRequest? packageRequest;
         try
         {
+            var packageJsonOptions = new JsonSerializerOptions(
+                JsonSerializerDefaults.Web);
+            packageJsonOptions.Converters.Add(
+                new JsonStringEnumConverter());
             packageRequest = JsonSerializer.Deserialize<SenderPackageUploadRequest>(
                 body,
-                new JsonSerializerOptions(JsonSerializerDefaults.Web));
+                packageJsonOptions);
         }
         catch (JsonException exception)
         {
@@ -810,7 +832,21 @@ app.MapPost(
 var supervisor = app.Services.GetRequiredService<SenderSupervisor>();
 var initialization = await supervisor.InitializeAsync(
     app.Lifetime.ApplicationStopping);
-await supervisor.ConnectAsync(app.Lifetime.ApplicationStopping);
+try
+{
+    await supervisor.ConnectAsync(app.Lifetime.ApplicationStopping);
+}
+catch (OperationCanceledException) when (
+    app.Lifetime.ApplicationStopping.IsCancellationRequested)
+{
+    throw;
+}
+catch (Exception exception)
+{
+    app.Logger.LogWarning(
+        exception,
+        "Initial controller connection failed; Sender remains available and the background monitor will retry.");
+}
 app.Logger.LogInformation(
     "Loaded {LoadedJobs} persistent sender job(s); {InterruptedJobs} in-progress job(s) were marked Interrupted; {QuarantinedJobs} invalid job(s) were quarantined.",
     initialization.LoadedJobs,

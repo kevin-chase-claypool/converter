@@ -1,23 +1,26 @@
 # Converter V2 Pi Sender Service
 
-This is the first staged Pi-local sender service. It provides an executable
-HTTP contract and job lifecycle using a mock controller transport.
+This is the Pi-local sender service. It provides the authenticated supervisor
+HTTP contract and job lifecycle with a safe mock default and an explicitly
+configured real grblHAL Telnet transport.
 
-**Safety boundary:** this build has `hardwareAuthority=false`. It has an
-optional, disabled-by-default, read-only grblHAL Telnet probe. When enabled, the
-probe can connect to `10.10.10.2:23`, capture the banner, send only `?`, and
-parse fresh status/alarm information. It has no G-code, macro, jog, or motion
-command channel.
+**Safety boundary:** source defaults keep hardware authority, runtime controls,
+and commissioning off. The deployed Pi configuration enables them only behind
+the owner lease, safety evidence, matching profile, verified plan, exact
+asserted-input baseline, and typed routes described below. The separate
+read-only grblHAL Telnet probe remains disabled because the real transport owns
+the single controller connection.
 
 Do not treat a connected controller as permission to print. Job start/stop and
 HMI transport controls remain authority-disabled until the separate
 sender/safety gates pass.
 
-The mock controller session exposes an authenticated read-only grblHAL settings
+The controller session exposes an authenticated read-only grblHAL settings
 snapshot and job-scoped runtime controls. Feed override is nonpersistent and
-available only while Running or Held; hold, resume, and stop use the same active
-job state machine without requiring the desktop owner lease. Persistent `$`
-settings writes and raw commands are not exposed.
+available only while Running or Held; immediate hold, P115-boundary
+pause-after-stroke, resume, and stop use the same active-job state machine
+without requiring the desktop owner lease. Persistent `$` settings writes and
+raw commands are not exposed.
 
 Jobs are now persisted atomically on disk. A restart reloads uploaded jobs and
 idempotency keys. Any job persisted in `Starting`, `Running`, or `Held` becomes
@@ -35,7 +38,8 @@ unavailable and fail-closed. The opt-in real transport instead uses
 controller, controller-bound home/P100/pre-start pen-clear evidence, a configured
 matching active profile, a verified immutable plan, and controller input flags
 matching the configured exact baseline. The deployed Pi release runs the real
-transport for read-only observation with hardware authority off.
+transport with hardware authority, runtime controls, and guarded commissioning
+enabled for the isolated machine network.
 
 ## Opt-in grblHAL Telnet transport source
 
@@ -63,6 +67,19 @@ When enabled, the transport reads status and `$$` settings on that connection,
 publishes fresh controller/probe snapshots, streams job lines one-at-a-time
 awaiting `ok`, and implements feed override plus feed-hold/cycle-start/soft-reset
 runtime bytes when runtime controls are separately enabled.
+
+The job stream also stops safely at a pen-up when requested. If the program
+contains `M5` followed by `G65 P115 Q0/Q1`, `pause-after-stroke` arms a
+Sender-owned gate. The transport continues through the current stroke, waits
+for the acknowledged clear boundary, and holds before sending the next line.
+Resume releases that same gate; it does not inject a mid-stroke feed hold.
+
+Per job it counts command kinds before streaming and publishes
+`activeJobCommandPhases` in the probe: totals, completed counts, sample counts,
+and exponentially weighted acknowledgement latency for Draw, Travel, Tool,
+Dwell, and Other phases. Phone and desktop ETA helpers combine those live
+phase estimates with the calibrated plan and expose package-remaining motion
+time without counting manual pen-change waits.
 
 Job lines use the 30-second `JobCommandTimeoutMs`, allowing P115's bounded
 `B12` toolhead waits. After the last line, `JobCompletionTimeoutMs` defaults
@@ -123,13 +140,15 @@ Missing required evidence, a profile mismatch, plan bytes that fail their
 stored SHA-256 check, a stale/non-Idle controller observation, or an
 asserted-input set that differs from the configured exact baseline block
 Preflight; elapsed wall time alone does not invalidate controller-bound
-evidence. The RPI4-HMI
-deployment enables only read-only observation; hardware authority, runtime
-controls, and commissioning actions remain off.
-Reconnect and character-counting flow control remain open. The real transport
-now supplies verified job-completion evidence to the supervisor after M2,
-P115-after-M5 clear, fresh Idle, and measured G53 park; live drawing
-qualification remains pending.
+evidence. The real transport supplies verified job-completion evidence to the
+supervisor after M2, P115-after-M5 clear, fresh Idle, and measured G53 park.
+
+An unreachable controller no longer aborts service startup: `/healthz` remains
+available and `ControllerProbeMonitor` retries at `ReconnectDelayMs`. If an
+established poll fails, Sender invalidates evidence, cancels the active stream,
+detaches and disposes the dead client, and opens a fresh session on a later
+retry without auto-resuming the job. Character-counting flow control remains
+open.
 
 ## Local run
 
@@ -169,15 +188,16 @@ All routes require the sender bearer token unless noted otherwise:
 | `GET /api/v1/controller/runtime` | Current feed percentage and action capabilities |
 | `POST /api/v1/controller/runtime/feed-override` | Job-scoped target percent `10..200`, no owner lease |
 | `POST /api/v1/controller/runtime/hold` | Job-scoped active-job hold, no owner lease |
+| `POST /api/v1/controller/runtime/pause-after-stroke` | Hold at the next acknowledged M5/P115 pen-clear boundary, no owner lease |
 | `POST /api/v1/controller/runtime/resume` | Job-scoped active-job resume, no owner lease |
 | `POST /api/v1/controller/runtime/stop` | Job-scoped active-job stop, no owner lease |
 | `POST /api/v1/controller/home-register` | Real transport only; owner lease plus `X-Commissioning-Confirm: RUN_HOME_AND_REGISTER`; sends `G65 P113` |
 | `POST /api/v1/controller/pen-up-park` | Real transport only; owner lease plus `X-Commissioning-Confirm: RUN_PEN_UP_AND_PARK`; sends `G65 P116` |
 
 There is intentionally no `POST /api/v1/controller/settings` route in this
-milestone. The default and deployed mock configuration still reports
+milestone. Source-default and mock configurations report
 `hasHardwareAuthority=false`; real runtime and commissioning routes require
-their separate explicit flags.
+their separate explicit flags and the deployed evidence gates.
 
 ## Read-only grblHAL probe
 
@@ -280,18 +300,19 @@ fails:
   -User rpi
 ```
 
-The Pi4 service currently runs from
+The Pi4 service runs from
 `/opt/converter-v2/sender-releases/<release-id>` through
-`/opt/converter-v2/sender`, listens only on `127.0.0.1:8767`, and reports mock
-mode with no hardware authority. The installer does not grant `dialout` access
-in this stage. See [`../../deploy/rpi4/README.md`](../../deploy/rpi4/README.md)
-for the exact deployment, rollback, and verification boundary.
+`/opt/converter-v2/sender`, listens only on `127.0.0.1:8767`, and uses the
+explicit real-transport configuration on the isolated machine network. The
+installer does not grant `dialout` access. See
+[`../../deploy/rpi4/README.md`](../../deploy/rpi4/README.md) for the exact
+release, rollback, and verification boundary.
 
 ## API
 
 | Method | Route | Purpose |
 |---|---|---|
-| `GET` | `/healthz` | Read mock mode, hardware-authority flag, and read-only probe state |
+| `GET` | `/healthz` | Read service mode, hardware-authority flag, and probe state |
 | `GET` | `/api/v1/status` | Read sender status plus the current probe snapshot |
 | `GET` | `/api/v1/controller` | Read the latest read-only grblHAL observation |
 | `GET` | `/api/v1/diagnostics` | Read status, storage, runtime, config, probe, and jobs |
@@ -315,9 +336,9 @@ for the exact deployment, rollback, and verification boundary.
 | `POST` | `/api/v1/jobs/{id}/validate` | Verify the stored job identity |
 | `POST` | `/api/v1/jobs/{id}/preflight` | Evaluate current safe-state evidence |
 | `POST` | `/api/v1/jobs/{id}/recover` | Review an Interrupted job as safely stopped |
-| `POST` | `/api/v1/jobs/{id}/start` | Start the mock job |
-| `POST` | `/api/v1/jobs/{id}/pause` | Enter mock hold |
-| `POST` | `/api/v1/jobs/{id}/resume` | Resume mock hold |
+| `POST` | `/api/v1/jobs/{id}/start` | Validate-gated start on the configured transport |
+| `POST` | `/api/v1/jobs/{id}/pause` | Enter feed hold |
+| `POST` | `/api/v1/jobs/{id}/resume` | Resume from feed hold |
 | `POST` | `/api/v1/jobs/{id}/stop` | Stop and return controller to Idle |
 
 Upload headers:
@@ -336,7 +357,8 @@ payloads above 8 MiB by default, and stores immutable jobs on disk.
 Idempotent uploads return the existing job across service restarts.
 
 CMYK package upload is one owner-leased JSON request containing `Y`, `C`, `M`,
-and `K` program bodies. The supervisor canonicalizes the order, persists four
+and `K` program bodies plus optional `penChangeMode` (`Automatic` or `Manual`).
+The supervisor canonicalizes the order, persists four
 immutable jobs plus `work-queue.json`, and returns the queued package summary.
 `/api/v1/monitor` and the SSE `sender-state` snapshot embed `workQueue` with the
 FIFO packages and last-10 completed packages. Start order is enforced against
@@ -346,8 +368,15 @@ after Running. Verified completion through `AcknowledgeJobCompletionAsync`
 advances to the next channel only after a new safety snapshot passes; Stop,
 Fault, safety rejection, or restart disarms continuation. Completed history
 moves only through that core evidence hook; the mock transport supplies no
-hardware authority or completion and the past-prints list therefore stays
-empty in the current deployed mode.
+hardware authority or completion, so past-prints remains empty in mock usage.
+
+In `Manual` mode, completion parks the channel and clears continuation instead
+of advancing. The package enters `AwaitingPenChange`, and the next guarded
+`/print` request confirms only the next Cyan, Magenta, or Black channel while
+retaining registration. Automatic mode remains unchanged. Queue program
+summaries include `estimatedDurationSeconds` and `lineCount` so UIs can show
+whole-package motion remaining from live, planned, or measured completed-channel
+timing; manual waits are excluded.
 
 The owner-leased history reprint route never resets completed jobs or removes
 the archived package. It verifies and reads the four stored programs, creates

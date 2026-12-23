@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261222-manual-pen-change-boundary-pause-eta"></a>
+### 🟩 2026-12-22 - SENDER/HMI/CMYK/ETA/DEPLOYED - Sequential pen changes, boundary pause, and phase ETA
+
+- CMYK packages now carry `Automatic` or `Manual` pen-change mode. Converter V2
+  defaults to manual; after each verified parked channel Sender clears
+  continuation, presents `AwaitingPenChange` with one `currentChannel`, and
+  asks only for Cyan after Y, Magenta after C, then Black after M. Confirmation
+  starts that one channel, retains registration, and does not repeat P113.
+- Added Sender-owned `pause-after-stroke` through REST and the fixed HMI proxy.
+  It is accepted only for a Running program with M5 followed by G65 P115 Q0/Q1,
+  continues the current stroke, and gates the stream before the next line after
+  the acknowledged clear boundary. Resume releases the same gate; immediate
+  feed hold remains separate. Phone, desktop, and embedded Device expose the
+  control and pending/paused states.
+- The real transport now publishes per-kind Draw/Travel/Tool/Dwell/Other totals,
+  completed counts, samples, and acknowledgement EWMA. Phone/desktop ETA
+  blends phase estimates with the calibrated plan; package cards combine live
+  active ETA, stored planned duration, or measured completed-channel rate and
+  exclude manual pen-change waits.
+- While the controller was intentionally off, the first Sender OTA
+  `514cd54f-dirty-20261223020859` exited on failed startup connect and rolled
+  back. Startup now stays healthy and the monitor retries. Final review then
+  found an established poll failure left `_client` attached; the current tree
+  detaches/disposes it, cancels the active stream, invalidates evidence, and
+  allows a fresh connection without auto-resume. That final cleanup is local
+  and was not deployed during the storm power-down.
+- Verification: full Debug and isolated Release .NET **522/522**, JavaScript
+  syntax/phone/desktop/ETA/WebGL checks, and HMI Python **78/78** pass. Sender
+  `514cd54f-dirty-20261223021152` and HMI
+  `514cd54f-dirty-20261223021324` are active with `20261222-smartops` assets,
+  zero Sender restarts, no active job/operation, empty queue, and hardware
+  `Disconnected` after the operator shut everything down for the approaching
+  storm. No homing, macro, reconnect-to-hardware, or motion test was sent.
+- Evidence: `WSW-20261222-025`, `ADR-111`.
+- Category: windows-software, rp23cnc-software, sender, hmi, converter-v2,
+  cmyk, package, pen-change, pause-after-stroke, phase-eta, reconnect, storm.
+
 <a id="elog-20261222-preserve-registration-cmyk-channels"></a>
 ### 🟩 2026-12-22 - RP23CNC/SENDER/CONTINUITY/DEPLOYED - Preserve P113 across YCMK channels
 

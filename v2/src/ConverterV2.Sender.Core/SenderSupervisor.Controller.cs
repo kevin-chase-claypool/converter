@@ -29,6 +29,17 @@ public sealed partial class SenderSupervisor
         return _transport.GetRuntimeControls();
     }
 
+    public async Task<SenderRuntimeControlSnapshot>
+        PauseActiveJobAfterStrokeAsync(
+            CancellationToken cancellationToken)
+    {
+        RequireRuntimeControls();
+        var jobId = RequireActiveJobId();
+        await PauseAfterStrokeAsync(jobId, cancellationToken)
+            .ConfigureAwait(false);
+        return _transport.GetRuntimeControls();
+    }
+
     public async Task<SenderRuntimeControlSnapshot> ResumeActiveJobAsync(
         CancellationToken cancellationToken)
     {

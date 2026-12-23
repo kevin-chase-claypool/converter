@@ -337,7 +337,10 @@ public sealed class WorkQueueTests
                 jobStore: new FileSystemJobStore(directory),
                 workQueueStore: new FileSystemWorkQueueStore(directory));
             var completed = await first.UploadPackageAsync(
-                PackageRequest("completed", "profile-a"),
+                PackageRequest(
+                    "completed",
+                    "profile-a",
+                    penChangeMode: SenderPackagePenChangeMode.Manual),
                 TestContext.Current.CancellationToken);
             foreach (var program in completed.Programs)
             {
@@ -360,7 +363,11 @@ public sealed class WorkQueueTests
                 workQueueStore: new FileSystemWorkQueueStore(directory));
             var snapshot = restarted.GetWorkQueueSnapshot();
 
-            Assert.Equal(completed.Id, Assert.Single(snapshot.PastPrints).Id);
+            var history = Assert.Single(snapshot.PastPrints);
+            Assert.Equal(completed.Id, history.Id);
+            Assert.Equal(
+                SenderPackagePenChangeMode.Manual,
+                history.PenChangeMode);
             var pending = Assert.Single(snapshot.Queue);
             Assert.Equal(queued.Id, pending.Id);
             Assert.Equal(
@@ -505,6 +512,109 @@ public sealed class WorkQueueTests
         Assert.Equal(4, past.CompletedPrograms);
         Assert.False(past.AutoPrintArmed);
         Assert.Null(past.AutoPrintBlockedReason);
+    }
+
+    [Fact]
+    public async Task Manual_pen_change_package_waits_after_each_parked_channel()
+    {
+        var supervisor = await CreateSupervisorAsync();
+        var package = await supervisor.UploadPackageAsync(
+            PackageRequest(
+                "manual-pens",
+                "profile-a",
+                penChangeMode: SenderPackagePenChangeMode.Manual),
+            TestContext.Current.CancellationToken);
+
+        var started = await supervisor.PrintPackageAsync(
+            package.Id,
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(WorkQueuePackageState.InProgress, started.State);
+        Assert.Equal(SenderPackagePenChangeMode.Manual, started.PenChangeMode);
+        Assert.True(started.AutoPrintArmed);
+
+        foreach (var (completedChannel, nextChannel) in new[]
+                 {
+                     ("Y", "C"),
+                     ("C", "M"),
+                     ("M", "K")
+                 })
+        {
+            var current = Assert.Single(
+                supervisor.GetWorkQueueSnapshot().Queue);
+            Assert.Equal(completedChannel, current.CurrentChannel);
+            await supervisor.AcknowledgeJobCompletionAsync(
+                current.CurrentJobId!,
+                CompleteEvidence(),
+                TestContext.Current.CancellationToken);
+
+            var waiting = Assert.Single(
+                supervisor.GetWorkQueueSnapshot().Queue);
+            Assert.Equal(
+                WorkQueuePackageState.AwaitingPenChange,
+                waiting.State);
+            Assert.Equal(nextChannel, waiting.CurrentChannel);
+            Assert.False(waiting.AutoPrintArmed);
+            Assert.Null(waiting.AutoPrintBlockedReason);
+            Assert.Null(supervisor.GetStatus().ActiveJobId);
+            Assert.Equal(
+                SenderJobState.Uploaded,
+                waiting.Programs
+                    .Single(program => program.Channel == nextChannel)
+                    .State);
+
+            var resumed = await supervisor.PrintPackageAsync(
+                waiting.Id,
+                TestContext.Current.CancellationToken);
+            Assert.Equal(WorkQueuePackageState.InProgress, resumed.State);
+            Assert.True(resumed.AutoPrintArmed);
+            Assert.Equal(
+                SenderJobState.Running,
+                resumed.Programs
+                    .Single(program => program.Channel == nextChannel)
+                    .State);
+        }
+
+        var finalChannel = Assert.Single(
+            supervisor.GetWorkQueueSnapshot().Queue);
+        Assert.Equal("K", finalChannel.CurrentChannel);
+        await supervisor.AcknowledgeJobCompletionAsync(
+            finalChannel.CurrentJobId!,
+            CompleteEvidence(),
+            TestContext.Current.CancellationToken);
+
+        var final = supervisor.GetWorkQueueSnapshot();
+        Assert.Empty(final.Queue);
+        var completed = Assert.Single(final.PastPrints);
+        Assert.Equal(WorkQueuePackageState.Completed, completed.State);
+        Assert.Equal(
+            SenderPackagePenChangeMode.Manual,
+            completed.PenChangeMode);
+    }
+
+    [Fact]
+    public async Task Package_identity_includes_pen_change_mode()
+    {
+        var supervisor = await CreateSupervisorAsync();
+
+        var automatic = await supervisor.UploadPackageAsync(
+            PackageRequest("mode-check", "profile-a"),
+            TestContext.Current.CancellationToken);
+        var manual = await supervisor.UploadPackageAsync(
+            PackageRequest(
+                "mode-check",
+                "profile-a",
+                penChangeMode: SenderPackagePenChangeMode.Manual),
+            TestContext.Current.CancellationToken);
+
+        Assert.NotEqual(automatic.Id, manual.Id);
+        Assert.Equal(
+            SenderPackagePenChangeMode.Automatic,
+            automatic.PenChangeMode);
+        Assert.Equal(
+            SenderPackagePenChangeMode.Manual,
+            manual.PenChangeMode);
+        Assert.Equal(2, supervisor.GetWorkQueueSnapshot().Queue.Count);
     }
 
     [Fact]
@@ -662,7 +772,9 @@ public sealed class WorkQueueTests
     private static SenderPackageUploadRequest PackageRequest(
         string packageName,
         string profileId,
-        bool shuffle = false)
+        bool shuffle = false,
+        SenderPackagePenChangeMode penChangeMode =
+            SenderPackagePenChangeMode.Automatic)
     {
         var programs = new List<SenderPackageProgramUpload>
         {
@@ -692,7 +804,8 @@ public sealed class WorkQueueTests
             packageName,
             profileId,
             $"{packageName}-set.json",
-            programs);
+            programs,
+            PenChangeMode: penChangeMode);
     }
 
     private static async Task<SenderSupervisor> CreateSupervisorAsync(

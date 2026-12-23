@@ -49,6 +49,9 @@ public sealed class ControllerProbeMonitor : BackgroundService
     {
         if (_transport is not null)
         {
+            await MaintainTransportConnectionAsync(
+                _transport,
+                stoppingToken);
             return;
         }
         if (!_options.Enabled)
@@ -166,6 +169,49 @@ public sealed class ControllerProbeMonitor : BackgroundService
                 await Task.Delay(_options.ReconnectDelayMs, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+    }
+
+    private async Task MaintainTransportConnectionAsync(
+        GrblHalControllerTransport transport,
+        CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            if (transport.State == SenderControllerState.Disconnected)
+            {
+                try
+                {
+                    await transport.ConnectAsync(stoppingToken);
+                    _logger.LogInformation(
+                        "Connected real grblHAL transport to {Endpoint}.",
+                        _options.Endpoint);
+                }
+                catch (OperationCanceledException) when (
+                    stoppingToken.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    _logger.LogWarning(
+                        exception,
+                        "Real grblHAL transport connection to {Endpoint} failed; will retry.",
+                        _options.Endpoint);
+                }
+            }
+
+            try
+            {
+                await Task.Delay(
+                    _options.ReconnectDelayMs,
+                    stoppingToken);
+            }
+            catch (OperationCanceledException) when (
+                stoppingToken.IsCancellationRequested)
             {
                 return;
             }

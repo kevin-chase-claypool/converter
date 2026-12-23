@@ -46,6 +46,13 @@ public enum ControllerJobCommandKind
     Draw
 }
 
+public sealed record ControllerCommandPhaseTelemetry(
+    ControllerJobCommandKind Kind,
+    long TotalCommands,
+    long CompletedCommands,
+    long SampleCount,
+    double? AverageAcknowledgementMs);
+
 public enum ControllerProbeConnectionState
 {
     Disabled,
@@ -99,6 +106,9 @@ public sealed record ControllerProbeSnapshot(
     DateTimeOffset? ActiveJobPhaseStartedAt = null,
     double? ActiveJobCommandsPerSecond = null,
     double? ActiveJobAcknowledgementLatencyMs = null,
-    ControllerSafetyEvidenceSnapshot? CommissioningEvidence = null);
+    ControllerSafetyEvidenceSnapshot? CommissioningEvidence = null,
+    IReadOnlyList<ControllerCommandPhaseTelemetry>? ActiveJobCommandPhases = null,
+    bool ActiveJobPauseAfterStrokePending = false,
+    bool ActiveJobPausedAfterStroke = false);
 
 public sealed class GrblHalProtocolException(string message) : Exception(message);

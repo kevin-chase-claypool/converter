@@ -49,6 +49,8 @@ SENDER_RUNTIME_POST_PATHS = {
         "/api/v1/controller/runtime/feed-override",
     "/api/sender/controller/runtime/hold":
         "/api/v1/controller/runtime/hold",
+    "/api/sender/controller/runtime/pause-after-stroke":
+        "/api/v1/controller/runtime/pause-after-stroke",
     "/api/sender/controller/runtime/resume":
         "/api/v1/controller/runtime/resume",
     "/api/sender/controller/runtime/stop":

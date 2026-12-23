@@ -2084,10 +2084,14 @@
                                            Foreground="#AFC0CE"
                                            TextWrapping="Wrap"
                                            Text="{Binding CmykPackageStatus}" />
+                                <CheckBox Margin="0,0,0,9"
+                                          IsChecked="{Binding RequireCmykPenChange}"
+                                          Foreground="#D8E3EC"
+                                          Content="Pause for pen change between Y → C → M → K" />
                                 <TextBlock FontSize="10"
                                            Foreground="#6F879A"
                                            TextWrapping="Wrap"
-                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Send to printer queues it without starting motion. Send and print starts Y and advances C → M → K only after verified completion and a fresh safety check for each channel." />
+                                           Text="CMYK mode sends the current audited set as four immutable jobs in one Y → C → M → K work-queue package. Send to printer queues it without starting motion. Send and print starts Y; with pen-change pause enabled, each channel parks and waits for confirmation before the next color pen starts." />
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

@@ -309,6 +309,8 @@ public sealed class SenderMainViewModelTests
 
         Assert.Contains("Y → C → M → K", viewModel.CmykPackageStatus);
         Assert.Contains("Queued", viewModel.CmykPackageStatus);
+        Assert.Contains("automatic advance", viewModel.CmykPackageStatus);
+        Assert.True(viewModel.RequireCmykPenChange);
     }
 
     [Fact]

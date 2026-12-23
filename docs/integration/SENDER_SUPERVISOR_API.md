@@ -28,6 +28,13 @@ messages followed by fresh Idle status. It remains in memory until a
 controller stop/reset, fault or transport failure, disconnect, or Sender
 restart; elapsed wall time alone does not expire it.
 
+Controller connection failure is non-fatal at Sender startup: the service
+stays available for `/healthz`, authenticated reads, and HMI monitoring while
+`ControllerProbeMonitor` retries at `ReconnectDelayMs`. An established poll
+failure invalidates safety evidence, cancels the active stream, detaches and
+disposes the dead client, and leaves the same loop free to open a fresh
+controller session. It never resumes an interrupted job.
+
 On 2026-12-21 the isolated machine switch was installed and the Pi
 `converter-machine-eth0` profile was activated at `10.10.10.10/24`. RP23CNC at
 `10.10.10.2:23` returned `GrblHAL 1.1f`; the Pi service was moved from the mock
@@ -64,11 +71,11 @@ and off-bed park. A supervised two-inch square completed automatically in
 | Deployment | versioned OTA release behind an atomic symlink |
 | Startup recovery | reload jobs; mark Starting/Running/Held as Interrupted |
 | Persistent mutation ownership | one short-lived owner lease; 60 s default |
-| Runtime controls | job-scoped feed override and hold/resume/stop; no owner lease |
+| Runtime controls | job-scoped feed override, immediate hold, P115-boundary pause-after-stroke, and resume/stop; no owner lease |
 | Persistent settings | read-only snapshot; writes disabled |
 | Production safety gate | fail-closed without fresh controller-bound evidence, configured profile, verified stored plan, and exact expected asserted-input baseline |
 | HMI monitor | authenticated SSE through `127.0.0.1:8766` |
-| HMI operator proxy | typed feed/hold/resume/stop, guarded job Start, FIFO-head package Start/Resume, and history reprint; disabled by default |
+| HMI operator proxy | typed feed/hold/pause-after-stroke/resume/stop, guarded job Start, FIFO-head package Start/Resume plus manual pen-change confirmation, and history reprint; disabled by default |
 | HMI commissioning proxy | separate default-off opt-in exposing only guarded P113 and P116; requires the operator proxy flag |
 | Preview | bounded SVG generated from immutable G-code X/Y moves |
 | Diagnostics | authenticated read-only status/storage/integrity/support bundle |
@@ -160,6 +167,10 @@ settings-write route.
 Returns the current `SenderRuntimeControlSnapshot`. Feed override is
 nonpersistent and adjustable only while Running or Held. `canPause`,
 `canResume`, and `canStop` reflect the active job and controller state.
+`canPauseAfterStroke` is true only for a Running Sender-owned job whose
+program contains an `M5` followed by a `G65 P115` `Q0`/`Q1` clear boundary.
+`pauseAfterStrokePending` reports an accepted pending request, and
+`pausedAfterStroke` reports that the stream gate is holding at that boundary.
 
 ### POST `/api/v1/controller/runtime/feed-override`
 
@@ -168,6 +179,7 @@ This job-scoped runtime control does not require `X-Owner-Lease` and is
 rejected unless the controller is Running or Held.
 
 ### POST `/api/v1/controller/runtime/hold`
+### POST `/api/v1/controller/runtime/pause-after-stroke`
 ### POST `/api/v1/controller/runtime/resume`
 ### POST `/api/v1/controller/runtime/stop`
 
@@ -176,6 +188,14 @@ requirement. They resolve the active job and delegate to the existing
 supervisor hold/resume/stop state machine. The real transport keeps them
 disabled unless runtime controls are configured and its current controller
 state/capabilities permit the requested action.
+
+`hold` sends the realtime feed-hold byte. `pause-after-stroke` never sends a
+mid-stroke hold: it records a Sender-owned pending request, lets the current
+stroke finish, and stops the stream before sending the next line once the
+transport observes the acknowledged M5/P115 clear boundary. The supervisor
+transitions the job from Running to Held when the gate is reached. Resume
+releases that gate and continues the same stream; Stop cancels the gate and
+uses the existing controlled-stop sequence.
 
 ### HMI operator Start proxy
 
@@ -197,7 +217,9 @@ Cyan → Magenta → Black channel, and owns automatic continuation after truste
 completion and fresh safety evidence. The phone, desktop, and embedded
 Converter Device views share `operator-controls.js` eligibility and request
 policy; non-head packages and active-job/stale/policy-off states remain
-disabled.
+disabled. For a `Manual` package the FIFO-head action becomes the singular
+**Confirm pen change · Start C/M/K** control, exposing only the next channel
+from Sender's `AwaitingPenChange` summary; the browser cannot choose a channel.
 
 ### Diagnostics and support routes
 
@@ -256,6 +278,17 @@ Returns the current `SenderMonitorSnapshot`:
     "activeJobPhaseStartedAt": "2026-12-22T...",
     "activeJobCommandsPerSecond": 4.7,
     "activeJobAcknowledgementLatencyMs": 38.2,
+    "activeJobCommandPhases": [
+      {
+        "kind": "Draw",
+        "totalCommands": 8120,
+        "completedCommands": 3100,
+        "sampleCount": 3100,
+        "averageAcknowledgementMs": 31.4
+      }
+    ],
+    "activeJobPauseAfterStrokePending": false,
+    "activeJobPausedAfterStroke": false,
     "commissioningEvidence": {
       "homed": true,
       "registered": true,
@@ -306,7 +339,12 @@ Execution telemetry extends the same derived display model:
 - `activeJobPhaseStartedAt`: when the current phase/command kind began;
 - `activeJobCommandsPerSecond`: rolling ten-second acknowledgement rate; and
 - `activeJobAcknowledgementLatencyMs`: exponential moving average of command
-  send-to-response latency.
+  send-to-response latency;
+- `activeJobCommandPhases`: per-kind total/completed counts, sample count, and
+  exponentially weighted acknowledgement latency for `Draw`, `Travel`, `Tool`
+  (`M3`, `M5`, and all `G65 P115`), `Dwell`, and `Other`; and
+- `activeJobPauseAfterStrokePending` / `activeJobPausedAfterStroke`: Sender
+  boundary-pause state for the active stream.
 
 These values share the probe fingerprint and SSE snapshot. Command kind is a
 coarse visualization classification of the already streamed command, not a
@@ -314,6 +352,11 @@ second motion planner. The preview SVG's completed bands carry
 `data-command-start` / `data-command-end`, allowing the HMI to reveal segments
 only after their source command is acknowledged, with the prior percentage
 threshold retained as fallback.
+The phone, desktop, and Converter ETA displays derive remaining time per phase
+from remaining commands multiplied by that phase's acknowledgement average,
+then blend it with the calibrated plan. A whole package uses live ETA for the
+active channel plus stored plan duration or the measured completed-channel
+rate for future channels. Manual pen-change waiting time is excluded.
 
 `machinePosition`, `workCoordinateOffset`, and derived `workPosition` are
 latched across partial grblHAL status reports so an MPos-only report does not
@@ -370,10 +413,13 @@ The client:
 - uploads exact file content and the job/profile headers;
 - uploads an audited four-program CMYK set as one work-queue package;
 - requests sender-owned automatic printing of an uploaded package;
+- selects `Automatic` or `Manual` package pen-change mode, defaulting CMYK
+  packages to manual confirmation;
 - validates the immutable stored hash;
 - maps server `error`/`reasons` into typed client errors;
 - reads controller settings and runtime-control state;
-- sends job-scoped feed override and hold/resume/stop without an owner lease;
+- sends job-scoped feed override, immediate hold, pause-after-stroke, and
+  resume/stop without an owner lease;
 - supports owner-leased Pause, Resume, and Stop job methods.
 
 The desktop motion gate separates capabilities:
@@ -465,11 +511,15 @@ required with unique channels `Y`, `C`, `M`, and `K`; the service canonicalizes
 them to Yellow, Cyan, Magenta, Black order regardless of request order. Each
 program carries `channel`, `name`, `gcode`, and optional
 `estimatedDurationSeconds`; package fields are `name`, `profileId`,
-`manifestName`, and optional `idempotencyKey`.
+`manifestName`, optional `idempotencyKey`, and optional `penChangeMode`
+(`Automatic` or `Manual`, default `Automatic`).
 
 The service validates all four before creating their immutable jobs, rolls back
 jobs it created on failure, and persists one package record. Repeating the same
-content/package identity or idempotency key returns the existing package. The
+content/package identity or idempotency key returns the existing package;
+`penChangeMode` is part of package identity and is preserved by reprint. Queue
+program summaries also expose `estimatedDurationSeconds` and `lineCount` for
+package-remaining estimates. The
 route returns `201` with a `SenderPackageSummary`. A request above the bounded
 package body limit returns `413`; malformed or missing channels return `400`.
 
@@ -503,14 +553,22 @@ channel keeps the established G54 registration valid, so C → M → K does not
 repeat P113 and no elapsed-time blocker is applied. One package therefore
 requires one Home & Register before Y.
 
+With `penChangeMode: Manual`, trusted completion of Y, C, or M leaves that
+channel parked, clears process-local continuation, and reports package state
+`AwaitingPenChange` with the single next `currentChannel`. A new guarded
+`/print` request is the operator's confirmation: it validates/preflights/starts
+only that next channel and rearms the same one-channel boundary. `Automatic`
+packages retain unattended continuation. Manual waits are operator-controlled
+and excluded from motion ETA.
+
 Real job lines use `JobCommandTimeoutMs` (default 30 s) so bounded P115 B12
 toolhead waits can complete, and the final Idle wait uses
 `JobCompletionTimeoutMs` (default 10 min). `CommandTimeoutMs` remains the
 shorter timeout for control operations.
 
-The current mock transport has no hardware authority and cannot emit completion
-evidence, so live Upload-and-print calls fail closed and Upload only remains
-the usable mode.
+The default mock transport has no hardware authority and cannot emit completion
+evidence, so Upload-and-print calls fail closed outside the explicitly
+configured real transport and Upload only remains the usable mode.
 
 ### POST `/api/v1/work-queue/packages/{packageId}/reprint`
 
@@ -519,7 +577,8 @@ completed package in the last-10 `pastPrints` history. A reprint never resets
 the archived package or its completed jobs: it reads each immutable source
 program through the hash-verifying job store, creates four fresh job IDs with
 the same program identity and metadata, and enqueues a fresh package whose
-`reprintOfPackageId` identifies the history source.
+`reprintOfPackageId` identifies the history source and whose `penChangeMode`
+matches the source package.
 
 The route requires the work queue to be empty before creating the copy, or an
 existing queued reprint of the same source at the FIFO head. That second case
@@ -755,7 +814,8 @@ mock/off outside that reviewed configuration. Production work must preserve:
    it; P113 is refreshed explicitly before job authority is used, while P116 is
    optional service evidence.
 3. Controller status/event freshness and authoritative Idle/Alarm invalidation.
-   Disconnect/reconnect and character-counting flow control remain open.
+   Initial connection retry and established-link detach/reconnect are covered;
+   character-counting flow control remains open.
 4. Authenticated upload/start/pause/resume/stop with idempotency keys and the
    owner-lease boundary.
 5. Automatic completion from normal M2, P115 after M5, and measured park. The
@@ -794,8 +854,9 @@ loads the sender credential through systemd.
 The HMI runtime and commissioning proxy flags remain off by default in the
 generic CLI because Tailscale Serve uses the same HMI origin. The deployed Pi
 unit intentionally enables both for authenticated phone/laptop operator use.
-It exposes only the typed feed/hold/resume/stop, job Start, FIFO-head package
-Start/Resume, history reprint and two fixed
+It exposes only the typed feed/hold/pause-after-stroke/resume/stop, job Start,
+FIFO-head package Start/Resume plus manual pen-change confirmation, history
+reprint and two fixed
 commissioning routes above to clients that can reach the tailnet-only HMI.
 
 ## Integration test fixture

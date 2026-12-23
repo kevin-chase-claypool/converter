@@ -394,9 +394,10 @@ Windows sender client. With a configured sender URL, user-environment bearer
 token, matching profile, and planned job, it can upload immutable G-code,
 validate the stored hash, and request Preflight. Start Print remains disabled
 until the sender reports hardware authority and current safe-state evidence.
-The webview itself has no host bridge or motion authority. No controller
-streaming, calibration execution, homing, or physical motion is implemented in
-V2 yet.
+The webview itself has no host bridge or motion authority. V2's Sender owns the
+real grblHAL connection, streaming, runtime pause/resume/stop, and explicitly
+guarded P113/P116 commissioning actions; V2 does not open a second controller
+path or expose arbitrary macros or persistent setting writes.
 
 The persistent upper-right send menu presents two workflow-aware actions:
 
@@ -424,9 +425,13 @@ channel starts back at G54 center. Stop/reset, fault, disconnect, Sender
 restart, or a job that changes homing/work coordinates still invalidates the
 retained evidence. A blocked safety check leaves the package Blocked for
 operator retry. The Pi sender persists the queue and last-10 completed history
-shown by the HMI. The deployed mock transport has no hardware authority or
-completion source, so Send and print remains disabled there and Send to printer
-leaves packages queued.
+shown by the HMI. The Device CMYK panel's **Pause for pen change between
+Y → C → M → K** checkbox defaults on: each channel clears and parks, the package
+enters `AwaitingPenChange`, and phone/desktop/Converter show one sequential
+Cyan, Magenta, or Black confirmation before the next channel starts. Clearing
+the checkbox uses unattended automatic continuation. The safe mock default has
+no hardware authority or completion source, so Send and print remains disabled
+in mock mode and Send to printer leaves packages queued.
 
 Sender configuration is environment-only:
 
@@ -453,37 +458,43 @@ Framework 4.6.2, expects missing sibling binaries, and includes features outside
 the first plotter slice. Staging the source does not authorize controller
 connection, upload, or print.
 
-`ConverterV2.Sender.Core` and `ConverterV2.Sender.Service` now stage the
-Pi-side supervisor boundary as a loopback ASP.NET Core service with mock
-transport. The API requires a bearer token, supports idempotent job upload and
-mock lifecycle actions, and always reports `hasHardwareAuthority=false`.
-An optional, disabled-by-default read-only grblHAL Telnet probe can capture the
-controller banner and poll `?` for Idle, Run, Hold, Alarm, and machine-position
-state. It has no G-code or command channel and does not unlock Upload or Start.
-The reviewed OTA path now builds a self-contained Linux ARM64 bundle, verifies
-its checksum on the Pi, switches a versioned release atomically, and rolls back
-failed health checks. The mock service is installed and active under systemd on
-the Pi4 at `127.0.0.1:8767`; it has no serial-device access, real job transport,
-or HMI connection. The read-only controller probe remains disabled.
-Uploaded jobs now use atomic filesystem manifests and immutable G-code. Restart
+`ConverterV2.Sender.Core` and `ConverterV2.Sender.Service` own the Pi-side
+supervisor boundary as a loopback ASP.NET Core service. Source defaults use the
+safe mock transport; the deployed Pi configuration explicitly uses the real
+grblHAL Telnet transport with hardware authority, job-runtime controls, and
+guarded commissioning behind the owner lease, evidence, profile, plan-hash,
+Idle/freshness, and exact asserted-input gates. The optional read-only probe is
+disabled because the real transport owns the sole controller connection. The
+reviewed OTA path publishes a self-contained Linux ARM64 bundle, verifies its
+checksum on the Pi, switches a versioned release atomically, and rolls back
+failed health checks. The service runs at `127.0.0.1:8767` without serial-device
+access. Uploaded jobs use atomic filesystem manifests and immutable G-code. Restart
 reloads valid jobs and idempotency keys, marks `Starting`/`Running`/`Held` jobs
 `Interrupted`, and never auto-resumes. Invalid jobs are quarantined, with
 64-job and 256 MiB default persistent limits.
 Mutation is gated by one expiring owner lease. Jobs must pass Validate then a
-fail-closed safety preflight before Start; the production safety source remains
-unavailable until real controller/home/registration/pen-clear/profile evidence
-is integrated.
+fail-closed safety preflight before Start. The real source requires
+controller-bound home/registration/pen-clear evidence, the configured profile,
+verified plan bytes, and exact input baseline; elapsed wall time alone does not
+expire that evidence.
 
-The controller-session slice now adds authenticated read-only grblHAL settings
-and job-scoped runtime controls. The mock session reports separate observation,
+The controller session exposes authenticated read-only grblHAL settings
+and job-scoped runtime controls. Sessions report separate observation,
 runtime-control, persistent-write, and motion capabilities. Feed override is
-nonpersistent and adjustable only while Running or Held; typed hold/resume/stop
-actions use the active job without requiring the owner lease. Converter V2's
-Device sidebar displays grouped read-only settings, unknown IDs,
-fingerprint/freshness, and the live runtime controls. Persistent `$` writes are
-not exposed. The HMI proxy has allowlisted feed/hold/resume/stop routes behind
-an explicit default-off `--allow-runtime-controls` flag because Tailscale Serve
-uses the same origin, plus a small read-only settings subset on System status.
+nonpersistent and adjustable only while Running or Held; typed hold,
+pause-after-stroke, resume, and stop actions use the active job without
+requiring the owner lease. Pause-after-stroke waits for the next acknowledged
+M5/P115 pen-clear boundary instead of interrupting a stroke; Resume releases
+the same stream gate. Converter V2's Device sidebar displays grouped read-only
+settings, unknown IDs, fingerprint/freshness, and live feed override plus
+Pause/After stroke/Resume/Stop. The real transport publishes per-command-kind
+counts and acknowledgement latency so the phone, desktop, and embedded UI show
+phase-aware ETA and whole-package motion remaining from live, planned, or
+measured completed-channel timing. Persistent `$` writes are not exposed. The
+HMI proxy has allowlisted feed/hold/pause-after-stroke/resume/stop routes,
+guarded package print/pen-change confirmation, and the two fixed commissioning
+routes behind explicit default-off proxy flags because Tailscale Serve uses the
+same origin, plus a small read-only settings subset on System status.
 
 ```powershell
 .\v2\tools\deploy-rpi4-sender.ps1 -RemoteHost rpi4-hmi.local -User rpi

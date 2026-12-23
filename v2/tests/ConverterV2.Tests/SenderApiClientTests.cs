@@ -476,6 +476,13 @@ public sealed class SenderApiClientTests
                 percent: 75,
                 canPause: true,
                 canResume: false,
+                canStop: true,
+                canPauseAfterStroke: false,
+                pauseAfterStrokePending: true),
+            RuntimeResponse(
+                percent: 75,
+                canPause: true,
+                canResume: false,
                 canStop: true),
             RuntimeResponse(
                 percent: 100,
@@ -486,17 +493,23 @@ public sealed class SenderApiClientTests
 
         var held = await client.PauseActiveJobAsync(
             TestContext.Current.CancellationToken);
+        var strokePause =
+            await client.PauseActiveJobAfterStrokeAsync(
+                TestContext.Current.CancellationToken);
         var resumed = await client.ResumeActiveJobAsync(
             TestContext.Current.CancellationToken);
         var stopped = await client.StopActiveJobAsync(
             TestContext.Current.CancellationToken);
 
         Assert.True(held.CanResume);
+        Assert.True(strokePause.PauseAfterStrokePending);
+        Assert.False(strokePause.PausedAfterStroke);
         Assert.True(resumed.CanPause);
         Assert.False(stopped.CanStop);
         Assert.Equal(
             [
                 "/api/v1/controller/runtime/hold",
+                "/api/v1/controller/runtime/pause-after-stroke",
                 "/api/v1/controller/runtime/resume",
                 "/api/v1/controller/runtime/stop"
             ],
@@ -628,7 +641,8 @@ public sealed class SenderApiClientTests
                 new("M", "art-magenta.gcode", "; M\nM2\n", new string('c', 64)),
                 new("K", "art-black.gcode", "; K\nM2\n", new string('d', 64))
             ],
-            "plotter-profile:package:test");
+            "plotter-profile:package:test",
+            SenderPackagePenChangeMode.Manual);
 
         var package = await client.UploadPackageAsync(
             plan,
@@ -657,6 +671,9 @@ public sealed class SenderApiClientTests
         Assert.Equal(
             "plotter-profile:package:test",
             body.RootElement.GetProperty("idempotencyKey").GetString());
+        Assert.Equal(
+            "Manual",
+            body.RootElement.GetProperty("penChangeMode").GetString());
         Assert.Equal(
             ["Y", "C", "M", "K"],
             body.RootElement
@@ -773,7 +790,10 @@ public sealed class SenderApiClientTests
         int percent,
         bool canPause,
         bool canResume,
-        bool canStop)
+        bool canStop,
+        bool canPauseAfterStroke = false,
+        bool pauseAfterStrokePending = false,
+        bool pausedAfterStroke = false)
     {
         return JsonResponse(
             HttpStatusCode.OK,
@@ -782,6 +802,9 @@ public sealed class SenderApiClientTests
               "feedOverridePercent": {{percent}},
               "canAdjustFeedOverride": {{(canPause || canResume).ToString().ToLowerInvariant()}},
               "canPause": {{canPause.ToString().ToLowerInvariant()}},
+              "canPauseAfterStroke": {{canPauseAfterStroke.ToString().ToLowerInvariant()}},
+              "pauseAfterStrokePending": {{pauseAfterStrokePending.ToString().ToLowerInvariant()}},
+              "pausedAfterStroke": {{pausedAfterStroke.ToString().ToLowerInvariant()}},
               "canResume": {{canResume.ToString().ToLowerInvariant()}},
               "canStop": {{canStop.ToString().ToLowerInvariant()}},
               "isPersistent": false,

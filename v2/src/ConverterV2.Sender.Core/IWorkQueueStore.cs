@@ -14,7 +14,9 @@ public sealed record QueuedPrintPackage(
     string? IdempotencyKeyHash,
     IReadOnlyList<PrintPackageProgramReference> Programs,
     DateTimeOffset EnqueuedAt,
-    string? ReprintOfPackageId = null);
+    string? ReprintOfPackageId = null,
+    SenderPackagePenChangeMode PenChangeMode =
+        SenderPackagePenChangeMode.Automatic);
 
 public sealed record CompletedPrintPackage(
     QueuedPrintPackage Package,

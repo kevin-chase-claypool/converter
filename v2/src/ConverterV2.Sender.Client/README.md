@@ -22,18 +22,24 @@ when callers retry.
 - `HttpSenderApiClient` owns authentication, the owner lease, typed responses,
   exact UTF-8 upload identity, Preflight, lifecycle, diagnostics, storage
   integrity, and support-bundle calls. It also reads controller settings and
-  runtime capabilities and sends job-scoped feed override, pause, resume, and
-  stop without an owner lease.
+  runtime capabilities and sends job-scoped feed override, immediate pause,
+  P115-boundary `PauseActiveJobAfterStrokeAsync`, resume, and stop without an
+  owner lease.
 - `HomeAndRegisterAsync` and `PenUpAndParkAsync` send the two guarded
   controller commissioning routes with the owner lease and exact confirmation
   headers. They use a 12-minute request timeout so P113's roughly three-minute
   registration macro is not cut off by the normal 20-second client timeout.
 - `SenderPackageUploadPlan.FromFilesAsync` reads four strict-UTF-8 programs in
   canonical Y→C→M→K order, hashes each file, and builds one package upload.
-  `UploadPackageAsync` sends that package with the owner lease and returns the
-  queued package; `PrintPackageAsync` requests guarded Y→C→M→K automatic
-  continuation of the FIFO-head package; `GetWorkQueueAsync` reads the
-  queue/last-10 history snapshot.
+  Plans carry `SenderPackagePenChangeMode` (`Automatic` default, `Manual`
+  selected by Converter V2's device checkbox), which is part of package
+  identity and survives reprint. `UploadPackageAsync` sends the package with
+  the owner lease and returns the queued package; `PrintPackageAsync` starts
+  or, for `AwaitingPenChange`, confirms the next incomplete FIFO-head channel.
+  Automatic packages keep advancing after verified completion; manual packages
+  pause for the singular Cyan, Magenta, then Black prompt. `GetWorkQueueAsync`
+  reads per-program duration/line metadata, pen-change mode, queue, and last-10
+  history.
 - `SenderWorkflowActions` enforces action ordering and the workflow gate.
 - Idempotent upload retries are state-aware: existing `Validated`/`Ready`
   identities are not validated again. Combined Upload + Start resumes

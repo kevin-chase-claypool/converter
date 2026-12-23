@@ -40,6 +40,7 @@ public sealed class FeedOverrideRequestedEventArgs(int percent) : EventArgs
 public enum RuntimeJobControlAction
 {
     Pause,
+    PauseAfterStroke,
     Resume,
     Stop
 }
@@ -78,6 +79,10 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
             () => RequestRuntimeJobAction(
                 RuntimeJobControlAction.Pause),
             () => CanPause && !IsRuntimeBusy);
+        PauseAfterStrokeCommand = new RelayCommand(
+            () => RequestRuntimeJobAction(
+                RuntimeJobControlAction.PauseAfterStroke),
+            () => CanPauseAfterStroke && !IsRuntimeBusy);
         ResumeActiveJobCommand = new RelayCommand(
             () => RequestRuntimeJobAction(
                 RuntimeJobControlAction.Resume),
@@ -115,6 +120,8 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     public RelayCommand IncreaseFeedBy10Command { get; }
 
     public RelayCommand PauseActiveJobCommand { get; }
+
+    public RelayCommand PauseAfterStrokeCommand { get; }
 
     public RelayCommand ResumeActiveJobCommand { get; }
 
@@ -156,6 +163,15 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _canPause;
+
+    [ObservableProperty]
+    private bool _canPauseAfterStroke;
+
+    [ObservableProperty]
+    private bool _pauseAfterStrokePending;
+
+    [ObservableProperty]
+    private bool _pausedAfterStroke;
 
     [ObservableProperty]
     private bool _canResume;
@@ -225,6 +241,11 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     }
 
     partial void OnCanPauseChanged(bool value)
+    {
+        NotifyRuntimeJobCommandStates();
+    }
+
+    partial void OnCanPauseAfterStrokeChanged(bool value)
     {
         NotifyRuntimeJobCommandStates();
     }
@@ -319,6 +340,9 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         IsRuntimeBusy = false;
         CanAdjustFeedOverride = false;
         CanPause = false;
+        CanPauseAfterStroke = false;
+        PauseAfterStrokePending = false;
+        PausedAfterStroke = false;
         CanResume = false;
         CanStop = false;
         StatusMessage = message;
@@ -343,6 +367,9 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
             200);
         CanAdjustFeedOverride = runtime.CanAdjustFeedOverride;
         CanPause = runtime.CanPause;
+        CanPauseAfterStroke = runtime.CanPauseAfterStroke;
+        PauseAfterStrokePending = runtime.PauseAfterStrokePending;
+        PausedAfterStroke = runtime.PausedAfterStroke;
         CanResume = runtime.CanResume;
         CanStop = runtime.CanStop;
         IsPersistent = runtime.IsPersistent;
@@ -352,8 +379,14 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         var persistence = runtime.IsPersistent
             ? "persistent"
             : "runtime only";
+        var deferred = runtime.PausedAfterStroke
+            ? "paused safely at pen-up"
+            : runtime.PauseAfterStrokePending
+                ? "pause after stroke pending"
+                : "";
         RuntimeStatus =
-            $"{state} · {persistence} · " +
+            $"{state} · {persistence}" +
+            (string.IsNullOrEmpty(deferred) ? "" : " · " + deferred) + " · " +
             runtime.UpdatedAt.ToLocalTime().ToString("HH:mm:ss");
     }
 
@@ -367,6 +400,9 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         IsRuntimeBusy = false;
         CanAdjustFeedOverride = false;
         CanPause = false;
+        CanPauseAfterStroke = false;
+        PauseAfterStrokePending = false;
+        PausedAfterStroke = false;
         CanResume = false;
         CanStop = false;
         RuntimeStatus = message;
@@ -411,6 +447,8 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
         var allowed = action switch
         {
             RuntimeJobControlAction.Pause => CanPause,
+            RuntimeJobControlAction.PauseAfterStroke =>
+                CanPauseAfterStroke,
             RuntimeJobControlAction.Resume => CanResume,
             RuntimeJobControlAction.Stop => CanStop,
             _ => false
@@ -481,6 +519,7 @@ public sealed partial class DeviceControllerSettingsViewModel : ObservableObject
     private void NotifyRuntimeJobCommandStates()
     {
         PauseActiveJobCommand.NotifyCanExecuteChanged();
+        PauseAfterStrokeCommand.NotifyCanExecuteChanged();
         ResumeActiveJobCommand.NotifyCanExecuteChanged();
         StopActiveJobCommand.NotifyCanExecuteChanged();
     }

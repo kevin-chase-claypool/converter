@@ -206,6 +206,25 @@ public sealed class MockControllerTransport :
         return Task.CompletedTask;
     }
 
+    public async Task<bool> PauseAfterStrokeAsync(
+        CancellationToken cancellationToken)
+    {
+        await PauseAsync(cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    public Task<bool> WaitForPauseAfterStrokeAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_gate)
+        {
+            return Task.FromResult(
+                _state == SenderControllerState.Hold);
+        }
+    }
+
     public Task ResumeAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -273,6 +292,8 @@ public sealed class MockControllerTransport :
             CanStop:
                 _state is SenderControllerState.Run or SenderControllerState.Hold,
             IsPersistent: false,
-            _runtimeUpdatedAt);
+            _runtimeUpdatedAt,
+            CanPauseAfterStroke:
+                _state == SenderControllerState.Run);
     }
 }

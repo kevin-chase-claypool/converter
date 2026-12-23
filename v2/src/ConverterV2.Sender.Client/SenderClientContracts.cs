@@ -154,7 +154,9 @@ public sealed record SenderPackageUploadPlan(
     string ProfileId,
     string ManifestName,
     IReadOnlyList<SenderPackageProgramPlan> Programs,
-    string IdempotencyKey)
+    string IdempotencyKey,
+    SenderPackagePenChangeMode PenChangeMode =
+        SenderPackagePenChangeMode.Automatic)
 {
     private const int MaximumProgramBytes = 8 * 1024 * 1024;
 
@@ -164,7 +166,9 @@ public sealed record SenderPackageUploadPlan(
         string manifestName,
         IReadOnlyDictionary<string, string> programPaths,
         string? idempotencyKey = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SenderPackagePenChangeMode penChangeMode =
+            SenderPackagePenChangeMode.Automatic)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
@@ -217,7 +221,7 @@ public sealed record SenderPackageUploadPlan(
         }
 
         var profile = profileId.Trim();
-        var material = profile + "\n" + string.Join(
+        var material = profile + $"\npen-change:{penChangeMode}\n" + string.Join(
             "\n",
             programs.Select(program =>
                 $"{program.Channel}:{program.Sha256}"));
@@ -239,7 +243,8 @@ public sealed record SenderPackageUploadPlan(
             profile,
             manifestName.Trim(),
             programs,
-            stableKey);
+            stableKey,
+            penChangeMode);
     }
 }
 
@@ -295,6 +300,9 @@ public interface ISenderApiClient : IDisposable
         CancellationToken cancellationToken);
 
     Task<SenderRuntimeControlSnapshot> PauseActiveJobAsync(
+        CancellationToken cancellationToken);
+
+    Task<SenderRuntimeControlSnapshot> PauseActiveJobAfterStrokeAsync(
         CancellationToken cancellationToken);
 
     Task<SenderRuntimeControlSnapshot> ResumeActiveJobAsync(

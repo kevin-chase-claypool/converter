@@ -234,7 +234,10 @@ public sealed partial class SenderSupervisor
         ArgumentNullException.ThrowIfNull(request);
         var orderedPrograms = ValidatePackageUploadRequest(request);
         EnsureInitialized();
-        var packageId = ComputePackageId(request.ProfileId, orderedPrograms);
+        var packageId = ComputePackageId(
+            request.ProfileId,
+            request.PenChangeMode,
+            orderedPrograms);
         var idempotencyKeyHash = HashIdempotencyKey(request.IdempotencyKey);
 
         await _operationGate.WaitAsync(cancellationToken);
@@ -284,7 +287,8 @@ public sealed partial class SenderSupervisor
                     request.ManifestName.Trim(),
                     idempotencyKeyHash,
                     references,
-                    DateTimeOffset.UtcNow);
+                    DateTimeOffset.UtcNow,
+                    PenChangeMode: request.PenChangeMode);
                 var enqueued = await _workQueueStore.EnqueueAsync(
                     package,
                     cancellationToken);
@@ -447,7 +451,8 @@ public sealed partial class SenderSupervisor
                     IdempotencyKeyHash: null,
                     references,
                     DateTimeOffset.UtcNow,
-                    ReprintOfPackageId: sourcePackage.Id);
+                    ReprintOfPackageId: sourcePackage.Id,
+                    PenChangeMode: sourcePackage.PenChangeMode);
                 await _workQueueStore.EnqueueAsync(
                     reprint,
                     cancellationToken);
@@ -682,6 +687,115 @@ public sealed partial class SenderSupervisor
         }
     }
 
+    public async Task<SenderJobSummary> PauseAfterStrokeAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        EnsureInitialized();
+        var monitor = false;
+        await _operationGate.WaitAsync(cancellationToken);
+        try
+        {
+            lock (_gate)
+            {
+                RequireActive(jobId, SenderJobState.Running);
+            }
+
+            monitor = await _transport.PauseAfterStrokeAsync(
+                cancellationToken);
+            if (!monitor)
+            {
+                throw new SenderConflictException(
+                    "The controller did not accept pause after stroke.");
+            }
+            lock (_gate)
+            {
+                _updatedAt = DateTimeOffset.UtcNow;
+                PublishEventLocked("job-pause-after-stroke-requested");
+            }
+            return GetJob(jobId);
+        }
+        finally
+        {
+            _operationGate.Release();
+            if (monitor)
+            {
+                _ = MonitorPauseAfterStrokeAsync(jobId);
+            }
+        }
+    }
+
+    private async Task MonitorPauseAfterStrokeAsync(string jobId)
+    {
+        try
+        {
+            var reached = await _transport.WaitForPauseAfterStrokeAsync(
+                jobId,
+                CancellationToken.None);
+            if (!reached)
+            {
+                return;
+            }
+
+            await _operationGate.WaitAsync(CancellationToken.None);
+            try
+            {
+                lock (_gate)
+                {
+                    if (!string.Equals(
+                            _activeJobId,
+                            jobId,
+                            StringComparison.Ordinal) ||
+                        !_jobs.TryGetValue(jobId, out var active) ||
+                        active.Summary.State != SenderJobState.Running)
+                    {
+                        return;
+                    }
+                }
+
+                await UpdateJobStateAsync(
+                    jobId,
+                    SenderJobState.Held,
+                    setActive: false,
+                    clearActive: false,
+                    CancellationToken.None);
+                lock (_gate)
+                {
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("job-held-after-stroke");
+                }
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (SenderConflictException)
+        {
+        }
+        catch
+        {
+            try
+            {
+                await _transport.StopAsync(CancellationToken.None);
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                await FaultJobAsync(jobId, CancellationToken.None);
+            }
+            catch
+            {
+            }
+        }
+    }
+
     public async Task<SenderJobSummary> ResumeAsync(
         string jobId,
         CancellationToken cancellationToken)
@@ -810,6 +924,7 @@ public sealed partial class SenderSupervisor
 
             string? completedPackageId = null;
             string? continuationPackageId = null;
+            string? awaitingPenChangePackageId = null;
             lock (_gate)
             {
                 var package = _workQueueStore.GetSnapshot().Queued
@@ -828,7 +943,15 @@ public sealed partial class SenderSupervisor
                 else if (package is not null &&
                          _printContinuationPackages.Contains(package.Id))
                 {
-                    continuationPackageId = package.Id;
+                    if (package.PenChangeMode ==
+                        SenderPackagePenChangeMode.Manual)
+                    {
+                        awaitingPenChangePackageId = package.Id;
+                    }
+                    else
+                    {
+                        continuationPackageId = package.Id;
+                    }
                 }
             }
 
@@ -851,6 +974,18 @@ public sealed partial class SenderSupervisor
                 await TryAdvancePackagePrintAsync(
                     continuationPackageId,
                     cancellationToken);
+            }
+            else if (awaitingPenChangePackageId is not null)
+            {
+                lock (_gate)
+                {
+                    _printContinuationPackages.Remove(
+                        awaitingPenChangePackageId);
+                    _printBlockedReasons.Remove(
+                        awaitingPenChangePackageId);
+                    _updatedAt = DateTimeOffset.UtcNow;
+                    PublishEventLocked("package-awaiting-pen-change");
+                }
             }
 
             return completed;
@@ -1084,6 +1219,12 @@ public sealed partial class SenderSupervisor
         ArgumentException.ThrowIfNullOrWhiteSpace(request.Name);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.ProfileId);
         ArgumentException.ThrowIfNullOrWhiteSpace(request.ManifestName);
+        if (!Enum.IsDefined(request.PenChangeMode))
+        {
+            throw new ArgumentException(
+                "CMYK package pen-change mode must be Automatic or Manual.",
+                nameof(request));
+        }
         if (request.IdempotencyKey?.Trim().Length > 512)
         {
             throw new ArgumentException(
@@ -1121,11 +1262,14 @@ public sealed partial class SenderSupervisor
 
     private static string ComputePackageId(
         string profileId,
+        SenderPackagePenChangeMode penChangeMode,
         IReadOnlyList<SenderPackageProgramUpload> orderedPrograms)
     {
         var profile = profileId.Trim();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         hash.AppendData(Encoding.UTF8.GetBytes(profile));
+        hash.AppendData(Encoding.UTF8.GetBytes(
+            $"\npen-change:{penChangeMode}"));
         foreach (var program in orderedPrograms)
         {
             hash.AppendData(Encoding.UTF8.GetBytes($"\n{program.Channel}:"));
@@ -1396,23 +1540,34 @@ public sealed partial class SenderSupervisor
                 job?.Sha256 ?? reference.Sha256,
                 job?.State ?? SenderJobState.Faulted,
                 job?.StartedAt,
-                job?.FinishedAt);
+                job?.FinishedAt,
+                job?.EstimatedDurationSeconds,
+                job?.LineCount ?? 0);
         }).ToArray();
         var completedPrograms = programs.Count(program =>
             program.State == SenderJobState.Completed);
         var printBlocked = _printBlockedReasons.ContainsKey(package.Id);
+        var current = programs.FirstOrDefault(program =>
+            program.State != SenderJobState.Completed);
+        var awaitingPenChange =
+            archivedCompletedAt is null &&
+            package.PenChangeMode == SenderPackagePenChangeMode.Manual &&
+            completedPrograms > 0 &&
+            completedPrograms < SenderPrintPackageContract.ProgramCount &&
+            current?.State == SenderJobState.Uploaded &&
+            !printBlocked;
         var state = completedPrograms == SenderPrintPackageContract.ProgramCount
             ? WorkQueuePackageState.Completed
             : printBlocked || programs.Any(program => program.State is
                 SenderJobState.Stopped or SenderJobState.Faulted or
                 SenderJobState.Interrupted)
                 ? WorkQueuePackageState.Blocked
+                : awaitingPenChange
+                    ? WorkQueuePackageState.AwaitingPenChange
                 : completedPrograms > 0 || programs.Any(program =>
                     program.State != SenderJobState.Uploaded)
                     ? WorkQueuePackageState.InProgress
                     : WorkQueuePackageState.Queued;
-        var current = programs.FirstOrDefault(program =>
-            program.State != SenderJobState.Completed);
         var startedAt = programs
             .Where(program => program.StartedAt is not null)
             .Select(program => program.StartedAt)
@@ -1457,7 +1612,8 @@ public sealed partial class SenderSupervisor
             archivedCompletedAt is null
                 ? _printBlockedReasons.GetValueOrDefault(package.Id)
                 : null,
-            package.ReprintOfPackageId);
+            package.ReprintOfPackageId,
+            package.PenChangeMode);
     }
 
     private PersistedSenderJob GetRequiredJob(string jobId)

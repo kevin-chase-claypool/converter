@@ -27,41 +27,47 @@ The staging service was deployed and verified on 2026-12-12:
 |---|---|
 | Host | Raspberry Pi4, Debian 13, ARM64 |
 | Service | `converter-v2-sender.service`, active and enabled |
-| Release | `20a30fee-dirty-20261223014008` |
+| Release | `514cd54f-dirty-20261223021152` |
 | Active path | `/opt/converter-v2/sender-releases/...` through the `sender` symlink |
 | Listener | `127.0.0.1:8767` only |
-| Health | `grblhal-telnet`, fresh connected Idle, with the desktop-ready environment preserved |
+| Health | `grblhal-telnet`, active with controller `Disconnected` while the operator intentionally left the plotter off for a storm |
 | Active safety profile | `converter-v2-python-bridge` |
 | Token file | `/etc/converter-v2/sender.env`, `0600 root:root` |
 | State directory | `/var/lib/converter-v2/sender`, `0750 converter:converter` |
 | Existing HMI | `xytheta-hmi-web.service` remained active |
 | Serial access | none; the mock stage removes `converter` from `dialout` and the unit uses `PrivateDevices=true` |
 
-Latest deployment (2026-12-22, controller Idle with no active job or
-operation): Sender `20a30fee-dirty-20261223014008` is active as PID `336232`,
-with rollback `a1951488-dirty-20261223000928` and archive SHA-256
-`9c560b63f215dce171e421e6ea1b2a01f5a3fcb38584400e7dc887bf518b0ab9`.
-It removes the five-minute evidence-expiry blocker and P100 is retained across
-verified registration-preserving Y→C→M→K channels; home/registration still
-clear on stop/reset, fault/transport failure, disconnect, Sender restart, or a
-job that mutates homing/work coordinates. Sender restart cleared all volatile
-evidence and the live monitor remained connected/fresh Idle with no active job
-or operation and an empty queue. The obsolete
-`Sender__Safety__EvidenceMaxAgeMs` line was removed from the preserved root
-environment after backing it up to
-`/etc/converter-v2/sender.env.bak-no-evidence-ttl-20261223T0141Z`; every other
-byte was verified unchanged and mode remains `0600 root:root`. HMI
-`20a30fee-dirty-20261223014358` is active over rollback
-`b2c86c15-dirty-20261223010300` with cache-busted `20261222-packagepark`
-assets and the explicit one-registration/clear-and-park package wording.
+Latest deployment (2026-12-22, no active job/operation): Sender
+`514cd54f-dirty-20261223021152` is active as PID `339228`, with rollback
+`20a30fee-dirty-20261223014008` and archive SHA-256
+`074e7b68f6eeb485808b53fee96a9f5e3dc8922f0d2de5e2f844e98ac22f74b3`.
+It adds manual sequential Y→C→M→K pen-change gating, Sender-owned
+P115-boundary pause-after-stroke, and per-command-kind phase telemetry. HMI
+`514cd54f-dirty-20261223021324` is active over rollback
+`20a30fee-dirty-20261223014358` (archive SHA-256
+`2f2cb8693a7e37c6f5fed3758cf39bf1c1b6b50adf0214affd401e036a0e40d9`) with
+`20261222-smartops` assets, sequential Cyan/Magenta/Black prompts, pause
+status, and phase/package ETA.
 
-After those post-OTA checks, `eth0` lost carrier (`NO-CARRIER`, NetworkManager
-state `unavailable`) and Sender's last grblHAL status was at
-`2026-12-23T01:41:14Z`. The Sender, HMI, Tailscale, and tailnet HTTPS remain
-active, with no active job/operation and an empty queue, but hardware
-observation is currently `Disconnected` until the isolated Ethernet switch,
-cable, or RP23CNC link is restored. No automatic interface/profile change was
-made.
+The operator intentionally powered the plotter off because of an approaching
+storm before this OTA, so `eth0` is `NO-CARRIER` and hardware observation is
+already `Disconnected`. The first Sender OTA attempt
+(`514cd54f-dirty-20261223020859`) rolled back because startup `ConnectAsync`
+terminated the host when the controller was unreachable. Startup now logs that
+failure, keeps `/healthz` available, and `ControllerProbeMonitor` retries at
+the configured reconnect interval. Corrected OTA health passed with zero
+service restarts, no active job/operation, and an empty queue. No network
+profile change, controller command, or motion test was performed.
+
+The active `514cd54f-dirty-20261223021152` build contains the startup
+connection-retry fix, but it was cut before the final established-link cleanup.
+If the controller disappears after Sender was already connected, that deployed
+build can remain detached until the Sender service is restarted or a newer
+release is installed. The current working tree now detaches and disposes the
+dead client after a poll failure so `ControllerProbeMonitor` can reconnect
+without restart; loopback regression coverage is in
+`GrblHalControllerTransportTests`. That final cleanup was not deployed because
+the operator intentionally powered the plotter off for the storm.
 
 On 2026-12-21 the environment was backed up to
 `/etc/converter-v2/sender.env.bak-desktop-ready-20261221225242Z` and configured

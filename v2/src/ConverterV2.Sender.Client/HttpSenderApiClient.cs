@@ -112,6 +112,15 @@ public sealed class HttpSenderApiClient : ISenderApiClient
             cancellationToken);
     }
 
+    public Task<SenderRuntimeControlSnapshot>
+        PauseActiveJobAfterStrokeAsync(
+            CancellationToken cancellationToken)
+    {
+        return SendRuntimeActionAsync(
+            "pause-after-stroke",
+            cancellationToken);
+    }
+
     public Task<SenderRuntimeControlSnapshot> ResumeActiveJobAsync(
         CancellationToken cancellationToken)
     {
@@ -332,6 +341,7 @@ public sealed class HttpSenderApiClient : ISenderApiClient
                 profileId = plan.ProfileId,
                 manifestName = plan.ManifestName,
                 idempotencyKey = plan.IdempotencyKey,
+                penChangeMode = plan.PenChangeMode,
                 programs = plan.Programs.Select(program => new
                 {
                     channel = program.Channel,

@@ -1967,6 +1967,16 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   and channel-continuation path. The source history record is never mutated.
   494/494 .NET and 72/72 HMI tests passed; sender and HMI releases are live.
   Evidence: `WSW-20261222-006`, `ADR-106`.
+- [x] **Add sequential manual pen changes, Sender-owned boundary pause, and
+  phase/package ETA.** Manual CMYK packages park each completed channel,
+  preserve registration, enter `AwaitingPenChange`, and prompt only for the
+  single next Cyan, Magenta, or Black pen on every HMI. Pause-after-stroke arms
+  a Sender gate at the next acknowledged M5/P115 clear boundary without a
+  mid-stroke feed hold; Resume releases the same stream. Per-command-kind
+  counts and acknowledgement timing feed phase-aware ETA and whole-package
+  motion remaining from stored or measured channel timing, excluding manual
+  waits. Full Debug/Release .NET **522/522**, Node smoke/ETA/renderer, and HMI
+  Python **78/78** pass. Evidence: `WSW-20261222-025`, `ADR-111`.
 - [ ] **Make sender OTA restart resilient to controller-session release.**
   A normal sender restart can SIGKILL the old process after its shutdown timeout
   and start the replacement before RP23CNC releases the previous telnet
@@ -1978,6 +1988,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   within its stop window, OTA waits or retries until the old controller
   session is closed, the replacement opens a fresh Connected/Idle probe before
   health success, and repeated idle OTA tests require no manual pause.
+  Progress 2026-12-22: initial controller connection failure now keeps Sender
+  alive for monitor retry, and an established poll failure detaches/disposes
+  the stale client so a later retry can reconnect without auto-resume. Clean
+  old-session shutdown during a hot OTA and safe post-storm redeployment remain
+  open. Evidence: `WSW-20261222-025`.
 - [x] **Stage the headless Pi sender service boundary.**
   Add a Linux-compatible .NET 10 service with a mock controller transport,
   authenticated loopback API, upload limits, immutable job hashes, job
@@ -2013,6 +2028,11 @@ ADR-100, and the dated yellow/cyan drift photo audit.
   per-channel projected seconds. Acceptance: each queued channel retains a
   non-null estimate from planning, and Sender/HMI show it without changing
   package identity or Y→C→M→K ordering. Evidence: `WSW-20261221-018`.
+  Progress 2026-12-22: queue program summaries now expose
+  `estimatedDurationSeconds` and `lineCount`; live active-channel ETA is
+  phase-aware and future channels fall back to measured completed-channel
+  timing, while CMYK manifest planning durations remain to be carried through.
+  Evidence: `WSW-20261222-025`.
 - [ ] **Connect a real controller completion transport to the work-queue
   lifecycle.** The core automatic continuation is implemented and tested, but
   the deployed mock transport has no hardware authority and cannot produce

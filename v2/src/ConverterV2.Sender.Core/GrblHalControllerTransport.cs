@@ -40,6 +40,12 @@ public sealed partial class GrblHalControllerTransport :
     private string? _jobCompletionId;
     private DateTimeOffset? _verifiedCompletionObservedAt;
     private bool _verifiedCompletionPreservesRegistration = true;
+    private bool _pauseAfterStrokeRequested;
+    private bool _pausedAfterStroke;
+    private TaskCompletionSource<bool>? _pauseAfterStrokeReached;
+    private TaskCompletionSource? _pauseAfterStrokeGate;
+    private string? _pauseAfterStrokeJobId;
+    private bool _activeJobCanPauseAfterStroke;
     private SenderControllerState _state = SenderControllerState.Disconnected;
     private ControllerConfigurationSnapshot _configuration;
     private int _feedOverridePercent = 100;
@@ -65,6 +71,14 @@ public sealed partial class GrblHalControllerTransport :
     private long _activeJobCommandIndex;
     private DateTimeOffset? _activeJobPhaseStartedAt;
     private readonly Queue<long> _recentJobAcknowledgements = new();
+    private readonly long[] _activeJobCommandTotals =
+        new long[Enum.GetValues<ControllerJobCommandKind>().Length];
+    private readonly long[] _activeJobCommandCompleted =
+        new long[Enum.GetValues<ControllerJobCommandKind>().Length];
+    private readonly long[] _activeJobCommandSamples =
+        new long[Enum.GetValues<ControllerJobCommandKind>().Length];
+    private readonly double[] _activeJobCommandLatencyMs =
+        new double[Enum.GetValues<ControllerJobCommandKind>().Length];
     private double _activeJobCommandsPerSecond;
     private double _activeJobAcknowledgementLatencyMs;
     private bool _disposed;
@@ -295,6 +309,7 @@ public sealed partial class GrblHalControllerTransport :
                 "The uploaded G-code contains no command lines.",
                 nameof(job));
         }
+        var commandTotals = CountJobCommandKinds(lines);
 
         var client = GetClient();
         var lifetime = GetLifetime();
@@ -313,6 +328,12 @@ public sealed partial class GrblHalControllerTransport :
             _jobCompletionId = job.Summary.Id;
             _verifiedCompletionObservedAt = null;
             _verifiedCompletionPreservesRegistration = true;
+            _pauseAfterStrokeRequested = false;
+            _pausedAfterStroke = false;
+            _pauseAfterStrokeReached = null;
+            _pauseAfterStrokeGate = null;
+            _pauseAfterStrokeJobId = job.Summary.Id;
+            _activeJobCanPauseAfterStroke = false;
             _activeOperation = $"Running {job.Summary.Name}";
             _operationStartedAt = DateTimeOffset.UtcNow;
             _activeJobCompletedCommands = 0;
@@ -323,6 +344,13 @@ public sealed partial class GrblHalControllerTransport :
             _activeJobCommandIndex = 0;
             _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
             _recentJobAcknowledgements.Clear();
+            Array.Copy(
+                commandTotals,
+                _activeJobCommandTotals,
+                commandTotals.Length);
+            Array.Clear(_activeJobCommandCompleted);
+            Array.Clear(_activeJobCommandSamples);
+            Array.Clear(_activeJobCommandLatencyMs);
             _activeJobCommandsPerSecond = 0;
             _activeJobAcknowledgementLatencyMs = 0;
             _state = SenderControllerState.Run;
@@ -355,6 +383,18 @@ public sealed partial class GrblHalControllerTransport :
     public async Task PauseAsync(CancellationToken cancellationToken)
     {
         RequireRuntimeControls();
+        TaskCompletionSource<bool>? reached;
+        lock (_gate)
+        {
+            if (_pausedAfterStroke)
+            {
+                return;
+            }
+            _pauseAfterStrokeRequested = false;
+            reached = _pauseAfterStrokeReached;
+            _pauseAfterStrokeReached = null;
+        }
+        reached?.TrySetResult(false);
         if (State != SenderControllerState.Run)
         {
             throw new SenderConflictException(
@@ -370,9 +410,88 @@ public sealed partial class GrblHalControllerTransport :
         ApplyStatus(report);
     }
 
+    public Task<bool> PauseAfterStrokeAsync(
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        RequireRuntimeControls();
+        lock (_gate)
+        {
+            if (_jobCompletionId is null ||
+                _jobCancellation is null ||
+                _state != SenderControllerState.Run)
+            {
+                throw new SenderConflictException(
+                    $"Pause after stroke requires a running job; controller state is {_state}.");
+            }
+            if (!_activeJobCanPauseAfterStroke)
+            {
+                throw new SenderConflictException(
+                    "Pause after stroke requires a P115-acknowledged pen-clear boundary in the active program.");
+            }
+            if (_pausedAfterStroke)
+            {
+                return Task.FromResult(true);
+            }
+            _pauseAfterStrokeReached ??=
+                new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            _pauseAfterStrokeJobId = _jobCompletionId;
+            _pauseAfterStrokeRequested = true;
+            _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> WaitForPauseAfterStrokeAsync(
+        string jobId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobId);
+        Task<bool> reached;
+        lock (_gate)
+        {
+            if (!string.Equals(
+                    _pauseAfterStrokeJobId,
+                    jobId,
+                    StringComparison.Ordinal) ||
+                _pauseAfterStrokeReached is null)
+            {
+                throw new SenderConflictException(
+                    $"Job {jobId} has no pending pause-after-stroke request.");
+            }
+            reached = _pauseAfterStrokeReached.Task;
+        }
+
+        return reached.WaitAsync(cancellationToken);
+    }
+
     public async Task ResumeAsync(CancellationToken cancellationToken)
     {
         RequireRuntimeControls();
+        TaskCompletionSource? gate;
+        lock (_gate)
+        {
+            gate = _pausedAfterStroke
+                ? _pauseAfterStrokeGate
+                : null;
+            if (gate is not null)
+            {
+                _pauseAfterStrokeGate = null;
+                _pausedAfterStroke = false;
+                _pauseAfterStrokeRequested = false;
+                _activeJobStreamPhase =
+                    ControllerJobStreamPhase.Streaming;
+                _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+                _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+            }
+        }
+        if (gate is not null)
+        {
+            gate.TrySetResult();
+            return;
+        }
         if (State != SenderControllerState.Hold)
         {
             throw new SenderConflictException(
@@ -391,18 +510,27 @@ public sealed partial class GrblHalControllerTransport :
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         RequireRuntimeControls();
-        if (State is not (SenderControllerState.Run or SenderControllerState.Hold))
+        CancellationTokenSource? jobCancellation;
+        bool pausedAfterStroke;
+        lock (_gate)
+        {
+            jobCancellation = _jobCancellation;
+            pausedAfterStroke = _pausedAfterStroke;
+        }
+        if (!pausedAfterStroke &&
+            State is not (SenderControllerState.Run or SenderControllerState.Hold))
         {
             throw new SenderConflictException(
                 $"Cannot stop while controller state is {State}.");
         }
-
-        CancellationTokenSource? jobCancellation;
-        lock (_gate)
-        {
-            jobCancellation = _jobCancellation;
-        }
+        ResetPauseAfterStroke(reached: false);
         jobCancellation?.Cancel();
+        if (pausedAfterStroke &&
+            State == SenderControllerState.Idle)
+        {
+            CompleteStoppedTransportState();
+            return;
+        }
         var client = GetClient();
         await client.SendRealtimeByteAsync(
             FeedHold,
@@ -417,6 +545,11 @@ public sealed partial class GrblHalControllerTransport :
             candidate => candidate.State == GrblHalControllerState.Idle,
             cancellationToken);
         ApplyStatus(report);
+        CompleteStoppedTransportState();
+    }
+
+    private void CompleteStoppedTransportState()
+    {
         _safetyEvidence.InvalidateAll();
         lock (_gate)
         {
@@ -486,8 +619,36 @@ public sealed partial class GrblHalControllerTransport :
                 _activeJobAcknowledgementLatencyMs > 0
                     ? _activeJobAcknowledgementLatencyMs
                     : null,
-                _safetyEvidence.GetSnapshot());
+                _safetyEvidence.GetSnapshot(),
+                CreateCommandPhaseTelemetryLocked(),
+                _pauseAfterStrokeRequested,
+                _pausedAfterStroke);
         }
+    }
+
+    private IReadOnlyList<ControllerCommandPhaseTelemetry>
+        CreateCommandPhaseTelemetryLocked()
+    {
+        var phases = new List<ControllerCommandPhaseTelemetry>();
+        foreach (var kind in Enum.GetValues<ControllerJobCommandKind>())
+        {
+            var index = (int)kind;
+            if (_activeJobCommandTotals[index] <= 0)
+            {
+                continue;
+            }
+
+            phases.Add(new ControllerCommandPhaseTelemetry(
+                kind,
+                _activeJobCommandTotals[index],
+                _activeJobCommandCompleted[index],
+                _activeJobCommandSamples[index],
+                _activeJobCommandSamples[index] > 0
+                    ? _activeJobCommandLatencyMs[index]
+                    : null));
+        }
+
+        return phases;
     }
 
     public ControllerObservationSnapshot GetObservation()
@@ -649,11 +810,29 @@ public sealed partial class GrblHalControllerTransport :
             catch (Exception exception)
             {
                 _safetyEvidence.InvalidateAll();
+                GrblHalTelnetClient? disconnectedClient = null;
+                CancellationTokenSource? disconnectedLifetime = null;
+                CancellationTokenSource? disconnectedJob = null;
                 lock (_gate)
                 {
                     _lastError = exception.Message;
                     _state = SenderControllerState.Disconnected;
+                    if (ReferenceEquals(_client, client))
+                    {
+                        _client = null;
+                        disconnectedClient = client;
+                        disconnectedLifetime = _lifetime;
+                        _lifetime = null;
+                        disconnectedJob = _jobCancellation;
+                    }
                 }
+                disconnectedLifetime?.Cancel();
+                disconnectedJob?.Cancel();
+                if (disconnectedClient is not null)
+                {
+                    await disconnectedClient.DisposeAsync();
+                }
+                disconnectedLifetime?.Dispose();
                 return;
             }
         }
@@ -670,6 +849,11 @@ public sealed partial class GrblHalControllerTransport :
         {
             var preservesMachineRegistration =
                 lines.All(IsRegistrationPreservingJobCommand);
+            var hasClearBoundary = HasClearBoundary(lines);
+            lock (_gate)
+            {
+                _activeJobCanPauseAfterStroke = hasClearBoundary;
+            }
             var penClear = false;
             var penCommandClear = false;
             var toolState = ControllerToolState.Unknown;
@@ -678,6 +862,9 @@ public sealed partial class GrblHalControllerTransport :
             for (var index = 0; index < lines.Count; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                await PauseAtStrokeBoundaryIfRequestedAsync(
+                    toolState,
+                    cancellationToken);
                 var commandKind = ClassifyJobCommand(
                     lines[index],
                     toolState);
@@ -707,7 +894,8 @@ public sealed partial class GrblHalControllerTransport :
                     _activeJobToolState = toolState;
                     RecordJobAcknowledgement(
                         commandStartedAt,
-                        Stopwatch.GetTimestamp());
+                        Stopwatch.GetTimestamp(),
+                        commandKind);
                 }
                 finalCommand = lines[index];
                 if (index == 0)
@@ -760,6 +948,7 @@ public sealed partial class GrblHalControllerTransport :
                 _feedOverridePercent = 100;
                 _runtimeUpdatedAt = DateTimeOffset.UtcNow;
             }
+            ResetPauseAfterStroke(reached: false);
             completion.TrySetResult(evidence);
         }
         catch (OperationCanceledException) when (
@@ -767,6 +956,7 @@ public sealed partial class GrblHalControllerTransport :
         {
             started.TrySetCanceled(cancellationToken);
             completion.TrySetCanceled(cancellationToken);
+            ResetPauseAfterStroke(reached: false);
             ClearActiveOperation();
             lock (_gate)
             {
@@ -781,6 +971,7 @@ public sealed partial class GrblHalControllerTransport :
         {
             started.TrySetException(exception);
             completion.TrySetException(exception);
+            ResetPauseAfterStroke(reached: false);
             _safetyEvidence.InvalidateAll();
             ClearActiveOperation();
             lock (_gate)
@@ -800,11 +991,20 @@ public sealed partial class GrblHalControllerTransport :
 
     private void RecordJobAcknowledgement(
         long commandStartedAt,
-        long acknowledgedAt)
+        long acknowledgedAt,
+        ControllerJobCommandKind commandKind)
     {
         var latencyMs = Stopwatch.GetElapsedTime(
             commandStartedAt,
             acknowledgedAt).TotalMilliseconds;
+        var kindIndex = (int)commandKind;
+        _activeJobCommandCompleted[kindIndex]++;
+        _activeJobCommandSamples[kindIndex]++;
+        _activeJobCommandLatencyMs[kindIndex] =
+            _activeJobCommandSamples[kindIndex] == 1
+                ? latencyMs
+                : (_activeJobCommandLatencyMs[kindIndex] * 0.8) +
+                  (latencyMs * 0.2);
         _activeJobAcknowledgementLatencyMs =
             _activeJobAcknowledgementLatencyMs <= 0
                 ? latencyMs
@@ -828,6 +1028,92 @@ public sealed partial class GrblHalControllerTransport :
                 ? (_recentJobAcknowledgements.Count - 1) /
                   spanSeconds
                 : 0;
+        }
+    }
+
+    private static bool HasClearBoundary(
+        IReadOnlyList<string> lines)
+    {
+        var penClearPending = false;
+        foreach (var line in lines)
+        {
+            var command = StripComments(line).Trim();
+            if (command.Length == 0)
+            {
+                continue;
+            }
+            if (IsWord(command, 'M', 3))
+            {
+                penClearPending = false;
+                continue;
+            }
+            if (IsWord(command, 'M', 5))
+            {
+                penClearPending = true;
+                continue;
+            }
+            if (penClearPending &&
+                IsWord(command, 'G', 65) &&
+                IsWord(command, 'P', 115) &&
+                (IsWord(command, 'Q', 0) ||
+                 IsWord(command, 'Q', 1)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task PauseAtStrokeBoundaryIfRequestedAsync(
+        ControllerToolState toolState,
+        CancellationToken cancellationToken)
+    {
+        TaskCompletionSource? gate;
+        TaskCompletionSource<bool>? reached;
+        lock (_gate)
+        {
+            if (!_pauseAfterStrokeRequested ||
+                toolState != ControllerToolState.Clear)
+            {
+                return;
+            }
+            _pauseAfterStrokeRequested = false;
+            _pausedAfterStroke = true;
+            gate = new TaskCompletionSource(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            _pauseAfterStrokeGate = gate;
+            reached = _pauseAfterStrokeReached;
+            _activeJobStreamPhase =
+                ControllerJobStreamPhase.Holding;
+            _activeJobPhaseStartedAt = DateTimeOffset.UtcNow;
+            _runtimeUpdatedAt = DateTimeOffset.UtcNow;
+        }
+
+        reached?.TrySetResult(true);
+        await gate.Task.WaitAsync(cancellationToken);
+    }
+
+    private void ResetPauseAfterStroke(bool reached)
+    {
+        TaskCompletionSource<bool>? reachedSource;
+        TaskCompletionSource? gate;
+        lock (_gate)
+        {
+            _pauseAfterStrokeRequested = false;
+            _pausedAfterStroke = false;
+            _activeJobCanPauseAfterStroke = false;
+            reachedSource = _pauseAfterStrokeReached;
+            gate = _pauseAfterStrokeGate;
+            _pauseAfterStrokeReached = null;
+            _pauseAfterStrokeGate = null;
+        }
+
+        reachedSource?.TrySetResult(reached);
+        if (gate is not null &&
+            !gate.Task.IsCompleted)
+        {
+            gate.TrySetCanceled();
         }
     }
 
@@ -865,6 +1151,45 @@ public sealed partial class GrblHalControllerTransport :
                 : ControllerJobCommandKind.Travel;
         }
         return ControllerJobCommandKind.Other;
+    }
+
+    private static long[] CountJobCommandKinds(
+        IReadOnlyList<string> lines)
+    {
+        var totals = new long[
+            Enum.GetValues<ControllerJobCommandKind>().Length];
+        var toolState = ControllerToolState.Unknown;
+        var penCommandClear = false;
+        foreach (var line in lines)
+        {
+            totals[(int)ClassifyJobCommand(line, toolState)]++;
+            var command = StripComments(line).Trim();
+            if (IsWord(command, 'M', 3))
+            {
+                toolState = ControllerToolState.Engaging;
+                penCommandClear = false;
+            }
+            else if (IsWord(command, 'M', 5))
+            {
+                toolState = ControllerToolState.Clearing;
+                penCommandClear = true;
+            }
+            else if (IsWord(command, 'G', 65) &&
+                     IsWord(command, 'P', 115))
+            {
+                if (IsWord(command, 'Q', 0))
+                {
+                    toolState = ControllerToolState.Clear;
+                }
+                else if (IsWord(command, 'Q', 1))
+                {
+                    toolState = penCommandClear
+                        ? ControllerToolState.Clear
+                        : ControllerToolState.Engaged;
+                }
+            }
+        }
+        return totals;
     }
 
     private static void ObserveJobCommand(
@@ -1271,14 +1596,28 @@ public sealed partial class GrblHalControllerTransport :
                 enabled &&
                 _state is SenderControllerState.Run or SenderControllerState.Hold,
             CanPause:
-                enabled && _state == SenderControllerState.Run,
+                enabled &&
+                _state == SenderControllerState.Run &&
+                !_pausedAfterStroke,
             CanResume:
-                enabled && _state == SenderControllerState.Hold,
+                enabled &&
+                (_state == SenderControllerState.Hold ||
+                 _pausedAfterStroke),
             CanStop:
                 enabled &&
-                _state is SenderControllerState.Run or SenderControllerState.Hold,
+                (_state is SenderControllerState.Run or
+                    SenderControllerState.Hold ||
+                 _pausedAfterStroke),
             IsPersistent: false,
-            _runtimeUpdatedAt);
+            _runtimeUpdatedAt,
+            CanPauseAfterStroke:
+                enabled &&
+                _state == SenderControllerState.Run &&
+                _activeJobCanPauseAfterStroke &&
+                !_pauseAfterStrokeRequested &&
+                !_pausedAfterStroke,
+            PauseAfterStrokePending: _pauseAfterStrokeRequested,
+            PausedAfterStroke: _pausedAfterStroke);
     }
 
     private static GrblHalMachinePosition SubtractPositions(

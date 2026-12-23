@@ -167,6 +167,7 @@ console, the wide `/desktop/` browser console, and these same-origin paths:
 | `GET /api/sender/runtime-policy` | whether this HMI proxy enables runtime and protected commissioning routes |
 | `POST /api/sender/controller/runtime/feed-override` | typed feed override, `10..200` |
 | `POST /api/sender/controller/runtime/hold` | active-job feed hold |
+| `POST /api/sender/controller/runtime/pause-after-stroke` | Sender-owned hold after next P115-confirmed pen-clear |
 | `POST /api/sender/controller/runtime/resume` | active-job resume |
 | `POST /api/sender/controller/runtime/stop` | active-job controlled stop |
 | `POST /api/sender/jobs/{id}/start` | bodyless Validate/Preflight/Start of a permitted job |
@@ -194,12 +195,19 @@ reload so new preview/operator code replaces stale cached assets.
 Settings and operator mutations require same-origin browser requests and
 bounded bodies. With `--allow-runtime-controls`, the phone touch view and
 laptop `/desktop/` view expose feed override, Start/Resume, Pause, Stop, and
-FIFO-head package Start/Resume. Job Start claims the owner lease server-side,
+FIFO-head package Start/Resume plus manual pen-change confirmation. **After
+stroke** posts the fixed bodyless `pause-after-stroke` route; Sender continues
+the current stroke and holds the stream only after the next acknowledged M5
+and P115 pen-clear. The pending request lives in Sender memory and survives a
+browser disconnect; Resume releases the same stream without a mid-stroke hold.
+Job Start claims the owner lease server-side,
 runs Validate/Preflight as required, calls Sender Start only from Ready, and
 releases the lease before replying. Package Start/Resume maps one fixed
 bodyless route to Sender `/api/v1/work-queue/packages/{id}/print`; the HMI owns
 only the short-lived lease, while Sender enforces FIFO order and starts Yellow
 or the first incomplete channel before owning C → M → K continuation.
+Manual-mode packages enter `AwaitingPenChange` after each parked channel and
+ask only for the next color in Y→C→M→K order; registration is retained.
 The separate `--allow-commissioning-macros` flag requires runtime controls and
 adds only the two fixed commissioning rows above. Their browser requests carry
 no command, body, confirmation value or upstream path: the HMI server attaches
@@ -211,21 +219,29 @@ macros, recovery, and optical registration remain unavailable through the HMI
 proxy.
 
 The HMI web unit remains loopback-only behind tailnet Serve. Active release
-`20a30fee-dirty-20261223014358` (rollback
-`b2c86c15-dirty-20261223010300`) enables both proxy flags. Post-deploy
+`514cd54f-dirty-20261223021324` (rollback
+`20a30fee-dirty-20261223014358`) enables both proxy flags. Post-deploy
 `/api/sender/runtime-policy` returned both
 `runtimeControlsEnabled=true` and `commissioningMacrosEnabled=true`; the Sender
 reported `grblhal-telnet`, hardware authority and commissioning capability true,
-fresh Idle, no active job or operation, and an empty work queue. Both HMI
-documents requested `20261222-packagepark` assets, and the served app/desktop
-scripts contain both the guarded package action and the explicit
-one-registration/clear-and-park explanation. The installed proxy contains the fixed
-`/print` route. No motion-producing request was sent during verification.
+no active job or operation, and an empty work queue. The plotter had been
+intentionally powered off for a storm, so controller observation was
+`Disconnected`. Both HMI documents requested `20261222-smartops` assets, and
+the served scripts contain AwaitingPenChange, sequential pen prompts,
+pause-after-stroke, and phase/package ETA rendering. The installed proxy
+contains the fixed `/print` and `pause-after-stroke` routes. No motion-producing
+request was sent during verification.
+
+The active Sender release `514cd54f-dirty-20261223021152` handles initial
+connection failure without exiting, but predates the final established-poll
+detach cleanup. The local contract above now requires a dropped client to be
+released so the monitor can reconnect; that code is tested offline and awaits
+the next safe Sender OTA after the storm power-down.
 
 HMI deployment uses `/home/rpi/xytheta-hmi-releases/<release-id>` with
 `/home/rpi/xytheta-hmi` as the atomic active symlink. Active release
-`20a30fee-dirty-20261223014358` and rollback
-`b2c86c15-dirty-20261223010300` are deployed. The OTA transaction owns only
+`514cd54f-dirty-20261223021324` and rollback
+`20a30fee-dirty-20261223014358` are deployed. The OTA transaction owns only
 HMI/static files, the desktop console, loopback proxy, root settings service,
 units, and autostart. NetworkManager, SSH, Tailscale, sender releases,
 controller, and firmware remain outside the transaction.
@@ -246,6 +262,7 @@ The workflow gate distinguishes non-motion upload from motion authority:
 | Upload + fresh preflight + Start | hardware authority, then a new upload/validate/preflight sequence that returns Ready |
 | CMYK Upload and print | authenticated sender, passed four-program manifest, `hasHardwareAuthority=true`, FIFO head, fresh safety for each channel, and verified completion before continuation |
 | HMI CMYK package Start/Resume | runtime policy enabled, `hasHardwareAuthority=true`, `canStartMotion=true`, connected fresh Idle/no active operation, no active job, and target package at FIFO head |
+| HMI Pause after stroke | runtime policy enabled, authority, active Running job, and a P115-confirmed clear boundary in the stream; Sender holds at that boundary |
 
 An older Ready result cannot authorize a new upload or a combined action.
 Preflight rejection reasons are shown to the operator while the job remains
@@ -262,7 +279,8 @@ true, the manifest profile matches the configured sender profile, and all four
 referenced `c`/`m`/`y`/`k` programs match the manifest SHA-256 and byte count.
 The Windows client sends one owner-leased JSON request to
 `POST /api/v1/work-queue/packages`; the body carries the package name, profile,
-manifest name, idempotency key, and four programs. The sender canonicalizes the
+manifest name, idempotency key, `penChangeMode` (`Automatic` or `Manual`), and
+four programs. The sender canonicalizes the
 programs to **Y → C → M → K**, persists all four immutable jobs, and records a
 single `QueuedPrintPackage`. Failure during package creation rolls back jobs it
 created; repeating the same content or idempotency key returns the existing
@@ -272,7 +290,8 @@ package.
 `/api/v1/events`, and the HMI monitor snapshot expose:
 
 - `queue`: FIFO packages with `order: ["Y","C","M","K"]`, per-program state,
-  `currentChannel`, and completed count;
+  `currentChannel`, completed count, pen-change mode, and per-program duration/
+  line metadata for package ETA;
 - `pastPrints`: completed packages, newest first, capped at 10;
 - `maximumPastPrints: 10`.
 
@@ -311,6 +330,11 @@ browser cannot choose a channel or upstream path. Non-head packages remain
 disabled and show the FIFO wait. The Sender still starts Yellow first for a new
 package (or the first incomplete channel on resume) and continues C → M → K
 only after trusted completion and fresh safety checks.
+With `penChangeMode: Manual`, trusted completion parks the channel, keeps
+registration valid, clears auto-continuation, and reports
+`AwaitingPenChange`; the same queue action then asks specifically for Cyan,
+Magenta, or Black, one channel at a time. Confirming starts only that next
+channel and rearms the stop-before-next-change behavior.
 
 Authenticated diagnostics add read-only status/storage/integrity/support-bundle
 routes. Integrity inspection never modifies or quarantines a job, and support

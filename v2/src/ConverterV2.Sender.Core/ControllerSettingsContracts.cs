@@ -35,6 +35,9 @@ public sealed record SenderRuntimeControlSnapshot(
     bool CanResume,
     bool CanStop,
     bool IsPersistent,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    bool CanPauseAfterStroke = false,
+    bool PauseAfterStrokePending = false,
+    bool PausedAfterStroke = false);
 
 public sealed record RuntimeFeedOverrideRequest(int Percent);

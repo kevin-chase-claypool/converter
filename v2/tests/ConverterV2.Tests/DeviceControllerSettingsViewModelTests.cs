@@ -200,9 +200,11 @@ public sealed class DeviceControllerSettingsViewModelTests
                 80,
                 canAdjust: true,
                 canPause: true,
+                canPauseAfterStroke: true,
                 canResume: false,
                 canStop: true));
         Assert.True(viewModel.PauseActiveJobCommand.CanExecute(null));
+        Assert.True(viewModel.PauseAfterStrokeCommand.CanExecute(null));
         Assert.False(viewModel.ResumeActiveJobCommand.CanExecute(null));
         Assert.True(viewModel.StopActiveJobCommand.CanExecute(null));
 
@@ -216,6 +218,14 @@ public sealed class DeviceControllerSettingsViewModelTests
         viewModel.CancelRuntimeUpdate();
         Assert.False(viewModel.IsRuntimeBusy);
         Assert.True(viewModel.PauseActiveJobCommand.CanExecute(null));
+        viewModel.PauseAfterStrokeCommand.Execute(null);
+        Assert.Equal(
+            [
+                RuntimeJobControlAction.Pause,
+                RuntimeJobControlAction.PauseAfterStroke
+            ],
+            actions);
+        viewModel.CancelRuntimeUpdate();
 
         viewModel.SetRuntime(
             Runtime(
@@ -234,6 +244,7 @@ public sealed class DeviceControllerSettingsViewModelTests
         Assert.Equal(
             [
                 RuntimeJobControlAction.Pause,
+                RuntimeJobControlAction.PauseAfterStroke,
                 RuntimeJobControlAction.Resume,
                 RuntimeJobControlAction.Stop
             ],
@@ -274,6 +285,9 @@ public sealed class DeviceControllerSettingsViewModelTests
         int percent,
         bool canAdjust,
         bool canPause = false,
+        bool canPauseAfterStroke = false,
+        bool pauseAfterStrokePending = false,
+        bool pausedAfterStroke = false,
         bool canResume = false,
         bool canStop = false) =>
         new(
@@ -290,7 +304,10 @@ public sealed class DeviceControllerSettingsViewModelTests
                 10,
                 30,
                 0,
-                TimeSpan.Zero));
+                TimeSpan.Zero),
+            CanPauseAfterStroke: canPauseAfterStroke,
+            PauseAfterStrokePending: pauseAfterStrokePending,
+            PausedAfterStroke: pausedAfterStroke);
 
     private static SenderServiceStatus CreateStatus(
         SenderControllerCapabilities? capabilities,

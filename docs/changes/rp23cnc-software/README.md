@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-22 | `WSW-20261222-025` | verified | [Add sequential pen changes, boundary pause, and phase-aware ETA](../windows-software/2026/2026-12-22-manual-pen-change-pause-after-stroke-phase-eta.md) | `converter-v2`, `cmyk`, `pen-change`, `pause-after-stroke`, `phase-eta`, `package-eta`, `sender`, `hmi`, `reconnect`, `storm` |
 | 2026-12-22 | `WSW-20261222-024` | verified | [Operate the FIFO print package from every HMI surface](../windows-software/2026/2026-12-22-hmi-package-queue-print.md) | `hmi`, `phone`, `desktop`, `converter-v2`, `cmyk`, `package`, `work-queue`, `sender`, `operator-controls` |
 | 2026-12-22 | `WSW-20261222-020` | verified | [Animate bed and gantries during Home & Register and Park](../windows-software/2026/2026-12-22-live-commissioning-bed-gantry-preview.md) | `sender`, `grblhal`, `live-preview`, `webgl`, `plasma`, `commissioning`, `p113`, `p116`, `gantry`, `rotating-bed` |
 | 2026-12-22 | `WSW-20261222-017` | verified | [Sync remote commissioning evidence into the Converter checklist](../windows-software/2026/2026-12-22-checklist-remote-commissioning-evidence.md) | `converter-v2`, `print-order`, `checklist`, `commissioning`, `evidence`, `p113`, `p116` |

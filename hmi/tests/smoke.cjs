@@ -8,12 +8,14 @@ const monitorSource = fs.readFileSync(path.join(__dirname, "..", "sender-client.
 const livePreviewSource = fs.readFileSync(path.join(__dirname, "..", "live-preview.js"), "utf8");
 const plasmaRendererSource = fs.readFileSync(path.join(__dirname, "..", "plasma-renderer.js"), "utf8");
 const operatorSource = fs.readFileSync(path.join(__dirname, "..", "operator-controls.js"), "utf8");
+const etaEstimatorSource = fs.readFileSync(path.join(__dirname, "..", "eta-estimator.js"), "utf8");
 const viewportFitSource = fs.readFileSync(path.join(__dirname, "..", "viewport-fit.js"), "utf8");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
 new vm.Script(monitorSource, {filename:"sender-client.js"});
 new vm.Script(livePreviewSource, {filename:"live-preview.js"});
 new vm.Script(plasmaRendererSource, {filename:"plasma-renderer.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
+new vm.Script(etaEstimatorSource, {filename:"eta-estimator.js"});
 new vm.Script(viewportFitSource, {filename:"viewport-fit.js"});
 new vm.Script(source, {filename:"app.js"});
 
@@ -74,6 +76,9 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
     feedOverridePercent:100,
     canAdjustFeedOverride:true,
     canPause:true,
+    canPauseAfterStroke:false,
+    pauseAfterStrokePending:false,
+    pausedAfterStroke:false,
     canResume:false,
     canStop:true,
     isPersistent:false
@@ -174,8 +179,10 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
           runtimeState=Object.assign({},runtimeState,{feedOverridePercent:JSON.parse(options.body).percent});
         }else if(action==="hold"){
           runtimeState=Object.assign({},runtimeState,{canPause:false,canResume:true,canStop:true});
+        }else if(action==="pause-after-stroke"){
+          runtimeState=Object.assign({},runtimeState,{canPauseAfterStroke:false,pauseAfterStrokePending:true,pausedAfterStroke:false});
         }else if(action==="resume"){
-          runtimeState=Object.assign({},runtimeState,{canPause:true,canResume:false,canStop:true});
+          runtimeState=Object.assign({},runtimeState,{canPause:true,canResume:false,canStop:true,canPauseAfterStroke:true,pauseAfterStrokePending:false,pausedAfterStroke:false});
         }else if(action==="stop"){
           runtimeState=Object.assign({},runtimeState,{feedOverridePercent:100,canAdjustFeedOverride:false,canPause:false,canResume:false,canStop:false});
         }
@@ -197,6 +204,7 @@ function boot(search, hash, cameraStatus, runtimeOptions) {
   vm.runInContext(plasmaRendererSource,context,{filename:"plasma-renderer.js"});
   vm.runInContext(livePreviewSource,context,{filename:"live-preview.js"});
   vm.runInContext(operatorSource,context,{filename:"operator-controls.js"});
+  vm.runInContext(etaEstimatorSource,context,{filename:"eta-estimator.js"});
   vm.runInContext(viewportFitSource,context,{filename:"viewport-fit.js"});
   vm.runInContext(source,context,{filename:"app.js"});
   function click(id, attr, value){
@@ -254,6 +262,9 @@ function senderSnapshot(options) {
     feedOverridePercent:options.feedOverridePercent===undefined?100:options.feedOverridePercent,
     canAdjustFeedOverride:state==="Running"||state==="Held",
     canPause:state==="Running",
+    canPauseAfterStroke:state==="Running",
+    pauseAfterStrokePending:false,
+    pausedAfterStroke:false,
     canResume:state==="Held",
     canStop:state==="Running"||state==="Held",
     isPersistent:false,
@@ -299,11 +310,14 @@ function queuePackageSummary(options) {
       name:(options.name||"poster")+"-"+channel+".gcode",
       sha256:"a".repeat(64),
       state:state==="Completed"||index<complete?"Completed":
+        state==="AwaitingPenChange"?"Uploaded":
         state==="Queued"?"Uploaded":
         state==="Blocked"&&index===complete?"Validated":
         index===complete?"Running":"Uploaded",
       startedAt:null,
-      finishedAt:null
+      finishedAt:null,
+      estimatedDurationSeconds:options.estimatedDurationSeconds===undefined?60:options.estimatedDurationSeconds,
+      lineCount:options.lineCount||100
     };
   });
   return {
@@ -324,7 +338,8 @@ function queuePackageSummary(options) {
     completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null,
     autoPrintArmed:!!options.autoPrintArmed,
     autoPrintBlockedReason:options.autoPrintBlockedReason||null,
-    reprintOfPackageId:options.reprintOfPackageId||null
+    reprintOfPackageId:options.reprintOfPackageId||null,
+    penChangeMode:options.penChangeMode||"Automatic"
   };
 }
 function controllerSettingsSnapshot(options) {
@@ -1002,6 +1017,52 @@ function controllerSettingsSnapshot(options) {
   assert.equal(live.requests.at(-1).url,"/api/sender/controller/runtime/stop");
   assert.equal(live.requests.at(-1).method,"POST");
 
+  const strokePause=boot("","#/run",null,{runtimeControlsEnabled:true});
+  await new Promise(setImmediate);
+  strokePause.emitSnapshot(senderSnapshot({
+    state:"Running",sequence:22,hasHardwareAuthority:true,
+    runtimeControls:{
+      feedOverridePercent:100,canAdjustFeedOverride:true,
+      canPause:true,canPauseAfterStroke:true,
+      pauseAfterStrokePending:false,pausedAfterStroke:false,
+      canResume:false,canStop:true,isPersistent:false
+    },
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Run",
+      isFresh:true,activeOperation:"Running plotter-art.gcode",
+      activeJobToolState:"Engaged"
+    }
+  }));
+  assert.doesNotMatch(
+    strokePause.nodes.transport.innerHTML,
+    /data-action="pause-after-stroke"[^>]+disabled/
+  );
+  strokePause.action("pause-after-stroke","transport");
+  await new Promise(setImmediate);
+  assert.equal(
+    strokePause.requests.at(-1).url,
+    "/api/sender/controller/runtime/pause-after-stroke"
+  );
+  assert.equal(strokePause.requests.at(-1).method,"POST");
+  assert.equal(strokePause.requests.at(-1).body,"");
+  assert.match(strokePause.nodes.transport.innerHTML,/Pause queued/);
+  strokePause.emitSnapshot(senderSnapshot({
+    state:"Held",sequence:23,hasHardwareAuthority:true,
+    runtimeControls:{
+      feedOverridePercent:100,canAdjustFeedOverride:false,
+      canPause:false,canPauseAfterStroke:false,
+      pauseAfterStrokePending:false,pausedAfterStroke:true,
+      canResume:true,canStop:true,isPersistent:false
+    },
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",
+      isFresh:true,activeOperation:"Running plotter-art.gcode",
+      activeJobToolState:"Clear",activeJobPausedAfterStroke:true
+    }
+  }));
+  assert.match(strokePause.nodes.view.innerHTML,/Paused safely at pen-up/);
+  assert.match(strokePause.nodes.transport.innerHTML,/data-action="resume"[^>]*>Resume</);
+
   const startReady=boot("","#/home",null,{runtimeControlsEnabled:true});
   await new Promise(setImmediate);
   startReady.emitSnapshot(senderSnapshot({
@@ -1216,6 +1277,41 @@ function controllerSettingsSnapshot(options) {
     }
   }));
   assert.match(printReady.nodes.view.innerHTML,/data-print-package="package-head"[^>]+disabled/);
+
+  const penChange=boot("","#/run",null,{runtimeControlsEnabled:true});
+  await new Promise(setImmediate);
+  const combinedPackage=queuePackageSummary({
+    id:"package-change",name:"sunset",state:"AwaitingPenChange",
+    completedPrograms:1,penChangeMode:"Manual"
+  });
+  combinedPackage.programs[0].startedAt="2026-12-22T18:00:00Z";
+  combinedPackage.programs[0].finishedAt="2026-12-22T18:02:00Z";
+  penChange.emitSnapshot(senderSnapshot({
+    state:"Completed",active:false,sequence:36,
+    hasHardwareAuthority:true,canStartMotion:true,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[combinedPackage],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  }));
+  assert.match(penChange.nodes.view.innerHTML,/Pen change/);
+  assert.match(penChange.nodes.view.innerHTML,/install Cyan pen/);
+  assert.match(penChange.nodes.view.innerHTML,/Confirm pen change · Start C/);
+  assert.match(penChange.nodes.view.innerHTML,/Estimated motion remaining 3m 0s · pen-change waits excluded/);
+  assert.doesNotMatch(
+    penChange.nodes.view.innerHTML,
+    /data-print-package="package-change"[^>]+disabled/
+  );
+  penChange.printPackage("package-change");
+  assert.match(penChange.nodes["dialog-root"].innerHTML,/Confirm Cyan pen and start C\?/);
+  assert.match(penChange.nodes["dialog-root"].innerHTML,/Install the Cyan pen/);
+  assert.match(penChange.nodes["dialog-root"].innerHTML,/Home & Register does not need to be repeated/);
+  assert.match(penChange.nodes["dialog-root"].innerHTML,/Start Cyan pen/);
 
   console.log("HMI smoke checks passed: phone operator controls with Start/Pause/Resume/Stop, feed override and protected commissioning macros, read-only controller settings, YCMK queue and last-10 past prints, automatic Run navigation, registration modes, offline gates, 16 views, network/address settings, camera states, splash/timeout, Back fallback and demo lifecycle.");
 })().catch(function(error){

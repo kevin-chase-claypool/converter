@@ -3,8 +3,12 @@
   "use strict";
 
   var startableStates = ["Uploaded", "Validated", "Ready", "Stopped"];
-  var packagePrintStates = ["Queued", "Blocked", "InProgress"];
-  var runtimeActions = ["hold", "resume", "stop"];
+  var packagePrintStates = [
+    "Queued", "Blocked", "InProgress", "AwaitingPenChange"
+  ];
+  var runtimeActions = [
+    "hold", "pause-after-stroke", "resume", "stop"
+  ];
   var commissioningPaths = {
     "home-register":"/api/sender/controller/commissioning/home-register",
     "pen-up-park":"/api/sender/controller/commissioning/pen-up-park"
@@ -97,6 +101,12 @@
     var controls = runtime(snapshot);
     return available(snapshot, enabled, busy) &&
       !!controls && controls.canPause === true;
+  }
+
+  function canPauseAfterStroke(snapshot, enabled, busy) {
+    var controls = runtime(snapshot);
+    return available(snapshot, enabled, busy) &&
+      !!controls && controls.canPauseAfterStroke === true;
   }
 
   function canResume(snapshot, enabled, busy) {
@@ -225,6 +235,7 @@
     canReprintPackage: canReprintPackage,
     canPrintPackage: canPrintPackage,
     canPause: canPause,
+    canPauseAfterStroke: canPauseAfterStroke,
     canResume: canResume,
     canStop: canStop,
     canAdjustFeed: canAdjustFeed,

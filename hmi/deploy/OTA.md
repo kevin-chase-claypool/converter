@@ -63,9 +63,9 @@ rollback directory and replaces the old path with a symlink.
 Current state:
 
 ```text
-active    20a30fee-dirty-20261223014358
-rollback  b2c86c15-dirty-20261223010300
-archive   d9965320e342e72e101d4e1129ee2295089d994a717084a5741c587c9123264c
+active    514cd54f-dirty-20261223021324
+rollback  20a30fee-dirty-20261223014358
+archive   2f2cb8693a7e37c6f5fed3758cf39bf1c1b6b50adf0214affd401e036a0e40d9
 ```
 
 Both release directories are `0755 root:root`. The latest bundle passed

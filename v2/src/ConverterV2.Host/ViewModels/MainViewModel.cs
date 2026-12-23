@@ -307,6 +307,9 @@ public sealed partial class MainViewModel : ObservableObject
     private string _cmykPackageStatus = "No CMYK package uploaded.";
 
     [ObservableProperty]
+    private bool _requireCmykPenChange = true;
+
+    [ObservableProperty]
     private DeviceSendChoice _selectedDeviceSendChoice =
         DeviceSendChoices.UploadOnly;
 
@@ -1344,7 +1347,10 @@ public sealed partial class MainViewModel : ObservableObject
         var order = string.Join(" → ", package.Order);
         CmykPackageStatus =
             $"{package.Name} | {package.State} | {order} | " +
-            $"{package.CompletedPrograms}/{package.TotalPrograms} complete";
+            $"{package.CompletedPrograms}/{package.TotalPrograms} complete | " +
+            (package.PenChangeMode == SenderPackagePenChangeMode.Manual
+                ? "manual pen change"
+                : "automatic advance");
         SenderJobStatus =
             $"{package.Name} ({package.Id}) is {package.State}; " +
             $"queue order {order}.";

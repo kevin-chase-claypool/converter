@@ -11,7 +11,9 @@ public static class CmykPrintPackageUploadPlan
     public static async Task<SenderPackageUploadPlan> FromManifestAsync(
         string manifestPath,
         string profileId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        SenderPackagePenChangeMode penChangeMode =
+            SenderPackagePenChangeMode.Automatic)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(profileId);
@@ -112,6 +114,7 @@ public static class CmykPrintPackageUploadPlan
             profileId,
             manifestName,
             paths,
-            cancellationToken: cancellationToken);
+            cancellationToken: cancellationToken,
+            penChangeMode: penChangeMode);
     }
 }

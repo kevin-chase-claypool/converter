@@ -55,11 +55,14 @@ function queuePackage(name, state, completedPrograms, options) {
         name:name+"-"+channel+".gcode",
         sha256:"a".repeat(64),
         state:state==="Completed"||index<completedPrograms?"Completed":
+          state==="AwaitingPenChange"?"Uploaded":
           state==="Queued"?"Uploaded":
           state==="Blocked"&&index===completedPrograms?"Validated":
           index===completedPrograms?"Running":"Uploaded",
         startedAt:null,
-        finishedAt:null
+        finishedAt:null,
+        estimatedDurationSeconds:options.estimatedDurationSeconds===undefined?60:options.estimatedDurationSeconds,
+        lineCount:options.lineCount||100
       };
     }),
     currentChannel:state==="Completed"?null:order[Math.min(completedPrograms,3)],
@@ -71,7 +74,8 @@ function queuePackage(name, state, completedPrograms, options) {
     startedAt:null,
     completedAt:state==="Completed"?"2026-12-17T16:00:00Z":null,
     autoPrintArmed:!!options.autoPrintArmed,
-    autoPrintBlockedReason:options.autoPrintBlockedReason||null
+    autoPrintBlockedReason:options.autoPrintBlockedReason||null,
+    penChangeMode:options.penChangeMode||"Automatic"
   };
 }
 
@@ -150,6 +154,23 @@ const context = vm.createContext({
           canPause:false,
           canResume:true,
           canStop:true
+        }));}
+      });
+    }
+    if (url === "/api/sender/controller/runtime/pause-after-stroke") {
+      return Promise.resolve({
+        ok:true,
+        text(){return Promise.resolve(JSON.stringify({
+          feedOverridePercent:100,
+          canAdjustFeedOverride:true,
+          canPause:true,
+          canPauseAfterStroke:false,
+          pauseAfterStrokePending:true,
+          pausedAfterStroke:false,
+          canResume:false,
+          canStop:true,
+          isPersistent:false,
+          updatedAt:new Date().toISOString()
         }));}
       });
     }
@@ -353,6 +374,9 @@ async function verify() {
         feedOverridePercent:100,
         canAdjustFeedOverride:true,
         canPause:true,
+        canPauseAfterStroke:true,
+        pauseAfterStrokePending:false,
+        pausedAfterStroke:false,
         canResume:false,
         canStop:true,
         isPersistent:false
@@ -375,7 +399,11 @@ async function verify() {
       connectionState:"Connected",
       controllerState:"Run",
       isFresh:true,
-      activeOperation:"Running browser-test.gcode"
+      activeOperation:"Running browser-test.gcode",
+      activeJobCommandPhases:[
+        {kind:"Draw",totalCommands:1000,completedCommands:900,sampleCount:900,averageAcknowledgementMs:100},
+        {kind:"Travel",totalCommands:200,completedCommands:100,sampleCount:100,averageAcknowledgementMs:50}
+      ]
     },
     workQueue:{
       queue:[
@@ -390,6 +418,7 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /Printing now/);
   assert.match(nodes.content.innerHTML, /Estimated total/);
   assert.match(nodes.content.innerHTML, /Projected finish/);
+  assert.match(nodes.content.innerHTML, /Phase ETA · Drawing/);
   assert.match(nodes.content.innerHTML, /data-live-preview/);
   assert.match(nodes.content.innerHTML, /Operator controls/);
   assert.match(nodes.content.innerHTML, /Protected commissioning/);
@@ -397,6 +426,10 @@ async function verify() {
   assert.match(nodes.content.innerHTML, /data-operator-action="commission-pen"/);
   assert.match(nodes.content.innerHTML, /data-operator-action="pause"/);
   assert.doesNotMatch(nodes.content.innerHTML, /data-operator-action="pause"[^>]+disabled/);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-operator-action="pause-after-stroke"[^>]+disabled/
+  );
   assert.equal(nodes["runtime-policy-badge"].textContent, "Operator controls");
 
   const contentClick = function(action) {
@@ -735,6 +768,162 @@ async function verify() {
   assert.match(
     nodes.content.innerHTML,
     /data-print-package="package-fresh"[^>]+disabled/
+  );
+
+  const changedPackage=queuePackage("change","AwaitingPenChange",1,{
+    penChangeMode:"Manual"
+  });
+  changedPackage.programs[0].label="Yellow";
+  changedPackage.programs[1].label="Cyan";
+  changedPackage.programs[0].startedAt="2026-12-13T03:00:00Z";
+  changedPackage.programs[0].finishedAt="2026-12-13T03:02:00Z";
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:13,
+    eventKind:"package-awaiting-pen-change",
+    timestamp:"2026-12-13T03:06:10Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Idle",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:false,
+        canPause:false,
+        canResume:false,
+        canStop:false,
+        isPersistent:false
+      }
+    },
+    activeJob:null,
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",
+      controllerState:"Idle",
+      isFresh:true,
+      activeOperation:null
+    },
+    workQueue:{
+      queue:[changedPackage],
+      pastPrints:[],
+      maximumPastPrints:10
+    }
+  });
+  await new Promise(setImmediate);
+  assert.match(nodes.content.innerHTML, /Pen change/);
+  assert.match(nodes.content.innerHTML, /install Cyan pen/);
+  assert.match(nodes.content.innerHTML, /Confirm pen change · Start C/);
+  assert.match(nodes.content.innerHTML, /Estimated motion remaining 3m 0s · pen-change waits excluded/);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-print-package="package-change"[^>]+disabled/
+  );
+  const penChangeClick = function() {
+    events["content:click"]({
+      target:{
+        closest(selector){
+          return selector === "[data-print-package]" ?
+            {disabled:false,dataset:{printPackage:"package-change"}} : null;
+        }
+      }
+    });
+  };
+  penChangeClick();
+  assert.match(nodes.content.innerHTML, /Confirm C pen and start/);
+  assert.match(nodes.content.innerHTML, /Install C pen/);
+  assert.match(nodes.content.innerHTML, /Home & Register is not repeated/);
+
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:14,
+    eventKind:"job-running",
+    timestamp:"2026-12-13T03:06:20Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Run",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:true,
+        canPause:true,
+        canPauseAfterStroke:true,
+        pauseAfterStrokePending:false,
+        pausedAfterStroke:false,
+        canResume:false,
+        canStop:true,
+        isPersistent:false
+      }
+    },
+    activeJob:{
+      id:"job-stroke",name:"stroke.gcode",profileId:"desktop-profile",
+      state:"Running",revision:1,lineCount:42,motionMode:"XThetaYTheta"
+    },
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Run",isFresh:true,
+      activeOperation:"Running stroke.gcode",activeJobToolState:"Engaged",
+      activeJobCommandPhases:[
+        {kind:"Draw",totalCommands:100,completedCommands:50,sampleCount:50,averageAcknowledgementMs:100}
+      ]
+    },
+    workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}
+  });
+  await new Promise(setImmediate);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-operator-action="pause-after-stroke"[^>]+disabled/
+  );
+  contentClick("pause-after-stroke");
+  await new Promise(setImmediate);
+  assert.equal(
+    requests.at(-1).url,
+    "/api/sender/controller/runtime/pause-after-stroke"
+  );
+  assert.equal(requests.at(-1).method, "POST");
+  assert.equal(requests.at(-1).body, "");
+  assert.match(nodes.content.innerHTML, /Pause queued/);
+
+  monitorCallbacks.onSnapshot({
+    streamId:"desktop-stream",
+    sequence:15,
+    eventKind:"job-held",
+    timestamp:"2026-12-13T03:06:21Z",
+    status:{
+      serviceMode:"grblhal-telnet",
+      hasHardwareAuthority:true,
+      controllerState:"Idle",
+      capabilities:{canUseRuntimeControls:true,canStartMotion:true},
+      runtimeControls:{
+        feedOverridePercent:100,
+        canAdjustFeedOverride:false,
+        canPause:false,
+        canPauseAfterStroke:false,
+        pauseAfterStrokePending:false,
+        pausedAfterStroke:true,
+        canResume:true,
+        canStop:true,
+        isPersistent:false
+      }
+    },
+    activeJob:{
+      id:"job-stroke",name:"stroke.gcode",profileId:"desktop-profile",
+      state:"Held",revision:2,lineCount:42,motionMode:"XThetaYTheta"
+    },
+    latestJob:null,
+    controllerProbe:{
+      connectionState:"Connected",controllerState:"Idle",isFresh:true,
+      activeOperation:"Running stroke.gcode",activeJobToolState:"Clear",
+      activeJobPausedAfterStroke:true
+    },
+    workQueue:{queue:[],pastPrints:[],maximumPastPrints:10}
+  });
+  await new Promise(setImmediate);
+  assert.match(nodes.content.innerHTML, /Paused safely at a P115-confirmed pen-up/);
+  assert.doesNotMatch(
+    nodes.content.innerHTML,
+    /data-operator-action="resume"[^>]+disabled/
   );
 
   console.log("Desktop browser smoke checks passed: laptop operator controls with feed/Start/Pause/Resume/Stop confirmations, away-operator overview, five-section feature inventory, YCMK work queue, last-10 past prints, job detail, network data, diagnostics, camera state, and integrity state.");

@@ -364,7 +364,7 @@ button { cursor: pointer; }
 
 .operator-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -570,6 +570,13 @@ button { cursor: pointer; }
 .queue-mode.blocked {
   color: var(--red);
   font-weight: 700;
+}
+
+.queue-eta {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
 }
 
 .queue-arrow {

@@ -238,6 +238,12 @@
       operatorControls.canPause(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
   }
 
+  function canPauseAfterStrokeOperator() {
+    return !!operatorControls &&
+      operatorControls.canPauseAfterStroke(
+        readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
+  }
+
   function canResumeOperator() {
     return !!operatorControls &&
       operatorControls.canResume(readySnapshot(), app.runtimeControlsEnabled, app.operator.busy);
@@ -279,7 +285,10 @@
     var startable = canStartOperator();
     var resumable = canResumeOperator();
     var pausable = canPauseOperator();
+    var pauseAfterStroke = canPauseAfterStrokeOperator();
     var stoppable = canStopOperator();
+    var runtime = operatorControls ?
+      operatorControls.runtime(readySnapshot()) || {} : {};
     var confirmingStart = operatorConfirming("start", job);
     var confirmingStop = operatorConfirming("stop", job);
     var startAction = resumable ? "resume" : "start";
@@ -297,6 +306,10 @@
       message = "Confirm start after checking the paper, bed, toolhead and physical E-stop.";
     } else if (confirmingStop) {
       message = "Confirm controlled stop. This does not replace the physical E-stop.";
+    } else if (runtime.pausedAfterStroke) {
+      message = "Paused safely at a P115-confirmed pen-up. Resume continues without a mid-stroke hold.";
+    } else if (runtime.pauseAfterStrokePending) {
+      message = "Pause queued. Sender will finish this stroke and hold only after the next confirmed pen-clear.";
     } else if (startable) {
       message = job.name + " can be validated, preflighted and started.";
     } else if (resumable) {
@@ -309,6 +322,8 @@
     var startLabel = confirmingStart ? "Confirm start" :
       resumable ? "▶ Resume" : "▶ Start";
     var stopLabel = confirmingStop ? "Confirm stop" : "■ Stop";
+    var strokePauseLabel = runtime.pausedAfterStroke ? "Paused at pen-up" :
+      runtime.pauseAfterStrokePending ? "Pause queued…" : "After stroke";
     return '<div class="operator-deck" data-operator-controls>' +
       '<div class="operator-feed">' +
         '<span class="operator-feed-value"><small>FEED OVERRIDE</small><b data-operator-feed-label>' +
@@ -328,6 +343,8 @@
           startAction + '"' + (startDisabled ? ' disabled' : '') + '>' + startLabel + '</button>' +
         '<button type="button" class="button operator-pause" data-operator-action="pause"' +
           (pausable ? '' : ' disabled') + '>Ⅱ Pause</button>' +
+        '<button type="button" class="button operator-pause" data-operator-action="pause-after-stroke"' +
+          (pauseAfterStroke ? '' : ' disabled') + '>' + strokePauseLabel + '</button>' +
         '<button type="button" class="button operator-stop" data-operator-action="stop"' +
           (stoppable ? '' : ' disabled') + '>' + stopLabel + '</button>' +
       '</div>' +
@@ -481,6 +498,18 @@
       );
       return;
     }
+    if (action === "pause-after-stroke") {
+      if (!canPauseAfterStrokeOperator()) return;
+      app.operator.confirmAction = "";
+      app.operator.confirmJobId = "";
+      operatorRequest(
+        function () {
+          return operatorControls.requestRuntimeAction("pause-after-stroke");
+        },
+        "Pause queued: Sender will hold after the next acknowledged pen-up."
+      );
+      return;
+    }
     if (action === "resume") {
       if (!canResumeOperator()) return;
       app.operator.confirmAction = "";
@@ -576,11 +605,11 @@
   }
 
   function queuePackageLabel(state) {
-    return {Queued:"Queued",InProgress:"In progress",Blocked:"Blocked",Completed:"Completed"}[state] || state;
+    return {Queued:"Queued",InProgress:"In progress",Blocked:"Blocked",Completed:"Completed",AwaitingPenChange:"Pen change"}[state] || state;
   }
 
   function queuePackageStyle(state) {
-    return state==="Completed"?"good":state==="Blocked"?"bad":state==="InProgress"?"waiting":"";
+    return state==="Completed"?"good":state==="Blocked"?"bad":state==="InProgress"||state==="AwaitingPenChange"?"waiting":"";
   }
 
   function queueProgramStyle(state) {
@@ -591,11 +620,18 @@
   }
   function queueExecutionNote(pkg,isPast,programs) {
     if(isPast)return "";
+    if(pkg.state==="AwaitingPenChange"){
+      var nextProgram=programs.find(function(program){return program.channel===pkg.currentChannel;});
+      return '<small class="queue-mode">Previous channel complete and parked · install '+
+        escapeHtml(nextProgram&&nextProgram.label?nextProgram.label:pkg.currentChannel||"next")+
+        ' pen · confirm to continue.</small>';
+    }
     if(pkg.autoPrintBlockedReason){
       return '<small class="queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</small>';
     }
     if(pkg.autoPrintArmed){
-      return '<small class="queue-mode">Auto-print armed · one registration · clears and parks between channels · advances after verified completion and fresh safety.</small>';
+      return '<small class="queue-mode">Auto-print armed · one registration · clears and parks between channels'+
+        (pkg.penChangeMode==="Manual"?" · stops for the next pen change.":" · advances after verified completion and fresh safety.")+'</small>';
     }
     var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
       return program.state!=="Uploaded"&&program.state!=="Completed";
@@ -617,12 +653,18 @@
     var timing=isPast
       ? '<small>Completed '+escapeHtml(dateLabel(pkg.completedAt))+'</small>'
       : '<small>Next '+escapeHtml(current||"—")+' · '+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+' complete</small>';
+    var packageEta=isPast?"":'<small class="queue-eta" data-package-eta="'+
+      escapeHtml(pkg.id)+'">'+escapeHtml(packageEtaLabel(pkg))+'</small>';
     var packagePrint="";
     if(!isPast){
       var confirmingPrint=operatorConfirming("print-package",pkg);
       var printEnabled=canPrintOperator(pkg.id);
       var printLabel=pkg.state==="Queued"
         ? (confirmingPrint?"Confirm start package print":"▶ Start package print")
+        : pkg.state==="AwaitingPenChange"
+          ? (confirmingPrint?
+              "Confirm "+escapeHtml(pkg.currentChannel||"next")+" pen and start":
+              "✓ Confirm pen change · Start "+escapeHtml(pkg.currentChannel||"next"))
         : (confirmingPrint?"Confirm resume package print":"↻ Resume package print");
       var printNote=index>0
         ? "Waiting for the package ahead in the FIFO queue."
@@ -630,7 +672,10 @@
       packagePrint='<div class="queue-reprint-row queue-print-row"><button type="button" class="button queue-reprint queue-package-action" data-print-package="'+
         escapeHtml(pkg.id)+'"'+(printEnabled?'':' disabled')+'>'+printLabel+'</button></div>'+
         (confirmingPrint
-          ? '<small class="queue-reprint-note queue-action-note">Yellow first; one Home & Register covers all four channels; each channel clears and parks before the next. C → M → K advance only after verified completion and fresh safety. Physical E-stop remains independent.</small>'
+          ? (pkg.state==="AwaitingPenChange"
+              ? '<small class="queue-reprint-note queue-action-note">Previous channel is complete, clear, and parked. Install '+
+                escapeHtml(pkg.currentChannel||"the next")+' pen, then confirm. Home & Register is not repeated. Physical E-stop remains independent.</small>'
+              : '<small class="queue-reprint-note queue-action-note">Yellow first; one Home & Register covers all four channels; each channel clears and parks before the next. C → M → K advance only after verified completion and fresh safety. Physical E-stop remains independent.</small>')
           : (!printEnabled&&printNote
             ? '<small class="queue-reprint-note queue-action-note">'+escapeHtml(printNote)+'</small>'
             : ''));
@@ -650,7 +695,7 @@
         escapeHtml((pkg.order||[]).join(" → "))+' · '+escapeHtml(pkg.profileId||"")+'</small></div>'+
         badge(queuePackageLabel(pkg.state),queuePackageStyle(pkg.state))+'</header>'+
       '<div class="queue-steps" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+steps+'</div>'+
-      timing+executionNote+packagePrint+reprint+'</article>';
+      timing+executionNote+packageEta+packagePrint+reprint+'</article>';
   }
 
   function workQueueBody(items,isPast,emptyText) {
@@ -832,6 +877,11 @@
     if (probe.activeJobCommandKind) {
       parts.push(stateLabel(probe.activeJobCommandKind));
     }
+    if (probe.activeJobPausedAfterStroke) {
+      parts.push("paused at pen-up");
+    } else if (probe.activeJobPauseAfterStrokePending) {
+      parts.push("pause after stroke queued");
+    }
     if (probe.activeJobCommandIndex !== null &&
         probe.activeJobCommandIndex !== undefined) {
       parts.push(
@@ -877,6 +927,80 @@
     }
     var finish = new Date(started + (estimate * 1000));
     return finish.toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  }
+
+  function etaPhaseLabel(job) {
+    var estimator = window.XYThetaEtaEstimator;
+    if (!job || !estimator || typeof estimator.estimate !== "function") {
+      return "";
+    }
+    var result = estimator.estimate(job, controllerProbe(), Date.now());
+    var breakdown = result.phaseBreakdown || {};
+    var order = ["draw", "travel", "tool", "dwell", "other"];
+    var labels = {
+      draw:"Drawing", travel:"Travel", tool:"Pen",
+      dwell:"Dwell", other:"Other"
+    };
+    var parts = [];
+    for (var index = 0; index < order.length; index++) {
+      var seconds = Number(breakdown[order[index]]);
+      if (isFinite(seconds) && seconds > 0) {
+        parts.push(labels[order[index]] + " " + durationLabel(seconds));
+      }
+    }
+    return parts.length ? "Phase ETA · " + parts.join(" · ") : "";
+  }
+
+  function packageSecondsPerCommand(pkg) {
+    var totalSeconds = 0;
+    var totalCommands = 0;
+    (pkg.programs || []).forEach(function (program) {
+      if (program.state !== "Completed" ||
+          !program.startedAt || !program.finishedAt ||
+          !(Number(program.lineCount) > 0)) return;
+      var start = new Date(program.startedAt).getTime();
+      var end = new Date(program.finishedAt).getTime();
+      if (!isFinite(start) || !isFinite(end) || end <= start) return;
+      totalSeconds += (end - start) / 1000;
+      totalCommands += Number(program.lineCount);
+    });
+    return totalCommands > 0 ? totalSeconds / totalCommands : null;
+  }
+
+  function packageEtaLabel(pkg) {
+    if (pkg.state === "Completed") return "";
+    var estimator = window.XYThetaEtaEstimator;
+    var active = currentJob();
+    var secondsPerCommand = packageSecondsPerCommand(pkg);
+    var remaining = 0;
+    var programs = pkg.programs || [];
+    for (var index = 0; index < programs.length; index++) {
+      var program = programs[index];
+      if (program.state === "Completed") continue;
+      if (active && active.id === program.jobId &&
+          estimator && typeof estimator.estimate === "function") {
+        var estimate = estimator.estimate(
+          active, controllerProbe(), Date.now());
+        if (estimate.remainingSeconds !== null &&
+            isFinite(estimate.remainingSeconds)) {
+          remaining += Math.max(0, estimate.remainingSeconds);
+          continue;
+        }
+      }
+      var planned = Number(program.estimatedDurationSeconds);
+      if (isFinite(planned) && planned > 0) {
+        remaining += planned;
+        continue;
+      }
+      if (secondsPerCommand !== null && Number(program.lineCount) > 0) {
+        remaining += secondsPerCommand * Number(program.lineCount);
+        continue;
+      }
+      return "Motion remaining estimate pending";
+    }
+    return "Estimated motion remaining " + durationLabel(remaining) +
+      (pkg.penChangeMode === "Manual" ?
+        " · pen-change waits excluded" : "");
   }
 
   function overviewProgressLabel(job) {
@@ -1045,6 +1169,9 @@
         metric("Projected finish", projectedFinishLabel(job), "data-overview-finish") +
       '</div>' +
       overviewProgress(job) +
+      (etaPhaseLabel(job) ?
+        '<p class="small muted" data-eta-phases>' +
+          escapeHtml(etaPhaseLabel(job)) + '</p>' : '') +
       jobPreview(job, true) +
       '<p class="small muted overview-context">' +
         escapeHtml(modeLabel(job.motionMode)) + ' · ' +
@@ -1337,6 +1464,8 @@
           operatorControls.canStart(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canPause:operatorControls ?
           operatorControls.canPause(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
+        canPauseAfterStroke:operatorControls ?
+          operatorControls.canPauseAfterStroke(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canResume:operatorControls ?
           operatorControls.canResume(snapshot, app.runtimeControlsEnabled, app.operator.busy) : false,
         canStop:operatorControls ?
@@ -1378,10 +1507,17 @@
     var execution = executionTelemetryLabel(controllerProbe());
     var executionLabels = document.querySelectorAll ?
       content.querySelectorAll("[data-execution-telemetry]") : [];
+    var phaseEta = etaPhaseLabel(job);
+    var phaseEtaLabels = document.querySelectorAll ?
+      content.querySelectorAll("[data-eta-phases]") : [];
     for (var executionIndex = 0;
          executionIndex < executionLabels.length;
          executionIndex++) {
       executionLabels[executionIndex].textContent = execution;
+    }
+    for (var phaseIndex = 0;
+         phaseIndex < phaseEtaLabels.length; phaseIndex++) {
+      phaseEtaLabels[phaseIndex].textContent = phaseEta;
     }
     for (var index = 0; index < elapsed.length; index++) {
       elapsed[index].textContent = elapsedText;

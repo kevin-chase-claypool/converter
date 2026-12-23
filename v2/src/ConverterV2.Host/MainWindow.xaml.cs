@@ -1596,6 +1596,9 @@ public partial class MainWindow : Window
                 RuntimeJobControlAction.Pause =>
                     await client.PauseActiveJobAsync(
                         _senderLifetime.Token),
+                RuntimeJobControlAction.PauseAfterStroke =>
+                    await client.PauseActiveJobAfterStrokeAsync(
+                        _senderLifetime.Token),
                 RuntimeJobControlAction.Resume =>
                     await client.ResumeActiveJobAsync(
                         _senderLifetime.Token),
@@ -1613,6 +1616,8 @@ public partial class MainWindow : Window
                 {
                     RuntimeJobControlAction.Pause =>
                         "Sender acknowledged job-scoped feed hold.",
+                    RuntimeJobControlAction.PauseAfterStroke =>
+                        "Sender will pause after the next P115-confirmed pen-up.",
                     RuntimeJobControlAction.Resume =>
                         "Sender acknowledged job-scoped resume.",
                     RuntimeJobControlAction.Stop =>
@@ -1827,7 +1832,10 @@ public partial class MainWindow : Window
             var plan = await CmykPrintPackageUploadPlan.FromManifestAsync(
                 _viewModel.Cmyk.ManifestPath,
                 _viewModel.SenderProfileId,
-                _senderLifetime.Token);
+                _senderLifetime.Token,
+                _viewModel.RequireCmykPenChange
+                    ? SenderPackagePenChangeMode.Manual
+                    : SenderPackagePenChangeMode.Automatic);
             var client = GetOrCreateSenderClient();
             var package = await client.UploadPackageAsync(
                 plan,

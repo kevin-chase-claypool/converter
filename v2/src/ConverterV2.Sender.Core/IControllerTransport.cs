@@ -27,6 +27,12 @@ public interface IControllerTransport
 
     Task PauseAsync(CancellationToken cancellationToken);
 
+    Task<bool> PauseAfterStrokeAsync(CancellationToken cancellationToken);
+
+    Task<bool> WaitForPauseAfterStrokeAsync(
+        string jobId,
+        CancellationToken cancellationToken);
+
     Task ResumeAsync(CancellationToken cancellationToken);
 
     Task StopAsync(CancellationToken cancellationToken);

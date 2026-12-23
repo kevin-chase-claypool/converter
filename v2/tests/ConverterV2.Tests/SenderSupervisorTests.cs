@@ -69,6 +69,49 @@ public sealed class SenderSupervisorTests
     }
 
     [Fact]
+    public async Task Pause_after_stroke_becomes_held_when_transport_reaches_boundary()
+    {
+        var transport = new RecordingTransport();
+        var supervisor = new SenderSupervisor(
+            transport,
+            new InMemoryJobStore(),
+            new MachineSafetyTestSource());
+        await supervisor.InitializeAsync(
+            TestContext.Current.CancellationToken);
+        await supervisor.ConnectAsync(
+            TestContext.Current.CancellationToken);
+        var job = await supervisor.UploadAsync(
+            new JobUploadRequest(
+                "stroke-pause.gcode",
+                "profile",
+                "M5\nG65 P115 Q0 A1 W2\nM3\nG1 X1\nM5\nG65 P115 Q1 A1 W2\nM2\n"),
+            TestContext.Current.CancellationToken);
+        await MakeReadyAsync(supervisor, job);
+        await supervisor.StartAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+
+        var requested = await supervisor.PauseAfterStrokeAsync(
+            job.Id,
+            TestContext.Current.CancellationToken);
+        Assert.Equal(SenderJobState.Running, requested.State);
+
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(2);
+        while (supervisor.GetJob(job.Id).State != SenderJobState.Held &&
+               DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(
+                20,
+                TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(
+            SenderJobState.Held,
+            supervisor.GetJob(job.Id).State);
+        Assert.Equal(job.Id, supervisor.GetStatus().ActiveJobId);
+    }
+
+    [Fact]
     public async Task Upload_over_budget_is_rejected()
     {
         var supervisor = await CreateSupervisorAsync(maximumJobBytes: 8);
@@ -317,6 +360,21 @@ public sealed class SenderSupervisorTests
             cancellationToken.ThrowIfCancellationRequested();
             State = SenderControllerState.Hold;
             return Task.CompletedTask;
+        }
+
+        public async Task<bool> PauseAfterStrokeAsync(
+            CancellationToken cancellationToken)
+        {
+            await PauseAsync(cancellationToken);
+            return true;
+        }
+
+        public Task<bool> WaitForPauseAfterStrokeAsync(
+            string jobId,
+            CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(State == SenderControllerState.Hold);
         }
 
         public Task ResumeAsync(CancellationToken cancellationToken)

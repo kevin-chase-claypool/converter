@@ -320,7 +320,8 @@
     return queue;
   }
   function queuePackageStyle(state) {
-    return state==="Completed"?"good":state==="Blocked"?"danger":state==="InProgress"?"blue":"warn";
+    return state==="Completed"?"good":state==="Blocked"?"danger":
+      state==="InProgress"?"blue":state==="AwaitingPenChange"?"warn":"warn";
   }
   function queueProgramStyle(state) {
     return state==="Completed"?" complete":state==="Running"||state==="Ready"||state==="Validated"?" current":
@@ -329,11 +330,18 @@
   }
   function queueExecutionNote(pkg,isPast,programs) {
     if(isPast)return "";
+    if(pkg.state==="AwaitingPenChange"){
+      var nextProgram=programs.find(function(program){return program.channel===pkg.currentChannel;});
+      return '<p class="small queue-mode">Previous channel complete and parked · install '+
+        escapeHtml(nextProgram&&nextProgram.label?nextProgram.label:pkg.currentChannel||"next")+
+        ' pen · confirm to continue.</p>';
+    }
     if(pkg.autoPrintBlockedReason){
       return '<p class="small queue-mode blocked">Auto-print blocked: '+escapeHtml(pkg.autoPrintBlockedReason)+'</p>';
     }
     if(pkg.autoPrintArmed){
-      return '<p class="small queue-mode">Auto-print armed · one registration · clears and parks between channels · advances after verified completion and fresh safety.</p>';
+      return '<p class="small queue-mode">Auto-print armed · one registration · clears and parks between channels'+
+        (pkg.penChangeMode==="Manual"?" · stops for the next pen change.":" · advances after verified completion and fresh safety.")+'</p>';
     }
     var manual=Number(pkg.completedPrograms||0)>0||programs.some(function(program){
       return program.state!=="Uploaded"&&program.state!=="Completed";
@@ -346,19 +354,24 @@
     var programs=Array.isArray(pkg.programs)?pkg.programs:[];
     var current=isPast?null:pkg.currentChannel;
     var executionNote=queueExecutionNote(pkg,isPast,programs);
+    var packageEta=isPast?"":'<p class="small queue-eta">'+escapeHtml(packageEtaLabel(pkg))+'</p>';
     var channels=programs.map(function(program){
       var active=current&&current===program.channel?" current":"";
       return '<span class="queue-channel'+queueProgramStyle(program.state)+active+'">'+
         '<b>'+escapeHtml(program.channel)+'</b><small>'+escapeHtml(jobStateNames[program.state]||program.state)+'</small></span>';
     }).join('<span class="queue-arrow" aria-hidden="true">→</span>');
-    var stateLabel=pkg.state==="InProgress"?"In progress":pkg.state;
+    var stateLabel=pkg.state==="InProgress"?"In progress":
+      pkg.state==="AwaitingPenChange"?"Pen change":pkg.state;
     var timing=isPast
       ? '<span>Completed</span><span>'+escapeHtml(pkg.completedAt||"—")+'</span>'
       : '<span>Current / next</span><span>'+escapeHtml(current||"—")+'</span>';
     var packagePrint="";
     if(!isPast){
       var printEnabled=canPrintPackage(pkg.id);
-      var printLabel=pkg.state==="Queued"?"▶ Start package print":"↻ Resume package print";
+      var printLabel=pkg.state==="Queued"?"▶ Start package print":
+        pkg.state==="AwaitingPenChange"?
+          "✓ Confirm pen change · Start "+(pkg.currentChannel||"next"):
+          "↻ Resume package print";
       var printNote=index>0
         ? "Waiting for the package ahead in the FIFO queue."
         : "Requires enabled operator controls, hardware authority, a fresh connected Idle controller and no active job.";
@@ -379,7 +392,7 @@
       '<div class="queue-order" aria-label="Print order '+escapeHtml((pkg.order||[]).join(" then "))+'">'+channels+'</div>'+
       '<div class="meta"><span>Queue order</span><span>'+escapeHtml((pkg.order||[]).join(" → "))+'</span>'+
         '<span>Complete</span><span>'+Number(pkg.completedPrograms||0)+' / '+Number(pkg.totalPrograms||4)+'</span>'+
-        timing+'</div>'+executionNote+packagePrint+reprint+
+        timing+'</div>'+executionNote+packageEta+packagePrint+reprint+
       '</div>';
   }
   function renderWorkQueueCards() {
@@ -499,6 +512,60 @@
     if (!isFinite(start)||!isFinite(end)) return null;
     return Math.max(0,Math.floor((end-start)/1000));
   }
+  function etaPhaseLabel(job){
+    var estimator=window.XYThetaEtaEstimator;
+    if(!job||!estimator||typeof estimator.estimate!=="function")return "";
+    var result=estimator.estimate(job,app.sender.controllerProbe||{},Date.now());
+    var breakdown=result.phaseBreakdown||{};
+    var order=["draw","travel","tool","dwell","other"];
+    var names={draw:"Drawing",travel:"Travel",tool:"Pen",dwell:"Dwell",other:"Other"};
+    var parts=[];
+    for(var i=0;i<order.length;i++){
+      var seconds=Number(breakdown[order[i]]);
+      if(isFinite(seconds)&&seconds>0)parts.push(names[order[i]]+" "+formatDuration(seconds));
+    }
+    return parts.length?"Phase ETA · "+parts.join(" · "):"";
+  }
+  function packageSecondsPerCommand(pkg){
+    var seconds=0,commands=0;
+    (pkg.programs||[]).forEach(function(program){
+      if(program.state!=="Completed"||!program.startedAt||!program.finishedAt||
+         !(Number(program.lineCount)>0))return;
+      var start=new Date(program.startedAt).getTime();
+      var end=new Date(program.finishedAt).getTime();
+      if(!isFinite(start)||!isFinite(end)||end<=start)return;
+      seconds+=(end-start)/1000;
+      commands+=Number(program.lineCount);
+    });
+    return commands>0?seconds/commands:null;
+  }
+  function packageEtaLabel(pkg){
+    if(pkg.state==="Completed")return "";
+    var estimator=window.XYThetaEtaEstimator;
+    var active=senderActiveJob();
+    var rate=packageSecondsPerCommand(pkg);
+    var remaining=0;
+    var programs=pkg.programs||[];
+    for(var i=0;i<programs.length;i++){
+      var program=programs[i];
+      if(program.state==="Completed")continue;
+      if(active&&active.id===program.jobId&&estimator&&typeof estimator.estimate==="function"){
+        var result=estimator.estimate(active,app.sender.controllerProbe||{},Date.now());
+        if(result.remainingSeconds!==null&&isFinite(result.remainingSeconds)){
+          remaining+=Math.max(0,result.remainingSeconds);
+          continue;
+        }
+      }
+      var planned=Number(program.estimatedDurationSeconds);
+      if(isFinite(planned)&&planned>0){remaining+=planned;continue;}
+      if(rate!==null&&Number(program.lineCount)>0){
+        remaining+=rate*Number(program.lineCount);continue;
+      }
+      return "Motion remaining estimate pending";
+    }
+    return "Estimated motion remaining "+formatDuration(remaining)+
+      (pkg.penChangeMode==="Manual"?" · pen-change waits excluded":"");
+  }
   function previewUrl(job) {
     if (!job||!job.id) return "";
     return "/api/sender/jobs/"+encodeURIComponent(job.id)+"/preview.svg?revision="+encodeURIComponent(job.revision);
@@ -551,6 +618,12 @@
     var runtime = senderRuntimeControls();
     return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
       !!runtime && runtime.canPause === true;
+  }
+  function canPauseAfterStroke() {
+    if(app.demo) return app.machine === "run";
+    var runtime = senderRuntimeControls();
+    return runtimeChannelAvailable() && !app.sender.runtimeBusy &&
+      !!runtime && runtime.canPauseAfterStroke === true;
   }
   function canResume() {
     if(app.demo) return app.machine === "hold";
@@ -965,8 +1038,14 @@
     var progressLabel=progressValue===null?"Not reported":progressValue+"%";
     var elapsed=elapsedSeconds(job);
     var registration=registrationPlan(job);
+    var etaPhase=etaPhaseLabel(job);
     var stateNotice="";
-    if(job.state==="Held")stateNotice=strip("<b>Feed hold.</b> "+(runtimeChannelAvailable()?"Resume becomes available when the sender reports a resumable job.":"The job is active but paused. Resume remains locked until the sender reports runtime-control availability."),"warn");
+    var runtime=senderRuntimeControls();
+    if(active&&runtime&&runtime.pausedAfterStroke)
+      stateNotice=strip("<b>Paused safely at pen-up.</b> The toolhead is clear and the next drawing move has not been sent. Resume continues from that boundary.","warn");
+    else if(active&&runtime&&runtime.pauseAfterStrokePending)
+      stateNotice=strip("<b>Pause queued.</b> Sender will finish the current stroke and hold only after the next P115-confirmed pen-clear.","warn");
+    else if(job.state==="Held")stateNotice=strip("<b>Feed hold.</b> "+(runtimeChannelAvailable()?"Resume becomes available when the sender reports a resumable job.":"The job is active but paused. Resume remains locked until the sender reports runtime-control availability."),"warn");
     else if(job.state==="Faulted")stateNotice=strip("<b>Faulted job.</b> Inspect the sender and controller state before recovery. This screen cannot clear or restart it.","danger");
     else if(job.state==="Interrupted")stateNotice=strip("<b>Interrupted job.</b> Review the physical machine before the explicit reviewed-safe recovery flow. The sender never auto-resumes.","danger");
     else if(job.state==="Stopped")stateNotice=strip("<b>Job stopped.</b> The active-job pointer is clear. Validate and preflight are required before another start.","warn");
@@ -983,6 +1062,7 @@
           metric("State",jobStateNames[job.state]||escapeHtml(job.state))+
         '</div>'+
         jobProgressMarkup(progressValue,progressLabel)+
+        (etaPhase?'<p class="small muted">'+escapeHtml(etaPhase)+'</p>':'')+
         '<p class="small muted">Elapsed time is measured from the sender Running transition. Progress and duration appear only when the transport or converter supplies them; the mock sender does not fabricate either.</p>',false)+
       stateNotice+
       renderWorkQueueCards()+
@@ -1421,7 +1501,7 @@
     return senderOperatorRequest(function(){
       return controls.requestPrintPackage(packageId);
     },"Package print requested for "+(packageName||"package")+
-      ": Yellow starts first; one Home & Register covers all four channels; Cyan → Magenta → Black advance after verified completion and fresh safety.");
+      ": Sender is starting the next channel in Y → C → M → K order; one Home & Register covers all four channels.");
   }
   function applySenderConnection(state,error){
     if(app.demo)return;
@@ -1557,6 +1637,8 @@
   function renderTransport(){
     var feedEnabled=canFeedOverride();
     var feedTitle=app.sender.runtimeError?' title="'+escapeHtml(app.sender.runtimeError)+'"':"";
+    var runtime=senderRuntimeControls();
+    var strokePauseLabel=runtime&&runtime.pauseAfterStrokePending?"Pause queued…":"After stroke";
     setMarkup(document.getElementById("transport"),
       '<div class="transport-feed"'+feedTitle+'>'+
         '<span class="transport-feed-copy"><small>FEED</small><b id="override-label">'+app.override+'%</b></span>'+
@@ -1568,6 +1650,7 @@
       '<div class="transport-actions">'+
         button(canResume()?"Resume":"Start",canResume()?"resume":"start","green",canResume()||canStart())+
         button("Pause","hold","amber",canHold())+
+        button(strokePauseLabel,"pause-after-stroke","amber",canPauseAfterStroke())+
         button("Stop","stop","red",canStop())+
       '</div>');
   }
@@ -1766,6 +1849,17 @@
         requestActiveJobAction("hold","Feed hold acknowledged by sender.");
         return;
       }
+      if(name==="pause-after-stroke"){
+        if(!canPauseAfterStroke()){
+          toast("Pause after stroke requires a running job with a P115 pen-clear boundary.");
+          return;
+        }
+        requestActiveJobAction(
+          "pause-after-stroke",
+          "Pause queued: Sender will hold after the next acknowledged pen-up."
+        );
+        return;
+      }
       if(name==="resume"){
         if(!canResume()){toast("Resume is not available from the current sender state.");return;}
         requestActiveJobAction("resume","Resume acknowledged by sender.");
@@ -1812,6 +1906,8 @@
       app.machine="run";app.stage="drawing";app.done=false;toast("Simulated drawing started.");
     }else if(name==="hold"&&canHold()){
       app.machine="hold";app.stage="held";toast("Simulated feed hold.");
+    }else if(name==="pause-after-stroke"&&canPauseAfterStroke()){
+      app.machine="hold";app.stage="held";toast("Simulated pause at next pen-up.");
     }else if(name==="resume"&&canResume()){
       app.machine="run";app.stage="drawing";toast("Simulated run resumed.");
     }else if(name==="stop"&&canStop()){
@@ -1860,11 +1956,21 @@
         toast("Package print requires the FIFO-head package, enabled operator controls, a fresh connected Idle controller and no active job.");
         return;
       }
+      var penChange=printPackage.state==="AwaitingPenChange";
       var resuming=printPackage.state!=="Queued";
-      ask((resuming?"Resume":"Start")+" package print for "+escapeHtml(printPackage.name||"package")+"?",
-        "The package order is Yellow → Cyan → Magenta → Black. One Home & Register covers the full package; each channel clears and parks before the next. The Sender starts Yellow (Y) first and resumes at the next incomplete channel. C → M → K advance only after verified completion and fresh safety checks. Physical E-stop remains independent.",
+      var nextProgram=(printPackage.programs||[]).find(function(program){
+        return program.channel===printPackage.currentChannel;
+      });
+      var nextLabel=nextProgram&&nextProgram.label?nextProgram.label:
+        printPackage.currentChannel||"next";
+      ask(penChange?
+          "Confirm "+escapeHtml(nextLabel)+" pen and start "+escapeHtml(printPackage.currentChannel||"next")+"?":
+          (resuming?"Resume":"Start")+" package print for "+escapeHtml(printPackage.name||"package")+"?",
+        penChange?
+          "The previous channel is complete, clear, and parked. Install the "+escapeHtml(nextLabel)+" pen, then confirm to start "+(printPackage.currentChannel||"the next channel")+". Home & Register does not need to be repeated. Physical E-stop remains independent.":
+          "The package order is Yellow → Cyan → Magenta → Black. One Home & Register covers the full package; each channel clears and parks before the next. The Sender starts Yellow (Y) first and resumes at the next incomplete channel. C → M → K advance only after verified completion and fresh safety checks. Physical E-stop remains independent.",
         function(){requestPrintPackage(printPackageId,printPackage.name);},
-        resuming?"Resume package print":"Start package print");
+        penChange?"Start "+nextLabel+" pen":resuming?"Resume package print":"Start package print");
       return;
     }
     if(b.dataset.reprint){

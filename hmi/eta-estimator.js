@@ -22,6 +22,49 @@
     return Math.max(0, (end - start) / 1000);
   }
 
+  function phaseEstimate(probe) {
+    var phases = probe && (probe.activeJobCommandPhases !== undefined ?
+      probe.activeJobCommandPhases : probe.ActiveJobCommandPhases);
+    if (!Array.isArray(phases) || phases.length === 0) return null;
+    var remainingSeconds = 0;
+    var confidence = 1;
+    var breakdown = {};
+    var usable = false;
+    for (var index = 0; index < phases.length; index++) {
+      var phase = phases[index] || {};
+      var total = finite(phase.totalCommands !== undefined ?
+        phase.totalCommands : phase.TotalCommands);
+      var completed = finite(phase.completedCommands !== undefined ?
+        phase.completedCommands : phase.CompletedCommands);
+      var samples = finite(phase.sampleCount !== undefined ?
+        phase.sampleCount : phase.SampleCount);
+      var averageMs = finite(
+        phase.averageAcknowledgementMs !== undefined ?
+          phase.averageAcknowledgementMs :
+          phase.AverageAcknowledgementMs
+      );
+      if (total === null || completed === null || total <= completed) continue;
+      if (averageMs === null || averageMs <= 0 ||
+          samples === null || samples <= 0) {
+        return null;
+      }
+      var remaining = (total - completed) * averageMs / 1000;
+      if (!isFinite(remaining) || remaining < 0) return null;
+      var kind = String(phase.kind !== undefined ?
+        phase.kind : phase.Kind || "other").toLowerCase();
+      breakdown[kind] = remaining;
+      remainingSeconds += remaining;
+      confidence = Math.min(confidence, clamp(samples / 10, 0, 1));
+      usable = true;
+    }
+    if (!usable) return null;
+    return {
+      remainingSeconds: remainingSeconds,
+      confidence: confidence,
+      breakdown: breakdown
+    };
+  }
+
   function estimate(job, probe, nowMs) {
     var now = finite(nowMs);
     if (now === null) now = Date.now();
@@ -73,7 +116,19 @@
 
     var measuredRemaining = null;
     var confidence = 0;
-    if (job.state !== "Held" &&
+    var phaseMetrics = phaseEstimate(
+      job.state === "Held" ? null : probe
+    );
+    var phaseBreakdown = phaseMetrics ? phaseMetrics.breakdown : {};
+    if (phaseMetrics && phaseMetrics.remainingSeconds >= 0) {
+      measuredRemaining = phaseMetrics.remainingSeconds;
+      var progressFactor = completed !== null && total !== null &&
+          total > 0
+        ? clamp(completed / total / 0.05, 0, 1)
+        : 0.2;
+      confidence = clamp(phaseMetrics.confidence, 0, 1) *
+        progressFactor * 0.78;
+    } else if (job.state !== "Held" &&
         completed !== null && total !== null &&
         completed >= 100 && completed < total &&
         elapsed !== null && elapsed >= 60) {
@@ -99,13 +154,17 @@
       remaining =
         (plannedRemaining * (1 - confidence)) +
         (measuredRemaining * confidence);
-      source = confidence >= 0.25 ?
-        "Measured acknowledgements blended with planned estimate" :
-        "Calibrated plan with early command-rate check";
+      source = phaseMetrics ?
+        "Phase-aware acknowledgements blended with planned estimate" :
+        confidence >= 0.25 ?
+          "Measured acknowledgements blended with planned estimate" :
+          "Calibrated plan with early command-rate check";
     } else if (measuredRemaining !== null) {
       remaining = measuredRemaining;
       confidence = Math.max(confidence, 0.2);
-      source = "Measured acknowledgement throughput";
+      source = phaseMetrics ?
+        "Phase-aware acknowledgement timing" :
+        "Measured acknowledgement throughput";
     } else if (plannedRemaining !== null) {
       remaining = plannedRemaining;
       confidence = job.state === "Held" ? 0.2 : 0.45;
@@ -120,6 +179,10 @@
       phase: phase,
       plannedRemainingSeconds: plannedRemaining,
       measuredRemainingSeconds: measuredRemaining,
+      phaseRemainingSeconds: phaseMetrics ?
+        phaseMetrics.remainingSeconds : null,
+      phaseConfidence: phaseMetrics ? phaseMetrics.confidence : 0,
+      phaseBreakdown: phaseBreakdown,
       completedCommands: completed,
       totalCommands: total
     };
