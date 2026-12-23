@@ -1,5 +1,11 @@
 # Lab Note: 2026-12-23 - Add east index-magnet clearance to fiducial ring
 
+> **Historical angular-layout snapshot:** The magnet hole and measured radius
+> in this note remain correct, but the 21-station/17.142857° tag layout was
+> superseded. Current artifacts keep all 20 tags at 18° pitch with a 9° tilt;
+> see
+> [`2026-12-23-fiducial-ring-nine-degree-tilt.md`](2026-12-23-fiducial-ring-nine-degree-tilt.md).
+
 ## Objective
 
 Use the existing embedded outer perimeter index magnet as a repeatable

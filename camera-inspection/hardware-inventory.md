@@ -52,7 +52,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs on 21-station `17.142857°` pitch; east `6.127 mm` through-hole at `223.675804 mm` radius clears embedded index magnet | **Prototype files generated; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast, magnet-hole fit and repeatable fastening remain qualification checks. |
+| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs at `18°` pitch, whole pattern tilted `9°`; east `6.127 mm` through-hole at `223.675804 mm` radius clears embedded index magnet | **Prototype files generated; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast, magnet-hole fit and repeatable fastening remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -111,11 +111,11 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 The owner directed use of the outer 1-inch radial band with black background
 and white fiducials. The generated prototype is an
 18-inch-OD / 16-inch-ID ring with 20 unique `tag36h11` tags centered at
-215.9 mm radius on the 20 non-magnet positions of a 21-station pattern. The
+215.9 mm radius at the unchanged 18° spacing, tilted 9° as a complete pattern. The
 east through-hole is 6.127 mm diameter at the documented 223.675804 mm
 center-to-index-magnet radius, has 1.861 mm nominal material to the outer rim,
 and clears over the already embedded magnet without holding a magnet itself.
-`B00` is +17.142857° from east and `B19` is -17.142857°. The black base is
+`B00` is +9° from east and `B19` is -9° (`351°`). The black base is
 1.20 mm thick; raised white quiet-zone and
 white data-cell geometry continues to 1.40 mm for the normal relief print.
 The alternative pre-flipped two-material 3MF puts white fiducials and

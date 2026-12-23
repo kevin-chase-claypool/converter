@@ -42,9 +42,8 @@ MAGNET_HOLE_DIAMETER_MM = (
     MAGNET_NOMINAL_DIAMETER_MM + MAGNET_DIAMETER_TOLERANCE_MM
 )
 MAGNET_HOLE_RADIUS_MM = MAGNET_HOLE_DIAMETER_MM / 2.0
-ANGULAR_STATION_COUNT = TAG_COUNT + 1
-TAG_ANGLE_PITCH_DEG = 360.0 / ANGULAR_STATION_COUNT
-TAG_ANGLE_OFFSET_DEG = TAG_ANGLE_PITCH_DEG
+TAG_ANGLE_PITCH_DEG = 360.0 / TAG_COUNT
+TAG_ANGLE_OFFSET_DEG = TAG_ANGLE_PITCH_DEG / 2.0
 
 TAG_FAMILY = "AprilTag tag36h11"
 TAG_COUNT_CODED_MODULES = 8
@@ -518,7 +517,7 @@ def render_preview(path: Path, masks: list[np.ndarray]) -> None:
                 draw.polygon(points, fill=WHITE)
     draw.text(
         (18, 16),
-        "MAG at east 0 deg; B00 at +17.142857 deg; IDs increase counter-clockwise",
+        "MAG at east 0 deg; B00 at +9 deg; IDs increase counter-clockwise at 18 deg pitch",
         fill=WHITE,
     )
     draw.text(
@@ -682,7 +681,7 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "family": TAG_FAMILY,
             "opencv_dictionary": "DICT_APRILTAG_36h11",
             "count": TAG_COUNT,
-            "angular_station_count": ANGULAR_STATION_COUNT,
+            "angular_station_count": TAG_COUNT,
             "ids": [record["id"] for record in geometry["tags"]],
             "coded_modules_per_side": TAG_COUNT_CODED_MODULES,
             "coded_side_mm": TAG_CODED_SIDE_MM,
@@ -699,7 +698,7 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
                 "positive_u": "clockwise tangent (tag right when top points outward)",
                 "positive_v": "radially outward",
                 "B00": (
-                    "+17.142857 deg from east magnet placement datum; "
+                    "+9 deg from east magnet placement datum; "
                     "row top points radially outward"
                 ),
             },

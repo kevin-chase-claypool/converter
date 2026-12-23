@@ -1,9 +1,9 @@
 {
   "artifacts": {
-    "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf": "0c7e6536cc0130c242805fbc7fe178d7bf4796b6e7da7fb6e0ae50cc189d2659",
-    "fiducial-ring-18in-outer-1in.3mf": "db1869e6abd9912094ef1da0dfb2f951e92478e18333f1f4ec4a8f60949488ef",
-    "fiducial-ring-18in-outer-1in.step": "06b27cb8cc77b70bba045eda238557ce99b2b3af6bc4a58080dda83a35466f91",
-    "fiducial-ring-preview.png": "ae8e2b569da5c5a8f8bd333d72d5e996f60bb14cdbc197b8741f672f34c2d78b"
+    "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf": "21e79433932dec68cedb7d66841eb637f5d23cb2c6f5c1f3d90b89d8d764e6ef",
+    "fiducial-ring-18in-outer-1in.3mf": "40ab6bd7cc1108b881dace6c07fdf7fae0669f59d72bec5265eef4e97bcc415b",
+    "fiducial-ring-18in-outer-1in.step": "4a94ef910280ddd5e186c90adfbb1ab3d9424828791bbb94d222883b93ada367",
+    "fiducial-ring-preview.png": "5df0828d476d3ad9246f78f9ca276fefc929bc27fb961b0573aa738a772b6f58"
   },
   "colors": {
     "background": {
@@ -25,9 +25,9 @@
     "process": "normal relief: swap at Z=1.20 mm; flush inlay: both colors co-planar on layer 1 with manual mid-layer change"
   },
   "fiducials": {
-    "angle_offset_deg": 17.142857142857142,
-    "angle_pitch_deg": 17.142857142857142,
-    "angular_station_count": 21,
+    "angle_offset_deg": 9.0,
+    "angle_pitch_deg": 18.0,
+    "angular_station_count": 20,
     "center_radius_mm": 215.89999999999998,
     "coded_modules_per_side": 8,
     "coded_side_mm": 12.0,
@@ -57,7 +57,7 @@
     ],
     "inner_radial_clearance_mm": 5.198999999999984,
     "local_axes": {
-      "B00": "+17.142857 deg from east magnet placement datum; row top points radially outward",
+      "B00": "+9 deg from east magnet placement datum; row top points radially outward",
       "positive_u": "clockwise tangent (tag right when top points outward)",
       "positive_v": "radially outward"
     },
@@ -73,9 +73,9 @@
     "quiet_zone_modules": 1,
     "tags": [
       {
-        "angle_deg": 17.142857142857142,
-        "center_x_mm": 206.30816876922776,
-        "center_y_mm": 63.63764215531421,
+        "angle_deg": 9.0,
+        "center_x_mm": 213.24191273449023,
+        "center_y_mm": 33.77420100218584,
         "id": "B00",
         "opencv_id": 0,
         "rows": [
@@ -92,9 +92,9 @@
         ]
       },
       {
-        "angle_deg": 34.285714285714285,
-        "center_x_mm": 178.3849513748233,
-        "center_y_mm": 121.62080053593598,
+        "angle_deg": 27.0,
+        "center_x_mm": 192.3683085722686,
+        "center_y_mm": 98.01654889376813,
         "id": "B01",
         "opencv_id": 1,
         "rows": [
@@ -111,9 +111,9 @@
         ]
       },
       {
-        "angle_deg": 51.42857142857143,
-        "center_x_mm": 134.61144822130058,
-        "center_y_mm": 168.79741706484762,
+        "angle_deg": 45.0,
+        "center_x_mm": 152.6643540581756,
+        "center_y_mm": 152.6643540581756,
         "id": "B02",
         "opencv_id": 2,
         "rows": [
@@ -130,9 +130,9 @@
         ]
       },
       {
-        "angle_deg": 68.57142857142857,
-        "center_x_mm": 78.87712716070467,
-        "center_y_mm": 200.97564233228368,
+        "angle_deg": 63.0,
+        "center_x_mm": 98.01654889376815,
+        "center_y_mm": 192.36830857226857,
         "id": "B03",
         "opencv_id": 3,
         "rows": [
@@ -149,9 +149,9 @@
         ]
       },
       {
-        "angle_deg": 85.71428571428571,
-        "center_x_mm": 16.134227205309024,
-        "center_y_mm": 215.29629981141676,
+        "angle_deg": 81.0,
+        "center_x_mm": 33.774201002185855,
+        "center_y_mm": 213.24191273449023,
         "id": "B04",
         "opencv_id": 4,
         "rows": [
@@ -168,9 +168,9 @@
         ]
       },
       {
-        "angle_deg": 102.85714285714285,
-        "center_x_mm": -48.04226964116821,
-        "center_y_mm": 210.48693624005568,
+        "angle_deg": 99.0,
+        "center_x_mm": -33.774201002185826,
+        "center_y_mm": 213.24191273449023,
         "id": "B05",
         "opencv_id": 5,
         "rows": [
@@ -187,9 +187,9 @@
         ]
       },
       {
-        "angle_deg": 120.0,
-        "center_x_mm": -107.94999999999995,
-        "center_y_mm": 186.9748846770603,
+        "angle_deg": 117.0,
+        "center_x_mm": -98.01654889376813,
+        "center_y_mm": 192.3683085722686,
         "id": "B06",
         "opencv_id": 6,
         "rows": [
@@ -206,9 +206,9 @@
         ]
       },
       {
-        "angle_deg": 137.14285714285714,
-        "center_x_mm": -158.2658991280595,
-        "center_y_mm": 146.84929408474147,
+        "angle_deg": 135.0,
+        "center_x_mm": -152.66435405817558,
+        "center_y_mm": 152.6643540581756,
         "id": "B07",
         "opencv_id": 7,
         "rows": [
@@ -225,9 +225,9 @@
         ]
       },
       {
-        "angle_deg": 154.28571428571428,
-        "center_x_mm": -194.51917858013226,
-        "center_y_mm": 93.67549927548082,
+        "angle_deg": 153.0,
+        "center_x_mm": -192.36830857226857,
+        "center_y_mm": 98.01654889376816,
         "id": "B08",
         "opencv_id": 8,
         "rows": [
@@ -244,9 +244,9 @@
         ]
       },
       {
-        "angle_deg": 171.42857142857142,
-        "center_x_mm": -213.48857538200522,
-        "center_y_mm": 32.17822526743612,
+        "angle_deg": 171.0,
+        "center_x_mm": -213.2419127344902,
+        "center_y_mm": 33.77420100218586,
         "id": "B09",
         "opencv_id": 9,
         "rows": [
@@ -263,9 +263,9 @@
         ]
       },
       {
-        "angle_deg": 188.57142857142856,
-        "center_x_mm": -213.48857538200525,
-        "center_y_mm": -32.17822526743597,
+        "angle_deg": 189.0,
+        "center_x_mm": -213.24191273449023,
+        "center_y_mm": -33.77420100218581,
         "id": "B10",
         "opencv_id": 10,
         "rows": [
@@ -282,9 +282,9 @@
         ]
       },
       {
-        "angle_deg": 205.7142857142857,
-        "center_x_mm": -194.51917858013232,
-        "center_y_mm": -93.67549927548068,
+        "angle_deg": 207.0,
+        "center_x_mm": -192.3683085722686,
+        "center_y_mm": -98.0165488937681,
         "id": "B11",
         "opencv_id": 11,
         "rows": [
@@ -301,9 +301,9 @@
         ]
       },
       {
-        "angle_deg": 222.85714285714286,
-        "center_x_mm": -158.26589912805946,
-        "center_y_mm": -146.8492940847415,
+        "angle_deg": 225.0,
+        "center_x_mm": -152.66435405817563,
+        "center_y_mm": -152.66435405817558,
         "id": "B12",
         "opencv_id": 12,
         "rows": [
@@ -320,9 +320,9 @@
         ]
       },
       {
-        "angle_deg": 240.0,
-        "center_x_mm": -107.95000000000009,
-        "center_y_mm": -186.97488467706026,
+        "angle_deg": 243.0,
+        "center_x_mm": -98.01654889376817,
+        "center_y_mm": -192.36830857226857,
         "id": "B13",
         "opencv_id": 13,
         "rows": [
@@ -339,9 +339,9 @@
         ]
       },
       {
-        "angle_deg": 257.14285714285717,
-        "center_x_mm": -48.042269641168126,
-        "center_y_mm": -210.4869362400557,
+        "angle_deg": 261.0,
+        "center_x_mm": -33.774201002185876,
+        "center_y_mm": -213.2419127344902,
         "id": "B14",
         "opencv_id": 14,
         "rows": [
@@ -358,9 +358,9 @@
         ]
       },
       {
-        "angle_deg": 274.2857142857143,
-        "center_x_mm": 16.134227205309017,
-        "center_y_mm": -215.29629981141676,
+        "angle_deg": 279.0,
+        "center_x_mm": 33.7742010021858,
+        "center_y_mm": -213.24191273449023,
         "id": "B15",
         "opencv_id": 15,
         "rows": [
@@ -377,9 +377,9 @@
         ]
       },
       {
-        "angle_deg": 291.42857142857144,
-        "center_x_mm": 78.87712716070476,
-        "center_y_mm": -200.97564233228366,
+        "angle_deg": 297.0,
+        "center_x_mm": 98.0165488937681,
+        "center_y_mm": -192.36830857226863,
         "id": "B16",
         "opencv_id": 16,
         "rows": [
@@ -396,9 +396,9 @@
         ]
       },
       {
-        "angle_deg": 308.5714285714286,
-        "center_x_mm": 134.61144822130066,
-        "center_y_mm": -168.7974170648475,
+        "angle_deg": 315.0,
+        "center_x_mm": 152.66435405817555,
+        "center_y_mm": -152.66435405817563,
         "id": "B17",
         "opencv_id": 17,
         "rows": [
@@ -415,9 +415,9 @@
         ]
       },
       {
-        "angle_deg": 325.7142857142857,
-        "center_x_mm": 178.3849513748233,
-        "center_y_mm": -121.62080053593597,
+        "angle_deg": 333.0,
+        "center_x_mm": 192.36830857226857,
+        "center_y_mm": -98.01654889376817,
         "id": "B18",
         "opencv_id": 18,
         "rows": [
@@ -434,9 +434,9 @@
         ]
       },
       {
-        "angle_deg": 342.8571428571429,
-        "center_x_mm": 206.30816876922776,
-        "center_y_mm": -63.63764215531414,
+        "angle_deg": 351.0,
+        "center_x_mm": 213.2419127344902,
+        "center_y_mm": -33.77420100218589,
         "id": "B19",
         "opencv_id": 19,
         "rows": [
@@ -477,26 +477,26 @@
     "cadquery_version": "2.6.1",
     "inlay_black_triangles": 18352,
     "inlay_black_vertices": 9174,
-    "inlay_black_volume_mm3": 47713.28805996341,
+    "inlay_black_volume_mm3": 47713.28805996332,
     "inlay_full_ring_volume_mm3": 48197.27448236334,
     "inlay_white_triangles": 3152,
     "inlay_white_vertices": 1632,
-    "inlay_white_volume_mm3": 483.9864224000002,
+    "inlay_white_volume_mm3": 483.9864223999996,
     "opencv_version": "4.13.0",
     "print_mesh_triangles": 18352,
     "print_mesh_vertices": 9174,
     "white_bounds_mm": {
       "x": [
-        -222.02376154810744,
-        215.68687904868582
+        -221.82397799956115,
+        221.82397799956115
       ],
       "y": [
-        -223.33687602606457,
-        223.33687602606457
+        -221.82397799956115,
+        221.82397799956115
       ],
       "z": [
-        1.1989998999999365,
-        1.4000001000000637
+        1.1989998999999414,
+        1.4000001000000588
       ]
     },
     "white_mesh_triangles": 3152,

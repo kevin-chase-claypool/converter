@@ -1,7 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261223-fiducial-ring-nine-degree-tilt"></a>
+### 🟨 2026-12-23 - HARDWARE/CORRECTED - Restore 20 fiducials at 18-degree pitch with 9-degree tilt
+
+- Owner clarified that removing the east fiducial and changing pitch to
+  17.142857° was unintended. All 20 tags remain present at the original
+  `18°` pitch; the complete pattern is tilted `9°`.
+- New angles: east magnet hole `0°`, B00 `+9°`, B01 `+27°`, ..., B19
+  `351°` (`-9°`). The magnet is exactly halfway between B19 and B00.
+- Retained the verified `6.127 mm` through-hole at `(223.675804, 0) mm`; tag
+  size, radius, quiet zone, STEP colors and inlay/relief print geometry are
+  otherwise unchanged.
+- Regenerated all outputs. OpenCV decodes all IDs and tests pass 3/3. Orca
+  `--info` on the regenerated inlay returns exit 0, manifold `yes`,
+  `number_of_parts = 59`, `number_of_facets = 21504`, volume
+  `48179.460938 mm^3`.
+- Evidence: `HW-20261223-006`;
+  `docs/report/lab-notes/2026-12-23-fiducial-ring-nine-degree-tilt.md`.
+- Category: hardware, camera-inspection, fiducial-ring, angular-layout,
+  magnet-clearance, corrected.
+
 <a id="elog-20261223-fiducial-ring-east-magnet-hole"></a>
-### 🟨 2026-12-23 - HARDWARE/WINDOWS-SOFTWARE/IMPLEMENTED - Add east index-magnet clearance and re-index fiducial ring
+### 🟥 2026-12-23 - HARDWARE/WINDOWS-SOFTWARE/SUPERSEDED - Add east index-magnet clearance and re-index fiducial ring
+
+- **Superseded by `HW-20261223-006` for tag angles:** The magnet hole,
+  measured radius and rim clearances remain correct, but all 20 tags stay at
+  18° pitch with a 9° overall tilt. The 21-station layout below was
+  unintended.
 
 - Owner clarified the existing embedded perimeter index magnet is used only to
   position the glue-on ring; the printed ring contains no magnet and does not

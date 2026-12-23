@@ -31,7 +31,7 @@ planning radius of `183.008 mm` with a final corrected envelope no larger than
 An owner-directed prototype ring now occupies the requested outer 1-inch
 radial band: 457.2 mm OD and 406.4 mm ID. Twenty `tag36h11` patterns are
 centered at 215.9 mm radius with 12 mm coded squares and a 1.5 mm white quiet
-zone on 20 of 21 equal `17.142857°` stations. The remaining station is an east
+zone at the original 18° spacing, with the complete 20-tag pattern tilted 9°. An east
 `6.127 mm` through-hole centered at the P112-documented `223.675804 mm`
 center-to-index-magnet radius; it locates over the already embedded magnet
 during gluing and leaves about 1.861 mm nominal material to the outer rim.

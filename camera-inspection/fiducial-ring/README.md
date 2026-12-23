@@ -39,16 +39,16 @@ black background and white fiducial foreground.
 | Swap for first-layer inlay | During layer 1: white paths first, manual change to black before any black layer-1 path |
 | Swap for normal fallback | Black through `Z=1.20 mm`, then white final layer |
 | Tag family | AprilTag `tag36h11`, OpenCV `DICT_APRILTAG_36h11` |
-| Tag count / IDs | 20 unique tags, `B00`-`B19`, plus the east magnet clearance station |
+| Tag count / IDs | 20 unique tags, `B00`-`B19`, plus the east magnet clearance at the half-pitch point |
 | Coded marker size | `8 x 8` modules = `12.0 mm` square |
 | Module pitch | `1.5 mm` |
 | White quiet zone | one module = `1.5 mm` on every side |
 | Total per-tag footprint | `10 x 10` modules = `15.0 mm` square |
 | Tag center radius | `215.9 mm`, mid-band |
-| Angular stations | 21 evenly spaced positions: 20 tags + east magnet |
-| Angular pitch | `360 / 21` = `17.142857 deg` |
-| `B00` datum | `+17.142857 deg` counter-clockwise from the east magnet; the tag's top points radially outward |
-| `B19` position | `-17.142857 deg` (`342.857143 deg`) |
+| Tag angular pitch | `360 / 20` = `18 deg` |
+| Pattern installation tilt | `9 deg`, half the fiducial pitch |
+| `B00` datum | `+9 deg` counter-clockwise from the east magnet; the tag's top points radially outward |
+| `B19` position | `-9 deg` (`351 deg`) |
 
 The generated white geometry is slightly overlapped by `0.001 mm` for a valid
 OpenCascade Boolean union. This has no practical print-scale effect. The
@@ -81,12 +81,12 @@ depend on magnet thickness. The `223.675804 mm` value is the center-to-index
 radius used by P112; the P112 sensor path stops about 2 mm inboard for machine
 travel clearance and is not the magnet center radius.
 
-The 20 tags fill the remaining 20 angular stations. The east magnet center is
-exactly halfway between `B19` at `-17.142857 deg` and `B00` at
-`+17.142857 deg`. The historical optical convention must therefore change:
-the embedded east magnet is the placement/zero reference, and `B00` is one
-station counter-clockwise rather than at east. Commission all actual tag poses
-relative to that reference; the nominal station angles are not measured truth.
+All 20 tags remain present at the original 18° spacing. The complete tag
+pattern is rotated 9°, so the east magnet center is exactly halfway between
+`B19` at `-9 deg` and `B00` at `+9 deg`. There is no tag exactly at east, but
+the two adjacent tags are only 9° away on each side. The embedded east magnet
+is the placement datum; commission all actual tag poses relative to the
+optically established reference rather than treating nominal angles as truth.
 
 The installed drawing/stock geometry remains larger than the earlier 14-inch
 camera-planning baseline: 14.5-inch requested drawing circle (`184.15 mm`
@@ -204,8 +204,9 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
    locating feature, not a latch or structural fastener; no clips or locking
    feature are modeled.
 5. Commission actual tag centers/orientations relative to the optically
-   estimated center and east magnet station. `B00` is nominally
-   `+17.142857 deg` from east; nominal spacing is not measured angular truth.
+   estimated center and east magnet station. `B00` is nominally `+9 deg` from
+   east and the overall fiducial pitch remains `18 deg`; nominal angles are
+   not measured angular truth.
 
 Only after those checks should the dimensions be frozen and the ring promoted
 to a production inspection reference. The open printability gate is now a

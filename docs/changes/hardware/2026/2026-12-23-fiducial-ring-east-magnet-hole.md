@@ -4,7 +4,7 @@ date: 2026-12-23
 category: hardware
 affected_categories:
   - hardware
-status: implemented
+status: superseded
 components:
   - camera-inspection/fiducial-ring
   - tools/cad/generate_fiducial_ring.py
@@ -19,10 +19,17 @@ tags:
   - 3mf
 related:
   - HW-20261223-004
+  - HW-20261223-006
   - RPSW-20260911-012
 ---
 
 # Add east index-magnet clearance and re-index fiducial stations
+
+> **Superseded by `HW-20261223-006`:** The east magnet through-hole was
+> correct, but this version removed the tag at east and changed the fiducial
+> pitch to 17.142857°. The owner clarified that all 20 fiducials remain at
+> 18° spacing with the whole pattern tilted 9°. Current artifacts use
+> `B00=+9°` and `B19=-9°`.
 
 ## Summary
 

@@ -128,17 +128,17 @@ class FiducialRingTests(unittest.TestCase):
         self.assertGreater(magnet["outer_ring_clearance_mm"], 1.8)
         self.assertAlmostEqual(
             layout["fiducials"]["angle_pitch_deg"],
-            360.0 / 21.0,
+            18.0,
             places=12,
         )
         self.assertAlmostEqual(
             layout["fiducials"]["tags"][0]["angle_deg"],
-            360.0 / 21.0,
+            9.0,
             places=12,
         )
         self.assertAlmostEqual(
             layout["fiducials"]["tags"][-1]["angle_deg"],
-            360.0 - 360.0 / 21.0,
+            351.0,
             places=12,
         )
         self.assertEqual(

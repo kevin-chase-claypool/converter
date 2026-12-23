@@ -93,9 +93,9 @@ Two print variants are provided: a pre-flipped two-material first-layer inlay
 with co-planar flush white/black geometry for a manual mid-layer change with
 no AMS/MMU, and a normal-orientation black-then-white relief fallback.
 An east `6.127 mm` through-hole at the measured `223.675804 mm` index-magnet
-radius locates the ring over the embedded bed magnet for gluing; the tags
-therefore use 20 of 21 equal angular stations at `17.142857°` pitch, with
-`B00` at `+17.142857°` and `B19` at `-17.142857°`.
+radius locates the ring over the embedded bed magnet for gluing. All 20 tags
+remain evenly spaced at `18°`; the whole pattern is rotated `9°`, placing
+`B00` at `+9°` and `B19` at `-9°` with the east magnet centered between them.
 Mounted camera decode, printed dimensions/contrast, physical tape/rim fit and
 repeatable mechanical attachment remain qualification checks. See the
 [`fiducial-ring prototype`](fiducial-ring/README.md).

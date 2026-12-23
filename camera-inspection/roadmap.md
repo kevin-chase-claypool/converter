@@ -103,9 +103,10 @@
   band and a single black-to-white filament swap. Generated colored STEP
   assembly and one-mesh manifold 3MF for an 18-inch-OD / 16-inch-ID ring with
   20 real `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone and 215.9 mm
-  center radius on 20 of 21 equal `17.142857°` stations. An east 6.127 mm
+  center radius at 18° spacing, with the complete 20-tag pattern tilted 9°.
+  An east 6.127 mm
   through-hole at the P112-documented 223.675804 mm radius clears over the
-  embedded placement magnet; B00/B19 sit at ±17.142857° around it. OpenCV
+  embedded placement magnet; B00/B19 sit at ±9° around it. OpenCV
   self-decode resolves all IDs in the generated top
   view. Still unchecked: mounted OV5647 physical decode at the real working
   distance/lighting, printed dimensional/contrast first article, actual
