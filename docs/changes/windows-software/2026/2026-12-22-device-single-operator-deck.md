@@ -76,7 +76,11 @@ the user needed to slice, send, home/register, connect Sender, or start a job.
 - Removed the separate Windows Start print button and the duplicated Home &
   Register button from Device. Top checklist Home & Register and one optional
   Pen Up & Park service action remain.
-- Advanced HMI assets from `20261222-battery` to `20261222-operatordeck`.
+- Advanced HMI assets from `20261222-battery` to `20261222-operatordeck`;
+  live verification found the legacy Current print card's multi-pane metrics
+  overlapped at the narrower embedded width, so monitor mode now shows one
+  dedicated Live monitor preview card and the asset key advances to
+  `20261222-monitor`.
 
 ## Verification
 

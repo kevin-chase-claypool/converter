@@ -24,7 +24,10 @@
   syntax/phone/desktop/ETA/WebGL checks, and HMI Python **83/83** (two existing
   rejection tests hit transient Windows socket aborts in the batch run and
   both passed immediately in isolation). Assets advance to
-  `20261222-operatordeck`. Live layout verification follows deployment.
+  `20261222-operatordeck`; live verification then found the legacy Current
+  print card's multi-pane metrics overlapped at embedded width, so monitor mode
+  uses a dedicated single Live monitor preview card and advances to
+  `20261222-monitor`.
   Evidence: `WSW-20261222-028`, `ADR-112`.
 - Category: windows-software, rp23cnc-software, converter-v2, device,
   operator-controls, usability, embedded-hmi.

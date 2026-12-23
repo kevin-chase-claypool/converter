@@ -1313,10 +1313,15 @@
   function renderOverview() {
     var job = currentJob();
     if (embedMonitor) {
-      return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
-        overviewJobCard(job) +
-        overviewCameraCard() +
-      '</div>';
+      return overviewBrief() + overviewMetrics() +
+        (job
+          ? card(
+              "Live monitor preview",
+              jobPreview(job, true),
+              "wide"
+            )
+          : "") +
+        overviewCameraCard();
     }
     return overviewBrief() + overviewMetrics() + '<div class="dashboard-grid">' +
       (job ? card("Operator controls", operatorControlsMarkup(job), "wide") : "") +
