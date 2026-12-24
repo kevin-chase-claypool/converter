@@ -1,5 +1,32 @@
 # Engineering Log
 
+<a id="elog-20261224-rotate-the-desktop-machine-camera-feed-90-degrees-counter-clockwise"></a>
+### 🟩 2026-12-24 - HMI/CAMERA/DESKTOP/DEPLOYED - Rotate the desktop machine camera feed 90 degrees counter-clockwise
+
+- The `/desktop/` **Machine camera** card now turns the stationary camera's
+  portrait 800×1280 MJPEG and last-still frames 90° counter-clockwise for
+  landscape operator viewing, including Converter V2's embedded read-only
+  Device monitor. The separate touch HMI camera presentation is unchanged.
+- A plain rotation of the original full-size image shrank the picture to about
+  56% of the stage width. The stage is now a size query container and the
+  rotated feed is sized to `100cqh` wide before turning, fills the stage height
+  without cropping, and keeps narrow black side bars. The selector
+  `.camera-stage .camera-feed` outranks the later-loaded shared theme rule.
+- Live verification after static deployment found the new stylesheet key
+  `20261224-camera-rotation-landscape` and streaming 800×1280 frames. At a
+  1424×1005 viewport the 1288×724.5 stage held a centered 1156×722.5 rotated
+  picture with computed matrix `(0, -1, 1, 0, ...)`, 89.8% stage-width and
+  99.7% stage-height coverage. `desktop_smoke.cjs` passed. Installed hashes:
+  CSS `e241048747feb63dad350e294c557fa80d812fff630d15932f9e7e2ec04ba13f`,
+  HTML `463c6044ce6e2b2d7eea44e3caec8119a2b7de05d8a383e2af66e5a8bff8b3a5`.
+  No service restart, camera setting change, or motion occurred.
+- Rotation is CSS presentation only; API stills, MJPEG bytes, and saved frames
+  keep native portrait coordinates. An already-open embedded monitor needs
+  its reload/reopen action to request the new stylesheet.
+- Evidence: `WSW-20261224-001`; `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, camera, desktop, mjpeg,
+  orientation, css, embedded-hmi, deployment.
+
 <a id="elog-20261222-device-single-operator-deck"></a>
 ### 🟩 2026-12-22 - CONVERTER/DEVICE/UX/DEPLOYED - Use one Operator Deck and monitor-only embedded HMI
 

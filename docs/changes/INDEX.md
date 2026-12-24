@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-24 | `WSW-20261224-001` | windows-software, rp23cnc-software | verified | [Rotate the desktop machine camera feed counter-clockwise](windows-software/2026/2026-12-24-hmi-camera-feed-counterclockwise-rotation.md) |
 | 2026-12-22 | `WSW-20261222-028` | windows-software, rp23cnc-software | verified | [Replace duplicate Device controls with one Operator Deck](windows-software/2026/2026-12-22-device-single-operator-deck.md) |
 | 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | verified | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |
 | 2026-12-22 | `WSW-20261222-026` | windows-software, rp23cnc-software | verified | [Use one Pause button for the safe pen-up pause](windows-software/2026/2026-12-22-single-safe-pause-control.md) |

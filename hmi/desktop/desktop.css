@@ -865,6 +865,7 @@ body.embed-monitor .topbar {
   min-height: 320px;
   aspect-ratio: 16 / 9;
   position: relative;
+  container-type: size;
   overflow: hidden;
   border-radius: 12px;
   background: #020202;
@@ -879,12 +880,19 @@ body.embed-monitor .topbar {
   text-align: center;
 }
 
-.camera-feed {
+/* Outrank the shared theme's untransformed .camera-feed sizing in this desktop stage. */
+.camera-stage .camera-feed {
   display: block;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* The sensor is portrait; size the pre-rotation box to fill the stage once turned CCW. */
+  width: 100cqh;
+  height: auto;
+  max-width: none;
   object-fit: contain;
   background: #000000;
+  transform: translate(-50%, -50%) rotate(-90deg);
 }
 
 .camera-stage-label {

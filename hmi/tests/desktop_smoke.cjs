@@ -15,11 +15,25 @@ const etaEstimatorSource = fs.readFileSync(
   path.join(__dirname, "..", "eta-estimator.js"),
   "utf8"
 );
+const desktopStyles = fs.readFileSync(
+  path.join(__dirname, "..", "desktop", "desktop.css"),
+  "utf8"
+);
 new vm.Script(source, {filename:"desktop.js"});
 new vm.Script(operatorSource, {filename:"operator-controls.js"});
 new vm.Script(etaEstimatorSource, {filename:"eta-estimator.js"});
 assert.match(source, /embed=monitor/);
 assert.match(source, /body\.classList\.add\("embed-monitor"\)/);
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s*\{[^}]*container-type:\s*size/,
+  "The camera stage must expose its own size so the rotated feed can fit it"
+);
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed\s*\{[^}]*width:\s*100cqh[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(-90deg\)/,
+  "The portrait machine-camera source must fill the stage and render 90 degrees counter-clockwise"
+);
 
 const nodes = {};
 const events = {};
