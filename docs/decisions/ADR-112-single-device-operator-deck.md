@@ -1,6 +1,6 @@
 # ADR-112: One Device Operator Deck and a read-only embedded monitor
 
-- Status: accepted
+- Status: accepted; Service Actions bullet amended by ADR-113
 - Date: 2026-12-22
 - Related: ADR-105, ADR-111
 
@@ -33,8 +33,10 @@ process and feature sidebars.
   protected-operation cards and renders read-only live state, position,
   preview, progress, current print, camera, and battery. The normal phone and
   `/desktop/` layouts remain full operator consoles.
-- Home & Register remains only in the top workflow checklist. The Device
-  **Service Actions** card contains only the optional Pen Up & Park action.
+- Home & Register remains in the top workflow checklist. **Amended by
+  ADR-113:** the Device **Service Actions** card now exposes both guarded
+  macros, Home & Register and optional Pen Up & Park, through the same shared
+  command state.
 - CMYK package Print/Resume/pen-change confirmation is not lost with the
   embedded action controls. A separate **Print Packages** card appears in the
   Windows sidebar only when a FIFO package exists, uses the same Sender

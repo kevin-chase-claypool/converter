@@ -2048,13 +2048,17 @@
                                                Text="{Binding CommissioningStatus}" />
                                     <Button Margin="0,6,0,0"
                                             Style="{StaticResource SecondaryButtonStyle}"
+                                            Command="{Binding HomeAndRegisterCommand}"
+                                            Content="Home &amp; Register (G65 P113)" />
+                                    <Button Margin="0,6,0,0"
+                                            Style="{StaticResource SecondaryButtonStyle}"
                                             Command="{Binding PenUpAndParkCommand}"
                                             Content="Pen Up &amp; Park (G65 P116)" />
                                     <TextBlock Margin="0,6,0,0"
                                                FontSize="10"
                                                Foreground="#6F879A"
                                                TextWrapping="Wrap"
-                                               Text="Home &amp; Register remains in the workflow checklist above. Pen Up &amp; Park is the optional GP2 full-retract/off-bed service action and appears only here." />
+                                               Text="Home &amp; Register includes pen-clear and is sufficient to print. Pen Up &amp; Park is the optional GP2 full-retract/off-bed service action. Both guarded macros require a second confirmation click." />
                                 </StackPanel>
                             </Border>
 

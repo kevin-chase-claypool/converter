@@ -776,6 +776,60 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
+    public void Commissioning_status_refreshes_when_sender_busy_clears()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var capabilities = new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
+        viewModel.SetSenderBusy(true, "Authenticating to the Pi sender...");
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Idle,
+            ActiveJobId: null,
+            DateTimeOffset.UtcNow,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+
+        Assert.False(viewModel.CanRunCommissioning);
+        Assert.Contains(
+            "Commissioning requires",
+            viewModel.CommissioningStatus,
+            StringComparison.Ordinal);
+
+        viewModel.SetSenderBusy(false);
+
+        Assert.True(viewModel.CanRunCommissioning);
+        Assert.True(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.True(viewModel.PenUpAndParkCommand.CanExecute(null));
+        Assert.Equal(
+            "Controller is Idle. Refresh home/register and clear/park evidence before Preflight.",
+            viewModel.CommissioningStatus);
+
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        viewModel.SetSenderBusy(true, "Running G65 P113 HOME + REGISTER...");
+        var completion =
+            "Home & Register completed: G65 P113 returned Idle. Safety evidence is fresh.";
+        viewModel.SetCommissioningStatus(completion);
+        viewModel.CompleteCommissioningAction(
+            ControllerCommissioningAction.HomeAndRegister);
+        viewModel.SetSenderBusy(false);
+
+        Assert.Equal(completion, viewModel.CommissioningStatus);
+    }
+
+    [Fact]
     public void Native_commissioning_click_arms_checklist_before_sending()
     {
         var viewModel = new MainViewModel(

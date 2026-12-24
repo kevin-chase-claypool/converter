@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261224-expose-both-commissioning-macros-in-device-service-actions"></a>
+### 🟩 2026-12-24 - CONVERTER/DEVICE/OPERATOR/DEPLOYED - Expose both commissioning macros in Device Service Actions
+
+- The operator found Home & Register missing from the Windows Device
+  **Service Actions** card after the earlier consolidation left only Pen Up &
+  Park there. The Sender was healthy with hardware authority, Idle and
+  `canRunCommissioningActions=true`; the omission was the UI button.
+- Restored **Home & Register (G65 P113)** ahead of **Pen Up & Park (G65 P116)**
+  in that card. Both bind the existing Main ViewModel commands and share the
+  one armed-confirmation state, owner lease, Idle/no-job gate, and
+  post-command evidence refresh. The top checklist Home & Register step
+  remains. This supersedes only ADR-112's Service Actions bullet.
+- Also fixed the stale status left when Sender authentication completed while
+  `IsSenderBusy` was true: after busy clears, availability-only text is
+  recomputed from current authority/capability/Idle state, while completion,
+  failure, armed, and running messages are preserved.
+- Verification: new XAML binding test and busy-clear status regression test;
+  full Debug and isolated Release .NET both **527/527**, zero warnings/errors.
+  Release Host rebuilt and relaunched as PID `17080`; final Host DLL SHA-256
+  `97d76f7522fa4126a38376cb419223a672eff36431c2a950448360026aee0f7d`.
+  Live Windows inspection visibly listed both buttons in Service Actions.
+  Later observation showed controller state `Run` with no active job, so both
+  correctly rendered disabled pending fresh Idle. No macro was clicked and no
+  motion was sent.
+- Evidence: `WSW-20261224-003`, `ADR-113`.
+- Category: windows-software, converter-v2, device, service-actions,
+  commissioning, home-register, pen-up-park, operator-ui, deployment.
+
 <a id="elog-20261224-resize-live-plasma-and-machine-camera-as-equal-monitor-stages"></a>
 ### 🟩 2026-12-24 - HMI/DESKTOP/CAMERA/LAYOUT/DEPLOYED - Resize live plasma and machine camera as equal monitor stages
 

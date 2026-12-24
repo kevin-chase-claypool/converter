@@ -273,9 +273,15 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty]
     private bool _canRunCommissioningActions;
 
-    [ObservableProperty]
-    private string _commissioningStatus =
+    private const string CommissioningUnavailableStatus =
         "Controller commissioning actions are unavailable.";
+    private const string CommissioningBlockedStatus =
+        "Commissioning requires hardware authority, the commissioning capability, and an Idle controller with no active job.";
+    private const string CommissioningReadyStatus =
+        "Controller is Idle. Refresh home/register and clear/park evidence before Preflight.";
+
+    [ObservableProperty]
+    private string _commissioningStatus = CommissioningUnavailableStatus;
 
     private SenderControllerState _senderControllerState =
         SenderControllerState.Disconnected;
@@ -1370,9 +1376,7 @@ public sealed partial class MainViewModel : ObservableObject
             : $"active job {status.ActiveJobId}";
         SenderConnectionStatus =
             $"{status.ServiceMode} | {status.ControllerState} | {authority} | {activeJob}";
-        CommissioningStatus = CanRunCommissioning
-            ? "Controller is Idle. Refresh home/register and clear/park evidence before Preflight."
-            : "Commissioning requires hardware authority, the commissioning capability, and an Idle controller with no active job.";
+        CommissioningStatus = CommissioningAvailabilityStatus();
         ControllerSettings.ApplyServiceStatus(status);
         UpdateGate();
     }
@@ -1391,7 +1395,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasFreshHomeAndRegistrationEvidence = false;
         HasFreshPenClearEvidence = false;
         SenderConnectionStatus = message;
-        CommissioningStatus = "Controller commissioning actions are unavailable.";
+        CommissioningStatus = CommissioningUnavailableStatus;
         ControllerSettings.SetUnavailable(message);
         UpdateGate();
     }
@@ -1696,9 +1700,7 @@ public sealed partial class MainViewModel : ObservableObject
         else if (previousRemoteAction is not null &&
                  !IsCommissioningActionInProgress)
         {
-            CommissioningStatus = CanRunCommissioning
-                ? "Controller is Idle. Refresh home/register and clear/park evidence before Preflight."
-                : "Commissioning requires hardware authority, the commissioning capability, and an Idle controller with no active job.";
+            CommissioningStatus = CommissioningAvailabilityStatus();
         }
         NotifySenderCommandStates();
         return true;
@@ -1814,6 +1816,14 @@ public sealed partial class MainViewModel : ObservableObject
             CommissioningStatus =
                 "Commissioning confirmation was cancelled because another sender operation started.";
         }
+        if (!value &&
+            _armedCommissioningAction is null &&
+            _runningCommissioningAction is null &&
+            _remoteRunningCommissioningAction is null &&
+            IsCommissioningAvailabilityStatus(CommissioningStatus))
+        {
+            CommissioningStatus = CommissioningAvailabilityStatus();
+        }
         NotifySenderCommandStates();
     }
 
@@ -1887,7 +1897,7 @@ public sealed partial class MainViewModel : ObservableObject
         HasFreshSafeState = false;
         SenderConnectionStatus =
             "Sender URL changed. Check the sender again before device actions.";
-        CommissioningStatus = "Controller commissioning actions are unavailable.";
+        CommissioningStatus = CommissioningUnavailableStatus;
         NotifySenderCommandStates();
     }
 
@@ -2627,6 +2637,19 @@ public sealed partial class MainViewModel : ObservableObject
                                     ? "Next: Home & Register with the bed clear and pen lifted."
                                     : "Ready. Choose Send to printer or Send & print.");
     }
+
+    private string CommissioningAvailabilityStatus() =>
+        CanRunCommissioning
+            ? CommissioningReadyStatus
+            : HasAuthenticatedSender
+                ? CommissioningBlockedStatus
+                : CommissioningUnavailableStatus;
+
+    private static bool IsCommissioningAvailabilityStatus(string status) =>
+        status is
+            CommissioningUnavailableStatus or
+            CommissioningBlockedStatus or
+            CommissioningReadyStatus;
 
     private string? ActiveCommissioningSummary()
     {

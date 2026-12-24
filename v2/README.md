@@ -767,14 +767,15 @@ HMI is opened with `embed=monitor`, hiding its navigation and action controls
 and showing live status, preview, progress, battery, and current print only.
 Persistent controller-setting writes remain desktop-only future work.
 
-Home & Register remains in the top checklist. Device **Service Actions**
-contains only the optional, explicitly confirmed **Pen Up & Park (G65 P116)**;
-it no longer duplicates Home & Register. Both guarded actions use an owner
-lease and refresh controller status afterward. Because restart clears volatile
-safety evidence, the normal operator sequence is Home & Register → Send and
-print. Pen Up & Park is optional full-retract/off-bed service. The Client uses
-a 12-minute commissioning request timeout while other requests keep their
-normal 20-second bound.
+Home & Register remains in the top checklist. Device **Service Actions** exposes
+both guarded macros side by side in one card: **Home & Register (G65 P113)** and
+the optional, explicitly confirmed **Pen Up & Park (G65 P116)**. Both buttons
+bind the same Main ViewModel commands as the checklist, share one
+confirmation state, use the Sender owner lease, and refresh controller status
+afterward. Because restart clears volatile safety evidence, the normal operator
+sequence is Home & Register → Send and print. Pen Up & Park is optional
+full-retract/off-bed service. The Client uses a 12-minute commissioning request
+timeout while other requests keep their normal 20-second bound.
 
 ## Build and test
 
