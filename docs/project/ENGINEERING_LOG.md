@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261224-raise-deployed-camera-monitor-frame-rate"></a>
+### 🟩 2026-12-24 - RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/DEPLOYED - Raise deployed camera monitor stream rate
+
+- The operator asked why camera monitoring was slow and approved lowering the
+  poll interval. The slowness was the installed Pi adapter's deliberate
+  `CAMERA_STREAM_POLL_INTERVAL_MS=1000` sleep between frames from the ESP32's
+  single-JPEG endpoint, not OV5647 capture: a direct Pi-to-ESP32 loop delivered
+  74 frames in5s, about14.8fps, after firmware0.2.8.
+- Backed up `/etc/converter-v2/camera.env` in
+  `/var/backups/xytheta-camera-stream-rate-20261224T215031Z/`, changed only
+  `CAMERA_STREAM_POLL_INTERVAL_MS` from1000 to100 (the adapter's supported
+  minimum), and restarted only `xytheta-camera.service` (active PID6921,
+  `NRestarts=0`). Sender, controller, HMI assets and ESP32 firmware were not
+  restarted or changed.
+- Reloaded the Converter monitor; HMI proxy and adapter both reported
+  Streaming, 800x1280, fresh. Sampling the ESP32 frame counter eight times
+  while that client was active showed435->506 over9.556s: **71 frames,
+  7.43fps**, with per-interval rates7.27-7.68fps. Frames were about180-301KB,
+  roughly11-18Mbps for one full-resolution client.
+- Residual risk: two clients still use independent pollers sharing the
+  firmware capture mutex; no long dual-client or mobile-WAN soak was run.
+  Native MJPEG/H.264 remains the future path above the current ~15fps
+  single-JPEG ceiling. No motion, macro or controller setting changed.
+- Evidence: `RPSW-20261224-002`;
+  `docs/report/lab-notes/2026-12-24-camera-monitor-frame-rate.md`;
+  `hmi/README.md`; `docs/integration/INTERFACES.md`.
+- Category: rp23cnc-software, windows-software, camera, mjpeg, single-jpeg,
+  stream-rate, fps, tailscale, monitoring, camera-adapter, deployment.
+
 <a id="elog-20261224-restore-ov5647-exposure-and-gain-ceilings"></a>
 ### 🟩 2026-12-24 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Restore OV5647 exposure and gain ceilings for the mounted view
 

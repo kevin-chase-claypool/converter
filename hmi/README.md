@@ -48,10 +48,14 @@ contains a camera card beside the live plasma view.
 The installed `xytheta-camera.service` on RPI4-HMI is now enabled for the
 ESP32-P4 at `10.10.10.3:80`. A deployed compatibility patch,
 [`pi/turnstone-single-jpeg-camera.patch`](pi/turnstone-single-jpeg-camera.patch),
-adds a polling fallback: one complete JPEG is fetched each second and emitted
-to the existing UI as multipart MJPEG. Native MJPEG still passes through
-unchanged. The adapter remains loopback-only; Tailscale Serve exposes the
-same authenticated tailnet HMI, not the camera port publicly.
+adds a polling fallback: one bounded complete JPEG is fetched and emitted to
+the existing UI as multipart MJPEG. Native MJPEG still passes through
+unchanged. The deployed `/etc/converter-v2/camera.env` sets
+`CAMERA_STREAM_POLL_INTERVAL_MS=100`, the adapter's minimum supported sleep,
+so the full-resolution monitor measured 7.43 fps instead of the earlier
+one-frame-per-second default. The adapter remains loopback-only; Tailscale
+Serve exposes the same authenticated tailnet HMI, not the camera port
+publicly.
 
 The camera card is read-only monitoring. It has no motion, scan, calibration
 or approval action. The patch is outside this repository's older portrait UI
