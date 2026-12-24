@@ -72,6 +72,9 @@ The synthetic operator-completion layer now also provides:
   real camera values.
 - `post_print/still_capture.py`: GET-only camera still acquisition with JPEG
   validation, size/timeout bounds, SHA-256 and atomic image/metadata storage.
+- `post_print/capture_session.py`: sequential bounded still capture into one
+  session directory, with per-frame checksums plus an atomic manifest that
+  records success or the durable completed prefix after a failed GET.
 - `post_print/workflow.py`: ADR-021 state machine with safe-completion gating,
   optional prompt, default keep-current, automatic scan/sync/analyze/validate,
   retry/cancel, `AWAITING_APPROVAL` after validation, candidate mesh-delta

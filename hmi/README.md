@@ -1,12 +1,14 @@
 # XY-Theta Touch Display 2 HMI — navigable frontend
 
-**Status: browser UI deployed to RPI4-HMI; no machine backend yet.** The
-frontend runs in a Chromium kiosk on the Raspberry Pi Touch Display 2. There is
-**no live sender, motion supervisor, ESP32-P4 image service, calibration store,
-or Windows synchronization API** connected to these screens yet. The frontend
-deliberately never sends motor commands, G-code, machine macros, or synthetic
-calibration approvals. Its only connected controls are the allowlisted local Pi
-display, timeout, and system-power settings described below.
+**Status: browser UI deployed to RPI4-HMI; camera preview source added in the
+repository but not yet deployed; no machine backend yet.** The frontend runs
+in a Chromium kiosk on the Raspberry Pi Touch Display 2. There is **no live
+sender, motion supervisor, calibration store, or Windows synchronization API**
+connected to these screens. The frontend deliberately never sends motor
+commands, G-code, machine macros, or synthetic calibration approvals. Its
+connected interactions are the allowlisted local Pi display, timeout, and
+system-power settings described below, plus a read-only preview-image GET in
+non-demo Camera → Preview.
 
 ## Launch on the Pi (or a desktop for review)
 
@@ -18,6 +20,22 @@ Run from the repository root:
 Open **http://127.0.0.1:8080/** in Chromium. For a dedicated Pi kiosk, open the URL with Chromium's --kiosk flag once screen orientation, touch mapping, startup, screen blanking, and display scaling have been verified. The interface targets the official **720×1280 portrait Touch Display 2**, is responsive to smaller browser windows, and uses no external JavaScript/CSS libraries.
 
 **Interactive demo:** open **http://127.0.0.1:8080/?demo=1** or use **Home → System status → Try interactive demo**. Every screen is marked **SIMULATION** and every motion-related interaction changes *only* local mock state. Demo exists to exercise navigation, confirmation dialogs, lockouts and scan/sync progress before backend integration. No demo state is a measurement, captured image or successful hardware command. Without demo mode, the screen says **OFFLINE** and all hardware actions are unavailable.
+
+### Read-only repository camera preview
+
+On the non-demo **Tools → Inspection & alignment → Camera** page, Preview mode
+issues a browser `GET` to `http://10.10.10.3/camera/frame.jpg`, then retries
+once per second with a cache-busting query parameter. The image is marked
+**Read-only camera frame** and **uncalibrated preview only**. Frame failure
+only changes the caption; it does not alter machine, scan, sync or approval
+state. Still, overlay and all numerical measurements remain placeholders.
+
+This adapter sends no camera configuration and works only where the browser
+has a route to the ESP32-P4. It is available over the Pi wired network; a
+Windows development session on Wi-Fi may correctly display the unavailable
+caption. It does not make an unmounted camera into a bed-facing or calibrated
+camera. The currently installed Turnstone release predates this source change
+and was not modified.
 
 ## Deployed RPI4-HMI configuration
 
@@ -371,7 +389,10 @@ A **single authenticated Pi-local motion supervisor / sender** must own the RP23
 - Reject jogs when machine is not safely Idle, and reject new G-code until the previous inspection outcome is committed or an explicit cancel/revert was acknowledged. No optimistic UI unlock.
 - Calibrate camera intrinsics/extrinsics and CoreZB-to-machine mapping, confirm optical center/Theta zero against actual reference, protect against fiducial occlusion, and distinguish controller A coordinates from optical Theta angles.
 - Store inspection metadata/images in bounded batches on Pi 4 (2GB); Windows owns full artwork-to-executed-G-code comparison and rolling candidate evaluation. The Pi handles lightweight AprilTag detection/orbit fitting and the image queue. Optional paper fiducials may help resolve paper slip but are not mandatory.
-- Supply the camera preview/still/overlay endpoints without stretching imagery, plus scan and sync progress; the UI currently provides placeholders only.
+- Supply authenticated production still/overlay endpoints and bounded frame
+  metadata without stretching imagery, plus scan and sync progress. The
+  repository now has only an uncalibrated read-only JPEG preview; still,
+  overlay, pose and measurement paths remain placeholders.
 
 **Do not activate motion buttons merely because a server responds.** Require an audited single-authority action contract, controller and toolhead safety testing, an explicit enablement mechanism, and on-device validation.
 
@@ -401,6 +422,10 @@ finalization, then displays demo mesh-delta metrics, baseline/candidate RMS
 and **Apply new mesh**. Only Apply changes the demo active generation to
 CAL-004; Keep Current at that point preserves CAL-003.
 These are local mock transitions, not a connected calibration backend.
+
+The same smoke suite now exercises the non-demo camera adapter: it checks the
+raw-frame URL, one-second interval, load/error captions, continued motion
+lockout, and the absence of any image request in demo or still/overlay modes.
 
 ## Checks run on the first implementation
 

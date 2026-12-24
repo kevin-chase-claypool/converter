@@ -36,8 +36,10 @@ permanent commissioned ring map.
 2. Focus on the paper plane, then lock the lens adjustment. Lock exposure and
    white balance under the intended lighting after checking brightness.
 3. Capture checksummed raw stills through
-   `converter_core.post_print.capture_camera_still`; it performs GET only and
-   records timestamp, byte count, pixel dimensions and SHA-256.
+   `converter_core.post_print.capture_camera_still`, or collect a bounded
+   sequence with `capture_camera_session`. Both perform GET only and record
+   timestamp, byte count, pixel dimensions and SHA-256; a session additionally
+   writes an atomic manifest and preserves any completed prefix on failure.
 4. Capture at least eight checkerboard views covering centre/corners and a
    range of tilts. Keep all images at the same 800×800 camera resolution.
 5. Run `calibrate_camera_from_checkerboards(... pattern_columns=9,

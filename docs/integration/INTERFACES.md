@@ -107,6 +107,22 @@ or motion. `camera_model.CameraIntrinsics` records pinhole/distortion values
 with a canonical SHA-256; synthetic projection, undistortion and homography
 round-trips are tested, while the mounted checkerboard values remain pending.
 
+`capture_camera_session(url, output_dir, session_id=..., count=...,
+interval_seconds=...)` performs at most 1,000 of those GETs sequentially into
+`<output_dir>/<session_id>/` and atomically writes `session.json`. The manifest
+records requested/completed counts, every image checksum and dimension, and
+`motion_commanded:false`. If a GET fails, completed images remain intact and a
+`failed` manifest records the failed index before `CaptureSessionError` is
+raised. The session refuses a non-empty directory and never configures the
+camera or commands motion.
+
+The repository HMI may issue a browser `GET` to
+`http://10.10.10.3/camera/frame.jpg` once per second while a non-demo operator
+is on the Camera page in Preview mode. The image is explicitly labelled
+read-only and uncalibrated. Receipt changes only local display text; it does
+not establish mounting, focus, pose, a measurement or a calibration profile,
+and image failure changes no machine state.
+
 Residual sign follows the existing compensation convention:
 
 ```text

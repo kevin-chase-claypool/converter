@@ -16,9 +16,9 @@ function boot(search, hash) {
   const events = {};
   const nodes = {};
   const timers = [];
-  ["app-bar", "dro", "view", "transport", "dialog-root", "splash-overlay", "splash-title", "splash-message", "splash-mode", "toast"].forEach((id) => {
+  ["app-bar", "dro", "view", "transport", "dialog-root", "splash-overlay", "splash-title", "splash-message", "splash-mode", "toast", "camera-preview", "camera-preview-status"].forEach((id) => {
     nodes[id] = {
-      innerHTML: "", textContent: "", scrollTop: 0, hidden: false, focus() {}, addEventListener(event, callback) {events[id+":"+event]=callback;},
+      innerHTML: "", textContent: "", src: "", scrollTop: 0, hidden: false, focus() {}, addEventListener(event, callback) {events[id+":"+event]=callback;},
       classList:{add(){},remove(){}}, querySelector(){return {focus(){}}}
     };
   });
@@ -49,7 +49,9 @@ function boot(search, hash) {
   vm.runInNewContext(source,{
     window,document,URLSearchParams,
     setTimeout(callback, milliseconds){timers.push({callback,milliseconds});return timers.length;},
-    clearTimeout(){}
+    clearTimeout(){},
+    setInterval(callback, milliseconds){timers.push({callback,milliseconds,interval:true});return timers.length;},
+    clearInterval(){}
   });
   function click(id, attr, value){
     const element={disabled:false,dataset:{[attr]:value}};
@@ -59,7 +61,33 @@ function boot(search, hash) {
   }
   function page(to){click("view","page",to);}
   function action(what,region){click(region||"view","action",what);}
-  return {nodes,window,page,action,timers,events};
+  function choose(type,value){
+    const element={disabled:false,dataset:{choose:type,value}};
+    const callback=events["view:click"];
+    assert.ok(callback,"Missing click handler view");
+    callback({target:{closest(){return element;}}});
+  }
+  return {nodes,window,page,action,choose,timers,events};
+}
+{
+  const s=boot("");
+  s.page("camera");
+  assert.match(s.nodes.view.innerHTML,/id="camera-preview"[^>]*alt="Read-only uncalibrated camera preview/);
+  assert.ok(s.nodes["camera-preview"].src.startsWith("http://10.10.10.3/camera/frame.jpg?frame=1&t="));
+  assert.ok(s.timers.some((timer)=>timer.interval&&timer.milliseconds===1000));
+  s.events["camera-preview:load"]();
+  assert.equal(s.nodes["camera-preview-status"].textContent,"Frame received · uncalibrated preview only");
+  s.events["camera-preview:error"]();
+  assert.equal(s.nodes["camera-preview-status"].textContent,"Camera endpoint unavailable · read-only retry active");
+  assert.match(s.nodes.transport.innerHTML,/data-action="start"[^>]+disabled/);
+  s.choose("cameraMode","still");
+  assert.doesNotMatch(s.nodes.view.innerHTML,/id="camera-preview"/);
+}
+{
+  const s=boot("?demo=1");
+  s.page("camera");
+  assert.doesNotMatch(s.nodes.view.innerHTML,/id="camera-preview"/);
+  assert.equal(s.nodes["camera-preview"].src,"");
 }
 {
   const s=boot("");

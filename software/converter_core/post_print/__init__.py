@@ -108,6 +108,13 @@ from .still_capture import (
     StillCaptureError,
     capture_camera_still,
 )
+from .capture_session import (
+    CAPTURE_SESSION_SCHEMA,
+    MAXIMUM_CAPTURES,
+    CaptureSessionError,
+    CaptureSessionManifest,
+    capture_camera_session,
+)
 
 __all__ = [
     "JOB_SCHEMA",
@@ -120,6 +127,10 @@ __all__ = [
     "CameraCalibrationResult",
     "CameraIntrinsics",
     "CameraStillRecord",
+    "CAPTURE_SESSION_SCHEMA",
+    "CaptureSessionError",
+    "CaptureSessionManifest",
+    "MAXIMUM_CAPTURES",
     "ApprovedGeneration",
     "AnalysisOutcome",
     "ExecutedSample",
@@ -172,6 +183,7 @@ __all__ = [
     "analyze_residuals",
     "calibrate_camera_from_checkerboards",
     "capture_camera_still",
+    "capture_camera_session",
     "choose_create_and_apply",
     "choose_keep_current",
     "decode_tag36h11_image",

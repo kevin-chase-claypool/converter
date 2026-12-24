@@ -12,6 +12,11 @@
 - [ ] Build/harden camera gantry; home repeatedly; measure positional repeatability.
 - [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. The PI4 release service at `10.10.10.1:8080` delivered signed 0.2.0 through the production PoE/switch path; the ESP32 booted `ota_1` and returned healthy. A deliberately failing rollback test remains open.
 - [x] Obtain the first OV5647 image. After both ribbon ends were inspected/reseated and PoE cycled, version 0.2.6 reported camera ready and returned a clean 800x800, quality-80 hardware JPEG through `/camera/frame.jpg` via the PI4; it shows the expected ceiling and woven fixture.
+- [x] With the camera still unmounted and ceiling-facing after its lens cap was
+  removed, re-confirm version 0.2.6, camera ready and a fresh 800×800 RGB JPEG
+  through the Pi wired/Tailscale route. This proves only live electrical image
+  delivery; focusing, exposure, intrinsics, pixels/module and orientation
+  remain mounted qualification work.
 - [ ] Characterize and harden camera acquisition: lens/focus/exposure controls, orientation, 800x1280 or other native modes, sustained frame rate, bandwidth, PSRAM/thermals and metrology-quality repeatability.
 - [ ] Mounted-camera qualification is prepared but pending hardware: temporary
   9×6-corner checkerboard, 200 mm ruler and B00-B19 tag sheet are generated;
@@ -47,6 +52,8 @@
   splash after the real 30-minute screen-off timeout.
 - [ ] Connect the deployed HMI to a safe authenticated status/command service,
   live camera preview, and real progress/fault state.
+  The repository now has a read-only retrying JPEG preview and no motion
+  command path; deployment and authenticated production framing remain open.
 - [ ] Define a post-print scan command and scan-tile pose capture; no live pen-exposure synchronization required for the initial design.
 
 ## Phase 3 — Metrology and inspection

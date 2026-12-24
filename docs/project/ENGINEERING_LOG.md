@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261223-unmounted-camera-preview-and-capture-sessions"></a>
+### 🟩 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Add read-only unmounted camera preview and capture sessions
+
+- Added a non-demo HMI Camera → Preview GET loop for the existing
+  `10.10.10.3/camera/frame.jpg`. It retries every second, labels the image
+  uncalibrated/read-only, changes only its caption on failure, clears on
+  navigation and issues no request in demo, still or overlay modes. Motion,
+  scanning, sync and approval remain locked.
+- Added `post_print.capture_camera_session`: 1–1,000 sequential GET-only
+  captures, bounded interval, per-frame checksums, atomic `session.json`, and
+  a durable completed prefix plus failed index if a later request fails.
+- Verification: focused Python 10/10, full converter 881 tests in 253.541 s
+  with 2 expected optional-dependency skips, and HMI smoke passed. Through
+  Tailscale→Pi4→ESP32, firmware 0.2.6 `/health` and `/camera/status` returned
+  200: 100 Mb/s full duplex, camera ready, 800×800 JPEG quality 80.
+- After the operator removed the lens cap that explained earlier dark,
+  uniform frames, a fresh 800×800 RGB JPEG was 66,325 bytes in 15.079 ms;
+  five consecutive uncapped GETs all returned 200 in 15.227–15.405 ms with
+  67,366–67,993 bytes and distinct SHA-256 values.
+- Boundary: evidence proves live electrical image delivery while unmounted
+  and ceiling-facing only. It does not qualify focus, exposure, orientation,
+  working distance, intrinsics, pixels/module or tag decode. The HMI change
+  was not deployed to the Pi.
+- Evidence: `WSW-20261223-005`;
+  `docs/report/lab-notes/2026-12-23-camera-preinstall-qualification-kit.md`.
+- Category: windows-software, rp23cnc-software, hardware, camera, unmounted,
+  read-only, hmi, preview, capture-session, checksum, esp32-p4.
+
 <a id="elog-20261223-camera-preinstall-qualification-kit"></a>
 ### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Prepare mounted-camera qualification and finish GUI sidecars
 

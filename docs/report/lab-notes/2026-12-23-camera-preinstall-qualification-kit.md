@@ -95,10 +95,45 @@ paper output before use.
   -s software/tests -v
 ```
 
-Result: **878 tests passed** in 250.207 s, with 2 expected skips for optional
-dependencies. This includes the GUI sidecar, camera-model, still-capture,
-workflow/store and synthetic-promotion coverage. The documentation index was
-also rebuilt and checked successfully.
+The earlier pre-install run passed **878 tests** in 250.207 s. After adding the
+read-only preview and capture-session workstream, the final run passed **881
+tests** in 253.541 s, with 2 expected skips for optional dependencies. This
+includes the GUI sidecar, camera-model, still/session capture, workflow/store
+and synthetic-promotion coverage. The documentation index was also rebuilt
+and checked successfully.
+
+### Unmounted live-image check after lens-cap removal
+
+The workstation had no route to the isolated `10.10.10.0/24` camera VLAN.
+Read-only checks therefore ran over the existing Tailscale management path to
+RPI4-HMI and from there to the wired ESP32-P4 at `10.10.10.3`.
+
+`GET /health` returned HTTP 200 for firmware `0.2.6`, Ethernet link up at
+100 Mb/s full duplex, and camera state `ready`. `GET /camera/status` returned
+`800×800`, JPEG quality 80. The first images were nearly black and uniform;
+the operator identified the still-installed lens cap. That observation is
+only an input-occlusion diagnosis, not an exposure finding.
+
+After cap removal, a fresh `GET /camera/frame.jpg` returned HTTP 200,
+`image/jpeg`, 66,325 bytes in 15.079 ms. Pillow decoded it as 800×800 RGB JPEG
+with channel extrema `(0–255, 3–255, 0–255)`, mean RGB
+`(39.24, 42.57, 24.20)` and visible workshop structure. SHA-256 was
+`da30cafb97a9ff1bb3563d1ad796dc232015c6ee0008ec93b7e819583d22f258`.
+
+Five consecutive uncapped GETs then all returned HTTP 200 in
+15.227–15.405 ms, with 67,366–67,993 bytes and five distinct SHA-256 values.
+The ESP32 status counted 13 encoded frames and the JPEG remained valid and
+visibly structured. This confirms the live electrical JPEG path with the
+camera unmounted and ceiling-facing. It does not qualify focus, exposure,
+orientation, mounted working distance, intrinsics, pixels/module or tag
+decode.
+
+The new `capture_session` regression passed three tests: three sequential
+checksummed images with one manifest and two waits; a forced second-request
+failure preserving the first image and writing a failed manifest; and count,
+interval, ID and non-empty-directory guards. The HMI smoke suite also passes
+the repository's read-only one-second preview adapter without enabling motion
+or issuing requests in demo/still/overlay modes.
 
 ## Tomorrow's mounted-camera evidence to collect
 

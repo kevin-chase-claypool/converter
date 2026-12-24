@@ -1,5 +1,5 @@
-/* XY-Theta portrait HMI — standalone navigation/UI preview.
- * Deliberately no RP23CNC or camera commands: see README.md for adapter contract.
+/* XY-Theta portrait HMI — navigation/UI preview with one read-only camera GET.
+ * Deliberately no RP23CNC commands: see README.md for the adapter contract.
  * Any simulation is visibly labeled and never calls a hardware endpoint.
  */
 (function () {
@@ -91,15 +91,21 @@
     return app.demo ? strip("<b>DEMO MODE.</b> These controls simulate state only. No commands are sent to hardware.","warn"):
       strip("<b>Read-only preview.</b> No sender/supervisor connection exists. Motion, homing, scanning and approval actions are disabled.","warn");
   }
-  function cameraView(){
+  function cameraView(live){
     var mode = app.cameraMode === "preview" ? "Live preview" :
       app.cameraMode === "still" ? "Last captured image" : "Calibration overlay";
+    if(live && !app.demo && app.cameraMode === "preview"){
+      return '<div class="camera camera-live"><img id="camera-preview" alt="Read-only uncalibrated camera preview from the ESP32-P4" decoding="async"><div class="camera-label camera-readonly-label"><b>◎ Read-only camera frame</b><div id="camera-preview-status" class="small">Connecting to ESP32-P4…</div></div></div>';
+    }
     return '<div class="camera" role="img" aria-label="'+mode+' is unavailable; no live image connected"><div class="crosshair"></div><div class="camera-label"><b>◎ '+mode+'</b><div class="small">Image source not connected</div></div></div>';
   }
   function progress(value) {
     return '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+value+'"><div style="width:'+value+'%"></div></div>';
   }
   var SETTINGS_API = "http://127.0.0.1:8765";
+  var CAMERA_FRAME_URL = "http://10.10.10.3/camera/frame.jpg";
+  var CAMERA_PREVIEW_INTERVAL_MS = 1000;
+  var cameraPreviewTimer = null;
   function settingsRequest(path, payload) {
     if (typeof fetch !== "function") {
       return Promise.reject(new Error("Local settings service unavailable"));
@@ -294,8 +300,8 @@
       choose("cameraMode","preview","Preview",app.cameraMode)+
       choose("cameraMode","still","Last still",app.cameraMode)+
       choose("cameraMode","overlay","Overlay",app.cameraMode)+'</div>'+
-      cameraView()+
-      '<p class="small muted">Frames must be stamped with actual CoreZB pose and Theta position at exposure. Overlays remain unavailable until calibrated capture data exists.</p>',false)+
+      cameraView(true)+
+      '<p class="small muted">This is an unfiltered, uncalibrated preview from the ESP32-P4. Frame receipt does not mean the camera is mounted, focused or aligned. Overlays and measurements remain unavailable until calibrated capture data exists.</p>',false)+
       nav("fiducials","▦","Fiducial visibility","View expected tag IDs and registration status")+'</div>';
   }
   function renderPen(){
@@ -454,6 +460,32 @@
         button("Stop","stop","red",canStop())+
       '</div>';
   }
+  function stopCameraPreview(){
+    if(cameraPreviewTimer!==null){
+      clearInterval(cameraPreviewTimer);
+      cameraPreviewTimer=null;
+    }
+  }
+  function bindCameraPreview(page){
+    stopCameraPreview();
+    if(app.demo||page!=="camera"||app.cameraMode!=="preview")return;
+    var image=document.getElementById("camera-preview");
+    if(!image)return;
+    var detail=document.getElementById("camera-preview-status");
+    var serial=0;
+    function refresh(){
+      serial+=1;
+      image.src=CAMERA_FRAME_URL+"?frame="+serial+"&t="+Date.now();
+    }
+    image.addEventListener("load",function(){
+      if(detail)detail.textContent="Frame received · uncalibrated preview only";
+    });
+    image.addEventListener("error",function(){
+      if(detail)detail.textContent="Camera endpoint unavailable · read-only retry active";
+    });
+    refresh();
+    cameraPreviewTimer=setInterval(refresh,CAMERA_PREVIEW_INTERVAL_MS);
+  }
   function render(){
     var page=pages[app.page]?app.page:"home";
     var bar = '<div class="brand-mark" aria-hidden="true">XYθ</div>';
@@ -466,6 +498,7 @@
       return '<div class="axis"><small>'+a+(a==="A"?" °":" mm")+'</small><strong>'+(app.demo?ax[a].toFixed(a==="A"?1:2):"—")+'</strong></div>';
     }).join("");
     root.innerHTML=renderers[page]();
+    bindCameraPreview(page);
     renderTransport();
     root.scrollTop=0;
     if(page==="settings"||!app.settingsAttempted)refreshPiSettings(false);

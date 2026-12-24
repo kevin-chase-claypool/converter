@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-23 | `WSW-20261223-005` | implemented | [Add a read-only unmounted camera preview and bounded capture sessions](../windows-software/2026/2026-12-23-unmounted-camera-preview-and-capture-sessions.md) | `camera`, `unmounted`, `read-only`, `hmi`, `preview`, `capture-session`, `checksum`, `esp32-p4` |
 | 2026-12-23 | `WSW-20261223-004` | implemented | [Prepare mounted-camera qualification and finish GUI job-manifest emission](../windows-software/2026/2026-12-23-camera-preinstall-capture-and-gui-manifests.md) | `camera-calibration`, `ov5647`, `intrinsics`, `undistortion`, `homography`, `still-capture`, `job-manifest`, `gui-save`, `calibration-targets` |
 | 2026-12-23 | `WSW-20261223-002` | implemented | [Define optional per-print recalibration and immediate future-print activation](../windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) | `post-print`, `calibration`, `operator-workflow`, `compensation-mesh`, `ease-of-use`, `activation` |
 | 2026-12-23 | `WSW-20261223-001` | implemented | [Add an offline post-print adjustment foundation](../windows-software/2026/2026-12-23-offline-post-print-adjustment-foundation.md) | `camera-inspection`, `post-print`, `calibration`, `bed-compensation`, `residual-analysis`, `synthetic-tests`, `fiducial-ring` |
