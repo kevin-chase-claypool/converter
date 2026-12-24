@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261223-phone-hmi-camera-monitoring"></a>
+### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Enable camera monitoring in the Tailscale phone HMI
+
+- The operator's existing phone page is the installed Turnstone HMI through
+  `https://rpi4-hmi.tail9c7564.ts.net/`; no new page or motion control was
+  added. Its Run/monitoring view already has a camera card beside the live
+  plasma surface.
+- Enabled the loopback `xytheta-camera.service` for `10.10.10.3:80`, paths
+  `/camera/status` and `/camera/frame.jpg`, one-second poll interval and two
+  client maximum.
+- Applied a compatibility patch, also stored at
+  `hmi/pi/turnstone-single-jpeg-camera.patch`, so an upstream single JPEG is
+  converted to `multipart/x-mixed-replace; boundary=xytheta-frame`; native
+  MJPEG remains pass-through. Status parsing accepts top-level 800×1280.
+- Verification: adapter, HMI proxy and Tailscale HTTPS still routes returned
+  HTTP 200 valid 800×1280 RGB JPEGs. Tailscale stream returned HTTP 200 with
+  three complete boundary/JPEG pairs in a 2.3-second sample; status reported
+  Ready/fresh/no error from the Windows client.
+- Installed-service backup:
+  `/var/backups/xytheta-camera-single-jpeg-20261224T210923Z/`. New service
+  SHA-256 `000d03ffbb48771318ed313a42264b402eda0ce89ab2be7c0b4579dd87add609`.
+- Risk: the installed Turnstone source is outside Git. Reapply or upstream
+  the patch at the next HMI deployment. The stream remains read-only,
+  uncalibrated monitoring, not a metrology source.
+- Evidence: `RPSW-20261223-006`;
+  `docs/report/lab-notes/2026-12-23-phone-camera-feed.md`.
+- Category: rp23cnc-software, hardware, phone, remote-monitoring, camera,
+  mjpeg, single-jpeg, tailscale, turnstone, read-only.
+
 <a id="elog-20261223-p116-command-and-mounted-camera-check"></a>
 ### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/OBSERVED - Protected P116 command and mounted-camera check
 

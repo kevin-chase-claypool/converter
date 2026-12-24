@@ -125,6 +125,18 @@ read-only and uncalibrated. Receipt changes only local display text; it does
 not establish mounting, focus, pose, a measurement or a calibration profile,
 and image failure changes no machine state.
 
+The installed Turnstone HMI used by the operator's phone is reached through
+Tailscale Serve at `https://rpi4-hmi.tail9c7564.ts.net/`. Its existing
+`/api/camera/status`, `/api/camera/still` and `/api/camera/stream` paths proxy
+to loopback `xytheta-camera.service`. That adapter now accepts either native
+upstream MJPEG or an upstream `image/jpeg` polling source. For the ESP32-P4,
+it GETs `/camera/frame.jpg` at most once per second per stream client (two
+clients maximum), verifies bounded complete JPEG boundaries, and emits
+`multipart/x-mixed-replace; boundary=xytheta-frame` to the existing browser
+camera card. Status normalization accepts the ESP32's top-level width/height.
+This deployed monitoring path is read-only and does not expose the camera
+adapter directly to the phone or public network.
+
 Residual sign follows the existing compensation convention:
 
 ```text

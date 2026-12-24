@@ -10,6 +10,7 @@ Newest changes appear first.
 | 2026-12-23 | `WSW-20261223-003` | windows-software, rp23cnc-software | implemented | [Implement the hardware-independent post-print workflow swarm](windows-software/2026/2026-12-23-synthetic-post-print-workflow-pipeline.md) |
 | 2026-12-23 | `WSW-20261223-002` | windows-software, rp23cnc-software, hardware | implemented | [Define optional per-print recalibration and immediate future-print activation](windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) |
 | 2026-12-23 | `WSW-20261223-001` | windows-software, hardware | implemented | [Add an offline post-print adjustment foundation](windows-software/2026/2026-12-23-offline-post-print-adjustment-foundation.md) |
+| 2026-12-23 | `RPSW-20261223-006` | rp23cnc-software, hardware | verified | [Enable the camera monitor in the Tailscale phone HMI](rp23cnc-software/2026/2026-12-23-phone-hmi-camera-monitoring.md) |
 | 2026-12-23 | `RPSW-20261223-005` | rp23cnc-software, hardware, windows-software | verified | [Verify the unmounted OV5647 800×1280 mode and package printable targets](rp23cnc-software/2026/2026-12-23-ov5647-800x1280-and-print-package.md) |
 | 2026-12-23 | `RPSW-20261223-004` | rp23cnc-software | implemented | [Repair native 720×1280 HMI grid overflow](rp23cnc-software/2026/2026-12-23-rpi4-hmi-720-grid-overflow.md) |
 | 2026-12-23 | `RPSW-20261223-003` | rp23cnc-software, hardware | verified | [Add the ESP32-P4 camera capture service](rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) |

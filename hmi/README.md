@@ -38,6 +38,25 @@ camera. The currently installed Turnstone release is newer, uses a different
 generalized camera adapter and was not overwritten because its source is not
 in this checkout.
 
+### Deployed phone monitoring camera — 2026-12-23
+
+The operator's existing phone remote-control page is the installed Turnstone
+HMI reached through Tailscale Serve at
+`https://rpi4-hmi.tail9c7564.ts.net/`. Its Run/monitoring surface already
+contains a camera card beside the live plasma view.
+
+The installed `xytheta-camera.service` on RPI4-HMI is now enabled for the
+ESP32-P4 at `10.10.10.3:80`. A deployed compatibility patch,
+[`pi/turnstone-single-jpeg-camera.patch`](pi/turnstone-single-jpeg-camera.patch),
+adds a polling fallback: one complete JPEG is fetched each second and emitted
+to the existing UI as multipart MJPEG. Native MJPEG still passes through
+unchanged. The adapter remains loopback-only; Tailscale Serve exposes the
+same authenticated tailnet HMI, not the camera port publicly.
+
+The camera card is read-only monitoring. It has no motion, scan, calibration
+or approval action. The patch is outside this repository's older portrait UI
+source and must be reapplied or upstreamed with the next Turnstone release.
+
 ## Deployed RPI4-HMI configuration
 
 The machine-side deployment on 2026-11-13 uses:

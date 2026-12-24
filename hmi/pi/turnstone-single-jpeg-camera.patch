@@ -1,0 +1,156 @@
+--- a/xytheta-camera-service.py
++++ b/xytheta-camera-service.py
+@@ -90,6 +90,7 @@ class CameraConfig:
+     status_cache_ms: int = 3_000
+     maximum_still_bytes: int = 8 * 1024 * 1024
+     maximum_stream_clients: int = 2
++    stream_poll_interval_ms: int = 1_000
+
+     @classmethod
+     def from_environment(
+@@ -156,6 +157,12 @@ class CameraConfig:
+                 minimum=1,
+                 maximum=8,
+             ),
++            stream_poll_interval_ms=parse_int(
++                value("CAMERA_STREAM_POLL_INTERVAL_MS", "1000"),
++                "CAMERA_STREAM_POLL_INTERVAL_MS",
++                minimum=100,
++                maximum=10_000,
++            ),
+         )
+         config.validate()
+         return config
+@@ -188,6 +195,10 @@ class CameraConfig:
+             raise ValueError("CAMERA_MAXIMUM_STILL_BYTES is outside its limit.")
+         if not 1 <= self.maximum_stream_clients <= 8:
+             raise ValueError("CAMERA_MAXIMUM_STREAM_CLIENTS is outside its limit.")
++        if not 100 <= self.stream_poll_interval_ms <= 10_000:
++            raise ValueError(
++                "CAMERA_STREAM_POLL_INTERVAL_MS is outside its limit."
++            )
+         if self.stale_after_ms < self.http_timeout_ms:
+             raise ValueError(
+                 "CAMERA_STALE_AFTER_MS must not be shorter than "
+@@ -337,6 +348,7 @@ def normalize_sources(payload: Any) -> list[dict[str, Any]]:
+                 "current_resolution",
+                 "resolution",
+             )
++            or mapping
+         )
+         frame_rate = number_or_none(
+             first_value(mapping, "currentFrameRate", "frame_rate", "fps")
+@@ -659,22 +671,55 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
+                     "Content-Type",
+                     "multipart/x-mixed-replace; boundary=frame",
+                 )
+-                if not content_type.casefold().startswith("multipart/x-mixed-replace"):
+-                    raise ValueError("Camera stream did not return MJPEG.")
+-                self.send_response(200)
+-                self.send_header("Content-Type", content_type)
+-                self.send_header("Cache-Control", "no-store, no-transform")
+-                self.send_header("X-Accel-Buffering", "no")
+-                self.send_header("Connection", "close")
+-                self.end_headers()
+-                response_started = True
+-                self.close_connection = True
+-                while True:
+-                    chunk = upstream.read1(16 * 1024)
+-                    if not chunk:
+-                        break
+-                    self.wfile.write(chunk)
+-                    self.wfile.flush()
++                normalized_type = content_type.split(";", 1)[0].strip().casefold()
++                if normalized_type.startswith("multipart/x-mixed-replace"):
++                    self.send_response(200)
++                    self.send_header("Content-Type", content_type)
++                    self.send_header("Cache-Control", "no-store, no-transform")
++                    self.send_header("X-Accel-Buffering", "no")
++                    self.send_header("Connection", "close")
++                    self.end_headers()
++                    response_started = True
++                    self.close_connection = True
++                    while True:
++                        chunk = upstream.read1(16 * 1024)
++                        if not chunk:
++                            break
++                        self.wfile.write(chunk)
++                        self.wfile.flush()
++                elif normalized_type == "image/jpeg":
++                    first_payload = self._read_polled_jpeg(upstream)
++                    boundary = "xytheta-frame"
++                    self.send_response(200)
++                    self.send_header(
++                        "Content-Type",
++                        f"multipart/x-mixed-replace; boundary={boundary}",
++                    )
++                    self.send_header("Cache-Control", "no-store, no-transform")
++                    self.send_header("X-Accel-Buffering", "no")
++                    self.send_header("Connection", "close")
++                    self.end_headers()
++                    response_started = True
++                    self.close_connection = True
++                    self._write_polled_frame(boundary, first_payload)
++                    while True:
++                        time.sleep(self.config.stream_poll_interval_ms / 1000)
++                        next_request = Request(
++                            self.config.stream_url,
++                            headers={
++                                "Accept": "image/jpeg",
++                                "Cache-Control": "no-cache",
++                            },
++                            method="GET",
++                        )
++                        with CAMERA_HTTP.open(
++                            next_request,
++                            timeout=self.config.timeout_seconds,
++                        ) as next_upstream:
++                            payload = self._read_polled_jpeg(next_upstream)
++                        self._write_polled_frame(boundary, payload)
++                else:
++                    raise ValueError("Camera stream did not return MJPEG or JPEG.")
+         except (BrokenPipeError, ConnectionResetError):
+             return
+         except HTTPError as error:
+@@ -698,6 +743,41 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
+         finally:
+             self.state.end_stream()
+
++    def _read_polled_jpeg(self, upstream) -> bytes:
++        content_type = upstream.headers.get("Content-Type", "").split(";", 1)[0]
++        if content_type.strip().casefold() != "image/jpeg":
++            raise ValueError("Polled camera frame was not image/jpeg.")
++        length_header = upstream.headers.get("Content-Length")
++        if length_header:
++            try:
++                if int(length_header) > self.config.maximum_still_bytes:
++                    raise ValueError("Polled camera frame exceeded its size limit.")
++            except ValueError as error:
++                if "exceeded" in str(error):
++                    raise
++                raise ValueError("Polled camera frame had an invalid length.") from error
++        payload = upstream.read(self.config.maximum_still_bytes + 1)
++        if not payload:
++            raise ValueError("Polled camera frame was empty.")
++        if len(payload) > self.config.maximum_still_bytes:
++            raise ValueError("Polled camera frame exceeded its size limit.")
++        if not payload.startswith(b"\xff\xd8") or not payload.endswith(b"\xff\xd9"):
++            raise ValueError("Polled camera frame was not a complete JPEG.")
++        return payload
++
++    def _write_polled_frame(self, boundary: str, payload: bytes) -> None:
++        header = (
++            f"--{boundary}\r\n"
++            "Content-Type: image/jpeg\r\n"
++            f"Content-Length: {len(payload)}\r\n"
++            f"X-Camera-Received-At: {isoformat(utc_now())}\r\n"
++            "\r\n"
++        ).encode("ascii")
++        self.wfile.write(header)
++        self.wfile.write(payload)
++        self.wfile.write(b"\r\n")
++        self.wfile.flush()
++
+     def copy_safe_header(
+         self,
+         response,
