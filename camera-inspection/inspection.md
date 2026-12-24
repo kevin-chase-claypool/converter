@@ -45,6 +45,21 @@ The converter should emit a job manifest mapping stable stroke IDs to source SVG
 
 After printing, bed fiducials must be scanned before paper fiducials; neither can substitute for the other. Routine pre-print fiducial scanning is not required. Registration quality gates must precede any automatic compensation proposal. A single stationary-theta scan can contain evidence from strokes drawn at many theta angles **if** their execution trajectories are retained, but does not by itself guarantee a uniquely identifiable theta-error model.
 
+## Optional recalibration choice after every print
+
+Per [ADR-021](../docs/decisions/ADR-021-optional-post-print-recalibration-workflow.md),
+scanning is offered rather than started automatically. Once the job has
+completed normally and pen park is confirmed, the operator sees
+**“Create a new compensation mesh after this print?”** with keep-current as
+the default. Declining releases the next job without camera work.
+
+Choosing **Create and apply validated mesh** authorizes one scoped attempt:
+Pi scans and synchronizes, Windows computes the baseline-plus-delta candidate,
+and validation either passes and durably activates generation `N+1` for new
+unstarted jobs or leaves `c_old` unchanged with a concrete reason. The
+completed print always retains the profile pinned when it ran. No operator
+file handling is required.
+
 ## Registration semantics
 
 The bed-first post-print scan supplies the physical reference for the entire inspection. The subsequent paper scan measures sheet pose relative to that bed, and the artwork scan measures ink relative to the registered sheet. Use the two transforms separately when attributing errors: a global paper offset must not automatically become a permanent bed/rotary compensation update. The stroke manifest and executed XYθ trajectories provide correspondence candidates; ambiguous overlaps and unobservable timing remain flagged rather than forced into calibration.

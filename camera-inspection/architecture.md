@@ -65,6 +65,23 @@ returns explicit future-print review records without activation or motion.
 Its eight synthetic tests and the live camera/Pi path are separate evidence
 classes. See `docs/decisions/ADR-020-offline-post-print-calibration-analysis.md`.
 
+### Operator-controlled per-print recalibration offer
+
+The controlling post-print workflow is
+[ADR-021](../docs/decisions/ADR-021-optional-post-print-recalibration-workflow.md).
+The current job remains pinned to approved `c_old`. After normal completion,
+sender drain, controller Idle and confirmed pen park, the UI first asks
+**“Create a new compensation mesh after this print?”**. Declining keeps the
+current profile and does not start the scan.
+
+If the operator chooses **Create and apply validated mesh**, Pi performs the
+fiducial/artwork scan, Windows computes `c_candidate = c_old + delta_camera`,
+and validation runs automatically. A failing/insufficient result keeps
+`c_old`; a passing result is durably approved and made current for future
+unstarted jobs without a second prompt. The completed job never changes
+profile. This explicit scoped choice replaces automatic scanning of every
+completed print.
+
 ## Purpose of the two post-print fiducial layers
 
 Bed fiducials are the **stable physical reference**: first register the rotating bed relative to the calibrated camera/machine frame, then register the sheet using its separate paper fiducials relative to that bed. Only after both checks pass should Windows project the job's executed stroke trajectories and measure ink residuals. This is why both fiducial types are necessary even though neither requires a routine pre-print scan. Bed fiducials anchor the physical rotary frame; paper fiducials identify the sheet pose; the resulting residuals characterize the printed geometry. Distinguish persistent bed/rotary model errors from per-job paper placement, and never treat a sheet offset as a permanent rotary correction. A post-print observation cannot by itself time-localize paper movement during the print.

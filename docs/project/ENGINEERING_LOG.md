@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261223-optional-post-print-recalibration-workflow"></a>
+### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/PLANNED - Define optional per-print recalibration offer
+
+- Owner defined the operator sequence: run the current job with pinned
+  `c_old`; after confirmed normal completion/pen park, first offer **Create a
+  new compensation mesh after this print?**; keep-current is the default and
+  skips scanning.
+- Accepting **Create and apply validated mesh** authorizes one scoped attempt:
+  Pi scan/sync → Windows residual fit `c_old + delta` → independent/held-out
+  validation. Only a passing result is durably activated as `c_new`
+  immediately for future unstarted jobs; decline, ambiguity, insufficient
+  evidence or failed validation leaves `c_old` current.
+- Completed jobs remain pinned to the profile they ran with. A future job
+  whose G-code already contains `c_old` must be regenerated before it can use
+  `c_new`.
+- Risk/follow-up: runtime orchestration, converter manifest emission, Pi
+  capture/sender integration and durable generation/activation store remain
+  unimplemented. The next coding slice should model this state machine with
+  synthetic packages and no hardware motion.
+- Evidence: `WSW-20261223-002`; `ADR-021`.
+- Category: windows-software, rp23cnc-software, hardware, post-print,
+  calibration, operator-workflow, ease-of-use, compensation-mesh,
+  activation.
+
 <a id="elog-20261223-fiducial-ring-nine-degree-tilt"></a>
 ### 🟨 2026-12-23 - HARDWARE/CORRECTED - Restore 20 fiducials at 18-degree pitch with 9-degree tilt
 
