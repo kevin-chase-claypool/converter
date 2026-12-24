@@ -1,0 +1,59 @@
+{
+  "checkerboard": {
+    "inner_corners_x": 9,
+    "inner_corners_y": 6,
+    "square_mm": 20.0,
+    "squares_x": 10,
+    "squares_y": 7
+  },
+  "files": {
+    "temporary-checkerboard-10x7-20mm.svg": {
+      "bytes": 2332,
+      "sha256": "c1894d70dca61c228d8f430d1bdb4b953a5c4b805b06b5cf2c705f671f51bfa4"
+    },
+    "temporary-scale-ruler-200mm.svg": {
+      "bytes": 3031,
+      "sha256": "a71a5fa7a3ea418f0a8836b6eb71b0c8382fc2ebae0f162c5ffc1fc9a319de38"
+    },
+    "temporary-tags-B00-B19-1p5mm-modules.svg": {
+      "bytes": 69103,
+      "sha256": "1d6ad256faa0bba3c7675a84c4e368047d864608ba7bd48f739b6125fdd3dc48"
+    }
+  },
+  "print_scale": "100% / actual size; disable fit-to-page",
+  "ruler": {
+    "calibrated_length_mm": 200.0,
+    "minor_tick_mm": 10.0
+  },
+  "schema": "xytheta-camera-qualification-targets-v1",
+  "tags": {
+    "coded_mm": 12.0,
+    "family": "AprilTag tag36h11",
+    "ids": [
+      "B00",
+      "B01",
+      "B02",
+      "B03",
+      "B04",
+      "B05",
+      "B06",
+      "B07",
+      "B08",
+      "B09",
+      "B10",
+      "B11",
+      "B12",
+      "B13",
+      "B14",
+      "B15",
+      "B16",
+      "B17",
+      "B18",
+      "B19"
+    ],
+    "module_mm": 1.5,
+    "quiet_zone_modules": 1,
+    "source_layout_schema": "xytheta-fiducial-ring-layout-v1"
+  },
+  "temporary_only": true
+}

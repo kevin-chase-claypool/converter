@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261223-camera-preinstall-qualification-kit"></a>
+### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Prepare mounted-camera qualification and finish GUI sidecars
+
+- Interactive Qt single-file save worker now plans once, emits unchanged
+  compensated G-code and writes/logs the hash-pinned `*.job.json` sidecar.
+  Supported CMYK/batch export passes per-channel SVG/contours/plan provenance;
+  fake host adapters without the optional parameter remain compatible.
+- Added pure-Python pinhole/Brown-Conrady `CameraIntrinsics`, distortion and
+  iterative undistortion, planar homography fitting/inversion and calibrated
+  pixel-to-plane mapping with canonical SHA-256. Optional OpenCV multi-view
+  checkerboard calibration is available in the Python 3.12 camera environment.
+- Added GET-only `capture_camera_still`: bounded `image/jpeg`, decoded JPEG and
+  Pillow dimension validation, timestamp/SHA-256, atomic `.jpg` + `.json`, and
+  explicit `motion_commanded:false`.
+- Generated temporary printable targets: 10×7-square/20 mm checkerboard
+  (9×6 corners), 200 mm ruler, and all B00-B19 tag36h11 patterns at 1.5 mm
+  modules/one-module quiet zones, plus hash manifest.
+- Verification: GUI+manifest 7/7, camera math 3/3, still capture 2/2, target
+  geometry 1/1; full converter suite 878 tests passed in 250.207 s with 2
+  expected optional-dependency skips. Documentation index rebuilt/checked for
+  635 change notes. Real mounted OV5647 intrinsics, pixels/module,
+  lighting/focus and tag decode remain tomorrow's hardware evidence.
+- Risk: print targets only at 100% actual size and measure them; paper tags
+  must never be installed as permanent fiducial baseline. OpenCV calibration
+  adapter has real-call hardware evidence pending.
+- Evidence: `WSW-20261223-004`;
+  `docs/report/lab-notes/2026-12-23-camera-preinstall-qualification-kit.md`;
+  `camera-inspection/camera-calibration/README.md`.
+- Category: windows-software, rp23cnc-software, hardware, camera-calibration,
+  ov5647, intrinsics, undistortion, homography, still-capture, job-manifest,
+  gui-save, calibration-targets.
+
 <a id="elog-20261223-rpi4-hmi-720-grid-overflow"></a>
 ### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Repair RPI4-HMI native 720×1280 grid overflow
 

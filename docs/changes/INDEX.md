@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-23 | `WSW-20261223-004` | windows-software, rp23cnc-software, hardware | implemented | [Prepare mounted-camera qualification and finish GUI job-manifest emission](windows-software/2026/2026-12-23-camera-preinstall-capture-and-gui-manifests.md) |
 | 2026-12-23 | `WSW-20261223-003` | windows-software, rp23cnc-software | implemented | [Implement the hardware-independent post-print workflow swarm](windows-software/2026/2026-12-23-synthetic-post-print-workflow-pipeline.md) |
 | 2026-12-23 | `WSW-20261223-002` | windows-software, rp23cnc-software, hardware | implemented | [Define optional per-print recalibration and immediate future-print activation](windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) |
 | 2026-12-23 | `WSW-20261223-001` | windows-software, hardware | implemented | [Add an offline post-print adjustment foundation](windows-software/2026/2026-12-23-offline-post-print-adjustment-foundation.md) |

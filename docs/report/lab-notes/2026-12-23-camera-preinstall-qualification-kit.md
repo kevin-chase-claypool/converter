@@ -1,0 +1,120 @@
+# Lab Note: 2026-12-23 - Prepare mounted-camera qualification kit and GUI manifests
+
+## Objective
+
+Complete all useful software and printable-target work before the OV5647 is
+mounted facing the bed tomorrow. The permanent fiducial ring remains absent;
+no physical optical result is claimed here.
+
+## Configuration
+
+- Primary Python: `C:\Users\jacks\AppData\Local\Programs\Python\Python313\python.exe`.
+- Optional checkerboard/OpenCV environment: Python 3.12 with OpenCV contrib
+  4.13.
+- OV5647 endpoint through Pi4 last reported `ready`, 800×800 hardware JPEG,
+  quality 80; camera remains ceiling-facing and unmounted.
+- Temporary targets under `camera-inspection/camera-calibration/`.
+
+## Software verification
+
+### GUI and converter sidecars
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m unittest `
+  software.tests.test_background_save software.tests.test_job_manifest -v
+```
+
+Result: **7/7 passed**.
+
+- The Qt background conversion worker planned once, wrote unchanged
+  compensated G-code and emitted `small.job.json`.
+- The sidecar pinned profile fingerprint, G-code SHA-256, source hash and the
+  stable contour-derived strokes.
+- `convert_file` and real-plan tests pass; uncompensated output pins an
+  explicit identity profile rather than claiming a v2 source profile.
+
+### Camera math
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m unittest `
+  software.tests.test_post_print_camera_model -v
+```
+
+Result: **3/3 passed**.
+
+Synthetic `fx=620/fy=625`, `cx=398/cy=407`, Brown-Conrady radial/tangential
+distortion and a perspective plane homography round-trip through
+plane→projection→distorted pixel→undistortion→plane to better than `1e-7 mm`
+in the four tested points. Intrinsics JSON round-trip and canonical SHA-256
+also pass. These are model invariants, not measured OV5647 values.
+
+The optional `calibrate_camera_from_checkerboards` adapter imports
+successfully in the Python 3.12 OpenCV environment. Real calls await printed
+views.
+
+### Read-only still capture
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m unittest `
+  software.tests.test_post_print_still_capture -v
+```
+
+Result: **2/2 passed**.
+
+A local HTTP server recorded exactly one `GET /camera/frame.jpg`. Capture
+validated the decoded 32×24 JPEG, wrote a checksummed image and metadata with
+`motion_commanded:false`, left no `.part` files, and rejected non-JPEG,
+oversized and path-traversal capture IDs.
+
+### Printable targets
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  tools\cad\generate_camera_targets.py
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m unittest `
+  tools.tests.test_camera_targets -v
+```
+
+Result: generator succeeded; **1/1 passed**.
+
+Generated vector files:
+
+- 10×7 black/white checkerboard at 20 mm square pitch (9×6 inner corners);
+- 200 mm ruler with 10 mm ticks and 20 mm labels;
+- all 20 temporary `tag36h11` patterns with 1.5 mm modules and one-module
+  quiet zones.
+
+Manifest SHA-256 hashes, XML validity, 35 black checker squares, 20 ID labels
+and exact black-module counts pass. Print at 100% actual size and measure the
+paper output before use.
+
+### Full converter regression
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" -m unittest discover `
+  -s software/tests -v
+```
+
+Result: **878 tests passed** in 250.207 s, with 2 expected skips for optional
+dependencies. This includes the GUI sidecar, camera-model, still-capture,
+workflow/store and synthetic-promotion coverage. The documentation index was
+also rebuilt and checked successfully.
+
+## Tomorrow's mounted-camera evidence to collect
+
+1. Raw stills before and after focus/exposure/white-balance lock.
+2. At least eight tilted checkerboard views; save real `CameraIntrinsics` JSON
+   and RMS reprojection error.
+3. Ruler pixels/mm at centre, edge and intended outer-fiducial radius.
+4. Temporary tag-sheet decode at representative positions/orientations;
+   record pixels per 1.5 mm module and missed IDs.
+5. HMI/read-only capture package with absent ring; verify insufficient-evidence
+   outcome and unchanged active profile.
+6. Native-mode/FOV investigation for the requested 800×1280 versus reported
+   800×800 mode.
+
+## Outcome
+
+The operator-facing GUI save path, camera numeric model, read-only capture and
+temporary optical targets are ready for tomorrow. None substitutes for mounted
+focus, real intrinsics, physical paper scale or the installed ring.

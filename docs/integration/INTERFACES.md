@@ -88,14 +88,24 @@ candidate rather than becoming a bed correction.
 `converter_core.job_manifest` derives the schema from the actual typed
 `ProgramPlan`. `gcode.convert_file` writes the canonical JSON atomically as
 `<gcode-stem>.job.json` beside the emitted program; the G-code bytes are
-unchanged. Direct `contours_to_gcode` callers can call
+unchanged. The interactive single-file background save worker and supported
+CMYK/batch exporters now emit the same sidecar from their actual plan
+provenance. Direct `contours_to_gcode` callers can call
 `build_conversion_sidecar`/`emit_manifest_sidecar` without replanning or
-rewriting G-code. GUI save-path hookup beyond `convert_file` remains pending.
+rewriting G-code.
 
 The local `post_print.workflow`/`WorkflowStore` synthetic layer implements the
 ADR-021 optional choice and atomic generation transaction. It accepts only
 injected adapters and stores SQLite/WAL records; it does not itself provide a
 cross-host transport or live Pi activation API.
+
+Read-only camera qualification captures use `capture_camera_still(url, ...)`:
+one GET request with a bounded timeout/byte limit, `image/jpeg` validation,
+pixel dimensions, capture timestamp and SHA-256 written atomically to
+`<capture-id>.jpg` plus `<capture-id>.json`. It sends no camera configuration
+or motion. `camera_model.CameraIntrinsics` records pinhole/distortion values
+with a canonical SHA-256; synthetic projection, undistortion and homography
+round-trips are tested, while the mounted checkerboard values remain pending.
 
 Residual sign follows the existing compensation convention:
 

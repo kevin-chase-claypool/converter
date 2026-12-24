@@ -153,6 +153,13 @@ converter/Pi activation remain future work. Finer mesh stations are supported
 by the representation, but adaptive density and regional held-out validation
 must be implemented after measured camera uncertainty exists.
 
+Pre-installation additions now include versioned pinhole/Brown-Conrady camera
+intrinsics, iterative undistortion, planar homography/pixel-to-plane mapping,
+optional OpenCV checkerboard calibration, GET-only SHA-256 still capture, and
+printable temporary checkerboard/ruler/tag targets. These are synthetic-tested;
+actual 800×800 OV5647 intrinsics, distortion, pixels/module and tag decode
+remain tomorrow's mounted-camera evidence.
+
 ### Operator workflow priority (ADR-021)
 
 The operator-ease orchestration slice is now implemented synthetically rather

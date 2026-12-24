@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-23 | `WSW-20261223-004` | implemented | [Prepare mounted-camera qualification and finish GUI job-manifest emission](../windows-software/2026/2026-12-23-camera-preinstall-capture-and-gui-manifests.md) | `camera-calibration`, `ov5647`, `intrinsics`, `undistortion`, `homography`, `still-capture`, `job-manifest`, `gui-save`, `calibration-targets` |
 | 2026-12-23 | `WSW-20261223-003` | implemented | [Implement the hardware-independent post-print workflow swarm](../windows-software/2026/2026-12-23-synthetic-post-print-workflow-pipeline.md) | `synthetic`, `post-print`, `operator-workflow`, `sqlite`, `job-manifest`, `fiducials`, `ink-extraction`, `hmi` |
 | 2026-12-23 | `WSW-20261223-002` | implemented | [Define optional per-print recalibration and immediate future-print activation](../windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) | `post-print`, `calibration`, `operator-workflow`, `compensation-mesh`, `ease-of-use`, `activation` |
 | 2026-12-23 | `RPSW-20261223-004` | implemented | [Repair native 720×1280 HMI grid overflow](2026/2026-12-23-rpi4-hmi-720-grid-overflow.md) | `rpi4-hmi`, `touchscreen`, `css-grid`, `720x1280`, `layout`, `turnstone` |

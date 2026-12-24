@@ -29,6 +29,7 @@ system.
 | **[Inspection](inspection.md)** | Captured ink vs executed G-code, projection, segmentation, error metrics and overlays |
 | **[Calibration](calibration.md)** | Permanent bed AprilTag ring, optional paper fiducials, optical center/Theta-zero registration, rotary characterization and validation |
 | **[Fiducial-ring prototype](fiducial-ring/README.md)** | Outer-1-inch 18-inch ring geometry, STEP/3MF files, one-swap print procedure and remaining optical/mechanical qualification |
+| **[Camera qualification targets](camera-calibration/README.md)** | Temporary checkerboard, 200 mm ruler and B00-B19 tag sheet plus mounted-camera calibration/capture procedure |
 | **[Touchscreen](touchscreen.md)** | Native 720×1280 hierarchical touch HMI, Home/Run/Jog/Tools/Inspect and Back buttons |
 | **[Roadmap](roadmap.md)** | Phases, milestones, verification tasks and unresolved decisions |
 

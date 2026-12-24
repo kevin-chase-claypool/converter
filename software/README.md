@@ -57,8 +57,8 @@ The synthetic operator-completion layer now also provides:
 - `job_manifest.py`: plans a real converter job once, emits G-code plus an
   atomically written `*.job.json` sidecar, pins the full compensation profile,
   settings digest, source SVG/G-code hashes and stable contour-derived stroke
-  IDs. `convert_file` emits this sidecar automatically; the typed builder is
-  available to GUI save paths.
+  IDs. `convert_file`, the interactive single-file background save worker and
+  supported CMYK/batch saves emit this sidecar automatically.
 - `post_print/fiducials.py`: authoritative 20-tag/18°-pitch/9°-tilt layout,
   observation audit, weighted relative bed-center/orbit fit and optional
   OpenCV tag36h11 image decoding. It reports relative uncertainty and never
@@ -66,6 +66,12 @@ The synthetic operator-completion layer now also provides:
 - `post_print/ink_extraction.py`: deterministic threshold, small-component
   removal, Zhang-Suen centerline thinning, skeleton-chain vectorization and
   pixel-to-paper conversion to existing `ObservedStroke` records.
+- `post_print/camera_model.py`: versioned pinhole/Brown-Conrady intrinsics,
+  distortion/undistortion, planar homography fitting and pixel-to-plane
+  mapping; optional OpenCV multi-view checkerboard calibration supplies the
+  real camera values.
+- `post_print/still_capture.py`: GET-only camera still acquisition with JPEG
+  validation, size/timeout bounds, SHA-256 and atomic image/metadata storage.
 - `post_print/workflow.py`: ADR-021 state machine with safe-completion gating,
   optional prompt, default keep-current, automatic scan/sync/analyze/validate,
   retry/cancel, `AWAITING_APPROVAL` after validation, candidate mesh-delta

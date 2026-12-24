@@ -1,6 +1,8 @@
 """Exact G-code generation must not block the Qt event loop."""
 
 import importlib.util
+import hashlib
+import json
 import os
 import sys
 import tempfile
@@ -126,6 +128,18 @@ class BackgroundSaveTests(unittest.TestCase):
             gcode,
         )
         self.assertIn("M2", gcode)
+        sidecar = self.gcode_path.with_suffix(".job.json")
+        self.assertTrue(sidecar.is_file())
+        document = json.loads(sidecar.read_text(encoding="utf-8"))
+        self.assertEqual(document["job_id"], "small")
+        self.assertEqual(
+            document["gcode_sha256"],
+            hashlib.sha256(self.gcode_path.read_bytes()).hexdigest(),
+        )
+        self.assertEqual(
+            document["pinned_profile_fingerprint"],
+            self.profile_fingerprint,
+        )
 
 
 if __name__ == "__main__":

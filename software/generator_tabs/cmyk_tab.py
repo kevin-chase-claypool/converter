@@ -18,6 +18,7 @@ from __future__ import annotations
 import dataclasses
 import datetime
 import hashlib
+import inspect
 import json
 import math
 import os
@@ -3142,10 +3143,14 @@ class CmykTab(GeneratorTab):
         self._write_files(self._analysis)
 
     def _write_files(self, results):
-        entries = [
-            (converter.CHANNEL_LABELS[channel].lower(), results[channel]["gcode"])
+        ordered_channels = [
+            channel
             for channel in converter.CHANNELS
             if channel in results
+        ]
+        entries = [
+            (converter.CHANNEL_LABELS[channel].lower(), results[channel]["gcode"])
+            for channel in ordered_channels
         ]
         if not entries:
             self.report_error("Nothing to save; preview first.")
@@ -3185,7 +3190,22 @@ class CmykTab(GeneratorTab):
         if not callable(export):
             self.report_error("The host window does not provide batch saving.")
             return
-        written = export(entries, None, base)
+        manifest_sources = [
+            results[channel].get("job_source")
+            for channel in ordered_channels
+        ]
+        if (
+            any(source is not None for source in manifest_sources)
+            and "manifest_sources" in inspect.signature(export).parameters
+        ):
+            written = export(
+                entries,
+                None,
+                base,
+                manifest_sources=manifest_sources,
+            )
+        else:
+            written = export(entries, None, base)
         manifest_path = None
         set_manifest_path = None
         overlay_report = None

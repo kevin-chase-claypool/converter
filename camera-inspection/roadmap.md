@@ -13,6 +13,11 @@
 - [x] Establish the internal-flash headless Ethernet foundation: static `10.10.10.3/24`, `/health`, safe OTA trigger failure, signed dual-slot staging, and automatic rollback configuration. The PI4 release service at `10.10.10.1:8080` delivered signed 0.2.0 through the production PoE/switch path; the ESP32 booted `ota_1` and returned healthy. A deliberately failing rollback test remains open.
 - [x] Obtain the first OV5647 image. After both ribbon ends were inspected/reseated and PoE cycled, version 0.2.6 reported camera ready and returned a clean 800x800, quality-80 hardware JPEG through `/camera/frame.jpg` via the PI4; it shows the expected ceiling and woven fixture.
 - [ ] Characterize and harden camera acquisition: lens/focus/exposure controls, orientation, 800x1280 or other native modes, sustained frame rate, bandwidth, PSRAM/thermals and metrology-quality repeatability.
+- [ ] Mounted-camera qualification is prepared but pending hardware: temporary
+  9×6-corner checkerboard, 200 mm ruler and B00-B19 tag sheet are generated;
+  read-only checksummed still capture and pure-Python distortion/homography
+  math pass synthetic tests. Measure real intrinsics, pixel scale, native mode
+  and decode margin with the camera facing the bed.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

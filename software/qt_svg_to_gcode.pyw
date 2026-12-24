@@ -1,5 +1,6 @@
 import bisect
 import dataclasses
+import hashlib
 import json
 import math
 import os
@@ -1486,9 +1487,15 @@ class ConvertWorker(QObject):
                 35,
                 f"Planning exact G-code for {len(contours)} contours",
             )
+            program_plan = converter.plan_program(
+                contours,
+                self.settings,
+                self.is_cancelled,
+            )
             gcode = converter.contours_to_gcode(
                 contours,
                 self.settings,
+                program_plan,
                 stats={},
             )
             converter.check_cancelled(self.is_cancelled)
@@ -1500,9 +1507,24 @@ class ConvertWorker(QObject):
                 newline="\n",
             ) as handle:
                 handle.write(gcode)
+            job_id = os.path.splitext(os.path.basename(self.gcode_path))[0]
+            with open(self.svg_path, "rb") as source_handle:
+                svg_sha256 = hashlib.sha256(source_handle.read()).hexdigest()
+            manifest = converter.job_manifest_from_plan(
+                program_plan,
+                self.settings,
+                gcode,
+                job_id=job_id,
+                svg_sha256=svg_sha256,
+            )
+            sidecar = converter.emit_manifest_sidecar(
+                self.gcode_path,
+                manifest,
+            )
             self.finished.emit(
                 {
                     "path": self.gcode_path,
+                    "sidecar": str(sidecar),
                     "contours": len(contours),
                     "lines": len(gcode.splitlines()),
                 }
@@ -3162,9 +3184,21 @@ class MainWindow(QMainWindow):
             "stats": stats,
             "bed_compensation": program_plan.bed_compensation,
             "wave_baseline_grid": program_plan.wave_baseline_grid,
+            "job_source": {
+                "svg_path": str(svg_path),
+                "contours": raw_contours,
+                "program_plan": program_plan,
+                "settings": settings,
+            },
         }
 
-    def export_program_set(self, entries, base_path=None, default_base=""):
+    def export_program_set(
+        self,
+        entries,
+        base_path=None,
+        default_base="",
+        manifest_sources=None,
+    ):
         """Write one G-code file per ``(label, gcode)`` entry from one name.
 
         Multi-layer tools pass the analyzed programs and a base name (or let
@@ -3195,10 +3229,25 @@ class MainWindow(QMainWindow):
                 stem = stem[: -len(suffix)]
                 break
         written = []
-        for label, gcode in entries:
+        sources = list(manifest_sources or [])
+        for index, (label, gcode) in enumerate(entries):
             path = f"{stem}-{label}.gcode"
             with open(path, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(gcode)
+            source = sources[index] if index < len(sources) else None
+            if source is not None:
+                with open(source["svg_path"], "rb") as source_handle:
+                    svg_sha256 = hashlib.sha256(
+                        source_handle.read()
+                    ).hexdigest()
+                manifest = converter.job_manifest_from_plan(
+                    source["program_plan"],
+                    source["settings"],
+                    gcode,
+                    job_id=os.path.splitext(os.path.basename(path))[0],
+                    svg_sha256=svg_sha256,
+                )
+                converter.emit_manifest_sidecar(path, manifest)
             written.append(path)
         self.log.append(
             "Saved %d G-code files: %s"
@@ -5833,6 +5882,10 @@ class MainWindow(QMainWindow):
                 result["path"],
             )
         )
+        if result.get("sidecar"):
+            self.log.append(
+                "Saved post-print job manifest: %s" % result["sidecar"]
+            )
         self.status.setText(
             "Saved %d G-code lines." % int(result["lines"])
         )

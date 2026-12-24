@@ -75,6 +75,19 @@ Pillow:
 `camera-inspection/fiducial-ring/README.md` records the exact OrcaSlicer
 layer-change procedure and qualification checks.
 
+### Mounted-camera qualification targets
+
+`tools/cad/generate_camera_targets.py` writes temporary printable SVG targets
+under `camera-inspection/camera-calibration/`:
+
+- 10×7-square checkerboard at 20 mm pitch (9×6 inner corners);
+- 200 mm ruler with 10 mm ticks;
+- all 20 `tag36h11` patterns at 1.5 mm modules for decode-margin testing.
+
+Print at 100% actual size and measure the physical output before calibration.
+These paper targets qualify optics/software only and are not the installed
+calibration baseline.
+
 ## Tecmojo 14130201 sliding shelf
 
 This section documents reference CAD for the Tecmojo 1U adjustable-depth sliding
