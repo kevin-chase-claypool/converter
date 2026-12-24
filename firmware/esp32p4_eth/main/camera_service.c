@@ -25,6 +25,27 @@
 #define CAMERA_BUFFER_COUNT 3
 #define CAMERA_JPEG_QUALITY 80
 #define CAMERA_WARMUP_FRAMES 10
+#define OV5647_I2C_ADDRESS 0x36
+#define CAMERA_I2C_TIMEOUT_MS 100
+
+typedef struct {
+    uint16_t reg;
+    uint8_t value;
+} camera_sensor_register_t;
+
+/*
+ * The vendor 800x1280 RAW8 mode leaves the sensor's internal AEC/AGC ceilings
+ * at 0x0040 exposure lines and 0x0022 gain, which produces luma around 8/255
+ * under the mounted bed lighting. Restore the full nominal frame exposure and
+ * a practical analog gain ceiling; the sensor's own AE loop still chooses the
+ * actual exposure and gain continuously.
+ */
+static const camera_sensor_register_t s_sensor_exposure_tuning[] = {
+    {0x3a14, 0x06}, /* AEC max exposure high: 0x06c1 = 1729 lines (VTS - 4) */
+    {0x3a15, 0xc1}, /* AEC max exposure low */
+    {0x3a18, 0x03}, /* AGC max gain high: 0x03ff */
+    {0x3a19, 0xff}, /* AGC max gain low */
+};
 
 static const char *TAG = "xytheta_camera";
 
@@ -43,6 +64,7 @@ static jpeg_encode_cfg_t s_jpeg_config;
 static uint8_t *s_jpeg_buffer;
 static uint32_t s_jpeg_buffer_size;
 static i2c_master_bus_handle_t s_i2c_bus;
+static i2c_master_dev_handle_t s_sensor_i2c;
 static char s_failure_detail[160];
 
 static void set_state(camera_state_t state, const char *detail)
@@ -138,6 +160,36 @@ static void scan_sccb(char *output, size_t output_size)
     }
 }
 
+static esp_err_t tune_sensor_exposure(void)
+{
+    i2c_device_config_t device = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7,
+        .device_address = OV5647_I2C_ADDRESS,
+        .scl_speed_hz = CAMERA_I2C_FREQ_HZ,
+    };
+    esp_err_t ret = i2c_master_bus_add_device(s_i2c_bus, &device, &s_sensor_i2c);
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "Sensor tuning bus handle failed: %s", esp_err_to_name(ret));
+        return ret;
+    }
+
+    for (size_t i = 0; i < sizeof(s_sensor_exposure_tuning) / sizeof(s_sensor_exposure_tuning[0]); ++i) {
+        const camera_sensor_register_t *setting = &s_sensor_exposure_tuning[i];
+        const uint8_t payload[3] = {
+            (uint8_t)(setting->reg >> 8),
+            (uint8_t)(setting->reg & 0xff),
+            setting->value,
+        };
+        ret = i2c_master_transmit(s_sensor_i2c, payload, sizeof(payload), CAMERA_I2C_TIMEOUT_MS);
+        if (ret != ESP_OK) {
+            ESP_LOGW(TAG, "Sensor tuning write 0x%04x failed: %s", setting->reg, esp_err_to_name(ret));
+            return ret;
+        }
+    }
+    ESP_LOGI(TAG, "OV5647 exposure ceilings restored: max exposure 1729 lines, max gain 0x03ff");
+    return ESP_OK;
+}
+
 static esp_err_t initialize_camera(void)
 {
     esp_err_t ret = ESP_OK;
@@ -179,6 +231,10 @@ static esp_err_t initialize_camera(void)
         snprintf(s_failure_detail, sizeof(s_failure_detail),
                  "sensor probe failed (%s); SCCB addresses: %s", esp_err_to_name(ret), addresses);
         return ret;
+    }
+
+    if (tune_sensor_exposure() != ESP_OK) {
+        ESP_LOGW(TAG, "Continuing with vendor OV5647 exposure ceilings");
     }
 
     char sccb_addresses[96];

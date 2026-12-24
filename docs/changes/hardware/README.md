@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-24 | `RPSW-20261224-001` | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](../rp23cnc-software/2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `brightness`, `ota`, `mounted-camera` |
 | 2026-12-23 | `WSW-20261223-005` | implemented | [Add a read-only unmounted camera preview and bounded capture sessions](../windows-software/2026/2026-12-23-unmounted-camera-preview-and-capture-sessions.md) | `camera`, `unmounted`, `read-only`, `hmi`, `preview`, `capture-session`, `checksum`, `esp32-p4` |
 | 2026-12-23 | `WSW-20261223-004` | implemented | [Prepare mounted-camera qualification and finish GUI job-manifest emission](../windows-software/2026/2026-12-23-camera-preinstall-capture-and-gui-manifests.md) | `camera-calibration`, `ov5647`, `intrinsics`, `undistortion`, `homography`, `still-capture`, `job-manifest`, `gui-save`, `calibration-targets` |
 | 2026-12-23 | `WSW-20261223-002` | implemented | [Define optional per-print recalibration and immediate future-print activation](../windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) | `post-print`, `calibration`, `operator-workflow`, `compensation-mesh`, `ease-of-use`, `activation` |

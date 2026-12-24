@@ -26,7 +26,7 @@ laptop sees neither USB serial nor its direct Ethernet link. The signed 0.1.1
 foundation first passed bench slot switching, then production PoE and the
 actual PI4-triggered manifest check.
 
-Versions 0.2.0 through 0.2.7 add, diagnose and warm up the optional OV5647
+Versions 0.2.0 through 0.2.8 add, diagnose, tune and warm up the optional OV5647
 MIPI-CSI/ISP capture path. Each signed release was delivered through the
 permanent PI4 over the switch; Ethernet and OTA stayed healthy. After both
 ribbon ends were inspected/reseated and PoE was cycled, SCCB address `0x36`
@@ -37,7 +37,7 @@ Version 0.2.6 first returned a clean 800x800 hardware JPEG at quality 80:
 `f487f73d62adc4a26b0c70c553f4de52daa1bfbfbbb701059b8992c0e7c1db98`.
 The image showed the ceiling toward which the camera is intentionally pointed.
 
-Version 0.2.7 is running from `ota_0`. It selects the already-compiled OV5647
+Version 0.2.7 selected the already-compiled OV5647
 800x1280 RAW8 sensor mode as the default instead of 800x800; the 800x800 mode
 remains compiled but is not runtime-selectable. The signed image is 999,664
 bytes with SHA-256
@@ -46,6 +46,19 @@ With the camera unmounted and ceiling-facing, `/camera/status` reported
 800x1280 at JPEG quality 80, and `/camera/frame.jpg` returned a valid 800x1280
 RGB hardware JPEG. Five checksummed session captures all completed in that
 mode.
+
+Version 0.2.8 is running from `ota_1`. It keeps the same 800x1280 mode, HTTP
+contract and JPEG quality, and restores the OV5647 sensor's internal auto
+exposure/gain ceilings after `esp_video_init`: maximum exposure is 1729 lines
+(`0x06c1`, VTS - 4) and maximum analog gain is `0x03ff`. The vendor 800x1280
+RAW8 setting had left those ceilings at `0x0040` and `0x0022`, producing a
+mean luma of only 8.15/255 with maximum 24 after the camera was mounted facing
+the bed. The signed image is 1,000,192 bytes with SHA-256
+`a2a5bc8566779c8a2cf0329860c12dac794146b64de851173764fe7abcf881d3`.
+Through the Pi HMI still route, four post-upgrade 800x1280 JPEGs measured mean
+luma 64.26-100.19 with p99 104-167, and the live HMI camera returned to
+`Streaming` with the device frame counter advancing at its one-second preview
+poll. Exposure/gain ceilings are firmware constants, not a runtime API.
 
 A 30-second 2 Hz unmounted soak completed 60/60 valid JPEGs while the camera
 stayed `ready`; median latency through the complete Windows-over-SSH tunnel

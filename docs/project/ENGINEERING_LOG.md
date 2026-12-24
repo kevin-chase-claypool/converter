@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261224-restore-ov5647-exposure-and-gain-ceilings"></a>
+### 🟩 2026-12-24 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Restore OV5647 exposure and gain ceilings for the mounted view
+
+- The operator reported the mounted camera was very dim. The feed itself was
+  healthy at 800x1280/quality80, but the raw still had luma mean **8.15/255**,
+  range1-24, p1/p50/p99=5/8/12 and 99.83% of pixels below16. This was genuine
+  underexposure, not the UI theme or the earlier lens-cap symptom.
+- The vendor OV5647 800x1280 RAW8 mode left internal AEC/AGC ceilings at
+  `0x0040` exposure lines and `0x0022` gain. Firmware 0.2.8 now writes
+  `0x3a14/15=0x06c1` (1729 lines, VTS-4) and `0x3a18/19=0x03ff` after
+  `esp_video_init`; the sensor's own AE loop still chooses continuous
+  exposure and gain. No host brightness filter, JPEG-quality change, new
+  route, or motion capability was added.
+- Build/sign/deploy: ESP-IDF5.5.4 built 1,000,192-byte image, production sign
+  and verify passed, SHA-256
+  `a2a5bc8566779c8a2cf0329860c12dac794146b64de851173764fe7abcf881d3`.
+  Pi4 backed up0.2.7 in
+  `/var/backups/xytheta-esp32p4-ota-0.2.7-20261224T214456Z/` and published
+  binary then manifest. ESP32 rebooted to0.2.8 in `ota_1`, camera ready,
+  100Mb/s full duplex; camera and HMI web services stayed active.
+- Four post-upgrade HMI stills measured luma means **97.89, 100.01, 64.26,
+  100.19**, p99 104-167, distinct valid 800x1280 JPEGs 173,961-304,073 bytes.
+  Reloading the Converter monitor returned `Live MJPEG · Streaming`; device
+  frame count advanced19->20->21 at the one-second poll. Visual inspection
+  showed a bright green bed surface and clear blue tape region. Residual noise
+  and green tint remain uncalibrated; longer stability soak remains open.
+- Evidence: `RPSW-20261224-001`;
+  `docs/report/lab-notes/2026-12-24-ov5647-mounted-view-brightness.md`;
+  `firmware/esp32p4_eth/README.md`.
+- Category: rp23cnc-software, hardware, windows-software, esp32-p4, ov5647,
+  camera, exposure, gain, brightness, ota, mounted-camera, deployment.
+
 <a id="elog-20261223-phone-hmi-camera-monitoring"></a>
 ### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Enable camera monitoring in the Tailscale phone HMI
 

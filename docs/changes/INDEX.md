@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-24 | `RPSW-20261224-001` | rp23cnc-software, hardware, windows-software | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](rp23cnc-software/2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) |
 | 2026-12-23 | `WSW-20261223-005` | windows-software, rp23cnc-software, hardware | implemented | [Add a read-only unmounted camera preview and bounded capture sessions](windows-software/2026/2026-12-23-unmounted-camera-preview-and-capture-sessions.md) |
 | 2026-12-23 | `WSW-20261223-004` | windows-software, rp23cnc-software, hardware | implemented | [Prepare mounted-camera qualification and finish GUI job-manifest emission](windows-software/2026/2026-12-23-camera-preinstall-capture-and-gui-manifests.md) |
 | 2026-12-23 | `WSW-20261223-003` | windows-software, rp23cnc-software | implemented | [Implement the hardware-independent post-print workflow swarm](windows-software/2026/2026-12-23-synthetic-post-print-workflow-pipeline.md) |
