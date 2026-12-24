@@ -60,8 +60,10 @@ the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
 0.2.x diagnostics repeatedly; the ESP32 verified and downloaded them through
 the switch, booted the alternating slot, and restored Ethernet/OTA service.
 The camera route belongs only to the vision node and conveys no motion or
-RP23CNC control authority. Current 0.2.6 reports the OV5647 ready at 800x800;
-`/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up.
+RP23CNC control authority. Current 0.2.7 reports the OV5647 ready at 800x1280;
+`/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up. Version
+0.2.6 used 800x800. The sensor mode is fixed at boot; clients must use the
+dimensions reported by `/camera/status` rather than assuming square images.
 
 ## Offline post-print analysis records
 

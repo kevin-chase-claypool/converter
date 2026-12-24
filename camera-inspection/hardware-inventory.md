@@ -38,7 +38,7 @@
 | Hardware | Model / details discussed | Status | Verification needed |
 |---|---|---|---|
 | Vision MCU board | UeeKKoo `ESP32-P4-POE-ETH`, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | **Owned / commissioning** | ESP32-P4 rev v3.2 and 32 MB onboard flash identified over USB; headless Ethernet/OTA foundation is bench-verified. Verify production PoE class/port, CSI pinout/driver, and camera throughput |
-| CSI camera | Waveshare Pi Camera Module Kit, 5 MP OV5647 adjustable focus (Amazon ASIN `B071VSVY5X`, confirmed by user) | **Owned, connected, detected and capturing on the ESP32-P4** | After correcting/reseating both ribbon ends and PoE cycling, SCCB address `0x36` responds. Firmware v0.2.6 returns clean 800x800 hardware-JPEG stills through the PI4. Mechanical focus/lens setting, orientation, sustained capture and metrology quality still require validation |
+| CSI camera | Waveshare Pi Camera Module Kit, 5 MP OV5647 adjustable focus (Amazon ASIN `B071VSVY5X`, confirmed by user) | **Owned, connected, detected and capturing on the ESP32-P4** | After correcting/reseating both ribbon ends and PoE cycling, SCCB address `0x36` responds. Firmware v0.2.7 returns clean 800x1280 hardware-JPEG stills through the PI4; v0.2.6 used 800x800. A 30 s unmounted 2 Hz soak and a 10 s maximum-rate HTTP loop completed without an invalid frame. Mechanical focus/lens setting, orientation and metrology quality still require downward mounting |
 | CSI cable | 200 mm 22-to-15-pin ribbon | **Selected; purchase unconfirmed** | Pinout, orientation, length suitability |
 | Network switch | Steloproad 3-port Gigabit PoE switch, 12–48 V advertised | **Selected; purchase unconfirmed** | Actual port count, 12 V input and PoE output capability |
 | Lighting | BTF-LIGHTING 12 V, 4000 K COB LED strip | **Selected; purchase unconfirmed** | Two ~500 mm stationary segments, wiring |
@@ -103,7 +103,7 @@ Check receipts or delivered parts before changing any selection to **Purchased**
   settled to `81.73%` with GPIO16 still low. Exact 18650 cell model/capacity,
   loaded runtime, safe-shutdown integration, enclosure cooling, and any
   charging-while-powered-off behavior remain to be verified or recorded.
-- The owned UeeKKoo ESP32-P4-POE-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Its headless internal-flash Ethernet and signed-OTA foundation is implemented and bench-verified without microSD. Exact CSI camera/driver compatibility and production PoE operation remain validation items.
+- The owned UeeKKoo ESP32-P4-POE-ETH is the camera capture/preprocessing node; the Pi performs reference-versus-actual geometric comparison. Its headless internal-flash Ethernet, signed-OTA foundation, confirmed OV5647 capture and production PoE path are verified without microSD. Bed-facing focus, exposure and metrology remain open.
 - Do not mark legacy shopping-list parts purchased without explicit confirmation; some earlier checklist entries are superseded by the new Pi/display selection.
 
 ## December 2026 optical-ring prototype

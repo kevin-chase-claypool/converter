@@ -14,6 +14,9 @@ Build files:
   patterns at the exact 1.5 mm module/12 mm coded size with one-module quiet
   zones, for decode-margin testing only.
 - `targets.json` — physical dimensions and SHA-256 hashes.
+- `print-ready/` — US Letter PDF/HTML print package plus its own manifest and
+  operator instructions. Physical printing and ruler verification remain
+  operator steps; the package itself is not measurement evidence.
 
 Regenerate with:
 
@@ -41,7 +44,8 @@ permanent commissioned ring map.
    timestamp, byte count, pixel dimensions and SHA-256; a session additionally
    writes an atomic manifest and preserves any completed prefix on failure.
 4. Capture at least eight checkerboard views covering centre/corners and a
-   range of tilts. Keep all images at the same 800×800 camera resolution.
+   range of tilts. Keep all images at the same native camera resolution.
+   Firmware 0.2.7 reports 800×1280; 0.2.6 reported 800×800.
 5. Run `calibrate_camera_from_checkerboards(... pattern_columns=9,
    pattern_rows=6, square_size_mm=<measured pitch>)`. Save the resulting
    `CameraIntrinsics` JSON and inspect RMS reprojection error.

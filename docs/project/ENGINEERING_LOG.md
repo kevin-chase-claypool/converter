@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261223-ov5647-800x1280-and-print-package"></a>
+### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/WINDOWS-SOFTWARE/VERIFIED - Verify 800×1280 OV5647 mode and package printable targets
+
+- Built and signed ESP32-P4 firmware 0.2.7 selecting the compiled OV5647
+  800×1280 RAW8 mode. The Pi4 OTA server backed up 0.2.6 and published the
+  999,664-byte image; the device booted `ota_0`, reported version 0.2.7,
+  100 Mb/s full-duplex Ethernet and camera ready.
+- `/camera/status` reported 800×1280 quality 80. A fresh frame was a valid
+  53,677-byte RGB JPEG; the real capture-session API completed five of five
+  checksummed 800×1280 images through a temporary SSH tunnel.
+- Unmounted soak: 30 s at 2 Hz completed 60/60 valid images through the
+  Windows/Tailscale/SSH route, median 69.667 ms, max 126.259 ms. A 10 s unpaced
+  Pi-to-ESP32 loop completed 157/157 at 15.61 effective frames/s and
+  6.68 Mb/s payload. No device temperature telemetry exists; thermal margin
+  is not claimed.
+- Added US Letter print-ready PDFs and sources for the checkerboard, ruler and
+  B00–B19 tag sheet with hash manifest. Digital checks decoded all 20 IDs and
+  measured nominal 20 mm/200 mm geometry within one 100-dpi raster pixel.
+  The Canon was offline; no physical print or measurement was claimed.
+- Attempted HMI reconciliation. Installed Turnstone is newer, uses a different
+  camera adapter and its source is absent from Git, so no installed HMI files
+  were overwritten; the repository read-only preview remains undeployed.
+- Evidence: `RPSW-20261223-005`;
+  `docs/report/lab-notes/2026-12-23-camera-preinstall-qualification-kit.md`.
+
 <a id="elog-20261223-unmounted-camera-preview-and-capture-sessions"></a>
 ### 🟩 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Add read-only unmounted camera preview and capture sessions
 

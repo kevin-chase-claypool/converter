@@ -12,7 +12,7 @@
 1. One sender process on the Pi 4 owns the machine-control connection to RP23CNC/grblHAL; final software selection is pending.
 2. Pi-local HMI presents approved sender actions, status, camera preview, and inspection results on the Touch Display 2.
 3. Pi retains the **executed** reference toolpath and records camera gantry pose and bed angle for inspection registration.
-4. ESP32-P4 now captures MIPI-CSI still images from the confirmed Waveshare OV5647, encodes them with hardware JPEG, and sends them over Ethernet. Version 0.2.6 warmed up successfully and returned its first clean 800x800 JPEG through the PI4; optional crop, grayscale/threshold preprocessing and performance tuning remain future work.
+4. ESP32-P4 now captures MIPI-CSI still images from the confirmed Waveshare OV5647, encodes them with hardware JPEG, and sends them over Ethernet. Version 0.2.6 first returned clean 800x800 JPEGs; version 0.2.7 selects the compiled 800x1280 portrait mode and passed unmounted paced and unpaced HTTP capture checks. Optional crop, grayscale/threshold preprocessing and metrology tuning remain future work.
 5. Pi 4 orchestrates fiducial-first scanning, stores pose-tagged images and registration evidence, and serves the touchscreen; Windows performs authoritative stroke matching, geometric error fitting, and new calibration candidate generation. ESP32-P4 does not own final expected-versus-actual comparison. No second independent grblHAL sender is permitted.
 6. Physical emergency stop is independent of the browser UI.
 

@@ -12,7 +12,7 @@ Current motion-controller tasks are maintained in
 |---|---|---|
 | [`grblhal/`](grblhal/) | Motion control - parses the host G-code and drives the X/Y/A steppers | RP23CNC / RP23U5XBB running grblHAL on RP2350 |
 | [`pen_pressure/`](pen_pressure/) | Closed-loop pen contact-force control, calibration fixtures, and TMAG5273 magnetic sensing | Toolhead-mounted SparkFun Pro Micro RP2350 |
-| [`esp32p4_eth/`](esp32p4_eth/) | PoE Ethernet service, static reachability, signed OTA, and the future camera endpoint | ESP32-P4 PoE Ethernet development board |
+| [`esp32p4_eth/`](esp32p4_eth/) | PoE Ethernet service, static reachability, signed OTA, and the OV5647 image endpoint | ESP32-P4 PoE Ethernet development board |
 
 ## Why this split
 
@@ -29,8 +29,8 @@ isolated from grblHAL motion timing. See
 The ESP32-P4 Ethernet application is a third, independent firmware boundary:
 it does not participate in motion or pen-force control. Its current headless
 foundation boots entirely from internal flash, joins the private plotter
-network with PoE, serves health/OTA routes, and stages signed updates through
-the PI4. Camera capture remains a later function on top of that base. See
+network with PoE, serves health/OTA routes, stages signed updates through the
+PI4, and captures hardware-JPEG stills from the OV5647. See
 [`esp32p4_eth/README.md`](esp32p4_eth/README.md).
 
 ## Integration contract

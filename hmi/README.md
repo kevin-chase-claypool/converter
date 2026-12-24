@@ -34,8 +34,9 @@ This adapter sends no camera configuration and works only where the browser
 has a route to the ESP32-P4. It is available over the Pi wired network; a
 Windows development session on Wi-Fi may correctly display the unavailable
 caption. It does not make an unmounted camera into a bed-facing or calibrated
-camera. The currently installed Turnstone release predates this source change
-and was not modified.
+camera. The currently installed Turnstone release is newer, uses a different
+generalized camera adapter and was not overwritten because its source is not
+in this checkout.
 
 ## Deployed RPI4-HMI configuration
 

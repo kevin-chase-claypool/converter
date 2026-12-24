@@ -78,6 +78,42 @@ class CameraTargetTests(unittest.TestCase):
         ]
         self.assertEqual(labels, ["B%02d" % index for index in range(20)])
 
+    def test_print_ready_pdfs_match_manifest_without_claiming_a_physical_print(self):
+        directory = DIRECTORY / "print-ready"
+        manifest = json.loads(
+            (directory / "print-manifest.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            manifest["schema"],
+            "xytheta-camera-qualification-print-manifest-v1",
+        )
+        self.assertEqual(
+            manifest["printer_state"]["canon_ts6300_series"], "offline"
+        )
+        self.assertFalse(manifest["printer_state"]["physical_print_performed"])
+        self.assertFalse(
+            manifest["printer_state"]["physical_measurements_performed"]
+        )
+        self.assertEqual(manifest["digital_verification"]["page_count_each"], 1)
+        self.assertEqual(manifest["digital_verification"]["tags_decoded_at_200dpi"], 20)
+        for name, metadata in manifest["files"].items():
+            payload = (directory / name).read_bytes()
+            self.assertEqual(metadata["bytes"], len(payload))
+            self.assertEqual(
+                metadata["sha256"],
+                hashlib.sha256(payload).hexdigest(),
+            )
+            self.assertTrue(payload.startswith(b"%PDF-"))
+            self.assertIn(b"%%EOF", payload[-1024:])
+        readme = (directory / "README.md").read_text(encoding="utf-8")
+        self.assertIn("100%", readme)
+        for name in (
+            "checkerboard-letter.html",
+            "ruler-letter.html",
+            "tags-letter.html",
+        ):
+            self.assertTrue((directory / name).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

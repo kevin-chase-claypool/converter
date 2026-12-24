@@ -135,6 +135,56 @@ interval, ID and non-empty-directory guards. The HMI smoke suite also passes
 the repository's read-only one-second preview adapter without enabling motion
 or issuing requests in demo/still/overlay modes.
 
+### Native 800×1280 mode and sustained unmounted capture
+
+The OV5647 driver already compiled both 800×800 and 800×1280 RAW8 modes, but
+the existing `sdkconfig` selected 800×800. Firmware version 0.2.7 changes only
+the selected default to 800×1280 (format index 0). ESP-IDF 5.5.4 built a
+999,664-byte image; `tools/ota_release.py` signed it with the existing
+production key and verified it against the embedded public key. SHA-256:
+`9845b3eca35ddde972617f0f543de4e92ce8a9ca51f725a0bb72955b9316e5c1`.
+
+The PI4 OTA server's 0.2.6 files were backed up under
+`/var/backups/xytheta-esp32p4-ota-0.2.6-20261224T022150Z/`. Publishing the
+signed binary first and manifest atomically, then posting `/ota/check`,
+rebooted the ESP32-P4 from `ota_1` to `ota_0`. `/health` reported version
+0.2.7, Ethernet up at 100 Mb/s full duplex and camera ready. `/camera/status`
+reported 800×1280, quality 80.
+
+A fresh `/camera/frame.jpg` returned HTTP 200, 53,677 bytes in 60.3 ms at the
+Pi. Pillow decoded an 800×1280 RGB JPEG with channel extrema 0–255 and the
+expected unmounted portrait view. The real `capture_camera_session` function
+was exercised through a temporary SSH tunnel: five of five captures completed
+with 800×1280 dimensions, 53,510–53,756 bytes and five distinct SHA-256
+values; manifest SHA-256 was
+`221f9a0805347204ea8bb94acd227a216b548a39636abaf9130854b522d5cbee`.
+
+Two sustained read-only GET loops followed:
+
+| Test path | Duration / pacing | Result | Latency | Payload |
+|---|---|---|---:|---:|
+| Windows→Tailscale/SSH tunnel→Pi→ESP32, 800×1280 | 30 s at 2 Hz requested | 60/60 valid, all unique hashes, camera stayed ready | median 69.667 ms, p95 93.656 ms | 53.3–53.9 KB/frame |
+| Pi→ESP32 local wired link, 800×1280 | 10 s, next GET immediately after previous | 157/157 basic-valid JPEGs | median 64.703 ms, p95 107.634 ms | 15.61 effective frames/s, 6.68 Mb/s |
+
+The latter is a serialized HTTP capture loop, not a hardware-streaming
+benchmark; it does not establish the sensor's 50 fps internal mode or video
+transport. Neither `/health` nor `/camera/status` exposes device temperature,
+so no temperature rise or thermal margin is claimed. The camera still faced
+the ceiling and appeared slightly soft and unevenly lit in this mode.
+
+### Print-ready target package
+
+US Letter PDFs and matching HTML/SVG sources were generated under
+`camera-inspection/camera-calibration/print-ready/` with a hash manifest and
+operator print instructions. Digital checks found one 612×792 pt page per
+PDF, checker squares of 19.812–20.066 mm at 100 dpi (one raster pixel is
+0.254 mm), a 200.152 mm ruler span, and all twenty tag IDs at 200 dpi.
+
+The Canon TS6300 was reported offline and its Windows scaling path could not
+be verified. No sheet was physically printed or measured in this session.
+The operator must print at 100% / Actual Size and measure the resulting pitch,
+ruler span and coded module before using the sheets.
+
 ## Tomorrow's mounted-camera evidence to collect
 
 1. Raw stills before and after focus/exposure/white-balance lock.
@@ -145,8 +195,8 @@ or issuing requests in demo/still/overlay modes.
    record pixels per 1.5 mm module and missed IDs.
 5. HMI/read-only capture package with absent ring; verify insufficient-evidence
    outcome and unchanged active profile.
-6. Native-mode/FOV investigation for the requested 800×1280 versus reported
-   800×800 mode.
+6. With the selected 800×1280 mode now confirmed electrically, measure its
+   actual orientation, field of view and pixel/module once facing the bed.
 
 ## Outcome
 

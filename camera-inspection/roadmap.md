@@ -4,7 +4,9 @@
 - [ ] Inspect current converter repository and ioSender fork structure before coding.
 - [ ] Confirm RP23CNC/grblHAL axes, free axis allocation, controller limits and CoreZB motion-controller architecture.
 - [x] Identify the owned vision board and headless network identity: UeeKKoo `ESP32-P4-POE-ETH`, ESP32-P4 rev v3.2, 32 MB flash, firmware MAC `e8:f6:0a:e8:00:6a`.
-- [ ] Verify exact ESP32-P4-ETH, OV5647 module/connector, driver support, memory, and achievable camera formats.
+- [x] Verify the exact ESP32-P4-ETH, Waveshare OV5647/ribbon and driver path
+  through real 800×800 and 800×1280 hardware-JPEG captures. PSRAM headroom,
+  sustained thermal margin and video transports remain uncharacterized.
 - [ ] Verify network switch ports, 12 V input and PoE module compatibility.
 - [ ] Establish mechanical drawings, bed dimensions, camera field of view, working distance and lighting.
 
@@ -17,7 +19,15 @@
   through the Pi wired/Tailscale route. This proves only live electrical image
   delivery; focusing, exposure, intrinsics, pixels/module and orientation
   remain mounted qualification work.
-- [ ] Characterize and harden camera acquisition: lens/focus/exposure controls, orientation, 800x1280 or other native modes, sustained frame rate, bandwidth, PSRAM/thermals and metrology-quality repeatability.
+- [x] Verify the compiled OV5647 800×1280 RAW8 mode as an unmounted,
+  ceiling-facing still path: signed firmware 0.2.7 booted on `ota_0`, reported
+  800×1280 quality 80, passed 60/60 paced captures, 157/157 unpaced requests
+  at 15.61 effective frames/s and returned valid hardware JPEGs. The sensor's
+  50 fps internal mode and video-stream transport were not established.
+- [ ] Fully characterize and harden camera acquisition: lens/focus/exposure
+  controls, orientation, PSRAM, device-temperature margin and
+  metrology-quality repeatability. The unmounted check exposed no temperature
+  telemetry and therefore does not close the thermal item.
 - [ ] Mounted-camera qualification is prepared but pending hardware: temporary
   9×6-corner checkerboard, 200 mm ruler and B00-B19 tag sheet are generated;
   read-only checksummed still capture and pure-Python distortion/homography

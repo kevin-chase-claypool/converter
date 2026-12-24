@@ -26,20 +26,35 @@ laptop sees neither USB serial nor its direct Ethernet link. The signed 0.1.1
 foundation first passed bench slot switching, then production PoE and the
 actual PI4-triggered manifest check.
 
-Versions 0.2.0 through 0.2.6 add, diagnose and warm up the optional OV5647
+Versions 0.2.0 through 0.2.7 add, diagnose and warm up the optional OV5647
 MIPI-CSI/ISP capture path. Each signed release was delivered through the
 permanent PI4 over the switch; Ethernet and OTA stayed healthy. After both
 ribbon ends were inspected/reseated and PoE was cycled, SCCB address `0x36`
 appeared and version 0.2.4 captured valid 800x800 frames.
 
-Version 0.2.6 is running from `ota_1`. It discards ten startup frames with a
-60 ms spacing before reporting `camera ready`. The first `/camera/frame.jpg`
-request returned a clean 800x800 hardware JPEG at quality 80: 75,642 bytes,
-HTTP 200, about 16 ms capture/transfer time, SHA-256
+Version 0.2.6 first returned a clean 800x800 hardware JPEG at quality 80:
+75,642 bytes, HTTP 200, about 16 ms capture/transfer time, SHA-256
 `f487f73d62adc4a26b0c70c553f4de52daa1bfbfbbb701059b8992c0e7c1db98`.
-The image shows the ceiling toward which the camera is intentionally pointed,
-including the woven fixture at upper right. Automatic rollback of an
-intentionally bad image remains to exercise.
+The image showed the ceiling toward which the camera is intentionally pointed.
+
+Version 0.2.7 is running from `ota_0`. It selects the already-compiled OV5647
+800x1280 RAW8 sensor mode as the default instead of 800x800; the 800x800 mode
+remains compiled but is not runtime-selectable. The signed image is 999,664
+bytes with SHA-256
+`9845b3eca35ddde972617f0f543de4e92ce8a9ca51f725a0bb72955b9316e5c1`.
+With the camera unmounted and ceiling-facing, `/camera/status` reported
+800x1280 at JPEG quality 80, and `/camera/frame.jpg` returned a valid 800x1280
+RGB hardware JPEG. Five checksummed session captures all completed in that
+mode.
+
+A 30-second 2 Hz unmounted soak completed 60/60 valid JPEGs while the camera
+stayed `ready`; median latency through the complete Windows-over-SSH tunnel
+was 69.667 ms. A subsequent unpaced 10-second Pi-to-ESP32 loop completed
+157/157 requests at 15.61 effective frames/s, about 53.5 KB and 6.68 Mb/s
+payload. These rates describe this serialized HTTP test, not the sensor's
+50 fps internal mode or a video-streaming transport. No device temperature
+telemetry is exposed, so thermal margin is not claimed. Automatic rollback of
+an intentionally bad image remains to exercise.
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).

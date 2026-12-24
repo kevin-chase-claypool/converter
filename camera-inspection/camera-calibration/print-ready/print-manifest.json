@@ -1,0 +1,38 @@
+{
+  "schema": "xytheta-camera-qualification-print-manifest-v1",
+  "paper": "US Letter portrait (8.5 x 11 in / 215.9 x 279.4 mm)",
+  "printer_state": {
+    "canon_ts6300_series": "offline",
+    "physical_print_performed": false,
+    "physical_measurements_performed": false
+  },
+  "print_scale": "100% / Actual Size; disable fit-to-page, shrink-to-fit and borderless scaling",
+  "files": {
+    "checkerboard-letter.pdf": {
+      "bytes": 1414,
+      "sha256": "fc248298969b324d5bb2d50a95a3194491779d720ce2f1a32162f46f057edceb"
+    },
+    "ruler-letter.pdf": {
+      "bytes": 13211,
+      "sha256": "57cc290bd03b75b154f2ea33f867e1f362eee585a23491c5da8c0fcfb9da7ea5"
+    },
+    "tags-letter.pdf": {
+      "bytes": 17456,
+      "sha256": "59b5536c0fec6fc93f1c4c18fe63dae192c46c581dc3f847edfca378ed35d846"
+    }
+  },
+  "source_transform": {
+    "checkerboard-letter.svg": "215.9 mm wide Letter crop; source geometry remains 20 mm squares",
+    "ruler-letter.svg": "215.9 mm wide Letter crop; source line remains 200 mm",
+    "tags-letter.pdf": "renders the canonical 210 x 190 mm tag sheet without geometric change"
+  },
+  "digital_verification": {
+    "page_count_each": 1,
+    "page_size_each_pt": [612, 792],
+    "raster_check_dpi": 100,
+    "checkerboard_measured_square_mm": [19.812, 20.066],
+    "ruler_line_mm": 200.152,
+    "tags_decoded_at_200dpi": 20,
+    "tag_ids_decoded": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+  }
+}

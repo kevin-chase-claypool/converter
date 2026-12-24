@@ -157,7 +157,8 @@ Pre-installation additions now include versioned pinhole/Brown-Conrady camera
 intrinsics, iterative undistortion, planar homography/pixel-to-plane mapping,
 optional OpenCV checkerboard calibration, GET-only SHA-256 still capture, and
 printable temporary checkerboard/ruler/tag targets. These are synthetic-tested;
-actual 800×800 OV5647 intrinsics, distortion, pixels/module and tag decode
+actual OV5647 intrinsics, distortion, pixels/module and tag decode at the
+selected native mode (800×1280 under firmware 0.2.7; 800×800 under 0.2.6)
 remain tomorrow's mounted-camera evidence.
 
 ### Operator workflow priority (ADR-021)

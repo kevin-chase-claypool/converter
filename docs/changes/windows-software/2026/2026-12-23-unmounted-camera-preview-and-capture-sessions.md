@@ -103,10 +103,9 @@ qualification a reproducible capture record.
 - The repository HMI change was not deployed to the Pi's installed Turnstone
   release and no browser-level remote test was performed. The Node DOM smoke
   test and Pi-to-ESP32 GETs are separate evidence.
-- `capture_camera_session` is HTTP-server tested but was not itself invoked
-  against the real device in this session; the equivalent five-GET device
-  sequence passed via curl. Run one session against its final network path
-  before using the manifest as production evidence.
+- The follow-up `RPSW-20261223-005` exercised `capture_camera_session` against
+  the real device after the native-mode upgrade. Five 800×1280 captures
+  completed through a temporary SSH tunnel with a checksummed manifest.
 - The uncapped ceiling image is visibly soft and workshop lighting is uneven.
   Neither focus nor exposure is qualified until the camera faces the prepared
   paper targets under the intended lighting.
