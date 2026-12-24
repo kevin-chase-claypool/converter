@@ -5,7 +5,12 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
+const styles = fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8");
 new vm.Script(source, {filename:"app.js"});
+assert.match(styles, /\.app-shell\{[^}]*grid-template-columns:minmax\(0,1fr\)/,
+  "HMI grid must constrain its implicit column at 720px");
+assert.match(styles, /\.app-shell>\*\{[^}]*min-width:0/,
+  "HMI grid children must be allowed to shrink inside the 720px viewport");
 
 function boot(search, hash) {
   const events = {};

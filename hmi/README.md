@@ -76,6 +76,48 @@ cancellation from Tools. A cold reboot and physical finger contact were not
 performed in this deployment session, so boot persistence and panel-level touch
 mapping remain acceptance checks.
 
+### Native 720×1280 grid overflow repair — 2026-12-23
+
+The deployed dark “Turnstone” release (`c281917d-20261223204621`, newer than
+this checkout) displayed horizontally clipped cards, header status and STOP
+button. Live Chromium diagnostics reported the correct native viewport:
+`inner=720×1280`, `screen=720×1280`, `dpr=1`, `visual.scale=1`,
+`bodyZoom=1`. This was a layout bug, not wrong display resolution or phone-fit
+scaling.
+
+The 720 px app shell had 12 px theme borders and 696 px usable inner width, but
+its implicit CSS grid column used each row's min-content width. The computed
+column became `828.078 px`; `#app-bar`, `.dro`, `#view`, `.transport` and cards
+were all 828 px wide and clipped by the shell’s `overflow:hidden`.
+
+The fix is:
+
+```css
+.app-shell { grid-template-columns: minmax(0, 1fr); }
+.app-shell > * { min-width: 0; max-width: 100%; }
+```
+
+After the patch, clean-reload computed geometry is:
+
+| Element | Width | Scroll/client width |
+|---|---:|---:|
+| `#app` | `720 px` | `696 / 696 px` inner |
+| header, DRO, view, transport | `696 px` | equal |
+| transport buttons | `214 px` each | equal; all three fit |
+| cards | `660 px` | `648 / 648 px` content |
+
+The installed release stylesheet was backed up to
+`/var/backups/xytheta-hmi-layout-20261223/styles.css` and patched with these
+rules. The normal `http://127.0.0.1:8766/` kiosk was restarted and confirmed
+active; temporary diagnostic overrides and tools were removed. The same grid
+constraints are now in repository `hmi/styles.css`, and `smoke.cjs` asserts
+their presence at source level.
+
+Follow-up: the installed Turnstone/server sources are not present in this
+checkout's Git object database. Preserve or backport this rule when their
+source is synchronized; a future release generated from an older stylesheet
+could regress it.
+
 ### Remote access
 
 Tailscale is not currently installed or active on RPI4-HMI. If remote access is
@@ -346,6 +388,10 @@ sync, and direct-link Back fallback. It passed on Node.js 25.5.0 on the Windows
 development host. Node.js is not installed on RPI4-HMI, and no package was
 installed solely for this test. The deployed Chromium page was instead tested
 through its loopback DevTools endpoint with coordinate-level touch input.
+
+It also guards the native 720 px layout source rule: the app grid must declare
+`grid-template-columns:minmax(0,1fr)` and allow direct children to shrink to
+`min-width:0`.
 
 The 2026-12-23 smoke update also drives the operator-optional post-print
 choice. A simulated verified completion shows **Keep current mesh** and

@@ -1,5 +1,33 @@
 # Engineering Log
 
+<a id="elog-20261223-rpi4-hmi-720-grid-overflow"></a>
+### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Repair RPI4-HMI native 720×1280 grid overflow
+
+- Owner photograph looked like a resolution/scaling failure. Runtime Chromium
+  diagnostics proved native `inner/screen=720×1280`, DPR1, visual scale1,
+  body zoom1 and phone-fit disabled.
+- Exact DOM geometry found the actual fault: `#app` was 720 px with 696 px
+  inner width after theme borders, but its implicit CSS grid column expanded
+  to `828.078 px`. Header, DRO, view, transport and cards inherited that width
+  and were clipped by overflow hiding.
+- Added `.app-shell{grid-template-columns:minmax(0,1fr)}` and
+  `.app-shell>*{min-width:0;max-width:100%}`. After clean reload every row is
+  696 px with equal scroll/client width; each transport button is 214 px and
+  all three including STOP fit.
+- Patched active Turnstone release
+  `/home/rpi/xytheta-hmi-releases/c281917d-20261223204621/styles.css`; original
+  backed up at `/var/backups/xytheta-hmi-layout-20261223/styles.css`.
+  Repository CSS and smoke assertions updated. Temporary debug override,
+  debug port and packages removed; normal kiosk active.
+- Risk: installed Turnstone/server release is newer than this checkout and not
+  in its Git object database; its future build source must retain/backport the
+  grid rule.
+- Evidence: `RPSW-20261223-004`;
+  `docs/report/lab-notes/2026-12-23-rpi4-hmi-720-grid-overflow.md`;
+  `hmi/README.md`; ignored working captures under `work/hmi-diagnosis/`.
+- Category: rp23cnc-software, hardware, rpi4-hmi, touchscreen, css-grid,
+  720x1280, layout, turnstone.
+
 <a id="elog-20261223-synthetic-operator-pipeline"></a>
 ### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/IMPLEMENTED - Complete hardware-independent post-print operator workflow swarm
 

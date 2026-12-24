@@ -8,6 +8,7 @@ Newest changes appear first.
 | 2026-12-23 | `WSW-20261223-003` | windows-software, rp23cnc-software | implemented | [Implement the hardware-independent post-print workflow swarm](windows-software/2026/2026-12-23-synthetic-post-print-workflow-pipeline.md) |
 | 2026-12-23 | `WSW-20261223-002` | windows-software, rp23cnc-software, hardware | implemented | [Define optional per-print recalibration and immediate future-print activation](windows-software/2026/2026-12-23-optional-post-print-recalibration-workflow.md) |
 | 2026-12-23 | `WSW-20261223-001` | windows-software, hardware | implemented | [Add an offline post-print adjustment foundation](windows-software/2026/2026-12-23-offline-post-print-adjustment-foundation.md) |
+| 2026-12-23 | `RPSW-20261223-004` | rp23cnc-software | implemented | [Repair native 720×1280 HMI grid overflow](rp23cnc-software/2026/2026-12-23-rpi4-hmi-720-grid-overflow.md) |
 | 2026-12-23 | `RPSW-20261223-003` | rp23cnc-software, hardware | verified | [Add the ESP32-P4 camera capture service](rp23cnc-software/2026/2026-12-23-esp32p4-camera-service.md) |
 | 2026-12-23 | `RPSW-20261223-002` | rp23cnc-software, hardware | verified | [Deploy the PI4-hosted ESP32-P4 OTA release server](rp23cnc-software/2026/2026-12-23-esp32p4-pi4-ota-release-server.md) |
 | 2026-12-23 | `RPSW-20261223-001` | rp23cnc-software, hardware | implemented | [Add an ESP32-P4 Ethernet and signed OTA foundation](rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md) |
