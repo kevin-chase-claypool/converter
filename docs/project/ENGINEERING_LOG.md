@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261223-p116-command-and-mounted-camera-check"></a>
+### 🟨 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/OBSERVED - Protected P116 command and mounted-camera check
+
+- With operator confirmation that the bed was clear, issued one protected
+  HMI `pen-up-park` request. The Pi sender held hardware authority and the
+  controller was connected, fresh Idle with no active job beforehand.
+- Controller telemetry progressed from machine `(0,0)` through `Home`,
+  briefly lost status during motion, and returned fresh `Connected/Idle` at
+  machine `(-10,-441)` with no active job. The request was not retried.
+- Passive `commissioningEvidence` flags for homed/registered/penClear/parked
+  did not latch. Repository `P116.macro` commands `Y-436`, while telemetry
+  ended at `Y-441`; the deployed revision/target difference remains
+  unreconciled. Motion completion is observed; physical full-retract and
+  complete P116 acceptance remain operator-confirmed/unverified.
+- Fresh camera frames before and after parking were 800×1280 RGB JPEGs and
+  the status frame counter advanced. Pixel differences were noise-level and
+  both showed the same overhead ceiling/workshop scene, with no bed centre,
+  magnet or bed surface. The newly mounted camera therefore still requires
+  physical downward reorientation; no camera-gantry motion was commanded.
+- Evidence:
+  `docs/report/lab-notes/2026-12-23-p116-command-and-mounted-camera-check.md`.
+- Category: rp23cnc-software, hardware, P116, pen-up, park, camera-mount,
+  evidence-integrity.
+
 <a id="elog-20261223-ov5647-800x1280-and-print-package"></a>
 ### 🟩 2026-12-23 - RP23CNC-SOFTWARE/HARDWARE/WINDOWS-SOFTWARE/VERIFIED - Verify 800×1280 OV5647 mode and package printable targets
 
