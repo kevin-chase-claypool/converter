@@ -155,15 +155,17 @@ must be implemented after measured camera uncertainty exists.
 
 ### Operator workflow priority (ADR-021)
 
-The next orchestration slice is operator ease of use, not automatic scanning
-or higher mesh density. Each job runs with pinned `c_old`. After safe normal
+The operator-ease orchestration slice is now implemented synthetically rather
+than awaiting hardware. Each job runs with pinned `c_old`. After safe normal
 completion the UI asks whether to create a new mesh. Only an affirmative
 operator choice starts Pi scan/sync and Windows analysis. A validated passing
 candidate becomes generation `N+1` and current immediately for future
 unstarted jobs; decline, failure or insufficient evidence keeps `c_old`.
-Implement and test this state machine first with synthetic job/capture
-records, then attach the Pi sender/capture and Windows synchronization
-adapters without changing the operator contract.
+`post_print.workflow`/`store`, the converter sidecar, synthetic fiducial/ink
+analyzers and end-to-end promotion tests prove this state machine without
+hardware. The HMI demo mirrors the choice. Pi sender/capture, Windows service,
+real image processing, durable cross-host transfer and live activation remain
+adapter work and must preserve the same operator contract.
 
 Related: [Optical calibration plan](calibration.md), [magnetic registration](../docs/decisions/ADR-003-controller-owned-magnetic-registration.md), [theta drift diagnosis](../docs/changes/windows-software/2026/2026-09-30-theta-drift-diagnosis-and-calibration-plot.md), [dense rotation-center calibration](../docs/changes/windows-software/2026/2026-10-23-dense-rotation-center-calibration.md).
 

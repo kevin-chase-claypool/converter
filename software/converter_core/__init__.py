@@ -12,6 +12,7 @@ from .kinematics import *
 from .motion_check import *
 from .program_plan import *
 from .gcode import *
+from .job_manifest import *
 from .layer_set import *
 from .gcode_registration import *
 from .gcode_overlay import *

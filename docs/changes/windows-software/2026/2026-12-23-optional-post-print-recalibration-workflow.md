@@ -6,7 +6,7 @@ affected_categories:
   - windows-software
   - rp23cnc-software
   - hardware
-status: planned
+status: implemented
 components:
   - camera-inspection
   - hmi
@@ -47,8 +47,8 @@ handling if validation passes.
 
 ## Implementation
 
-This change records the interface decision; orchestration code is not yet
-implemented.
+This change records the interface decision. Its offline/synthetic
+implementation landed under `WSW-20261223-003`.
 
 - `ADR-021` defines the eight-step state transition, default, explicit scoped
   approval, failure behavior, future-print boundary and crash-safe activation
@@ -63,8 +63,9 @@ implemented.
 
 ## Verification
 
-Documentation/index validation is the only verification for this planned
-workflow. No new runtime code or hardware test exists yet.
+The offline state machine, durable store, manifest sidecar, synthetic analyzers,
+end-to-end promotion and HMI demo are verified under `WSW-20261223-003`. Live
+hardware adapters remain unimplemented.
 
 ## Struggles and rejected approaches
 

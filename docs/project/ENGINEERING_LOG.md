@@ -1,7 +1,40 @@
 # Engineering Log
 
+<a id="elog-20261223-synthetic-operator-pipeline"></a>
+### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/IMPLEMENTED - Complete hardware-independent post-print operator workflow swarm
+
+- Completed the offline stages available without a mounted camera or installed
+  ring: ADR-021 workflow state machine, SQLite/WAL durable transaction and
+  generation store, converter executed-job sidecar emission, relative
+  fiducial orbit fit, synthetic dark-ink centerline extraction, end-to-end
+  candidate promotion and matching HMI demo flow.
+- `WorkflowCoordinator` requires all safe-completion proofs before offering
+  recalibration; keep-current makes no adapter calls. Acceptance performs
+  scan→sync→analyze→validate; only passing validation atomically promotes
+  `N+1`, while completed jobs stay pinned and fresh jobs use the new profile.
+  Restart, stale revision, retry/cancel, exception and retention cases pass.
+- `converter_core.job_manifest` emits `*.job.json` atomically from a real
+  `ProgramPlan`; `gcode.convert_file` writes it automatically without changing
+  emitted G-code bytes. It pins SVG/G-code hashes, settings digest, full profile
+  identity, paper/bed placement and contour-derived stable stroke IDs.
+- Synthetic fiducial fit follows the released 20-tag/18°-pitch/9°-tilt layout.
+  Python 3.13 new suite: 33 passed, 1 optional OpenCV skip. Python 3.12 with
+  OpenCV: fiducials 7/7, decoding all generated IDs. Complete converter
+  discovery: 872 passed, 2 expected skips. HMI smoke passed optional decline
+  and accept/CAL-004 lifecycle.
+- Camera was confirmed electrically ready at 800x800 but still faces the
+  ceiling and is not mounted to the plotter; no capture was retained or used as
+  optical evidence. The ring remains uninstalled.
+- Risk/follow-up: live Pi sender/capture coordinator, Windows service,
+  intrinsics/perspective mapping, photographed ink/tiling, cross-host durable
+  sync, GUI save-path hookup and live activation remain unimplemented.
+- Evidence: `WSW-20261223-003`;
+  `docs/report/lab-notes/2026-12-23-synthetic-operator-pipeline.md`.
+- Category: windows-software, rp23cnc-software, synthetic, post-print,
+  workflow, sqlite, job-manifest, fiducials, ink-extraction, hmi.
+
 <a id="elog-20261223-optional-post-print-recalibration-workflow"></a>
-### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/PLANNED - Define optional per-print recalibration offer
+### 🟨 2026-12-23 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Define optional per-print recalibration offer
 
 - Owner defined the operator sequence: run the current job with pinned
   `c_old`; after confirmed normal completion/pen park, first offer **Create a
@@ -15,10 +48,9 @@
 - Completed jobs remain pinned to the profile they ran with. A future job
   whose G-code already contains `c_old` must be regenerated before it can use
   `c_new`.
-- Risk/follow-up: runtime orchestration, converter manifest emission, Pi
-  capture/sender integration and durable generation/activation store remain
-  unimplemented. The next coding slice should model this state machine with
-  synthetic packages and no hardware motion.
+- Follow-up landed in `WSW-20261223-003`: the offline state machine, durable
+  store, converter manifest emission, synthetic analyzers and HMI demo now
+  pass. Live Pi capture/sender, Windows service and hardware activation remain.
 - Evidence: `WSW-20261223-002`; `ADR-021`.
 - Category: windows-software, rp23cnc-software, hardware, post-print,
   calibration, operator-workflow, ease-of-use, compensation-mesh,

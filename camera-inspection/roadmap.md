@@ -89,12 +89,14 @@
 - Treat all performance figures as hypotheses until tested.
 
 ## Post-print correction cycle (preferred)
-- [ ] **Next orchestration slice:** implement the ADR-021 per-job option and
-  state machine: pin `c_old`; after confirmed safe completion ask whether to
-  create a mesh; only an affirmative choice starts scan/sync/analysis;
-  activate a validated passing generation atomically for future unstarted
-  jobs; declining, failure or insufficient evidence leaves `c_old` current.
-  Prove the full flow first with synthetic job/scan packages and no hardware.
+- [x] **Synthetic orchestration slice:** implemented the ADR-021 per-job
+  state machine and SQLite/WAL durable store; pin `c_old`; ask only after
+  confirmed safe completion; decline skips scan; acceptance drives
+  scan/sync/analyze/validate; validated passing `N+1` activates atomically for
+  future unstarted jobs; failure/retry/cancel/restart and old-job pinning are
+  tested. Converter sidecar, synthetic fiducial fit, synthetic ink centerlines,
+  end-to-end promotion and HMI demo also pass. Real Pi/Windows adapters remain
+  open.
 - [ ] Print a known calibration pattern without camera interruptions.
 - [ ] Scan the completed sheet in overlapping stationary tiles with the bed at a known angle.
 - [ ] Register/stitch imagery into paper coordinates; compare measured ink centerlines with expected toolpath.

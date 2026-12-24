@@ -24,6 +24,7 @@
     stage: "ready",
     loaded: true,
     done: false,
+    generation: 3,
     progress: 0,
     scanProgress: 0,
     regIndex: 0,
@@ -49,7 +50,8 @@
   var root = document.getElementById("view");
   var statusNames = {
     ready:"Ready",drawing:"Drawing",held:"Feed hold",registering:"Registering",
-    scanning:"Scanning",awaiting_windows:"Awaiting Windows",evaluating:"Evaluating"
+    awaiting_choice:"Recalibration offered",scanning:"Scanning",
+    awaiting_windows:"Awaiting Windows",evaluating:"Evaluating"
   };
   function status() {
     return app.demo ? statusNames[app.stage] : "Not connected";
@@ -363,7 +365,10 @@
       card('<div class="split"><h2>Post-print workflow</h2>'+badge(s,app.demo?"blue":"warn")+'</div>'+
       meta([["Inspection",s],["Submission gate",locked()?"Locked":"Ready (demo)"],["Completed job",app.demo&&app.done?"Verified (demo)":"Unverified"],["Capture queue",app.demo&&app.stage==="awaiting_windows"?"1 pending (demo)":"—"]])+
       progress(app.demo?app.scanProgress:0)+
-      '<p class="small muted">Automatic inspection starts only after a confirmed normal program end, Idle, full pen retract and park. Not just 100% of lines sent.</p>',false)+
+      '<p class="small muted"><strong>Create a new compensation mesh after this print?</strong> Offered only after confirmed normal program end, Idle, full pen retract and park. Keeping the current mesh skips the scan.</p>'+
+      (app.demo&&app.stage==="awaiting_choice"?
+        '<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Create and apply validated mesh","accept-recalibration","primary",true)+'</div>'+strip("Demo only: a passing validated demo result would increment the generation for future prints; decline does not scan.","warn"):"")+
+      (app.demo&&app.stage==="ready"&&app.done===false&&app.scanProgress===0?'<p class="small muted">Current generation CAL-'+(app.generation<10?"00":"0")+app.generation+' remains active.</p>':""),false)+
       '<div class="nav-list">'+
         nav("scan","▤","Scan progress","Center → Theta zero → ring → artwork")+
         nav("sync","⇄","Windows synchronization","Pending packages and safe recovery")+
@@ -373,20 +378,21 @@
       '</div>';
   }
   function renderScan(){
-    var steps=["Verify normal job end and pen park","Register bed center optically","Establish B00 optical Theta zero","Inspect bed fiducials","Capture artwork tiles","Queue images for Windows"];
+    var steps=["Verify normal job end and pen park","Operator chooses recalibration","Register bed center optically","Establish B00 optical Theta zero","Inspect fiducials and capture artwork","Queue images for Windows"];
     return '<div class="stack">'+card('<div class="split"><h2>Capture workflow</h2>'+badge(status(),app.demo?"blue":"warn")+'</div>'+
       '<div class="steps">'+steps.map(function(t,i){var complete=app.demo&&app.stage==="awaiting_windows";return '<div class="step '+(complete?"done":"")+'"><span class="step-number">'+(complete?"✓":i+1)+'</span><span>'+t+'</span></div>';}).join("")+'</div>'+
       '<div class="split"><span class="muted">Scan coverage (simulation)</span><b>'+(app.demo?app.scanProgress+"%":"—")+'</b></div>'+
       progress(app.demo?app.scanProgress:0)+
       button("Advance scan simulation","advance-scan","primary",app.demo&&app.stage==="scanning")+
-      button("Start manual scan (after verified completion)","manual-scan","ghost",app.demo&&app.machine==="idle"&&app.done&&app.stage==="ready"),false)+
-      strip("The scan does not move the pen to correct this drawing. Still images are acquired one at a time and queued for Windows analysis.")+'</div>';
+      (app.demo&&app.stage==="awaiting_choice"?'<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Create and apply validated mesh","accept-recalibration","primary",true)+'</div>':"")+
+      strip("No scan starts until the operator accepts. The scan does not move the pen to correct this drawing; stills are queued for Windows analysis.")+'</div>',false)+
+      '</div>';
   }
   function renderSync(){
     var pending=app.demo&&(app.stage==="awaiting_windows"||app.stage==="evaluating");
     return '<div class="stack">'+motionBanner()+
       card('<h2>Inspection package</h2>'+
-        meta([["Windows",app.demo?"Offline (demo)":"Not connected"],["Queued jobs",pending?"1 (demo)":"None available"],["Transfer",pending?"Pending / evaluating":"Not started"],["Approved profile",app.demo?"CAL-003 (demo)":"Unknown"]])+
+        meta([["Windows",app.demo?"Offline (demo)":"Not connected"],["Queued jobs",pending?"1 (demo)":"None available"],["Transfer",pending?"Pending / evaluating":"Not started"],["Approved profile",app.demo?"CAL-"+("000"+app.generation).slice(-3)+" (demo)":"Unknown"]])+
         '<p class="small muted">JPEG tiles are retained until a successful committed result or acknowledged cancellation. G-code submissions remain locked while unresolved.</p>',false)+
       card('<h2>Recovery</h2><div class="btn-row two">'+
         button("Retry Sync","retry-sync","primary",app.demo&&app.stage==="awaiting_windows")+
@@ -403,7 +409,8 @@
       nav("profiles","◴","Calibration history","View approved rolling generations")+'</div>';
   }
   function renderProfiles(){
-    var names=app.demo?["CAL-003 — approved (demo)","CAL-002 — previous (demo)","CAL-001 — oldest retained (demo)"]:[];
+    function cal(n){return "CAL-"+("000"+Math.max(1,n)).slice(-3);}
+    var names=app.demo?[cal(app.generation)+" — approved (demo)",cal(app.generation-1)+" — previous (demo)",cal(app.generation-2)+" — oldest retained (demo)"]:[];
     return '<div class="stack">'+card('<h2>Approved profiles</h2>'+
       (names.length?names.map(function(n,i){return '<div class="split" style="padding:10px 0;border-bottom:1px solid #e1e7f0"><span class="strong">'+n+'</span>'+badge(i===0?"ACTIVE":"ARCHIVED",i===0?"good":"")+'</div>';}).join(""):'<p class="muted">No calibration store connected.</p>')+
       strip("Keep exactly three approved generations: current, N−1, N−2. Failed or canceled candidates do not consume a generation.")+
@@ -610,15 +617,19 @@
       if(app.scanProgress===100){app.stage="awaiting_windows";toast("Image package queued (simulation only).");}
     }else if(name==="manual-scan"&&app.done&&app.machine==="idle"&&app.stage==="ready"){
       ask("Inspect finished artwork?","Only safe after the entire program ends normally, full pen retract is confirmed, and the controller is Idle. Cancel does nothing.",function(){app.stage="registering";app.regIndex=0;app.scanProgress=0;});
+    }else if(name==="keep-current"&&app.stage==="awaiting_choice"){
+      app.stage="ready";app.done=false;app.scanProgress=0;toast("Current compensation mesh kept; next print ready (demo).");
+    }else if(name==="accept-recalibration"&&app.stage==="awaiting_choice"){
+      app.stage="registering";app.regIndex=0;app.scanProgress=0;toast("Creating and validating a new compensation mesh (simulation only).");
     }else if(name==="retry-sync"&&app.stage==="awaiting_windows"){
       app.stage="evaluating";toast("Simulated Windows evaluation started.");
     }else if(name==="finish-evaluation"&&app.stage==="evaluating"){
-      app.stage="ready";app.done=false;toast("Simulated outcome acknowledged; job gate released.");
+      app.generation+=1;app.stage="ready";app.done=false;app.scanProgress=0;toast("Validated mesh CAL-"+("000"+app.generation).slice(-3)+" active for future prints (demo).");
     }else if(name==="cancel-sync"&&(app.stage==="awaiting_windows"||app.stage==="evaluating")){
       ask("Cancel sync & revert?","Discard this unresolved inspection transaction only after explicit acknowledgment. Preserve the last approved calibration profile. In demo, this changes simulated state only.",function(){app.stage="ready";app.done=false;app.scanProgress=0;toast("Simulated cancellation acknowledged.");});
     }else if(name==="sim-complete"&&(app.machine==="run"||app.machine==="hold")){
       ask("Simulate verified completion?","This test bypasses hardware validation ONLY in demo mode. A real completed print requires successful M2, drained sender, Idle, pen full-retract and park acknowledgments.",function(){
-        app.machine="idle";app.done=true;app.progress=100;app.stage="registering";app.regIndex=0;app.scanProgress=0;toast("Post-print optical registration simulation started.");
+        app.machine="idle";app.done=true;app.progress=100;app.stage="awaiting_choice";app.regIndex=0;app.scanProgress=0;toast("Print complete and parked; recalibration choice offered (demo).");
       });
     }else if(name==="reset-demo"){
       window.location.search="?demo=1";return;

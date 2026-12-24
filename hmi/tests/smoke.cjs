@@ -128,6 +128,11 @@ function boot(search, hash) {
   s.action("sim-complete");
   assert.match(s.nodes["dialog-root"].innerHTML,/Simulate verified completion/);
   s.action("dialog-confirm","dialog-root");
+  s.page("inspect");
+  assert.match(s.nodes.view.innerHTML,/Create a new compensation mesh after this print/);
+  assert.match(s.nodes.view.innerHTML,/Keep current mesh/);
+  assert.match(s.nodes.view.innerHTML,/Create and apply validated mesh/);
+  s.action("accept-recalibration");
   s.page("register");
   for(let i=0;i<5;i++)s.action("advance-register");
   assert.match(s.nodes.view.innerHTML,/20 \/ 20/);
@@ -142,6 +147,21 @@ function boot(search, hash) {
   s.action("finish-evaluation");
   s.page("home");
   assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Available/);
+  s.page("profiles");
+  assert.match(s.nodes.view.innerHTML,/CAL-004 — approved/);
+}
+{
+  const s=boot("?demo=1","#/system");
+  s.action("start","transport");
+  s.action("sim-complete");
+  s.action("dialog-confirm","dialog-root");
+  s.page("inspect");
+  s.action("keep-current");
+  s.page("home");
+  assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Available/);
+  s.page("profiles");
+  assert.match(s.nodes.view.innerHTML,/CAL-003 — approved/);
+  assert.doesNotMatch(s.nodes.view.innerHTML,/CAL-004/);
 }
 {
   const s=boot("?demo=1","#/settings");

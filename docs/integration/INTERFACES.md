@@ -85,6 +85,18 @@ capture that started before confirmed pen end-print park is rejected with
 planned transform; a change is paper-movement evidence and blocks a permanent
 candidate rather than becoming a bed correction.
 
+`converter_core.job_manifest` derives the schema from the actual typed
+`ProgramPlan`. `gcode.convert_file` writes the canonical JSON atomically as
+`<gcode-stem>.job.json` beside the emitted program; the G-code bytes are
+unchanged. Direct `contours_to_gcode` callers can call
+`build_conversion_sidecar`/`emit_manifest_sidecar` without replanning or
+rewriting G-code. GUI save-path hookup beyond `convert_file` remains pending.
+
+The local `post_print.workflow`/`WorkflowStore` synthetic layer implements the
+ADR-021 optional choice and atomic generation transaction. It accepts only
+injected adapters and stores SQLite/WAL records; it does not itself provide a
+cross-host transport or live Pi activation API.
+
 Residual sign follows the existing compensation convention:
 
 ```text

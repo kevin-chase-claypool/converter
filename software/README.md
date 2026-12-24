@@ -21,10 +21,12 @@ with a live preview of the simulated machine motion.
 
 ## Offline post-print adjustment analysis
 
-`converter_core/post_print/` is the first Windows-side analysis slice for the
-camera post-print loop. It is an importable, deterministic library only: it
-has no connection to the converter UI, planner, G-code emitter, machine
-transport, ESP32 camera or Pi profile store.
+`converter_core/post_print/` is the Windows-side synthetic/offline foundation
+for the camera post-print loop. It has no connection to live machine
+transport, the ESP32 camera or a Pi activation service. The separate
+`converter_core/job_manifest.py` adapter is the only bridge from a real
+converter plan into these records; it writes a sidecar and leaves G-code bytes
+unchanged.
 
 The sequence is:
 
@@ -50,6 +52,34 @@ The sequence is:
    is scoped to future prints with `activation_performed: false`. Nothing is
    written or activated.
 
+The synthetic operator-completion layer now also provides:
+
+- `job_manifest.py`: plans a real converter job once, emits G-code plus an
+  atomically written `*.job.json` sidecar, pins the full compensation profile,
+  settings digest, source SVG/G-code hashes and stable contour-derived stroke
+  IDs. `convert_file` emits this sidecar automatically; the typed builder is
+  available to GUI save paths.
+- `post_print/fiducials.py`: authoritative 20-tag/18°-pitch/9°-tilt layout,
+  observation audit, weighted relative bed-center/orbit fit and optional
+  OpenCV tag36h11 image decoding. It reports relative uncertainty and never
+  claims absolute angular truth.
+- `post_print/ink_extraction.py`: deterministic threshold, small-component
+  removal, Zhang-Suen centerline thinning, skeleton-chain vectorization and
+  pixel-to-paper conversion to existing `ObservedStroke` records.
+- `post_print/workflow.py`: ADR-021 state machine with safe-completion gating,
+  optional prompt, default keep-current, automatic scan/sync/analyze/validate,
+  retry/cancel and future-only promotion through injected adapters.
+- `post_print/store.py`: SQLite/WAL durable job pins, workflow revisions,
+  atomic generation activation, idempotent restart and protection of
+  `N`/`N-1`/`N-2` plus unresolved-job references.
+- `SyntheticWorkflowAdapter`, `WorkflowStore`, ink/fiducial fixtures and the
+  synthetic pipeline tests exercise the entire operator flow without hardware.
+
+The HMI demo presents **Keep current mesh** and **Create and apply validated
+mesh** after a simulated safe completion. Accepting runs the simulated
+registration/scan/evaluation and promotes `CAL-004` only when the demo
+evaluation completes; declining leaves `CAL-003` current and does not scan.
+
 The included fitting policy is deliberately coarse and its thresholds are
 synthetic regression values, not production tolerances. The profile schema
 already permits more spatial samples per angle; adaptive finer sampling can
@@ -59,7 +89,13 @@ Run the offline suite with the explicit Python 3.13 installation:
 
 ```powershell
 & "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
-  -m unittest software.tests.test_post_print_adjustment -v
+  -m unittest `
+      software.tests.test_post_print_adjustment `
+      software.tests.test_post_print_workflow `
+      software.tests.test_post_print_fiducials `
+      software.tests.test_post_print_ink_extraction `
+      software.tests.test_post_print_synthetic_pipeline `
+      software.tests.test_job_manifest -v
 ```
 
 See `camera-inspection/inspection.md`, `camera-inspection/IMPLEMENTATION_PLAN.md`

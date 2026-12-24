@@ -347,6 +347,13 @@ development host. Node.js is not installed on RPI4-HMI, and no package was
 installed solely for this test. The deployed Chromium page was instead tested
 through its loopback DevTools endpoint with coordinate-level touch input.
 
+The 2026-12-23 smoke update also drives the operator-optional post-print
+choice. A simulated verified completion shows **Keep current mesh** and
+**Create and apply validated mesh** before any scan. Decline leaves CAL-003
+current and performs no scan. Acceptance runs registration → scan → Windows
+evaluation → finalization and changes the demo active generation to CAL-004.
+These are local mock transitions, not a connected calibration backend.
+
 ## Checks run on the first implementation
 
 - JavaScript syntax compiled successfully.

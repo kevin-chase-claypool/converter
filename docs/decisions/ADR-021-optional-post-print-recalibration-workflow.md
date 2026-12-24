@@ -1,6 +1,8 @@
 # ADR-021: Offer optional post-print recalibration, then activate validated results immediately for future prints
 
-- Status: accepted; workflow orchestration and HMI/Pi implementation pending
+- Status: accepted; offline/synthetic workflow, durable store, manifest sidecar
+  and HMI demo implemented; live Pi/Windows adapters and hardware qualification
+  pending
 - Date: 2026-12-23
 
 ## Context
@@ -112,3 +114,18 @@ separate operator-approved validation print, but it never promotes silently.
 Related: [ADR-020](ADR-020-offline-post-print-calibration-analysis.md),
 [camera-inspection/architecture.md](../../camera-inspection/architecture.md),
 [camera-inspection/roadmap.md](../../camera-inspection/roadmap.md).
+
+## Implemented synthetic foundation (2026-12-23)
+
+`post_print.workflow` and `post_print.store` implement the state machine and
+SQLite/WAL transaction layer. `post_print.SyntheticWorkflowAdapter` and tests
+cover prompt gating, decline/no-scan, success and `N+1` promotion, validation
+failure/retry, adapter failure/cancel, restart/idempotency, stale revisions,
+generation retention and old/fresh job pinning.
+
+`converter_core.job_manifest` now builds the pinned sidecar, and
+`gcode.convert_file` emits it automatically alongside G-code without changing
+G-code bytes. The HMI demo shows the optional
+choice and does not scan when Keep Current is selected. All camera, scan,
+analysis and validation stages in that demo are explicitly simulated. No Pi
+sender, real camera capture, Windows service or live profile activation exists.

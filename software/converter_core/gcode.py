@@ -1,4 +1,6 @@
+import hashlib
 import math
+from pathlib import Path
 import re
 
 from .cancellation import check_cancelled
@@ -1459,13 +1461,42 @@ def contours_to_gcode(contours, settings, program_plan=None, stats=None):
         )
     return program
 
-def convert_file(svg_path, gcode_path, settings):
+def convert_file(
+    svg_path,
+    gcode_path,
+    settings,
+    *,
+    job_id=None,
+    emit_manifest=True,
+):
     contours = read_svg(svg_path, settings)
     if not contours:
         raise ValueError("No drawable SVG geometry was found.")
-    gcode = contours_to_gcode(contours, settings)
+    program_plan = plan_program(contours, settings)
+    gcode = contours_to_gcode(
+        contours,
+        settings,
+        program_plan=program_plan,
+    )
     with open(gcode_path, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(gcode)
+    if emit_manifest:
+        # Lazy import avoids a module cycle while keeping manifest emission
+        # automatic for the standalone conversion path.
+        from .job_manifest import (
+            emit_manifest_sidecar,
+            job_manifest_from_plan,
+        )
+
+        source_path = Path(svg_path)
+        manifest = job_manifest_from_plan(
+            program_plan,
+            settings,
+            gcode,
+            job_id=job_id or Path(gcode_path).stem,
+            svg_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),
+        )
+        emit_manifest_sidecar(gcode_path, manifest)
     return len(contours), len(gcode.splitlines())
 
 

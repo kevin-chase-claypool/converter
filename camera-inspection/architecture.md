@@ -82,6 +82,13 @@ unstarted jobs without a second prompt. The completed job never changes
 profile. This explicit scoped choice replaces automatic scanning of every
 completed print.
 
+The offline/synthetic implementation now covers this full state machine and
+SQLite/WAL generation transaction layer, converter job sidecar emission,
+relative fiducial orbit fit, synthetic ink centerline extraction and HMI demo
+choice behavior. `SyntheticWorkflowAdapter` and acceptance tests deliberately
+perform no camera, Pi, machine or live-activation action; those adapters remain
+to be connected and field-tested after the ring/camera are mounted.
+
 ## Purpose of the two post-print fiducial layers
 
 Bed fiducials are the **stable physical reference**: first register the rotating bed relative to the calibrated camera/machine frame, then register the sheet using its separate paper fiducials relative to that bed. Only after both checks pass should Windows project the job's executed stroke trajectories and measure ink residuals. This is why both fiducial types are necessary even though neither requires a routine pre-print scan. Bed fiducials anchor the physical rotary frame; paper fiducials identify the sheet pose; the resulting residuals characterize the printed geometry. Distinguish persistent bed/rotary model errors from per-job paper placement, and never treat a sheet offset as a permanent rotary correction. A post-print observation cannot by itself time-localize paper movement during the print.
