@@ -28,7 +28,7 @@ The normal per-job workflow is:
 3. Present the optional operator choice:
 
        Create a new compensation mesh after this print?
-       [ Keep current mesh ]   [ Create and apply validated mesh ]
+       [ Keep current mesh ]   [ Analyze for new mesh ]
 
 4. If operator keeps current mesh:
        - do not start the metrology scan for this job
@@ -51,20 +51,32 @@ The normal per-job workflow is:
        - record the concrete reason and allow Retry or Keep Current
 
 7. If validation passes under the operator's explicit bounded choice:
+       - compute the candidate-versus-current mesh change summary at every
+         candidate station: changed count/fraction, mean, RMS, p95 and maximum
+         correction-vector delta in millimetres
+       - present that delta alongside validation baseline/candidate RMS,
+         maximum, improvement, missing/extra ink and repeatability
+       - wait in "awaiting operator approval" without changing the current
+         profile
+       - operator chooses [ Keep current mesh ] or [ Apply new mesh ]
+
+8. Only after explicit Apply new mesh:
        - durably store the validated candidate as approved generation N+1
        - atomically make it current in immediate succession
        - apply it only when generating/pinning jobs that have not yet started
        - retain N, N-1 and N-2/protected unresolved-job references
 
-8. The completed print remains forever associated with c_old. No step may
+9. The completed print remains forever associated with c_old. No step may
    regenerate, resume or otherwise alter that completed job using c_new.
 ```
 
-The second button is the operator's explicit approval for a scoped operation:
-create a candidate and activate it only if every automatic validation gate
-passes. It is not permission to activate an unvalidated or failed result.
-Any UI wording must make that condition clear. A failed validation may offer a
-separate operator-approved validation print, but it never promotes silently.
+The initial **Analyze for new mesh** choice authorizes computation only. It is
+not activation approval. The operator cannot judge whether a change is worth
+making until the UI reports how far the proposed mesh moves from `c_old` and
+what validation says about the expected accuracy change. Passing gates make the
+candidate eligible for that review; only **Apply new mesh** starts activation.
+A failed validation never reaches the approval state and may offer a separate
+operator-approved validation print.
 
 ## Ease-of-use requirements
 
@@ -75,7 +87,9 @@ separate operator-approved validation print, but it never promotes silently.
   endpoints or Windows commands.
 - Pi-to-Windows transfer and retry/resume are automatic and durable.
 - During work, the UI shows one high-level stage: scanning, syncing,
-  analyzing, validating or activating.
+  analyzing, validating, awaiting approval or activating.
+- The approval card shows plain-language mesh magnitude and predicted
+  improvement, with technical station counts/details available on expansion.
 - Final status is one of: **Current mesh kept**, **New mesh generation N
   active for future prints**, or **No update—reason/retry**.
 - A camera, network or Windows failure never commands motion and never
@@ -99,8 +113,8 @@ separate operator-approved validation print, but it never promotes silently.
 
 - Normal painting can remain a painting-only workflow unless the operator
   opts into recalibration.
-- Choosing recalibration can produce and activate an improved profile without
-  a second approval prompt, provided validation passes.
+- Choosing Analyze authorizes one attempt; applying the validated result is a
+  separate informed decision after seeing mesh delta and validation benefit.
 - Ordinary artwork jobs may not contain enough spatial/angular coverage for a
   trustworthy mesh update. The optional workflow must report insufficient
   evidence rather than invent a profile.
@@ -120,12 +134,14 @@ Related: [ADR-020](ADR-020-offline-post-print-calibration-analysis.md),
 `post_print.workflow` and `post_print.store` implement the state machine and
 SQLite/WAL transaction layer. `post_print.SyntheticWorkflowAdapter` and tests
 cover prompt gating, decline/no-scan, success and `N+1` promotion, validation
-failure/retry, adapter failure/cancel, restart/idempotency, stale revisions,
+failure/retry, candidate-change summary before approval, adapter failure/cancel,
+restart/idempotency, stale revisions,
 generation retention and old/fresh job pinning.
 
 `converter_core.job_manifest` now builds the pinned sidecar, and
 `gcode.convert_file` emits it automatically alongside G-code without changing
 G-code bytes. The HMI demo shows the optional
-choice and does not scan when Keep Current is selected. All camera, scan,
+choice, displays mean/max mesh delta and baseline/candidate RMS at the approval
+stage, and does not activate until Apply new mesh. All camera, scan,
 analysis and validation stages in that demo are explicitly simulated. No Pi
 sender, real camera capture, Windows service or live profile activation exists.

@@ -68,17 +68,19 @@ The synthetic operator-completion layer now also provides:
   pixel-to-paper conversion to existing `ObservedStroke` records.
 - `post_print/workflow.py`: ADR-021 state machine with safe-completion gating,
   optional prompt, default keep-current, automatic scan/sync/analyze/validate,
-  retry/cancel and future-only promotion through injected adapters.
+  retry/cancel, `AWAITING_APPROVAL` after validation, candidate mesh-delta
+  summary and future-only promotion through injected adapters.
 - `post_print/store.py`: SQLite/WAL durable job pins, workflow revisions,
   atomic generation activation, idempotent restart and protection of
   `N`/`N-1`/`N-2` plus unresolved-job references.
 - `SyntheticWorkflowAdapter`, `WorkflowStore`, ink/fiducial fixtures and the
   synthetic pipeline tests exercise the entire operator flow without hardware.
 
-The HMI demo presents **Keep current mesh** and **Create and apply validated
-mesh** after a simulated safe completion. Accepting runs the simulated
-registration/scan/evaluation and promotes `CAL-004` only when the demo
-evaluation completes; declining leaves `CAL-003` current and does not scan.
+The HMI demo presents **Keep current mesh** and **Analyze for new mesh** after
+a simulated safe completion. Analysis runs registration/scan/evaluation and
+then shows demo mean/maximum mesh change plus baseline/candidate RMS. Only
+**Apply new mesh** promotes `CAL-004`; declining before analysis or at the
+approval card leaves `CAL-003` current.
 
 The included fitting policy is deliberately coarse and its thresholds are
 synthetic regression values, not production tolerances. The profile schema

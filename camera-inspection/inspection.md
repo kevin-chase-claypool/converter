@@ -53,12 +53,15 @@ completed normally and pen park is confirmed, the operator sees
 **“Create a new compensation mesh after this print?”** with keep-current as
 the default. Declining releases the next job without camera work.
 
-Choosing **Create and apply validated mesh** authorizes one scoped attempt:
+Choosing **Analyze for new mesh** authorizes computation only:
 Pi scans and synchronizes, Windows computes the baseline-plus-delta candidate,
-and validation either passes and durably activates generation `N+1` for new
-unstarted jobs or leaves `c_old` unchanged with a concrete reason. The
-completed print always retains the profile pinned when it ran. No operator
-file handling is required.
+and validation either fails with a concrete reason or pauses at an approval
+card. That card shows candidate-minus-current correction delta at every
+candidate station (changed fraction and mean/RMS/p95/max millimetres) together
+with validation baseline/candidate RMS, maximum and improvement. Only
+**Apply new mesh** activates generation `N+1`; **Keep current mesh** leaves
+`c_old`. The completed print always retains the profile pinned when it ran. No
+operator file handling is required.
 
 ## Registration semantics
 

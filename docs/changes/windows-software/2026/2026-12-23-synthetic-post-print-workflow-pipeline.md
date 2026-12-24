@@ -46,9 +46,10 @@ added.
 ## Reason
 
 ADR-021 makes operator ease of use the priority: run the current print with
-pinned `c_old`, offer recalibration only after safe completion/park, scan only
-if accepted, then activate a validated `N+1` immediately for future unstarted
-jobs. The software contracts, persistence and operator flow can be proven
+pinned `c_old`, offer analysis only after safe completion/park, show validated
+candidate mesh-delta/accuracy metrics, then activate `N+1` only when the
+operator judges the change worthwhile. The software contracts, persistence
+and operator flow can be proven
 before the camera or ring is installed.
 
 ## Implementation
@@ -58,7 +59,8 @@ before the camera or ring is installed.
   `WorkflowCoordinator`. Safe completion requires normal program end, drained
   sender, controller Idle and confirmed pen park. Keep-current skips every
   adapter call. Acceptance automatically runs scan, sync, analyze and validate;
-  only passing validation reaches activation.
+  only passing validation reaches `AWAITING_APPROVAL`. Candidate change
+  summary and validation report are persisted before explicit Apply.
 - `post_print/store.py` adds SQLite/WAL persistence for jobs, pinned profiles,
   transactions, approved generations and atomic activation. It rejects stale
   revisions, makes repeat activation idempotent, retains current plus two
@@ -80,26 +82,27 @@ before the camera or ring is installed.
   `gcode.convert_file` writes a canonical sidecar atomically without changing
   emitted G-code bytes. Uncompensated output pins an explicit identity profile.
 - `post_print/__init__.py` exposes the workflow/store/fiducial/ink APIs.
-- `hmi/app.js` demo now offers **Keep current mesh** or **Create and apply
-  validated mesh** after simulated safe completion. Decline leaves CAL-003
-  and starts no scan; accepted demo evaluation promotes CAL-004 only when
-  finalization completes.
+- `hmi/app.js` demo offers **Keep current mesh** or **Analyze for new mesh**.
+  After evaluation it displays mean/max mesh delta and baseline/candidate RMS
+  with **Apply new mesh** / **Keep current mesh**. Decline never scans; Keep
+  Current after validation leaves CAL-003; only Apply promotes CAL-004.
 
 ## Verification
 
-- New Python 3.13 suite: **33 passed, 1 optional OpenCV skip** across core
+- New Python 3.13 suite: **34 passed, 1 optional OpenCV skip** across core
   post-print analysis, workflow/store, fiducial fit, ink extraction, job
   manifest and end-to-end synthetic promotion.
-- Complete converter discovery: **872 tests passed, 2 expected skips**
+- Complete converter discovery: **873 tests passed, 2 expected skips**
   (OpenGL context and optional OpenCV adapter under Python 3.13).
 - Python 3.12 with OpenCV: fiducial suite **7/7**, including decoding all 20
   tags from the generated ring preview.
 - End-to-end pipeline uses the real residual/candidate/validation functions:
-  accepted recalibration promotes generation 8, preserves completed training
-  job on generation 7 and pins a fresh job to generation 8.
-- `node hmi/tests/smoke.cjs`: passed, covering optional prompt, accepted
-  promotion to CAL-004, keep-current/no-scan/no-generation-change and all
-  existing offline/demo views.
+  analysis pauses awaiting approval with mesh-delta evidence; explicit Apply
+  promotes generation 8, preserves completed training job on generation 7 and
+  pins a fresh job to generation 8.
+- `node hmi/tests/smoke.cjs`: passed, covering optional prompt, change-summary
+  approval, Apply promotion to CAL-004, decline/no-scan, keep-current after
+  validation and all existing offline/demo views.
 
 ## Struggles and rejected approaches
 

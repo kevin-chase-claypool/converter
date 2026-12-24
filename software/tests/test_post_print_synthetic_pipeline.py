@@ -56,6 +56,9 @@ class _RealSyntheticAnalysisAdapter:
             self.proposal.candidate_sha256,
             self.proposal.profile.to_json(),
             "candidate fitted from synthetic held-out data",
+            json.dumps(
+                self.proposal.mesh_change.as_dict(), sort_keys=True
+            ),
         )
 
     def validate(self, _snapshot, _analysis):
@@ -157,7 +160,11 @@ class SyntheticOperatorPipelineTests(unittest.TestCase):
         self.assertEqual(offered.state, WorkflowState.OFFERED)
         self.assertEqual(adapter.calls, [])
 
-        active = coordinator.accept_recalibration("train-job")
+        awaiting = coordinator.accept_recalibration("train-job")
+        self.assertEqual(awaiting.state, WorkflowState.AWAITING_APPROVAL)
+        self.assertIsNotNone(awaiting.candidate_change_json)
+        self.assertEqual(store.current_generation().generation, 7)
+        active = coordinator.approve_validated_mesh("train-job")
         self.assertEqual(active.state, WorkflowState.ACTIVE_FOR_FUTURE_PRINTS)
         self.assertEqual(active.output_generation, 8)
         self.assertEqual(adapter.calls, ["scan", "sync", "analyze", "validate"])

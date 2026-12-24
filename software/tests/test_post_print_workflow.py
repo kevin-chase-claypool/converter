@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -24,6 +25,7 @@ from converter_core.post_print.workflow import (
     WorkflowSnapshot,
     WorkflowState,
     analysis_completed,
+    approve_validated_mesh,
     choose_create_and_apply,
     print_completed,
     start_workflow,
@@ -142,7 +144,12 @@ class WorkflowCoordinatorTests(unittest.TestCase):
         coordinator = WorkflowCoordinator(self.store, adapter)
         offered = offer(coordinator, "paint-1")
 
-        active = coordinator.accept_recalibration("paint-1")
+        awaiting = coordinator.accept_recalibration("paint-1")
+        self.assertEqual(awaiting.state, WorkflowState.AWAITING_APPROVAL)
+        self.assertIsNotNone(awaiting.candidate_change_json)
+        self.assertEqual(self.store.current_generation().generation, 0)
+        self.assertEqual(adapter.calls, ["scan", "sync", "analyze", "validate"])
+        active = coordinator.approve_validated_mesh("paint-1")
         self.assertEqual(active.state, WorkflowState.ACTIVE_FOR_FUTURE_PRINTS)
         self.assertEqual(active.output_generation, 1)
         self.assertEqual(adapter.calls, ["scan", "sync", "analyze", "validate"])
@@ -203,7 +210,9 @@ class WorkflowCoordinatorTests(unittest.TestCase):
 
         adapter.validation_passed = True
         adapter.reasons = ()
-        promoted = coordinator.retry("paint-1")
+        awaiting = coordinator.retry("paint-1")
+        self.assertEqual(awaiting.state, WorkflowState.AWAITING_APPROVAL)
+        promoted = coordinator.approve_validated_mesh("paint-1")
         self.assertEqual(promoted.state, WorkflowState.ACTIVE_FOR_FUTURE_PRINTS)
         self.assertEqual(promoted.retry_count, 1)
         self.assertEqual(self.store.current_generation().generation, 1)
@@ -212,6 +221,24 @@ class WorkflowCoordinatorTests(unittest.TestCase):
             ["scan", "sync", "analyze", "validate"]
             + ["scan", "sync", "analyze", "validate"],
         )
+
+    def test_validated_candidate_shows_change_before_explicit_apply_or_keep(self):
+        adapter = SyntheticWorkflowAdapter(calls=[])
+        coordinator = WorkflowCoordinator(self.store, adapter)
+        offer(coordinator, "paint-1")
+
+        awaiting = coordinator.accept_recalibration("paint-1")
+        self.assertEqual(awaiting.state, WorkflowState.AWAITING_APPROVAL)
+        self.assertIsNotNone(awaiting.candidate_change_json)
+        change = json.loads(awaiting.candidate_change_json)
+        self.assertGreater(change["mean_delta_mm"], 0.0)
+        self.assertGreater(change["max_delta_mm"], 0.0)
+        self.assertEqual(self.store.current_generation().generation, 0)
+
+        kept = coordinator.keep_current("paint-1")
+        self.assertEqual(kept.state, WorkflowState.KEPT_CURRENT)
+        self.assertEqual(self.store.current_generation().generation, 0)
+        self.assertTrue(self.store.get_job("paint-1").resolved)
 
     def test_adapter_exception_is_durable_failure_and_cancel_resolves_job(self):
         adapter = SyntheticWorkflowAdapter(calls=[], raise_on="scan")
@@ -257,7 +284,7 @@ class WorkflowCoordinatorTests(unittest.TestCase):
         base = replace(
             base,
             state=WorkflowState.ANALYZING,
-            operator_choice="create_and_apply_validated_mesh",
+            operator_choice="analyze_for_validated_mesh",
         )
         base = analysis_completed(
             base,
@@ -267,6 +294,7 @@ class WorkflowCoordinatorTests(unittest.TestCase):
             candidate_profile_json='{"candidate":true}',
         )
         base = validation_completed(base, passed=True)
+        base = approve_validated_mesh(base)
         self.store.save_transaction(base.as_dict())
 
         restarted = WorkflowCoordinator(self.store, adapter)
@@ -307,7 +335,9 @@ class GenerationRetentionTests(unittest.TestCase):
         for index in range(1, 4):
             job_id = "promote-%d" % index
             offer(coordinator, job_id)
-            active = coordinator.accept_recalibration(job_id)
+            awaiting = coordinator.accept_recalibration(job_id)
+            self.assertEqual(awaiting.state, WorkflowState.AWAITING_APPROVAL)
+            active = coordinator.approve_validated_mesh(job_id)
             self.assertEqual(active.output_generation, index)
 
         self.assertEqual(store.current_generation().generation, 3)
@@ -319,7 +349,8 @@ class GenerationRetentionTests(unittest.TestCase):
         protected = store.pin_job("unresolved-old", generation=1)
         self.assertFalse(protected.resolved)
         offer(coordinator, "promote-4")
-        active = coordinator.accept_recalibration("promote-4")
+        coordinator.accept_recalibration("promote-4")
+        active = coordinator.approve_validated_mesh("promote-4")
         self.assertEqual(active.output_generation, 4)
         self.assertEqual(
             [item.generation for item in store.approved_generations()],
@@ -342,7 +373,8 @@ class GenerationRetentionTests(unittest.TestCase):
         store = new_store(path)
         coordinator = WorkflowCoordinator(store, SyntheticWorkflowAdapter())
         offer(coordinator, "paint-1")
-        active = coordinator.accept_recalibration("paint-1")
+        coordinator.accept_recalibration("paint-1")
+        active = coordinator.approve_validated_mesh("paint-1")
         self.assertEqual(active.output_generation, 1)
         store.close()
 

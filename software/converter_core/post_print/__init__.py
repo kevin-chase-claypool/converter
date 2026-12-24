@@ -37,9 +37,11 @@ from .residuals import (
 from .candidate import (
     CandidateProposal,
     FittingPolicy,
+    MeshChangeSummary,
     ValidationPolicy,
     ValidationReport,
     fit_candidate,
+    summarize_mesh_change,
     validate_candidate,
 )
 from .review import ApprovalGateError, ReviewRecord, record_review
@@ -54,6 +56,7 @@ from .workflow import (
     WorkflowError,
     WorkflowSnapshot,
     WorkflowState,
+    approve_validated_mesh,
     choose_create_and_apply,
     choose_keep_current,
     print_completed,
@@ -101,6 +104,7 @@ __all__ = [
     "ExecutedSample",
     "ExecutedStroke",
     "FittingPolicy",
+    "MeshChangeSummary",
     "FiducialFitPolicy",
     "FiducialFitResidual",
     "FiducialLayout",
@@ -140,6 +144,7 @@ __all__ = [
     "WorkflowStoreError",
     "WorkflowStoreNotFound",
     "audit_fiducial_observations",
+    "approve_validated_mesh",
     "build_inspection_package",
     "analyze_residuals",
     "choose_create_and_apply",
@@ -154,6 +159,7 @@ __all__ = [
     "prototype_fiducial_layout",
     "start_workflow",
     "summarize_residuals",
+    "summarize_mesh_change",
     "validate_candidate",
     "verify_inspection_contract",
 ]

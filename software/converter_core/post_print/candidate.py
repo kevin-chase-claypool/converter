@@ -61,6 +61,7 @@ class CandidateProposal:
     station_counts: tuple[tuple[float, int], ...]
     training_residual_rms_mm: float
     candidate_sha256: str
+    mesh_change: "MeshChangeSummary | None" = None
 
     @property
     def fingerprint(self) -> str:
@@ -81,8 +82,42 @@ class CandidateProposal:
                 for angle, count in self.station_counts
             ],
             "training_residual_rms_mm": self.training_residual_rms_mm,
+            "mesh_change": (
+                None if self.mesh_change is None else self.mesh_change.as_dict()
+            ),
             "profile": self.profile.as_dict(),
             "baseline_profile": self.baseline_profile.as_dict(),
+        }
+
+
+@dataclass(frozen=True)
+class MeshChangeSummary:
+    """Magnitude of candidate-minus-current correction at candidate stations."""
+
+    station_count: int
+    changed_station_count: int
+    mean_delta_mm: float
+    rms_delta_mm: float
+    p95_delta_mm: float
+    max_delta_mm: float
+
+    @property
+    def changed_fraction(self) -> float:
+        return (
+            self.changed_station_count / self.station_count
+            if self.station_count
+            else 0.0
+        )
+
+    def as_dict(self) -> dict:
+        return {
+            "station_count": self.station_count,
+            "changed_station_count": self.changed_station_count,
+            "changed_fraction": self.changed_fraction,
+            "mean_delta_mm": self.mean_delta_mm,
+            "rms_delta_mm": self.rms_delta_mm,
+            "p95_delta_mm": self.p95_delta_mm,
+            "max_delta_mm": self.max_delta_mm,
         }
 
 
@@ -280,6 +315,57 @@ def fit_candidate(
         station_counts=tuple(station_counts),
         training_residual_rms_mm=training_rms,
         candidate_sha256=candidate_record["sha256"],
+        mesh_change=summarize_mesh_change(
+            candidate_profile, approved_profile
+        ),
+    )
+
+
+def summarize_mesh_change(
+    candidate: BedCompensationProfile,
+    baseline: BedCompensationProfile,
+    *,
+    changed_threshold_mm: float = 1e-6,
+) -> MeshChangeSummary:
+    """Summarize candidate-minus-current correction at candidate stations."""
+    if not isinstance(candidate, BedCompensationProfile):
+        raise TypeError("candidate must be BedCompensationProfile")
+    if not isinstance(baseline, BedCompensationProfile):
+        raise TypeError("baseline must be BedCompensationProfile")
+    threshold = nonnegative(changed_threshold_mm, "changed threshold")
+    magnitudes = []
+    for angle, samples in zip(
+        candidate.angle_values_deg, candidate.samples_mm
+    ):
+        for x_mm, y_mm in samples:
+            candidate_x, candidate_y = candidate.correction(
+                angle, x_mm, y_mm
+            )
+            baseline_x, baseline_y = baseline.correction(
+                angle, x_mm, y_mm
+            )
+            magnitudes.append(
+                math.hypot(
+                    candidate_x - baseline_x,
+                    candidate_y - baseline_y,
+                )
+            )
+    if not magnitudes:
+        return MeshChangeSummary(0, 0, 0.0, 0.0, 0.0, 0.0)
+    ordered = sorted(magnitudes)
+    p95_index = min(
+        len(ordered) - 1,
+        int(math.ceil(0.95 * len(ordered))) - 1,
+    )
+    return MeshChangeSummary(
+        station_count=len(magnitudes),
+        changed_station_count=sum(value > threshold for value in magnitudes),
+        mean_delta_mm=statistics.fmean(magnitudes),
+        rms_delta_mm=math.sqrt(
+            statistics.fmean(value * value for value in magnitudes)
+        ),
+        p95_delta_mm=ordered[p95_index],
+        max_delta_mm=ordered[-1],
     )
 
 

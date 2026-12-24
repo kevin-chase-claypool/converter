@@ -74,18 +74,20 @@ sender drain, controller Idle and confirmed pen park, the UI first asks
 **“Create a new compensation mesh after this print?”**. Declining keeps the
 current profile and does not start the scan.
 
-If the operator chooses **Create and apply validated mesh**, Pi performs the
+If the operator chooses **Analyze for new mesh**, Pi performs the
 fiducial/artwork scan, Windows computes `c_candidate = c_old + delta_camera`,
 and validation runs automatically. A failing/insufficient result keeps
-`c_old`; a passing result is durably approved and made current for future
-unstarted jobs without a second prompt. The completed job never changes
-profile. This explicit scoped choice replaces automatic scanning of every
-completed print.
+`c_old`. A passing result pauses for informed review: the UI reports how much
+the candidate corrections differ from `c_old` (station count/fraction, mean,
+RMS, p95, maximum delta) and validation baseline/candidate improvement. Only
+**Apply new mesh** activates generation `N+1` for future unstarted jobs;
+**Keep current mesh** leaves `c_old`. The completed job never changes profile.
+This explicit analysis choice replaces automatic scanning of every print.
 
 The offline/synthetic implementation now covers this full state machine and
 SQLite/WAL generation transaction layer, converter job sidecar emission,
-relative fiducial orbit fit, synthetic ink centerline extraction and HMI demo
-choice behavior. `SyntheticWorkflowAdapter` and acceptance tests deliberately
+relative fiducial orbit fit, synthetic ink centerline extraction, candidate
+mesh-change summary and HMI awaiting-approval review. `SyntheticWorkflowAdapter` and acceptance tests deliberately
 perform no camera, Pi, machine or live-activation action; those adapters remain
 to be connected and field-tested after the ring/camera are mounted.
 

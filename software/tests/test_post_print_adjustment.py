@@ -269,6 +269,9 @@ class CandidateWorkflowTests(unittest.TestCase):
         )
         self.assertNotEqual(candidate.profile.fingerprint, profile.fingerprint)
         self.assertLess(candidate.training_residual_rms_mm, 0.02)
+        self.assertIsNotNone(candidate.mesh_change)
+        self.assertGreater(candidate.mesh_change.changed_station_count, 0)
+        self.assertGreater(candidate.mesh_change.max_delta_mm, 1.0)
 
         validation = []
         for pattern_name, offset in (

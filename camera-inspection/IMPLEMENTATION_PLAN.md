@@ -157,10 +157,11 @@ must be implemented after measured camera uncertainty exists.
 
 The operator-ease orchestration slice is now implemented synthetically rather
 than awaiting hardware. Each job runs with pinned `c_old`. After safe normal
-completion the UI asks whether to create a new mesh. Only an affirmative
+completion the UI asks whether to analyze for a new mesh. Only an affirmative
 operator choice starts Pi scan/sync and Windows analysis. A validated passing
-candidate becomes generation `N+1` and current immediately for future
-unstarted jobs; decline, failure or insufficient evidence keeps `c_old`.
+candidate pauses for review with mesh-delta magnitude and predicted RMS
+improvement; only explicit Apply activates generation `N+1` for future
+unstarted jobs. Decline, failure or insufficient evidence keeps `c_old`.
 `post_print.workflow`/`store`, the converter sidecar, synthetic fiducial/ink
 analyzers and end-to-end promotion tests prove this state machine without
 hardware. The HMI demo mirrors the choice. Pi sender/capture, Windows service,

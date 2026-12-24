@@ -51,7 +51,8 @@
   var statusNames = {
     ready:"Ready",drawing:"Drawing",held:"Feed hold",registering:"Registering",
     awaiting_choice:"Recalibration offered",scanning:"Scanning",
-    awaiting_windows:"Awaiting Windows",evaluating:"Evaluating"
+    awaiting_windows:"Awaiting Windows",evaluating:"Evaluating",
+    awaiting_approval:"Awaiting operator approval"
   };
   function status() {
     return app.demo ? statusNames[app.stage] : "Not connected";
@@ -367,7 +368,10 @@
       progress(app.demo?app.scanProgress:0)+
       '<p class="small muted"><strong>Create a new compensation mesh after this print?</strong> Offered only after confirmed normal program end, Idle, full pen retract and park. Keeping the current mesh skips the scan.</p>'+
       (app.demo&&app.stage==="awaiting_choice"?
-        '<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Create and apply validated mesh","accept-recalibration","primary",true)+'</div>'+strip("Demo only: a passing validated demo result would increment the generation for future prints; decline does not scan.","warn"):"")+
+        '<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Analyze for new mesh","accept-recalibration","primary",true)+'</div>'+strip("Demo only: analysis scans, fits and validates before asking whether to apply the candidate.","warn"):"")+
+      (app.demo&&app.stage==="awaiting_approval"?
+        meta([["Mean mesh change","0.42 mm (demo)"],["Max mesh change","0.91 mm (demo)"],["Baseline RMS","1.41 mm (demo)"],["Candidate RMS","0.00 mm (demo)"],["Validation","PASS (demo)"]])+
+        '<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Apply new mesh","apply-new-mesh","primary",true)+'</div>'+strip("Demo only: apply activates CAL-004 for future prints; the completed job remains on CAL-003.","warn"):"")+
       (app.demo&&app.stage==="ready"&&app.done===false&&app.scanProgress===0?'<p class="small muted">Current generation CAL-'+(app.generation<10?"00":"0")+app.generation+' remains active.</p>':""),false)+
       '<div class="nav-list">'+
         nav("scan","▤","Scan progress","Center → Theta zero → ring → artwork")+
@@ -384,12 +388,12 @@
       '<div class="split"><span class="muted">Scan coverage (simulation)</span><b>'+(app.demo?app.scanProgress+"%":"—")+'</b></div>'+
       progress(app.demo?app.scanProgress:0)+
       button("Advance scan simulation","advance-scan","primary",app.demo&&app.stage==="scanning")+
-      (app.demo&&app.stage==="awaiting_choice"?'<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Create and apply validated mesh","accept-recalibration","primary",true)+'</div>':"")+
+      (app.demo&&app.stage==="awaiting_choice"?'<div class="btn-row two">'+button("Keep current mesh","keep-current","ghost",true)+button("Analyze for new mesh","accept-recalibration","primary",true)+'</div>':"")+
       strip("No scan starts until the operator accepts. The scan does not move the pen to correct this drawing; stills are queued for Windows analysis.")+'</div>',false)+
       '</div>';
   }
   function renderSync(){
-    var pending=app.demo&&(app.stage==="awaiting_windows"||app.stage==="evaluating");
+    var pending=app.demo&&(app.stage==="awaiting_windows"||app.stage==="evaluating"||app.stage==="awaiting_approval");
     return '<div class="stack">'+motionBanner()+
       card('<h2>Inspection package</h2>'+
         meta([["Windows",app.demo?"Offline (demo)":"Not connected"],["Queued jobs",pending?"1 (demo)":"None available"],["Transfer",pending?"Pending / evaluating":"Not started"],["Approved profile",app.demo?"CAL-"+("000"+app.generation).slice(-3)+" (demo)":"Unknown"]])+
@@ -619,11 +623,15 @@
       ask("Inspect finished artwork?","Only safe after the entire program ends normally, full pen retract is confirmed, and the controller is Idle. Cancel does nothing.",function(){app.stage="registering";app.regIndex=0;app.scanProgress=0;});
     }else if(name==="keep-current"&&app.stage==="awaiting_choice"){
       app.stage="ready";app.done=false;app.scanProgress=0;toast("Current compensation mesh kept; next print ready (demo).");
+    }else if(name==="keep-current"&&app.stage==="awaiting_approval"){
+      app.stage="ready";app.done=false;app.scanProgress=0;toast("Candidate declined; current compensation mesh kept (demo).");
     }else if(name==="accept-recalibration"&&app.stage==="awaiting_choice"){
       app.stage="registering";app.regIndex=0;app.scanProgress=0;toast("Creating and validating a new compensation mesh (simulation only).");
     }else if(name==="retry-sync"&&app.stage==="awaiting_windows"){
       app.stage="evaluating";toast("Simulated Windows evaluation started.");
     }else if(name==="finish-evaluation"&&app.stage==="evaluating"){
+      app.stage="awaiting_approval";toast("Candidate validated; review mesh change before applying (demo).");
+    }else if(name==="apply-new-mesh"&&app.stage==="awaiting_approval"){
       app.generation+=1;app.stage="ready";app.done=false;app.scanProgress=0;toast("Validated mesh CAL-"+("000"+app.generation).slice(-3)+" active for future prints (demo).");
     }else if(name==="cancel-sync"&&(app.stage==="awaiting_windows"||app.stage==="evaluating")){
       ask("Cancel sync & revert?","Discard this unresolved inspection transaction only after explicit acknowledgment. Preserve the last approved calibration profile. In demo, this changes simulated state only.",function(){app.stage="ready";app.done=false;app.scanProgress=0;toast("Simulated cancellation acknowledged.");});

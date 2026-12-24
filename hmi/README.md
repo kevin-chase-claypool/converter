@@ -315,7 +315,7 @@ diagnostics.
    persistently available outside the scrolling page body (demo controls only).
 2. **JOG:** select Pen XY / Camera ZB / Rotary A, step 0.1/1/10, directional pad, lockout unless known-safe Idle (demo only; actual soft limits and homing not commissioned).
 3. **TOOLS → Optical registration:** center-first optical orbit fit → unique B00 east-side theta datum → outer-ring fiducials. Artwork remains taped to the bed; AprilTags must be visible. No Hall/center sensor is presumed on the camera gantry. The demo progresses through 5 steps.
-4. **INSPECT:** after verified normal end and safe pen park, first offer **Create a new compensation mesh after this print?** Keep-current skips the scan and releases the next job. If accepted: optical registration → artwork scan → queued package → Windows analysis/validation → passing generation activated for future unstarted jobs, or old mesh kept with Retry/Keep Current on failure. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
+4. **INSPECT:** after verified normal end and safe pen park, first offer **Create a new compensation mesh after this print?** Keep-current skips the scan and releases the next job. If Analyze is chosen: optical registration → artwork scan → queued package → Windows analysis/validation → awaiting-approval card showing mesh delta and predicted RMS improvement. Only Apply activates the passing generation for future unstarted jobs; Keep Current declines it. Failure keeps the old mesh with Retry/Keep Current. In demo, System status offers a **Simulate verified job completion** test path, explicitly not an actual safety signal.
 5. **SYNC:** Retry and confirmation-protected Cancel & Revert UI, pending-job lockout, and simulation of acknowledged resolution.
 6. **PROFILES:** current and two prior approved generations. Candidate fitting and validation belong to Windows; Pi stores approved outcomes. Displayed demo profile IDs are illustrative, never actual profiles.
 
@@ -349,9 +349,11 @@ through its loopback DevTools endpoint with coordinate-level touch input.
 
 The 2026-12-23 smoke update also drives the operator-optional post-print
 choice. A simulated verified completion shows **Keep current mesh** and
-**Create and apply validated mesh** before any scan. Decline leaves CAL-003
-current and performs no scan. Acceptance runs registration → scan → Windows
-evaluation → finalization and changes the demo active generation to CAL-004.
+**Analyze for new mesh** before any scan. Decline leaves CAL-003 current and
+performs no scan. Acceptance runs registration → scan → Windows evaluation →
+finalization, then displays demo mesh-delta metrics, baseline/candidate RMS
+and **Apply new mesh**. Only Apply changes the demo active generation to
+CAL-004; Keep Current at that point preserves CAL-003.
 These are local mock transitions, not a connected calibration backend.
 
 ## Checks run on the first implementation

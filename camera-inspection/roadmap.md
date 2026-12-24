@@ -92,9 +92,11 @@
 - [x] **Synthetic orchestration slice:** implemented the ADR-021 per-job
   state machine and SQLite/WAL durable store; pin `c_old`; ask only after
   confirmed safe completion; decline skips scan; acceptance drives
-  scan/sync/analyze/validate; validated passing `N+1` activates atomically for
-  future unstarted jobs; failure/retry/cancel/restart and old-job pinning are
-  tested. Converter sidecar, synthetic fiducial fit, synthetic ink centerlines,
+  scan/sync/analyze/validate then pauses with mesh-delta and predicted
+  improvement metrics. Only explicit Apply activates passing `N+1`
+  atomically for future unstarted jobs; Keep Current declines it.
+  Failure/retry/cancel/restart and old-job pinning are tested. Converter
+  sidecar, synthetic fiducial fit, synthetic ink centerlines,
   end-to-end promotion and HMI demo also pass. Real Pi/Windows adapters remain
   open.
 - [ ] Print a known calibration pattern without camera interruptions.

@@ -27,6 +27,7 @@ class WorkflowState(str, Enum):
     SYNCING = "syncing"
     ANALYZING = "analyzing"
     VALIDATING = "validating"
+    AWAITING_APPROVAL = "awaiting_operator_approval"
     ACTIVATING = "activating"
     ACTIVE_FOR_FUTURE_PRINTS = "active_for_future_prints"
     KEPT_CURRENT = "kept_current"
@@ -106,8 +107,10 @@ class WorkflowSnapshot:
     candidate_fingerprint: str | None = None
     candidate_sha256: str | None = None
     candidate_profile_json: str | None = None
+    candidate_change_json: str | None = None
     validation_passed: bool | None = None
     validation_reasons: tuple[str, ...] = ()
+    validation_json: str = "{}"
     output_generation: int | None = None
     retry_count: int = 0
     revision: int = 0
@@ -153,7 +156,7 @@ class WorkflowSnapshot:
 
     @property
     def scan_requested(self) -> bool:
-        return self.operator_choice == "create_and_apply_validated_mesh"
+        return self.operator_choice == "analyze_for_validated_mesh"
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -172,8 +175,10 @@ class WorkflowSnapshot:
             "candidate_fingerprint": self.candidate_fingerprint,
             "candidate_sha256": self.candidate_sha256,
             "candidate_profile_json": self.candidate_profile_json,
+            "candidate_change_json": self.candidate_change_json,
             "validation_passed": self.validation_passed,
             "validation_reasons": list(self.validation_reasons),
+            "validation_json": self.validation_json,
             "output_generation": self.output_generation,
             "retry_count": self.retry_count,
             "revision": self.revision,
@@ -202,8 +207,10 @@ class WorkflowSnapshot:
             candidate_fingerprint=data.get("candidate_fingerprint"),
             candidate_sha256=data.get("candidate_sha256"),
             candidate_profile_json=data.get("candidate_profile_json"),
+            candidate_change_json=data.get("candidate_change_json"),
             validation_passed=data.get("validation_passed"),
             validation_reasons=tuple(data.get("validation_reasons", ())),
+            validation_json=data.get("validation_json", "{}"),
             output_generation=data.get("output_generation"),
             retry_count=data.get("retry_count", 0),
             revision=data.get("revision", 0),
@@ -257,7 +264,12 @@ def print_completed(
 
 
 def choose_keep_current(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
-    _require_state(snapshot, WorkflowState.OFFERED, WorkflowState.FAILED)
+    _require_state(
+        snapshot,
+        WorkflowState.OFFERED,
+        WorkflowState.FAILED,
+        WorkflowState.AWAITING_APPROVAL,
+    )
     return _changed(
         snapshot,
         state=WorkflowState.KEPT_CURRENT,
@@ -267,11 +279,12 @@ def choose_keep_current(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
 
 
 def choose_create_and_apply(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
+    """Authorize one analysis attempt; activation needs later approval."""
     _require_state(snapshot, WorkflowState.OFFERED)
     return _changed(
         snapshot,
         state=WorkflowState.SCANNING,
-        operator_choice="create_and_apply_validated_mesh",
+        operator_choice="analyze_for_validated_mesh",
         last_error=None,
     )
 
@@ -312,6 +325,7 @@ def analysis_completed(
     candidate_sha256: str | None = None,
     candidate_profile_json: str | None = None,
     detail: str = "",
+    candidate_change_json: str | None = None,
 ) -> WorkflowSnapshot:
     _require_state(snapshot, WorkflowState.ANALYZING)
     if not ok:
@@ -330,6 +344,7 @@ def analysis_completed(
             candidate_sha256, "candidate profile"
         ),
         candidate_profile_json=candidate_profile_json,
+        candidate_change_json=candidate_change_json,
         last_error=None,
     )
 
@@ -339,6 +354,7 @@ def validation_completed(
     *,
     passed: bool,
     reasons: tuple[str, ...] = (),
+    validation_json: str = "{}",
 ) -> WorkflowSnapshot:
     _require_state(snapshot, WorkflowState.VALIDATING)
     if passed:
@@ -346,9 +362,10 @@ def validation_completed(
             raise WorkflowError("passing validation cannot carry failure reasons")
         return _changed(
             snapshot,
-            state=WorkflowState.ACTIVATING,
+            state=WorkflowState.AWAITING_APPROVAL,
             validation_passed=True,
             validation_reasons=(),
+            validation_json=validation_json,
             last_error=None,
         )
     return _changed(
@@ -356,7 +373,21 @@ def validation_completed(
         state=WorkflowState.FAILED,
         validation_passed=False,
         validation_reasons=tuple(reasons) or ("validation_failed",),
+        validation_json=validation_json,
         last_error="validation failed",
+    )
+
+
+def approve_validated_mesh(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
+    """Explicitly approve a passing, validated candidate for activation."""
+    _require_state(snapshot, WorkflowState.AWAITING_APPROVAL)
+    if not snapshot.validation_passed:
+        raise WorkflowError("cannot approve a candidate that did not validate")
+    return _changed(
+        snapshot,
+        state=WorkflowState.ACTIVATING,
+        operator_choice="approved_validated_mesh",
+        last_error=None,
     )
 
 
@@ -391,8 +422,10 @@ def retry_failed(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
         candidate_fingerprint=None,
         candidate_sha256=None,
         candidate_profile_json=None,
+        candidate_change_json=None,
         validation_passed=None,
         validation_reasons=(),
+        validation_json="{}",
         output_generation=None,
         retry_count=snapshot.retry_count + 1,
         last_error=None,
@@ -407,6 +440,7 @@ def cancel_and_keep_current(snapshot: WorkflowSnapshot) -> WorkflowSnapshot:
         WorkflowState.SYNCING,
         WorkflowState.ANALYZING,
         WorkflowState.VALIDATING,
+        WorkflowState.AWAITING_APPROVAL,
         WorkflowState.ACTIVATING,
         WorkflowState.FAILED,
     )
@@ -441,6 +475,7 @@ class AnalysisOutcome:
     candidate_sha256: str | None = None
     candidate_profile_json: str | None = None
     detail: str = ""
+    candidate_change_json: str | None = None
 
 
 @dataclass(frozen=True)
@@ -506,6 +541,18 @@ class SyntheticWorkflowAdapter:
             self.candidate_sha256,
             profile,
             "synthetic candidate",
+            json.dumps(
+                {
+                    "station_count": 12,
+                    "changed_station_count": 12,
+                    "changed_fraction": 1.0,
+                    "mean_delta_mm": 0.42,
+                    "rms_delta_mm": 0.46,
+                    "p95_delta_mm": 0.76,
+                    "max_delta_mm": 0.91,
+                },
+                sort_keys=True,
+            ),
         )
 
     def validate(
@@ -585,6 +632,12 @@ class WorkflowCoordinator:
         self.store.save_transaction(updated.as_dict())
         return self.resume(job_id)
 
+    def approve_validated_mesh(self, job_id: str) -> WorkflowSnapshot:
+        snapshot = self._load_for_job(job_id)
+        updated = approve_validated_mesh(snapshot)
+        self.store.save_transaction(updated.as_dict())
+        return self.resume(job_id)
+
     def retry(self, job_id: str) -> WorkflowSnapshot:
         snapshot = self._load_for_job(job_id)
         updated = retry_failed(snapshot)
@@ -610,6 +663,8 @@ class WorkflowCoordinator:
                 break
             if snapshot.state == WorkflowState.OFFERED:
                 break
+            if snapshot.state == WorkflowState.AWAITING_APPROVAL:
+                break
             if snapshot.state == WorkflowState.FAILED:
                 break
             failure_base = snapshot
@@ -633,6 +688,7 @@ class WorkflowCoordinator:
                         candidate_sha256=analysis.candidate_sha256,
                         candidate_profile_json=analysis.candidate_profile_json,
                         detail=analysis.detail,
+                        candidate_change_json=analysis.candidate_change_json,
                     )
                 elif snapshot.state == WorkflowState.VALIDATING:
                     analysis = AnalysisOutcome(
@@ -647,14 +703,9 @@ class WorkflowCoordinator:
                         snapshot,
                         passed=validation.passed,
                         reasons=validation.reasons,
+                        validation_json=validation.validation_json,
                     )
                 elif snapshot.state == WorkflowState.ACTIVATING:
-                    validation = self._validation_outcomes.get(
-                        snapshot.transaction_id
-                    )
-                    validation_json = (
-                        "{}" if validation is None else validation.validation_json
-                    )
                     started = activation_started(snapshot)
                     self.store.save_transaction(started.as_dict())
                     failure_base = started
@@ -664,7 +715,7 @@ class WorkflowCoordinator:
                         candidate_fingerprint=snapshot.candidate_fingerprint,
                         candidate_sha256=snapshot.candidate_sha256,
                         profile_json=snapshot.candidate_profile_json,
-                        validation_json=validation_json,
+                        validation_json=snapshot.validation_json,
                         baseline_sha256=snapshot.pinned_sha256,
                     )
                     updated = activation_completed(started, generation=generation)
@@ -704,6 +755,7 @@ __all__ = [
     "WorkflowSnapshot",
     "WorkflowState",
     "analysis_completed",
+    "approve_validated_mesh",
     "activation_completed",
     "activation_started",
     "cancel_and_keep_current",

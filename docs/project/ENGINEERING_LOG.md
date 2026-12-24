@@ -10,17 +10,20 @@
   candidate promotion and matching HMI demo flow.
 - `WorkflowCoordinator` requires all safe-completion proofs before offering
   recalibration; keep-current makes no adapter calls. Acceptance performs
-  scan→sync→analyze→validate; only passing validation atomically promotes
-  `N+1`, while completed jobs stay pinned and fresh jobs use the new profile.
-  Restart, stale revision, retry/cancel, exception and retention cases pass.
+  scan→sync→analyze→validate, then stops at awaiting approval with station
+  change count/fraction plus mean/RMS/p95/max mesh-correction delta and
+  validation baseline/candidate metrics. Only explicit Apply atomically
+  promotes `N+1`; completed jobs stay pinned and fresh jobs use the new
+  profile. Restart, stale revision, retry/cancel, exception and retention
+  cases pass.
 - `converter_core.job_manifest` emits `*.job.json` atomically from a real
   `ProgramPlan`; `gcode.convert_file` writes it automatically without changing
   emitted G-code bytes. It pins SVG/G-code hashes, settings digest, full profile
   identity, paper/bed placement and contour-derived stable stroke IDs.
 - Synthetic fiducial fit follows the released 20-tag/18°-pitch/9°-tilt layout.
-  Python 3.13 new suite: 33 passed, 1 optional OpenCV skip. Python 3.12 with
+  Python 3.13 new suite: 34 passed, 1 optional OpenCV skip. Python 3.12 with
   OpenCV: fiducials 7/7, decoding all generated IDs. Complete converter
-  discovery: 872 passed, 2 expected skips. HMI smoke passed optional decline
+  discovery: 873 passed, 2 expected skips. HMI smoke passed optional decline
   and accept/CAL-004 lifecycle.
 - Camera was confirmed electrically ready at 800x800 but still faces the
   ceiling and is not mounted to the plotter; no capture was retained or used as

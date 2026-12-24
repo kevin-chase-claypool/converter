@@ -131,7 +131,7 @@ function boot(search, hash) {
   s.page("inspect");
   assert.match(s.nodes.view.innerHTML,/Create a new compensation mesh after this print/);
   assert.match(s.nodes.view.innerHTML,/Keep current mesh/);
-  assert.match(s.nodes.view.innerHTML,/Create and apply validated mesh/);
+  assert.match(s.nodes.view.innerHTML,/Analyze for new mesh/);
   s.action("accept-recalibration");
   s.page("register");
   for(let i=0;i<5;i++)s.action("advance-register");
@@ -145,6 +145,17 @@ function boot(search, hash) {
   assert.match(s.nodes.view.innerHTML,/1 \(demo\)/);
   s.action("retry-sync");
   s.action("finish-evaluation");
+  s.page("inspect");
+  assert.match(s.nodes.view.innerHTML,/Mean mesh change/);
+  assert.match(s.nodes.view.innerHTML,/0\.42 mm \(demo\)/);
+  assert.match(s.nodes.view.innerHTML,/Max mesh change/);
+  assert.match(s.nodes.view.innerHTML,/Baseline RMS/);
+  assert.match(s.nodes.view.innerHTML,/Candidate RMS/);
+  assert.match(s.nodes.view.innerHTML,/Apply new mesh/);
+  s.page("profiles");
+  assert.match(s.nodes.view.innerHTML,/CAL-003 — approved/);
+  s.page("inspect");
+  s.action("apply-new-mesh");
   s.page("home");
   assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Available/);
   s.page("profiles");
@@ -159,6 +170,27 @@ function boot(search, hash) {
   s.action("keep-current");
   s.page("home");
   assert.match(s.nodes.view.innerHTML,/Next job<\/span><span>Available/);
+  s.page("profiles");
+  assert.match(s.nodes.view.innerHTML,/CAL-003 — approved/);
+  assert.doesNotMatch(s.nodes.view.innerHTML,/CAL-004/);
+}
+{
+  const s=boot("?demo=1","#/system");
+  s.action("start","transport");
+  s.action("sim-complete");
+  s.action("dialog-confirm","dialog-root");
+  s.page("inspect");
+  s.action("accept-recalibration");
+  s.page("register");
+  for(let i=0;i<5;i++)s.action("advance-register");
+  s.page("scan");
+  for(let i=0;i<4;i++)s.action("advance-scan");
+  s.page("sync");
+  s.action("retry-sync");
+  s.action("finish-evaluation");
+  s.page("inspect");
+  assert.match(s.nodes.view.innerHTML,/Apply new mesh/);
+  s.action("keep-current");
   s.page("profiles");
   assert.match(s.nodes.view.innerHTML,/CAL-003 — approved/);
   assert.doesNotMatch(s.nodes.view.innerHTML,/CAL-004/);

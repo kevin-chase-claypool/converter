@@ -41,7 +41,7 @@ fiducial ring is not installed.
   software.tests.test_job_manifest -v
 ```
 
-Result: **33 passed, 1 skipped**. The skip is the optional OpenCV adapter in
+Result: **34 passed, 1 skipped**. The skip is the optional OpenCV adapter in
 the Python 3.13 environment. Python 3.12 with OpenCV contrib passed the
 fiducial suite **7/7**, including decoding all 20 IDs from the generated
 ring preview.
@@ -53,7 +53,7 @@ Complete converter discovery:
   -m unittest discover -s software\tests -p "test_*.py"
 ```
 
-Result: **872 tests passed, 2 skipped** in 251 seconds. The expected skips are
+Result: **873 tests passed, 2 skipped** in 295 seconds. The expected skips are
 the OpenGL context and optional OpenCV adapter under Python 3.13.
 
 ```powershell
@@ -64,9 +64,12 @@ Result: passed. It now covers:
 
 - verified demo completion shows the optional recalibration buttons;
 - no scan starts before acceptance;
-- accept runs registration → scan → Windows evaluation → finalization;
-- finalization increments the demo profile CAL-003 → CAL-004;
+- Analyze runs registration → scan → Windows evaluation → change summary;
+- finalization pauses awaiting operator approval and displays mean/max mesh
+  delta plus baseline/candidate RMS;
+- Apply increments the demo profile CAL-003 → CAL-004;
 - keep-current releases the next job without scan or generation change;
+- Keep Current after validation also preserves CAL-003 and starts no apply;
 - all prior 16 views, offline lockouts, transport/settings and Back behavior.
 
 ### Workflow/store specifics
@@ -109,8 +112,9 @@ synthetic thick lines become two `ObservedStroke` records with measured paper
 lengths; small specks are removed.
 
 The integration acceptance fixture uses the real residual/candidate/validation
-functions. Accepted recalibration promotes generation 8 from baseline 7,
-keeps the completed training job pinned to 7 and pins a fresh job to 8.
+functions. Accepted analysis pauses with candidate mesh-change data; explicit
+approval then promotes generation 8 from baseline 7, keeps the completed
+training job pinned to 7 and pins a fresh job to 8.
 
 ## Outcome
 

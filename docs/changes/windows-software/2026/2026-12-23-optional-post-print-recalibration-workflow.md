@@ -31,11 +31,11 @@ related:
 Defined the operator-controlled workflow for every completed print. The job
 runs with pinned `c_old`. After normal completion and confirmed safe pen park,
 the UI first asks whether to create a new compensation mesh. Keep-current is
-the default and skips scanning. If the operator chooses **Create and apply
-validated mesh**, Pi scans/syncs, Windows computes and validates
-`c_candidate = c_old + delta_camera`, and a passing result is durably activated
-as `c_new` for future unstarted jobs. Declining, insufficient evidence or
-failed validation keeps `c_old`.
+the default and skips scanning. If the operator chooses **Analyze for new
+mesh**, Pi scans/syncs and Windows computes/validates
+`c_candidate = c_old + delta_camera`. A passing result waits while the UI
+shows mesh-delta magnitude and baseline/candidate RMS improvement. Explicit
+**Apply new mesh** activates `c_new`; decline keeps `c_old`.
 
 ## Reason
 
@@ -50,13 +50,14 @@ handling if validation passes.
 This change records the interface decision. Its offline/synthetic
 implementation landed under `WSW-20261223-003`.
 
-- `ADR-021` defines the eight-step state transition, default, explicit scoped
-  approval, failure behavior, future-print boundary and crash-safe activation
-  rules.
+- `ADR-021` defines the state transition, default, analysis authorization,
+  change-summary approval, failure behavior, future-print boundary and
+  crash-safe activation rules.
 - HMI/touchscreen, camera architecture, inspection plan and roadmap now show
   the optional prompt before capture rather than automatic scanning.
-- The second button is explicit approval to attempt one validated update; it
-  cannot activate missing, ambiguous, failed or insufficient evidence.
+- The first affirmative button authorizes analysis only. After validation the
+  operator sees changed station count/fraction plus mean/RMS/p95/maximum mesh
+  delta and predicted baseline/candidate accuracy before choosing Apply.
 - Jobs already generated/submitted/running stay pinned to the profile used
   for that job. Immediate activation affects only new G-code generation and
   future unstarted submissions.
@@ -71,10 +72,10 @@ hardware adapters remain unimplemented.
 
 - Auto-scanning every completed print was rejected because it spends time and
   storage without operator intent.
-- Waiting until after a candidate is generated for the only operator decision
-  adds friction the owner does not want. The accepted choice explicitly
-  scopes both the calibration attempt and automatic promotion only when all
-  validation gates pass.
+- The earlier single-choice implementation was rejected: the operator could
+  not know whether the mesh change was worth applying before seeing its
+  magnitude and predicted validation benefit. Activation now waits for that
+  explicit informed decision.
 - Applying the new profile to an already generated next job would break
   profile pinning; such a job must be regenerated before it can use `c_new`.
 
