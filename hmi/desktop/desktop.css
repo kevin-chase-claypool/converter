@@ -11,6 +11,7 @@
   --green: #17825b;
   --amber: #a66b00;
   --red: #b63d48;
+  --desktop-monitor-aspect: 320 / 220;
 }
 
 * { box-sizing: border-box; }
@@ -633,7 +634,8 @@ body.embed-monitor .topbar {
 .overview-brief p { margin: 0; color: var(--muted); font-size: 13px; }
 .job-preview.live-preview {
   position: relative;
-  aspect-ratio: 320 / 220;
+  width: 100%;
+  aspect-ratio: var(--desktop-monitor-aspect);
   padding: 0;
   overflow: hidden;
   background: #050403;
@@ -677,7 +679,7 @@ body.embed-monitor .topbar {
 }
 .plasma-preview .bed-layer,
 .plasma-head { pointer-events: none; will-change: transform; }
-.plasma-preview .plasma-webgl {
+.live-preview > .plasma-webgl {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -863,7 +865,7 @@ body.embed-monitor .topbar {
 .camera-stage {
   width: 100%;
   min-height: 320px;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--desktop-monitor-aspect);
   position: relative;
   container-type: size;
   overflow: hidden;
@@ -886,8 +888,8 @@ body.embed-monitor .topbar {
   position: absolute;
   left: 50%;
   top: 50%;
-  /* The sensor is portrait; size the pre-rotation box to fill the stage once turned CCW. */
-  width: 100cqh;
+  /* Turned 1280x800 is 1.6:1, so cap pre-turn width by stage height and by 1/1.6 of its width. */
+  width: min(100cqh, 62.5cqw);
   height: auto;
   max-width: none;
   object-fit: contain;

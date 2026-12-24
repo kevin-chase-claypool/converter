@@ -31,8 +31,28 @@ assert.match(
 );
 assert.match(
   desktopStyles,
-  /\.camera-stage\s+\.camera-feed\s*\{[^}]*width:\s*100cqh[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(-90deg\)/,
+  /--desktop-monitor-aspect:\s*320\s*\/\s*220/,
+  "Live plasma and the machine camera must share one responsive stage aspect ratio"
+);
+assert.match(
+  desktopStyles,
+  /\.job-preview\.live-preview\s*\{[^}]*width:\s*100%[^}]*aspect-ratio:\s*var\(--desktop-monitor-aspect\)/,
+  "The live plasma stage must fill the available monitor width using the shared ratio"
+);
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s*\{[^}]*aspect-ratio:\s*var\(--desktop-monitor-aspect\)/,
+  "The machine camera stage must use the same responsive ratio as live plasma"
+);
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed\s*\{[^}]*width:\s*min\(100cqh,\s*62\.5cqw\)[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(-90deg\)/,
   "The portrait machine-camera source must fill the stage and render 90 degrees counter-clockwise"
+);
+assert.match(
+  desktopStyles,
+  /\.live-preview\s*>\s*\.plasma-webgl\s*\{[^}]*position:\s*absolute[^}]*width:\s*100%[^}]*height:\s*100%/,
+  "The plasma WebGL layer must resize with the live preview stage"
 );
 
 const nodes = {};

@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261224-resize-live-plasma-and-machine-camera-as-equal-monitor-stages"></a>
+### 🟩 2026-12-24 - HMI/DESKTOP/CAMERA/LAYOUT/DEPLOYED - Resize live plasma and machine camera as equal monitor stages
+
+- Converter V2's embedded monitor showed live plasma capped at 620 px wide in
+  a full-width card while the machine camera filled its card at a different
+  aspect ratio. The desktop live plasma and camera stages now both use
+  `width: 100%` with one shared `--desktop-monitor-aspect: 320 / 220`, so they
+  have identical displayed width and height at every window size. In
+  `?embed=monitor` both cards are also identical in total size.
+- The rotated camera frame (1.6:1) is wider than the shared stage. Its feed
+  sizing is now `width: min(100cqh, 62.5cqw)`, which keeps the complete picture
+  inside the stage with narrow top/bottom bars instead of clipping its sides.
+  The desktop stylesheet key advances to `20261224-equal-monitor-stages`.
+- Also corrected the desktop plasma WebGL selector to
+  `.live-preview > .plasma-webgl`: the canvas is the SVG's sibling, so the old
+  `.plasma-preview .plasma-webgl` descendant selector never matched and the
+  320×220 canvas sat unstyled below the SVG. The overlay now fills and scales
+  with the plasma stage. Touch HMI styles remain unchanged and need separate
+  visual review.
+- Live headless-Chromium verification after static deployment confirmed the
+  new stylesheet key and streaming 800×1280 camera frames. In `embed=monitor`,
+  both stages measured 1304×896.5 at 1440×1100, 864×594 at 1000×900, 772×530.75
+  at 900×800, 572×393.25 at 700×800, 554×380.875 at 640×800, and 394×270.875 at
+  480×800. Both cards matched in size at every width, the camera picture stayed
+  fully inside its stage, and the WebGL canvas rect matched the SVG rect.
+  Full `/desktop/` mode at 1440×1100 showed equal 1054×724.625 stages.
+  `desktop_smoke.cjs` passed. Final installed hashes:
+  CSS `b4f2f8be434396d1d5212fb252a2e15a29001e596689c0d0ffe9a2a388078c83`,
+  HTML `3bd4536604639b82249e1a38a681b41d50c3a635254792995955e7bf99ff2be8`.
+  Previous files are backed up in
+  `/var/backups/xytheta-hmi-equal-monitor-stages-20261224T212906Z/`. No service
+  restart, camera setting change, or motion occurred.
+- Evidence: `WSW-20261224-002`; `hmi/README.md`.
+- Category: windows-software, rp23cnc-software, hmi, desktop, live-plasma,
+  camera, responsive-layout, css, embedded-hmi, deployment.
+
 <a id="elog-20261224-rotate-the-desktop-machine-camera-feed-90-degrees-counter-clockwise"></a>
 ### 🟩 2026-12-24 - HMI/CAMERA/DESKTOP/DEPLOYED - Rotate the desktop machine camera feed 90 degrees counter-clockwise
 

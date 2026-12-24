@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-24 | `WSW-20261224-002` | windows-software, rp23cnc-software | verified | [Size live plasma and machine camera as equal responsive monitor stages](windows-software/2026/2026-12-24-desktop-monitor-stages-responsive-equal.md) |
 | 2026-12-24 | `WSW-20261224-001` | windows-software, rp23cnc-software | verified | [Rotate the desktop machine camera feed counter-clockwise](windows-software/2026/2026-12-24-hmi-camera-feed-counterclockwise-rotation.md) |
 | 2026-12-22 | `WSW-20261222-028` | windows-software, rp23cnc-software | verified | [Replace duplicate Device controls with one Operator Deck](windows-software/2026/2026-12-22-device-single-operator-deck.md) |
 | 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | verified | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |

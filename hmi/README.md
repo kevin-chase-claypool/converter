@@ -154,14 +154,20 @@ runtime, storage, probe details, persistence diagnostics, and network
 configuration live under **Jobs**, **Network**, and **Diagnostics** instead of
 competing with print status on Overview.
 
-The desktop **Machine camera** card presents the stationary camera's portrait
-800×1280 frames rotated 90° counter-clockwise, so the bed is shown landscape
-in both the live MJPEG preview and the last still. The rotated picture fills
-the stage height without cropping the field of view, leaving narrow black
-bars at the sides. This applies to `/desktop/` and Converter V2's embedded
-`?embed=monitor` Device pane; the separate touch HMI camera presentation is
-unchanged. Rotation is a stylesheet presentation only: the camera service,
-API stills, and MJPEG bytes remain in native portrait orientation.
+The desktop **Live monitor preview** and **Machine camera** stages share one
+responsive geometry (`--desktop-monitor-aspect: 320 / 220`). Both fill the
+available card width and always have the same displayed width and height as
+the window resizes; in Converter V2's embedded `?embed=monitor` Device pane
+their two cards are also identical in size. The plasma SVG and its WebGL glow
+and gantry-cross overlay scale together across the full stage. The machine
+camera presents the stationary camera's portrait 800×1280 frames rotated 90°
+counter-clockwise, so the bed is shown landscape in both the live MJPEG
+preview and the last still. The complete rotated picture is fitted inside the
+shared stage without cropping, leaving narrow black bars above and below.
+This applies to `/desktop/` and Converter V2's embedded Device pane; the
+separate touch HMI camera presentation is unchanged. Rotation is a stylesheet
+presentation only: the camera service, API stills, and MJPEG bytes remain in
+native portrait orientation.
 
 Overview also exposes **Protected commissioning** whenever the HMI proxy and
 Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**.
