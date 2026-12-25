@@ -60,6 +60,31 @@ configuration `/etc/converter-v2/camera.env` defaults to
 `CAMERA_ENABLED=false`, so the currently installed adapter makes **no upstream
 request** until the switch and camera are physically verified.
 
+### Monitoring preview versus metrology still
+
+The `image/jpeg` polling path used by the ESP32-P4 separates these uses:
+
+- `GET /api/v1/still` remains the unchanged full-resolution upstream JPEG with
+  its capture metadata and is the only metrology/capture source.
+- `GET /api/v1/stream` downscales/re-encodes polled frames for HMI/phone
+  monitoring when `CAMERA_STREAM_PREVIEW_ENABLED=true`. Defaults are longest
+  edge960 px, JPEG quality75 and a250 ms preview interval (bounded below the
+  upstream100 ms poll). The part header includes
+  `X-Camera-Preview-Transcoded: 1`; disabling preview sends the original JPEG
+  with value0. Native upstream MJPEG remains a direct proxy and is labelled
+  transcoded0.
+- Preview transcoding requires Pi package `python3-pil`. It never writes to
+  disk, changes the camera, or becomes eligible for registration/measurement.
+  Preview clients remain bounded to the existing two-client limit.
+
+At1920x1520 the raw camera buffer is5.84 MB, but phone view receives only
+the960x760/q75 JPEG sequence, not raw frames or full-size metrology stills.
+The configured250 ms preview interval plus upstream fetch produced a measured
+2.65 fps on the current800x1280 OV5647 path: full still246,754 bytes
+(800x1280) versus previews averaging92,194 bytes (600x960), or about244 KB/s
+of phone payload. Tune `CAMERA_STREAM_PREVIEW_INTERVAL_MS` rather than
+changing the metrology still path.
+
 ## Launch on the Pi (or a desktop for review)
 
 Run from the repository root:

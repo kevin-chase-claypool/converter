@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 from pathlib import Path
 import socket
@@ -11,6 +12,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.request import urlopen
+from PIL import Image
 
 
 HMI_ROOT = Path(__file__).resolve().parents[1]
@@ -57,6 +59,7 @@ class FakeCameraHandler(BaseHTTPRequestHandler):
     still_code = 200
     still_body = JPEG_BODY
     stream_code = 200
+    stream_content_type = "multipart/x-mixed-replace; boundary=frame"
     stream_body = MJPEG_BODY
     status_delay_seconds = 0.0
 
@@ -89,7 +92,7 @@ class FakeCameraHandler(BaseHTTPRequestHandler):
         if self.path == "/stream":
             self.send_bytes(
                 type(self).stream_code,
-                "multipart/x-mixed-replace; boundary=frame",
+                type(self).stream_content_type,
                 type(self).stream_body,
             )
             return
@@ -144,6 +147,40 @@ def unused_port() -> int:
         return listener.getsockname()[1]
 
 
+def make_gradient_jpeg(width: int, height: int) -> bytes:
+    vertical = Image.linear_gradient("L").resize((width, height))
+    horizontal = vertical.rotate(90, expand=True).resize((width, height))
+    diagonal = Image.blend(horizontal, vertical, 0.5)
+    image = Image.merge("RGB", (horizontal, vertical, diagonal))
+    output = io.BytesIO()
+    image.save(output, format="JPEG", quality=92)
+    return output.getvalue()
+
+
+def read_first_mjpeg_frame(response) -> bytes:
+    data = bytearray()
+    while b"\r\n\r\n" not in data:
+        chunk = response.read(4096)
+        if not chunk:
+            raise AssertionError("MJPEG response ended before part headers")
+        data.extend(chunk)
+    header_end = data.index(b"\r\n\r\n") + 4
+    headers = bytes(data[:header_end]).decode("ascii", errors="replace")
+    length = None
+    for line in headers.split("\r\n"):
+        if line.casefold().startswith("content-length:"):
+            length = int(line.split(":", 1)[1].strip())
+            break
+    if length is None:
+        raise AssertionError("MJPEG part omitted Content-Length")
+    while len(data) < header_end + length:
+        chunk = response.read(header_end + length - len(data))
+        if not chunk:
+            raise AssertionError("MJPEG response ended inside first frame")
+        data.extend(chunk)
+    return bytes(data[header_end : header_end + length])
+
+
 class CameraServiceTests(unittest.TestCase):
     def setUp(self) -> None:
         FakeCameraHandler.requests = []
@@ -151,6 +188,9 @@ class CameraServiceTests(unittest.TestCase):
         FakeCameraHandler.still_code = 200
         FakeCameraHandler.still_body = JPEG_BODY
         FakeCameraHandler.stream_code = 200
+        FakeCameraHandler.stream_content_type = (
+            "multipart/x-mixed-replace; boundary=frame"
+        )
         FakeCameraHandler.stream_body = MJPEG_BODY
         FakeCameraHandler.status_delay_seconds = 0.0
         self.control = LocalServer(
@@ -302,6 +342,57 @@ class CameraServiceTests(unittest.TestCase):
         self.assertIn("multipart/x-mixed-replace", content_type)
         self.assertEqual("no", no_buffer)
         self.assertIn("/stream", FakeCameraHandler.requests)
+
+    def test_polled_jpeg_stream_is_downscaled_for_preview_only(self):
+        FakeCameraHandler.stream_content_type = "image/jpeg"
+        FakeCameraHandler.stream_body = make_gradient_jpeg(1920, 1520)
+        service_url = self.start_service(
+            self.enabled_config(
+                stream_poll_interval_ms=100,
+                stream_preview_interval_ms=100,
+                stream_preview_max_edge=960,
+                stream_preview_jpeg_quality=75,
+            )
+        )
+
+        with urlopen(service_url + "/api/v1/stream", timeout=5) as response:
+            self.assertEqual(
+                "1",
+                response.headers["X-Camera-Preview-Transcoded"],
+            )
+            self.assertEqual(
+                "960",
+                response.headers["X-Camera-Preview-Max-Edge"],
+            )
+            self.assertEqual(
+                "75",
+                response.headers["X-Camera-Preview-JPEG-Quality"],
+            )
+            first = read_first_mjpeg_frame(response)
+
+        with Image.open(io.BytesIO(first)) as preview:
+            self.assertEqual((960, 760), preview.size)
+        self.assertLess(len(first), len(FakeCameraHandler.stream_body))
+        self.assertNotEqual(FakeCameraHandler.stream_body, first)
+
+    def test_preview_transcoding_can_be_disabled_without_changing_jpeg(self):
+        source = make_gradient_jpeg(640, 480)
+        FakeCameraHandler.stream_content_type = "image/jpeg"
+        FakeCameraHandler.stream_body = source
+        service_url = self.start_service(
+            self.enabled_config(
+                stream_preview_enabled=False,
+                stream_poll_interval_ms=100,
+            )
+        )
+
+        with urlopen(service_url + "/api/v1/stream", timeout=5) as response:
+            self.assertEqual(
+                "0",
+                response.headers["X-Camera-Preview-Transcoded"],
+            )
+            first = read_first_mjpeg_frame(response)
+        self.assertEqual(source, first)
 
     def test_disabled_still_and_stream_do_not_contact_the_device(self):
         service_url = self.start_service(
