@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-24 | `WSW-20261224-004` | verified | [Refresh Device commissioning gates from Sender monitor updates](../windows-software/2026/2026-12-24-device-macro-gates-refresh-from-monitor.md) | `converter-v2`, `sender`, `monitor`, `stale-state`, `commissioning`, `macros`, `device` |
 | 2026-12-24 | `WSW-20261224-002` | verified | [Size live plasma and machine camera as equal responsive monitor stages](../windows-software/2026/2026-12-24-desktop-monitor-stages-responsive-equal.md) | `hmi`, `desktop`, `live-plasma`, `camera`, `responsive-layout`, `css`, `converter-v2`, `embedded-hmi` |
 | 2026-12-24 | `WSW-20261224-001` | verified | [Rotate the desktop machine camera feed counter-clockwise](../windows-software/2026/2026-12-24-hmi-camera-feed-counterclockwise-rotation.md) | `hmi`, `desktop`, `camera`, `mjpeg`, `orientation`, `rotation`, `css`, `converter-v2`, `embedded-hmi` |
 | 2026-12-22 | `WSW-20261222-028` | verified | [Replace duplicate Device controls with one Operator Deck](../windows-software/2026/2026-12-22-device-single-operator-deck.md) | `converter-v2`, `device`, `operator-controls`, `usability`, `monitor`, `start`, `pause`, `stop`, `service-actions`, `embedded-hmi` |

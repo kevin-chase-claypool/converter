@@ -775,7 +775,12 @@ confirmation state, use the Sender owner lease, and refresh controller status
 afterward. Because restart clears volatile safety evidence, the normal operator
 sequence is Home & Register → Send and print. Pen Up & Park is optional
 full-retract/off-bed service. The Client uses a 12-minute commissioning request
-timeout while other requests keep their normal 20-second bound.
+timeout while other requests keep their normal 20-second bound. The 1.5-second
+Sender monitor updates the Host's controller state, authority, commissioning
+capability, connection text and runtime controls, so the Device macro gate
+unlocks automatically when the controller returns to Idle without requiring a
+manual **Check sender** click. Periodic monitor updates do not clear an armed
+confirmation.
 
 ## Build and test
 

@@ -830,6 +830,74 @@ public sealed class SenderMainViewModelTests
     }
 
     [Fact]
+    public void Sender_monitor_refreshes_stale_controller_gate_for_commissioning()
+    {
+        var viewModel = new MainViewModel(
+            "http://127.0.0.1:8766/",
+            "http://127.0.0.1:8767",
+            "plotter-profile",
+            senderTokenConfigured: true);
+        var capabilities = new SenderControllerCapabilities(
+            CanObserveController: true,
+            CanReadSettings: true,
+            CanWriteSettings: false,
+            CanUseRuntimeControls: true,
+            CanStartMotion: true,
+            CanRunCommissioningActions: true);
+        var now = DateTimeOffset.UtcNow;
+        viewModel.SetSenderConnection(new SenderServiceStatus(
+            "grblhal-telnet",
+            HasHardwareAuthority: true,
+            SenderControllerState.Run,
+            ActiveJobId: null,
+            now,
+            ControllerProbe: null,
+            OwnerLease: null,
+            capabilities));
+        Assert.False(viewModel.CanRunCommissioning);
+        Assert.False(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.False(viewModel.PenUpAndParkCommand.CanExecute(null));
+
+        SenderMonitorSnapshot IdleMonitor(long sequence) =>
+            new(
+                "stream-1",
+                sequence,
+                "status",
+                now,
+                new SenderStatusSnapshot(
+                    "grblhal-telnet",
+                    HasHardwareAuthority: true,
+                    SenderControllerState.Idle,
+                    ActiveJobId: null,
+                    now,
+                    capabilities),
+                ActiveJob: null,
+                LatestJob: null);
+
+        viewModel.ApplySenderMonitor(IdleMonitor(1));
+
+        Assert.True(viewModel.CanRunCommissioning);
+        Assert.True(viewModel.HomeAndRegisterCommand.CanExecute(null));
+        Assert.True(viewModel.PenUpAndParkCommand.CanExecute(null));
+        Assert.Equal(
+            "grblhal-telnet | Idle | hardware authority | no active job",
+            viewModel.SenderConnectionStatus);
+        Assert.Contains(
+            "Controller is Idle.",
+            viewModel.CommissioningStatus,
+            StringComparison.Ordinal);
+
+        viewModel.HomeAndRegisterCommand.Execute(null);
+        Assert.True(viewModel.HasArmedCommissioningAction);
+        viewModel.ApplySenderMonitor(IdleMonitor(2));
+        Assert.True(viewModel.HasArmedCommissioningAction);
+        Assert.Contains(
+            "Confirm Home & Register",
+            viewModel.CommissioningStatus,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Native_commissioning_click_arms_checklist_before_sending()
     {
         var viewModel = new MainViewModel(

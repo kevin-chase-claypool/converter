@@ -1443,6 +1443,50 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _lastSenderMonitor = snapshot;
         RefreshOperatorPackageState();
+        if (snapshot is null)
+        {
+            return;
+        }
+
+        var status = snapshot.Status;
+        var isNewConnection = !HasAuthenticatedSender;
+        HasAuthenticatedSender = true;
+        HasHardwareAuthority = status.HasHardwareAuthority;
+        CanRunCommissioningActions =
+            status.Capabilities?.CanRunCommissioningActions == true;
+        _senderControllerState = status.ControllerState;
+        _activeSenderJobId = status.ActiveJobId;
+        if (isNewConnection)
+        {
+            HasFreshSafeState = false;
+            HasFreshHomeAndRegistrationEvidence = false;
+            HasFreshPenClearEvidence = false;
+        }
+        SenderTokenStatus =
+            "API token accepted from the Windows user environment.";
+        var authority = status.HasHardwareAuthority
+            ? "hardware authority"
+            : "no hardware authority";
+        var activeJob = string.IsNullOrWhiteSpace(status.ActiveJobId)
+            ? "no active job"
+            : $"active job {status.ActiveJobId}";
+        SenderConnectionStatus =
+            $"{status.ServiceMode} | {status.ControllerState} | {authority} | {activeJob}";
+        if (IsCommissioningAvailabilityStatus(CommissioningStatus))
+        {
+            CommissioningStatus = CommissioningAvailabilityStatus();
+        }
+        ControllerSettings.ApplyServiceStatus(new SenderServiceStatus(
+            status.ServiceMode,
+            status.HasHardwareAuthority,
+            status.ControllerState,
+            status.ActiveJobId,
+            status.UpdatedAt,
+            ControllerProbe: null,
+            OwnerLease: null,
+            status.Capabilities,
+            status.RuntimeControls));
+        UpdateGate();
     }
 
     public void RefreshOperatorPackageState()

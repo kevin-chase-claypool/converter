@@ -1,5 +1,38 @@
 # Engineering Log
 
+<a id="elog-20261224-refresh-device-macro-gates-from-sender-monitor"></a>
+### 🟩 2026-12-24 - CONVERTER/DEVICE/SENDER/DEPLOYED - Refresh Device commissioning gates from Sender monitor updates
+
+- The operator reported Device Service Actions disabled again. Live Pi
+  Sender `/healthz` and `/api/sender/status` were healthy at18:12:
+  `grblhal-telnet`, hardware authority true, controller **Idle**, no active
+  job, commissioning capability true, fresh Connected probe. Converter V2
+  still displayed stale `Run` with runtime text frozen near15:39.
+- Pressing **Check sender** enabled both macros immediately, proving the
+  authentication and guard were healthy. Root cause: the1.5-second
+  `ApplySenderMonitor` path updated package and remote-evidence state but
+  never applied `snapshot.Status` to the Host's stored controller state,
+  authority, capability, connection text, commissioning availability or
+  runtime controls.
+- `ApplySenderMonitor` now applies those fields from each successful monitor
+  snapshot, refreshes `ControllerSettings`, updates gates, clears volatile
+  evidence only on first connection, and preserves armed confirmation,
+  running, completion and failure messages. No Sender API, HMI asset,
+  firmware, ownership path or motion authority changed.
+- Verification: new regression starts from `Run` with both commands disabled,
+  applies Idle monitor, confirms both commands enable and connection text is
+  `grblhal-telnet | Idle | hardware authority | no active job`, then confirms
+  an armed Home & Register survives the next poll. Full Debug and isolated
+  Release .NET both **528/528**, zero warnings/errors. Release Host rebuilt
+  and relaunched as PID42676, DLL SHA-256
+  `9865957dc8caff8af776540f79175a5182a6d74362278266e529a569107ec113`.
+  Live Device inspection without pressing Check sender showed both Service
+  Actions buttons enabled and `Controller is Idle. Refresh home/register and
+  clear/park evidence before Preflight.` No macro was clicked; no motion sent.
+- Evidence: `WSW-20261224-004`, `ADR-113`; `v2/README.md`.
+- Category: windows-software, rp23cnc-software, converter-v2, sender, monitor,
+  stale-state, commissioning, macros, device, deployment.
+
 <a id="elog-20261224-expose-both-commissioning-macros-in-device-service-actions"></a>
 ### 🟩 2026-12-24 - CONVERTER/DEVICE/OPERATOR/DEPLOYED - Expose both commissioning macros in Device Service Actions
 
