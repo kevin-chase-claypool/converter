@@ -148,6 +148,18 @@ from .provisional_rotation import (
     normalize_orientation_deg,
     signed_angle_difference_deg,
 )
+from .execution_trace import (
+    CONTROLLER_TRACE_SCHEMA,
+    EXECUTED_TRAJECTORY_SCHEMA,
+    ControllerExecutionTrace,
+    ControllerPoseSample,
+    ExecutedTraceSample,
+    ExecutedTrajectory,
+    ExecutionAlignmentPolicy,
+    ExecutionAlignmentSummary,
+    ExecutionTraceError,
+    align_execution_trace,
+)
 
 __all__ = [
     "JOB_SCHEMA",
@@ -164,7 +176,16 @@ __all__ = [
     "CaptureSessionError",
     "CaptureSessionManifest",
     "CONTROLLER_EVIDENCE_SCHEMA",
+    "CONTROLLER_TRACE_SCHEMA",
     "ControllerEvidenceSnapshot",
+    "ControllerExecutionTrace",
+    "ControllerPoseSample",
+    "EXECUTED_TRAJECTORY_SCHEMA",
+    "ExecutedTraceSample",
+    "ExecutedTrajectory",
+    "ExecutionAlignmentPolicy",
+    "ExecutionAlignmentSummary",
+    "ExecutionTraceError",
     "PROVISIONAL_MARKER_SESSION_SCHEMA",
     "PROVISIONAL_ROTATION_SCHEMA",
     "ProvisionalMarkerSession",
@@ -237,6 +258,7 @@ __all__ = [
     "build_inspection_package",
     "analyze_residuals",
     "analyze_provisional_rotation",
+    "align_execution_trace",
     "calibrate_camera_from_checkerboards",
     "capture_camera_still",
     "capture_camera_session",

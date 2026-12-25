@@ -85,6 +85,17 @@ The synthetic operator-completion layer now also provides:
   image displacement, per-direction statistics and diagnostic image arc fits.
   Controller work-A is an open-loop coordinate; it is not optical angular
   truth or a measurement of mechanical backlash.
+- `post_print/execution_trace.py`: immutable Sender controller-status trace
+  records and a deterministic monotonic aligner from planned stroke samples to
+  controller-reported work/machine A. Sparse angles are explicitly
+  interpolated, repeated-angle/time mappings are marked ambiguous, and the
+  result carries controller-reported-only authority (no physical angle or mesh
+  authority). It also adapts the authenticated v2 Sender execution-trace JSON.
+- `tools/align_execution_trace.py`: offline command that binds one
+  `*.job.json` manifest to one saved Sender trace, writes the controller-
+  reported executed trajectory and reports usable/ambiguous/interpolated
+  coverage. The camera remains the observed-ink authority; this trace only
+  supplies the controller-reported expected trajectory provenance.
 - `tools/provisional_tape_vision.py` and
   `tools/provisional_tape_session.py`: Python 3.12/OpenCV reconnaissance tools
   that segment blue painter's tape, rectify the square handwritten label,
@@ -141,7 +152,8 @@ Run the offline suite with the explicit Python 3.13 installation:
       software.tests.test_post_print_fiducials `
       software.tests.test_post_print_ink_extraction `
       software.tests.test_post_print_synthetic_pipeline `
-      software.tests.test_job_manifest -v
+      software.tests.test_job_manifest `
+      software.tests.test_execution_trace -v
 ```
 
 See `camera-inspection/inspection.md`, `camera-inspection/IMPLEMENTATION_PLAN.md`

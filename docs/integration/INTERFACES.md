@@ -91,6 +91,40 @@ endpoint. The first implementation is
 | Validation report | Baseline versus candidate predicted RMS/maximum, improvement, missing/extra strokes and lengths, independent pattern/job IDs and repeated-pattern scatter; passing means eligible for explicit review only |
 | Review record | Explicit approved/rejected decision; approval assigns the next caller-supplied generation and `future_prints_only`, with `activation_performed: false` and no completed-job mutation |
 
+### Controller execution trace seam
+
+The v2 Sender records one bounded telemetry artifact while a job executes and
+serves it read-only through the existing bearer-authenticated API at
+`GET /api/v1/jobs/{jobId}/execution-trace`. The response is
+`{ artifact, sha256 }`; an unknown job/trace is 404, an unfinalized trace is
+409, and corrupt/hash-mismatched storage is 507. The artifact is
+`converter-v2-job-execution-trace-v1`, bound to job ID, immutable G-code
+SHA-256, profile ID and revision. It captures host-receipt/controller-status
+UTC, controller state/freshness, machine/work/work-offset XYZAB,
+stream/tool/pause state and acknowledged command count/index/total plus
+recorder and controller-probe poll intervals, truncation and dropped counts.
+The recorder opens no controller connection and sends no command.
+
+“Acknowledged” means the controller accepted a G-code command into its planner;
+it is an upper bound, not proof that the associated motion completed. The trace
+is finalized atomically with an explicit terminal-state probe sample. Sender
+does not know the Windows job-manifest hash: offline binding is by job ID,
+revision and G-code SHA-256; if a manifest hash is later attached it must
+match.
+
+The Windows-side normalized record is
+`xytheta-controller-execution-trace-v1`. `align_execution_trace` joins it to
+one `JobManifest` by ordered circular-angle monotonic sequence alignment. Its
+`xytheta-controller-executed-trajectory-v1` output assigns each planned sample
+a controller-reported motor-A/bed-angle estimate, trace sequences/times,
+interpolation flag/fraction, alignment error/confidence/ambiguity and summary
+coverage. Any interpolated, ambiguous or downsampled alignment sets
+`usable_for_angle_attribution=false`. Fixed authority is controller-reported
+only: physical angular truth, independent measurement, mesh-update authority
+and G-code change authority are all false. Camera-observed ink remains the
+actual-drawing source of truth; this record only supplies the expected
+trajectory's controller-reported angle provenance.
+
 The full canonical profile SHA-256 supplements the existing 12-hex
 fingerprint. Either profile identity mismatch, a job/manifest mismatch or a
 capture that started before confirmed pen end-print park is rejected with

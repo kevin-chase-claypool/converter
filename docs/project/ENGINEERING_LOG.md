@@ -1,5 +1,45 @@
 # Engineering Log
 
+<a id="elog-20261225-controller-execution-trace-and-monotonic-alignment"></a>
+### 🟩 2026-12-25 - WINDOWS-SOFTWARE/IMPLEMENTED - Record per-job controller traces and align planned stroke angles monotonically
+
+- User asked for a high-return way to know bed angle when marks were made
+  without requiring full-bed camera visibility. Landscape: planned sidecar
+  angles are intent; camera is actual ink; controller telemetry can supply
+  open-loop angle provenance between them. Swarm split Sender capture, offline
+  alignment and emitted-block/progress audit.
+- V2 Sender `dfa07f54` adds bounded per-job trace capture from existing
+  supervisor/probe snapshots (no extra connection/command), atomic checkpoint/
+  finalization with terminal sample, SHA-256 storage and authenticated
+  `GET /api/v1/jobs/{jobId}/execution-trace`. Samples retain timestamped
+  machine/work/work-offset XYZAB, controller/stream/tool/pause state, poll
+  intervals and **acknowledged** command count/index/total; `ok` is planner
+  acceptance, not motion completion.
+- Windows `execution_trace.py` adapts Sender JSON and applies deterministic
+  circular-angle monotonic DP alignment to planned stroke order. It handles
+  wrap/turns/reversal/pauses/gaps, records interpolation fraction and
+  ambiguous equal-cost mappings, limits DP to800 points/downsampling, refuses
+  failed jobs/wrong identity/mismatch and fixes controller-reported-only/no-
+  physical-angle/no-mesh/no-G-code authority. Any interpolation disables
+  `usable_for_angle_attribution`.
+- CLI `tools/align_execution_trace.py` joins `.job.json` + Sender trace and
+  emits controller-reported executed trajectory. Camera observation remains
+  separate downstream authority for actual drawn ink.
+- Audit found current manifest vertices do not map exact emitted subdivided G1/
+  travel/tool/dwell blocks and compensation coordinates. Angle-only alignment
+  is therefore provisional; next upgrade is converter-emitted line-indexed
+  machine trajectory for MPos polyline projection. Default deployed probe may
+  still be500ms; both cadences are preserved and sparse results are flagged.
+- Verification: Python16/16 execution-trace tests and compile/export smoke;
+  V2 focused7/7 and full536/536 tests passed. No live motion-job trace or Pi
+  deployment claimed; held-angle witness print remains complementary high-
+  confidence physical-angle training.
+- Evidence: `WSW-20261225-002`; `ADR-022`;
+  `docs/research/2026-12-25-execution-time-warp-and-held-angle-witnesses.md`;
+  `v2/csharp-desktop@dfa07f54`.
+- Category: windows-software, camera-reconciliation, execution-trace,
+  time-warp, angle-provenance, sender, controller-telemetry.
+
 <a id="elog-20261225-ov5647-temporal-brightness-color-stability"></a>
 ### 🟨 2026-12-25 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Diagnose OV5647 temporal brightness/color blinking and deploy frame guard
 
