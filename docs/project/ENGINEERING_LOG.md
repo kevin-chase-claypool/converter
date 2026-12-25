@@ -1,5 +1,31 @@
 # Engineering Log
 
+<a id="elog-20261225-camera-preview-metrology-split"></a>
+### 🟩 2026-12-25 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Separate phone camera preview transcoding from full-resolution metrology stills
+
+- Owner required the monitoring/metrology split before the IMX477 arrives:
+  full JPEG remains measurement input; HMI/phone stream may downscale.
+- Synced local v2 service source to actual deployed Turnstone polling adapter,
+  then added preview-only Pillow path: defaults longest edge960, JPEG
+  quality75, preview interval250ms; native MJPEG stays direct proxy;
+  `/api/v1/still` remains unchanged with capture metadata. Preview parts label
+  transcoded=1, never write disk and cannot enter capture records.
+- Installed Pi `python3-pil11.1.0`, backed up deployed service, atomically
+  installed update, set `CAMERA_STREAM_PREVIEW_*`, restarted only
+  `xytheta-camera.service`; active/ready.
+- Live measurement on current800x1280 OV5647: full still246,754 bytes;
+  ten preview frames600x960 averaged92,194 bytes at2.65 fps including upstream
+  fetch (~244KB/s phone payload). Expected1920x1520 IMX will target960x760;
+  actual bytes/CPU/cadence pending arrival.
+- Regression: HMI camera suite14/14 passed, including real1920x1520→960x760
+  Pillow transcode and preview-disable byte identity. Patch applies cleanly
+  to prior deployed base; v2 commit`50bbf0fc` pushed.
+- Evidence: `WSW-20261225-003`;
+  `docs/report/lab-notes/2026-12-25-camera-preview-metrology-split.md`;
+  `hmi/README.md`; `docs/integration/INTERFACES.md`.
+- Category: windows-software, hardware, camera, hmi, phone, preview,
+  metrology, pillow, mjpeg.
+
 <a id="elog-20261225-imx477-prearrival-dual-sensor-camera-firmware"></a>
 ### 🟩 2026-12-25 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add compiled IMX477 path and recover OV5647 camera stability in 0.2.19
 

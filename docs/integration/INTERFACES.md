@@ -189,12 +189,22 @@ it GETs `/camera/frame.jpg` per stream client (two clients maximum), sleeps
 the configured `CAMERA_STREAM_POLL_INTERVAL_MS` between frames, verifies
 bounded complete JPEG boundaries, and emits
 `multipart/x-mixed-replace; boundary=xytheta-frame` to the existing browser
-camera card. The deployed interval is 100 ms, the supported minimum; one
-active Converter monitor measured 7.43 fps, while the uncapped serialized
-single-JPEG path measured about 14.8 fps. Status normalization accepts the
-ESP32's top-level width/height. This deployed monitoring path is read-only
-and does not expose the camera adapter directly to the phone or public
-network.
+camera card. Status normalization accepts the ESP32's top-level width/height.
+
+Polling preview is explicitly non-metrology and now transpiles JPEG through
+Pillow: defaults are longest edge960 px, JPEG quality75 and preview interval
+250 ms (`CAMERA_STREAM_PREVIEW_ENABLED`, `_MAX_EDGE`, `_JPEG_QUALITY`,
+`_INTERVAL_MS`). Each preview part has `X-Camera-Preview-Transcoded:1`;
+disabling preview streams the original JPEG with value0. Native upstream
+MJPEG remains an unchanged proxy labelled0. `/api/v1/still` is unaffected and
+continues to return the complete upstream JPEG plus capture metadata for
+metrology. Preview frames never enter capture-session storage.
+
+Measured on the deployed800x1280 OV5647 path: still246,754 bytes versus
+preview average92,194 bytes at600x960 and2.65 fps including upstream fetch,
+about244 KB/s phone payload. The1920x1520 IMX477 source targets960x760
+preview. This monitoring path stays loopback/Tailscale-HMI only, read-only,
+two clients maximum and exposes no camera configuration or motion authority.
 
 Residual sign follows the existing compensation convention:
 

@@ -1,14 +1,26 @@
 --- a/xytheta-camera-service.py
 +++ b/xytheta-camera-service.py
-@@ -90,6 +90,7 @@ class CameraConfig:
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+
+ import argparse
++import io
+ import json
+ import os
+ import re
+@@ -90,6 +91,11 @@ class CameraConfig:
      status_cache_ms: int = 3_000
      maximum_still_bytes: int = 8 * 1024 * 1024
      maximum_stream_clients: int = 2
 +    stream_poll_interval_ms: int = 1_000
++    stream_preview_enabled: bool = True
++    stream_preview_max_edge: int = 960
++    stream_preview_jpeg_quality: int = 75
++    stream_preview_interval_ms: int = 250
 
      @classmethod
      def from_environment(
-@@ -156,6 +157,12 @@ class CameraConfig:
+@@ -156,6 +162,34 @@ class CameraConfig:
                  minimum=1,
                  maximum=8,
              ),
@@ -18,10 +30,32 @@
 +                minimum=100,
 +                maximum=10_000,
 +            ),
++            stream_preview_enabled=parse_bool(
++                value("CAMERA_STREAM_PREVIEW_ENABLED", "true"),
++                "CAMERA_STREAM_PREVIEW_ENABLED",
++            ),
++            stream_preview_max_edge=parse_int(
++                value("CAMERA_STREAM_PREVIEW_MAX_EDGE", "960"),
++                "CAMERA_STREAM_PREVIEW_MAX_EDGE",
++                minimum=320,
++                maximum=4096,
++            ),
++            stream_preview_jpeg_quality=parse_int(
++                value("CAMERA_STREAM_PREVIEW_JPEG_QUALITY", "75"),
++                "CAMERA_STREAM_PREVIEW_JPEG_QUALITY",
++                minimum=30,
++                maximum=95,
++            ),
++            stream_preview_interval_ms=parse_int(
++                value("CAMERA_STREAM_PREVIEW_INTERVAL_MS", "250"),
++                "CAMERA_STREAM_PREVIEW_INTERVAL_MS",
++                minimum=100,
++                maximum=10_000,
++            ),
          )
          config.validate()
          return config
-@@ -188,6 +195,10 @@ class CameraConfig:
+@@ -188,6 +222,22 @@ class CameraConfig:
              raise ValueError("CAMERA_MAXIMUM_STILL_BYTES is outside its limit.")
          if not 1 <= self.maximum_stream_clients <= 8:
              raise ValueError("CAMERA_MAXIMUM_STREAM_CLIENTS is outside its limit.")
@@ -29,10 +63,22 @@
 +            raise ValueError(
 +                "CAMERA_STREAM_POLL_INTERVAL_MS is outside its limit."
 +            )
++        if not 320 <= self.stream_preview_max_edge <= 4096:
++            raise ValueError(
++                "CAMERA_STREAM_PREVIEW_MAX_EDGE is outside its limit."
++            )
++        if not 30 <= self.stream_preview_jpeg_quality <= 95:
++            raise ValueError(
++                "CAMERA_STREAM_PREVIEW_JPEG_QUALITY is outside its limit."
++            )
++        if not 100 <= self.stream_preview_interval_ms <= 10_000:
++            raise ValueError(
++                "CAMERA_STREAM_PREVIEW_INTERVAL_MS is outside its limit."
++            )
          if self.stale_after_ms < self.http_timeout_ms:
              raise ValueError(
                  "CAMERA_STALE_AFTER_MS must not be shorter than "
-@@ -337,6 +348,7 @@ def normalize_sources(payload: Any) -> list[dict[str, Any]]:
+@@ -337,6 +387,7 @@ def normalize_sources(payload: Any) -> list[dict[str, Any]]:
                  "current_resolution",
                  "resolution",
              )
@@ -40,7 +86,7 @@
          )
          frame_rate = number_or_none(
              first_value(mapping, "currentFrameRate", "frame_rate", "fps")
-@@ -659,22 +671,55 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
+@@ -659,22 +710,86 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
                      "Content-Type",
                      "multipart/x-mixed-replace; boundary=frame",
                  )
@@ -66,6 +112,7 @@
 +                    self.send_header("Content-Type", content_type)
 +                    self.send_header("Cache-Control", "no-store, no-transform")
 +                    self.send_header("X-Accel-Buffering", "no")
++                    self.send_header("X-Camera-Preview-Transcoded", "0")
 +                    self.send_header("Connection", "close")
 +                    self.end_headers()
 +                    response_started = True
@@ -78,6 +125,9 @@
 +                        self.wfile.flush()
 +                elif normalized_type == "image/jpeg":
 +                    first_payload = self._read_polled_jpeg(upstream)
++                    first_payload, first_transcoded = self._prepare_preview_frame(
++                        first_payload
++                    )
 +                    boundary = "xytheta-frame"
 +                    self.send_response(200)
 +                    self.send_header(
@@ -86,13 +136,35 @@
 +                    )
 +                    self.send_header("Cache-Control", "no-store, no-transform")
 +                    self.send_header("X-Accel-Buffering", "no")
++                    self.send_header(
++                        "X-Camera-Preview-Transcoded",
++                        "1" if first_transcoded else "0",
++                    )
++                    if first_transcoded:
++                        self.send_header(
++                            "X-Camera-Preview-Max-Edge",
++                            str(self.config.stream_preview_max_edge),
++                        )
++                        self.send_header(
++                            "X-Camera-Preview-JPEG-Quality",
++                            str(self.config.stream_preview_jpeg_quality),
++                        )
 +                    self.send_header("Connection", "close")
 +                    self.end_headers()
 +                    response_started = True
 +                    self.close_connection = True
-+                    self._write_polled_frame(boundary, first_payload)
++                    self._write_polled_frame(
++                        boundary,
++                        first_payload,
++                        transcoded=first_transcoded,
++                    )
 +                    while True:
-+                        time.sleep(self.config.stream_poll_interval_ms / 1000)
++                        interval_ms = (
++                            self.config.stream_preview_interval_ms
++                            if self.config.stream_preview_enabled
++                            else self.config.stream_poll_interval_ms
++                        )
++                        time.sleep(interval_ms / 1000)
 +                        next_request = Request(
 +                            self.config.stream_url,
 +                            headers={
@@ -106,13 +178,18 @@
 +                            timeout=self.config.timeout_seconds,
 +                        ) as next_upstream:
 +                            payload = self._read_polled_jpeg(next_upstream)
-+                        self._write_polled_frame(boundary, payload)
++                        payload, transcoded = self._prepare_preview_frame(payload)
++                        self._write_polled_frame(
++                            boundary,
++                            payload,
++                            transcoded=transcoded,
++                        )
 +                else:
 +                    raise ValueError("Camera stream did not return MJPEG or JPEG.")
          except (BrokenPipeError, ConnectionResetError):
              return
          except HTTPError as error:
-@@ -698,6 +743,41 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
+@@ -698,6 +813,90 @@ class CameraRequestHandler(BaseHTTPRequestHandler):
          finally:
              self.state.end_stream()
 
@@ -138,12 +215,61 @@
 +            raise ValueError("Polled camera frame was not a complete JPEG.")
 +        return payload
 +
-+    def _write_polled_frame(self, boundary: str, payload: bytes) -> None:
++    def _prepare_preview_frame(self, payload: bytes) -> tuple[bytes, bool]:
++        if not self.config.stream_preview_enabled:
++            return payload, False
++        try:
++            from PIL import Image
++        except ImportError as error:
++            raise ValueError(
++                "CAMERA_STREAM_PREVIEW_ENABLED requires python3-pil."
++            ) from error
++        try:
++            with Image.open(io.BytesIO(payload)) as image:
++                image.load()
++                width, height = image.size
++                scale = min(
++                    1.0,
++                    self.config.stream_preview_max_edge / max(width, height),
++                )
++                resized = image
++                if scale < 1.0:
++                    target = (
++                        max(1, int(round(width * scale))),
++                        max(1, int(round(height * scale))),
++                    )
++                    resampling = getattr(Image, "Resampling", Image)
++                    resized = image.resize(target, resampling.LANCZOS)
++                if resized.mode not in {"L", "RGB"}:
++                    resized = resized.convert("RGB")
++                output = io.BytesIO()
++                resized.save(
++                    output,
++                    format="JPEG",
++                    quality=self.config.stream_preview_jpeg_quality,
++                    optimize=False,
++                    progressive=False,
++                )
++                preview = output.getvalue()
++        except (OSError, ValueError) as error:
++            raise ValueError("Preview frame could not be transcoded.") from error
++        if not preview.startswith(b"\xff\xd8") or not preview.endswith(b"\xff\xd9"):
++            raise ValueError("Preview transcoder returned an incomplete JPEG.")
++        return preview, True
++
++    def _write_polled_frame(
++        self,
++        boundary: str,
++        payload: bytes,
++        *,
++        transcoded: bool = False,
++    ) -> None:
 +        header = (
 +            f"--{boundary}\r\n"
 +            "Content-Type: image/jpeg\r\n"
 +            f"Content-Length: {len(payload)}\r\n"
 +            f"X-Camera-Received-At: {isoformat(utc_now())}\r\n"
++            f"X-Camera-Preview-Transcoded: {'1' if transcoded else '0'}\r\n"
 +            "\r\n"
 +        ).encode("ascii")
 +        self.wfile.write(header)

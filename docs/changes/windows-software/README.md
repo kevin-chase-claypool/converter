@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-25 | `WSW-20261225-003` | verified | [Separate downscaled phone camera preview from full-resolution metrology stills](2026/2026-12-25-camera-preview-metrology-split.md) | `camera`, `hmi`, `phone`, `preview`, `metrology`, `pillow`, `mjpeg` |
 | 2026-12-25 | `WSW-20261225-002` | implemented | [Record controller execution traces and align planned strokes monotonically](2026/2026-12-25-controller-execution-trace-and-monotonic-alignment.md) | `camera-reconciliation`, `execution-trace`, `time-warp`, `angle-provenance`, `sender`, `controller-telemetry` |
 | 2026-12-25 | `WSW-20261225-001` | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](2026/2026-12-25-provisional-tape-marker-session-pipeline.md) | `camera`, `tape-markers`, `provisional-registration`, `reconciliation`, `rotation`, `repeatability` |
 | 2026-12-25 | `RPSW-20261225-001` | verified | [Stabilize temporal OV5647 camera brightness and color](../rp23cnc-software/2026/2026-12-25-ov5647-temporal-brightness-color-stability.md) | `camera`, `ov5647`, `exposure`, `gain`, `flicker`, `low-luma`, `stability` |

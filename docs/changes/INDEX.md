@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-25 | `WSW-20261225-003` | windows-software, hardware | verified | [Separate downscaled phone camera preview from full-resolution metrology stills](windows-software/2026/2026-12-25-camera-preview-metrology-split.md) |
 | 2026-12-25 | `WSW-20261225-002` | windows-software | implemented | [Record controller execution traces and align planned strokes monotonically](windows-software/2026/2026-12-25-controller-execution-trace-and-monotonic-alignment.md) |
 | 2026-12-25 | `WSW-20261225-001` | windows-software, rp23cnc-software, hardware | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](windows-software/2026/2026-12-25-provisional-tape-marker-session-pipeline.md) |
 | 2026-12-25 | `RPSW-20261225-002` | rp23cnc-software, hardware | implemented | [Prepare OV5647/IMX477 dual-sensor camera firmware for the incoming module](rp23cnc-software/2026/2026-12-25-imx477-b0271-prearrival-camera-integration.md) |

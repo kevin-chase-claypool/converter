@@ -61,6 +61,23 @@ The camera card is read-only monitoring. It has no motion, scan, calibration
 or approval action. The patch is outside this repository's older portrait UI
 source and must be reapplied or upstreamed with the next Turnstone release.
 
+The same patch now separates monitoring from metrology:
+
+- `/api/v1/still` continues to return the unmodified full-resolution upstream
+  JPEG and capture metadata for measurement/capture sessions.
+- `/api/v1/stream` downscales and re-encodes polled preview frames with Pillow
+  (`python3-pil`). Defaults: longest edge960 px, JPEG quality75, preview
+  interval250 ms. Preview frames are never written to disk and cannot enter
+  registration/calibration records.
+- Native upstream MJPEG remains a direct proxy and is labelled preview
+  transcoded=false. A missing Pillow dependency fails the enabled polling
+  preview path without changing the still route.
+
+Measured after deployment on the current800x1280 OV5647 path: full still
+246,754 bytes (800x1280), preview averaging92,194 bytes (600x960) at2.65 fps
+including upstream fetch, about244 KB/s of phone payload. At the expected
+1920x1520 IMX477 source the preview becomes960x760 at the configured cadence.
+
 ## Deployed RPI4-HMI configuration
 
 The machine-side deployment on 2026-11-13 uses:
