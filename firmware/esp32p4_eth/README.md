@@ -81,6 +81,29 @@ payload. These rates describe this serialized HTTP test, not the sensor's
 telemetry is exposed, so thermal margin is not claimed. Automatic rollback of
 an intentionally bad image remains to exercise.
 
+Version 0.2.16 is deployed from `ota_1` to address temporal brightness/color
+blinking observed in the live feed. On the mounted bed scene the original
+OV5647 automatic loop alternated full-frame states: neutral-bed luma was
+roughly `96-99/255` on good frames and `63/255` on spoiled frames, with JPEG
+size alternating between about `312-322 KB` and `180 KB`. The capture boundary
+now measures sampled RGB565 frame luma before JPEG encoding. It maintains a
+high-luma reference, rejects buffers below the larger of `72/255` or `82 %` of
+that reference, and retries up to 12 buffers before encoding. This preserves
+the sensor's calibrated automatic exposure/gain/white-balance response while
+preventing known dark buffers from reaching monitoring or metrology.
+
+`/camera/status` also reports `aec_agc_control`, `last_frame_mean_luma`,
+`good_luma_threshold` and `skipped_low_luma_frames`. Startup explicitly writes
+`0x3503=0` to leave any persistent manual AEC/AGC state. The signed 0.2.16
+image is 1,001,920 bytes with SHA-256
+`22fe413e7179078e9fdef4ff8093257c3275e6f1718ead3902f000a0c3b41c4f`.
+
+Exploratory manual-capture and lower gain-ceiling builds (0.2.11 through
+0.2.15) were rejected: they held a dark green OV5647 response after entering
+manual mode. A physical PoE power cycle is required to clear that latched
+sensor state before judging the restored automatic behavior; the post-cycle
+live stability gate remains open until that evidence is recorded.
+
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
 The repository status, verification evidence, and remaining risks are

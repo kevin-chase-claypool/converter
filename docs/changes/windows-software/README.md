@@ -9,6 +9,7 @@ Newest changes appear first.
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
 | 2026-12-25 | `WSW-20261225-001` | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](2026/2026-12-25-provisional-tape-marker-session-pipeline.md) | `camera`, `tape-markers`, `provisional-registration`, `reconciliation`, `rotation`, `repeatability` |
+| 2026-12-25 | `RPSW-20261225-001` | implemented | [Stabilize temporal OV5647 camera brightness and color](../rp23cnc-software/2026/2026-12-25-ov5647-temporal-brightness-color-stability.md) | `camera`, `ov5647`, `exposure`, `gain`, `flicker`, `low-luma`, `stability` |
 | 2026-12-24 | `RPSW-20261224-002` | verified | [Raise the deployed camera monitor stream rate](../rp23cnc-software/2026/2026-12-24-raise-deployed-camera-monitor-frame-rate.md) | `camera`, `mjpeg`, `single-jpeg`, `stream-rate`, `fps`, `tailscale`, `monitoring`, `camera-adapter` |
 | 2026-12-24 | `RPSW-20261224-001` | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](../rp23cnc-software/2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `brightness`, `ota`, `mounted-camera` |
 | 2026-12-23 | `WSW-20261223-005` | implemented | [Add a read-only unmounted camera preview and bounded capture sessions](2026/2026-12-23-unmounted-camera-preview-and-capture-sessions.md) | `camera`, `unmounted`, `read-only`, `hmi`, `preview`, `capture-session`, `checksum`, `esp32-p4` |

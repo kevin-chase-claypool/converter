@@ -25,6 +25,10 @@ typedef struct {
     uint16_t analog_gain;
     uint32_t max_exposure_lines;
     uint16_t max_gain;
+    uint8_t aec_agc_control;
+    float last_frame_mean_luma;
+    float good_luma_threshold;
+    uint32_t skipped_low_luma_frames;
 } camera_status_t;
 
 const char *camera_state_name(camera_state_t state);

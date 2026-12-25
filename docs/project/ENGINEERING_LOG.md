@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261225-ov5647-temporal-brightness-color-stability"></a>
+### 🟨 2026-12-25 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Diagnose OV5647 temporal brightness/color blinking and deploy frame guard
+
+- Operator supplied three screenshots of erratically blinking camera color.
+  A 30-frame HMI loop reproduced it: neutral-bed luma 63↔99 (range35.97),
+  JPEG180↔322KB, R/G range0.0269, B/G range0.0404. Direct Pi-to-ESP32
+  sampling ruled out the Pi proxy/image transform; upstream JPEGs already
+  alternated good and dark states.
+- Register trace showed exposure near1554 lines while autonomous gain/status
+  states cycled through544,992 and1023; every third delivered frame was dark.
+  Fault hypothesis: OV5647 internal AEC/AGC enters an unstable top-end state
+  under current mounted scene.
+- Tried and rejected signed versions0.2.11/0.2.12 manual AEC/AGC (`0x3503=3`)
+  and0.2.13/0.2.14 lower gain ceilings: each held a dark green response even
+  with stable frame size. These experiments latched sensor state that OTA
+  reboot/software reset did not clear; physical PoE cycle is pending.
+- Deployed signed0.2.16 (1,001,920 bytes; SHA256
+  `22fe413e7179078e9fdef4ff8093257c3275e6f1718ead3902f000a0c3b41c4f`).
+  It explicitly requests automatic mode, samples RGB565 luma before JPEG, and
+  rejects buffers below max(72,0.82×high-luma reference), retrying at most12
+  buffers. `/camera/status` adds `aec_agc_control`, `last_frame_mean_luma`,
+  `good_luma_threshold`, `skipped_low_luma_frames`.
+- Added `tools/camera_color_stability.py` with red/green gates and tests.
+  Pre-fix live run failed all three gates. On the latched dark response the
+  frame guard demonstrably rejected11/12 buffers at luma29-30, threshold72;
+  final bright-state validation awaits one physical PoE power cycle.
+- Evidence: `RPSW-20261225-001`;
+  `docs/report/lab-notes/2026-12-25-ov5647-temporal-brightness-color-stability.md`;
+  `firmware/esp32p4_eth/README.md`; `docs/integration/INTERFACES.md`.
+- Category: rp23cnc-software, windows-software, hardware, camera, ov5647,
+  exposure, gain, flicker, frame-quality, stability.
+
 <a id="elog-20261225-provisional-tape-fine-sweep-and-session-pipeline"></a>
 ### 🟩 2026-12-25 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Provisional tape recognition and directional evidence pipeline
 

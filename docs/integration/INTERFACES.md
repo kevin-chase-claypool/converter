@@ -60,11 +60,18 @@ the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
 0.2.x diagnostics repeatedly; the ESP32 verified and downloaded them through
 the switch, booted the alternating slot, and restored Ethernet/OTA service.
 The camera route belongs only to the vision node and conveys no motion or
-RP23CNC control authority. Current 0.2.10 reports the OV5647 ready at 800x1280;
+RP23CNC control authority. Current 0.2.16 reports the OV5647 ready at 800x1280;
 `/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up, with the
-sensor's auto-exposure/gain ceilings restored for the mounted bed view.
-/camera/status additionally reports integer exposure lines, maximum exposure
-lines and raw analog gain/maximum gain codes for low-light diagnosis.
+sensor's automatic exposure/gain/white-balance response and a capture-boundary
+low-luma frame guard for the mounted bed view.
+`/camera/status` additionally reports integer exposure lines, maximum exposure
+lines, raw analog gain/maximum gain codes, `aec_agc_control`,
+`last_frame_mean_luma`, `good_luma_threshold` and
+`skipped_low_luma_frames` for low-light/temporal-stability diagnosis. A frame
+request discards low-luma buffers below the larger of 72/255 or 82 % of the
+recent high-luma reference before hardware JPEG encoding, retrying up to 12
+buffers; delivered frame rate therefore describes valid frames rather than
+the sensor's internal 50 fps.
 Version 0.2.6 used 800x800. The sensor mode is fixed at boot; clients must use
 the dimensions reported by `/camera/status` rather than assuming square
 images.

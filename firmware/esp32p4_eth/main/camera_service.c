@@ -27,20 +27,29 @@
 #define CAMERA_WARMUP_FRAMES 10
 #define OV5647_I2C_ADDRESS 0x36
 #define CAMERA_I2C_TIMEOUT_MS 100
+#define CAMERA_MAX_CAPTURE_ATTEMPTS 12
+#define CAMERA_MIN_GOOD_LUMA 72.0f
+#define CAMERA_GOOD_LUMA_RATIO 0.82f
 
 typedef struct {
     uint16_t reg;
     uint8_t value;
 } camera_sensor_register_t;
 
+#define OV5647_AEC_AGC_CONTROL_REG 0x3503
+
 /*
  * The vendor 800x1280 RAW8 mode leaves the sensor's internal AEC/AGC ceilings
- * at 0x0040 exposure lines and 0x0022 gain, which produces luma around 8/255
- * under the mounted bed lighting. Restore the full nominal frame exposure and
- * a practical analog gain ceiling; the sensor's own AE loop still chooses the
- * actual exposure and gain continuously.
+ * at 0x0040 exposure lines and 0x0022 gain. The full exposure ceiling and a
+ * high gain ceiling are therefore required for the mounted scene. A 0x03ff
+ * gain ceiling allows the autonomous loop to enter an intermittent dark state:
+ * neutral-bed luma falls from about 96-99 to 63/255 roughly every third frame.
+ * Lower ceilings and forced manual control were tested and rejected because
+ * they held a dark green image. Keep automatic AEC/AGC/AWB in their calibrated
+ * range and reject spoiled low-luma buffers at the capture boundary instead.
  */
 static const camera_sensor_register_t s_sensor_exposure_tuning[] = {
+    {0x3503, 0x00}, /* explicitly restart automatic AEC/AGC after any manual state */
     {0x3a14, 0x06}, /* AEC max exposure high: 0x06c1 = 1729 lines (VTS - 4) */
     {0x3a15, 0xc1}, /* AEC max exposure low */
     {0x3a18, 0x03}, /* AGC max gain high: 0x03ff */
@@ -66,6 +75,7 @@ static uint32_t s_jpeg_buffer_size;
 static i2c_master_bus_handle_t s_i2c_bus;
 static i2c_master_dev_handle_t s_sensor_i2c;
 static char s_failure_detail[160];
+static float s_good_luma_reference;
 
 static void set_state(camera_state_t state, const char *detail)
 {
@@ -160,6 +170,27 @@ static void scan_sccb(char *output, size_t output_size)
     }
 }
 
+static esp_err_t write_sensor_registers(
+    const camera_sensor_register_t *settings,
+    size_t setting_count)
+{
+    esp_err_t ret = ESP_OK;
+    for (size_t i = 0; i < setting_count; ++i) {
+        const camera_sensor_register_t *setting = &settings[i];
+        const uint8_t payload[3] = {
+            (uint8_t)(setting->reg >> 8),
+            (uint8_t)(setting->reg & 0xff),
+            setting->value,
+        };
+        ret = i2c_master_transmit(s_sensor_i2c, payload, sizeof(payload), CAMERA_I2C_TIMEOUT_MS);
+        if (ret != ESP_OK) {
+            ESP_LOGW(TAG, "Sensor tuning write 0x%04x failed: %s", setting->reg, esp_err_to_name(ret));
+            return ret;
+        }
+    }
+    return ESP_OK;
+}
+
 static esp_err_t tune_sensor_exposure(void)
 {
     i2c_device_config_t device = {
@@ -173,20 +204,14 @@ static esp_err_t tune_sensor_exposure(void)
         return ret;
     }
 
-    for (size_t i = 0; i < sizeof(s_sensor_exposure_tuning) / sizeof(s_sensor_exposure_tuning[0]); ++i) {
-        const camera_sensor_register_t *setting = &s_sensor_exposure_tuning[i];
-        const uint8_t payload[3] = {
-            (uint8_t)(setting->reg >> 8),
-            (uint8_t)(setting->reg & 0xff),
-            setting->value,
-        };
-        ret = i2c_master_transmit(s_sensor_i2c, payload, sizeof(payload), CAMERA_I2C_TIMEOUT_MS);
-        if (ret != ESP_OK) {
-            ESP_LOGW(TAG, "Sensor tuning write 0x%04x failed: %s", setting->reg, esp_err_to_name(ret));
-            return ret;
-        }
+    ret = write_sensor_registers(
+        s_sensor_exposure_tuning,
+        sizeof(s_sensor_exposure_tuning) / sizeof(s_sensor_exposure_tuning[0]));
+    if (ret != ESP_OK) {
+        return ret;
     }
-    ESP_LOGI(TAG, "OV5647 exposure ceilings restored: max exposure 1729 lines, max gain 0x03ff");
+    ESP_LOGI(TAG,
+             "OV5647 automatic capture enabled: max exposure 1729 lines, max gain 0x03ff");
     return ESP_OK;
 }
 
@@ -211,6 +236,7 @@ static void capture_sensor_exposure_status(void)
     uint8_t gain[2];
     uint8_t max_exposure[2];
     uint8_t max_gain[2];
+    uint8_t control;
     if (read_sensor_register(0x3500, &exposure[0]) != ESP_OK ||
         read_sensor_register(0x3501, &exposure[1]) != ESP_OK ||
         read_sensor_register(0x3502, &exposure[2]) != ESP_OK ||
@@ -219,7 +245,8 @@ static void capture_sensor_exposure_status(void)
         read_sensor_register(0x3a14, &max_exposure[0]) != ESP_OK ||
         read_sensor_register(0x3a15, &max_exposure[1]) != ESP_OK ||
         read_sensor_register(0x3a18, &max_gain[0]) != ESP_OK ||
-        read_sensor_register(0x3a19, &max_gain[1]) != ESP_OK) {
+        read_sensor_register(0x3a19, &max_gain[1]) != ESP_OK ||
+        read_sensor_register(OV5647_AEC_AGC_CONTROL_REG, &control) != ESP_OK) {
         return;
     }
     xSemaphoreTake(s_status_lock, portMAX_DELAY);
@@ -232,7 +259,58 @@ static void capture_sensor_exposure_status(void)
     s_status.analog_gain = (uint16_t)sensor_pair(gain);
     s_status.max_exposure_lines = sensor_pair(max_exposure);
     s_status.max_gain = (uint16_t)sensor_pair(max_gain);
+    s_status.aec_agc_control = control;
     xSemaphoreGive(s_status_lock);
+}
+
+static float measure_frame_mean_luma(const uint8_t *frame)
+{
+    if (frame == NULL || s_video_format.fmt.pix.pixelformat != V4L2_PIX_FMT_RGB565) {
+        return -1.0f;
+    }
+
+    const uint16_t *pixels = (const uint16_t *)frame;
+    const uint32_t pixel_count =
+        s_video_format.fmt.pix.width * s_video_format.fmt.pix.height;
+    uint64_t luma_sum = 0;
+    uint32_t sample_count = 0;
+    for (uint32_t index = 0; index < pixel_count; index += 97) {
+        const uint16_t pixel = pixels[index];
+        const uint32_t red = ((pixel >> 11) & 0x1f) * 527 + 23;
+        const uint32_t green = ((pixel >> 5) & 0x3f) * 259 + 33;
+        const uint32_t blue = (pixel & 0x1f) * 527 + 23;
+        const uint32_t red8 = red >> 6;
+        const uint32_t green8 = green >> 6;
+        const uint32_t blue8 = blue >> 6;
+        luma_sum += (77 * red8 + 150 * green8 + 29 * blue8) >> 8;
+        sample_count++;
+    }
+    return sample_count == 0 ? -1.0f : (float)luma_sum / (float)sample_count;
+}
+
+static float good_luma_threshold(void)
+{
+    const float relative = s_good_luma_reference * CAMERA_GOOD_LUMA_RATIO;
+    return relative > CAMERA_MIN_GOOD_LUMA ? relative : CAMERA_MIN_GOOD_LUMA;
+}
+
+static bool accept_frame_luma(float mean_luma)
+{
+    if (mean_luma < 0.0f) {
+        return true;
+    }
+    if (mean_luma > s_good_luma_reference) {
+        s_good_luma_reference = mean_luma;
+    }
+    const float threshold = good_luma_threshold();
+    if (mean_luma >= threshold) {
+        const float update = s_good_luma_reference * 0.995f + mean_luma * 0.005f;
+        if (update < s_good_luma_reference) {
+            s_good_luma_reference = update;
+        }
+        return true;
+    }
+    return false;
 }
 
 static esp_err_t initialize_camera(void)
@@ -348,6 +426,10 @@ static esp_err_t initialize_camera(void)
         };
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_DQBUF, &buffer), fail, TAG,
                           "Warm-up dequeue %u", i);
+        const float luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
+        if (luma > s_good_luma_reference) {
+            s_good_luma_reference = luma;
+        }
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG,
                           "Warm-up requeue %u", i);
         vTaskDelay(pdMS_TO_TICKS(60));
@@ -431,16 +513,35 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
     };
     esp_err_t err = ESP_OK;
     bool dequeued = false;
-    if (ioctl(s_video_fd, VIDIOC_DQBUF, &buffer) != 0) {
-        err = ESP_FAIL;
-        ESP_LOGE(TAG, "Dequeue frame failed");
-        goto out;
-    }
-    dequeued = true;
-    if (!(buffer.flags & V4L2_BUF_FLAG_DONE) || buffer.index >= CAMERA_BUFFER_COUNT) {
-        err = ESP_ERR_INVALID_RESPONSE;
-        ESP_LOGE(TAG, "Invalid dequeued frame");
-        goto out;
+    float mean_luma = -1.0f;
+    uint32_t attempt = 0;
+    for (; attempt < CAMERA_MAX_CAPTURE_ATTEMPTS; ++attempt) {
+        if (ioctl(s_video_fd, VIDIOC_DQBUF, &buffer) != 0) {
+            err = ESP_FAIL;
+            ESP_LOGE(TAG, "Dequeue frame failed");
+            goto out;
+        }
+        dequeued = true;
+        if (!(buffer.flags & V4L2_BUF_FLAG_DONE) || buffer.index >= CAMERA_BUFFER_COUNT) {
+            err = ESP_ERR_INVALID_RESPONSE;
+            ESP_LOGE(TAG, "Invalid dequeued frame");
+            goto out;
+        }
+        mean_luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
+        if (accept_frame_luma(mean_luma) || attempt + 1 == CAMERA_MAX_CAPTURE_ATTEMPTS) {
+            break;
+        }
+        xSemaphoreTake(s_status_lock, portMAX_DELAY);
+        s_status.skipped_low_luma_frames++;
+        s_status.last_frame_mean_luma = mean_luma;
+        s_status.good_luma_threshold = good_luma_threshold();
+        xSemaphoreGive(s_status_lock);
+        if (ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
+            ESP_LOGE(TAG, "Requeue rejected frame failed");
+            err = ESP_FAIL;
+            goto out;
+        }
+        dequeued = false;
     }
 
     capture_sensor_exposure_status();
@@ -460,6 +561,8 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
         xSemaphoreTake(s_status_lock, portMAX_DELAY);
         s_status.frames_encoded++;
         s_status.last_jpeg_bytes = encoded_size;
+        s_status.last_frame_mean_luma = mean_luma;
+        s_status.good_luma_threshold = good_luma_threshold();
         xSemaphoreGive(s_status_lock);
         ESP_LOGI(TAG, "Captured JPEG: %u bytes", encoded_size);
     }

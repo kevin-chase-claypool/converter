@@ -1,0 +1,119 @@
+# OV5647 temporal brightness/color stability diagnosis
+
+- Date: 2026-12-25
+- Camera: Waveshare OV5647, 800x1280 RAW8 50 fps, hardware JPEG quality 80
+- Path: ESP32-P4 10.10.10.3 -> PI4 `xytheta-camera.service` ->
+  Tailscale HMI still/stream
+- Firmware before: 0.2.10; exploratory 0.2.11-0.2.15; deployed candidate 0.2.16
+- Result: fault reproduced and mitigation deployed; final post-power-cycle
+  bright-frame verification pending
+- Change: `RPSW-20261225-001`
+
+## Symptom and first numeric loop
+
+The operator supplied three screenshots of the live camera card and reported
+that color blinked erratically. Their cropped neutral-scene measurements
+already showed the same color ratios but different exposure levels; the
+second capture was visibly darker.
+
+The repeatable live check is:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  tools\camera_color_stability.py `
+  --still-url https://rpi4-hmi.tail9c7564.ts.net/api/camera/still `
+  --samples 30 --interval-seconds 0.08 --verbose
+```
+
+Before any fix this command exited 1:
+
+```text
+neutral_luma_min=62.9963  neutral_luma_max=98.9712  range=35.9749
+red_green_ratio_range=0.026887
+blue_green_ratio_range=0.040369
+jpeg_bytes_min=180071  jpeg_bytes_max=322218
+```
+
+The 30 rows visibly alternated around 96-99/255 and 63/255. The same pattern
+occurred through direct Pi-to-ESP32 requests, so the proxy was not generating
+the brightness change.
+
+## Register trace
+
+A direct Pi request loop correlated each JPEG with the rolling status fields:
+
+```text
+00 bytes=180439 exp=1554 gain= 992 neutralY=63.61
+01 bytes=312854 exp=1554 gain= 544 neutralY=96.27
+02 bytes=181082 exp=1554 gain=1023 neutralY=63.32
+03 bytes=320632 exp=1554 gain= 992 neutralY=98.54
+04 bytes=311729 exp=1554 gain= 544 neutralY=96.33
+05 bytes=181219 exp=1554 gain=1023 neutralY=63.30
+```
+
+Exposure stayed at 1554 lines while the autonomous loop moved near its gain
+ceiling; every third delivered state was a dark frame. JPEG size and decoded
+neutral-scene luma gave independent, aligned classifications of good versus
+spoiled frames.
+
+## Exploratory firmware and rejected approaches
+
+Signed OTA releases were deployed through the normal PI4 path at each step:
+
+- 0.2.11: manually set `0x3503=3`, exposure 1554 lines, gain 0x0220. Result:
+  perfectly steady but dark green (`Y≈30`, R/G≈0.35-0.78 depending gain).
+- 0.2.12: manual mode with gain 0x03ff. Result: still dark green `Y≈29`,
+  proving the status gain code alone did not describe the good automatic
+  sensor state.
+- 0.2.13: automatic mode with max gain 0x0220. Result: stable `~102 KB`,
+  under-exposed.
+- 0.2.14: automatic mode with max gain 0x03e0. Result: stable `~167 KB`,
+  still dark green `Y≈28`, R/G≈0.75, B/G≈0.52.
+- 0.2.15: restored automatic ceilings 0x03ff plus a low-luma frame guard.
+  Result: the manual-testing state remained latched across OTA reboot; every
+  raw buffer measured 29-30 luma, threshold 72, and 11/12 buffers were
+  rejected per request.
+- 0.2.16: added explicit `0x3503=0` startup request. OTA reboot alone still
+  did not clear the latched sensor state; a physical PoE cycle is pending.
+
+The failed approaches are useful: the OV5647 automatic response depends on
+internal state beyond the four register values previously logged. Entering
+manual mode or lowering max-gain ceiling values is not a valid stabilization
+strategy on this mounted camera.
+
+## Deployed mitigation for 0.2.16
+
+`camera_service.c` now samples RGB565 pixels from each dequeued buffer before
+JPEG encoding. Warm-up establishes a high-luma reference. A frame is accepted
+when its mean luma is at least the larger of 72/255 or 82 % of that reference.
+Up to 12 buffers may be rejected before encoding, with each rejection counted
+and exposed in `/camera/status`.
+
+New status fields:
+
+- `aec_agc_control` (register 0x3503; 0 means automatic)
+- `last_frame_mean_luma`
+- `good_luma_threshold`
+- `skipped_low_luma_frames`
+
+The signed 0.2.16 image is 1,001,920 bytes, SHA-256
+`22fe413e7179078e9fdef4ff8093257c3275e6f1718ead3902f000a0c3b41c4f`.
+After OTA the ESP32 reported version 0.2.16, Ethernet 100 Mb/s full duplex,
+and camera ready from `ota_1`.
+
+The guard was observed rejecting the latched dark response. It must now be
+verified against the normal bright automatic response after the one-time
+physical PoE cycle:
+
+1. Pull ESP32-P4 PoE for about five seconds and reconnect.
+2. Confirm `/health` uptime resets and version remains 0.2.16.
+3. Run the stability command for at least 30 samples.
+4. Confirm luma/R/G/B/G gates pass, direct status shows automatic control,
+   and no manual/low-gain experimental firmware is reconsidered.
+
+## Authority
+
+This is read-only camera monitoring and quality gating. It issues no motion,
+does not change P100 or bed compensation, and does not grant metrology or
+reconciliation authority. A clean stable image is a prerequisite for later
+camera calibration, not a calibration result.

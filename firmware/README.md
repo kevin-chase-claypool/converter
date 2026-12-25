@@ -30,9 +30,9 @@ The ESP32-P4 Ethernet application is a third, independent firmware boundary:
 it does not participate in motion or pen-force control. Its current headless
 foundation boots entirely from internal flash, joins the private plotter
 network with PoE, serves health/OTA routes, stages signed updates through the
-PI4, and captures hardware-JPEG stills from the OV5647. Deployed 0.2.8 keeps
-the 800x1280 mode and restores the OV5647 auto-exposure/gain ceilings that
-were starving the mounted bed view of light. See
+PI4, and captures hardware-JPEG stills from the OV5647. Deployed 0.2.16 keeps
+the 800x1280 mode, automatic exposure/gain control, and low-luma frame
+rejection for the mounted bed view. See
 [`esp32p4_eth/README.md`](esp32p4_eth/README.md).
 
 ## Integration contract

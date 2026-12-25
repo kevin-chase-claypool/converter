@@ -101,6 +101,10 @@ static esp_err_t camera_status_handler(httpd_req_t *request)
     cJSON_AddNumberToObject(root, "max_exposure_lines", camera.max_exposure_lines);
     cJSON_AddNumberToObject(root, "analog_gain", camera.analog_gain);
     cJSON_AddNumberToObject(root, "max_gain", camera.max_gain);
+    cJSON_AddNumberToObject(root, "aec_agc_control", camera.aec_agc_control);
+    cJSON_AddNumberToObject(root, "last_frame_mean_luma", camera.last_frame_mean_luma);
+    cJSON_AddNumberToObject(root, "good_luma_threshold", camera.good_luma_threshold);
+    cJSON_AddNumberToObject(root, "skipped_low_luma_frames", camera.skipped_low_luma_frames);
     return send_json(request, root);
 }
 
