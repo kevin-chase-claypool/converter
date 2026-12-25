@@ -1,0 +1,2331 @@
+{
+  "session_id": "codex-tape-fine-20261225",
+  "motor_deg_per_bed_rev": 4331.97,
+  "records": [
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-D-010",
+      "pass": "fwd",
+      "label": "D",
+      "logical_bed_deg": 10,
+      "physical_bed_deg": 370,
+      "commanded_work_a_motor_deg": 4452.198,
+      "final_job_state": "Completed",
+      "job_id": "0e65ad154fa1-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4452.1939999999995,
+      "machine_a_motor_deg": 26276.652,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26276.652,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:07:58.8214885+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:07:58.1117433+00:00",
+        "registeredObservedAt": "2026-12-25T19:07:58.1117433+00:00",
+        "penClearObservedAt": "2026-12-25T19:07:58.1117433+00:00",
+        "parkedObservedAt": "2026-12-25T19:07:58.1117433+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:02Z",
+      "frames": [
+        {
+          "file": "fwd-D-010-01.jpg",
+          "bytes": 137005,
+          "sha256": "622b16d0d542a8ba0c65e45464b05444c04571bc4f1b8a1f0b0c817d372e9aa6"
+        },
+        {
+          "file": "fwd-D-010-02.jpg",
+          "bytes": 137039,
+          "sha256": "415b57e5bd01b3dcf3a9af5751ffec1ed5b7557894418dbf4f1406e0172da81e"
+        },
+        {
+          "file": "fwd-D-010-03.jpg",
+          "bytes": 136501,
+          "sha256": "edf47cf7cd958169a252fb27ab8d3209722e7f15a055d7a04ae358de596e5f3c"
+        },
+        {
+          "file": "fwd-D-010-04.jpg",
+          "bytes": 136599,
+          "sha256": "b3ed5a8afa8eb419d23ff8496b08538f03c188f69abc9714ed1168a4ba5dc683"
+        },
+        {
+          "file": "fwd-D-010-05.jpg",
+          "bytes": 136539,
+          "sha256": "65380cc7c17336a741eb99d3c96ea28614754ea9f551844646b6b06fd69cc828"
+        },
+        {
+          "file": "fwd-D-010-06.jpg",
+          "bytes": 136338,
+          "sha256": "e3f39d216fe3f2a5d4493b8e33e539dd3a9a0b4f8fb1e05e8e31a89f91c66e49"
+        },
+        {
+          "file": "fwd-D-010-07.jpg",
+          "bytes": 136138,
+          "sha256": "848c35d97fe40cdef5f43557fc43217b9989fa44a8ed4098cd572573ee012da5"
+        },
+        {
+          "file": "fwd-D-010-08.jpg",
+          "bytes": 135884,
+          "sha256": "ae3a5ec6bf6ff2d09cac33a63cdb107e26e2e07fe9d53af42261a5ad2c7bd68e"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-D-020",
+      "pass": "fwd",
+      "label": "D",
+      "logical_bed_deg": 20,
+      "physical_bed_deg": 380,
+      "commanded_work_a_motor_deg": 4572.53,
+      "final_job_state": "Completed",
+      "job_id": "759d9ba84cc2-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4572.5689999999995,
+      "machine_a_motor_deg": 26397.027,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26397.027,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:06.3459504+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:05.462965+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:05.462965+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:05.462965+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:05.462965+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:10Z",
+      "frames": [
+        {
+          "file": "fwd-D-020-01.jpg",
+          "bytes": 143485,
+          "sha256": "edd52b7a38d1dfdf4e92b7e16352fefe99248edab1f2d40004b46111110a2340"
+        },
+        {
+          "file": "fwd-D-020-02.jpg",
+          "bytes": 143372,
+          "sha256": "71c76cb14c9ef4023a611706194b3ecfc8779e7eed60c67f48b2f7e4d1f69e87"
+        },
+        {
+          "file": "fwd-D-020-03.jpg",
+          "bytes": 143325,
+          "sha256": "987f711fb2549c0707b3ca35bb5710143ccd6184362aa21c15fb0f04d2c1d59f"
+        },
+        {
+          "file": "fwd-D-020-04.jpg",
+          "bytes": 143139,
+          "sha256": "4eb531007fa38be36bda7fed1b0b76e2a304e10da6e66b6b046774128cb32c1b"
+        },
+        {
+          "file": "fwd-D-020-05.jpg",
+          "bytes": 142632,
+          "sha256": "2d46e3c9bae65b217441b7168dfade4d84d1d40bb3c29d70eaea96d748ba5816"
+        },
+        {
+          "file": "fwd-D-020-06.jpg",
+          "bytes": 143177,
+          "sha256": "fedc69f091359af638c9f3516afdafcf993be8501d59396d7bfc3c9207189b37"
+        },
+        {
+          "file": "fwd-D-020-07.jpg",
+          "bytes": 143156,
+          "sha256": "6f00e07d022aa699b4d0d278c747976952cb25bb11dfe63b2d7d8416be26e419"
+        },
+        {
+          "file": "fwd-D-020-08.jpg",
+          "bytes": 143284,
+          "sha256": "d834495e01c5d4468a6c1c3da203f39ab4fd13bf5caa341c5ec4ce7c1a1665bd"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-D-030",
+      "pass": "fwd",
+      "label": "D",
+      "logical_bed_deg": 30,
+      "physical_bed_deg": 390,
+      "commanded_work_a_motor_deg": 4692.863,
+      "final_job_state": "Completed",
+      "job_id": "0bcae07951db-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4692.9439999999995,
+      "machine_a_motor_deg": 26517.402,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26517.402,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:13.7277599+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:12.9078266+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:12.9078266+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:12.9078266+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:12.9078266+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:17Z",
+      "frames": [
+        {
+          "file": "fwd-D-030-01.jpg",
+          "bytes": 134424,
+          "sha256": "f70d38adc24cf0dcdd197f45a60798aaaae9fba01a93c66b705cd8093773df8a"
+        },
+        {
+          "file": "fwd-D-030-02.jpg",
+          "bytes": 134688,
+          "sha256": "64b2d9234bd6ca964b05441ef9cadc545b8c26b8451583e4ad404369ebe63ab8"
+        },
+        {
+          "file": "fwd-D-030-03.jpg",
+          "bytes": 134134,
+          "sha256": "180c06c0421bd706c36a56c96427383def4d05002b05de942633f0024dbd4739"
+        },
+        {
+          "file": "fwd-D-030-04.jpg",
+          "bytes": 134313,
+          "sha256": "b977f736e4e82c14aed9bcd9f56ed7aab172ba1c5967b4e481ee742e1d77699d"
+        },
+        {
+          "file": "fwd-D-030-05.jpg",
+          "bytes": 134232,
+          "sha256": "c1ff093062f4063b97058c21391701dfe61dc6b4594800d19c2c88d5c7487304"
+        },
+        {
+          "file": "fwd-D-030-06.jpg",
+          "bytes": 133878,
+          "sha256": "5532cb423cf31544099f67c5ce6a082c63a557552b8d49465da07666ddc7c881"
+        },
+        {
+          "file": "fwd-D-030-07.jpg",
+          "bytes": 134714,
+          "sha256": "63901da42c94e912f0c2f67cdd0545c1c4ba46bf4224d098f2dbd67e3946ae1d"
+        },
+        {
+          "file": "fwd-D-030-08.jpg",
+          "bytes": 134663,
+          "sha256": "6ada37d76242d58f37b098a31f469da97ce899bb195ae5f2cd6eaa1093b99cbd"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-D-040",
+      "pass": "fwd",
+      "label": "D",
+      "logical_bed_deg": 40,
+      "physical_bed_deg": 400,
+      "commanded_work_a_motor_deg": 4813.196,
+      "final_job_state": "Completed",
+      "job_id": "86d6beb6112e-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4813.094000000001,
+      "machine_a_motor_deg": 26637.552,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26637.552,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:20.3886551+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:19.5965419+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:19.5965419+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:19.5965419+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:19.5965419+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:24Z",
+      "frames": [
+        {
+          "file": "fwd-D-040-01.jpg",
+          "bytes": 118329,
+          "sha256": "727208fcd066e5c56b6a7f8bba056e9d467e205af1adf98d175134fa27fb7885"
+        },
+        {
+          "file": "fwd-D-040-02.jpg",
+          "bytes": 118050,
+          "sha256": "4cd994f4ee174d976737380397153563cec92309368d9fe5244769aaff3830ca"
+        },
+        {
+          "file": "fwd-D-040-03.jpg",
+          "bytes": 117679,
+          "sha256": "197ba55345c631b34cabb1d60f3d93abed5f03d09f1b68b6a092447547f77ea9"
+        },
+        {
+          "file": "fwd-D-040-04.jpg",
+          "bytes": 117688,
+          "sha256": "a088ba317e0010479b4e7f9b64d6975732ed3c7c3ddbce587654376ad070807f"
+        },
+        {
+          "file": "fwd-D-040-05.jpg",
+          "bytes": 117601,
+          "sha256": "496ab9bf136f7a5232b2b1d1a76e1b427d06753e4c611fb9b37de7f93c0f1ea2"
+        },
+        {
+          "file": "fwd-D-040-06.jpg",
+          "bytes": 117602,
+          "sha256": "869f511511230fe65c0da39c5307f4490b96eee39dee80f799fef00d6b500f16"
+        },
+        {
+          "file": "fwd-D-040-07.jpg",
+          "bytes": 117471,
+          "sha256": "23610543a1a3fceffcd5e860a62bc8ca11f7ac1f5727a05bbe9a215b0ab5591b"
+        },
+        {
+          "file": "fwd-D-040-08.jpg",
+          "bytes": 117907,
+          "sha256": "b34c2b86c0c168ab282944df58f993ca351bce23f206cd4cfc334dcfd875a56d"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-C-100",
+      "pass": "fwd",
+      "label": "C",
+      "logical_bed_deg": 100,
+      "physical_bed_deg": 460,
+      "commanded_work_a_motor_deg": 5535.192,
+      "final_job_state": "Completed",
+      "job_id": "9ef224cffbef-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5535.120000000003,
+      "machine_a_motor_deg": 27359.578,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27359.578,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:30.8831452+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:30.2623405+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:30.2623405+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:30.2623405+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:30.2623405+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:34Z",
+      "frames": [
+        {
+          "file": "fwd-C-100-01.jpg",
+          "bytes": 131625,
+          "sha256": "25e4b66bb3d061b5716ed85084f264866e9a56482dfa366cf9753c2daf461f23"
+        },
+        {
+          "file": "fwd-C-100-02.jpg",
+          "bytes": 131787,
+          "sha256": "43d409c0f5e6ac7dd0d365613eac6e298c0df38e8baff935e54669a7008664e6"
+        },
+        {
+          "file": "fwd-C-100-03.jpg",
+          "bytes": 132114,
+          "sha256": "82dfed3094862552e8e3798e6fab0e7a84abf0d215ed849566fd489116ccc442"
+        },
+        {
+          "file": "fwd-C-100-04.jpg",
+          "bytes": 132578,
+          "sha256": "a631c8ac972eb1286b807d70c6059304463c678163459263cf66c69f52ed2794"
+        },
+        {
+          "file": "fwd-C-100-05.jpg",
+          "bytes": 132330,
+          "sha256": "74ceea4486da0f652664aab7860838f2ee6768132cb9fe8a85bf61347cec9180"
+        },
+        {
+          "file": "fwd-C-100-06.jpg",
+          "bytes": 132291,
+          "sha256": "bfb11af425a6aadcc74e0365c009e9c5594e4fe6cccf4f1487b6988a8a89593a"
+        },
+        {
+          "file": "fwd-C-100-07.jpg",
+          "bytes": 132449,
+          "sha256": "6ce875f7c2fc1c987580a018c12526f35c223170c72200905efa5ab66e3c3a6d"
+        },
+        {
+          "file": "fwd-C-100-08.jpg",
+          "bytes": 132382,
+          "sha256": "644615ccb4b5f8001c2d54f390b4608031f905522cb9817f599465617f5178ab"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-C-110",
+      "pass": "fwd",
+      "label": "C",
+      "logical_bed_deg": 110,
+      "physical_bed_deg": 470,
+      "commanded_work_a_motor_deg": 5655.524,
+      "final_job_state": "Completed",
+      "job_id": "d888d3910f54-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5655.495000000003,
+      "machine_a_motor_deg": 27479.953,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27479.953,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:37.4581862+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:36.6961735+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:36.6961735+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:36.6961735+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:36.6961735+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:41Z",
+      "frames": [
+        {
+          "file": "fwd-C-110-01.jpg",
+          "bytes": 137015,
+          "sha256": "7935be428ee8d1a8cdc75773f20eb56e1d07db318f81d29e8b5a771ace5bbb40"
+        },
+        {
+          "file": "fwd-C-110-02.jpg",
+          "bytes": 137421,
+          "sha256": "80f0ea92e02738168d78136775dfeaaafd65c9e595d9e8943c9c2ac5a9c1a5b3"
+        },
+        {
+          "file": "fwd-C-110-03.jpg",
+          "bytes": 137231,
+          "sha256": "e607b97132d2f37417053e5a55bf002b51050ccacae96120c74d1d9c5b64737d"
+        },
+        {
+          "file": "fwd-C-110-04.jpg",
+          "bytes": 137156,
+          "sha256": "009ec1ad4e9bb1c2e757108dbe06c3d41bab6ebc39ba0b448e26a4a7dee7694e"
+        },
+        {
+          "file": "fwd-C-110-05.jpg",
+          "bytes": 137470,
+          "sha256": "2a05b8cb0078018b99e5346cf5ddf5562429aaefd6fb9440cea285124236c227"
+        },
+        {
+          "file": "fwd-C-110-06.jpg",
+          "bytes": 138006,
+          "sha256": "e62a895261364fcb4b74853da05212d25882d8541d11969f3d871fa47f0e8e98"
+        },
+        {
+          "file": "fwd-C-110-07.jpg",
+          "bytes": 137953,
+          "sha256": "0a450f5c7d740adcc2bc01f14219dd144b2f43896cea2a5f429d839c7e850dfa"
+        },
+        {
+          "file": "fwd-C-110-08.jpg",
+          "bytes": 138002,
+          "sha256": "94a557660b193f2408e8535a0e3f3fadb96422b4cead048c29bdae8c3d50fade"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-C-120",
+      "pass": "fwd",
+      "label": "C",
+      "logical_bed_deg": 120,
+      "physical_bed_deg": 480,
+      "commanded_work_a_motor_deg": 5775.857,
+      "final_job_state": "Completed",
+      "job_id": "7a939dc3313a-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5775.870000000003,
+      "machine_a_motor_deg": 27600.328,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27600.328,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:44.1297558+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:43.5360531+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:43.5360531+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:43.5360531+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:43.5360531+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:47Z",
+      "frames": [
+        {
+          "file": "fwd-C-120-01.jpg",
+          "bytes": 130060,
+          "sha256": "37f2f46842205510362b4d68ad8d0f2c9f642d9de6f2137bacc8a5fe3e910778"
+        },
+        {
+          "file": "fwd-C-120-02.jpg",
+          "bytes": 129791,
+          "sha256": "87d4ee8b94f2464b0e77c2308a87d1af01363abd69b34f1fc152866cf2b72e80"
+        },
+        {
+          "file": "fwd-C-120-03.jpg",
+          "bytes": 130051,
+          "sha256": "93570862645f5c17e153c2beb30292891e0242713fe7852b08bf9ca68c94e95c"
+        },
+        {
+          "file": "fwd-C-120-04.jpg",
+          "bytes": 129669,
+          "sha256": "38d804bccd1e8b6b1275ca999372f05a962057287da7af3b32c0e7a1b8caceba"
+        },
+        {
+          "file": "fwd-C-120-05.jpg",
+          "bytes": 129795,
+          "sha256": "19bfea0b341c32d768f7482c1fd5b7ee660396654b8478ecd81bfd0e5d60bb71"
+        },
+        {
+          "file": "fwd-C-120-06.jpg",
+          "bytes": 130150,
+          "sha256": "ab13e1574bc0445a5f27f558250c375988b76ed24fedd04fd2d7772e3db0130f"
+        },
+        {
+          "file": "fwd-C-120-07.jpg",
+          "bytes": 130416,
+          "sha256": "06539f260172f506851c42577160d7bf595b96fbe4704f9863dbab6fb504ed81"
+        },
+        {
+          "file": "fwd-C-120-08.jpg",
+          "bytes": 129704,
+          "sha256": "038d37c3da735d5a8825327f5a3bb04b7880d2cfa9eef10e5116f5b13542e1c4"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-C-130",
+      "pass": "fwd",
+      "label": "C",
+      "logical_bed_deg": 130,
+      "physical_bed_deg": 490,
+      "commanded_work_a_motor_deg": 5896.19,
+      "final_job_state": "Completed",
+      "job_id": "d75cad5281f8-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5896.245000000003,
+      "machine_a_motor_deg": 27720.703,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27720.703,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:08:50.4772151+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:49.705956+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:49.705956+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:49.705956+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:49.705956+00:00"
+      },
+      "captured_at": "2026-12-25T19:08:53Z",
+      "frames": [
+        {
+          "file": "fwd-C-130-01.jpg",
+          "bytes": 112290,
+          "sha256": "4c77891df15d8b7ed09a4cc71dad0a258af6814a13ffb374487729072855f2a9"
+        },
+        {
+          "file": "fwd-C-130-02.jpg",
+          "bytes": 112459,
+          "sha256": "62de3b063e5d80b138c00c4080e404b9362798387c09987b003413ad9f60a9af"
+        },
+        {
+          "file": "fwd-C-130-03.jpg",
+          "bytes": 112024,
+          "sha256": "b27bfc9530a8e5e65330d4203c7409caa75f4ffc66d78c3675fcfe43bb9b09da"
+        },
+        {
+          "file": "fwd-C-130-04.jpg",
+          "bytes": 112160,
+          "sha256": "632cccde2aab4aec3eaedac476f86025f750b0b84cb0124a1856e2bc8c6e71ad"
+        },
+        {
+          "file": "fwd-C-130-05.jpg",
+          "bytes": 111932,
+          "sha256": "4728e7d314e4dbbed8782c960a5df0305424c992ad3be900655424a80988d717"
+        },
+        {
+          "file": "fwd-C-130-06.jpg",
+          "bytes": 111873,
+          "sha256": "1b6d52e34e0f0e53e92c44eeac51898c698bc8e36fa723d6beffd6ef4cbbd0ae"
+        },
+        {
+          "file": "fwd-C-130-07.jpg",
+          "bytes": 111771,
+          "sha256": "f9aa118bf28a3c8902727c814b0c2698dbaabc4cd7e688cf2ec6c789b24e1bd1"
+        },
+        {
+          "file": "fwd-C-130-08.jpg",
+          "bytes": 111632,
+          "sha256": "fc1342f57f10a18558210153fea456f844dde5fe64543812cecc48a93804aa39"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-B-190",
+      "pass": "fwd",
+      "label": "B",
+      "logical_bed_deg": 190,
+      "physical_bed_deg": 550,
+      "commanded_work_a_motor_deg": 6618.186,
+      "final_job_state": "Completed",
+      "job_id": "35ea668e2b5d-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6618.27,
+      "machine_a_motor_deg": 28442.728,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28442.728,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:00.5278184+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:08:59.697718+00:00",
+        "registeredObservedAt": "2026-12-25T19:08:59.697718+00:00",
+        "penClearObservedAt": "2026-12-25T19:08:59.697718+00:00",
+        "parkedObservedAt": "2026-12-25T19:08:59.697718+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:04Z",
+      "frames": [
+        {
+          "file": "fwd-B-190-01.jpg",
+          "bytes": 128639,
+          "sha256": "1890b06f447ff35e71c38b7ee2fa9520e536480f381349f836a2b46ff2d1e097"
+        },
+        {
+          "file": "fwd-B-190-02.jpg",
+          "bytes": 128065,
+          "sha256": "8f84cdb52ff242bab64936130f6f9ab059105adda7a99a6be4d16568772193c3"
+        },
+        {
+          "file": "fwd-B-190-03.jpg",
+          "bytes": 127879,
+          "sha256": "41efd9720ada9c0734a9928630e58a6fc0eeb7fd494b502b671ccb04ae84e001"
+        },
+        {
+          "file": "fwd-B-190-04.jpg",
+          "bytes": 128042,
+          "sha256": "0b61c33412a3700d980ef7e7d15bc4550d5e7b95f20a966fdafebace4c2a9dcb"
+        },
+        {
+          "file": "fwd-B-190-05.jpg",
+          "bytes": 128348,
+          "sha256": "e4a770dcbe0ac8ebf003868cc8bd6854b7337ae0265db6bfbf9da90c60ca1a99"
+        },
+        {
+          "file": "fwd-B-190-06.jpg",
+          "bytes": 128106,
+          "sha256": "4686b416d8929570a9459ccb13697e7ab58d8890f6d20ea6355f33fd06f91d2c"
+        },
+        {
+          "file": "fwd-B-190-07.jpg",
+          "bytes": 128263,
+          "sha256": "a7bc7ccaabd2a0be2a87e194615459890fb861a57285c6b5c03d3efe8ba86ed0"
+        },
+        {
+          "file": "fwd-B-190-08.jpg",
+          "bytes": 127560,
+          "sha256": "ca75f7dbb8321a32ef6abd38182d845e2388cc40a4576b86fdf4560ae19f4bc3"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-B-200",
+      "pass": "fwd",
+      "label": "B",
+      "logical_bed_deg": 200,
+      "physical_bed_deg": 560,
+      "commanded_work_a_motor_deg": 6738.518,
+      "final_job_state": "Completed",
+      "job_id": "2027b3b891a6-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6738.420000000002,
+      "machine_a_motor_deg": 28562.878,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28562.878,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:07.7423936+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:07.0106166+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:07.0106166+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:07.0106166+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:07.0106166+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:11Z",
+      "frames": [
+        {
+          "file": "fwd-B-200-01.jpg",
+          "bytes": 136490,
+          "sha256": "a09e0af4c3fe0dbb59f59e963fc2ad3da22d621ddbcec214879981ee74cf963e"
+        },
+        {
+          "file": "fwd-B-200-02.jpg",
+          "bytes": 136433,
+          "sha256": "291ae9f94389c5064af938cd805bea43010a280179df3100731dcf3a93f692c0"
+        },
+        {
+          "file": "fwd-B-200-03.jpg",
+          "bytes": 136473,
+          "sha256": "75a1c1bb2d1bae0d80dfbf5fe24b4534f36859068a12777c5f7c9da74ba1536b"
+        },
+        {
+          "file": "fwd-B-200-04.jpg",
+          "bytes": 136480,
+          "sha256": "b710ea922dccea92e888b026b7b5d2d46c73f485737e0a68534da37382c74774"
+        },
+        {
+          "file": "fwd-B-200-05.jpg",
+          "bytes": 136458,
+          "sha256": "f9b93229074b46f5bdb8121bfbbbf8cec52b1e28e067de8d128e6a41135e6b7d"
+        },
+        {
+          "file": "fwd-B-200-06.jpg",
+          "bytes": 136398,
+          "sha256": "68bda76c8ff0fbed6ae1031e0b753da9295191d95476a3f17bb0b82ce6bc8f04"
+        },
+        {
+          "file": "fwd-B-200-07.jpg",
+          "bytes": 136338,
+          "sha256": "783f2eb49cf4ba62367663423bc4ad1bcd96e91c553d67ac5d601fa822e36c34"
+        },
+        {
+          "file": "fwd-B-200-08.jpg",
+          "bytes": 136143,
+          "sha256": "cba617852c77a6309f463f6cfc11e339affd74d95be97af6237e0201f44aa4e6"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-B-210",
+      "pass": "fwd",
+      "label": "B",
+      "logical_bed_deg": 210,
+      "physical_bed_deg": 570,
+      "commanded_work_a_motor_deg": 6858.851,
+      "final_job_state": "Completed",
+      "job_id": "cd144d782581-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6858.795000000002,
+      "machine_a_motor_deg": 28683.253,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28683.253,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:14.3513596+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:13.5964952+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:13.5964952+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:13.5964952+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:13.5964952+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:18Z",
+      "frames": [
+        {
+          "file": "fwd-B-210-01.jpg",
+          "bytes": 130054,
+          "sha256": "bf00a8d1ed9a4befc15ad0205860ad2e3737076b9bfabaf906ef5dfd48e88680"
+        },
+        {
+          "file": "fwd-B-210-02.jpg",
+          "bytes": 129695,
+          "sha256": "34cf800acef0a6954a4c670a9ce2feced5b3ea37a58fcee085db2fe9afc6be0e"
+        },
+        {
+          "file": "fwd-B-210-03.jpg",
+          "bytes": 129917,
+          "sha256": "428edd38a2c58c3d8e38ccafe68e28a1a15290f515ada06db270407b6e93d6a8"
+        },
+        {
+          "file": "fwd-B-210-04.jpg",
+          "bytes": 129584,
+          "sha256": "1d2887a836d5527721825fd67f5fd7831bf0d72f814d09911ba16be90d1629e6"
+        },
+        {
+          "file": "fwd-B-210-05.jpg",
+          "bytes": 129995,
+          "sha256": "c415ebb357c8ca9dacfb43714d7c19de5782fb9215aec0f14a6d1ace4e671b80"
+        },
+        {
+          "file": "fwd-B-210-06.jpg",
+          "bytes": 129520,
+          "sha256": "32bfda8a8afa8a2ebc48eadf76c86b4eaed9a2704783976fda54ab71e88e6afe"
+        },
+        {
+          "file": "fwd-B-210-07.jpg",
+          "bytes": 129614,
+          "sha256": "1facf62782a028ca62f0e87b3edc592ab0dd3bddb90a9493a1e3235d96a2d853"
+        },
+        {
+          "file": "fwd-B-210-08.jpg",
+          "bytes": 129963,
+          "sha256": "68a520c38bdbbf1bb26734d05e64b325b2f1e5c160cb10efc4be942a83f2b61d"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-B-220",
+      "pass": "fwd",
+      "label": "B",
+      "logical_bed_deg": 220,
+      "physical_bed_deg": 580,
+      "commanded_work_a_motor_deg": 6979.184,
+      "final_job_state": "Completed",
+      "job_id": "86b860ade306-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6979.170000000002,
+      "machine_a_motor_deg": 28803.628,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28803.628,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:21.3427789+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:20.6322941+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:20.6322941+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:20.6322941+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:20.6322941+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:25Z",
+      "frames": [
+        {
+          "file": "fwd-B-220-01.jpg",
+          "bytes": 114974,
+          "sha256": "6cb92819dc0556638231c0fd31d47e3a0f2abe04126b348bb2fd53ac626a4c80"
+        },
+        {
+          "file": "fwd-B-220-02.jpg",
+          "bytes": 115497,
+          "sha256": "cd47d6468cb50a3b83d4984fca13bbcb1c7dfcbc0a5e5341b315100c2fc2481d"
+        },
+        {
+          "file": "fwd-B-220-03.jpg",
+          "bytes": 115126,
+          "sha256": "c9d432009295bd66766b818630dc3096c1614d2452094f9cb61df75e14d2869a"
+        },
+        {
+          "file": "fwd-B-220-04.jpg",
+          "bytes": 115012,
+          "sha256": "b5ec27cdfb5a57242087503a2990f2275a3fb5d22fa8bb6032e64f8ab161fc0c"
+        },
+        {
+          "file": "fwd-B-220-05.jpg",
+          "bytes": 114775,
+          "sha256": "c5a4e1562dd339b4b08892cf4af0c31a698a3c9ec28a1693f08933abab0e3b50"
+        },
+        {
+          "file": "fwd-B-220-06.jpg",
+          "bytes": 114989,
+          "sha256": "ca0142513c8d6a1ce07a011c5b1107ea906bcd1e6c190ed02c544b533ef390b8"
+        },
+        {
+          "file": "fwd-B-220-07.jpg",
+          "bytes": 114944,
+          "sha256": "2cc4a33686d62583f8b733f8707056e22828680c661a38ec167b29e27fc0df75"
+        },
+        {
+          "file": "fwd-B-220-08.jpg",
+          "bytes": 115085,
+          "sha256": "446450e9856a2dc55c68e7468a905f22fc616f69f45a1662ab246917a4095866"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-A-280",
+      "pass": "fwd",
+      "label": "A",
+      "logical_bed_deg": 280,
+      "physical_bed_deg": 640,
+      "commanded_work_a_motor_deg": 7701.18,
+      "final_job_state": "Completed",
+      "job_id": "245e47852d04-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7701.196,
+      "machine_a_motor_deg": 29525.654,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29525.654,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:31.3461335+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:30.675225+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:30.675225+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:30.675225+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:30.675225+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:35Z",
+      "frames": [
+        {
+          "file": "fwd-A-280-01.jpg",
+          "bytes": 127686,
+          "sha256": "926b107e65f4dab48044ba631125f1cbe1bdfaedee4b5079e8b65e75b504f8d2"
+        },
+        {
+          "file": "fwd-A-280-02.jpg",
+          "bytes": 128023,
+          "sha256": "6be3c5a5b64f5a712f65cf487b90ceced94557706339eca2300b3a6c4a8940a4"
+        },
+        {
+          "file": "fwd-A-280-03.jpg",
+          "bytes": 127705,
+          "sha256": "a35a1f3d0bff217e156f51f3e2fd842132061969bbac7196c90b0d264d700b7b"
+        },
+        {
+          "file": "fwd-A-280-04.jpg",
+          "bytes": 127884,
+          "sha256": "c49ea490552034b08846622209649b4a79708aab202ff8a34311fb7ab8290f05"
+        },
+        {
+          "file": "fwd-A-280-05.jpg",
+          "bytes": 127464,
+          "sha256": "d92451860e7545f12ebcccfe388e1d930f348c9809d9cfe54f66418f70e25bf6"
+        },
+        {
+          "file": "fwd-A-280-06.jpg",
+          "bytes": 127175,
+          "sha256": "d69fcd5fc7b5c32afadc152699fcab2093772e41d9a5b327f4fb0466480387c8"
+        },
+        {
+          "file": "fwd-A-280-07.jpg",
+          "bytes": 127468,
+          "sha256": "e5ff73684501341bc8d4d4d56fa8e4e32d213d7b0884216a0d088a32d871f5a9"
+        },
+        {
+          "file": "fwd-A-280-08.jpg",
+          "bytes": 127152,
+          "sha256": "fcabbbb018c384f6e69cd96af1cdcce36c084e4b077f5216138c3147a84a6358"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-A-290",
+      "pass": "fwd",
+      "label": "A",
+      "logical_bed_deg": 290,
+      "physical_bed_deg": 650,
+      "commanded_work_a_motor_deg": 7821.512,
+      "final_job_state": "Completed",
+      "job_id": "fd86296f554a-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7821.573,
+      "machine_a_motor_deg": 29646.031,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29646.031,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:37.973961+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:37.2019014+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:37.2019014+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:37.2019014+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:37.2019014+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:42Z",
+      "frames": [
+        {
+          "file": "fwd-A-290-01.jpg",
+          "bytes": 130982,
+          "sha256": "408ab7ba8f97a50cac9148e70b3873ca622668eab1031ebaeb12819902a5ff08"
+        },
+        {
+          "file": "fwd-A-290-02.jpg",
+          "bytes": 131211,
+          "sha256": "b30762f627db74a640c2a9a15595dd17bd1efe5dacc91e310370843d94b4f385"
+        },
+        {
+          "file": "fwd-A-290-03.jpg",
+          "bytes": 130275,
+          "sha256": "f032bd19ff982e1431a36c5c19a9467668ba95d91791901377b422c6f3aada5b"
+        },
+        {
+          "file": "fwd-A-290-04.jpg",
+          "bytes": 129845,
+          "sha256": "709c83d428c3aa52c908c7e144924ae11b5fc09bc0acb25cc85ab86982636df0"
+        },
+        {
+          "file": "fwd-A-290-05.jpg",
+          "bytes": 130063,
+          "sha256": "e67fdd6382c9701e845ff188779d09383f6ac1a91f51d95421e2d1f5b71b17c9"
+        },
+        {
+          "file": "fwd-A-290-06.jpg",
+          "bytes": 129918,
+          "sha256": "73022876b1ab63393ec9be204721081196d661671be7cedce0cef1a6cd2e7344"
+        },
+        {
+          "file": "fwd-A-290-07.jpg",
+          "bytes": 130366,
+          "sha256": "f9340cfe1e0d60b131eabbd05d7eb269d4c42f73cf241572b4f9edc07fc31f80"
+        },
+        {
+          "file": "fwd-A-290-08.jpg",
+          "bytes": 129839,
+          "sha256": "496c79e323de364ce208ac603534dfc7e99caf2a76e9f2b4924990edb8030052"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-A-300",
+      "pass": "fwd",
+      "label": "A",
+      "logical_bed_deg": 300,
+      "physical_bed_deg": 660,
+      "commanded_work_a_motor_deg": 7941.845,
+      "final_job_state": "Completed",
+      "job_id": "1d3b63341250-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7941.948,
+      "machine_a_motor_deg": 29766.406,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29766.406,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:44.9955317+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:44.2218344+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:44.2218344+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:44.2218344+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:44.2218344+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:48Z",
+      "frames": [
+        {
+          "file": "fwd-A-300-01.jpg",
+          "bytes": 121019,
+          "sha256": "522eb202920d76f0dccedc4f8caca757b8816858735631646e0bd732deffe885"
+        },
+        {
+          "file": "fwd-A-300-02.jpg",
+          "bytes": 120730,
+          "sha256": "0f6782aa6c97df6530592846ad8a4e825790eee5d87f6f839dcc9516b3cfd401"
+        },
+        {
+          "file": "fwd-A-300-03.jpg",
+          "bytes": 120658,
+          "sha256": "a2c2a3ac10df6a3dae93e93f36905deab29937ab433bcb5e8bc326f60668e996"
+        },
+        {
+          "file": "fwd-A-300-04.jpg",
+          "bytes": 120830,
+          "sha256": "30d74d81cad45c3cb9ee9258602b9453dcbcab87575330110b5c0b375eab5f2f"
+        },
+        {
+          "file": "fwd-A-300-05.jpg",
+          "bytes": 120828,
+          "sha256": "25ef61fb79b59013d6b6887075e71f64fccf959de85035bc265ea47ea47fd4ad"
+        },
+        {
+          "file": "fwd-A-300-06.jpg",
+          "bytes": 120934,
+          "sha256": "3ab04fa9c8ca34ffeb531b463b9b0d1013cb4d5a667c3f7a4f7fcb355a46487b"
+        },
+        {
+          "file": "fwd-A-300-07.jpg",
+          "bytes": 121036,
+          "sha256": "82138a366c2052c20d397bc466f0c2d3315d92f444dd1ff332cd8f5752369525"
+        },
+        {
+          "file": "fwd-A-300-08.jpg",
+          "bytes": 120697,
+          "sha256": "1f455b7de30c27b78423517da62b319d6eeeaa3209ee112b3d57b2e1301c9fb4"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "fwd-A-310",
+      "pass": "fwd",
+      "label": "A",
+      "logical_bed_deg": 310,
+      "physical_bed_deg": 670,
+      "commanded_work_a_motor_deg": 8062.178,
+      "final_job_state": "Completed",
+      "job_id": "5477b17bfb9c-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 8062.096000000001,
+      "machine_a_motor_deg": 29886.554,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29886.554,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:51.4606949+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:50.7455926+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:50.7455926+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:50.7455926+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:50.7455926+00:00"
+      },
+      "captured_at": "2026-12-25T19:09:55Z",
+      "frames": [
+        {
+          "file": "fwd-A-310-01.jpg",
+          "bytes": 106491,
+          "sha256": "0050974cbdbd7c9d48ae4c5d7d0e2482cfc5fdd9ef00c80e99c0e24c2eddf0cc"
+        },
+        {
+          "file": "fwd-A-310-02.jpg",
+          "bytes": 106449,
+          "sha256": "e83b94cc5abb51d82d0d12e11f6e26eed008c93282301e5fd269979eacfb6d5a"
+        },
+        {
+          "file": "fwd-A-310-03.jpg",
+          "bytes": 106304,
+          "sha256": "224301ab8e979e51de0201c47f53ce96399b1d23a0f780cd3883fcb581d8089f"
+        },
+        {
+          "file": "fwd-A-310-04.jpg",
+          "bytes": 106427,
+          "sha256": "6bf779a29a883e27bab6c2e1041f65d07317c7ebbc5317dbda312db989c688cc"
+        },
+        {
+          "file": "fwd-A-310-05.jpg",
+          "bytes": 106434,
+          "sha256": "a4ca6c2eb20b2f6215879efab329f0c4eb2096a5b797615cfe4b40fb3a042cf7"
+        },
+        {
+          "file": "fwd-A-310-06.jpg",
+          "bytes": 106625,
+          "sha256": "3b978ac5516366aee23a06ad4a464f61e26dc379f91665431b2402d8076b8288"
+        },
+        {
+          "file": "fwd-A-310-07.jpg",
+          "bytes": 106648,
+          "sha256": "fe8cafb4276225c511958281675827a68f7271ed4f71c281bbc7c877f6899a53"
+        },
+        {
+          "file": "fwd-A-310-08.jpg",
+          "bytes": 106513,
+          "sha256": "e83039e3164d26ab143d34b2ef3c2f20db491c8d5bbc83c9da0f4939b163bedc"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-A-300",
+      "pass": "rev",
+      "label": "A",
+      "logical_bed_deg": 300,
+      "physical_bed_deg": 660,
+      "commanded_work_a_motor_deg": 7941.845,
+      "final_job_state": "Completed",
+      "job_id": "545a4fd0ddc2-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7941.948,
+      "machine_a_motor_deg": 29766.406,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29766.406,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:09:58.3826779+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:09:57.7255606+00:00",
+        "registeredObservedAt": "2026-12-25T19:09:57.7255606+00:00",
+        "penClearObservedAt": "2026-12-25T19:09:57.7255606+00:00",
+        "parkedObservedAt": "2026-12-25T19:09:57.7255606+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:02Z",
+      "frames": [
+        {
+          "file": "rev-A-300-01.jpg",
+          "bytes": 120371,
+          "sha256": "5475a8f62c677d8537cca58ce3e719894c1b35259ca725eadf0f563078fc1161"
+        },
+        {
+          "file": "rev-A-300-02.jpg",
+          "bytes": 120323,
+          "sha256": "a348b3993c11a1ad8cde73ccc6930706452f999186d4e54636114597b89241f8"
+        },
+        {
+          "file": "rev-A-300-03.jpg",
+          "bytes": 120446,
+          "sha256": "ec70bc3a77c814fd53da24d15bd64b9cf2e2314703d23582b60e25676cb3474d"
+        },
+        {
+          "file": "rev-A-300-04.jpg",
+          "bytes": 120364,
+          "sha256": "65b4bd90b1dc08bd27958b4236dd07177dd823ac7c44060e7e94f95945be438a"
+        },
+        {
+          "file": "rev-A-300-05.jpg",
+          "bytes": 120489,
+          "sha256": "e56a1fd731b8a7a64c795a97f4d7922cf74c52072b3ffcd1dd4fe60e739555ea"
+        },
+        {
+          "file": "rev-A-300-06.jpg",
+          "bytes": 120412,
+          "sha256": "78ae2906129d434cba41b871e25a99c69b5e01f31471ec5bb89c174e0357841b"
+        },
+        {
+          "file": "rev-A-300-07.jpg",
+          "bytes": 120501,
+          "sha256": "b4b4f1850c8a69c0965da2b6ed489484a53cdea0f6e70f91869081779edcbe6e"
+        },
+        {
+          "file": "rev-A-300-08.jpg",
+          "bytes": 120358,
+          "sha256": "fe62ca1c939565a0ba37e6bef719592e1f80fbffa0eda38b4b4b13d9d61b695f"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-A-290",
+      "pass": "rev",
+      "label": "A",
+      "logical_bed_deg": 290,
+      "physical_bed_deg": 650,
+      "commanded_work_a_motor_deg": 7821.512,
+      "final_job_state": "Completed",
+      "job_id": "019a7c8d6676-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7821.573,
+      "machine_a_motor_deg": 29646.031,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29646.031,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:05.2330067+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:04.4903078+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:04.4903078+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:04.4903078+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:04.4903078+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:08Z",
+      "frames": [
+        {
+          "file": "rev-A-290-01.jpg",
+          "bytes": 127854,
+          "sha256": "0a6650376e14dd9ba6cd4170bfc9fc491bd822bf1f846adce00f56b43ffa6f80"
+        },
+        {
+          "file": "rev-A-290-02.jpg",
+          "bytes": 127899,
+          "sha256": "1089be52c9a62c5f73b59717c517ac26b3efdb8dfc48f92e912df49e6fedced1"
+        },
+        {
+          "file": "rev-A-290-03.jpg",
+          "bytes": 128109,
+          "sha256": "80c2bbed5b7dae5df691f8139e7b27d66f97d4fa620b0e6211f48b5c68f3fea9"
+        },
+        {
+          "file": "rev-A-290-04.jpg",
+          "bytes": 127538,
+          "sha256": "1a0c818205b96abf4f0e7e1f673c770c4e7675c651cc3d597b2b16a7b1d3b1df"
+        },
+        {
+          "file": "rev-A-290-05.jpg",
+          "bytes": 127720,
+          "sha256": "41dae31de4a50ad5408ba7dc4623f67fe204646ff359f92eea7289c57cdccb84"
+        },
+        {
+          "file": "rev-A-290-06.jpg",
+          "bytes": 127891,
+          "sha256": "6e50d679fa812c0c0d28fe76605b223122e443d150a359d27dccf29bdd447c1a"
+        },
+        {
+          "file": "rev-A-290-07.jpg",
+          "bytes": 128331,
+          "sha256": "11af8b7c3d852bcae8ff2909d7be1061fd154b4a5f44ce9fbc28b8e6d93e732b"
+        },
+        {
+          "file": "rev-A-290-08.jpg",
+          "bytes": 127795,
+          "sha256": "21d42720d6249eec3a9dc39b81b417a8b2d5d79b61ef3b2bdbaef11fb5d4c6c7"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-A-280",
+      "pass": "rev",
+      "label": "A",
+      "logical_bed_deg": 280,
+      "physical_bed_deg": 640,
+      "commanded_work_a_motor_deg": 7701.18,
+      "final_job_state": "Completed",
+      "job_id": "ec210ec17dd1-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 7701.196,
+      "machine_a_motor_deg": 29525.654,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 29525.654,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:12.0476799+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:11.251248+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:11.251248+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:11.251248+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:11.251248+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:16Z",
+      "frames": [
+        {
+          "file": "rev-A-280-01.jpg",
+          "bytes": 124586,
+          "sha256": "baa3724b8dfc2c98aa417486975f5d71088e44d2e005539c9039e368b2aed4b1"
+        },
+        {
+          "file": "rev-A-280-02.jpg",
+          "bytes": 124765,
+          "sha256": "56618d1306ec1717e57297957668f4635bd681e2c370001d43daa8c3a583e4d0"
+        },
+        {
+          "file": "rev-A-280-03.jpg",
+          "bytes": 124784,
+          "sha256": "9b42c467021e2b524b36a89b9818d3242de62062c9ea49a561f9968b57675d80"
+        },
+        {
+          "file": "rev-A-280-04.jpg",
+          "bytes": 124862,
+          "sha256": "95992c0f3f41eb540faae7f00ad82e80363cbbd46f1d64ecb2dca0cfc1276161"
+        },
+        {
+          "file": "rev-A-280-05.jpg",
+          "bytes": 124498,
+          "sha256": "b8b10eff71bfcfca429f236a52deef658f279b780d4edb4c4d70af0ae94377ac"
+        },
+        {
+          "file": "rev-A-280-06.jpg",
+          "bytes": 124836,
+          "sha256": "ee094ba47c769e0752f4a73b9ce4cfcc8d16e909b010424803bed51e00068d30"
+        },
+        {
+          "file": "rev-A-280-07.jpg",
+          "bytes": 124440,
+          "sha256": "435e5aa652302f324dd109c55f28d1ae9c1c164c63562649a27b165a7274bdc5"
+        },
+        {
+          "file": "rev-A-280-08.jpg",
+          "bytes": 125437,
+          "sha256": "0aa1754f904ce6b5a2d10bc36432a914755890dc48ea6782400462e76f54540c"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-B-220",
+      "pass": "rev",
+      "label": "B",
+      "logical_bed_deg": 220,
+      "physical_bed_deg": 580,
+      "commanded_work_a_motor_deg": 6979.184,
+      "final_job_state": "Completed",
+      "job_id": "a3126392ba95-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6979.170000000002,
+      "machine_a_motor_deg": 28803.628,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28803.628,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:22.4413564+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:21.7681427+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:21.7681427+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:21.7681427+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:21.7681427+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:26Z",
+      "frames": [
+        {
+          "file": "rev-B-220-01.jpg",
+          "bytes": 186186,
+          "sha256": "350fc72f28bc6537b5d03fc2c659a9598a39731a624985ca38a6a04cb04d3cfe"
+        },
+        {
+          "file": "rev-B-220-02.jpg",
+          "bytes": 246787,
+          "sha256": "22fa8235df6547298f4200fe6937017ae22840d3b82779c7454191a2bed65f44"
+        },
+        {
+          "file": "rev-B-220-03.jpg",
+          "bytes": 187147,
+          "sha256": "e436aebf2026935dd6185c57e58f73e8402e8c0124322048b5472e5d1407bfa2"
+        },
+        {
+          "file": "rev-B-220-04.jpg",
+          "bytes": 247745,
+          "sha256": "312092b94ad159abe920a90279da25d3f8f2c579f01cbff8b725b80726756a41"
+        },
+        {
+          "file": "rev-B-220-05.jpg",
+          "bytes": 246643,
+          "sha256": "eee77a5b9eddc8cd4fe0c57811b7f8085dfe392fd66ed2abccff78b6b1016ac7"
+        },
+        {
+          "file": "rev-B-220-06.jpg",
+          "bytes": 186713,
+          "sha256": "b9379bf8445353d70fe8180e8eb9e5f9c5f9db87731e07cce9dc70b86856ddd4"
+        },
+        {
+          "file": "rev-B-220-07.jpg",
+          "bytes": 186621,
+          "sha256": "76058b39c6c0ea4f0e727e4604f8ebd4127972c2493f2162bc41bae2c7e275a6"
+        },
+        {
+          "file": "rev-B-220-08.jpg",
+          "bytes": 246171,
+          "sha256": "3e03825c57e3063648c111a71b45af9f2120ca2b9376b4361732629168faa21e"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-B-210",
+      "pass": "rev",
+      "label": "B",
+      "logical_bed_deg": 210,
+      "physical_bed_deg": 570,
+      "commanded_work_a_motor_deg": 6858.851,
+      "final_job_state": "Completed",
+      "job_id": "491182bd652a-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6858.795000000002,
+      "machine_a_motor_deg": 28683.253,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28683.253,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:29.1666022+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:28.4890085+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:28.4890085+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:28.4890085+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:28.4890085+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:33Z",
+      "frames": [
+        {
+          "file": "rev-B-210-01.jpg",
+          "bytes": 272564,
+          "sha256": "fcbf5b7e4b1a88549db1deea2440b58842eadb5a4c4aa8a415ad25ea6ac71479"
+        },
+        {
+          "file": "rev-B-210-02.jpg",
+          "bytes": 271945,
+          "sha256": "95f2b8b3e5073baaf66b38027c4d4089c2b9d22af9bf09ec022313dd0c00d5b3"
+        },
+        {
+          "file": "rev-B-210-03.jpg",
+          "bytes": 272026,
+          "sha256": "4866bd5e0f3ada67ed31ea6c7f5ecb35bb73f9ea6dbaa52b35116faee3369c20"
+        },
+        {
+          "file": "rev-B-210-04.jpg",
+          "bytes": 272130,
+          "sha256": "e645bb5a3af734d11a4fa97a44e0d00385804b078024049496fd8d869de0c096"
+        },
+        {
+          "file": "rev-B-210-05.jpg",
+          "bytes": 272924,
+          "sha256": "7a231f75adb3fe56cce7245292eeee547c34fce47bd5f079373174f431193bc2"
+        },
+        {
+          "file": "rev-B-210-06.jpg",
+          "bytes": 272398,
+          "sha256": "e593d95b0994f319d4607fa5d315386a13e84a07db4bdb8210c5ed9ed397a3fc"
+        },
+        {
+          "file": "rev-B-210-07.jpg",
+          "bytes": 272814,
+          "sha256": "e4538e435c608df2e627f7d8ddaa884b0eeb0b58251527e44ac3363fcb3343a3"
+        },
+        {
+          "file": "rev-B-210-08.jpg",
+          "bytes": 273101,
+          "sha256": "39f0934d5cf393b95fe6ba7cfc4d19afdf4fbb876670043fd9d92e20d741e441"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-B-200",
+      "pass": "rev",
+      "label": "B",
+      "logical_bed_deg": 200,
+      "physical_bed_deg": 560,
+      "commanded_work_a_motor_deg": 6738.518,
+      "final_job_state": "Completed",
+      "job_id": "5a6fffd8569f-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6738.420000000002,
+      "machine_a_motor_deg": 28562.878,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28562.878,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:36.0621177+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:35.2488069+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:35.2488069+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:35.2488069+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:35.2488069+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:40Z",
+      "frames": [
+        {
+          "file": "rev-B-200-01.jpg",
+          "bytes": 248766,
+          "sha256": "1dcd251ff731fa6267de5795a734a62f5ab83b4eb6b27e9f9621af808ed736d5"
+        },
+        {
+          "file": "rev-B-200-02.jpg",
+          "bytes": 247999,
+          "sha256": "ffeb65d71c71680070234d0b007c1b596b7ecc2cea35dfaa871a358ca1a5d4a3"
+        },
+        {
+          "file": "rev-B-200-03.jpg",
+          "bytes": 248358,
+          "sha256": "8b88d9c38cb96c8875ea12ac4463dc52134a2985ad9d20b9f15602092aab8445"
+        },
+        {
+          "file": "rev-B-200-04.jpg",
+          "bytes": 247820,
+          "sha256": "ce40d4b677beb6f9254dcfe005a8c0d023136dbbf3bc5ba6eff5b5744ed6623a"
+        },
+        {
+          "file": "rev-B-200-05.jpg",
+          "bytes": 249156,
+          "sha256": "c0f51e68bd1609f8f6190ce61bb551a65448aafbc3f44c4d0c2fd2973cdeda44"
+        },
+        {
+          "file": "rev-B-200-06.jpg",
+          "bytes": 249154,
+          "sha256": "3adda949a20b2c10de2ca0de9b8bb56ad0d9bb1e294f49e2ef40aa1d44c2c32d"
+        },
+        {
+          "file": "rev-B-200-07.jpg",
+          "bytes": 249166,
+          "sha256": "d37a731221e74194c13f387a93d6d3d2d2d49ff1d0fa8011a61763e505320207"
+        },
+        {
+          "file": "rev-B-200-08.jpg",
+          "bytes": 248297,
+          "sha256": "e79a0530c6abc477b561fcb5cfff432daf76fa6b3de2fe72d46de76e70a15600"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-B-190",
+      "pass": "rev",
+      "label": "B",
+      "logical_bed_deg": 190,
+      "physical_bed_deg": 550,
+      "commanded_work_a_motor_deg": 6618.186,
+      "final_job_state": "Completed",
+      "job_id": "22ea9d6886cb-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 6618.27,
+      "machine_a_motor_deg": 28442.728,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 28442.728,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:43.0891005+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:42.2136086+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:42.2136086+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:42.2136086+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:42.2136086+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:46Z",
+      "frames": [
+        {
+          "file": "rev-B-190-01.jpg",
+          "bytes": 244512,
+          "sha256": "477e05890c4b74849d9f8fc092a0c50958fddca5e24eb621c6fbe47617268918"
+        },
+        {
+          "file": "rev-B-190-02.jpg",
+          "bytes": 242854,
+          "sha256": "266c8436aa187675ad83e9365421e581e53e1c4c3381e45570705de68d10ea83"
+        },
+        {
+          "file": "rev-B-190-03.jpg",
+          "bytes": 243256,
+          "sha256": "297bbaeabdaee45dc0c1529b2e2d9f9d5f245873831adb4cf36d10b96f453455"
+        },
+        {
+          "file": "rev-B-190-04.jpg",
+          "bytes": 243074,
+          "sha256": "92dfad68ef1a2d9ed07afe2563165764f45814c2aa09f2553f193de337ed1caa"
+        },
+        {
+          "file": "rev-B-190-05.jpg",
+          "bytes": 242961,
+          "sha256": "36721b1b9584d5786d971ac7d5081b1f81f41e52f41ec82605d56cd2710e5718"
+        },
+        {
+          "file": "rev-B-190-06.jpg",
+          "bytes": 243426,
+          "sha256": "f5b467ca34dbc82a6c45b97eb69061d70f8a96cd215b16cd275fb05aae44e897"
+        },
+        {
+          "file": "rev-B-190-07.jpg",
+          "bytes": 243036,
+          "sha256": "0c7b383be88705e62657632dc40ce8e0643de141863994b25c28706e129c9c71"
+        },
+        {
+          "file": "rev-B-190-08.jpg",
+          "bytes": 243518,
+          "sha256": "ea5b0815a2900c4181c44d8868f208bb48b330b0adbc4506378c549a898e16cb"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-C-130",
+      "pass": "rev",
+      "label": "C",
+      "logical_bed_deg": 130,
+      "physical_bed_deg": 490,
+      "commanded_work_a_motor_deg": 5896.19,
+      "final_job_state": "Completed",
+      "job_id": "aa471e7bef16-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5896.245000000003,
+      "machine_a_motor_deg": 27720.703,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27720.703,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:10:53.1069922+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:52.374422+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:52.374422+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:52.374422+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:52.374422+00:00"
+      },
+      "captured_at": "2026-12-25T19:10:56Z",
+      "frames": [
+        {
+          "file": "rev-C-130-01.jpg",
+          "bytes": 223570,
+          "sha256": "e47761c92161dda5bf933de6dafd40c965b3308d647f13cbe9200fdbe63d428f"
+        },
+        {
+          "file": "rev-C-130-02.jpg",
+          "bytes": 213694,
+          "sha256": "410b31f31aafe27ba9d4bc02a82e79c08b4d375f3507f559bb019298ffed02b0"
+        },
+        {
+          "file": "rev-C-130-03.jpg",
+          "bytes": 214061,
+          "sha256": "d809ff3b3c4a8a058a6ad461c3488186f93352af2b3170a211a8970cd84d7b79"
+        },
+        {
+          "file": "rev-C-130-04.jpg",
+          "bytes": 214361,
+          "sha256": "31d612f8ee1c37a5591598df45423a453f1067fb6fb813ef261f443e871cdb3a"
+        },
+        {
+          "file": "rev-C-130-05.jpg",
+          "bytes": 213379,
+          "sha256": "53330e595ce6196f520d0d6a435750120c5c497aa5d6ea8657a2030443fb4c3b"
+        },
+        {
+          "file": "rev-C-130-06.jpg",
+          "bytes": 214209,
+          "sha256": "28b4dda0d52bc996772bade6760c62e31ec0703cf77f42b29b4139d5f2ec1786"
+        },
+        {
+          "file": "rev-C-130-07.jpg",
+          "bytes": 213735,
+          "sha256": "a789c815bac9ec9202280b513fc3e0805d17c973b93995afbaee1647e93b0b2f"
+        },
+        {
+          "file": "rev-C-130-08.jpg",
+          "bytes": 213436,
+          "sha256": "9c00b11bff489b2960c84398d1a240828fb6c2fe4a135190b308fbbbab89c001"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-C-120",
+      "pass": "rev",
+      "label": "C",
+      "logical_bed_deg": 120,
+      "physical_bed_deg": 480,
+      "commanded_work_a_motor_deg": 5775.857,
+      "final_job_state": "Completed",
+      "job_id": "c81f742c0513-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5775.870000000003,
+      "machine_a_motor_deg": 27600.328,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27600.328,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:00.5153917+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:10:59.6682822+00:00",
+        "registeredObservedAt": "2026-12-25T19:10:59.6682822+00:00",
+        "penClearObservedAt": "2026-12-25T19:10:59.6682822+00:00",
+        "parkedObservedAt": "2026-12-25T19:10:59.6682822+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:04Z",
+      "frames": [
+        {
+          "file": "rev-C-120-01.jpg",
+          "bytes": 249082,
+          "sha256": "25e2b9658c72a5857c9d0efa85a91490910c5be3d813c787450c28572f606c18"
+        },
+        {
+          "file": "rev-C-120-02.jpg",
+          "bytes": 250425,
+          "sha256": "5e63e7e1ee6402bccf4a62d8749f6eb6ab92ef3c4ccc11c727ad92971a1ca195"
+        },
+        {
+          "file": "rev-C-120-03.jpg",
+          "bytes": 250121,
+          "sha256": "10b555a14377d2e852431119ebc744447083891f4fe0929f6f6047c5392da392"
+        },
+        {
+          "file": "rev-C-120-04.jpg",
+          "bytes": 181551,
+          "sha256": "dc6c67441155eb8355cc9b32796c8ccbd035e66b69971b801d70c7ec2e20c91a"
+        },
+        {
+          "file": "rev-C-120-05.jpg",
+          "bytes": 251042,
+          "sha256": "df6e2ed7e47629054eee01e615b4343b8c48054396ea984e858a4fcb698f5645"
+        },
+        {
+          "file": "rev-C-120-06.jpg",
+          "bytes": 249863,
+          "sha256": "ac58c9df3a3c1561643842150e98bdcdd471ee8a58713a09dcf11544a106d458"
+        },
+        {
+          "file": "rev-C-120-07.jpg",
+          "bytes": 250564,
+          "sha256": "bb292894a1e4fb9bc891d70abcc7de28439fdfa0410a5199544fce7aa0719b77"
+        },
+        {
+          "file": "rev-C-120-08.jpg",
+          "bytes": 250055,
+          "sha256": "ac35d192b45ca940f9aed5dd17d1d05da04fbfe20e8f02057516a365d95022b8"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-C-110",
+      "pass": "rev",
+      "label": "C",
+      "logical_bed_deg": 110,
+      "physical_bed_deg": 470,
+      "commanded_work_a_motor_deg": 5655.524,
+      "final_job_state": "Completed",
+      "job_id": "7f294d248048-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5655.495000000003,
+      "machine_a_motor_deg": 27479.953,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27479.953,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:07.7376342+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:06.95807+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:06.95807+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:06.95807+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:06.95807+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:11Z",
+      "frames": [
+        {
+          "file": "rev-C-110-01.jpg",
+          "bytes": 264682,
+          "sha256": "4b6c143bcba497eb8957f2b17e5af15aa1852d2b9792400041c47b5c6529bab8"
+        },
+        {
+          "file": "rev-C-110-02.jpg",
+          "bytes": 264184,
+          "sha256": "134df32903bf678fd442fec3cd7d399e8973316a45d15c6d1ec5f06e5c9ed6b8"
+        },
+        {
+          "file": "rev-C-110-03.jpg",
+          "bytes": 264337,
+          "sha256": "c60abc7dd6c85246caadf92382597d52465f3484f8eec028a5a9f92cbdaea2e2"
+        },
+        {
+          "file": "rev-C-110-04.jpg",
+          "bytes": 263793,
+          "sha256": "3d01d4b25c6f63863b95143a7fc473cfe5d9a5ffb8de7817f80ad8d88762f7fe"
+        },
+        {
+          "file": "rev-C-110-05.jpg",
+          "bytes": 263977,
+          "sha256": "6fbbca87b2bd9f2cd6e3a45879dcc10a5db66e37127b58cd49aa08fabd8358f1"
+        },
+        {
+          "file": "rev-C-110-06.jpg",
+          "bytes": 263613,
+          "sha256": "e2c86464d2dd27c1012e1b849b3eac4f3dffb4bd338c523971949f6adb488451"
+        },
+        {
+          "file": "rev-C-110-07.jpg",
+          "bytes": 264231,
+          "sha256": "dfbd33c01165800c8ad8fc7953b162344ac5fd169c446e2a261bfcc016c28ff0"
+        },
+        {
+          "file": "rev-C-110-08.jpg",
+          "bytes": 263933,
+          "sha256": "e1286364f524c85d3ea9aee78d74dc05be2ab04e5a214ff5ee041c38c6b935d1"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-C-100",
+      "pass": "rev",
+      "label": "C",
+      "logical_bed_deg": 100,
+      "physical_bed_deg": 460,
+      "commanded_work_a_motor_deg": 5535.192,
+      "final_job_state": "Completed",
+      "job_id": "498e3d7e74d5-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 5535.120000000003,
+      "machine_a_motor_deg": 27359.578,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 27359.578,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:14.3412221+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:13.623117+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:13.623117+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:13.623117+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:13.623117+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:18Z",
+      "frames": [
+        {
+          "file": "rev-C-100-01.jpg",
+          "bytes": 263357,
+          "sha256": "a279ba380e5d33b260bcd1a59066a142262f66c2824bd284266f0bd8acfe8df4"
+        },
+        {
+          "file": "rev-C-100-02.jpg",
+          "bytes": 263316,
+          "sha256": "19d6e741dc31e807a682ecf5bc7c9ae78d427328242eb0da6f12179d83fe23c0"
+        },
+        {
+          "file": "rev-C-100-03.jpg",
+          "bytes": 264126,
+          "sha256": "2ec2b0ec90ec58853db5cacd6c524c72bd94ebabfdd0f009c7b36120f59c81b9"
+        },
+        {
+          "file": "rev-C-100-04.jpg",
+          "bytes": 263440,
+          "sha256": "8aa85b085082d33fdd9ba5539c7af50bf44d716f9e7dab29be4ccc7bd8820165"
+        },
+        {
+          "file": "rev-C-100-05.jpg",
+          "bytes": 263455,
+          "sha256": "e3af604d10adb8f32c9c3fc6d9bbe5eefeeef7b8098f93f069278e41e8caed0c"
+        },
+        {
+          "file": "rev-C-100-06.jpg",
+          "bytes": 263512,
+          "sha256": "ae17e03e2e040bc1acd2fa691ad5568acd759692cde73d82ff599ce95ec4d3c0"
+        },
+        {
+          "file": "rev-C-100-07.jpg",
+          "bytes": 264000,
+          "sha256": "3859b705c5e4af71fcca98109f03bbd6d43b246275be00c1625586a8ad7c884e"
+        },
+        {
+          "file": "rev-C-100-08.jpg",
+          "bytes": 263837,
+          "sha256": "d0b9e2dd04d17963d4a9e40a90cafcf3d2f4ec10bac2cc29597a37e55e477d01"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-D-040",
+      "pass": "rev",
+      "label": "D",
+      "logical_bed_deg": 40,
+      "physical_bed_deg": 400,
+      "commanded_work_a_motor_deg": 4813.196,
+      "final_job_state": "Completed",
+      "job_id": "e8e1e1b4291a-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4813.094000000001,
+      "machine_a_motor_deg": 26637.552,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26637.552,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:24.5009611+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:23.8859937+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:23.8859937+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:23.8859937+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:23.8859937+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:28Z",
+      "frames": [
+        {
+          "file": "rev-D-040-01.jpg",
+          "bytes": 180560,
+          "sha256": "7657daad5ae7f35149f7db87435d831a6805b1900f2d1e82ffbf19271fb40b1e"
+        },
+        {
+          "file": "rev-D-040-02.jpg",
+          "bytes": 243930,
+          "sha256": "1ec459fad6ea50b91024760eccaf9cbc27afbcaa9fd965af7cdc469a365bc422"
+        },
+        {
+          "file": "rev-D-040-03.jpg",
+          "bytes": 244666,
+          "sha256": "c68d810fb881ebdae707d8ae1be05766bea978b18054908c70e74dd6c35e7c2a"
+        },
+        {
+          "file": "rev-D-040-04.jpg",
+          "bytes": 182056,
+          "sha256": "214e6a045ee7de74fb3afee5dc9576c9e429618af66f2f4755c2d1fa4cc7578a"
+        },
+        {
+          "file": "rev-D-040-05.jpg",
+          "bytes": 180926,
+          "sha256": "a003539c651bc8d9b682dc17ee6a0d130ea24e15d7481589c349b8b76e497a4c"
+        },
+        {
+          "file": "rev-D-040-06.jpg",
+          "bytes": 181599,
+          "sha256": "edaf2be6c123d08e1c9ebbe2576c14155b8e2b0ea0d46a2254db881bae5b95c7"
+        },
+        {
+          "file": "rev-D-040-07.jpg",
+          "bytes": 181273,
+          "sha256": "292b97d158663a860cde5271009ca34e5072c5beda002ff581f037e2e81895bb"
+        },
+        {
+          "file": "rev-D-040-08.jpg",
+          "bytes": 180943,
+          "sha256": "c76797dcd941d640b6ac65b1a5f83cc28a1b0b787b3fb1e6e2ca516c5de5686b"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-D-030",
+      "pass": "rev",
+      "label": "D",
+      "logical_bed_deg": 30,
+      "physical_bed_deg": 390,
+      "commanded_work_a_motor_deg": 4692.863,
+      "final_job_state": "Completed",
+      "job_id": "0986f7e2f270-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4692.9439999999995,
+      "machine_a_motor_deg": 26517.402,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26517.402,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:31.1118776+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:30.2705716+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:30.2705716+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:30.2705716+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:30.2705716+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:35Z",
+      "frames": [
+        {
+          "file": "rev-D-030-01.jpg",
+          "bytes": 285419,
+          "sha256": "0b286367357ff05faab2108a865439e27b90e10ec384c83e4a9f08db1cb79fcb"
+        },
+        {
+          "file": "rev-D-030-02.jpg",
+          "bytes": 284739,
+          "sha256": "007f81c751e34405ba218aec8c87397854e70dd9855063f4d47981e6620764da"
+        },
+        {
+          "file": "rev-D-030-03.jpg",
+          "bytes": 285445,
+          "sha256": "00a41f4101e485217f049e74750694499f006643652d00a50fa78f6e0038dd8e"
+        },
+        {
+          "file": "rev-D-030-04.jpg",
+          "bytes": 285000,
+          "sha256": "b9b3890e7e312808183bf1d57e791646c9ad912b2e00bc9842538675a1dc368e"
+        },
+        {
+          "file": "rev-D-030-05.jpg",
+          "bytes": 285281,
+          "sha256": "f8455d28086de0d0f0ec84c3eda2c16901e3c74c75feff5cc6f0965ab2a949ff"
+        },
+        {
+          "file": "rev-D-030-06.jpg",
+          "bytes": 284943,
+          "sha256": "249bc758d282afe020596b9f65a9e68676186a944caf2860c73a8f5d703bceb8"
+        },
+        {
+          "file": "rev-D-030-07.jpg",
+          "bytes": 284859,
+          "sha256": "c59ec0ce324cce5aee9f127c89176cef9135af184a661ab91c7cc075ad360d2e"
+        },
+        {
+          "file": "rev-D-030-08.jpg",
+          "bytes": 284420,
+          "sha256": "77c8cad1ac53b3180516cea987f5912b90172c94411e6f44f4c90f254a2907ea"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-D-020",
+      "pass": "rev",
+      "label": "D",
+      "logical_bed_deg": 20,
+      "physical_bed_deg": 380,
+      "commanded_work_a_motor_deg": 4572.53,
+      "final_job_state": "Completed",
+      "job_id": "b18028656297-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4572.5689999999995,
+      "machine_a_motor_deg": 26397.027,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26397.027,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:38.1576167+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:37.283483+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:37.283483+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:37.283483+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:37.283483+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:42Z",
+      "frames": [
+        {
+          "file": "rev-D-020-01.jpg",
+          "bytes": 238270,
+          "sha256": "3325b9fb6269ec94683c1556eb19a3778a0161a610bbf32f694297719aea58d2"
+        },
+        {
+          "file": "rev-D-020-02.jpg",
+          "bytes": 238188,
+          "sha256": "9214c9838107d8acdd684b52dd9e6c58818011c724f9e5b38278f854e7a6e4fa"
+        },
+        {
+          "file": "rev-D-020-03.jpg",
+          "bytes": 238437,
+          "sha256": "66b5ed4af00d0c83d8357ced4d1c4454ad83e51ce4a8b95a7eff2968320d69b8"
+        },
+        {
+          "file": "rev-D-020-04.jpg",
+          "bytes": 237601,
+          "sha256": "bccc92f201a9410e91039af625fc6f2fa17d6144d6c78d9d7927712fc6b29da7"
+        },
+        {
+          "file": "rev-D-020-05.jpg",
+          "bytes": 237364,
+          "sha256": "c2ac7cbe7c4170ee028fc13d4885d034e6951fdf23c142f1d8746b423c9a43ab"
+        },
+        {
+          "file": "rev-D-020-06.jpg",
+          "bytes": 237160,
+          "sha256": "da01b921d5d08da88c5f62c24be98931acd65bb91c8eb7cdaa1ebfc61f090091"
+        },
+        {
+          "file": "rev-D-020-07.jpg",
+          "bytes": 237116,
+          "sha256": "a3040201d0d340d5a535dec249e4f1f80adb09e472299fd6bc36dde18e7f7fde"
+        },
+        {
+          "file": "rev-D-020-08.jpg",
+          "bytes": 237532,
+          "sha256": "13718d358489eeb6a0d6d6ec6c5fb8bcf695505b5c3cc3a7d59ef63931a7c5af"
+        }
+      ]
+    },
+    {
+      "session_id": "codex-tape-fine-20261225",
+      "step_id": "rev-D-010",
+      "pass": "rev",
+      "label": "D",
+      "logical_bed_deg": 10,
+      "physical_bed_deg": 370,
+      "commanded_work_a_motor_deg": 4452.198,
+      "final_job_state": "Completed",
+      "job_id": "53ead5fd7307-16602cfa",
+      "controller_state": "Idle",
+      "work_a_motor_deg": 4452.1939999999995,
+      "machine_a_motor_deg": 26276.652,
+      "machine_xy": {
+        "x": -230.15,
+        "y": -193.488,
+        "z": 0,
+        "a": 26276.652,
+        "b": null
+      },
+      "controller_updated_at": "2026-12-25T19:11:45.3996176+00:00",
+      "evidence": {
+        "homed": true,
+        "registered": true,
+        "penClear": true,
+        "parked": true,
+        "homedObservedAt": "2026-12-25T19:11:44.5873666+00:00",
+        "registeredObservedAt": "2026-12-25T19:11:44.5873666+00:00",
+        "penClearObservedAt": "2026-12-25T19:11:44.5873666+00:00",
+        "parkedObservedAt": "2026-12-25T19:11:44.5873666+00:00"
+      },
+      "captured_at": "2026-12-25T19:11:49Z",
+      "frames": [
+        {
+          "file": "rev-D-010-01.jpg",
+          "bytes": 236251,
+          "sha256": "dba3bcbaf82a50965c4521bed4476cf1008aaa5127453774305af58ec1596ff0"
+        },
+        {
+          "file": "rev-D-010-02.jpg",
+          "bytes": 236114,
+          "sha256": "d36f9b0910cfd7143e65f456f401c6e78a6c7b601ca2b68656f098cb8947f8e9"
+        },
+        {
+          "file": "rev-D-010-03.jpg",
+          "bytes": 236367,
+          "sha256": "c7f29569654d28cbebb4d3215b8c5828cc319485501347aeafed63e6c73c488f"
+        },
+        {
+          "file": "rev-D-010-04.jpg",
+          "bytes": 236557,
+          "sha256": "149e35c46d65e1674526549cc6d80a4055ab3061df2abe40c2d8f467d1f2b3e9"
+        },
+        {
+          "file": "rev-D-010-05.jpg",
+          "bytes": 236085,
+          "sha256": "46fc327ad7ffc6e4c568d088910bcfbe0862aa05471357ccf86f0861db1f0aee"
+        },
+        {
+          "file": "rev-D-010-06.jpg",
+          "bytes": 237112,
+          "sha256": "c99b33b7959d90798441dedbd14b74f1a8890bd8ed0aa2ead25b5a203445c2e1"
+        },
+        {
+          "file": "rev-D-010-07.jpg",
+          "bytes": 236630,
+          "sha256": "9158135d30483897f30154ea4ddba06cb9d3ec0929cc8e3514ff91d66834bcc9"
+        },
+        {
+          "file": "rev-D-010-08.jpg",
+          "bytes": 237138,
+          "sha256": "8a190b5f833fb98e0fca7bd35b5b7702d61ae90798bb59bb493b3f49c8910ec6"
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-25 | `WSW-20261225-001` | windows-software, rp23cnc-software, hardware | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](windows-software/2026/2026-12-25-provisional-tape-marker-session-pipeline.md) |
 | 2026-12-24 | `RPSW-20261224-003` | rp23cnc-software | verified | [Expose OV5647 exposure and gain diagnostics for the dark mounted view](rp23cnc-software/2026/2026-12-24-ov5647-low-light-register-diagnostics.md) |
 | 2026-12-24 | `RPSW-20261224-002` | rp23cnc-software, windows-software | verified | [Raise the deployed camera monitor stream rate](rp23cnc-software/2026/2026-12-24-raise-deployed-camera-monitor-frame-rate.md) |
 | 2026-12-24 | `RPSW-20261224-001` | rp23cnc-software, hardware, windows-software | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](rp23cnc-software/2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) |

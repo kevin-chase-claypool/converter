@@ -75,6 +75,23 @@ The synthetic operator-completion layer now also provides:
 - `post_print/capture_session.py`: sequential bounded still capture into one
   session directory, with per-frame checksums plus an atomic manifest that
   records success or the durable completed prefix after a failed GET.
+- `post_print/provisional_markers.py`: immutable session-local records for
+  handwritten A-D tape observations. Every observation and session fixes
+  `provisional=true`, `fiducial_ring_installed=false`, `angular_truth=false`
+  and `excluded_from_profile_activation=true`; validated round trips reject
+  changed authority fields or activation-like additions.
+- `post_print/provisional_rotation.py`: provisional controller-work-A
+  conversion, signed tracking residuals, matched-position reverse-minus-forward
+  image displacement, per-direction statistics and diagnostic image arc fits.
+  Controller work-A is an open-loop coordinate; it is not optical angular
+  truth or a measurement of mechanical backlash.
+- `tools/provisional_tape_vision.py` and
+  `tools/provisional_tape_session.py`: Python 3.12/OpenCV reconnaissance tools
+  that segment blue painter's tape, rectify the square handwritten label,
+  classify against session-local exemplars, verify every input frame SHA-256,
+  and emit the provisional session and analysis JSON. The recognizer rejects
+  low-confidence or low-margin views; the current fine sweep accepts 20 of 31
+  stored views and rejects 11 at visibility extremes.
 - `post_print/workflow.py`: ADR-021 state machine with safe-completion gating,
   optional prompt, default keep-current, automatic scan/sync/analyze/validate,
   retry/cancel, `AWAITING_APPROVAL` after validation, candidate mesh-delta
@@ -95,6 +112,24 @@ The included fitting policy is deliberately coarse and its thresholds are
 synthetic regression values, not production tolerances. The profile schema
 already permits more spatial samples per angle; adaptive finer sampling can
 be added after measured camera uncertainty shows which regions need it.
+
+The provisional tape pipeline is evidence-only and is not wired to mesh,
+profile or planner activation. Run it with the Python 3.12 interpreter that
+has OpenCV/numpy installed:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" `
+  tools\provisional_tape_session.py `
+  --observations observations.json --frames-dir . `
+  --exemplar-dir exemplars --session-json session.json --report-json report.json
+```
+
+The handoff is intentionally two-stage. Pre-ring records keep their
+provisional flags permanently. After B00-B19 is installed, the ring fit uses
+the coded tags alone and references the pre-ring session hash; the four tape
+points then serve as held-out ring-fit checks, camera/mount drift sentinels
+and before/after maintenance regression evidence. Paper registration and
+reviewed validation remain required before any mesh candidate is promoted.
 
 Run the offline suite with the explicit Python 3.13 installation:
 

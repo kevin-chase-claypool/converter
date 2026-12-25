@@ -1,0 +1,1934 @@
+{
+  "angular_truth": false,
+  "authorizes_mesh_update": false,
+  "changes_gcode": false,
+  "excluded_from_profile_activation": true,
+  "fiducial_ring_installed": false,
+  "image_space_direction_difference": {
+    "definition": "reverse minus forward at matched label and nominal angle",
+    "maximum_center_distance_px": 5.76,
+    "mean_absolute_orientation_delta_deg": 0.256,
+    "mean_center_distance_px": 3.001,
+    "note": "Observed pixel/orientation difference; one pair per pose. This is not calibrated mechanical backlash or repeatability.",
+    "pairs": [
+      {
+        "center_distance_px": 0.6696715952640163,
+        "forward_count": 1,
+        "forward_image_xy": [
+          454.98046875,
+          77.12918090820312
+        ],
+        "forward_orientation_deg": 354.255841255188,
+        "label": "A",
+        "nominal_bed_angle_deg": 280.0,
+        "orientation_delta_deg": -0.3354306221008301,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          455.5976867675781,
+          77.38899230957031
+        ],
+        "reverse_minus_forward_x_px": 0.617218017578125,
+        "reverse_minus_forward_y_px": 0.2598114013671875,
+        "reverse_orientation_deg": 353.92041063308716
+      },
+      {
+        "center_distance_px": 2.5848257990014716,
+        "forward_count": 1,
+        "forward_image_xy": [
+          489.13861083984375,
+          279.98046875
+        ],
+        "forward_orientation_deg": 338.54452323913574,
+        "label": "A",
+        "nominal_bed_angle_deg": 290.0,
+        "orientation_delta_deg": -0.13983535766601562,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          491.21588134765625,
+          281.51873779296875
+        ],
+        "reverse_minus_forward_x_px": 2.0772705078125,
+        "reverse_minus_forward_y_px": 1.53826904296875,
+        "reverse_orientation_deg": 338.4046878814697
+      },
+      {
+        "center_distance_px": 1.8081848318724336,
+        "forward_count": 1,
+        "forward_image_xy": [
+          605.9208374023438,
+          551.9652099609375
+        ],
+        "forward_orientation_deg": 328.9545078277588,
+        "label": "A",
+        "nominal_bed_angle_deg": 300.0,
+        "orientation_delta_deg": -0.06331634521484375,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          606.62939453125,
+          553.6287841796875
+        ],
+        "reverse_minus_forward_x_px": 0.70855712890625,
+        "reverse_minus_forward_y_px": 1.66357421875,
+        "reverse_orientation_deg": 328.89119148254395
+      },
+      {
+        "center_distance_px": 2.664070376890737,
+        "forward_count": 1,
+        "forward_image_xy": [
+          876.18359375,
+          322.89898681640625
+        ],
+        "forward_orientation_deg": 350.22677421569824,
+        "label": "B",
+        "nominal_bed_angle_deg": 199.99999999999997,
+        "orientation_delta_deg": 0.4799175262451172,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          878.5957641601562,
+          324.02978515625
+        ],
+        "reverse_minus_forward_x_px": 2.41217041015625,
+        "reverse_minus_forward_y_px": 1.13079833984375,
+        "reverse_orientation_deg": 350.70669174194336
+      },
+      {
+        "center_distance_px": 4.663892851911918,
+        "forward_count": 1,
+        "forward_image_xy": [
+          990.7354736328125,
+          525.4049682617188
+        ],
+        "forward_orientation_deg": 340.10774421691895,
+        "label": "B",
+        "nominal_bed_angle_deg": 210.0,
+        "orientation_delta_deg": 0.3402595520019531,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          994.9454345703125,
+          527.4119873046875
+        ],
+        "reverse_minus_forward_x_px": 4.2099609375,
+        "reverse_minus_forward_y_px": 2.00701904296875,
+        "reverse_orientation_deg": 340.4480037689209
+      },
+      {
+        "center_distance_px": 1.575379213688594,
+        "forward_count": 1,
+        "forward_image_xy": [
+          579.9229125976562,
+          392.62188720703125
+        ],
+        "forward_orientation_deg": 340.95337677001953,
+        "label": "C",
+        "nominal_bed_angle_deg": 110.0,
+        "orientation_delta_deg": 0.14204788208007812,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          580.7252197265625,
+          393.9776611328125
+        ],
+        "reverse_minus_forward_x_px": 0.80230712890625,
+        "reverse_minus_forward_y_px": 1.35577392578125,
+        "reverse_orientation_deg": 341.0954246520996
+      },
+      {
+        "center_distance_px": 2.8833121678242994,
+        "forward_count": 1,
+        "forward_image_xy": [
+          715.1578369140625,
+          643.070068359375
+        ],
+        "forward_orientation_deg": 331.0845775604248,
+        "label": "C",
+        "nominal_bed_angle_deg": 119.99999999999999,
+        "orientation_delta_deg": 0.05976295471191406,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          715.7833862304688,
+          645.8847045898438
+        ],
+        "reverse_minus_forward_x_px": 0.62554931640625,
+        "reverse_minus_forward_y_px": 2.81463623046875,
+        "reverse_orientation_deg": 331.1443405151367
+      },
+      {
+        "center_distance_px": 5.759967923694513,
+        "forward_count": 1,
+        "forward_image_xy": [
+          881.1734619140625,
+          132.01519775390625
+        ],
+        "forward_orientation_deg": 344.5922975540161,
+        "label": "D",
+        "nominal_bed_angle_deg": 10.0,
+        "orientation_delta_deg": 0.7313079833984375,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          886.5891723632812,
+          133.97665405273438
+        ],
+        "reverse_minus_forward_x_px": 5.41571044921875,
+        "reverse_minus_forward_y_px": 1.961456298828125,
+        "reverse_orientation_deg": 345.32360553741455
+      },
+      {
+        "center_distance_px": 4.029635527599371,
+        "forward_count": 1,
+        "forward_image_xy": [
+          963.175048828125,
+          338.0804443359375
+        ],
+        "forward_orientation_deg": 334.2525062561035,
+        "label": "D",
+        "nominal_bed_angle_deg": 20.0,
+        "orientation_delta_deg": -0.10011672973632812,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          965.541259765625,
+          341.3421936035156
+        ],
+        "reverse_minus_forward_x_px": 2.3662109375,
+        "reverse_minus_forward_y_px": 3.261749267578125,
+        "reverse_orientation_deg": 334.1523895263672
+      },
+      {
+        "center_distance_px": 3.3702683797618027,
+        "forward_count": 1,
+        "forward_image_xy": [
+          1078.1014404296875,
+          526.2898559570312
+        ],
+        "forward_orientation_deg": 324.4916305541992,
+        "label": "D",
+        "nominal_bed_angle_deg": 29.999999999999996,
+        "orientation_delta_deg": -0.1640167236328125,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          1081.1973876953125,
+          527.6217041015625
+        ],
+        "reverse_minus_forward_x_px": 3.095947265625,
+        "reverse_minus_forward_y_px": 1.33184814453125,
+        "reverse_orientation_deg": 324.3276138305664
+      }
+    ]
+  },
+  "interpretation_limits": {
+    "authority": "No fiducial ring is installed. These results establish no absolute angular truth and cannot update a mesh or G-code.",
+    "controller_backlash": "Controller work-A reports an open-loop commanded coordinate. Zero reverse-minus-forward work-A difference does not measure mechanical backlash; the image-space direction difference is the relevant provisional observation.",
+    "image_orbits": "Each label is accepted over only a 10-20 degree nominal arc. Algebraic circle centres and radii are poorly constrained on short arcs and are diagnostic fields only, not calibrated orbit geometry.",
+    "repeatability": "The fine sweep contains one forward and one reverse visit per matched pose. Same-direction repeatability is therefore not established; per-direction sample_count=1 entries are not repeatability evidence."
+  },
+  "marker_descriptive_statistics": {
+    "angular_truth": false,
+    "excluded_from_profile_activation": true,
+    "fiducial_ring_installed": false,
+    "labels": [
+      {
+        "label": "A",
+        "mean_confidence": 0.7716048647951833,
+        "mean_observed_work_a_deg": 7821.5723333333335,
+        "mean_pixel_x": 517.2471466064453,
+        "mean_pixel_y": 303.60189565022785,
+        "observation_count": 6,
+        "observed_work_a_range_deg": 240.7520000000004,
+        "orientation_circular_mean_deg": 340.47883788429846,
+        "orientation_circular_std_deg": 10.394462165852715,
+        "orientation_resultant_length": 0.9836784923293218,
+        "std_observed_work_a_deg": 98.2865924268866,
+        "std_pixel_x": 64.5467805898379,
+        "std_pixel_y": 194.80998721545174
+      },
+      {
+        "label": "B",
+        "mean_confidence": 0.707856662381969,
+        "mean_observed_work_a_deg": 6798.607500000002,
+        "mean_pixel_x": 935.1150665283203,
+        "mean_pixel_y": 424.9364318847656,
+        "observation_count": 4,
+        "observed_work_a_range_deg": 120.375,
+        "orientation_circular_mean_deg": 345.3722923467171,
+        "orientation_circular_std_deg": 5.1020332426650095,
+        "orientation_resultant_length": 0.9960431401660914,
+        "std_observed_work_a_deg": 60.1875,
+        "std_pixel_x": 57.75087153133611,
+        "std_pixel_y": 101.47531449867567
+      },
+      {
+        "label": "C",
+        "mean_confidence": 0.7837404955689216,
+        "mean_observed_work_a_deg": 5715.682500000003,
+        "mean_pixel_x": 647.8973388671875,
+        "mean_pixel_y": 518.8885803222656,
+        "observation_count": 4,
+        "observed_work_a_range_deg": 120.375,
+        "orientation_circular_mean_deg": 336.06942830396576,
+        "orientation_circular_std_deg": 4.958363549723806,
+        "orientation_resultant_length": 0.9962624362954369,
+        "std_observed_work_a_deg": 60.1875,
+        "std_pixel_x": 67.57423000049205,
+        "std_pixel_y": 125.59366332851724
+      },
+      {
+        "label": "D",
+        "mean_confidence": 0.8606615308421984,
+        "mean_observed_work_a_deg": 4572.5689999999995,
+        "mean_pixel_x": 975.9629618326823,
+        "mean_pixel_y": 333.22100830078125,
+        "observation_count": 6,
+        "observed_work_a_range_deg": 240.75,
+        "orientation_circular_mean_deg": 334.5215396122495,
+        "orientation_circular_std_deg": 8.40600356874303,
+        "orientation_resultant_length": 0.9892954361160091,
+        "std_observed_work_a_deg": 98.28577592917502,
+        "std_pixel_x": 80.36522810340902,
+        "std_pixel_y": 160.90311221870314
+      }
+    ],
+    "observation_count": 20,
+    "provisional": true,
+    "schema": "xytheta-provisional-bed-marker-repeatability-v1",
+    "session_id": "codex-tape-fine-20261225"
+  },
+  "provisional": true,
+  "recognition": {
+    "accepted_count": 20,
+    "accepted_label_conflicts": 0,
+    "matched_forward_reverse_positions": 10,
+    "records": [
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -15.408,
+        "blue_region_count": 2,
+        "confidence": 0.905292,
+        "confidence_margin": 0.297478,
+        "controller_work_a_deg": 4452.1939999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.374467,
+        "included_in_session": true,
+        "logical_bed_deg": 10,
+        "pass": "fwd",
+        "pixel_center": [
+          881.173,
+          132.015
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-D-010"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -25.747,
+        "blue_region_count": 2,
+        "confidence": 0.916592,
+        "confidence_margin": 0.255395,
+        "controller_work_a_deg": 4572.5689999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.566331,
+        "included_in_session": true,
+        "logical_bed_deg": 20,
+        "pass": "fwd",
+        "pixel_center": [
+          963.175,
+          338.08
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-D-020"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -35.508,
+        "blue_region_count": 2,
+        "confidence": 0.928323,
+        "confidence_margin": 0.253922,
+        "controller_work_a_deg": 4692.9439999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.504232,
+        "included_in_session": true,
+        "logical_bed_deg": 30,
+        "pass": "fwd",
+        "pixel_center": [
+          1078.101,
+          526.29
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-D-030"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 50.277,
+        "blue_region_count": 2,
+        "confidence": 0.262301,
+        "confidence_margin": 0.010531,
+        "controller_work_a_deg": 4813.094000000001,
+        "expected_label": "D",
+        "expected_match": false,
+        "geometry_score": 0.15702,
+        "included_in_session": false,
+        "logical_bed_deg": 40,
+        "pass": "fwd",
+        "pixel_center": [
+          616.632,
+          724.969
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "fwd-D-040"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": -9.162,
+        "blue_region_count": 2,
+        "confidence": 0.635186,
+        "confidence_margin": 0.026273,
+        "controller_work_a_deg": 5535.120000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.229906,
+        "included_in_session": false,
+        "logical_bed_deg": 100,
+        "pass": "fwd",
+        "pixel_center": [
+          491.254,
+          123.475
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-C-100"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -19.047,
+        "blue_region_count": 2,
+        "confidence": 0.790383,
+        "confidence_margin": 0.174746,
+        "controller_work_a_deg": 5655.495000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.340675,
+        "included_in_session": true,
+        "logical_bed_deg": 110,
+        "pass": "fwd",
+        "pixel_center": [
+          579.923,
+          392.622
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-C-110"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -28.915,
+        "blue_region_count": 2,
+        "confidence": 0.803915,
+        "confidence_margin": 0.247194,
+        "controller_work_a_deg": 5775.870000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.24378,
+        "included_in_session": true,
+        "logical_bed_deg": 120,
+        "pass": "fwd",
+        "pixel_center": [
+          715.158,
+          643.07
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-C-120"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 0.0,
+        "blue_region_count": 2,
+        "confidence": 0.311155,
+        "confidence_margin": 0.034726,
+        "controller_work_a_deg": 5896.245000000003,
+        "expected_label": "C",
+        "expected_match": false,
+        "geometry_score": 0.0407,
+        "included_in_session": false,
+        "logical_bed_deg": 130,
+        "pass": "fwd",
+        "pixel_center": [
+          244.5,
+          750.0
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "fwd-C-130"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 80.893,
+        "blue_region_count": 2,
+        "confidence": 0.27784,
+        "confidence_margin": 0.002128,
+        "controller_work_a_deg": 6618.27,
+        "expected_label": "B",
+        "expected_match": false,
+        "geometry_score": 0.502411,
+        "included_in_session": false,
+        "logical_bed_deg": 190,
+        "pass": "fwd",
+        "pixel_center": [
+          397.652,
+          215.636
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-B-190"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -9.773,
+        "blue_region_count": 2,
+        "confidence": 0.694781,
+        "confidence_margin": 0.290158,
+        "controller_work_a_deg": 6738.420000000002,
+        "expected_label": "B",
+        "expected_match": true,
+        "geometry_score": 0.451866,
+        "included_in_session": true,
+        "logical_bed_deg": 200,
+        "pass": "fwd",
+        "pixel_center": [
+          876.184,
+          322.899
+        ],
+        "recognized_label": "B",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-B-200"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -19.892,
+        "blue_region_count": 2,
+        "confidence": 0.755753,
+        "confidence_margin": 0.335184,
+        "controller_work_a_deg": 6858.795000000002,
+        "expected_label": "B",
+        "expected_match": true,
+        "geometry_score": 0.428934,
+        "included_in_session": true,
+        "logical_bed_deg": 210,
+        "pass": "fwd",
+        "pixel_center": [
+          990.735,
+          525.405
+        ],
+        "recognized_label": "B",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-B-210"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 0.0,
+        "blue_region_count": 2,
+        "confidence": 0.256508,
+        "confidence_margin": 0.023203,
+        "controller_work_a_deg": 6979.170000000002,
+        "expected_label": "B",
+        "expected_match": false,
+        "geometry_score": 0.196833,
+        "included_in_session": false,
+        "logical_bed_deg": 220,
+        "pass": "fwd",
+        "pixel_center": [
+          1077.0,
+          639.5
+        ],
+        "recognized_label": "C",
+        "runner_up": "A",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "fwd-B-220"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -5.744,
+        "blue_region_count": 2,
+        "confidence": 0.568879,
+        "confidence_margin": 0.135467,
+        "controller_work_a_deg": 7701.196,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.163565,
+        "included_in_session": true,
+        "logical_bed_deg": 280,
+        "pass": "fwd",
+        "pixel_center": [
+          454.98,
+          77.129
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "fwd-A-280"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -21.455,
+        "blue_region_count": 2,
+        "confidence": 0.865893,
+        "confidence_margin": 0.212798,
+        "controller_work_a_deg": 7821.573,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.488511,
+        "included_in_session": true,
+        "logical_bed_deg": 290,
+        "pass": "fwd",
+        "pixel_center": [
+          489.139,
+          279.98
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-A-290"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -31.045,
+        "blue_region_count": 2,
+        "confidence": 0.883014,
+        "confidence_margin": 0.246876,
+        "controller_work_a_deg": 7941.948,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.475703,
+        "included_in_session": true,
+        "logical_bed_deg": 300,
+        "pass": "fwd",
+        "pixel_center": [
+          605.921,
+          551.965
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "fwd-A-300"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 0.0,
+        "blue_region_count": 2,
+        "confidence": 0.34598,
+        "confidence_margin": 0.022356,
+        "controller_work_a_deg": 8062.096000000001,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.09709,
+        "included_in_session": false,
+        "logical_bed_deg": 310,
+        "pass": "fwd",
+        "pixel_center": [
+          230.0,
+          762.0
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "fwd-A-310"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -31.109,
+        "blue_region_count": 2,
+        "confidence": 0.899681,
+        "confidence_margin": 0.264746,
+        "controller_work_a_deg": 7941.948,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.485211,
+        "included_in_session": true,
+        "logical_bed_deg": 300,
+        "pass": "rev",
+        "pixel_center": [
+          606.629,
+          553.629
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-A-300"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -21.595,
+        "blue_region_count": 2,
+        "confidence": 0.8268,
+        "confidence_margin": 0.187742,
+        "controller_work_a_deg": 7821.573,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.491911,
+        "included_in_session": true,
+        "logical_bed_deg": 290,
+        "pass": "rev",
+        "pixel_center": [
+          491.216,
+          281.519
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-A-290"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -6.08,
+        "blue_region_count": 2,
+        "confidence": 0.585362,
+        "confidence_margin": 0.12119,
+        "controller_work_a_deg": 7701.196,
+        "expected_label": "A",
+        "expected_match": true,
+        "geometry_score": 0.13047,
+        "included_in_session": true,
+        "logical_bed_deg": 280,
+        "pass": "rev",
+        "pixel_center": [
+          455.598,
+          77.389
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "rev-A-280"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 0.0,
+        "blue_region_count": 2,
+        "confidence": 0.217523,
+        "confidence_margin": 0.038112,
+        "controller_work_a_deg": 6979.170000000002,
+        "expected_label": "B",
+        "expected_match": false,
+        "geometry_score": 0.202098,
+        "included_in_session": false,
+        "logical_bed_deg": 220,
+        "pass": "rev",
+        "pixel_center": [
+          1071.5,
+          631.5
+        ],
+        "recognized_label": "A",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "rev-B-220"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -19.552,
+        "blue_region_count": 2,
+        "confidence": 0.682329,
+        "confidence_margin": 0.255638,
+        "controller_work_a_deg": 6858.795000000002,
+        "expected_label": "B",
+        "expected_match": true,
+        "geometry_score": 0.471224,
+        "included_in_session": true,
+        "logical_bed_deg": 210,
+        "pass": "rev",
+        "pixel_center": [
+          994.945,
+          527.412
+        ],
+        "recognized_label": "B",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-B-210"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -9.293,
+        "blue_region_count": 2,
+        "confidence": 0.698563,
+        "confidence_margin": 0.287552,
+        "controller_work_a_deg": 6738.420000000002,
+        "expected_label": "B",
+        "expected_match": true,
+        "geometry_score": 0.471002,
+        "included_in_session": true,
+        "logical_bed_deg": 200,
+        "pass": "rev",
+        "pixel_center": [
+          878.596,
+          324.03
+        ],
+        "recognized_label": "B",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-B-200"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 80.939,
+        "blue_region_count": 2,
+        "confidence": 0.284229,
+        "confidence_margin": 0.005961,
+        "controller_work_a_deg": 6618.27,
+        "expected_label": "B",
+        "expected_match": false,
+        "geometry_score": 0.518192,
+        "included_in_session": false,
+        "logical_bed_deg": 190,
+        "pass": "rev",
+        "pixel_center": [
+          398.299,
+          218.887
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-B-190"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 0.0,
+        "blue_region_count": 2,
+        "confidence": 0.427458,
+        "confidence_margin": 0.113987,
+        "controller_work_a_deg": 5896.245000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.027286,
+        "included_in_session": false,
+        "logical_bed_deg": 130,
+        "pass": "rev",
+        "pixel_center": [
+          888.5,
+          711.5
+        ],
+        "recognized_label": "C",
+        "runner_up": "B",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "rev-C-130"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -28.856,
+        "blue_region_count": 2,
+        "confidence": 0.771617,
+        "confidence_margin": 0.221055,
+        "controller_work_a_deg": 5775.870000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.240864,
+        "included_in_session": true,
+        "logical_bed_deg": 120,
+        "pass": "rev",
+        "pixel_center": [
+          715.783,
+          645.885
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-C-120"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -18.905,
+        "blue_region_count": 2,
+        "confidence": 0.769047,
+        "confidence_margin": 0.196438,
+        "controller_work_a_deg": 5655.495000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.372901,
+        "included_in_session": true,
+        "logical_bed_deg": 110,
+        "pass": "rev",
+        "pixel_center": [
+          580.725,
+          393.978
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-C-110"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": -8.276,
+        "blue_region_count": 2,
+        "confidence": 0.604955,
+        "confidence_margin": 0.075994,
+        "controller_work_a_deg": 5535.120000000003,
+        "expected_label": "C",
+        "expected_match": true,
+        "geometry_score": 0.124678,
+        "included_in_session": false,
+        "logical_bed_deg": 100,
+        "pass": "rev",
+        "pixel_center": [
+          494.038,
+          132.322
+        ],
+        "recognized_label": "C",
+        "runner_up": "D",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "rev-C-100"
+      },
+      {
+        "accepted": false,
+        "apparent_orientation_deg": 50.117,
+        "blue_region_count": 2,
+        "confidence": 0.273064,
+        "confidence_margin": 0.002612,
+        "controller_work_a_deg": 4813.094000000001,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.15773,
+        "included_in_session": false,
+        "logical_bed_deg": 40,
+        "pass": "rev",
+        "pixel_center": [
+          614.92,
+          725.142
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "geometry_rank_fallback",
+        "step_id": "rev-D-040"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -35.672,
+        "blue_region_count": 2,
+        "confidence": 0.743587,
+        "confidence_margin": 0.168331,
+        "controller_work_a_deg": 4692.9439999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.391238,
+        "included_in_session": true,
+        "logical_bed_deg": 30,
+        "pass": "rev",
+        "pixel_center": [
+          1081.197,
+          527.622
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-D-030"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -25.848,
+        "blue_region_count": 2,
+        "confidence": 0.838021,
+        "confidence_margin": 0.208647,
+        "controller_work_a_deg": 4572.5689999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.596656,
+        "included_in_session": true,
+        "logical_bed_deg": 20,
+        "pass": "rev",
+        "pixel_center": [
+          965.541,
+          341.342
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-D-020"
+      },
+      {
+        "accepted": true,
+        "apparent_orientation_deg": -14.676,
+        "blue_region_count": 2,
+        "confidence": 0.832155,
+        "confidence_margin": 0.186312,
+        "controller_work_a_deg": 4452.1939999999995,
+        "expected_label": "D",
+        "expected_match": true,
+        "geometry_score": 0.369268,
+        "included_in_session": true,
+        "logical_bed_deg": 10,
+        "pass": "rev",
+        "pixel_center": [
+          886.589,
+          133.977
+        ],
+        "recognized_label": "D",
+        "runner_up": "A",
+        "selection_mode": "strict_square_candidate",
+        "step_id": "rev-D-010"
+      }
+    ],
+    "rejected_count": 11,
+    "thresholds": {
+      "clahe_clip_limit": 4.0,
+      "clahe_tile_grid": 8,
+      "min_confidence": 0.45,
+      "min_margin": 0.12,
+      "rotations_deg_step": 5,
+      "scales": [
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35
+      ]
+    }
+  },
+  "ring_handoff": {
+    "post_ring_use": [
+      "independent ring-fit residual at tape centres across angles",
+      "camera pose, scale, orientation and direction-difference drift checks",
+      "before/after maintenance and recalibration regression evidence",
+      "diagnostic controls beside later registered ink residuals"
+    ],
+    "pre_ring_flags_are_immutable": true,
+    "pre_ring_session_sha256": "e27ffcda688a7d11144f865115ddf3354cebce8b7a9e7461e6c371eac71bd8ff",
+    "ring_fit_uses_tape_checkpoints": false,
+    "still_required_before_mesh_authority": [
+      "installed and commissioned B00-B19 ring",
+      "calibrated camera intrinsics and authoritative bed registration",
+      "separate paper registration and approved residual validation"
+    ]
+  },
+  "rotation": {
+    "absolute_angular_truth": false,
+    "authorizes_mesh_update": false,
+    "backlash": [
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 279.9930193422392,
+        "label": "A",
+        "nominal_bed_angle_deg": 280.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 279.9930193422392
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 289.99671742879104,
+        "label": "A",
+        "nominal_bed_angle_deg": 290.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 289.99671742879104
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 300.00024930920574,
+        "label": "A",
+        "nominal_bed_angle_deg": 300.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 300.00024930920574
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 199.98337938628387,
+        "label": "B",
+        "nominal_bed_angle_deg": 199.99999999999997,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 199.98337938628387
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 209.9869112666986,
+        "label": "B",
+        "nominal_bed_angle_deg": 210.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 209.9869112666986
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 109.98898884341321,
+        "label": "C",
+        "nominal_bed_angle_deg": 110.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 109.98898884341321
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 119.99252072382792,
+        "label": "C",
+        "nominal_bed_angle_deg": 119.99999999999999,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 119.99252072382792
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 9.99098331705892,
+        "label": "D",
+        "nominal_bed_angle_deg": 10.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 9.99098331705892
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 19.994515197473618,
+        "label": "D",
+        "nominal_bed_angle_deg": 20.0,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 19.994515197473618
+      },
+      {
+        "backlash_deg": 0.0,
+        "forward_count": 1,
+        "forward_mean_bed_angle_deg": 29.998047077888316,
+        "label": "D",
+        "nominal_bed_angle_deg": 29.999999999999996,
+        "reverse_count": 1,
+        "reverse_mean_bed_angle_deg": 29.998047077888316
+      }
+    ],
+    "changes_gcode": false,
+    "fiducial_ring_installed": false,
+    "hardware_or_model_authority": false,
+    "image_direction_differences": [
+      {
+        "center_distance_px": 0.6696715952640163,
+        "forward_count": 1,
+        "forward_image_xy": [
+          454.98046875,
+          77.12918090820312
+        ],
+        "forward_orientation_deg": 354.255841255188,
+        "label": "A",
+        "nominal_bed_angle_deg": 280.0,
+        "orientation_delta_deg": -0.3354306221008301,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          455.5976867675781,
+          77.38899230957031
+        ],
+        "reverse_minus_forward_x_px": 0.617218017578125,
+        "reverse_minus_forward_y_px": 0.2598114013671875,
+        "reverse_orientation_deg": 353.92041063308716
+      },
+      {
+        "center_distance_px": 2.5848257990014716,
+        "forward_count": 1,
+        "forward_image_xy": [
+          489.13861083984375,
+          279.98046875
+        ],
+        "forward_orientation_deg": 338.54452323913574,
+        "label": "A",
+        "nominal_bed_angle_deg": 290.0,
+        "orientation_delta_deg": -0.13983535766601562,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          491.21588134765625,
+          281.51873779296875
+        ],
+        "reverse_minus_forward_x_px": 2.0772705078125,
+        "reverse_minus_forward_y_px": 1.53826904296875,
+        "reverse_orientation_deg": 338.4046878814697
+      },
+      {
+        "center_distance_px": 1.8081848318724336,
+        "forward_count": 1,
+        "forward_image_xy": [
+          605.9208374023438,
+          551.9652099609375
+        ],
+        "forward_orientation_deg": 328.9545078277588,
+        "label": "A",
+        "nominal_bed_angle_deg": 300.0,
+        "orientation_delta_deg": -0.06331634521484375,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          606.62939453125,
+          553.6287841796875
+        ],
+        "reverse_minus_forward_x_px": 0.70855712890625,
+        "reverse_minus_forward_y_px": 1.66357421875,
+        "reverse_orientation_deg": 328.89119148254395
+      },
+      {
+        "center_distance_px": 2.664070376890737,
+        "forward_count": 1,
+        "forward_image_xy": [
+          876.18359375,
+          322.89898681640625
+        ],
+        "forward_orientation_deg": 350.22677421569824,
+        "label": "B",
+        "nominal_bed_angle_deg": 199.99999999999997,
+        "orientation_delta_deg": 0.4799175262451172,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          878.5957641601562,
+          324.02978515625
+        ],
+        "reverse_minus_forward_x_px": 2.41217041015625,
+        "reverse_minus_forward_y_px": 1.13079833984375,
+        "reverse_orientation_deg": 350.70669174194336
+      },
+      {
+        "center_distance_px": 4.663892851911918,
+        "forward_count": 1,
+        "forward_image_xy": [
+          990.7354736328125,
+          525.4049682617188
+        ],
+        "forward_orientation_deg": 340.10774421691895,
+        "label": "B",
+        "nominal_bed_angle_deg": 210.0,
+        "orientation_delta_deg": 0.3402595520019531,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          994.9454345703125,
+          527.4119873046875
+        ],
+        "reverse_minus_forward_x_px": 4.2099609375,
+        "reverse_minus_forward_y_px": 2.00701904296875,
+        "reverse_orientation_deg": 340.4480037689209
+      },
+      {
+        "center_distance_px": 1.575379213688594,
+        "forward_count": 1,
+        "forward_image_xy": [
+          579.9229125976562,
+          392.62188720703125
+        ],
+        "forward_orientation_deg": 340.95337677001953,
+        "label": "C",
+        "nominal_bed_angle_deg": 110.0,
+        "orientation_delta_deg": 0.14204788208007812,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          580.7252197265625,
+          393.9776611328125
+        ],
+        "reverse_minus_forward_x_px": 0.80230712890625,
+        "reverse_minus_forward_y_px": 1.35577392578125,
+        "reverse_orientation_deg": 341.0954246520996
+      },
+      {
+        "center_distance_px": 2.8833121678242994,
+        "forward_count": 1,
+        "forward_image_xy": [
+          715.1578369140625,
+          643.070068359375
+        ],
+        "forward_orientation_deg": 331.0845775604248,
+        "label": "C",
+        "nominal_bed_angle_deg": 119.99999999999999,
+        "orientation_delta_deg": 0.05976295471191406,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          715.7833862304688,
+          645.8847045898438
+        ],
+        "reverse_minus_forward_x_px": 0.62554931640625,
+        "reverse_minus_forward_y_px": 2.81463623046875,
+        "reverse_orientation_deg": 331.1443405151367
+      },
+      {
+        "center_distance_px": 5.759967923694513,
+        "forward_count": 1,
+        "forward_image_xy": [
+          881.1734619140625,
+          132.01519775390625
+        ],
+        "forward_orientation_deg": 344.5922975540161,
+        "label": "D",
+        "nominal_bed_angle_deg": 10.0,
+        "orientation_delta_deg": 0.7313079833984375,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          886.5891723632812,
+          133.97665405273438
+        ],
+        "reverse_minus_forward_x_px": 5.41571044921875,
+        "reverse_minus_forward_y_px": 1.961456298828125,
+        "reverse_orientation_deg": 345.32360553741455
+      },
+      {
+        "center_distance_px": 4.029635527599371,
+        "forward_count": 1,
+        "forward_image_xy": [
+          963.175048828125,
+          338.0804443359375
+        ],
+        "forward_orientation_deg": 334.2525062561035,
+        "label": "D",
+        "nominal_bed_angle_deg": 20.0,
+        "orientation_delta_deg": -0.10011672973632812,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          965.541259765625,
+          341.3421936035156
+        ],
+        "reverse_minus_forward_x_px": 2.3662109375,
+        "reverse_minus_forward_y_px": 3.261749267578125,
+        "reverse_orientation_deg": 334.1523895263672
+      },
+      {
+        "center_distance_px": 3.3702683797618027,
+        "forward_count": 1,
+        "forward_image_xy": [
+          1078.1014404296875,
+          526.2898559570312
+        ],
+        "forward_orientation_deg": 324.4916305541992,
+        "label": "D",
+        "nominal_bed_angle_deg": 29.999999999999996,
+        "orientation_delta_deg": -0.1640167236328125,
+        "reverse_count": 1,
+        "reverse_image_xy": [
+          1081.1973876953125,
+          527.6217041015625
+        ],
+        "reverse_minus_forward_x_px": 3.095947265625,
+        "reverse_minus_forward_y_px": 1.33184814453125,
+        "reverse_orientation_deg": 324.3276138305664
+      }
+    ],
+    "image_orbits": [
+      {
+        "center_x": 1528.9157889153364,
+        "center_y": -1.881946117955465,
+        "label": "A",
+        "maximum_residual": 0.8242573139798424,
+        "point_count": 6,
+        "radius": 1076.5273045380507,
+        "residuals": [
+          0.31058023967557347,
+          0.7762742928330226,
+          -0.11365132886294305,
+          0.13622913522249291,
+          -0.8242573139798424,
+          -0.2858678347213299
+        ],
+        "rms_residual": 0.49860762853564744
+      },
+      {
+        "center_x": 1008.5554712543463,
+        "center_y": 383.16682486749346,
+        "label": "B",
+        "maximum_residual": 1.3380200447896868,
+        "point_count": 4,
+        "radius": 144.12007400752293,
+        "residuals": [
+          1.3258824758999594,
+          -0.7700068590640683,
+          0.7657430522336028,
+          -1.3380200447896868
+        ],
+        "rms_residual": 1.0871447655679702
+      },
+      {
+        "center_x": 185.07696401794846,
+        "center_y": 767.910380997424,
+        "label": "C",
+        "maximum_residual": 0.1757457069886641,
+        "point_count": 4,
+        "radius": 544.5682706654187,
+        "residuals": [
+          0.1745830566570703,
+          0.014905231406032726,
+          -0.01379930342420721,
+          -0.1757457069886641
+        ],
+        "rms_residual": 0.12427628886369668
+      },
+      {
+        "center_x": 2037.296730447857,
+        "center_y": -194.64508455832924,
+        "label": "D",
+        "maximum_residual": 2.461177520424826,
+        "point_count": 6,
+        "radius": 1198.9246689442211,
+        "residuals": [
+          2.461177520424826,
+          0.047339094864582876,
+          0.9931585960346183,
+          -0.6779217285566119,
+          -0.6166320486006498,
+          -2.212451524876087
+        ],
+        "rms_residual": 1.4594950312329313
+      }
+    ],
+    "policy": {
+      "circle_singular_tolerance": 1e-12,
+      "minimum_orbit_points": 3,
+      "motor_deg_per_bed_rev": 4331.97,
+      "orientation_symmetry_deg": 360.0,
+      "position_match_tolerance_deg": 0.01
+    },
+    "provisional": true,
+    "repeatability": [
+      {
+        "direction": "forward",
+        "label": "A",
+        "maximum_residual_deg": -0.006980657760777831,
+        "mean_residual_deg": -0.006980657760777831,
+        "minimum_residual_deg": -0.006980657760777831,
+        "nominal_bed_angle_deg": 280.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "A",
+        "maximum_residual_deg": -0.006980657760777831,
+        "mean_residual_deg": -0.006980657760777831,
+        "minimum_residual_deg": -0.006980657760777831,
+        "nominal_bed_angle_deg": 280.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "A",
+        "maximum_residual_deg": -0.003282571208956142,
+        "mean_residual_deg": -0.003282571208956142,
+        "minimum_residual_deg": -0.003282571208956142,
+        "nominal_bed_angle_deg": 290.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "A",
+        "maximum_residual_deg": -0.003282571208956142,
+        "mean_residual_deg": -0.003282571208956142,
+        "minimum_residual_deg": -0.003282571208956142,
+        "nominal_bed_angle_deg": 290.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "A",
+        "maximum_residual_deg": 0.0002493092057420654,
+        "mean_residual_deg": 0.0002493092057420654,
+        "minimum_residual_deg": 0.0002493092057420654,
+        "nominal_bed_angle_deg": 300.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "A",
+        "maximum_residual_deg": 0.0002493092057420654,
+        "mean_residual_deg": 0.0002493092057420654,
+        "minimum_residual_deg": 0.0002493092057420654,
+        "nominal_bed_angle_deg": 300.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "B",
+        "maximum_residual_deg": -0.016620613716099797,
+        "mean_residual_deg": -0.016620613716099797,
+        "minimum_residual_deg": -0.016620613716099797,
+        "nominal_bed_angle_deg": 199.99999999999997,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "B",
+        "maximum_residual_deg": -0.016620613716099797,
+        "mean_residual_deg": -0.016620613716099797,
+        "minimum_residual_deg": -0.016620613716099797,
+        "nominal_bed_angle_deg": 199.99999999999997,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "B",
+        "maximum_residual_deg": -0.01308873330140159,
+        "mean_residual_deg": -0.01308873330140159,
+        "minimum_residual_deg": -0.01308873330140159,
+        "nominal_bed_angle_deg": 210.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "B",
+        "maximum_residual_deg": -0.01308873330140159,
+        "mean_residual_deg": -0.01308873330140159,
+        "minimum_residual_deg": -0.01308873330140159,
+        "nominal_bed_angle_deg": 210.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "C",
+        "maximum_residual_deg": -0.011011156586846482,
+        "mean_residual_deg": -0.011011156586846482,
+        "minimum_residual_deg": -0.011011156586846482,
+        "nominal_bed_angle_deg": 110.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "C",
+        "maximum_residual_deg": -0.011011156586846482,
+        "mean_residual_deg": -0.011011156586846482,
+        "minimum_residual_deg": -0.011011156586846482,
+        "nominal_bed_angle_deg": 110.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "C",
+        "maximum_residual_deg": -0.007479276172034588,
+        "mean_residual_deg": -0.007479276172034588,
+        "minimum_residual_deg": -0.007479276172034588,
+        "nominal_bed_angle_deg": 119.99999999999999,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "C",
+        "maximum_residual_deg": -0.007479276172034588,
+        "mean_residual_deg": -0.007479276172034588,
+        "minimum_residual_deg": -0.007479276172034588,
+        "nominal_bed_angle_deg": 119.99999999999999,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "D",
+        "maximum_residual_deg": -0.009016682941137333,
+        "mean_residual_deg": -0.009016682941137333,
+        "minimum_residual_deg": -0.009016682941137333,
+        "nominal_bed_angle_deg": 10.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "D",
+        "maximum_residual_deg": -0.009016682941137333,
+        "mean_residual_deg": -0.009016682941137333,
+        "minimum_residual_deg": -0.009016682941137333,
+        "nominal_bed_angle_deg": 10.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "D",
+        "maximum_residual_deg": -0.0054848025263254385,
+        "mean_residual_deg": -0.0054848025263254385,
+        "minimum_residual_deg": -0.0054848025263254385,
+        "nominal_bed_angle_deg": 20.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "D",
+        "maximum_residual_deg": -0.0054848025263254385,
+        "mean_residual_deg": -0.0054848025263254385,
+        "minimum_residual_deg": -0.0054848025263254385,
+        "nominal_bed_angle_deg": 20.0,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "forward",
+        "label": "D",
+        "maximum_residual_deg": -0.001952922111740918,
+        "mean_residual_deg": -0.001952922111740918,
+        "minimum_residual_deg": -0.001952922111740918,
+        "nominal_bed_angle_deg": 29.999999999999996,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      },
+      {
+        "direction": "reverse",
+        "label": "D",
+        "maximum_residual_deg": -0.001952922111740918,
+        "mean_residual_deg": -0.001952922111740918,
+        "minimum_residual_deg": -0.001952922111740918,
+        "nominal_bed_angle_deg": 29.999999999999996,
+        "range_deg": 0.0,
+        "sample_count": 1,
+        "standard_deviation_deg": 0.0
+      }
+    ],
+    "samples": [
+      {
+        "angular_residual_deg": -0.009016682941137333,
+        "controller_bed_angle_deg": 9.99098331705892,
+        "controller_bed_angle_unwrapped_deg": 369.9909833170589,
+        "controller_work_a_deg": 4452.1939999999995,
+        "direction": "forward",
+        "image_xy": [
+          881.1734619140625,
+          132.01519775390625
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 10.0,
+        "normalized_image_orientation_deg": 344.5922975540161,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.0054848025263254385,
+        "controller_bed_angle_deg": 19.994515197473618,
+        "controller_bed_angle_unwrapped_deg": 379.9945151974736,
+        "controller_work_a_deg": 4572.5689999999995,
+        "direction": "forward",
+        "image_xy": [
+          963.175048828125,
+          338.0804443359375
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 20.0,
+        "normalized_image_orientation_deg": 334.2525062561035,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.001952922111740918,
+        "controller_bed_angle_deg": 29.998047077888316,
+        "controller_bed_angle_unwrapped_deg": 389.9980470778883,
+        "controller_work_a_deg": 4692.9439999999995,
+        "direction": "forward",
+        "image_xy": [
+          1078.1014404296875,
+          526.2898559570312
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 30.0,
+        "normalized_image_orientation_deg": 324.4916305541992,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.011011156586846482,
+        "controller_bed_angle_deg": 109.98898884341321,
+        "controller_bed_angle_unwrapped_deg": 469.9889888434132,
+        "controller_work_a_deg": 5655.495000000003,
+        "direction": "forward",
+        "image_xy": [
+          579.9229125976562,
+          392.62188720703125
+        ],
+        "label": "C",
+        "nominal_bed_angle_deg": 110.0,
+        "normalized_image_orientation_deg": 340.95337677001953,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.007479276172034588,
+        "controller_bed_angle_deg": 119.99252072382791,
+        "controller_bed_angle_unwrapped_deg": 479.9925207238279,
+        "controller_work_a_deg": 5775.870000000003,
+        "direction": "forward",
+        "image_xy": [
+          715.1578369140625,
+          643.070068359375
+        ],
+        "label": "C",
+        "nominal_bed_angle_deg": 120.0,
+        "normalized_image_orientation_deg": 331.0845775604248,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.016620613716099797,
+        "controller_bed_angle_deg": 199.9833793862839,
+        "controller_bed_angle_unwrapped_deg": 559.9833793862839,
+        "controller_work_a_deg": 6738.420000000002,
+        "direction": "forward",
+        "image_xy": [
+          876.18359375,
+          322.89898681640625
+        ],
+        "label": "B",
+        "nominal_bed_angle_deg": 200.0,
+        "normalized_image_orientation_deg": 350.22677421569824,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.01308873330140159,
+        "controller_bed_angle_deg": 209.9869112666986,
+        "controller_bed_angle_unwrapped_deg": 569.9869112666986,
+        "controller_work_a_deg": 6858.795000000002,
+        "direction": "forward",
+        "image_xy": [
+          990.7354736328125,
+          525.4049682617188
+        ],
+        "label": "B",
+        "nominal_bed_angle_deg": 210.0,
+        "normalized_image_orientation_deg": 340.10774421691895,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.006980657760777831,
+        "controller_bed_angle_deg": 279.9930193422392,
+        "controller_bed_angle_unwrapped_deg": 639.9930193422392,
+        "controller_work_a_deg": 7701.196,
+        "direction": "forward",
+        "image_xy": [
+          454.98046875,
+          77.12918090820312
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 280.0,
+        "normalized_image_orientation_deg": 354.255841255188,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.003282571208956142,
+        "controller_bed_angle_deg": 289.99671742879104,
+        "controller_bed_angle_unwrapped_deg": 649.996717428791,
+        "controller_work_a_deg": 7821.573,
+        "direction": "forward",
+        "image_xy": [
+          489.13861083984375,
+          279.98046875
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 290.0,
+        "normalized_image_orientation_deg": 338.54452323913574,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": 0.0002493092057420654,
+        "controller_bed_angle_deg": 300.00024930920574,
+        "controller_bed_angle_unwrapped_deg": 660.0002493092057,
+        "controller_work_a_deg": 7941.948,
+        "direction": "forward",
+        "image_xy": [
+          605.9208374023438,
+          551.9652099609375
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 300.0,
+        "normalized_image_orientation_deg": 328.9545078277588,
+        "pass_id": "forward-pass-1"
+      },
+      {
+        "angular_residual_deg": 0.0002493092057420654,
+        "controller_bed_angle_deg": 300.00024930920574,
+        "controller_bed_angle_unwrapped_deg": 660.0002493092057,
+        "controller_work_a_deg": 7941.948,
+        "direction": "reverse",
+        "image_xy": [
+          606.62939453125,
+          553.6287841796875
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 300.0,
+        "normalized_image_orientation_deg": 328.89119148254395,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.003282571208956142,
+        "controller_bed_angle_deg": 289.99671742879104,
+        "controller_bed_angle_unwrapped_deg": 649.996717428791,
+        "controller_work_a_deg": 7821.573,
+        "direction": "reverse",
+        "image_xy": [
+          491.21588134765625,
+          281.51873779296875
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 290.0,
+        "normalized_image_orientation_deg": 338.4046878814697,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.006980657760777831,
+        "controller_bed_angle_deg": 279.9930193422392,
+        "controller_bed_angle_unwrapped_deg": 639.9930193422392,
+        "controller_work_a_deg": 7701.196,
+        "direction": "reverse",
+        "image_xy": [
+          455.5976867675781,
+          77.38899230957031
+        ],
+        "label": "A",
+        "nominal_bed_angle_deg": 280.0,
+        "normalized_image_orientation_deg": 353.92041063308716,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.01308873330140159,
+        "controller_bed_angle_deg": 209.9869112666986,
+        "controller_bed_angle_unwrapped_deg": 569.9869112666986,
+        "controller_work_a_deg": 6858.795000000002,
+        "direction": "reverse",
+        "image_xy": [
+          994.9454345703125,
+          527.4119873046875
+        ],
+        "label": "B",
+        "nominal_bed_angle_deg": 210.0,
+        "normalized_image_orientation_deg": 340.4480037689209,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.016620613716099797,
+        "controller_bed_angle_deg": 199.9833793862839,
+        "controller_bed_angle_unwrapped_deg": 559.9833793862839,
+        "controller_work_a_deg": 6738.420000000002,
+        "direction": "reverse",
+        "image_xy": [
+          878.5957641601562,
+          324.02978515625
+        ],
+        "label": "B",
+        "nominal_bed_angle_deg": 200.0,
+        "normalized_image_orientation_deg": 350.70669174194336,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.007479276172034588,
+        "controller_bed_angle_deg": 119.99252072382791,
+        "controller_bed_angle_unwrapped_deg": 479.9925207238279,
+        "controller_work_a_deg": 5775.870000000003,
+        "direction": "reverse",
+        "image_xy": [
+          715.7833862304688,
+          645.8847045898438
+        ],
+        "label": "C",
+        "nominal_bed_angle_deg": 120.0,
+        "normalized_image_orientation_deg": 331.1443405151367,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.011011156586846482,
+        "controller_bed_angle_deg": 109.98898884341321,
+        "controller_bed_angle_unwrapped_deg": 469.9889888434132,
+        "controller_work_a_deg": 5655.495000000003,
+        "direction": "reverse",
+        "image_xy": [
+          580.7252197265625,
+          393.9776611328125
+        ],
+        "label": "C",
+        "nominal_bed_angle_deg": 110.0,
+        "normalized_image_orientation_deg": 341.0954246520996,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.001952922111740918,
+        "controller_bed_angle_deg": 29.998047077888316,
+        "controller_bed_angle_unwrapped_deg": 389.9980470778883,
+        "controller_work_a_deg": 4692.9439999999995,
+        "direction": "reverse",
+        "image_xy": [
+          1081.1973876953125,
+          527.6217041015625
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 30.0,
+        "normalized_image_orientation_deg": 324.3276138305664,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.0054848025263254385,
+        "controller_bed_angle_deg": 19.994515197473618,
+        "controller_bed_angle_unwrapped_deg": 379.9945151974736,
+        "controller_work_a_deg": 4572.5689999999995,
+        "direction": "reverse",
+        "image_xy": [
+          965.541259765625,
+          341.3421936035156
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 20.0,
+        "normalized_image_orientation_deg": 334.1523895263672,
+        "pass_id": "reverse-pass-1"
+      },
+      {
+        "angular_residual_deg": -0.009016682941137333,
+        "controller_bed_angle_deg": 9.99098331705892,
+        "controller_bed_angle_unwrapped_deg": 369.9909833170589,
+        "controller_work_a_deg": 4452.1939999999995,
+        "direction": "reverse",
+        "image_xy": [
+          886.5891723632812,
+          133.97665405273438
+        ],
+        "label": "D",
+        "nominal_bed_angle_deg": 10.0,
+        "normalized_image_orientation_deg": 345.32360553741455,
+        "pass_id": "reverse-pass-1"
+      }
+    ],
+    "schema": "xytheta-provisional-rotation-v1",
+    "tracking": {
+      "maximum_absolute_residual_deg": 0.016620613716099797,
+      "maximum_residual_deg": 0.0002493092057420654,
+      "mean_residual_deg": -0.007466810711957805,
+      "minimum_residual_deg": -0.016620613716099797,
+      "rms_residual_deg": 0.00894152910612046,
+      "sample_count": 20,
+      "standard_deviation_deg": 0.004919113796954845
+    }
+  },
+  "schema": "xytheta-provisional-tape-fine-sweep-v1",
+  "session_id": "codex-tape-fine-20261225",
+  "source_observations": {
+    "filename": "2026-12-25-bed-tape-fine-observations.json",
+    "record_count": 31,
+    "sha256": "512719bdb92f8c0862d6204e11a5331c3de36cb9c5e26e97adae91e4a3563360",
+    "verified_frame_count": 248
+  }
+}

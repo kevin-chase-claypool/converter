@@ -1,5 +1,52 @@
 # Engineering Log
 
+<a id="elog-20261225-provisional-tape-fine-sweep-and-session-pipeline"></a>
+### 🟩 2026-12-25 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Provisional tape recognition and directional evidence pipeline
+
+- Added session-local A-D tape observation/session records with fixed
+  provisional, no-ring, no-angular-truth and no-profile-activation authority;
+  strict round trips reject changed flags or activation fields. Added
+  rotation tracking, matched reverse-minus-forward image displacement and
+  diagnostic short-arc analysis, plus OpenCV tape recognition and verified
+  sweep-to-session integration (`WSW-20261225-001`).
+- Fine bench sweep ran 31 stopped-angle Sender jobs (16 forward, 15 reverse),
+  capturing 248 unique eight-frame stills. Every job Completed/Idle with
+  homed/registered/penClear/parked evidence true. Return job ended at work-A
+  4331.819 (physical 360 equivalent) with all evidence true; lease released
+  HTTP 204.
+- Held-out fine-sweep recognition against coarse averaged exemplars accepted
+  20/31 views (10 per direction) with zero accepted label conflicts; 11 views
+  at visibility extremes rejected rather than guessed. Ten poses matched
+  forward/reverse. Controller-derived bed angle differed from nominal by
+  `0.016621` degree maximum absolute / `0.008942` degree RMS; this is
+  open-loop coordinate telemetry, not optical angular truth.
+- Reverse-minus-forward tape centre change averaged `3.001` px, maximum
+  `5.760` px; mean absolute orientation change `0.256` degree; both axes
+  positive in all ten pairs. Open-loop work-A was identical in both
+  directions, so zero coordinate difference is not mechanical backlash.
+  With one visit per direction, same-direction repeatability is unmeasured;
+  short 10-20 degree arcs do not constrain circle centres/radii.
+- Verification: Python 3.13 provisional marker 13/13 and rotation 18/18;
+  Python 3.12/OpenCV tape vision 5/5 and session integration 3/3, including
+  real 248-frame hash check and 20/0/10 result. No fiducial ring is installed;
+  no absolute angle, paper registration, `c_old + delta`, profile activation
+  or G-code change is established.
+- Long-run handoff: pre-ring session flags remain immutable. The future ring
+  commission session will reference this session hash and fit B00-B19 without
+  A-D; the four tape points then become independent ring/camera/motion checks
+  across angle and direction, a maintenance regression set and later
+  diagnostic controls beside ink residuals. Paper registration and reviewed
+  mesh promotion remain separate gates.
+- Evidence: `WSW-20261225-001`;
+  `docs/report/lab-notes/2026-12-25-bed-tape-fine-rotation-sweep.md`;
+  `docs/research/assets/2026-12-25-bed-tape-fine-observations.json`;
+  `docs/research/assets/2026-12-25-bed-tape-fine-session.json`;
+  `docs/research/assets/2026-12-25-bed-tape-fine-report.json`;
+  `docs/research/assets/2026-12-25-bed-tape-fine-contact-sheet.png`.
+- Category: windows-software, rp23cnc-software, hardware, camera,
+  tape-markers, provisional-registration, recognition, reconciliation,
+  rotation, hysteresis, fine-sweep.
+
 <a id="elog-20261225-provisional-bed-tape-symbols-for-reconciliation"></a>
 ### 🟨 2026-12-25 - RP23CNC/HARDWARE/CAMERA/RESEARCH - Recognize A–D bed tape symbols as provisional reconciliation registration
 

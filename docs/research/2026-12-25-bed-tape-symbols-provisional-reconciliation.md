@@ -1,8 +1,9 @@
 # Bed tape symbols as provisional registration for G-code/drawing reconciliation
 
 - Date: 2026-12-25
-- Status: reconnaissance complete; provisional recognition layer designed, not
-  yet implemented as production code
+- Status: reconnaissance complete; provisional recognition, guarded session
+  schema and rotation/direction analysis implemented and fine-sweep verified;
+  ring handoff and authoritative calibration remain open
 - Scope: fixed west-side OV5647 camera, rotating bed, handwritten A–D tape
   symbols; no fiducial ring installed
 
@@ -62,6 +63,40 @@ Composite evidence:
 The bed was returned to work A≈4331.819 (360°≡0° physical orientation) with
 all controller evidence still valid.
 
+## Implemented provisional slice and fine sweep
+
+`WSW-20261225-001` implements the first, third and fourth slices as an offline
+pipeline:
+
+- `post_print/provisional_markers.py` creates immutable observation/session
+  records whose provisional/no-ring/no-activation authority cannot be
+  overridden through construction or JSON loading.
+- `tools/provisional_tape_vision.py` and
+  `tools/provisional_tape_session.py` hash-check raw frames, average stopped
+  bursts, segment/rectify tape and classify against session-local exemplars.
+- `post_print/provisional_rotation.py` reports controller-coordinate tracking
+  residuals, matched forward/reverse image displacement and short-arc
+  diagnostics without promoting any bed model.
+
+A 31-stop fine sweep (16 forward, 15 reverse; 248 distinct eight-frame
+captures) was completed with every job `Completed`, controller `Idle`, and
+homed/registered/penClear/parked true. The bed returned to work-A `4331.819`.
+Held-out fine views against the coarse exemplars accepted 20/31 views—ten in
+each direction—with zero accepted label conflicts; 11 views at visibility
+extremes were rejected. Ten matched forward/reverse pose pairs showed mean
+reverse-minus-forward tape-centre change of `3.001` px (`5.760` px maximum)
+and mean absolute orientation change of `0.256` degree, while open-loop work-A
+matched in both directions. One visit per direction cannot separate
+repeatability from hysteresis, and 10-20 degree visibility arcs cannot
+identify calibrated circle centres/radii.
+
+Full evidence, commands and limits are in
+[`../report/lab-notes/2026-12-25-bed-tape-fine-rotation-sweep.md`](../report/lab-notes/2026-12-25-bed-tape-fine-rotation-sweep.md)
+and the machine-readable
+[`assets/2026-12-25-bed-tape-fine-report.json`](assets/2026-12-25-bed-tape-fine-report.json).
+None of this changes the boundary: no ring exists, so no mesh, profile or
+G-code result is eligible.
+
 ## What the four symbols provide
 
 - **Identity across rotation.** Unique letters associate one physical bed
@@ -104,9 +139,56 @@ known distances.
 - No authority to fit or activate `c_old + delta`, promote a compensation
   candidate, or alter emitted G-code.
 
+## Long-run role after the fiducial ring is installed
+
+The pre-ring session is designed to remain useful rather than be discarded
+when B00-B19 arrives:
+
+1. **Immutable handoff provenance.** Existing A-D records stay marked
+   `fiducial_ring_installed=false`; no field is flipped retrospectively. A
+   future ring observation records the ring session ID, calibration/profile
+   generation and SHA-256 of the pre-ring session that trained or introduced
+   the tape checkpoints. This preserves what was known at capture time.
+2. **Independent ring-fit check.** Fit the authoritative ring frame from the
+   20 coded tags first, then project the four A-D tape centres into that
+   bed/angle frame. Because A-D were not used to fit the ring, their residuals
+   across forward, reverse and intermediate angles are independent evidence of
+   ring registration quality and short-range rotation consistency. They can
+   expose a bad tag, wrong ID, camera pose shift or optical-model mismatch
+   without feeding those errors back into the ring fit.
+3. **Camera and mount sentinel.** Once the lens, mount, lighting and bed are
+   fixed for production, repeated A-D observations at known ring angles form a
+   compact regression check. A change in tape centre, scale, orientation or
+   direction difference flags camera movement, focus/distortion change,
+   lighting bias, marker movement or mechanical play before it silently
+   enters calibration residuals.
+4. **Bridge across calibration sessions.** The same tape points can provide a
+   common check set before and after ring installation, firmware changes or
+   camera recalibration. The ring supplies the missing absolute angle while
+   the tape supplies artwork-independent points at known physical spots.
+5. **Residual-pipeline regression evidence.** Once authoritative bed/paper
+   registration exists, A-D remain diagnostic control points beside printed
+   ink. Observed ink and expected G-code trajectories can be compared in the
+   ring/bed frame; approved `c_old + delta` candidates must still be validated
+   on independent jobs. Tape points alone never authorize a mesh change.
+
+The production data model should therefore treat this as a two-stage lineage:
+
+```text
+pre-ring tape session (provisional authority, immutable)
+    + ring commission session (B00-B19 authoritative frame)
+    + camera calibration / profile identity
+        -> ring-registered check observations and residual report
+        -> later paper/ink reconciliation and reviewed mesh candidate
+```
+
+This also gives the operator an easy post-installation acceptance view: the
+ring reports its own fit quality, and the four independent tape points show
+whether the result agrees with previously observed physical locations.
+
 ## Recommended implementation slices
 
-1. **Provisional observation schema.** A dedicated record, separate from the
+1. **Provisional observation schema — implemented.** A dedicated record, separate from the
    authoritative `BedRegistration`, carrying `provisional=true`,
    `fiducial_ring_installed=false`, `angular_truth=false` and
    `excluded_from_profile_activation=true`; symbol label, tape polygon and
@@ -118,11 +200,11 @@ known distances.
    profile/feed/span, unique absolute targets, no arbitrary jog route, stop on
    any non-Completed state, settle at each position, pose-stability check and
    16–32 stopped frames. Record actual positions rather than commanded values.
-3. **Symbol recognizer.** Temporal average or median first. Segment blue tape
+3. **Symbol recognizer — implemented for session-local tape.** Temporal average or median first. Segment blue tape
    by chroma, rectify the square label ROI, subtract smooth tape illumination
    and classify handwritten A–D with session-local exemplars/template matching
    and a confidence margin. Single noisy frames should be rejected.
-4. **Provisional registration and repeatability report.** Detect on revisit
+4. **Provisional registration and repeatability report — rotation/direction slice implemented.** Detect on revisit
    bursts at 30/120/210/300°, estimate tape/label centres and orientation,
    fit a locked per-frame pixel-to-bed transform using existing
    `camera_model` homography machinery, and report visibility, residual,
