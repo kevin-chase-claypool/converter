@@ -65,3 +65,14 @@ but that does not add colour information or eliminate noise and would reduce
 monitoring cadence and increase motion blur. No such long-exposure mode was
 enabled in this test. Physical illumination is the direct corrective action;
 an IR/visible lamp is not currently fitted.
+
+## Resolution
+
+The operator identified that another person had turned off the room light and
+then turned it back on. With illumination restored, a fresh HMI still measured
+RGB means 92.92/110.55/106.92 and luma mean **104.87**, range 1-249. Firmware
+0.2.10 readback simultaneously changed from analog gain 1023 to **672 / 1023**
+and `last_jpeg_bytes` from about 75 KB to **255,641 bytes**. This confirmed
+both the light-starvation diagnosis and normal automatic exposure response.
+The experimental slower-exposure build was discarded and never deployed; the
+device remains on normal-rate 0.2.10.

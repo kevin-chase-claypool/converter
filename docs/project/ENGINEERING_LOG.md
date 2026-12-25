@@ -25,6 +25,12 @@
   Longer integration would require extending vertical blanking, lowering
   frame rate and increasing motion blur; it was not enabled. No motion,
   macro, controller setting or physical camera position changed.
+- Resolution: the operator found another person had switched off the room
+  light and restored it. A fresh HMI still then measured RGB means
+  92.92/110.55/106.92, luma mean104.87, range1-249; readback showed automatic
+  gain falling from1023 to672 and the JPEG growing to255,641 bytes. A
+  slower-exposure test build was discarded without deployment; the device
+  remains on normal-rate0.2.10.
 - Evidence: `RPSW-20261224-003`;
   `docs/report/lab-notes/2026-12-24-ov5647-dark-frame-register-readback.md`;
   `firmware/esp32p4_eth/README.md`; `docs/integration/INTERFACES.md`.
