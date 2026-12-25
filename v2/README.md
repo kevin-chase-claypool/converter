@@ -1221,6 +1221,11 @@ with the explicit Python 3.13 executable:
 - Sender diagnostics tests cover storage/quota/quarantine counts, read-only
   manifest/hash inspection, redacted support ZIPs, and absence of G-code/token
   sentinels.
+- Per-job execution tracing records bounded, atomically hash-sealed controller
+  status histories without opening another controller connection. The
+  authenticated job trace route exposes machine/work XYZAB, controller state
+  and acknowledged-command progress for later monotonic alignment; it states
+  controller-reported-only authority and does not alter motion or calibration.
 - Pi sender staging service: loopback API authentication, idempotent upload,
   mock start/hold/resume/stop, and return to Idle verified.
 - Persistent sender jobs: immutable G-code and versioned manifests survive

@@ -60,6 +60,12 @@ var controllerSafetyOptions =
         .GetSection(ControllerSafetyOptions.SectionName)
         .Get<ControllerSafetyOptions>() ??
     new ControllerSafetyOptions();
+var executionTraceOptions =
+    builder.Configuration
+        .GetSection(JobExecutionTraceRecorderOptions.SectionName)
+        .Get<JobExecutionTraceRecorderOptions>() ??
+    new JobExecutionTraceRecorderOptions();
+executionTraceOptions.Validate();
 if (controllerTransportOptions.Enabled &&
     controllerProbeOptions.Enabled)
 {
@@ -71,6 +77,7 @@ var tokenBytes = Encoding.UTF8.GetBytes(apiToken);
 builder.Services.AddSingleton(controllerTransportOptions);
 builder.Services.AddSingleton(controllerProbeOptions);
 builder.Services.AddSingleton(controllerSafetyOptions);
+builder.Services.AddSingleton(executionTraceOptions);
 builder.Services.AddSingleton<ControllerProbeMonitor>();
 builder.Services.AddHostedService(
     services => services.GetRequiredService<ControllerProbeMonitor>());
@@ -100,6 +107,11 @@ builder.Services.AddSingleton<IJobStore>(
         stateDirectory,
         maximumPersistedJobs,
         maximumPersistedStorageBytes));
+builder.Services.AddSingleton<IJobExecutionTraceStore>(
+    new FileSystemJobExecutionTraceStore(
+        stateDirectory,
+        maximumTraceFiles: Math.Max(16, maximumPersistedJobs * 2),
+        maximumStorageBytes: maximumPersistedStorageBytes));
 builder.Services.AddSingleton<IWorkQueueStore>(
     new FileSystemWorkQueueStore(
         stateDirectory,
@@ -124,6 +136,9 @@ builder.Services.AddSingleton(
         ownerLeaseTtlSeconds,
         controllerProbeOptions));
 builder.Services.AddSingleton<SenderDiagnosticsService>();
+builder.Services.AddSingleton<JobExecutionTraceRecorder>();
+builder.Services.AddHostedService(
+    services => services.GetRequiredService<JobExecutionTraceRecorder>());
 
 var app = builder.Build();
 app.Use(async (context, next) =>
@@ -402,6 +417,46 @@ app.MapGet("/api/v1/jobs", (SenderSupervisor supervisor) =>
 
 app.MapGet("/api/v1/jobs/{jobId}", (string jobId, SenderSupervisor supervisor) =>
     Execute(() => Results.Ok(supervisor.GetJob(jobId))));
+
+app.MapGet(
+    "/api/v1/jobs/{jobId}/execution-trace",
+    async (
+        string jobId,
+        SenderSupervisor supervisor,
+        IJobExecutionTraceStore traceStore,
+        CancellationToken cancellationToken) =>
+    {
+        try
+        {
+            _ = supervisor.GetJob(jobId);
+            var trace = await traceStore.ReadAsync(
+                jobId,
+                cancellationToken);
+            if (trace is null)
+            {
+                return Results.NotFound(
+                    new { error = $"Execution trace for job {jobId} was not found." });
+            }
+
+            if (!trace.Artifact.Finalized)
+            {
+                return Results.Conflict(
+                    new { error = $"Execution trace for job {jobId} is not finalized." });
+            }
+
+            return Results.Ok(trace);
+        }
+        catch (SenderNotFoundException exception)
+        {
+            return Results.NotFound(new { error = exception.Message });
+        }
+        catch (SenderStorageException exception)
+        {
+            return Results.Json(
+                new { error = exception.Message },
+                statusCode: StatusCodes.Status507InsufficientStorage);
+        }
+    });
 
 app.MapGet(
     "/api/v1/jobs/{jobId}/preview.svg",

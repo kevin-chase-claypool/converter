@@ -331,6 +331,7 @@ release, rollback, and verification boundary.
 | `POST` | `/api/v1/owner/release` | Release using `X-Owner-Lease` |
 | `GET` | `/api/v1/jobs` | List persisted jobs |
 | `GET` | `/api/v1/jobs/{id}` | Read one job |
+| `GET` | `/api/v1/jobs/{id}/execution-trace` | Read the finalized, hash-sealed controller telemetry trace for one job; 409 until finalized |
 | `GET` | `/api/v1/jobs/{id}/preview.svg` | Render bounded X/Y preview from immutable G-code |
 | `POST` | `/api/v1/jobs` | Upload raw G-code with metadata headers |
 | `POST` | `/api/v1/jobs/{id}/validate` | Verify the stored job identity |
@@ -355,6 +356,41 @@ Content-Type: text/plain
 The service computes a lowercase SHA-256 of the uploaded G-code, rejects
 payloads above 8 MiB by default, and stores immutable jobs on disk.
 Idempotent uploads return the existing job across service restarts.
+
+## Per-job controller execution trace
+
+`JobExecutionTraceRecorder` follows the active job through the existing
+supervisor/probe snapshots and opens no additional controller connection. It
+records changed machine/work XYZAB positions, controller state/freshness,
+controller-reported stream/tool/pause state, and acknowledged command
+counters every 50 ms by default. These counters mean the controller accepted
+a command into its planner; they are not proof that motion completed.
+
+The artifact schema is `converter-v2-job-execution-trace-v1`:
+
+- identity: job ID, immutable G-code SHA-256, profile ID and start/finish
+  revisions;
+- timing: start/finish UTC, recorder poll interval and controller-probe poll
+  interval;
+- bounded samples: sequence, host receipt/controller-status UTC, machine/work/
+  work-offset XYZAB, controller/job/stream/tool/pause state, acknowledged
+  command count/index and total count;
+- explicit truncation/dropped count and fixed non-authority flags:
+  controller-reported only, no physical angular truth, no independent
+  measurement, no mesh update, no G-code change.
+
+An unfinalized checkpoint is written immediately and periodically by default,
+then atomically replaced on Completed/Stopped/Faulted/Interrupted with an
+explicit terminal-state probe sample. A restart recovers unfinalized
+checkpoints from job state. Defaults bound a trace to 100,000 samples and the
+store to twice the persisted-job count and the configured job-storage budget.
+Corrupt or hash-mismatched traces fail with 507 instead of being served.
+
+`GET /api/v1/jobs/{id}/execution-trace` uses the existing bearer
+authentication and returns `{ artifact, sha256 }`. It returns 404 for an
+unknown job or missing trace, and 409 while recording is still unfinalized.
+This raw telemetry is an input to offline alignment; it does not modify the
+job, motion, safety gates or mesh.
 
 CMYK package upload is one owner-leased JSON request containing `Y`, `C`, `M`,
 and `K` program bodies plus optional `penChangeMode` (`Automatic` or `Manual`).
