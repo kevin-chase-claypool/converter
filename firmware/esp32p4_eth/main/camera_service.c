@@ -21,11 +21,14 @@
 #define CAMERA_I2C_PORT 1
 #define CAMERA_I2C_SCL_GPIO 8
 #define CAMERA_I2C_SDA_GPIO 7
-#define CAMERA_I2C_FREQ_HZ 400000
+#define CAMERA_I2C_FREQ_HZ 100000
 #define CAMERA_BUFFER_COUNT 3
 #define CAMERA_JPEG_QUALITY 80
 #define CAMERA_WARMUP_FRAMES 10
 #define OV5647_I2C_ADDRESS 0x36
+#define IMX477_I2C_ADDRESS 0x1a
+#define OV5647_CHIP_ID 0x5647
+#define IMX477_CHIP_ID 0x0477
 #define CAMERA_I2C_TIMEOUT_MS 100
 #define CAMERA_MAX_CAPTURE_ATTEMPTS 12
 #define CAMERA_MIN_GOOD_LUMA 72.0f
@@ -37,6 +40,12 @@ typedef struct {
     uint16_t reg;
     uint8_t value;
 } camera_sensor_register_t;
+
+typedef enum {
+    CAMERA_SENSOR_UNKNOWN,
+    CAMERA_SENSOR_OV5647,
+    CAMERA_SENSOR_IMX477,
+} camera_sensor_kind_t;
 
 #define OV5647_AEC_AGC_CONTROL_REG 0x3503
 
@@ -78,6 +87,7 @@ static i2c_master_dev_handle_t s_sensor_i2c;
 static char s_failure_detail[160];
 static float s_good_luma_reference;
 static uint32_t s_low_luma_rejection_streak;
+static camera_sensor_kind_t s_sensor_kind;
 
 static void set_state(camera_state_t state, const char *detail)
 {
@@ -193,19 +203,92 @@ static esp_err_t write_sensor_registers(
     return ESP_OK;
 }
 
-static esp_err_t tune_sensor_exposure(void)
+static esp_err_t read_sensor_register(uint16_t reg, uint8_t *value)
 {
-    i2c_device_config_t device = {
+    const uint8_t address[2] = {
+        (uint8_t)(reg >> 8),
+        (uint8_t)(reg & 0xff),
+    };
+    return i2c_master_transmit_receive(
+        s_sensor_i2c, address, sizeof(address), value, 1, CAMERA_I2C_TIMEOUT_MS);
+}
+
+static esp_err_t add_sensor_i2c_device(uint8_t address)
+{
+    if (s_sensor_i2c != NULL) {
+        return ESP_OK;
+    }
+    const i2c_device_config_t device = {
         .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-        .device_address = OV5647_I2C_ADDRESS,
+        .device_address = address,
         .scl_speed_hz = CAMERA_I2C_FREQ_HZ,
     };
-    esp_err_t ret = i2c_master_bus_add_device(s_i2c_bus, &device, &s_sensor_i2c);
+    return i2c_master_bus_add_device(s_i2c_bus, &device, &s_sensor_i2c);
+}
+
+static esp_err_t probe_sensor_kind(
+    uint8_t address,
+    uint16_t id_high_reg,
+    uint16_t id_low_reg,
+    uint16_t expected_id)
+{
+    if (i2c_master_probe(s_i2c_bus, address, pdMS_TO_TICKS(20)) != ESP_OK) {
+        return ESP_ERR_NOT_FOUND;
+    }
+    esp_err_t ret = add_sensor_i2c_device(address);
+    if (ret != ESP_OK) {
+        return ret;
+    }
+    uint8_t high = 0;
+    uint8_t low = 0;
+    ret = read_sensor_register(id_high_reg, &high);
+    if (ret == ESP_OK) {
+        ret = read_sensor_register(id_low_reg, &low);
+    }
+    const bool matched = ret == ESP_OK &&
+                         ((((uint32_t)high << 8) | low) == expected_id);
+    i2c_master_bus_rm_device(s_sensor_i2c);
+    s_sensor_i2c = NULL;
+    if (matched) {
+        s_status.sensor_chip_id = expected_id;
+        return ESP_OK;
+    }
+    return ret == ESP_OK ? ESP_ERR_NOT_FOUND : ret;
+}
+
+static void detect_sensor_kind(void)
+{
+    strlcpy(s_status.sensor, "unknown", sizeof(s_status.sensor));
+    s_status.low_luma_guard_enabled = false;
+    s_sensor_kind = CAMERA_SENSOR_UNKNOWN;
+    if (probe_sensor_kind(
+            OV5647_I2C_ADDRESS, 0x300a, 0x300b, OV5647_CHIP_ID) == ESP_OK) {
+        s_sensor_kind = CAMERA_SENSOR_OV5647;
+        strlcpy(s_status.sensor, "OV5647", sizeof(s_status.sensor));
+        s_status.low_luma_guard_enabled = true;
+        ESP_LOGI(TAG, "Detected OV5647 at SCCB 0x%02x (chip ID 0x%04x)",
+                 OV5647_I2C_ADDRESS, OV5647_CHIP_ID);
+        return;
+    }
+    if (probe_sensor_kind(
+            IMX477_I2C_ADDRESS, 0x0016, 0x0017, IMX477_CHIP_ID) == ESP_OK) {
+        s_sensor_kind = CAMERA_SENSOR_IMX477;
+        strlcpy(s_status.sensor, "IMX477", sizeof(s_status.sensor));
+        s_status.low_luma_guard_enabled = false;
+        ESP_LOGI(TAG, "Detected IMX477 at SCCB 0x%02x (chip ID 0x%04x)",
+                 IMX477_I2C_ADDRESS, IMX477_CHIP_ID);
+        return;
+    }
+    ESP_LOGW(TAG, "No supported OV5647 or IMX477 chip ID detected before video init");
+}
+
+static esp_err_t tune_sensor_exposure(void)
+{
+    esp_err_t ret = add_sensor_i2c_device(OV5647_I2C_ADDRESS);
     if (ret != ESP_OK) {
         ESP_LOGW(TAG, "Sensor tuning bus handle failed: %s", esp_err_to_name(ret));
         return ret;
     }
-
     ret = write_sensor_registers(
         s_sensor_exposure_tuning,
         sizeof(s_sensor_exposure_tuning) / sizeof(s_sensor_exposure_tuning[0]));
@@ -217,16 +300,6 @@ static esp_err_t tune_sensor_exposure(void)
     return ESP_OK;
 }
 
-static esp_err_t read_sensor_register(uint16_t reg, uint8_t *value)
-{
-    const uint8_t address[2] = {
-        (uint8_t)(reg >> 8),
-        (uint8_t)(reg & 0xff),
-    };
-    return i2c_master_transmit_receive(
-        s_sensor_i2c, address, sizeof(address), value, 1, CAMERA_I2C_TIMEOUT_MS);
-}
-
 static uint32_t sensor_pair(const uint8_t *registers)
 {
     return ((uint32_t)registers[0] << 8) | registers[1];
@@ -234,6 +307,9 @@ static uint32_t sensor_pair(const uint8_t *registers)
 
 static void capture_sensor_exposure_status(void)
 {
+    if (s_sensor_kind != CAMERA_SENSOR_OV5647) {
+        return;
+    }
     uint8_t exposure[3];
     uint8_t gain[2];
     uint8_t max_exposure[2];
@@ -345,6 +421,7 @@ static esp_err_t initialize_camera(void)
                  esp_err_to_name(ret));
         return ret;
     }
+    detect_sensor_kind();
 
     esp_video_init_csi_config_t csi = {
         .sccb_config = {
@@ -369,8 +446,12 @@ static esp_err_t initialize_camera(void)
         return ret;
     }
 
-    if (tune_sensor_exposure() != ESP_OK) {
-        ESP_LOGW(TAG, "Continuing with vendor OV5647 exposure ceilings");
+    if (s_sensor_kind == CAMERA_SENSOR_OV5647) {
+        if (tune_sensor_exposure() != ESP_OK) {
+            ESP_LOGW(TAG, "Continuing with vendor OV5647 exposure ceilings");
+        }
+    } else if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        ESP_LOGI(TAG, "IMX477 selected: keeping driver/ISP tuning and skipping OV5647 register writes");
     }
 
     char sccb_addresses[96];
@@ -439,10 +520,12 @@ static esp_err_t initialize_camera(void)
         };
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_DQBUF, &buffer), fail, TAG,
                           "Warm-up dequeue %u", i);
-        const float luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
-        if (luma > s_good_luma_reference &&
-            luma <= CAMERA_MAX_REFERENCE_LUMA) {
-            s_good_luma_reference = luma;
+        if (s_status.low_luma_guard_enabled) {
+            const float luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
+            if (luma > s_good_luma_reference &&
+                luma <= CAMERA_MAX_REFERENCE_LUMA) {
+                s_good_luma_reference = luma;
+            }
         }
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG,
                           "Warm-up requeue %u", i);
@@ -488,6 +571,7 @@ esp_err_t camera_service_start(void)
     memset(&s_status, 0, sizeof(s_status));
     s_status.state = CAMERA_STATE_NOT_STARTED;
     strlcpy(s_status.detail, "camera service not started", sizeof(s_status.detail));
+    strlcpy(s_status.sensor, "unknown", sizeof(s_status.sensor));
 
     const esp_err_t err = initialize_camera();
     if (err != ESP_OK) {
@@ -541,14 +625,18 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
             ESP_LOGE(TAG, "Invalid dequeued frame");
             goto out;
         }
-        mean_luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
+        mean_luma = s_status.low_luma_guard_enabled
+                        ? measure_frame_mean_luma(s_video_buffers[buffer.index])
+                        : -1.0f;
         if (accept_frame_luma(mean_luma) || attempt + 1 == CAMERA_MAX_CAPTURE_ATTEMPTS) {
             break;
         }
         xSemaphoreTake(s_status_lock, portMAX_DELAY);
         s_status.skipped_low_luma_frames++;
-        s_status.last_frame_mean_luma = mean_luma;
-        s_status.good_luma_threshold = good_luma_threshold();
+        s_status.last_frame_mean_luma =
+            s_status.low_luma_guard_enabled ? mean_luma : 0.0f;
+        s_status.good_luma_threshold =
+            s_status.low_luma_guard_enabled ? good_luma_threshold() : 0.0f;
         xSemaphoreGive(s_status_lock);
         if (ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
             ESP_LOGE(TAG, "Requeue rejected frame failed");
@@ -575,8 +663,10 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
         xSemaphoreTake(s_status_lock, portMAX_DELAY);
         s_status.frames_encoded++;
         s_status.last_jpeg_bytes = encoded_size;
-        s_status.last_frame_mean_luma = mean_luma;
-        s_status.good_luma_threshold = good_luma_threshold();
+        s_status.last_frame_mean_luma =
+            s_status.low_luma_guard_enabled ? mean_luma : 0.0f;
+        s_status.good_luma_threshold =
+            s_status.low_luma_guard_enabled ? good_luma_threshold() : 0.0f;
         xSemaphoreGive(s_status_lock);
         ESP_LOGI(TAG, "Captured JPEG: %u bytes", encoded_size);
     }

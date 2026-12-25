@@ -10,7 +10,8 @@ Newest changes appear first.
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
 | 2026-12-25 | `WSW-20261225-001` | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](../windows-software/2026/2026-12-25-provisional-tape-marker-session-pipeline.md) | `camera`, `tape-markers`, `provisional-registration`, `reconciliation`, `rotation`, `repeatability` |
-| 2026-12-25 | `RPSW-20261225-001` | failed | [Stabilize temporal OV5647 camera brightness and color](2026/2026-12-25-ov5647-temporal-brightness-color-stability.md) | `camera`, `ov5647`, `exposure`, `gain`, `flicker`, `low-luma`, `stability` |
+| 2026-12-25 | `RPSW-20261225-002` | implemented | [Prepare OV5647/IMX477 dual-sensor camera firmware for the incoming module](2026/2026-12-25-imx477-b0271-prearrival-camera-integration.md) | `camera`, `imx477`, `arducam-b0271`, `gpl-2.0`, `mipi-csi` |
+| 2026-12-25 | `RPSW-20261225-001` | verified | [Stabilize temporal OV5647 camera brightness and color](2026/2026-12-25-ov5647-temporal-brightness-color-stability.md) | `camera`, `ov5647`, `exposure`, `gain`, `flicker`, `low-luma`, `stability` |
 | 2026-12-24 | `RPSW-20261224-003` | verified | [Expose OV5647 exposure and gain diagnostics for the dark mounted view](2026/2026-12-24-ov5647-low-light-register-diagnostics.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `diagnostics`, `low-light`, `ota` |
 | 2026-12-24 | `RPSW-20261224-002` | verified | [Raise the deployed camera monitor stream rate](2026/2026-12-24-raise-deployed-camera-monitor-frame-rate.md) | `camera`, `mjpeg`, `single-jpeg`, `stream-rate`, `fps`, `tailscale`, `monitoring`, `camera-adapter` |
 | 2026-12-24 | `RPSW-20261224-001` | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `brightness`, `ota`, `mounted-camera` |

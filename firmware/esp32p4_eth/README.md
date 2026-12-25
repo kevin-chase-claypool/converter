@@ -122,6 +122,39 @@ The temporal gate can read green while the camera is stably dark because all
 exposure result. Camera brightness/color stability therefore remains an open
 hardware/software diagnosis rather than a verified fix.
 
+Version 0.2.19 resolves that open state on the existing OV5647 and prepares
+the IMX477 replacement:
+
+- The camera service probes SCCB before `esp_video_init`, distinguishes
+  OV5647 (`0x36`, chip ID `0x5647`) from IMX477 (`0x1a`, chip ID `0x0477`) and
+  removes the temporary probe handle before driver initialization. Only the
+  OV5647 path receives OV-specific register writes/readback and the low-luma
+  filter; IMX477 keeps driver/ISP tuning with the guard off until measured.
+- `/camera/status` adds `sensor`, `sensor_chip_id` and
+  `low_luma_guard_enabled` while preserving existing fields.
+- The local `components/esp_cam_sensor_imx477` is a GPL-2.0-only port of the
+  standalone driver from `dwilson2547/esp32-p4-camera` commit
+  `ac2ff97b114d9f2f240554378e3d149e49b9d1a0`, adapted to installed
+  `esp_cam_sensor2.2.0`/IDF5.5.4. Its primary mode is `1920x1520 RAW10`,
+  2x2-binned full field, nominally38 fps; it also contains a non-production
+  full-frame raw test mode. Both driver files are in the ELF with separate
+  OV5647/IMX477 IPA profiles.
+- The signed 0.2.19 image is 1,013,328 bytes, SHA-256
+  `9f277db13d3e5b3cfdf0fe0e68723ebbfe00d98d1e31bee6fc15c008d5138ff3`.
+  It was deployed through the production OTA and booted from `ota_0`.
+- OV5647 live verification on 0.2.19: detected chip ID `0x5647`, ready at
+  800x1280, a 30-frame steady run measured neutral luma97.79-98.58
+  (range0.793), R/G range0.00227, B/G range0.00222 and JPEG245.6-247.3KB.
+  Gain settled near608/1023, exposure1554/1729,
+  `good_luma_threshold=90.19`, `skipped_low_luma_frames=0`; the stability
+  command passed all absolute/range gates. The first post-OTA sample was a
+  transitional68.6-luma frame, followed by29 stable frames.
+- IMX477 support is compiled but **not hardware-verified**. Sensor detection,
+  FOV/focus, orientation, RGB565 ISP output, exposure/AWB stability, PSRAM/JPEG
+  allocation and cable fit remain arrival gates. Estimated capture/JPEG
+  demand for1920x1520 is about21.9MB of32MB PSRAM; USERPTR contiguous
+  allocation is the first fallback if three MMAP buffers fragment.
+
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
 The repository status, verification evidence, and remaining risks are

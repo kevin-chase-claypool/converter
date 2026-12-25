@@ -5,8 +5,8 @@
 - Path: ESP32-P4 10.10.10.3 -> PI4 `xytheta-camera.service` ->
   Tailscale HMI still/stream
 - Firmware before: 0.2.10; exploratory 0.2.11-0.2.15; deployed candidate 0.2.16
-- Result: fault reproduced; physical power cycle did not restore bright frames;
-  mitigation rejected as incomplete
+- Result: fault reproduced; intermediate mitigations failed; 0.2.19
+  dual-sensor startup restored bright frames and passed the 30-frame gate
 - Change: `RPSW-20261225-001`
 
 ## Symptom and first numeric loop
@@ -126,16 +126,31 @@ unusable; this exposed that the original range-only tool was insufficient. A
 instead of reporting success. Room lights were confirmed on. Deploying0.2.17
 bounded the reference but still measured27-29 for every buffer;0.2.18 removed
 `0x3503=0` and still returned163,255-byte dark frames with luma27 and gain
-1023. The remaining problem is no longer explained by the temporal filter; it
-requires sensor/color/exposure-register diagnosis or replacement optics/module.
+1023.
 
-The intended verification remains:
+### 0.2.19 recovery and passed gate
 
-1. Pull ESP32-P4 PoE for about five seconds and reconnect.
-2. Confirm `/health` uptime resets and version remains 0.2.16.
-3. Run the stability command for at least 30 samples.
-4. Confirm luma/R/G/B/G gates pass, direct status shows automatic control,
-   and no manual/low-gain experimental firmware is reconsidered.
+Version0.2.19 added SCCB chip-ID detection before video initialization and
+built OV5647 and IMX477 auto-detect paths together. After signed OTA and boot,
+the existing sensor was detected as OV5647 chip ID0x5647 and returned to the
+bright automatic state. A first burst began with one transitional frame
+(neutralY68.60, gain608); a second full30-sample run measured:
+
+```text
+neutral_bed_luma=97.7878..98.5804  range=0.7926
+R/G range=0.002266
+B/G range=0.002224
+JPEG=245595..247347 bytes
+exposure=1554/1729   gain=608/1023   aec_agc_control=0
+last_frame_mean_luma=109.89   threshold=90.19   skipped=0
+```
+
+All four gates (absolute minimum luma, luma range, R/G range, B/G range)
+passed. The temporal blinking defect is verified fixed on the existing OV5647
+in0.2.19. Calibration scripts should still discard the initial settling burst.
+
+The IMX477 replacement support compiled in0.2.19 is hardware-untested; its
+arrival/commissioning is tracked separately.
 
 ## Authority
 

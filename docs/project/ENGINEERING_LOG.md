@@ -1,5 +1,40 @@
 # Engineering Log
 
+<a id="elog-20261225-imx477-prearrival-dual-sensor-camera-firmware"></a>
+### 🟩 2026-12-25 - RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add compiled IMX477 path and recover OV5647 camera stability in 0.2.19
+
+- Owner identified replacement camera as Arducam B0271 mini IMX477 M12
+  (Amazon B0B1MN721K):12MP,2-laneMIPI,75°H F2.8 low-distortion lens,15/22-pin
+  FPC included. Asked swarm to stage all possible software before arrival.
+- Current esp_cam_sensor2.2.0 has no IMX477 and Amazon libcamera config does
+  not apply to ESP32-P4. Vendored standalone GPL-2.0-only driver from
+  dwilson2547/esp32-p4-camera@ac2ff97b, adapted locally to installed
+  esp_cam_sensor2.2.0/IDF5.5.4. Primary mode1920x1520RAW10,2x2-binned~38fps;
+  GPL notices/full license and IPA JSON registered.
+- Camera service now probes OV5647(0x36/0x5647) and IMX477(0x1a/0x0477) before
+  esp_video_init, removes probe handle, selects sensor-specific behavior and
+  exposes sensor/chip-id/low-luma-guard status. OV-only raw register writes,
+  reads and low-luma guard do not run for IMX477.
+- Firmware0.2.19 built with both detect symbols and both IPA configs:
+  1,013,328 bytes, SHA256
+  `9f277db13d3e5b3cfdf0fe0e68723ebbfe00d98d1e31bee6fc15c008d5138ff3`,
+  signed/deployed via real OTA. Live OV5647 detected0x5647 and remained
+  ready800x1280; IMX hardware remains unverified until fitted.
+- Camera recovery: intermediate0.2.16-0.2.18 and power cycle were dark, but
+  0.2.19 generalized startup/detection brought OV back bright. A30-frame run
+  measured neutral luma97.79-98.58(range0.793),R/G range0.00227,B/G range
+  0.00222,JPEG245.6-247.3KB,gain608,exposure1554,skipped0 and passed absolute
+  plus range gates. First post-boot frame transitional; discard settling burst.
+- Remaining IMX gates: physical cable/sensor detection,1920x1520 capture and
+  RGB565 ISP, focus/FOV/intrinsics, color/exposure tuning, ~21.9MB PSRAM/JPEG
+  allocation, Ethernet/stream rate and ring calibration. USERPTR arena is
+  first allocation fallback if MMAP fragments.
+- Evidence: `RPSW-20261225-002`; component README;
+  `docs/research/2026-12-25-imx477-b0271-prearrival-integration.md`;
+  `docs/hardware/BOM.md`; `firmware/esp32p4_eth/README.md`.
+- Category: rp23cnc-software, hardware, esp32-p4, camera, imx477, ov5647,
+  dual-sensor, mipi-csi, gpl-2.0, prearrival.
+
 <a id="elog-20261225-controller-execution-trace-and-monotonic-alignment"></a>
 ### 🟩 2026-12-25 - WINDOWS-SOFTWARE/IMPLEMENTED - Record per-job controller traces and align planned stroke angles monotonically
 
@@ -75,6 +110,11 @@
   exposure1554/1729, JPEG163-181KB. Added72/255 absolute-brightness gate to
   the stability tool so the stably dark fallback fails; camera stability stays
   open/failed, not verified.
+- FOLLOW-UP RESOLVED in0.2.19: pre-init OV/IMX chip detection and generalized
+  startup recovered OV5647 brightness after OTA. Second30-frame run passed all
+  absolute/range gates: neutralY97.79-98.58,range0.793;R/G0.00227;
+  B/G0.00222;JPEG245.6-247.3KB;skipped0. OV brightness/color issue verified
+  fixed; discard first post-boot settling burst.
 - Evidence: `RPSW-20261225-001`;
   `docs/report/lab-notes/2026-12-25-ov5647-temporal-brightness-color-stability.md`;
   `firmware/esp32p4_eth/README.md`; `docs/integration/INTERFACES.md`.

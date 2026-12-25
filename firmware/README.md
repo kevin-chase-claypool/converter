@@ -12,7 +12,7 @@ Current motion-controller tasks are maintained in
 |---|---|---|
 | [`grblhal/`](grblhal/) | Motion control - parses the host G-code and drives the X/Y/A steppers | RP23CNC / RP23U5XBB running grblHAL on RP2350 |
 | [`pen_pressure/`](pen_pressure/) | Closed-loop pen contact-force control, calibration fixtures, and TMAG5273 magnetic sensing | Toolhead-mounted SparkFun Pro Micro RP2350 |
-| [`esp32p4_eth/`](esp32p4_eth/) | PoE Ethernet service, static reachability, signed OTA, and the OV5647 image endpoint | ESP32-P4 PoE Ethernet development board |
+| [`esp32p4_eth/`](esp32p4_eth/) | PoE Ethernet service, static reachability, signed OTA, and the OV5647/IMX477 image endpoint | ESP32-P4 PoE Ethernet development board |
 
 ## Why this split
 
@@ -30,10 +30,12 @@ The ESP32-P4 Ethernet application is a third, independent firmware boundary:
 it does not participate in motion or pen-force control. Its current headless
 foundation boots entirely from internal flash, joins the private plotter
 network with PoE, serves health/OTA routes, stages signed updates through the
-PI4, and captures hardware-JPEG stills from the OV5647. Deployed 0.2.18 keeps
-the 800x1280 mode, automatic exposure/gain control, and a bounded-reference
-low-luma frame guard. The mounted camera still returns a dark image after a
-confirmed physical PoE cycle with room lights on; see
+PI4, and captures hardware-JPEG stills from OV5647 or the upcoming IMX477
+replacement. Deployed 0.2.19 auto-detects both sensors, retains OV5647
+800x1280 operation and adds the compiled IMX477 1920x1520 RAW10 path. The OV
+path's brightness/color temporal gate now passes after the 0.2.19 reboot; the
+IMX477 path is compile-ready but not hardware-verified until its module is
+fitted. See
 [`esp32p4_eth/README.md`](esp32p4_eth/README.md).
 
 ## Integration contract

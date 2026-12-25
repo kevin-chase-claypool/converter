@@ -6,7 +6,7 @@ affected_categories:
   - rp23cnc-software
   - windows-software
   - hardware
-status: failed
+status: verified
 components:
   - firmware/esp32p4_eth/main/camera_service.c
   - firmware/esp32p4_eth/main/http_service.c
@@ -33,9 +33,10 @@ automatic exposure, gain and white balance but prevents known dark buffers
 from reaching the HMI stream or metrology captures. A live camera stability
 command now turns the reported blinking into a pass/fail regression check.
 
-The power-cycle test failed to restore a usable image. Firmware 0.2.18 is
-deployed with a corrected bounded-reference guard, but the camera still emits
-only dark low-luma frames with the room lights on.
+Intermediate power-cycle/guard builds left the camera in a stable dark
+fallback. Firmware 0.2.19 added dual-sensor detection/generalized camera
+startup and recovered the existing OV5647; a 30-frame run then passed every
+absolute and temporal stability gate with zero skipped buffers.
 
 ## Reason
 
@@ -75,18 +76,19 @@ encoded upstream JPEG.
   `22fe413e7179078e9fdef4ff8093257c3275e6f1718ead3902f000a0c3b41c4f`; the
   PI4 triggered a verified OTA and the ESP32 booted 0.2.16 with Ethernet and
   camera ready.
-- The frame guard is executing: while the camera was in its dark
-  experimental state it measured mean luma about 29.0-29.5, held the threshold
-  at 72, and skipped 11 low-luma buffers per request, proving the rejection
-  path works. This is not final success: post-power-cycle bright valid frames
-  must pass the stability gate before the bug is marked verified.
+- The frame guard executed correctly during intermediate failures: luma
+  measured29-30, threshold72, and 11/12 buffers were rejected.
 - Physical PoE cycle confirmed by uptime reset, with room lights confirmed on:
-  the camera remained dark. 30 HMI frames were stable only because all were
-  in the fallback state (neutral luma28.9-29.1, JPEG167-168KB in the later
-  run; direct status27-32 and163-181KB across retries). 0.2.17 bounded the
-  warm-up reference at110 and added decay after eight rejections; 0.2.18
-  removed the exploratory `0x3503=0` write. Neither produced a frame above72.
-  This change is failed/open, not verified.
+  builds0.2.16-0.2.18 still returned dark frames (luma28.9-31.8, JPEG163-181KB,
+  gain1023/1023). Version0.2.17 bounded the warm-up reference and added
+  rejection decay; 0.2.18 removed `0x3503=0`; neither recovered brightness
+  alone.
+- Version0.2.19 added pre-init OV5647/IMX477 SCCB detection and generalized
+  camera startup. After signed OTA and boot, live OV5647 reported chip ID
+  `0x5647`; after one transitional68.60-luma frame,29 frames were stable:
+  neutral luma97.7878-98.5804 (range0.7926), R/G range0.002266, B/G range
+  0.002224, JPEG245,595-247,347 bytes. Gain settled608/1023, exposure
+  1554/1729, threshold90.19, skipped buffers0. All four gates passed.
 
 ## Struggles and rejected approaches
 
@@ -104,15 +106,12 @@ encoded upstream JPEG.
 
 ## Risks and follow-up
 
-The low-luma guard is a capture-quality gate, not a permanent fix for the
-OV5647 internal loop's top-end state; internal sensor gain may still move
-while only acceptable-luma frames are delivered. After the power cycle,
-measure at least 30 HMI frames and direct Pi frames, confirm zero skipped
-buffers in normal operation (or explain any), and confirm the measured luma
-and color ranges pass the committed gate. If the sensor latches again without
-manual testing, capture full register snapshots and revisit mode/driver
-choice. The guard requires adequate room illumination and falls back after 12
-attempts so a permanently dark room still returns a frame for diagnosis.
+The live OV5647 now passes the absolute and temporal gate with zero skipped
+buffers. The first post-boot frame is transitional, so calibration/capture
+sessions should discard an initial settling burst. Keep monitoring skipped
+counts; the guard remains defense-in-depth, not proof the OV loop can never
+misbehave again. The OV camera remains a placeholder pending the purchased
+IMX477 module.
 
 ## Files
 

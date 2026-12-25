@@ -92,6 +92,9 @@ static esp_err_t camera_status_handler(httpd_req_t *request)
     cJSON_AddStringToObject(root, "state", camera_state_name(camera.state));
     cJSON_AddBoolToObject(root, "ready", camera.state == CAMERA_STATE_READY);
     cJSON_AddStringToObject(root, "detail", camera.detail);
+    cJSON_AddStringToObject(root, "sensor", camera.sensor);
+    cJSON_AddNumberToObject(root, "sensor_chip_id", camera.sensor_chip_id);
+    cJSON_AddBoolToObject(root, "low_luma_guard_enabled", camera.low_luma_guard_enabled);
     cJSON_AddNumberToObject(root, "width", camera.width);
     cJSON_AddNumberToObject(root, "height", camera.height);
     cJSON_AddNumberToObject(root, "jpeg_quality", camera.jpeg_quality);

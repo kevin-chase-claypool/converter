@@ -1,0 +1,8 @@
+version: 0.1.0-xytheta.1
+description: Local ESP-IDF 5.5 / esp_cam_sensor 2.2 port of the GPL-2.0 Sony IMX477 ESP32-P4 driver
+license: GPL-2.0-only
+targets:
+  - esp32p4
+dependencies:
+  idf: '>=5.4'
+  espressif/esp_cam_sensor: "2.2.*"

@@ -60,23 +60,28 @@ the PI4 reaches the ESP32 at 100 Mbps full duplex. The PI4 published signed
 0.2.x diagnostics repeatedly; the ESP32 verified and downloaded them through
 the switch, booted the alternating slot, and restored Ethernet/OTA service.
 The camera route belongs only to the vision node and conveys no motion or
-RP23CNC control authority. Current 0.2.18 reports the OV5647 ready at 800x1280;
+RP23CNC control authority. Current 0.2.19 auto-detects OV5647 at SCCB `0x36`
+(chip ID `0x5647`) or the replacement IMX477 at `0x1a` (chip ID `0x0477`).
+The fitted OV5647 is verified ready at 800x1280 after the 0.2.19 reboot; the
+compiled IMX477 primary mode is 1920x1520 RAW10 2x2-binned through the P4 ISP.
 `/camera/frame.jpg` returns a clean hardware JPEG after boot warm-up, with the
 sensor's automatic exposure/gain/white-balance response and a capture-boundary
 low-luma frame guard for the mounted bed view.
 `/camera/status` additionally reports integer exposure lines, maximum exposure
 lines, raw analog gain/maximum gain codes, `aec_agc_control`,
 `last_frame_mean_luma`, `good_luma_threshold` and
-`skipped_low_luma_frames` for low-light/temporal-stability diagnosis. A frame
-request discards low-luma buffers below the larger of 72/255 or 82 % of the
-recent high-luma reference before hardware JPEG encoding, retrying up to 12
-buffers; delivered frame rate therefore describes valid frames rather than
-the sensor's internal 50 fps.
-Post-power-cycle field result: room lights on, uptime reset confirmed, but all
-returned frames remained in the dark fallback state (sampled luma27-32, gain
-1023/1023, JPEG163-181KB). The temporal-range check alone is insufficient
-without an absolute brightness floor; camera stabilization is not yet
-verified.
+`skipped_low_luma_frames`, plus `sensor`, `sensor_chip_id` and
+`low_luma_guard_enabled`. A frame request on OV5647 discards low-luma buffers
+below the larger of72/255 or82 % of the recent high-luma reference before
+hardware JPEG encoding, retrying up to12 buffers; delivered frame rate
+therefore describes valid frames rather than the sensor's internal50 fps.
+The guard is disabled for IMX477 until its measured behavior justifies it.
+
+Post-0.2.19 OV5647 verification: 30 steady frames measured neutral luma
+97.79-98.58, R/G range0.00227, B/G range0.00222 and JPEG245.6-247.3KB with
+zero skipped buffers; the absolute-brightness and temporal gates passed. The
+IMX477 driver/IPA profiles are present in the ELF but hardware bring-up,
+1920x1520 PSRAM/JPEG allocation and optical calibration remain pending.
 Version 0.2.6 used 800x800. The sensor mode is fixed at boot; clients must use
 the dimensions reported by `/camera/status` rather than assuming square
 images.
