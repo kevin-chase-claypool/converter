@@ -30,6 +30,8 @@
 #define CAMERA_MAX_CAPTURE_ATTEMPTS 12
 #define CAMERA_MIN_GOOD_LUMA 72.0f
 #define CAMERA_GOOD_LUMA_RATIO 0.82f
+#define CAMERA_MAX_REFERENCE_LUMA 110.0f
+#define CAMERA_REFERENCE_DECAY_AFTER_REJECTIONS 8
 
 typedef struct {
     uint16_t reg;
@@ -49,7 +51,6 @@ typedef struct {
  * range and reject spoiled low-luma buffers at the capture boundary instead.
  */
 static const camera_sensor_register_t s_sensor_exposure_tuning[] = {
-    {0x3503, 0x00}, /* explicitly restart automatic AEC/AGC after any manual state */
     {0x3a14, 0x06}, /* AEC max exposure high: 0x06c1 = 1729 lines (VTS - 4) */
     {0x3a15, 0xc1}, /* AEC max exposure low */
     {0x3a18, 0x03}, /* AGC max gain high: 0x03ff */
@@ -76,6 +77,7 @@ static i2c_master_bus_handle_t s_i2c_bus;
 static i2c_master_dev_handle_t s_sensor_i2c;
 static char s_failure_detail[160];
 static float s_good_luma_reference;
+static uint32_t s_low_luma_rejection_streak;
 
 static void set_state(camera_state_t state, const char *detail)
 {
@@ -299,16 +301,27 @@ static bool accept_frame_luma(float mean_luma)
     if (mean_luma < 0.0f) {
         return true;
     }
-    if (mean_luma > s_good_luma_reference) {
+    if (mean_luma > s_good_luma_reference &&
+        mean_luma <= CAMERA_MAX_REFERENCE_LUMA) {
         s_good_luma_reference = mean_luma;
     }
     const float threshold = good_luma_threshold();
     if (mean_luma >= threshold) {
+        s_low_luma_rejection_streak = 0;
         const float update = s_good_luma_reference * 0.995f + mean_luma * 0.005f;
         if (update < s_good_luma_reference) {
             s_good_luma_reference = update;
         }
         return true;
+    }
+    s_low_luma_rejection_streak++;
+    if (s_low_luma_rejection_streak >=
+        CAMERA_REFERENCE_DECAY_AFTER_REJECTIONS) {
+        s_good_luma_reference *= 0.90f;
+        if (s_good_luma_reference < CAMERA_MIN_GOOD_LUMA) {
+            s_good_luma_reference = CAMERA_MIN_GOOD_LUMA;
+        }
+        s_low_luma_rejection_streak = 0;
     }
     return false;
 }
@@ -427,7 +440,8 @@ static esp_err_t initialize_camera(void)
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_DQBUF, &buffer), fail, TAG,
                           "Warm-up dequeue %u", i);
         const float luma = measure_frame_mean_luma(s_video_buffers[buffer.index]);
-        if (luma > s_good_luma_reference) {
+        if (luma > s_good_luma_reference &&
+            luma <= CAMERA_MAX_REFERENCE_LUMA) {
             s_good_luma_reference = luma;
         }
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG,

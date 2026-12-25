@@ -65,7 +65,16 @@
 - Added `tools/camera_color_stability.py` with red/green gates and tests.
   Pre-fix live run failed all three gates. On the latched dark response the
   frame guard demonstrably rejected11/12 buffers at luma29-30, threshold72;
-  final bright-state validation awaits one physical PoE power cycle.
+  final bright-state validation awaited one physical PoE power cycle.
+- FOLLOW-UP FAILED: operator completed physical PoE cycle (uptime reset) with
+  room lights confirmed on. Camera still returned only dark frames.0.2.16
+  range check passed at stable luma31.6-31.8 but unwrapped/underexposed;
+  warm-up transient155 had pinned threshold127. 0.2.17 bounded reference110
+  and added rejection decay;0.2.18 removed exploratory `0x3503=0` write.
+  Neither yielded raw luma above72: direct status27-32, gain1023/1023,
+  exposure1554/1729, JPEG163-181KB. Added72/255 absolute-brightness gate to
+  the stability tool so the stably dark fallback fails; camera stability stays
+  open/failed, not verified.
 - Evidence: `RPSW-20261225-001`;
   `docs/report/lab-notes/2026-12-25-ov5647-temporal-brightness-color-stability.md`;
   `firmware/esp32p4_eth/README.md`; `docs/integration/INTERFACES.md`.

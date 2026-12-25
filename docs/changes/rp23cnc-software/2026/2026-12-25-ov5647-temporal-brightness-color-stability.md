@@ -6,7 +6,7 @@ affected_categories:
   - rp23cnc-software
   - windows-software
   - hardware
-status: implemented
+status: failed
 components:
   - firmware/esp32p4_eth/main/camera_service.c
   - firmware/esp32p4_eth/main/http_service.c
@@ -33,10 +33,9 @@ automatic exposure, gain and white balance but prevents known dark buffers
 from reaching the HMI stream or metrology captures. A live camera stability
 command now turns the reported blinking into a pass/fail regression check.
 
-The 0.2.16 image is deployed and running. Final live verification after a
-physical PoE power cycle remains pending because exploratory manual-register
-testing left the sensor in a latched dark response that software reset and OTA
-reboot did not clear.
+The power-cycle test failed to restore a usable image. Firmware 0.2.18 is
+deployed with a corrected bounded-reference guard, but the camera still emits
+only dark low-luma frames with the room lights on.
 
 ## Reason
 
@@ -61,7 +60,9 @@ encoded upstream JPEG.
   `0x3503=0`, and `/camera/status` reports `aec_agc_control` plus the frame
   quality fields.
 - `tools/camera_color_stability.py` samples a still endpoint and enforces
-  neutral-scene luma, R/G and B/G range gates. It is a live regression check
+  absolute minimum neutral-scene luma plus luma, R/G and B/G range gates. The
+  absolute gate was added after the power-cycle test showed a stably dark
+  fallback could pass the range-only check. It is a live regression check
   with explicit pass/fail exit status and optional JSON trace output.
 
 ## Verification
@@ -74,11 +75,18 @@ encoded upstream JPEG.
   `22fe413e7179078e9fdef4ff8093257c3275e6f1718ead3902f000a0c3b41c4f`; the
   PI4 triggered a verified OTA and the ESP32 booted 0.2.16 with Ethernet and
   camera ready.
-- The frame guard is executing: while the camera was in its latched dark
+- The frame guard is executing: while the camera was in its dark
   experimental state it measured mean luma about 29.0-29.5, held the threshold
   at 72, and skipped 11 low-luma buffers per request, proving the rejection
   path works. This is not final success: post-power-cycle bright valid frames
   must pass the stability gate before the bug is marked verified.
+- Physical PoE cycle confirmed by uptime reset, with room lights confirmed on:
+  the camera remained dark. 30 HMI frames were stable only because all were
+  in the fallback state (neutral luma28.9-29.1, JPEG167-168KB in the later
+  run; direct status27-32 and163-181KB across retries). 0.2.17 bounded the
+  warm-up reference at110 and added decay after eight rejections; 0.2.18
+  removed the exploratory `0x3503=0` write. Neither produced a frame above72.
+  This change is failed/open, not verified.
 
 ## Struggles and rejected approaches
 

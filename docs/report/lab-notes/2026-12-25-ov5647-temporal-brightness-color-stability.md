@@ -5,8 +5,8 @@
 - Path: ESP32-P4 10.10.10.3 -> PI4 `xytheta-camera.service` ->
   Tailscale HMI still/stream
 - Firmware before: 0.2.10; exploratory 0.2.11-0.2.15; deployed candidate 0.2.16
-- Result: fault reproduced and mitigation deployed; final post-power-cycle
-  bright-frame verification pending
+- Result: fault reproduced; physical power cycle did not restore bright frames;
+  mitigation rejected as incomplete
 - Change: `RPSW-20261225-001`
 
 ## Symptom and first numeric loop
@@ -75,6 +75,12 @@ Signed OTA releases were deployed through the normal PI4 path at each step:
   rejected per request.
 - 0.2.16: added explicit `0x3503=0` startup request. OTA reboot alone still
   did not clear the latched sensor state; a physical PoE cycle is pending.
+- 0.2.17: bounded the warm-up luma reference at110 and decayed it after eight
+  consecutive rejections so a single 155-luma transient cannot pin the
+  threshold at127. Still only dark frames.
+- 0.2.18: removed the explicit `0x3503=0` write so startup matches the
+  previously working automatic configuration apart from the capture filter.
+  Still only dark frames.
 
 The failed approaches are useful: the OV5647 automatic response depends on
 internal state beyond the four register values previously logged. Entering
@@ -101,9 +107,29 @@ The signed 0.2.16 image is 1,001,920 bytes, SHA-256
 After OTA the ESP32 reported version 0.2.16, Ethernet 100 Mb/s full duplex,
 and camera ready from `ota_1`.
 
-The guard was observed rejecting the latched dark response. It must now be
-verified against the normal bright automatic response after the one-time
-physical PoE cycle:
+The operator completed the physical PoE power cycle. ESP32 uptime reset and
+version0.2.16 booted, but 30 HMI samples were stable only in the dark fallback
+state:
+
+```text
+neutral_bed_luma=31.64..31.84  range=0.2050
+R/G=1.1187..1.1344             range=0.0157
+B/G=0.8590..0.8796             range=0.0206
+JPEG=179500..180740 bytes
+exposure=1554/1729   gain=1023/1023   aec_agc_control=0
+last_frame_mean_luma=29.3   threshold=127.1   skipped_low_luma_frames=411
+```
+
+The temporal range gates were green, but the frame was visibly dark and
+unusable; this exposed that the original range-only tool was insufficient. A
+72/255 absolute minimum-luma gate was added so this dark fallback now fails
+instead of reporting success. Room lights were confirmed on. Deploying0.2.17
+bounded the reference but still measured27-29 for every buffer;0.2.18 removed
+`0x3503=0` and still returned163,255-byte dark frames with luma27 and gain
+1023. The remaining problem is no longer explained by the temporal filter; it
+requires sensor/color/exposure-register diagnosis or replacement optics/module.
+
+The intended verification remains:
 
 1. Pull ESP32-P4 PoE for about five seconds and reconnect.
 2. Confirm `/health` uptime resets and version remains 0.2.16.

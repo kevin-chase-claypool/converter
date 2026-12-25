@@ -104,6 +104,24 @@ manual mode. A physical PoE power cycle is required to clear that latched
 sensor state before judging the restored automatic behavior; the post-cycle
 live stability gate remains open until that evidence is recorded.
 
+The physical power cycle was completed and verified by uptime reset. Room
+lights were confirmed on, but the recovered OV5647 still emitted only dark
+frames: RGB565 sampled mean luma was 27-32, gain read 1023/1023, exposure read
+1554/1729, and JPEGs were about 163-181 KB. Version 0.2.16 also exposed a
+reference bug: warm-up could accept a 155-luma transient, raising the
+acceptance threshold to127 so legitimate ~96 frames were rejected. Version
+0.2.17 bounded the reference and added decay after repeated rejections;
+version 0.2.18 removed the exploratory `0x3503=0` restart write so startup
+matches the previously working automatic configuration. Neither restored a
+bright frame because all raw post-startup buffers measured below72.
+
+Current 0.2.18 image: 1,002,048 bytes, SHA-256
+`d8c1d07154ce41abe814fffd5766d1a9834e092dee2753aaac93928f4d7e90e2`.
+The temporal gate can read green while the camera is stably dark because all
+30 frames lie in the same low-luma fallback state; it is not a successful
+exposure result. Camera brightness/color stability therefore remains an open
+hardware/software diagnosis rather than a verified fix.
+
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
 The repository status, verification evidence, and remaining risks are

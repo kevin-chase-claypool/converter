@@ -73,6 +73,26 @@ class CameraColorStabilityTests(unittest.TestCase):
         )
         self.assertTrue(verdict["passed"])
 
+    def test_stably_dark_frames_fail_absolute_luma_gate(self):
+        rows = [
+            {
+                "neutral_luma": value,
+                "red_green_ratio": 1.12,
+                "blue_green_ratio": 0.87,
+                "jpeg_bytes": 180000,
+            }
+            for value in (29.0, 29.1, 28.9)
+        ]
+        verdict = evaluate_stability(
+            summarize_samples(rows),
+            minimum_neutral_luma=72.0,
+            maximum_luma_range=8.0,
+            maximum_red_green_range=0.02,
+            maximum_blue_green_range=0.025,
+        )
+        self.assertFalse(verdict["passed"])
+        self.assertFalse(verdict["checks"]["minimum_neutral_luma"])
+
 
 if __name__ == "__main__":
     unittest.main()

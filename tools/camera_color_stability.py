@@ -136,11 +136,15 @@ def summarize_samples(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
 def evaluate_stability(
     summary: dict[str, Any],
     *,
+    minimum_neutral_luma: float = 72.0,
     maximum_luma_range: float,
     maximum_red_green_range: float,
     maximum_blue_green_range: float,
 ) -> dict[str, Any]:
     checks = {
+        "minimum_neutral_luma": (
+            summary["neutral_luma_min"] >= minimum_neutral_luma
+        ),
         "neutral_luma_range": (
             summary["neutral_luma_range"] <= maximum_luma_range
         ),
@@ -155,6 +159,7 @@ def evaluate_stability(
         "passed": all(checks.values()),
         "checks": checks,
         "thresholds": {
+            "minimum_neutral_luma": minimum_neutral_luma,
             "neutral_luma_range": maximum_luma_range,
             "red_green_ratio_range": maximum_red_green_range,
             "blue_green_ratio_range": maximum_blue_green_range,
@@ -170,6 +175,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--samples", type=int, default=30)
     parser.add_argument("--interval-seconds", type=float, default=0.08)
     parser.add_argument("--timeout-seconds", type=float, default=10.0)
+    parser.add_argument("--minimum-neutral-luma", type=float, default=72.0)
     parser.add_argument("--maximum-luma-range", type=float, default=8.0)
     parser.add_argument("--maximum-red-green-range", type=float, default=0.02)
     parser.add_argument("--maximum-blue-green-range", type=float, default=0.025)
@@ -194,6 +200,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     summary = summarize_samples(rows)
     verdict = evaluate_stability(
         summary,
+        minimum_neutral_luma=args.minimum_neutral_luma,
         maximum_luma_range=args.maximum_luma_range,
         maximum_red_green_range=args.maximum_red_green_range,
         maximum_blue_green_range=args.maximum_blue_green_range,
