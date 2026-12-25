@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261225-provisional-bed-tape-symbols-for-reconciliation"></a>
+### 🟨 2026-12-25 - RP23CNC/HARDWARE/CAMERA/RESEARCH - Recognize A–D bed tape symbols as provisional reconciliation registration
+
+- Operator placed four handwritten tape symbols A–D at different bed spots,
+  confirmed bed clear/homed and authorized rotation, explicitly noting no
+  fiducial ring is installed yet. Swarm reviews covered reconciliation
+  architecture, marker vision and motion/capture boundaries.
+- Physical reconnaissance used authenticated Sender normal-job path with
+  absolute G54 G1 A targets, pen-clear/P115 footer, current-XY G53 micro-park
+  and M2. Final 12 nominal30° steps all Completed; evidence stayed
+  homed/registered/penClear/parked. Relative G91 earlier moved bed but is not
+  registration-preserving and was abandoned; full P113 twice restored frame.
+- Single stills were too noisy for handwriting. Sixteen-frame bursts at
+  revisited30/120/210/300° were denoised/enhanced; labels legible: D at30°
+  workA360.790 motor deg, C at120°1443.940, B at210°2526.866, A at300°
+  3609.793. Controller-reported offsets from nominal targets were within0.1
+  motor deg; not optical angular truth. Bed returned to workA4331.819
+  (360≡0 physical), machineX-230.150 Y-193.488 A26156.277, all evidence true.
+- Design decision: tape symbols are session-local provisional image-to-bed
+  control points for recognition, rotation/repeatability and later diagnostic
+  ink residual placement. They do not establish exact angle to absent B00–B19
+  ring, absolute Theta accuracy, paper registration, or eligibility to change
+  c_old+delta/G-code. Separate provisional schema must exclude them from
+  approved BedRegistration/profile promotion until ring handoff.
+- Evidence:
+  `docs/research/2026-12-25-bed-tape-symbols-provisional-reconciliation.md`;
+  `docs/report/lab-notes/2026-12-25-bed-tape-provisional-marker-sweep.md`;
+  `docs/research/assets/2026-12-25-bed-tape-symbol-sweep.png`.
+- Category: rp23cnc-software, hardware, windows-software, camera,
+  recognition, tape-markers, provisional-registration, reconciliation,
+  rotary-sweep, research.
+
 <a id="elog-20261224-expose-ov5647-exposure-and-gain-readback"></a>
 ### 🟨 2026-12-24 - RP23CNC-SOFTWARE/HARDWARE/DIAGNOSED - Expose OV5647 exposure and gain readback for the dark mounted view
 
