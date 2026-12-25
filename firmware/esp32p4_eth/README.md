@@ -47,7 +47,7 @@ With the camera unmounted and ceiling-facing, `/camera/status` reported
 RGB hardware JPEG. Five checksummed session captures all completed in that
 mode.
 
-Version 0.2.8 is running from `ota_1`. It keeps the same 800x1280 mode, HTTP
+Version 0.2.8 restored the OV5647 exposure/gain ceilings. It keeps the same 800x1280 mode, HTTP
 contract and JPEG quality, and restores the OV5647 sensor's internal auto
 exposure/gain ceilings after `esp_video_init`: maximum exposure is 1729 lines
 (`0x06c1`, VTS - 4) and maximum analog gain is `0x03ff`. The vendor 800x1280
@@ -59,6 +59,18 @@ Through the Pi HMI still route, four post-upgrade 800x1280 JPEGs measured mean
 luma 64.26-100.19 with p99 104-167, and the live HMI camera returned to
 `Streaming` with the device frame counter advancing at its one-second preview
 poll. Exposure/gain ceilings are firmware constants, not a runtime API.
+
+Version 0.2.10 is running from `ota_1` and adds read-only exposure diagnostics
+to `/camera/status`: `exposure_lines`, `max_exposure_lines`, `analog_gain` and
+`max_gain`. The signed image is 1,000,880 bytes with SHA-256
+`1ee930031ca849ac7f173ccfc980a131dc642546c4b08442c1a8b58c2833eb08`.
+Under the later dark mounted scene it reported `exposure_lines=1554`,
+`max_exposure_lines=1729`, `analog_gain=1023`, `max_gain=1023`, and the raw
+800x1280 JPEG measured mean luma 4.63/255. The sensor was therefore already at
+maximum analog gain and about 90% of maximum exposure; the image was
+light-starved rather than capped by the restored ceilings. A short-lived 0.2.9
+reported the exposure register before its 1/16-line fractional scaling was
+applied and is superseded by 0.2.10.
 
 A 30-second 2 Hz unmounted soak completed 60/60 valid JPEGs while the camera
 stayed `ready`; median latency through the complete Windows-over-SSH tunnel

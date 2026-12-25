@@ -190,6 +190,51 @@ static esp_err_t tune_sensor_exposure(void)
     return ESP_OK;
 }
 
+static esp_err_t read_sensor_register(uint16_t reg, uint8_t *value)
+{
+    const uint8_t address[2] = {
+        (uint8_t)(reg >> 8),
+        (uint8_t)(reg & 0xff),
+    };
+    return i2c_master_transmit_receive(
+        s_sensor_i2c, address, sizeof(address), value, 1, CAMERA_I2C_TIMEOUT_MS);
+}
+
+static uint32_t sensor_pair(const uint8_t *registers)
+{
+    return ((uint32_t)registers[0] << 8) | registers[1];
+}
+
+static void capture_sensor_exposure_status(void)
+{
+    uint8_t exposure[3];
+    uint8_t gain[2];
+    uint8_t max_exposure[2];
+    uint8_t max_gain[2];
+    if (read_sensor_register(0x3500, &exposure[0]) != ESP_OK ||
+        read_sensor_register(0x3501, &exposure[1]) != ESP_OK ||
+        read_sensor_register(0x3502, &exposure[2]) != ESP_OK ||
+        read_sensor_register(0x350a, &gain[0]) != ESP_OK ||
+        read_sensor_register(0x350b, &gain[1]) != ESP_OK ||
+        read_sensor_register(0x3a14, &max_exposure[0]) != ESP_OK ||
+        read_sensor_register(0x3a15, &max_exposure[1]) != ESP_OK ||
+        read_sensor_register(0x3a18, &max_gain[0]) != ESP_OK ||
+        read_sensor_register(0x3a19, &max_gain[1]) != ESP_OK) {
+        return;
+    }
+    xSemaphoreTake(s_status_lock, portMAX_DELAY);
+    uint32_t exposure_raw =
+        (((uint32_t)exposure[0] & 0x0f) << 16) |
+        ((uint32_t)exposure[1] << 8) |
+        exposure[2];
+    /* OV5647 reports integration time in 1/16-line units. */
+    s_status.exposure_lines = exposure_raw >> 4;
+    s_status.analog_gain = (uint16_t)sensor_pair(gain);
+    s_status.max_exposure_lines = sensor_pair(max_exposure);
+    s_status.max_gain = (uint16_t)sensor_pair(max_gain);
+    xSemaphoreGive(s_status_lock);
+}
+
 static esp_err_t initialize_camera(void)
 {
     esp_err_t ret = ESP_OK;
@@ -397,6 +442,8 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
         ESP_LOGE(TAG, "Invalid dequeued frame");
         goto out;
     }
+
+    capture_sensor_exposure_status();
 
     uint32_t encoded_size = 0;
     err = jpeg_encoder_process(s_jpeg_encoder, &s_jpeg_config, s_video_buffers[buffer.index],

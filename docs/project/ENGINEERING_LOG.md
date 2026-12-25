@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261224-expose-ov5647-exposure-and-gain-readback"></a>
+### 🟨 2026-12-24 - RP23CNC-SOFTWARE/HARDWARE/DIAGNOSED - Expose OV5647 exposure and gain readback for the dark mounted view
+
+- The operator reported no visible image while the HMI still showed
+  `Live MJPEG · Streaming`. Raw stills were real but almost black: luma mean
+  4.95/255, range0-42, p1/p50/p99=1/5/9, repeated four more times at
+  mean4.92-4.97. The operator could barely discern blue tape in amplified
+  colour noise.
+- Built/signed/deployed firmware0.2.10 to read OV5647 live registers after
+  each frame and expose `exposure_lines`, `max_exposure_lines`, `analog_gain`,
+  `max_gain` in `/camera/status`. Corrected the four fractional exposure bits
+  (raw0x6120 ->1554 integer lines) after the short-lived0.2.9 diagnostic
+  exposed the unscaled value. Signed image1,000,880 bytes SHA-256
+  `1ee930031ca849ac7f173ccfc980a131dc642546c4b08442c1a8b58c2833eb08`;
+  ESP32 booted0.2.10 in `ota_1`, Ethernet100Mb/s and camera ready.
+- Readback after the fresh reboot: `exposure_lines=1554`,
+  `max_exposure_lines=1729`, `analog_gain=1023`, `max_gain=1023`; post-reboot
+  still luma mean4.63, range0-47,75,492 bytes. The OV5647 is already at
+  maximum analog gain and about90% of maximum integration, so the dark view is
+  light-starved rather than capped by the restored 0.2.8 ceilings or a stale
+  HMI image.
+- Follow-up: additional scene light is required for a low-noise colour image.
+  Longer integration would require extending vertical blanking, lowering
+  frame rate and increasing motion blur; it was not enabled. No motion,
+  macro, controller setting or physical camera position changed.
+- Evidence: `RPSW-20261224-003`;
+  `docs/report/lab-notes/2026-12-24-ov5647-dark-frame-register-readback.md`;
+  `firmware/esp32p4_eth/README.md`; `docs/integration/INTERFACES.md`.
+- Category: rp23cnc-software, hardware, esp32-p4, ov5647, camera, exposure,
+  gain, diagnostics, low-light, ota.
+
 <a id="elog-20261224-raise-deployed-camera-monitor-frame-rate"></a>
 ### 🟩 2026-12-24 - RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/DEPLOYED - Raise deployed camera monitor stream rate
 

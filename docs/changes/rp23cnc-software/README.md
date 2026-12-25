@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-24 | `RPSW-20261224-003` | verified | [Expose OV5647 exposure and gain diagnostics for the dark mounted view](2026/2026-12-24-ov5647-low-light-register-diagnostics.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `diagnostics`, `low-light`, `ota` |
 | 2026-12-24 | `RPSW-20261224-002` | verified | [Raise the deployed camera monitor stream rate](2026/2026-12-24-raise-deployed-camera-monitor-frame-rate.md) | `camera`, `mjpeg`, `single-jpeg`, `stream-rate`, `fps`, `tailscale`, `monitoring`, `camera-adapter` |
 | 2026-12-24 | `RPSW-20261224-001` | verified | [Restore OV5647 exposure and gain ceilings for the mounted view](2026/2026-12-24-restore-ov5647-exposure-and-gain-ceilings.md) | `esp32-p4`, `ov5647`, `camera`, `exposure`, `gain`, `brightness`, `ota`, `mounted-camera` |
 | 2026-12-23 | `WSW-20261223-005` | implemented | [Add a read-only unmounted camera preview and bounded capture sessions](../windows-software/2026/2026-12-23-unmounted-camera-preview-and-capture-sessions.md) | `camera`, `unmounted`, `read-only`, `hmi`, `preview`, `capture-session`, `checksum`, `esp32-p4` |

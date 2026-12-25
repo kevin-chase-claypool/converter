@@ -21,6 +21,10 @@ typedef struct {
     uint32_t jpeg_quality;
     uint32_t frames_encoded;
     uint32_t last_jpeg_bytes;
+    uint32_t exposure_lines;
+    uint16_t analog_gain;
+    uint32_t max_exposure_lines;
+    uint16_t max_gain;
 } camera_status_t;
 
 const char *camera_state_name(camera_state_t state);
