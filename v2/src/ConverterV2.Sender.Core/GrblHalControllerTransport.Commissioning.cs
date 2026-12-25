@@ -8,6 +8,7 @@ public sealed partial class GrblHalControllerTransport
     private const string PenUpAndParkCommand = "G65 P116";
     private const string PenUpAndParkCompleteMessage =
         "[MSG:P116 pen-up, home, and park complete]";
+    private const int MaximumCommissioningStatusTimeoutMs = 30_000;
 
     public Task<ControllerCommissioningResult> HomeAndRegisterAsync(
         CancellationToken cancellationToken)
@@ -159,8 +160,29 @@ public sealed partial class GrblHalControllerTransport
         var consecutiveIdleReports = 0;
         while (DateTimeOffset.UtcNow < deadline)
         {
-            var report = await client.PollStatusAsync(cancellationToken);
-            ApplyStatus(report);
+            var remainingMs = (int)Math.Clamp(
+                (deadline - DateTimeOffset.UtcNow).TotalMilliseconds,
+                100,
+                MaximumCommissioningStatusTimeoutMs);
+            var statusTimeoutMs = Math.Max(
+                _connectionOptions.StatusTimeoutMs,
+                remainingMs);
+            GrblHalStatusReport? report = null;
+            try
+            {
+                report = await client.PollStatusAsync(
+                    cancellationToken,
+                    statusTimeoutMs);
+                ApplyStatus(report);
+            }
+            catch (TimeoutException)
+            {
+                // Homing and expression-macro stages can legitimately pause
+                // realtime status replies longer than the normal poll bound.
+                // Keep waiting for messages/completion until the
+                // commissioning deadline instead of dropping the transport
+                // and interrupting the controller macro.
+            }
             foreach (var message in client.DrainProtocolMessages())
             {
                 responses.Add(message);
@@ -174,7 +196,7 @@ public sealed partial class GrblHalControllerTransport
             }
 
             if (acknowledgementObserved &&
-                report.State == GrblHalControllerState.Idle)
+                report?.State == GrblHalControllerState.Idle)
             {
                 consecutiveIdleReports++;
                 if (consecutiveIdleReports >= 2)

@@ -1,5 +1,42 @@
 # Engineering Log
 
+<a id="elog-20261224-keep-sender-commissioning-connected-through-status-gaps"></a>
+### 🟩 2026-12-24 - RP23CNC/SENDER/COMMISSIONING/DEPLOYED - Keep commissioning connected through status gaps
+
+- The operator ran Home & Register from Converter V2 and reported that after
+  the index it did not return to bed centroid or apply pen offset. Sender
+  journal showed two `/api/v1/controller/home-register` requests at18:17:42
+  and18:18:36; both threw `No grblHAL status arrived from 10.10.10.2:23`
+  after4.77s and8.67s, each followed by a real transport reconnect. Controller
+  was left fresh Idle at `MPos X=-10.500 Y=-223.888 Z=0 A=17782.667`, still
+  at outer indexing X and before the centroid return/G54 writes.
+- Root cause: commissioning live polling used normal1-second
+  `StatusTimeoutMs`; `$H`/P100 expression stages can legitimately pause
+  realtime status replies longer than that. Timeout dropped/reopened Telnet
+  and interrupted P100 after indexing. P113/P100 macro source already
+  contains the verified centroid return, G54 XY write, and final work
+  `G0 X0 Y0 A0`.
+- Fix: `PollStatusAsync` accepts optional per-call timeout; commissioning uses
+  up to30s per read bounded by remaining12-minute deadline and tolerates a
+  read timeout without disconnecting, draining messages and continuing until
+  exact wrapper ack plus two Idle reports or overall deadline. Error/alarm
+  still propagate. Normal polling keeps its configured1s timeout.
+- Verification: new delayed-status regression uses500ms normal timeout,
+  700ms delayed wrapper ack,800ms status replies and4s commissioning deadline;
+  completes with evidence and Idle. Full Debug and isolated Release .NET both
+  **529/529**, zero warnings/errors. Sender OTA
+  `846d121f-dirty-20261225002742` active PID17148 `NRestarts=0`, archive
+  SHA-256 `0e70f4b8255793de0425512441d4e1aac9e7147e564044303b3a939c52b62351`;
+  rollback `0a3cb029-20261223180728`. Health Connected/fresh Idle with
+  hardware authority and commissioning capability.
+- Physical rerun remains acceptance; no macro was clicked or motion sent
+  during this fix. Controller stays at interrupted position until supervised
+  rerun on clear bed. Follow-up: refresh Sender cached G54 offset after
+  commissioning so UI work frame updates immediately.
+- Evidence: `RPSW-20261224-001`; `v2/README.md`.
+- Category: rp23cnc-software, windows-software, sender, grblhal,
+  commissioning, p113, p100, home-register, telnet, timeout, deployment.
+
 <a id="elog-20261224-refresh-device-macro-gates-from-sender-monitor"></a>
 ### 🟩 2026-12-24 - CONVERTER/DEVICE/SENDER/DEPLOYED - Refresh Device commissioning gates from Sender monitor updates
 

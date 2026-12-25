@@ -112,9 +112,12 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
     }
 
     public async Task<GrblHalStatusReport> PollStatusAsync(
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int? statusTimeoutMs = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+        var timeoutMs = statusTimeoutMs ?? _options.StatusTimeoutMs;
+        ArgumentOutOfRangeException.ThrowIfLessThan(timeoutMs, 100);
         await _lineGate.WaitAsync(cancellationToken);
         try
         {
@@ -127,7 +130,7 @@ public sealed class GrblHalTelnetClient : IAsyncDisposable
             {
                 var line = await ReadLineWithTimeoutAsync(
                     _reader,
-                    _options.StatusTimeoutMs,
+                    timeoutMs,
                     cancellationToken);
                 if (line is null)
                 {

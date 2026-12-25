@@ -393,6 +393,65 @@ public sealed class ControllerCommissioningTests
     }
 
     [Fact]
+    public async Task Commissioning_tolerates_status_gaps_longer_than_normal_poll_timeout()
+    {
+        Stopwatch? macroClock = null;
+        await using var controller = new FakeGrblHalController(
+            new FakeGrblHalControllerOptions
+            {
+                RequestHandler = (request, cancellationToken) =>
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.CommandLine)
+                    {
+                        if (request.Payload == "G65 P113")
+                        {
+                            macroClock = Stopwatch.StartNew();
+                            return ValueTask.FromResult(
+                                new FakeGrblHalResponse(
+                                    [HomeComplete, "ok"],
+                                    Delay: TimeSpan.FromMilliseconds(700)));
+                        }
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line("ok"));
+                    }
+                    if (request.Kind ==
+                        FakeGrblHalRequestKind.StatusQuery)
+                    {
+                        return ValueTask.FromResult(
+                            FakeGrblHalResponse.Line(
+                                IdleStatus,
+                                delay: macroClock is null
+                                    ? default
+                                    : TimeSpan.FromMilliseconds(800)));
+                    }
+                    return ValueTask.FromResult(
+                        new FakeGrblHalResponse([]));
+                }
+            });
+        await using var transport = CreateTransport(
+            controller,
+            enableCommissioning: true,
+            statusTimeoutMs: 500,
+            commissioningTimeoutMs: 4_000);
+        await transport.ConnectAsync(
+            TestContext.Current.CancellationToken);
+
+        var result = await transport.HomeAndRegisterAsync(
+            TestContext.Current.CancellationToken);
+
+        Assert.Contains(HomeComplete, result.Responses);
+        Assert.Equal(ControllerCommissioningAction.HomeAndRegister, result.Action);
+        var evidence = transport.GetSafetyEvidence();
+        Assert.True(evidence.Homed);
+        Assert.True(evidence.Registered);
+        Assert.True(evidence.PenClear);
+        Assert.Null(transport.GetProbeSnapshot().ActiveOperation);
+        Assert.Equal(SenderControllerState.Idle, transport.State);
+    }
+
+    [Fact]
     public async Task Controller_alarm_invalidates_all_recorded_evidence()
     {
         var status = IdleStatus;
@@ -637,7 +696,9 @@ public sealed class ControllerCommissioningTests
     private static GrblHalControllerTransport CreateTransport(
         FakeGrblHalController controller,
         bool enableCommissioning,
-        string expectedAssertedInputPinFlags = "")
+        string expectedAssertedInputPinFlags = "",
+        int statusTimeoutMs = 500,
+        int commissioningTimeoutMs = 2_000)
     {
         return new GrblHalControllerTransport(
             new GrblHalProbeOptions
@@ -648,7 +709,7 @@ public sealed class ControllerCommissioningTests
                 PollIntervalMs = 50,
                 ConnectTimeoutMs = 1_000,
                 BannerTimeoutMs = 1_000,
-                StatusTimeoutMs = 500,
+                StatusTimeoutMs = statusTimeoutMs,
                 StaleAfterMs = 500,
                 ReconnectDelayMs = 100
             },
@@ -660,7 +721,7 @@ public sealed class ControllerCommissioningTests
                 ExpectedAssertedInputPinFlags =
                     expectedAssertedInputPinFlags,
                 CommandTimeoutMs = 2_000,
-                CommissioningTimeoutMs = 2_000
+                CommissioningTimeoutMs = commissioningTimeoutMs
             });
     }
 

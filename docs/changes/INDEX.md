@@ -9,6 +9,7 @@ Newest changes appear first.
 | 2026-12-24 | `WSW-20261224-003` | windows-software | verified | [Expose both guarded commissioning macros in Device Service Actions](windows-software/2026/2026-12-24-device-service-actions-both-commissioning-macros.md) |
 | 2026-12-24 | `WSW-20261224-002` | windows-software, rp23cnc-software | verified | [Size live plasma and machine camera as equal responsive monitor stages](windows-software/2026/2026-12-24-desktop-monitor-stages-responsive-equal.md) |
 | 2026-12-24 | `WSW-20261224-001` | windows-software, rp23cnc-software | verified | [Rotate the desktop machine camera feed counter-clockwise](windows-software/2026/2026-12-24-hmi-camera-feed-counterclockwise-rotation.md) |
+| 2026-12-24 | `RPSW-20261224-001` | rp23cnc-software, windows-software | implemented | [Keep Sender commissioning connected through status-report gaps](rp23cnc-software/2026/2026-12-24-sender-commissioning-status-gap.md) |
 | 2026-12-22 | `WSW-20261222-028` | windows-software, rp23cnc-software | verified | [Replace duplicate Device controls with one Operator Deck](windows-software/2026/2026-12-22-device-single-operator-deck.md) |
 | 2026-12-22 | `WSW-20261222-027` | windows-software, rp23cnc-software | verified | [Show live HMI battery percentage](windows-software/2026/2026-12-22-hmi-battery-percent.md) |
 | 2026-12-22 | `WSW-20261222-026` | windows-software, rp23cnc-software | verified | [Use one Pause button for the safe pen-up pause](windows-software/2026/2026-12-22-single-safe-pause-control.md) |
