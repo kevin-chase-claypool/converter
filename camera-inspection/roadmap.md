@@ -33,6 +33,17 @@
   read-only checksummed still capture and pure-Python distortion/homography
   math pass synthetic tests. Measure real intrinsics, pixel scale, native mode
   and decode margin with the camera facing the bed.
+- [x] Implement the offline operator-guided camera/ring bring-up and
+  acceptance bundle (`xytheta-camera-ring-installation-v1`): six explicit
+  pass/fail/pending gates cover sensor identity, checksummed still/framing,
+  stability, checkerboard intrinsics, ring decode/orbit fit with radius and
+  angular residuals, and independent A-D checkpoints. Synthetic tests cover
+  all gate outcomes, tamper-evident hashing and zero motion/mesh authority;
+  provisional, ring-calibrated and fully accepted states are distinct.
+- [ ] Supply real IMX477 and installed-ring evidence to the bring-up command;
+  tune the provisional checkerboard/stability/tape gates from measured data
+  and replace the synthetic bundle with the accepted physical installation
+  record.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

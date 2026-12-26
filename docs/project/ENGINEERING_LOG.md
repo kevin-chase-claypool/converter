@@ -1,5 +1,48 @@
 # Engineering Log
 
+<a id="elog-20261225-guided-camera-ring-bringup"></a>
+### 🟩 2026-12-25 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add guided camera and fiducial-ring bring-up acceptance bundle
+
+- Owner approved implementing the guided bring-up and acceptance checks before
+  the replacement IMX477 and printed ring are installed. Existing evidence
+  pieces were complete but separate; the operator needed one plain-language
+  pass/fail/pending path that cannot be confused with mesh authority.
+- Added `post_print/commissioning.py` and `tools/camera_ring_bringup.py` with
+  six gates: OV5647/IMX477 identity+chip/readiness, fresh checksummed
+  full-resolution still plus four operator-attested framing answers, shared
+  brightness/color stability, checkerboard intrinsics/RMS, B00-B19 image
+  completeness or multi-angle orbit fit, and independent A-D residual check.
+  Each result names its next action and carries hashed evidence.
+- Ring evidence now reports fitted center plus mean/min/max orbit radius,
+  radial RMS from nominal 215.9mm, angular RMS/maximum and rotation sigma.
+  Decode completeness and orbit acceptance remain distinct, and the existing
+  relative-fit `absolute_angular_truth:false` boundary is preserved.
+- State vocabulary is `incomplete`, `provisional_no_ring`, `ring_calibrated`,
+  `accepted` or `blocked`. `ring_calibrated` can stand while A-D is pending;
+  full acceptance also needs A-D. Every bundle fixes motion/G-code/mesh/
+  profile authority false and embeds ADR-021's safe-park-gated optional
+  c_old+delta path.
+- Shared pure stability summary/gates moved to `post_print/color_stability.py`
+  and the existing live sampler imports them. The CLI can run the existing
+  OpenCV checkerboard adapter and optional full-ring tag decode; it performs
+  no GET and sends no motion command.
+- Verification: targeted Python3.13 commissioning+stability suite passed17
+  tests with1 expected OpenCV skip; Python3.12 optional generated-ring decode
+  test passed (20/20 tags, minimum quality>0.5); bundle round-trip/tamper,
+  all gate outcomes and exit codes pass. Full `software/tests` discover passed
+  941 tests on the final split in304.176s with3 expected optional/OpenGL
+  skips; docs index write/check passed for647 notes.
+- Next: after IMX477 fitment and ring installation, capture the real evidence
+  into the CLI, tune the explicit bring-up gates from measurement, and use
+  the accepted bundle as the prerequisite for live post-print work. Physical
+  IMX477/ring qualification and HMI embedding remain open.
+- Evidence: `WSW-20261225-004`;
+  `docs/changes/windows-software/2026/2026-12-25-guided-camera-ring-bringup.md`;
+  `software/README.md`; `docs/integration/INTERFACES.md`;
+  `camera-inspection/roadmap.md`.
+- Category: windows-software, rp23cnc-software, hardware, camera,
+  fiducial-ring, commissioning, acceptance, imx477.
+
 <a id="elog-20261225-camera-preview-metrology-split"></a>
 ### 🟩 2026-12-25 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Separate phone camera preview transcoding from full-resolution metrology stills
 

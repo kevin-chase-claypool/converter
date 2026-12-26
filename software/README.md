@@ -70,6 +70,18 @@ The synthetic operator-completion layer now also provides:
   distortion/undistortion, planar homography fitting and pixel-to-plane
   mapping; optional OpenCV multi-view checkerboard calibration supplies the
   real camera values.
+- `post_print/color_stability.py`: pure temporal luma/neutral-color summary
+  and threshold evaluation shared by the standalone live sampler and the
+  guided bring-up acceptance bundle.
+- `post_print/commissioning.py`: immutable six-step camera/ring bring-up
+  guide, explicit pass/fail/pending gates, optional tag36h11 ring-image
+  decode, ring orbit radius/angle residuals, independent A-D checkpoint
+  comparison and a canonical-SHA-256 installation bundle. It carries no
+  motion, G-code, profile or mesh authority.
+- `tools/camera_ring_bringup.py`: plain-language operator CLI over saved
+  evidence. It can run checkerboard intrinsics calibration, decode a ring
+  still when OpenCV is available, show the pending action for each gate and
+  save the checksummed installation JSON.
 - `post_print/still_capture.py`: GET-only camera still acquisition with JPEG
   validation, size/timeout bounds, SHA-256 and atomic image/metadata storage.
 - `post_print/capture_session.py`: sequential bounded still capture into one
@@ -135,6 +147,82 @@ has OpenCV/numpy installed:
   --exemplar-dir exemplars --session-json session.json --report-json report.json
 ```
 
+### Guided camera and fiducial-ring bring-up
+
+Start with the operator checklist at any time:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  tools\camera_ring_bringup.py --plan
+```
+
+The six gates are camera detection, verified full-resolution still/framing,
+brightness/color stability, checkerboard focus/intrinsics, B00-B19 ring fit,
+and independent A-D re-observation. Each result is `pass`, `fail` or
+`pending`, with a concrete next action. The CLI reads evidence files only; it
+never contacts the camera or controller and never commands motion.
+
+Collect evidence with the existing tools, then evaluate and save one named
+bundle. A reachable still URL can replace the direct ESP32 address used here:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  tools\camera_color_stability.py `
+  --still-url http://10.10.10.3/camera/frame.jpg `
+  --samples 30 --json-output logs\camera-stability.json
+
+& "$env:LOCALAPPDATA\Programs\Python\Python313\python.exe" `
+  tools\camera_ring_bringup.py `
+  --name west-camera-installation `
+  --camera-status logs\camera-status.json `
+  --health logs\health.json `
+  --still-record logs\still.json `
+  --framing logs\framing.json `
+  --stability-report logs\camera-stability.json `
+  --calibration logs\camera-intrinsics.json `
+  --ring-observations logs\ring-observations.json `
+  --tape-check logs\ad-checkpoints.json `
+  --output logs\camera-ring-installation.json
+```
+
+Instead of a saved calibration, the tool can run the existing checkerboard
+adapter directly. Repeat `--checkerboard-image` for at least eight views
+(eight are shown here to satisfy the default bring-up gate):
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Python\Python312\python.exe" `
+  tools\camera_ring_bringup.py `
+  --checkerboard-image logs\checker-01.jpg `
+  --checkerboard-image logs\checker-02.jpg `
+  --checkerboard-image logs\checker-03.jpg `
+  --checkerboard-image logs\checker-04.jpg `
+  --checkerboard-image logs\checker-05.jpg `
+  --checkerboard-image logs\checker-06.jpg `
+  --checkerboard-image logs\checker-07.jpg `
+  --checkerboard-image logs\checker-08.jpg `
+  --checkerboard-columns 9 --checkerboard-rows 6 `
+  --checkerboard-square-mm 20 `
+  --calibration-output logs\camera-intrinsics.json `
+  --output logs\camera-ring-installation.json
+```
+
+`--ring-image` adds an optional full-ring tag36h11 decode when Python 3.12
+with OpenCV contrib is used. Missing tags, unexpected IDs or a contradictory
+decode fail the ring gate. The saved
+`xytheta-camera-ring-installation-v1` bundle records all gate reasons,
+evidence SHA-256 hashes, configured gates, firmware/tool versions, the
+relative orbit center/radius/angle-residual summary and explicit authority
+flags. Exit codes are `0` accepted, `1` blocked by failed evidence, and `2`
+pending/incomplete. A `provisional_no_ring` result permits recognition work
+only; `ring_calibrated` accepts the ring reference for the installation but
+still grants no compensation-mesh authority. Full acceptance additionally
+requires the independent A-D checkpoint.
+
+The default checkerboard RMS, stability and tape gates are configurable
+bring-up values, not approved production tolerances. They remain in
+`CommissioningPolicy` so measured IMX477/ring evidence can tune them without
+changing the bundle schema.
+
 The handoff is intentionally two-stage. Pre-ring records keep their
 provisional flags permanently. After B00-B19 is installed, the ring fit uses
 the coded tags alone and references the pre-ring session hash; the four tape
@@ -150,6 +238,7 @@ Run the offline suite with the explicit Python 3.13 installation:
       software.tests.test_post_print_adjustment `
       software.tests.test_post_print_workflow `
       software.tests.test_post_print_fiducials `
+      software.tests.test_post_print_commissioning `
       software.tests.test_post_print_ink_extraction `
       software.tests.test_post_print_synthetic_pipeline `
       software.tests.test_job_manifest `

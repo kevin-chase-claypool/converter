@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-25 | `WSW-20261225-004` | implemented | [Guided camera and fiducial-ring bring-up with acceptance bundle](2026/2026-12-25-guided-camera-ring-bringup.md) | `camera`, `fiducial-ring`, `commissioning`, `acceptance`, `imx477` |
 | 2026-12-25 | `WSW-20261225-003` | verified | [Separate downscaled phone camera preview from full-resolution metrology stills](2026/2026-12-25-camera-preview-metrology-split.md) | `camera`, `hmi`, `phone`, `preview`, `metrology`, `pillow`, `mjpeg` |
 | 2026-12-25 | `WSW-20261225-002` | implemented | [Record controller execution traces and align planned strokes monotonically](2026/2026-12-25-controller-execution-trace-and-monotonic-alignment.md) | `camera-reconciliation`, `execution-trace`, `time-warp`, `angle-provenance`, `sender`, `controller-telemetry` |
 | 2026-12-25 | `WSW-20261225-001` | verified | [Build provisional tape-marker recognition and rotation evidence pipeline](2026/2026-12-25-provisional-tape-marker-session-pipeline.md) | `camera`, `tape-markers`, `provisional-registration`, `reconciliation`, `rotation`, `repeatability` |

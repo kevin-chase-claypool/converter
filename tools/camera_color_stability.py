@@ -20,8 +20,16 @@ from urllib.request import Request, urlopen
 import numpy as np
 from PIL import Image
 
+ROOT = Path(__file__).resolve().parents[1]
+SOFTWARE = ROOT / "software"
+if str(SOFTWARE) not in sys.path:
+    sys.path.insert(0, str(SOFTWARE))
 
-SCHEMA = "xytheta-camera-color-stability-v1"
+from converter_core.post_print.color_stability import (  # noqa: E402
+    STABILITY_SCHEMA as SCHEMA,
+    evaluate_stability,
+    summarize_samples,
+)
 
 
 def _frame_url(base_url: str, capture_id: str) -> str:
@@ -110,61 +118,6 @@ def sample_url(
         if index + 1 < samples and interval_seconds > 0:
             time.sleep(interval_seconds)
     return rows
-
-
-def summarize_samples(rows: Sequence[dict[str, Any]]) -> dict[str, Any]:
-    if not rows:
-        raise ValueError("at least one sample is required")
-
-    def _range(key: str) -> float:
-        values = [float(row[key]) for row in rows]
-        return max(values) - min(values)
-
-    luma_values = [float(row["neutral_luma"]) for row in rows]
-    return {
-        "sample_count": len(rows),
-        "neutral_luma_min": round(min(luma_values), 4),
-        "neutral_luma_max": round(max(luma_values), 4),
-        "neutral_luma_range": round(_range("neutral_luma"), 4),
-        "red_green_ratio_range": round(_range("red_green_ratio"), 6),
-        "blue_green_ratio_range": round(_range("blue_green_ratio"), 6),
-        "jpeg_bytes_min": min(int(row["jpeg_bytes"]) for row in rows),
-        "jpeg_bytes_max": max(int(row["jpeg_bytes"]) for row in rows),
-    }
-
-
-def evaluate_stability(
-    summary: dict[str, Any],
-    *,
-    minimum_neutral_luma: float = 72.0,
-    maximum_luma_range: float,
-    maximum_red_green_range: float,
-    maximum_blue_green_range: float,
-) -> dict[str, Any]:
-    checks = {
-        "minimum_neutral_luma": (
-            summary["neutral_luma_min"] >= minimum_neutral_luma
-        ),
-        "neutral_luma_range": (
-            summary["neutral_luma_range"] <= maximum_luma_range
-        ),
-        "red_green_ratio_range": (
-            summary["red_green_ratio_range"] <= maximum_red_green_range
-        ),
-        "blue_green_ratio_range": (
-            summary["blue_green_ratio_range"] <= maximum_blue_green_range
-        ),
-    }
-    return {
-        "passed": all(checks.values()),
-        "checks": checks,
-        "thresholds": {
-            "minimum_neutral_luma": minimum_neutral_luma,
-            "neutral_luma_range": maximum_luma_range,
-            "red_green_ratio_range": maximum_red_green_range,
-            "blue_green_ratio_range": maximum_blue_green_range,
-        },
-    }
 
 
 def main(argv: Sequence[str] | None = None) -> int:

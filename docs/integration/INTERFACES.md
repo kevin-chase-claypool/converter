@@ -100,6 +100,7 @@ endpoint. The first implementation is
 | Candidate proposal | Unapproved `theta-bed-compensation-v2` profile formed by adding required residual correction to the approved baseline at supported angle/spatial stations; coverage and 5 mm bound remain unchanged |
 | Validation report | Baseline versus candidate predicted RMS/maximum, improvement, missing/extra strokes and lengths, independent pattern/job IDs and repeated-pattern scatter; passing means eligible for explicit review only |
 | Review record | Explicit approved/rejected decision; approval assigns the next caller-supplied generation and `future_prints_only`, with `activation_performed: false` and no completed-job mutation |
+| Installation bundle | `xytheta-camera-ring-installation-v1`: six pass/fail/pending bring-up gates, evidence hashes, relative orbit summary, rule/config versions and explicit no-motion/no-mesh authority |
 
 ### Controller execution trace seam
 
@@ -172,6 +173,74 @@ records requested/completed counts, every image checksum and dimension, and
 `failed` manifest records the failed index before `CaptureSessionError` is
 raised. The session refuses a non-empty directory and never configures the
 camera or commands motion.
+
+### Camera and fiducial-ring bring-up bundle
+
+`converter_core.post_print.commissioning` and
+`tools/camera_ring_bringup.py` evaluate saved camera evidence without a
+network or machine-control dependency. The tool's exit status is `0` for
+accepted, `1` for blocked by failed evidence and `2` for incomplete/pending.
+Its plain-language report always names the next action.
+
+The six ordered gates are:
+
+1. **Camera detection** accepts direct `/camera/status` evidence only when a
+   supported `OV5647`/`0x5647` or `IMX477`/`0x0477` identity agrees with the
+   chip ID, readiness and positive frame dimensions. A normalized Pi-adapter
+   status can prove readiness but remains pending until direct sensor identity
+   is supplied. Sensor-specific OV low-luma-guard status is recorded without
+   making that guard an IMX477 requirement.
+2. **Preview and framing** requires a fresh `CameraStillRecord` whose JPEG
+   file SHA-256, byte count, decode dimensions and camera status agree. A
+   stream/preview URL is rejected as metrology evidence. The operator asserts
+   four framing booleans (`bed_center_visible`,
+   `outer_ring_region_visible`, `image_orientation_confirmed`,
+   `lens_unobstructed`) and may record `working_distance_mm`; the bundle marks
+   this basis as operator attestation rather than machine vision.
+3. **Brightness/color stability** consumes the existing
+   `xytheta-camera-color-stability-v1` JSON and recomputes the shared
+   luma/R-G/B-G range gates. A supplied `verdict.passed` that disagrees with
+   the configured gates is a failed, inconsistent report.
+4. **Focus, lens and camera model** accepts `CameraCalibrationResult` data
+   from the existing checkerboard adapter, including intrinsics schema,
+   dimensions, at least eight views and RMS reprojection error. Optional
+   ruler `pixels_per_mm` observations are retained. Thresholds are explicit
+   bring-up values in `CommissioningPolicy`, not production tolerances.
+5. **Fiducial ring registration** optionally decodes B00-B19 from one image
+   with OpenCV tag36h11 and separately audits/fits multi-angle
+   `FiducialObservation` records. Acceptance requires all 20 IDs with no
+   duplicate/unexpected detection, the complete observation policy,
+   residual/uncertainty gates and a consistent image decode if both are
+   supplied. The bundle records fitted center, mean/min/max orbit radius,
+   radial RMS from nominal 215.9 mm, angular RMS/maximum and rotation sigma.
+   Even an accepted fit has `absolute_angular_truth: false`: it commissions
+   the ring/camera installation relative to its calibrated observation plane,
+   not external truth.
+6. **Independent A-D tape check** consumes
+   `xytheta-ring-tape-checkpoints-v1` with
+   `independent_of_ring_fit: true`, one entry each for A-D and calibrated-plane
+   expected/observed coordinates. It computes residual RMS/maximum and may
+   preserve an optional `pre_ring_session_sha256`. The record asserts that
+   A-D did not participate in the ring fit; the software records but cannot
+   prove physical independence. The checkpoint never feeds back into the ring
+   fit.
+
+The bundle records `incomplete`, `provisional_no_ring`, `ring_calibrated`,
+`accepted` or `blocked`. `ring_calibrated` means the camera gates and ring fit
+pass while the independent tape check is pending; `accepted` requires that
+check too. Every outcome fixes `motion_commands_issued`, `gcode_changed`,
+`bed_mesh_changed`, `mesh_update_authority` and
+`profile_activation_authority` to false. It also carries the plain ADR-021
+post-print path: safe-park-gated optional Analyze, `c_candidate = c_old +
+delta`, validation, then only explicit Apply for future prints. Evidence is
+canonicalized and SHA-256 protected; loading recomputes the hash and rejects
+tampering.
+
+`--checkerboard-image` may run the existing OpenCV checkerboard adapter
+before evaluation and `--ring-image` may use its optional tag decoder when
+OpenCV contrib is installed. All other inputs are JSON/image files; the CLI
+issues no GET, sends no motion command and writes only the explicitly named
+calibration/bundle output files.
 
 The repository HMI may issue a browser `GET` to
 `http://10.10.10.3/camera/frame.jpg` once per second while a non-demo operator
