@@ -11,6 +11,8 @@ from dataclasses import dataclass
 import math
 from typing import Iterable, Sequence
 
+from ..geometry_tensors import Covariance2D
+
 
 LAYOUT_SCHEMA = "xytheta-fiducial-layout-v1"
 OBSERVATION_SCHEMA = "xytheta-fiducial-observation-v1"
@@ -172,6 +174,7 @@ class FiducialObservation:
     quality: float
     gantry_x_mm: float = 0.0
     gantry_y_mm: float = 0.0
+    covariance_mm2: Covariance2D | None = None
 
     def __post_init__(self):
         object.__setattr__(
@@ -204,9 +207,13 @@ class FiducialObservation:
         object.__setattr__(
             self, "gantry_y_mm", _finite(self.gantry_y_mm, "gantry Y")
         )
+        if self.covariance_mm2 is not None and not isinstance(
+            self.covariance_mm2, Covariance2D
+        ):
+            raise ValueError("fiducial covariance must be Covariance2D or None")
 
     def as_dict(self) -> dict:
-        return {
+        result = {
             "schema": OBSERVATION_SCHEMA,
             "observation_id": self.observation_id,
             "tag_id": self.tag_id,
@@ -219,6 +226,9 @@ class FiducialObservation:
             "uncertainty_mm": self.uncertainty_mm,
             "quality": self.quality,
         }
+        if self.covariance_mm2 is not None:
+            result["covariance_mm2"] = self.covariance_mm2.as_dict()
+        return result
 
 
 @dataclass(frozen=True)
@@ -470,6 +480,7 @@ class FiducialRegistrationFit:
     distinct_bed_angles_deg: tuple[float, ...]
     bed_angle_coverage_deg: float
     residuals: tuple[FiducialFitResidual, ...]
+    full_covariance_observation_count: int = 0
     absolute_angular_truth: bool = False
     frame_note: str = (
         "relative fit in caller-calibrated observation plane; not absolute angular truth"
@@ -492,6 +503,9 @@ class FiducialRegistrationFit:
             "distinct_bed_angles_deg": list(self.distinct_bed_angles_deg),
             "bed_angle_coverage_deg": self.bed_angle_coverage_deg,
             "residuals": [residual.as_dict() for residual in self.residuals],
+            "full_covariance_observation_count": (
+                self.full_covariance_observation_count
+            ),
             "absolute_angular_truth": self.absolute_angular_truth,
             "frame_note": self.frame_note,
         }
@@ -517,43 +531,67 @@ def fit_fiducial_registration(
         )
 
     prepared = []
+    full_covariance_observations = 0
     for observation in values:
         tag = layout.tag(observation.tag_id)
+        if observation.covariance_mm2 is None:
+            weight = 1.0 / (observation.uncertainty_mm ** 2 + 1e-6)
+            information = (weight, 0.0, weight)
+        else:
+            information = observation.covariance_mm2.information()
+            full_covariance_observations += 1
         prepared.append(
             (
                 observation,
                 tag.center_mm,
-                1.0 / (observation.uncertainty_mm ** 2 + 1e-6),
+                information,
             )
         )
 
     def center_for_phase(phase_rad: float) -> tuple[float, float]:
+        normal_xx = 0.0
+        normal_xy = 0.0
+        normal_yy = 0.0
         weighted_x = 0.0
         weighted_y = 0.0
-        weight_sum = 0.0
-        for observation, local, weight in prepared:
+        for observation, local, information in prepared:
+            wxx, wxy, wyy = information
             angle = math.radians(observation.bed_angle_deg) + phase_rad
             cosine = math.cos(angle)
             sine = math.sin(angle)
             predicted_x = cosine * local[0] - sine * local[1]
             predicted_y = sine * local[0] + cosine * local[1]
-            weighted_x += weight * (observation.plane_x_mm - predicted_x)
-            weighted_y += weight * (observation.plane_y_mm - predicted_y)
-            weight_sum += weight
-        return weighted_x / weight_sum, weighted_y / weight_sum
+            residual_x = observation.plane_x_mm - predicted_x
+            residual_y = observation.plane_y_mm - predicted_y
+            normal_xx += wxx
+            normal_xy += wxy
+            normal_yy += wyy
+            weighted_x += wxx * residual_x + wxy * residual_y
+            weighted_y += wxy * residual_x + wyy * residual_y
+        inverse = _invert_two(normal_xx, normal_xy, normal_yy)
+        if inverse is None:
+            raise FiducialRegistrationError(["unidentifiable-fiducial-geometry"])
+        return (
+            inverse[0] * weighted_x + inverse[1] * weighted_y,
+            inverse[1] * weighted_x + inverse[2] * weighted_y,
+        )
 
     def phase_error(phase_rad: float) -> float:
         center_x, center_y = center_for_phase(phase_rad)
         squared = 0.0
-        for observation, local, weight in prepared:
+        for observation, local, information in prepared:
+            wxx, wxy, wyy = information
             angle = math.radians(observation.bed_angle_deg) + phase_rad
             cosine = math.cos(angle)
             sine = math.sin(angle)
             predicted_x = center_x + cosine * local[0] - sine * local[1]
             predicted_y = center_y + sine * local[0] + cosine * local[1]
-            squared += weight * (
-                (observation.plane_x_mm - predicted_x) ** 2
-                + (observation.plane_y_mm - predicted_y) ** 2
+            residual_x = observation.plane_x_mm - predicted_x
+            residual_y = observation.plane_y_mm - predicted_y
+            squared += (
+                wxx * residual_x * residual_x
+                + 2.0 * wxy * residual_x * residual_y
+                + wyy * residual_y * residual_y
             )
         return squared
 
@@ -568,7 +606,8 @@ def fit_fiducial_registration(
     for _iteration in range(policy.maximum_iterations):
         normal = [[0.0] * 3 for _ in range(3)]
         rhs = [0.0] * 3
-        for observation, local, weight in prepared:
+        for observation, local, information in prepared:
+            wxx, wxy, wyy = information
             angle = math.radians(observation.bed_angle_deg) + phase
             cosine = math.cos(angle)
             sine = math.sin(angle)
@@ -581,14 +620,20 @@ def fit_fiducial_registration(
             jacobian_x = (-1.0, 0.0, -predict_dx_dphase)
             jacobian_y = (0.0, -1.0, -predict_dy_dphase)
             for row in range(3):
-                rhs[row] -= weight * (
-                    jacobian_x[row] * residual_x
-                    + jacobian_y[row] * residual_y
+                weighted_jacobian_x = (
+                    wxx * jacobian_x[row] + wxy * jacobian_y[row]
+                )
+                weighted_jacobian_y = (
+                    wxy * jacobian_x[row] + wyy * jacobian_y[row]
+                )
+                rhs[row] -= (
+                    weighted_jacobian_x * residual_x
+                    + weighted_jacobian_y * residual_y
                 )
                 for column in range(3):
-                    normal[row][column] += weight * (
-                        jacobian_x[row] * jacobian_x[column]
-                        + jacobian_y[row] * jacobian_y[column]
+                    normal[row][column] += (
+                        weighted_jacobian_x * jacobian_x[column]
+                        + weighted_jacobian_y * jacobian_y[column]
                     )
         delta = _solve_three(normal, rhs)
         if delta is None:
@@ -608,8 +653,8 @@ def fit_fiducial_registration(
     residuals = []
     squared_sum = 0.0
     weighted_sse = 0.0
-    weight_sum = 0.0
-    for observation, local, weight in prepared:
+    for observation, local, information in prepared:
+        wxx, wxy, wyy = information
         angle = math.radians(observation.bed_angle_deg) + phase
         cosine = math.cos(angle)
         sine = math.sin(angle)
@@ -619,8 +664,11 @@ def fit_fiducial_registration(
         residual_y = observation.plane_y_mm - predicted_y
         error = math.hypot(residual_x, residual_y)
         squared_sum += error * error
-        weighted_sse += weight * error * error
-        weight_sum += weight
+        weighted_sse += (
+            wxx * residual_x * residual_x
+            + 2.0 * wxy * residual_x * residual_y
+            + wyy * residual_y * residual_y
+        )
         residuals.append(
             FiducialFitResidual(
                 observation_id=observation.observation_id,
@@ -670,7 +718,15 @@ def fit_fiducial_registration(
         distinct_bed_angles_deg=audit.distinct_bed_angles_deg,
         bed_angle_coverage_deg=audit.bed_angle_coverage_deg,
         residuals=tuple(residuals),
+        full_covariance_observation_count=full_covariance_observations,
     )
+
+
+def _invert_two(xx, xy, yy):
+    determinant = xx * yy - xy * xy
+    if not math.isfinite(determinant) or determinant <= 1e-18:
+        return None
+    return yy / determinant, -xy / determinant, xx / determinant
 
 
 def _solve_three(matrix, rhs):

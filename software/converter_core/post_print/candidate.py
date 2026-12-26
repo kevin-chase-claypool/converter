@@ -7,8 +7,11 @@ import math
 import statistics
 from typing import Iterable, Sequence
 
-from ..bed_calibration import machine_frame_correction
 from ..bed_compensation import BedCompensationProfile
+from ..geometry_tensors import (
+    predicted_bed_residual,
+    required_machine_correction,
+)
 from .contracts import PostPrintContractError, profile_record
 from .models import finite, nonnegative, sha256_canonical
 from .residuals import ResidualAnalysis, ResidualSample, ResidualSummary, summarize_residuals
@@ -62,6 +65,7 @@ class CandidateProposal:
     training_residual_rms_mm: float
     candidate_sha256: str
     mesh_change: "MeshChangeSummary | None" = None
+    covariance_weighted_sample_count: int = 0
 
     @property
     def fingerprint(self) -> str:
@@ -85,6 +89,7 @@ class CandidateProposal:
             "mesh_change": (
                 None if self.mesh_change is None else self.mesh_change.as_dict()
             ),
+            "covariance_weighted_sample_count": self.covariance_weighted_sample_count,
             "profile": self.profile.as_dict(),
             "baseline_profile": self.baseline_profile.as_dict(),
         }
@@ -271,8 +276,8 @@ def fit_candidate(
                 target_angle, point_x, point_y
             )
             residual_x, residual_y = cell["residual"]
-            adjust_x, adjust_y = machine_frame_correction(
-                target_angle, (residual_x, residual_y)
+            adjust_x, adjust_y = required_machine_correction(
+                (residual_x, residual_y), target_angle
             )
             corrections.append((base_x + adjust_x, base_y + adjust_y))
         angle_values.append(target_angle)
@@ -317,6 +322,10 @@ def fit_candidate(
         candidate_sha256=candidate_record["sha256"],
         mesh_change=summarize_mesh_change(
             candidate_profile, approved_profile
+        ),
+        covariance_weighted_sample_count=sum(
+            sample.residual_covariance_bed_mm2 is not None
+            for sample in samples
         ),
     )
 
@@ -504,23 +513,70 @@ def _binned_stations(
         cell_x = math.floor(sample.bed_x_mm / policy.station_spacing_mm)
         cell_y = math.floor(sample.bed_y_mm / policy.station_spacing_mm)
         key = (target_angle, cell_x, cell_y)
-        weight = 1.0 / (sample.uncertainty_mm ** 2 + 1e-6)
+        if sample.residual_covariance_bed_mm2 is None:
+            weight = 1.0 / (sample.uncertainty_mm ** 2 + 1e-6)
+            wxx, wxy, wyy = weight, 0.0, weight
+        else:
+            wxx, wxy, wyy = sample.residual_covariance_bed_mm2.information()
+            weight = 0.5 * (wxx + wyy)
         record = accumulated.setdefault(
             key,
-            {"weight": 0.0, "x": 0.0, "y": 0.0, "rx": 0.0, "ry": 0.0},
+            {
+                "weight": 0.0,
+                "x": 0.0,
+                "y": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "wxx": 0.0,
+                "wxy": 0.0,
+                "wyy": 0.0,
+                "brx": 0.0,
+                "bry": 0.0,
+                "has_covariance": False,
+            },
         )
         record["weight"] += weight
         record["x"] += weight * sample.bed_x_mm
         record["y"] += weight * sample.bed_y_mm
         record["rx"] += weight * sample.residual_bed_mm[0]
         record["ry"] += weight * sample.residual_bed_mm[1]
+        record["wxx"] += wxx
+        record["wxy"] += wxy
+        record["wyy"] += wyy
+        record["brx"] += (
+            wxx * sample.residual_bed_mm[0] + wxy * sample.residual_bed_mm[1]
+        )
+        record["bry"] += (
+            wxy * sample.residual_bed_mm[0] + wyy * sample.residual_bed_mm[1]
+        )
+        record["has_covariance"] = (
+            record["has_covariance"]
+            or sample.residual_covariance_bed_mm2 is not None
+        )
     result: dict[float, list[dict]] = {}
     for (angle, _cell_x, _cell_y), record in sorted(accumulated.items()):
         weight = record["weight"]
+        if record["has_covariance"]:
+            determinant = (
+                record["wxx"] * record["wyy"] - record["wxy"] ** 2
+            )
+            if determinant <= 1e-18:
+                raise ValueError("station residual information matrix is singular")
+            residual_x = (
+                record["wyy"] * record["brx"]
+                - record["wxy"] * record["bry"]
+            ) / determinant
+            residual_y = (
+                record["wxx"] * record["bry"]
+                - record["wxy"] * record["brx"]
+            ) / determinant
+        else:
+            residual_x = record["rx"] / weight
+            residual_y = record["ry"] / weight
         result.setdefault(angle, []).append(
             {
                 "point": (record["x"] / weight, record["y"] / weight),
-                "residual": (record["rx"] / weight, record["ry"] / weight),
+                "residual": (residual_x, residual_y),
             }
         )
     return result
@@ -554,11 +610,9 @@ def _predicted_residual(
     )
     delta_x = candidate_x - baseline_x
     delta_y = candidate_y - baseline_y
-    radians = math.radians(-sample.bed_angle_deg)
-    cosine = math.cos(radians)
-    sine = math.sin(radians)
-    adjustment_x = cosine * delta_x - sine * delta_y
-    adjustment_y = sine * delta_x + cosine * delta_y
+    adjustment_x, adjustment_y = predicted_bed_residual(
+        (delta_x, delta_y), sample.bed_angle_deg
+    )
     measured_x, measured_y = sample.residual_bed_mm
     return adjustment_x + measured_x, adjustment_y + measured_y
 

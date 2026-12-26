@@ -234,8 +234,179 @@ class ResidualAnalysisTests(unittest.TestCase):
         self.assertGreater(analysis.extra_length_mm, 0.0)
         self.assertFalse(analysis.eligible_for_candidate)
 
+    def test_observed_covariance_rotates_with_paper_to_bed_transform(self):
+        from converter_core.geometry_tensors import Covariance2D
+        from converter_core.post_print import (
+            AnalysisPolicy,
+            RigidTransform2D,
+            analyze_residuals,
+        )
+
+        profile = synthetic_profile()
+        residual = lambda _angle, _point: (0.10, -0.05)
+        job = make_job(
+            "covariance-job", "covariance-pattern", residual=residual
+        )
+        observations = list(
+            observed_for(
+                job.strokes,
+                residual=residual,
+                prefix="covariance-observation",
+            )
+        )
+        covariance = Covariance2D(xx=4.0, xy=0.8, yy=1.25)
+        observations[0] = replace(
+            observations[0], covariance_mm2=covariance
+        )
+        package = replace(
+            build_example_package(job, profile, residual=residual),
+            observed_strokes=tuple(observations),
+            paper_registration=example_paper_registration(
+                RigidTransform2D(rotation_deg=90.0)
+            ),
+        )
+
+        analysis = analyze_residuals(
+            job, package, profile, AnalysisPolicy()
+        )
+        sample = next(
+            sample
+            for sample in analysis.samples
+            if sample.observation_id == observations[0].observation_id
+        )
+        self.assertIsNotNone(sample.residual_covariance_bed_mm2)
+        expected = covariance.rotated(90.0)
+        for actual, target in zip(
+            sample.residual_covariance_bed_mm2.as_tuple(),
+            expected.as_tuple(),
+        ):
+            self.assertAlmostEqual(actual, target, places=12)
+        exported = analysis.as_dict()["samples"][0]
+        self.assertIn("residual_covariance_bed_mm2", exported)
+
 
 class CandidateWorkflowTests(unittest.TestCase):
+    def test_covariance_weighted_station_uses_full_information_matrix(self):
+        from converter_core.geometry_tensors import Covariance2D
+        from converter_core.post_print import (
+            FittingPolicy,
+            ResidualSample,
+        )
+        from converter_core.post_print.candidate import _binned_stations
+
+        def sample(
+            sample_id,
+            residual,
+            covariance,
+            *,
+            uncertainty_mm=0.5,
+        ):
+            return ResidualSample(
+                stroke_id="stroke-1",
+                observation_id=sample_id,
+                pattern_id="pattern-1",
+                repeat_group="repeat-1",
+                sample_index=0,
+                bed_angle_deg=0.0,
+                bed_x_mm=1.0,
+                bed_y_mm=1.0,
+                expected_paper_mm=(0.0, 0.0),
+                observed_paper_mm=(0.0, 0.0),
+                residual_paper_mm=residual,
+                residual_bed_mm=residual,
+                uncertainty_mm=uncertainty_mm,
+                residual_covariance_bed_mm2=covariance,
+            )
+
+        weighted = tuple(
+            (
+                sample(
+                    "low-x-variance",
+                    (1.0, 0.0),
+                    Covariance2D(0.01, 0.0, 1.0),
+                ),
+                sample(
+                    "high-x-variance",
+                    (-1.0, 0.0),
+                    Covariance2D(1.0, 0.0, 0.01),
+                ),
+            )
+        )
+        cells = _binned_stations(weighted, FittingPolicy())
+        self.assertEqual(len(cells[0.0]), 1)
+        w_low_x = Covariance2D(0.01, 0.0, 1.0).information()[0]
+        w_high_x = Covariance2D(1.0, 0.0, 0.01).information()[0]
+        self.assertAlmostEqual(
+            cells[0.0][0]["residual"][0],
+            (w_low_x - w_high_x) / (w_low_x + w_high_x),
+            places=12,
+        )
+        # Equal scalar weights would average +1 and -1 to zero.
+        scalar_cells = _binned_stations(
+            tuple(
+                replace(
+                    item,
+                    uncertainty_mm=0.5,
+                    residual_covariance_bed_mm2=None,
+                )
+                for item in weighted
+            ),
+            FittingPolicy(),
+        )
+        self.assertAlmostEqual(scalar_cells[0.0][0]["residual"][0], 0.0, places=12)
+
+    def test_observed_stroke_covariance_reaches_candidate_weighting_evidence(self):
+        from converter_core.geometry_tensors import Covariance2D
+        from converter_core.post_print import (
+            AnalysisPolicy,
+            FittingPolicy,
+            ObservedStroke,
+            analyze_residuals,
+            fit_candidate,
+        )
+
+        profile = synthetic_profile()
+        residual = lambda _angle, _point: (0.15, -0.08)
+        job = make_job(
+            "covariance-training-job",
+            "covariance-training-pattern",
+            residual=residual,
+        )
+        observations = tuple(
+            replace(
+                observation,
+                covariance_mm2=Covariance2D(0.0004, 0.00005, 0.0009),
+            )
+            for observation in observed_for(
+                job.strokes,
+                residual=residual,
+                prefix="covariance-training-observation",
+            )
+        )
+        obs_record = observations[0].as_dict()
+        self.assertIn("covariance_mm2", obs_record)
+        self.assertEqual(
+            ObservedStroke.from_dict(obs_record),
+            observations[0],
+        )
+        package = replace(
+            build_example_package(job, profile, residual=residual),
+            observed_strokes=observations,
+        )
+        analysis = analyze_residuals(
+            job, package, profile, AnalysisPolicy()
+        )
+        proposal = fit_candidate((analysis,), profile, FittingPolicy())
+
+        self.assertEqual(
+            proposal.covariance_weighted_sample_count,
+            len(analysis.samples),
+        )
+        self.assertEqual(
+            proposal.as_dict()["covariance_weighted_sample_count"],
+            len(analysis.samples),
+        )
+
     def test_center_offset_candidate_validates_and_requires_explicit_future_review(self):
         from converter_core.post_print import (
             AnalysisPolicy,

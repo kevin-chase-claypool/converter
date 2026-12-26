@@ -8,6 +8,7 @@ import statistics
 from typing import Callable, Iterable, Sequence
 
 from ..bed_compensation import BedCompensationProfile
+from ..geometry_tensors import Covariance2D
 from .contracts import verify_inspection_contract
 from .models import ExecutedStroke, ObservedStroke, finite, nonnegative
 
@@ -124,6 +125,7 @@ class ResidualSample:
     residual_paper_mm: Point
     residual_bed_mm: Point | None
     uncertainty_mm: float
+    residual_covariance_bed_mm2: Covariance2D | None = None
 
 
 @dataclass(frozen=True)
@@ -366,6 +368,13 @@ def analyze_residuals(
                 if paper is None
                 else paper.paper_to_bed.rotate_vector(residual_paper)
             )
+            residual_covariance_bed = (
+                None
+                if paper is None or observation.covariance_mm2 is None
+                else observation.covariance_mm2.rotated(
+                    paper.paper_to_bed.rotation_deg
+                )
+            )
             samples.append(
                 ResidualSample(
                     stroke_id=stroke.stroke_id,
@@ -381,6 +390,7 @@ def analyze_residuals(
                     residual_paper_mm=residual_paper,
                     residual_bed_mm=residual_bed,
                     uncertainty_mm=observation.uncertainty_mm,
+                    residual_covariance_bed_mm2=residual_covariance_bed,
                 )
             )
 
@@ -426,7 +436,7 @@ def analyze_residuals(
 
 
 def _sample_dict(sample: ResidualSample) -> dict:
-    return {
+    result = {
         "stroke_id": sample.stroke_id,
         "observation_id": sample.observation_id,
         "pattern_id": sample.pattern_id,
@@ -444,6 +454,11 @@ def _sample_dict(sample: ResidualSample) -> dict:
         ),
         "uncertainty_mm": sample.uncertainty_mm,
     }
+    if sample.residual_covariance_bed_mm2 is not None:
+        result["residual_covariance_bed_mm2"] = (
+            sample.residual_covariance_bed_mm2.as_dict()
+        )
+    return result
 
 
 def _paper_transform_change(job, paper, policy: AnalysisPolicy):

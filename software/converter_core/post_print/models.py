@@ -9,6 +9,8 @@ import math
 import re
 from typing import Any
 
+from ..geometry_tensors import Covariance2D
+
 
 JOB_SCHEMA = "xytheta-post-print-job-v1"
 INSPECTION_SCHEMA = "xytheta-post-print-inspection-v1"
@@ -462,6 +464,7 @@ class ObservedStroke:
     points_mm: tuple[tuple[float, float], ...]
     uncertainty_mm: float
     tile_ids: tuple[str, ...] = ()
+    covariance_mm2: Covariance2D | None = None
 
     def __post_init__(self):
         object.__setattr__(
@@ -478,25 +481,38 @@ class ObservedStroke:
         if len(tiles) != len(set(tiles)):
             raise ValueError("observed stroke tile IDs must be unique")
         object.__setattr__(self, "tile_ids", tiles)
+        if self.covariance_mm2 is not None and not isinstance(
+            self.covariance_mm2, Covariance2D
+        ):
+            raise ValueError("observed stroke covariance must be Covariance2D or None")
 
     def as_dict(self) -> dict[str, Any]:
-        return {
+        result: dict[str, Any] = {
             "observation_id": self.observation_id,
             "points_mm": [[x_mm, y_mm] for x_mm, y_mm in self.points_mm],
             "uncertainty_mm": self.uncertainty_mm,
             "tile_ids": list(self.tile_ids),
         }
+        if self.covariance_mm2 is not None:
+            result["covariance_mm2"] = self.covariance_mm2.as_dict()
+        return result
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ObservedStroke":
         try:
+            raw_covariance = data.get("covariance_mm2")
             return cls(
                 observation_id=data["observation_id"],
                 points_mm=tuple(tuple(point) for point in data["points_mm"]),
                 uncertainty_mm=data["uncertainty_mm"],
                 tile_ids=tuple(data.get("tile_ids", ())),
+                covariance_mm2=(
+                    None
+                    if raw_covariance is None
+                    else Covariance2D.from_value(raw_covariance)
+                ),
             )
-        except (KeyError, TypeError) as error:
+        except (KeyError, TypeError, ValueError) as error:
             raise ValueError("observed stroke is incomplete") from error
 
 

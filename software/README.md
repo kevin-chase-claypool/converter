@@ -68,8 +68,22 @@ The synthetic operator-completion layer now also provides:
   pixel-to-paper conversion to existing `ObservedStroke` records.
 - `post_print/camera_model.py`: versioned pinhole/Brown-Conrady intrinsics,
   distortion/undistortion, planar homography fitting and pixel-to-plane
-  mapping; optional OpenCV multi-view checkerboard calibration supplies the
-  real camera values.
+  mapping plus deterministic pixel-to-plane covariance propagation; optional
+  OpenCV multi-view checkerboard calibration supplies the real camera values.
+- `geometry_tensors.py`: standard-library 2x2 symmetric positive-definite
+  covariance tensors (`R*C*R^T`), scalar/sequence serialization and named
+  physical-vector transforms between bed and machine XY. No NumPy, SciPy or
+  tensor-framework dependency is required.
+- `post_print/fiducials.py`, `post_print/models.py` and
+  `post_print/residuals.py`: optional full covariance on ring observations and
+  observed strokes. Residual covariance rotates from paper to bed with the
+  measured paper transform; legacy scalar-only records retain their exact
+  serialized form and isotropic weighting.
+- `post_print/candidate.py`: when covariance is supplied, station residual
+  aggregation intersects the full 2x2 information matrices instead of
+  averaging only scalar weights. Candidate provenance reports the number of
+  covariance-weighted samples. The candidate profile and all validation and
+  Apply gates remain unchanged.
 - `post_print/color_stability.py`: pure temporal luma/neutral-color summary
   and threshold evaluation shared by the standalone live sampler and the
   guided bring-up acceptance bundle.
@@ -222,6 +236,23 @@ The default checkerboard RMS, stability and tape gates are configurable
 bring-up values, not approved production tolerances. They remain in
 `CommissioningPolicy` so measured IMX477/ring evidence can tune them without
 changing the bundle schema.
+
+### Covariance and vector-field boundary
+
+[`ADR-023`](../docs/decisions/ADR-023-covariance-aware-post-print-geometry.md)
+records what is implemented and what remains evidence-gated. Optional
+`covariance_mm2` uses `{"xx": ..., "xy": ..., "yy": ...}` or `[xx, xy, yy]`
+in mm² in the declared observation/paper frame. Full covariance changes ring
+and residual weighting; pixel-covariance extraction is still a camera-adapter
+follow-up. Scalar-only records keep the established behavior.
+
+A tensor-product spline solver is intentionally not part of this slice.
+It may be attempted only after real mounted-camera/ring data passes the
+covariance, angular/spatial coverage and held-out validation gates in ADR-023.
+That experiment belongs on Windows with optional SciPy; its output must be
+evaluated back into the existing `theta-bed-compensation-v2` stations. The Pi
+continues to receive only the same profile JSON and gains no SciPy/NumPy
+runtime dependency from this work.
 
 The handoff is intentionally two-stage. Pre-ring records keep their
 provisional flags permanently. After B00-B19 is installed, the ring fit uses

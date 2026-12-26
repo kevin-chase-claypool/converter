@@ -10,6 +10,7 @@ import math
 import statistics
 
 from .bed_compensation import BedCompensationProfile, interpolate_bed_correction
+from .geometry_tensors import required_machine_correction
 
 
 SHEET_DIAMETER_MM = 15.0 * 25.4
@@ -751,15 +752,7 @@ def error_summary(errors):
 
 def machine_frame_correction(angle_deg, bed_error):
     """Rotate a required bed-frame correction into machine XY."""
-    angle = math.radians(float(angle_deg))
-    cosine = math.cos(angle)
-    sine = math.sin(angle)
-    bed_x = -float(bed_error[0])
-    bed_y = -float(bed_error[1])
-    return (
-        bed_x * cosine - bed_y * sine,
-        bed_x * sine + bed_y * cosine,
-    )
+    return required_machine_correction(bed_error, angle_deg)
 
 
 def _summary_dict(summary):

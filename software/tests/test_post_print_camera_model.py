@@ -22,6 +22,7 @@ from converter_core.post_print.camera_model import (
     project_plane_point,
     undistort_pixel,
 )
+from converter_core.geometry_tensors import Covariance2D  # noqa: E402
 
 
 def example_intrinsics():
@@ -105,6 +106,41 @@ class CameraModelTests(unittest.TestCase):
             CameraIntrinsics(800, 800, 0.0, 600.0, 400.0, 400.0)
         with self.assertRaisesRegex(ValueError, "unsupported"):
             CameraIntrinsics.from_dict({"schema": "wrong"})
+
+    def test_pixel_covariance_propagates_through_planar_homography(self):
+        from converter_core.post_print.camera_model import (
+            propagate_pixel_covariance_to_plane,
+        )
+
+        intrinsics = CameraIntrinsics(
+            image_width=100,
+            image_height=100,
+            fx=1.0,
+            fy=1.0,
+            cx=0.0,
+            cy=0.0,
+        )
+        pixels = ((0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0))
+        plane = tuple(
+            (2.0 * x + 0.5 * y + 10.0, -0.25 * x + 1.5 * y - 3.0)
+            for x, y in pixels
+        )
+        homography = fit_planar_homography(pixels, plane)
+        pixel_covariance = Covariance2D(4.0, 1.0, 2.0)
+        plane_covariance = propagate_pixel_covariance_to_plane(
+            intrinsics,
+            homography,
+            (4.0, 6.0),
+            pixel_covariance,
+        )
+        a, b, c, d = 2.0, 0.5, -0.25, 1.5
+        expected = (
+            a * a * 4.0 + 2.0 * a * b * 1.0 + b * b * 2.0,
+            a * c * 4.0 + (a * d + b * c) * 1.0 + b * d * 2.0,
+            c * c * 4.0 + 2.0 * c * d * 1.0 + d * d * 2.0,
+        )
+        for actual, target in zip(plane_covariance.as_tuple(), expected):
+            self.assertAlmostEqual(actual, target, places=8)
 
 
 if __name__ == "__main__":

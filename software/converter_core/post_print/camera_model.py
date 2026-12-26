@@ -7,6 +7,7 @@ import json
 import math
 from pathlib import Path
 
+from ..geometry_tensors import Covariance2D
 from .models import canonical_json, finite, sha256_bytes
 
 
@@ -346,6 +347,61 @@ def project_plane_point(
     return distort_pixel(intrinsics, ideal)
 
 
+def propagate_pixel_covariance_to_plane(
+    intrinsics: CameraIntrinsics,
+    homography,
+    distorted_pixel: tuple[float, float],
+    covariance_px2: Covariance2D,
+    *,
+    step_px: float = 1e-3,
+) -> Covariance2D:
+    """Propagate a 2x2 pixel covariance through undistortion and homography.
+
+    The Jacobian is a deterministic central difference in distorted pixel
+    coordinates. It maps a pixel-corner or tag-centre covariance (px^2) into
+    the caller-calibrated planar frame (mm^2).
+    """
+
+    if not isinstance(covariance_px2, Covariance2D):
+        raise TypeError("pixel covariance must be Covariance2D")
+    step = finite(step_px, "pixel covariance step")
+    if step <= 0.0:
+        raise ValueError("pixel covariance step must be positive")
+    pixel_x, pixel_y = (
+        finite(distorted_pixel[0], "pixel X"),
+        finite(distorted_pixel[1], "pixel Y"),
+    )
+    x_plus = pixel_to_plane(
+        intrinsics, homography, (pixel_x + step, pixel_y)
+    )
+    x_minus = pixel_to_plane(
+        intrinsics, homography, (pixel_x - step, pixel_y)
+    )
+    y_plus = pixel_to_plane(
+        intrinsics, homography, (pixel_x, pixel_y + step)
+    )
+    y_minus = pixel_to_plane(
+        intrinsics, homography, (pixel_x, pixel_y - step)
+    )
+    dx_du = (x_plus[0] - x_minus[0]) / (2.0 * step)
+    dy_du = (x_plus[1] - x_minus[1]) / (2.0 * step)
+    dx_dv = (y_plus[0] - y_minus[0]) / (2.0 * step)
+    dy_dv = (y_plus[1] - y_minus[1]) / (2.0 * step)
+    # J * C * J^T for J = [[dx_du, dx_dv], [dy_du, dy_dv]].
+    covariance_plane = Covariance2D(
+        dx_du * dx_du * covariance_px2.xx
+        + 2.0 * dx_du * dx_dv * covariance_px2.xy
+        + dx_dv * dx_dv * covariance_px2.yy,
+        dx_du * dy_du * covariance_px2.xx
+        + (dx_du * dy_dv + dx_dv * dy_du) * covariance_px2.xy
+        + dx_dv * dy_dv * covariance_px2.yy,
+        dy_du * dy_du * covariance_px2.xx
+        + 2.0 * dy_du * dy_dv * covariance_px2.xy
+        + dy_dv * dy_dv * covariance_px2.yy,
+    )
+    return covariance_plane
+
+
 def _solve_linear(matrix, vector):
     size = len(vector)
     augmented = [
@@ -385,6 +441,7 @@ __all__ = [
     "invert_homography",
     "normalized_ray",
     "pixel_to_plane",
+    "propagate_pixel_covariance_to_plane",
     "project_plane_point",
     "undistort_pixel",
 ]

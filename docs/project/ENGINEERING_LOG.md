@@ -1,5 +1,46 @@
 # Engineering Log
 
+<a id="elog-20261226-covariance-vector-frames-spline-staging"></a>
+### 🟩 2026-12-26 - WINDOWS-SOFTWARE/HARDWARE/IMPLEMENTED - Add covariance-aware post-print geometry and stage spline experiment
+
+- Owner asked to implement tensor-geometry items that are practical now and
+  stage the rest for the installed IMX477/ring, with Pi CPU/RAM constrained.
+  The kept slice is standard-library planar math only; no NumPy/SciPy enters
+  Pi camera/HMI services.
+- Added `Covariance2D` with symmetric-positive-definite `xx/xy/yy` mm²,
+  `R*C*R^T` frame rotation and inverse information matrices. Optional
+  `covariance_mm2` now flows through fiducial observations, observed strokes,
+  residual samples and candidate station weighting; missing covariance keeps
+  the exact legacy scalar path and serialized shape.
+- Added named physical-vector helpers for bed↔machine vectors, required
+  correction `R(theta)*(-residual_bed)` and predicted residual
+  `R(-theta)*machine_delta`; legacy `machine_frame_correction` delegates to
+  them. Candidate logic now uses these names.
+- Added deterministic pixel→plane covariance propagation through
+  undistortion and the planar homography. Real pixel-corner covariance
+  emission remains an IMX477 capture-adapter follow-up.
+- Ring registration uses full 2x2 information when supplied; commissioning
+  evidence reports full/scalar counts. Candidate proposals report
+  `covariance_weighted_sample_count`. Validation, bounds, review and Apply
+  authority are unchanged.
+- Tensor-product spline fitting is explicitly staged in `ADR-023` and the
+  camera roadmap: only after real covariance/angle/spatial coverage plus
+  held-out validation justifies it; Windows-only optional SciPy; fit delta on
+  `c_old`, evaluate back to existing `theta-bed-compensation-v2` stations and
+  preserve Pi runtime/profile schema.
+- Verification: focused post-print+bed-compensation suite passed110 tests with
+  2 optional OpenCV skips; tests cover covariance rotation/information,
+  pixel homography propagation, directional ring weighting, residual-frame
+  rotation, covariance-weighted station solve and provenance. Full
+  `software/tests` discover passed953 tests in238.041s with3 expected
+  optional/OpenGL skips; Python3.12 OpenCV cases passed2/2; docs index write/
+  check passed for648 notes.
+- Evidence: `WSW-20261226-001`;
+  `docs/decisions/ADR-023-covariance-aware-post-print-geometry.md`;
+  `docs/changes/windows-software/2026/2026-12-26-covariance-vector-frames-spline-staging.md`.
+- Category: windows-software, hardware, covariance, calibration, frame,
+  spline, camera, post-print.
+
 <a id="elog-20261225-guided-camera-ring-bringup"></a>
 ### 🟩 2026-12-25 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add guided camera and fiducial-ring bring-up acceptance bundle
 

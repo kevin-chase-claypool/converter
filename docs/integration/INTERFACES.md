@@ -95,12 +95,45 @@ endpoint. The first implementation is
 | Record | Contract |
 |---|---|
 | `xytheta-post-print-job-v1` | Pins SVG/G-code SHA-256, converter/settings version, approved profile schema, 12-hex fingerprint and full canonical SHA-256, planned paper-to-bed transform, and executed paper/bed/angle samples with optional controller A |
-| `xytheta-post-print-inspection-v1` | Pins job ID, job-manifest SHA-256 and approved profile; requires `capture_started_after_confirmed_park`; records separate bed registration, optional paper registration and observed paper centerlines with uncertainty/tile IDs |
-| Residual analysis | Matches geometry only; preserves ambiguous candidate IDs/scores, missing strokes, extra observations and lengths; retains paper/bed residual vectors and excludes ambiguous observations from fitting |
-| Candidate proposal | Unapproved `theta-bed-compensation-v2` profile formed by adding required residual correction to the approved baseline at supported angle/spatial stations; coverage and 5 mm bound remain unchanged |
+| `xytheta-post-print-inspection-v1` | Pins job ID, job-manifest SHA-256 and approved profile; requires `capture_started_after_confirmed_park`; records separate bed registration, optional paper registration and observed paper centerlines with scalar uncertainty/tile IDs and optional paper-frame 2x2 covariance |
+| Residual analysis | Matches geometry only; preserves ambiguous candidate IDs/scores, missing strokes, extra observations and lengths; retains paper/bed residual vectors, optional bed-frame residual covariance and excludes ambiguous observations from fitting |
+| Candidate proposal | Unapproved `theta-bed-compensation-v2` profile formed by adding required residual correction to the approved baseline at supported angle/spatial stations; uses full covariance information when present, reports covariance-weighted sample count, and leaves coverage/5 mm bounds unchanged |
 | Validation report | Baseline versus candidate predicted RMS/maximum, improvement, missing/extra strokes and lengths, independent pattern/job IDs and repeated-pattern scatter; passing means eligible for explicit review only |
 | Review record | Explicit approved/rejected decision; approval assigns the next caller-supplied generation and `future_prints_only`, with `activation_performed: false` and no completed-job mutation |
 | Installation bundle | `xytheta-camera-ring-installation-v1`: six pass/fail/pending bring-up gates, evidence hashes, relative orbit summary, rule/config versions and explicit no-motion/no-mesh authority |
+
+### Covariance and vector frames
+
+`converter_core.geometry_tensors.Covariance2D` is a symmetric
+positive-definite 2x2 tensor stored as `xx`, `xy`, `yy` in millimetres
+squared. JSON accepts `{"xx":...,"xy":...,"yy":...}` or `[xx,xy,yy]`.
+`covariance_mm2` is optional on `ObservedStroke` (paper XY) and
+`FiducialObservation` (calibrated observation plane); legacy records omit it
+and keep scalar isotropic weighting.
+
+Physical vector frames are explicit:
+
+- `bed_vector_to_machine(v, theta) = R(theta) * v`;
+- `machine_vector_to_bed(v, theta) = R(-theta) * v`;
+- `required_machine_correction(residual_bed, theta) = R(theta) * (-residual_bed)`;
+- `predicted_bed_residual(machine_delta, theta) = R(-theta) * machine_delta`.
+
+A covariance transforms as `R * C * R^T`. Paper residual covariance is
+rotated by `paper_to_bed.rotation_deg`; ring weighting operates directly in
+the declared observation-plane axes. Ring and candidate fitting invert a
+supplied covariance for its 2x2 information matrix. Mixed records use full
+information where supplied and the legacy scalar fallback elsewhere.
+
+`camera_model.propagate_pixel_covariance_to_plane` maps a pixel-corner/centre
+covariance through undistortion and the planar homography by a deterministic
+central-difference Jacobian. Extracting pixel covariance from real tag
+corners remains a camera-adapter follow-up.
+
+Covariance does not relax validation, review or Apply authority. ADR-023 also
+stages tensor-product spline fitting behind real-data coverage/held-out gates;
+any future solver stays in the offline Windows path and must evaluate back to
+the existing `theta-bed-compensation-v2` representation. Pi receives no new
+numerical dependency or runtime profile schema from this contract.
 
 ### Controller execution trace seam
 

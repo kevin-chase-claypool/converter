@@ -118,6 +118,78 @@ class FiducialRegistrationTests(unittest.TestCase):
         self.assertGreater(fit.rotation_sigma_deg, 0.0)
         self.assertEqual(len(fit.residuals), len(observations))
 
+    def test_full_covariance_downweights_a_directional_bad_observation(self):
+        from converter_core.geometry_tensors import Covariance2D
+        from converter_core.post_print import (
+            FiducialFitPolicy,
+            fit_fiducial_registration,
+            prototype_fiducial_layout,
+        )
+
+        layout = prototype_fiducial_layout()
+        exact = full_turn_observations(
+            layout, center=(0.0, 0.0), phase=0.0, uncertainty=0.01
+        )
+        perturbed = list(exact)
+        target_index = next(
+            index
+            for index, observation in enumerate(perturbed)
+            if observation.tag_id == "B00"
+            and observation.bed_angle_deg == 0.0
+        )
+        bad = perturbed[target_index]
+        perturbed[target_index] = replace(
+            bad,
+            plane_x_mm=bad.plane_x_mm + 1.0,
+        )
+        scalar_fit = fit_fiducial_registration(
+            tuple(perturbed),
+            layout,
+            FiducialFitPolicy(require_complete_tag_set=True),
+        )
+        covariance_observations = []
+        for index, observation in enumerate(perturbed):
+            covariance = (
+                Covariance2D(100.0, 0.0, 1.0)
+                if index == target_index
+                else Covariance2D.isotropic(0.0001)
+            )
+            covariance_observations.append(
+                replace(observation, covariance_mm2=covariance)
+            )
+        covariance_fit = fit_fiducial_registration(
+            tuple(covariance_observations),
+            layout,
+            FiducialFitPolicy(require_complete_tag_set=True),
+        )
+
+        scalar_center_error = math.hypot(
+            scalar_fit.center_x_mm, scalar_fit.center_y_mm
+        )
+        covariance_center_error = math.hypot(
+            covariance_fit.center_x_mm, covariance_fit.center_y_mm
+        )
+        self.assertLess(covariance_center_error, scalar_center_error * 1e-3)
+        self.assertEqual(scalar_fit.full_covariance_observation_count, 0)
+        self.assertEqual(
+            covariance_fit.full_covariance_observation_count, 80
+        )
+
+    def test_observation_serialization_includes_optional_covariance(self):
+        from converter_core.geometry_tensors import Covariance2D
+        from converter_core.post_print import prototype_fiducial_layout
+
+        observation = posed_observation(
+            prototype_fiducial_layout(), "B00", 0.0
+        )
+        legacy = observation.as_dict()
+        self.assertNotIn("covariance_mm2", legacy)
+        covariance = Covariance2D(0.04, 0.01, 0.09)
+        enhanced = replace(observation, covariance_mm2=covariance).as_dict()
+        self.assertEqual(
+            enhanced["covariance_mm2"], covariance.as_dict()
+        )
+
     def test_unknown_missing_duplicate_and_low_quality_evidence_are_rejected(self):
         from converter_core.post_print.fiducials import (
             FiducialFitPolicy,

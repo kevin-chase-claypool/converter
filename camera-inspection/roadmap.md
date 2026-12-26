@@ -85,6 +85,16 @@
   `theta-bed-compensation-v2` candidate. Eight synthetic tests pass. Camera
   calibration, real fiducial/ink detection, image stitching and overlays
   remain open, so the phase stays unchecked.
+- [x] **Covariance/frame foundation (2026-12-26):** Optional
+  `covariance_mm2` on ring observations and observed strokes propagates
+  through `R*C*R^T`, pixel covariance propagates through distortion and the
+  planar homography, ring/candidate fits use full 2x2 information when
+  supplied, and named bed/machine vector operations own the correction sign.
+  Legacy scalar records retain their previous weighting and serialization.
+- [ ] Measure real IMX477/ring pixel-corner covariance and verify that
+  covariance weights match repeatability rather than merely changing the fit.
+  Real observed-stroke covariance remains per-stroke until extraction proves
+  that per-vertex covariance adds value.
 - [ ] Calibrate optics and paper-plane projection.
 - [ ] Implement center/index optical target detection.
 - [ ] Fit multi-angle perimeter target orbit and quantify repeatability.
@@ -99,6 +109,16 @@
   No real print, camera-derived station density, profile-store activation,
   rollback or physical before/after gate has run, so the phase stays
   unchecked.
+- **Spline experiment staged (not implemented):** after real accepted camera
+  and ring evidence supplies covariance-weighted residuals over sufficient
+  distinct angles/spatial cells plus held-out patterns, test a regularized
+  tensor-product spline in the Windows offline path only. It must fit an
+  additive delta on `c_old`, evaluate back onto existing
+  `theta-bed-compensation-v2` stations, and pass the unchanged independent
+  validation and explicit Apply gates. Record basis size, conditioning,
+  Windows CPU/RAM and held-out benefit. Reject it if coverage is insufficient
+  or it does not beat the existing station profile; do not add SciPy/spline
+  runtime to Pi.
 - [ ] Independently validate actual angular accuracy and XY center estimates.
 - [ ] Diagnose and mechanically fix nonrepeatable errors.
 - [ ] Build correction table(s) for verified repeatable errors.

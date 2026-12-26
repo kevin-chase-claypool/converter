@@ -531,6 +531,38 @@ class CommissioningTests(unittest.TestCase):
         self.assertEqual(contradictory.steps[4]["status"], "fail")
         self.assertIn("missing readable tags", contradictory.steps[4]["summary"])
 
+    def test_ring_observations_preserve_covariance_weighting_evidence(self):
+        observations = ring_observations_fixture()
+        for row in observations["observations"]:
+            row["covariance_mm2"] = {"xx": 0.0004, "xy": 0.00005, "yy": 0.0009}
+        bundle = build_installation_bundle(
+            generated_at=GENERATED_AT,
+            ring_observations=observations,
+        )
+        self.assertEqual(bundle.steps[4]["status"], "pass")
+        evidence = bundle.steps[4]["evidence"]
+        self.assertEqual(
+            evidence["covariance_weighting"]["full_covariance_observation_count"],
+            80,
+        )
+        self.assertEqual(
+            evidence["fit"]["full_covariance_observation_count"], 80
+        )
+        self.assertIn("80 full-covariance weights", bundle.steps[4]["summary"])
+
+        invalid = json.loads(json.dumps(ring_observations_fixture()))
+        invalid["observations"][0]["covariance_mm2"] = {
+            "xx": 1.0,
+            "xy": 2.0,
+            "yy": 1.0,
+        }
+        rejected = build_installation_bundle(
+            generated_at=GENERATED_AT,
+            ring_observations=invalid,
+        )
+        self.assertEqual(rejected.steps[4]["status"], "fail")
+        self.assertIn("malformed", rejected.steps[4]["summary"])
+
     def test_independent_tape_check_requires_all_labels_and_bounded_residuals(self):
         passed = build_installation_bundle(
             generated_at=GENERATED_AT, tape_check=tape_fixture()

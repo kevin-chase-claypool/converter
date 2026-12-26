@@ -44,7 +44,14 @@
 6. Measure focus/FOV at the installed height, camera intrinsics/distortion,
    bed-plane homography and pixels/mm. Confirm western fiducials and bed
    centroid can be observed through the planned rotation schedule.
-7. Commission the B00-B19 ring and recheck A-D as independent points.
+7. Measure directional uncertainty from repeated tag corners (or the
+   detector's subpixel covariance) and propagate it with
+   `camera_model.propagate_pixel_covariance_to_plane` into
+   `FiducialObservation.covariance_mm2`. Verify that covariance-weighted ring
+   fits agree with observed repeatability; keep scalar fallback if the
+   measured covariance is not trustworthy.
+8. Commission the B00-B19 ring and recheck A-D as independent points. Keep
+   any A-D checkpoint advisory rather than feeding it into the ring fit.
 
 ## Unverified risks
 

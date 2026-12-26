@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 from typing import Any
 
+from ..geometry_tensors import Covariance2D
 from .commissioning_contracts import (
     GUIDE_BY_ID,
     STATUS_FAIL,
@@ -131,6 +132,11 @@ def observations_from_json(data: Any) -> tuple[FiducialObservation, ...]:
                     quality=item["quality"],
                     gantry_x_mm=item.get("gantry_x_mm", 0.0),
                     gantry_y_mm=item.get("gantry_y_mm", 0.0),
+                    covariance_mm2=(
+                        None
+                        if item.get("covariance_mm2") is None
+                        else Covariance2D.from_value(item["covariance_mm2"])
+                    ),
                 )
             )
         except (KeyError, TypeError, ValueError) as error:
@@ -266,6 +272,13 @@ def evaluate_ring(
             evidence,
         )
     evidence["fit"] = fit.as_dict()
+    evidence["covariance_weighting"] = {
+        "full_covariance_observation_count": fit.full_covariance_observation_count,
+        "scalar_fallback_observation_count": (
+            fit.observation_count - fit.full_covariance_observation_count
+        ),
+        "frame": "calibrated observation plane; covariance is R*C*R^T when rotated",
+    }
     radii = []
     angular_errors = []
     for observation in observations:
@@ -307,13 +320,16 @@ def evaluate_ring(
     return CommissioningStepResult.create(
         step_id,
         STATUS_PASS,
-        "Ring fit accepted from %d observations across %d bed angles (%.3f mm RMS, %.3f deg rotation sigma, %.3f mm mean orbit radius)."
+        "Ring fit accepted from %d observations across %d bed angles (%.3f mm RMS, %.3f deg rotation sigma, %.3f mm mean orbit radius%s)."
         % (
             fit.observation_count,
             len(fit.distinct_bed_angles_deg),
             fit.rms_mm,
             fit.rotation_sigma_deg,
             evidence["orbit_summary"]["observed_radius_mean_mm"],
+            ", %d full-covariance weights" % fit.full_covariance_observation_count
+            if fit.full_covariance_observation_count
+            else "",
         ),
         "Ring reference is commissioned for this installation; next re-observe the independent A-D checkpoints.",
         evidence,
