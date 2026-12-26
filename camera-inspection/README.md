@@ -1,5 +1,13 @@
 # XYθ CoreZB Camera Inspection & Precision Calibration
 
+> **Historical camera design; current override (2026-12-26):** The CoreZB /
+> CoreXY camera gantry was removed. The current system is one fixed camera on
+> an upside-down 3030 L at the west side of the rotating bed. Use
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md),
+> [`architecture.md`](architecture.md), and ADR-020/021/023 for current goals,
+> hardware, capture boundary and rolling calibration. CoreZB planning text
+> below is retained for project history and must not be implemented.
+
 **Project index** · [Hardware inventory](hardware-inventory.md) · [Roadmap](roadmap.md)
 
 This subproject extends the existing XYθ pen plotter with an independent camera gantry, image-based stroke inspection, optical rotary calibration, and a Pi-hosted local sender/HMI on the Raspberry Pi Touch Display 2.

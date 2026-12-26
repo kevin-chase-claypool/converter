@@ -1,5 +1,12 @@
 # XY-Theta Touch Display 2 HMI — navigable frontend
 
+> **Camera-architecture planning override (2026-12-26):** Later sections of
+> this historical November planning note request a camera CoreZB controller
+> and pose API. That gantry was removed; do not implement those fields.
+> Current is one fixed west-side camera and the rotating bed. See
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> [`../camera-inspection/architecture.md`](../camera-inspection/architecture.md).
+
 **Status: browser UI deployed to RPI4-HMI; camera preview source added in the
 repository but not yet deployed; no machine backend yet.** The frontend runs
 in a Chromium kiosk on the Raspberry Pi Touch Display 2. There is **no live

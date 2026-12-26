@@ -1,5 +1,15 @@
 # Converter Technical Reference
 
+> **Camera/fiducial status is intentionally not kept current here.** For the
+> fixed west-camera architecture, IMX477/fiducial-ring status, rolling
+> `c_old → c_candidate` workflow, Pi/Windows capture boundary and covariance
+> decisions, use
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> ADRs [020](decisions/ADR-020-offline-post-print-calibration-analysis.md),
+> [021](decisions/ADR-021-optional-post-print-recalibration-workflow.md) and
+> [023](decisions/ADR-023-covariance-aware-post-print-geometry.md). This file
+> remains the deep historical converter/runtime reference.
+
 > This is a deep technical and historical reference, not an onboarding
 > checklist. Start with [`START_HERE.md`](START_HERE.md) and the task-oriented
 > [`README.md`](README.md), then search this file for the relevant algorithm,

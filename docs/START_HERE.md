@@ -24,13 +24,17 @@ Primary motion-controller reference:
 2. [`../project_management_overview.html`](../project_management_overview.html)
    - at-a-glance project status dashboard.
 3. [`project/ROADMAP.md`](project/ROADMAP.md) - current priorities and acceptance criteria.
-4. Read only the subsystem documents relevant to the task.
-5. Search [`changes/INDEX.md`](changes/INDEX.md) and
+4. [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) -
+   current camera, fiducial-ring, Pi/Windows capture boundary and rolling
+   calibration handoff.
+5. Read only the subsystem documents relevant to the task.
+6. Search [`changes/INDEX.md`](changes/INDEX.md) and
    [`project/ENGINEERING_LOG.md`](project/ENGINEERING_LOG.md) when history is
    needed.
 
 [`HANDOFF.md`](HANDOFF.md) is a large technical and historical reference.
-Search its relevant section instead of reading it front to back.
+Search its relevant section instead of reading it front to back; use the root
+camera handoff rather than `HANDOFF.md` for current camera/ring status.
 
 ## Current decisions
 

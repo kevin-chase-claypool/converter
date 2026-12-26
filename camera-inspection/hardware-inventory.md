@@ -1,5 +1,14 @@
 # Hardware inventory — XYθ plotter and CoreZB camera inspection
 
+> **Historical procurement snapshot; current override (2026-12-26):** The
+> CoreZB/CoreXY gantry rows below are canceled, not active purchases or work.
+> The present camera is fixed on an upside-down 3030 L at the west side of
+> the rotating bed. Firmware `0.2.19` includes both OV5647 (currently fitted)
+> and IMX477 (staged, not hardware-qualified). Current status is summarized in
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> [`architecture.md`](architecture.md); treat old OV5647-only and CoreZB rows
+> here as historical.
+
 **Status basis:** Project conversations, not receipts. “Owned” means explicitly reported in use/possession; “selected” does not mean purchased. Quantities and exact revisions must be reconciled against orders and physical hardware.
 
 ## 1. Existing XYθ machine

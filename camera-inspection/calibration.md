@@ -1,5 +1,11 @@
 # Optical calibration, rotary characterization and compensation
 
+> **Current-camera override (2026-12-26):** References below to homing or
+> posing CoreZB are historical; that gantry was removed. Calibration now uses
+> the fixed west-side camera and rotating bed. Start with
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md),
+> [`architecture.md`](architecture.md), and ADR-020/021/023.
+
 ## Permanent coded fiducial ring — selected concept
 
 > **Prototype released; qualification pending (2026-12-23):** The owner

@@ -1,5 +1,11 @@
 # Raspberry Pi Touch Display 2 — HMI specification (November 2026)
 
+> **Historical HMI planning override (2026-12-26):** CoreZB DRO, camera-pose
+> fields and homing steps below are retired with the removed gantry. Current
+> camera state is the fixed west-side camera; see
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md).
+> Do not implement CoreZB controls from this historical specification.
+
 **Implementation status:** The standalone frontend lives in
 [../hmi/](../hmi/README.md) and is deployed as an RPI4-HMI Chromium kiosk on
 the Touch Display 2. It has navigation, responsive layout and an explicitly

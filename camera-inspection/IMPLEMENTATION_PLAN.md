@@ -1,5 +1,12 @@
 # Inspection software — initial implementation plan
 
+> **Historical plan; current-camera override (2026-12-26):** CoreXY/CoreZB
+> camera-motion components and poses described below are retired. Current work
+> uses a fixed west-side camera, rotating bed, ESP32-P4 still capture, Pi
+> packaging and Windows analysis. See
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> [`architecture.md`](architecture.md) before using this file.
+
 Status: **partially implemented (2026-12-23)**. The Windows offline,
 read-only synthetic analysis slice exists under
 `software/converter_core/post_print/`; camera/Pi scanning, real image

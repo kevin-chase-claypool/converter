@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-26 | `WSW-20261226-002` | implemented | [Add authoritative camera/ring calibration handoff and fix stale navigation](../windows-software/2026/2026-12-26-camera-calibration-handoff.md) | `handoff`, `camera`, `fiducial-ring`, `rolling-calibration` |
 | 2026-12-26 | `WSW-20261226-001` | implemented | [Add planar covariance tensors and explicit vector-frame corrections](../windows-software/2026/2026-12-26-covariance-vector-frames-spline-staging.md) | `covariance`, `calibration`, `frame-transform`, `spline-staging` |
 | 2026-12-25 | `WSW-20261225-004` | implemented | [Guided camera and fiducial-ring bring-up with acceptance bundle](../windows-software/2026/2026-12-25-guided-camera-ring-bringup.md) | `camera`, `fiducial-ring`, `commissioning`, `acceptance`, `imx477` |
 | 2026-12-25 | `WSW-20261225-003` | verified | [Separate downscaled phone camera preview from full-resolution metrology stills](../windows-software/2026/2026-12-25-camera-preview-metrology-split.md) | `camera`, `hmi`, `phone`, `preview`, `metrology`, `pillow`, `mjpeg` |

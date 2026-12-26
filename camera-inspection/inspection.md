@@ -1,5 +1,13 @@
 # Actual ink vs projected G-code inspection
 
+> **Current-camera override (2026-12-26):** CoreZB traversal below is
+> historical; that gantry was removed. The current inspection design rotates
+> the bed through one fixed west-side camera and registers source frames into
+> common bed/paper coordinates; no mandatory photographic panorama is
+> required. Start with
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> [`architecture.md`](architecture.md).
+
 ## Goal
 Visually compare completed physical pen strokes against the expected toolpath and report discrepancies in **millimeters**, not only pixels.
 

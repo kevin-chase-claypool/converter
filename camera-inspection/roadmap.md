@@ -1,5 +1,12 @@
 # Implementation roadmap and unresolved engineering questions
 
+> **Current-camera override (2026-12-26):** Early CoreZB phases and open
+> questions below are retained as history; the camera gantry was removed.
+> Active architecture is the fixed west-side camera with rotating bed.
+> Current end-to-end state and next priorities are in
+> [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
+> [`architecture.md`](architecture.md).
+
 ## Phase 0 — Inventory and verification
 - [ ] Inspect current converter repository and ioSender fork structure before coding.
 - [ ] Confirm RP23CNC/grblHAL axes, free axis allocation, controller limits and CoreZB motion-controller architecture.

@@ -1,5 +1,47 @@
 # Engineering Log
 
+<a id="elog-20261226-camera-calibration-handoff"></a>
+### 🟩 2026-12-26 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add authoritative camera/ring calibration handoff and suppress stale CoreZB guidance
+
+- Owner asked whether one Markdown file was sufficient for a future thread.
+  Audit found no: historical `docs/HANDOFF.md` lacked current camera work,
+  `camera-inspection/architecture.md` mixed retired CoreZB assumptions with
+  current design, and several camera/HMI plans still described a moving
+  camera gantry.
+- Used a three-role swarm: writer created root `CAMERA_CALIBRATION_HANDOFF.md`;
+  refresher updated architecture/navigation; independent fact auditor checked
+  commits, hardware status, ADR-020/021/023, commissioning/A-D truth,
+  covariance/spline boundary, capture ownership and rotation math. Root then
+  verified links/claims and corrected Pi-library and still-proxy/archive
+  wording.
+- New root handoff covers objective and rolling `c_old + delta` workflow;
+  fixed west camera/no CoreZB; deployed OV5647 `0.2.19` vs hardware-unverified
+  IMX477; generated/uncommissioned ring; six guided gates and states; open
+  A-D `accepted` policy; covariance/frame implementation and staged Windows
+  spline; Pi/ESP capture → Windows compute split; missing pose-synced
+  packaging/transfer/UI; no mandatory panorama; 360° completeness and timing;
+  verified commits/tests; next actions and authority map.
+- Rotation math from current `$113=30000 motor deg/min`,
+  `$123=6000 motor deg/s²`, 4331.9664 motor deg/rev: continuous theoretical
+  8.747 s; 24/48/72-stop motion-only 10.7/12.7/14.7 s; with 0.25–0.50 s
+  dwell planning roughly 20–40 s. These are calculated estimates, not
+  IMX477 capture benchmarks.
+- Added current-architecture override banners to all remaining stale CoreZB
+  camera/HMI notes, preserved historical content, refreshed
+  `camera-inspection/architecture.md`, and linked the handoff from root/docs
+  entry points. Corrected wording: deployed `/api/v1/still` is
+  a proxy with metadata; archive/pose packaging is future work, and no new
+  NumPy/SciPy dependency is added to Pi services by the covariance slice
+  (optional standalone tools retain their own dependencies).
+- Verification: independent auditor recomputed time table and citations;
+  root diff/link review passed and docs index write/check passed for649
+  change notes before commit.
+- Evidence: `WSW-20261226-002`;
+  `CAMERA_CALIBRATION_HANDOFF.md`;
+  `docs/changes/windows-software/2026/2026-12-26-camera-calibration-handoff.md`.
+- Category: windows-software, rp23cnc-software, hardware, handoff, camera,
+  fiducial-ring, rolling-calibration.
+
 <a id="elog-20261226-covariance-vector-frames-spline-staging"></a>
 ### 🟩 2026-12-26 - WINDOWS-SOFTWARE/HARDWARE/IMPLEMENTED - Add covariance-aware post-print geometry and stage spline experiment
 
