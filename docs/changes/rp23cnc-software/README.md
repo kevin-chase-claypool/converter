@@ -278,7 +278,7 @@ Newest changes appear first.
 | 2026-09-13 | `HW-20260913-002` | implemented | [Add non-motion DRV8833 meter mode](../hardware/2026/2026-09-13-add-nonmotion-drv8833-meter-mode.md) | `drv8833`, `toolhead`, `diagnostics`, `e-14c` |
 | 2026-09-13 | `HW-20260913-001` | implemented | [Correct confirmed DRV8833 sleep/fault mapping](../hardware/2026/2026-09-13-correct-drv8833-sleep-fault-mapping.md) | `drv8833`, `toolhead`, `wiring`, `pen-pressure` |
 | 2026-09-12 | `RPSW-20260912-001` | verified | [Record P113 unified registration command](2026/2026-09-12-record-p113-unified-registration.md) | `P113`, `P100`, `P111`, `homing`, `magnetic-registration`, `G54` |
-| 2026-09-11 | `WSW-20260911-001` | implemented | [Add Ontoly investigation prompt](../windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `agent-workflow` |
+| 2026-09-11 | `WSW-20260911-001` | implemented | [Dependency analysis with the project graph](../windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `development-workflow` |
 | 2026-09-11 | `RPSW-20260911-013` | implemented | [Retune P100 Q5 Raster Density](2026/2026-09-11-retune-p100-q5-raster.md) | `P100`, `Q5`, `raster`, `scan-feed`, `safety` |
 | 2026-09-11 | `RPSW-20260911-012` | implemented | [Add P112 Outer-Index Survey](2026/2026-09-11-add-p112-outer-index-survey.md) | `P112`, `P100`, `A-axis`, `index-magnet`, `M-09`, `safety` |
 | 2026-09-11 | `RPSW-20260911-011` | implemented | [Isolate P100 System Homing](2026/2026-09-11-isolate-p100-system-homing.md) | `P100`, `P111`, `homing`, `grblHAL`, `safety` |
@@ -341,7 +341,7 @@ Newest changes appear first.
 | 2026-09-01 | `HW-20260901-001` | planned | [Separate Normal Pen Clear from LIFT Home](../hardware/2026/2026-09-01-separate-pen-clear-from-lift-home.md) | `toolhead`, `m3`, `m5`, `pen-clear`, `lift-home`, `load-cell` |
 | 2026-08-30 | `HW-20260830-005` | planned | [Plan Toolhead LIFT-Home Switch](../hardware/2026/2026-08-30-plan-toolhead-lift-home-switch.md) | `toolhead`, `lift-home`, `microswitch`, `gp2` |
 | 2026-08-30 | `HW-20260830-001` | planned | [Plan Toolhead Motor/Preload Physical-Envelope Test](../hardware/2026/2026-08-30-toolhead-motor-preload-test-plan.md) | `toolhead`, `preload`, `spring`, `n20`, `force-control`, `test-plan` |
-| 2026-08-28 | `WSW-20260828-001` | implemented | [Establish sequential agent execution policy](../windows-software/2026/2026-08-28-agent-execution-policy.md) | `agent-workflow`, `token-efficiency`, `quality`, `project-policy` |
+| 2026-08-28 | `WSW-20260828-001` | implemented | [Sequential review and escalation policy](../windows-software/2026/2026-08-28-agent-execution-policy.md) | `development-workflow`, `token-efficiency`, `quality`, `project-policy` |
 | 2026-08-25 | `RPSW-20260825-001` | planned | [Plan Slow PI Toolhead Force Control](2026/2026-08-25-plan-slow-pi-toolhead-force-control.md) | `toolhead`, `load-cell`, `n20`, `force-control`, `pi` |
 | 2026-08-23 | `HW-20260823-001` | implemented | [Partially terminate toolhead-control harness](../hardware/2026/2026-08-23-partially-terminate-toolhead-control-harness.md) | `toolhead`, `optocoupler`, `wiring`, `rp23cnc` |
 | 2026-08-22 | `RPSW-20260822-003` | implemented | [Implement Dual-Core Magnetic Registration](2026/2026-08-22-dual-core-magnetic-registration.md) | `dual-core`, `magnetic-registration`, `centroid`, `probe` |

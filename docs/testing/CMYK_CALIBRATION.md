@@ -1,8 +1,6 @@
-# CMYK calibration: print, scan, analyze (AI handoff)
+# CMYK calibration
 
-When the project owner provides a scan or photo of the CMYK calibration
-sheet, this page is the complete instruction set. The image plus this
-repository is enough; no extra context needs to be supplied.
+Start with a scan or photo of the printed test sheet. The steps below explain how to analyze it.
 
 The sheet is plotted from the CMYK tab's **Test sheet** mode
 ([`../../software/README.md`](../../software/README.md), CMYK section;

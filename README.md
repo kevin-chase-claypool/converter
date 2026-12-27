@@ -5,6 +5,8 @@ host PC into G-code for a machine whose **bed rotates under an XY gantry**, with
 force-controlled pen. This repository is split into independent components so each
 can be edited and iterated on its own.
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Converter V2](v2/README.md) · [Hardware and wiring](docs/hardware/WIRING_TABLE.md)
+
 ## Components
 
 | Folder | What it is | Language / target |
@@ -14,16 +16,10 @@ can be edited and iterated on its own.
 | [`docs/`](docs/) | Design/handoff notes and the System Integration in Robotics report | Markdown |
 | [`samples/`](samples/) | Example SVG inputs and generated G-code outputs | assets |
 
-New contributors and AI sessions should begin with
-[`docs/START_HERE.md`](docs/START_HERE.md). It links the hardware inventory,
-engineering log, master wiring table, architecture, interface contracts,
-roadmap, test plan, and the categorized
-[`change index`](docs/changes/INDEX.md).
-
-For architecture, dependency, impact, or cross-subsystem investigations using
-the local Ontoly graph, begin with the reusable
-[`ONTOLY_PROMPT.md`](ONTOLY_PROMPT.md). It pairs graph evidence with the
-authoritative interface, wiring, and commissioning records.
+[Getting started](docs/START_HERE.md) covers the machine layout and how the
+components work together. See the [documentation map](docs/README.md) for
+wiring, parts and test procedures, or the [change index](docs/changes/INDEX.md)
+for recent updates.
 
 For a quick status view, open
 [`project_management_overview.html`](project_management_overview.html) from the

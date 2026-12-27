@@ -1,6 +1,6 @@
 # Start Here
 
-This is the first file an AI or new contributor should read.
+For software, hardware and build notes, start with the [project index](https://github.com/kevin-chase-claypool/converter#project-index).
 
 ## Project goal
 
@@ -44,23 +44,12 @@ Search its relevant section instead of reading it front to back.
 - Route future Windows and HMI job actions through one authenticated Pi-local
   sender/motion supervisor. Do not create parallel controller connections.
 
-## Session handoff procedure
+## Recording changes
 
-Documentation is part of implementation, not a later cleanup task. Follow
-[`../AGENTS.md`](../AGENTS.md) for every change:
-
-Use the documentation level defined in [`../AGENTS.md`](../AGENTS.md). Current
-behavior must stay current, but minor edits do not need duplicate narratives in
-both a change note and the engineering log.
-
-For agent work, use Luna for bounded routine execution and escalate decisions,
-ambiguity, safety-sensitive work, cross-subsystem tradeoffs, and failed checks
-to Sol. Work is strictly sequential: one job at a time, with no parallel or
-background batches. Do not schedule overnight or unattended Sol work.
-
-The same working agreement requires continuous, evidence-based maintenance:
-address local complexity when touching it, record larger technical debt in the
-roadmap, and avoid speculative rewrites.
+Update the relevant guide when you change how a component works. Record
+significant changes in the [change index](changes/INDEX.md) through a change
+note. Use the [engineering log](project/ENGINEERING_LOG.md) for measurements,
+failed tests and design decisions.
 
 Before starting an approach, search the single chronological engineering log.
 Failed attempts must be interleaved with successes at the time they occurred

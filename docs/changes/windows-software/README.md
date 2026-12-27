@@ -404,10 +404,10 @@ Newest changes appear first.
 | 2026-10-07 | `WSW-20261007-015` | implemented | [Set the CMYK defaults to the owner's tuned workflow](2026-10-07-cmyk-owner-defaults.md) | `cmyk`, `defaults`, `crosshatch`, `user-interface` |
 | 2026-10-07 | `WSW-20261007-014` | implemented | [Extend crosshatch screens past four families](2026-10-07-cmyk-crosshatch-levels.md) | `cmyk`, `screening`, `crosshatch` |
 | 2026-10-07 | `WSW-20261007-013` | implemented | [Raise the CMYK resolution cap for large sources](2026-10-07-cmyk-resolution-cap.md) | `cmyk`, `resolution`, `user-interface` |
-| 2026-10-07 | `WSW-20261007-012` | implemented | [Print the calibration mix cells at the dense spot spacing](2026-10-07-cmyk-dense-mix-cells.md) | `cmyk`, `calibration`, `test-print`, `ai-handoff` |
-| 2026-10-07 | `WSW-20261007-011` | implemented | [Add the C+M+Y+K quad to the calibration mixes](2026-10-07-cmyk-calibration-quad-mix.md) | `cmyk`, `calibration`, `test-print`, `ai-handoff` |
-| 2026-10-07 | `WSW-20261007-010` | implemented | [Strip the calibration sheet to what a scan needs](2026-10-07-cmyk-quiet-calibration-sheet.md) | `cmyk`, `calibration`, `test-print`, `ai-handoff`, `line-screen` |
-| 2026-10-07 | `WSW-20261007-009` | implemented | [Make CMYK calibration scans analyzable from the image alone](2026-10-07-cmyk-calibration-ai-handoff.md) | `cmyk`, `calibration`, `test-print`, `ai-handoff`, `tools` |
+| 2026-10-07 | `WSW-20261007-012` | implemented | [Print the calibration mix cells at the dense spot spacing](2026-10-07-cmyk-dense-mix-cells.md) | `cmyk`, `calibration`, `test-print`, `scan-analysis` |
+| 2026-10-07 | `WSW-20261007-011` | implemented | [Add the C+M+Y+K quad to the calibration mixes](2026-10-07-cmyk-calibration-quad-mix.md) | `cmyk`, `calibration`, `test-print`, `scan-analysis` |
+| 2026-10-07 | `WSW-20261007-010` | implemented | [Strip the calibration sheet to what a scan needs](2026-10-07-cmyk-quiet-calibration-sheet.md) | `cmyk`, `calibration`, `test-print`, `scan-analysis`, `line-screen` |
+| 2026-10-07 | `WSW-20261007-009` | implemented | [Make CMYK calibration scans analyzable from the image alone](2026-10-07-cmyk-calibration-ai-handoff.md) | `cmyk`, `calibration`, `test-print`, `scan-analysis`, `tools` |
 | 2026-10-07 | `WSW-20261007-008` | implemented | [Let the CMYK calibration sheet follow the screen style](2026-10-07-cmyk-calibration-line-screens.md) | `cmyk`, `calibration`, `line-screen`, `crosshatch`, `test-print` |
 | 2026-10-07 | `WSW-20261007-007` | implemented | [Add a labeled CMYK calibration sheet and scan tool](2026-10-07-cmyk-calibration-sheet.md) | `cmyk`, `calibration`, `test-print`, `color-separation`, `tools` |
 | 2026-10-07 | `WSW-20261007-006` | implemented | [Add a Red motion lines toggle to the preview panel](2026-10-07-preview-motion-lines-toggle.md) | `preview`, `user-interface`, `opengl` |
@@ -542,7 +542,7 @@ Newest changes appear first.
 | 2026-09-21 | `RP23CNC-20260921-007` | implemented | [Add bounded GP27 toolhead-ready wait](../rp23cnc-software/2026/2026-09-21-add-bounded-gp27-toolhead-wait.md) | `gp27`, `prb`, `m3-m5`, `pen-ready`, `synchronization`, `f-05a` |
 | 2026-09-19 | `RPSW-20260919-001` | implemented | [Add Pico 2 dual-sensor DAQ firmware](../rp23cnc-software/2026/2026-09-19-add-pico2-dual-sensor-daq-firmware.md) | `pico2`, `cs1238`, `ina101`, `force-calibration`, `raw-data` |
 | 2026-09-15 | `HW-20260915-001` | planned | [Plan Pico 2 dual-sensor calibration DAQ](../hardware/2026/2026-09-15-plan-pico2-dual-sensor-calibration-daq.md) | `pico2`, `cs1238`, `ina101`, `strain-gauge`, `force-calibration`, `testing` |
-| 2026-09-11 | `WSW-20260911-001` | implemented | [Add Ontoly investigation prompt](2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `agent-workflow` |
+| 2026-09-11 | `WSW-20260911-001` | implemented | [Dependency analysis with the project graph](2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `development-workflow` |
 | 2026-09-08 | `WSW-20260908-001` | implemented | [Calibrate the preview motion-time estimate](2026/2026-09-08-calibrate-preview-motion-estimate.md) | `preview`, `timing`, `m-06`, `calibration` |
 | 2026-09-07 | `HW-20260907-002` | verified | [Verify converter motion and guarded X/Y envelope](../hardware/2026/2026-09-07-verify-converter-motion-and-guarded-xy-envelope.md) | `m-03`, `m-06`, `m-07`, `soft-limits`, `g54`, `xya` |
 | 2026-09-06 | `WINSW-20260906-001` | implemented | [Center G54 output and correct the M-06 sample](2026/2026-09-06-center-g54-output-and-correct-m06-sample.md) | `g54`, `coordinates`, `parking`, `m-06`, `a-axis` |
@@ -561,7 +561,7 @@ Newest changes appear first.
 | 2026-09-02 | `RPSW-20260902-003` | implemented | [Add P100 Presentation Interaction](../rp23cnc-software/2026/2026-09-02-add-p100-presentation-interaction.md) | `presentation`, `p100`, `interaction`, `toolhead` |
 | 2026-09-02 | `RPSW-20260902-002` | implemented | [Add Summer Progress Presentation](../rp23cnc-software/2026/2026-09-02-add-summer-progress-presentation.md) | `presentation`, `summer-progress`, `p100`, `toolhead`, `force-control` |
 | 2026-09-02 | `RPSW-20260902-001` | implemented | [Add Current System Data Flow Chart](../rp23cnc-software/2026/2026-09-02-current-system-data-flow.md) | `data-flow`, `system-architecture`, `plotting`, `p100`, `toolhead`, `safety` |
-| 2026-08-28 | `WSW-20260828-001` | implemented | [Establish sequential agent execution policy](2026/2026-08-28-agent-execution-policy.md) | `agent-workflow`, `token-efficiency`, `quality`, `project-policy` |
+| 2026-08-28 | `WSW-20260828-001` | implemented | [Sequential review and escalation policy](2026/2026-08-28-agent-execution-policy.md) | `development-workflow`, `token-efficiency`, `quality`, `project-policy` |
 | 2026-08-14 | `RPSW-20260814-006` | implemented | [Document ioSender in the system overview](../rp23cnc-software/2026/2026-08-14-document-iosender-in-system-overview.md) | `iosender`, `system-overview`, `gcode` |
 | 2026-07-04 | `WSW-20260704-001` | implemented | [Project Management Overview HTML](2026/2026-07-04-project-management-overview-html.md) | `project-management`, `dashboard`, `documentation`, `navigation` |
 | 2026-06-07 | `WSW-20260607-006` | verified | [Animated Pen-Up Travel](2026/2026-06-07-animated-pen-up-travel.md) | `preview`, `playback`, `travel`, `simulation` |

@@ -5,18 +5,13 @@
 > [`README.md`](README.md), then search this file for the relevant algorithm,
 > behavior, tradeoff, or debugging history.
 > Hardware integration planning is split into `architecture/`, `hardware/`,
-> `integration/`, `project/`, `testing/`, and `decisions/` so future AI sessions
-> do not have to reconstruct the current design from this long history.
+> `integration/`, `project/`, `testing/`, and `decisions/`.
 > `hardware/WIRING_TABLE.md` is the authoritative, continuously updated record
 > of physical connections. The HTML wiring diagram is conceptual only.
 > `project/ENGINEERING_LOG.md` is the rolling dated history. Add an entry after
 > every substantial software, hardware, wiring, test, or design session.
 > Successes and struggles are interleaved chronologically and visually marked.
 > `changes/INDEX.md` provides the searchable, subsystem-organized change record.
-> Documentation requirements for every future change are defined in
-> `../AGENTS.md`.
-
-Project root: `C:\Users\jacks\Documents\Claude\converter`
 
 Repo layout (reorganized into components):
 - `software/` — host SVG→G-code app

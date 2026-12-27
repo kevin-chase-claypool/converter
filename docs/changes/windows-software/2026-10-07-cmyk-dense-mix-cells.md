@@ -15,7 +15,7 @@ tags:
   - cmyk
   - calibration
   - test-print
-  - ai-handoff
+  - scan-analysis
 related:
   - WSW-20261007-011
   - WSW-20261007-010

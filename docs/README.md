@@ -1,10 +1,6 @@
 # Documentation Map
 
-Use this page to find the shortest authoritative path for a task. Do not read
-the entire documentation tree before working.
-
-For a visual overview of this process, open
-[`codex-documentation-flow.html`](codex-documentation-flow.html).
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Getting started](START_HERE.md) · [Recent changes](changes/INDEX.md)
 
 For the current end-to-end system data paths (normal plotting, P100 startup
 registration, toolhead lifecycle, faults, and commissioning), open
@@ -18,7 +14,7 @@ For the intended P100 command/sensor/reply ownership by stage, open
 
 | Task | Read first | Current source of truth |
 |---|---|---|
-| Architecture, dependency, impact, or cross-subsystem investigation | [`../ONTOLY_PROMPT.md`](../ONTOLY_PROMPT.md) | Ontoly graph for code topology; listed subsystem authorities for physical and runtime facts |
+| System architecture and subsystem dependencies | [System architecture](architecture/SYSTEM_ARCHITECTURE.md) | [Interface definitions](integration/INTERFACES.md) |
 | Windows converter UI or behavior | [`../software/README.md`](../software/README.md) | Code under `software/`; behavior in `software/README.md` |
 | Converter V2 Windows/.NET foundation | [`research/2026-12-11-converter-v2-windows-dotnet-foundation.md`](research/2026-12-11-converter-v2-windows-dotnet-foundation.md) | `ADR-019`; the external compatibility lab; package lock files |
 | Converter V2 workflow, preparation defaults, measured CMYK ink profiles, embedded ICC conversion, adjustable final-adjusted white-paper threshold, sharpening/k-only cleanup, artwork fit/scale/placement, 14-inch drawable envelope, safe planning-circle clipping, paper-space screen pitch, strictly fixed one-band CMYK sine lattices with global phase integration and channel-necessity masking at the accepted 4 mm dense pitch, universal cumulative `C45 / M67.5 / Y22.5 / K0` fixed parked bed angles from common `X0 Y0 A0` with one initial A tilt and machine-Y wave rows, temporal preview coverage averaging, workspace Stipple removal, shared Preview/Cancel controls, subtractive export/progress/presets, and SVG/GPU shell | [`architecture/CONVERTER_V2_WORKFLOW.md`](architecture/CONVERTER_V2_WORKFLOW.md) | [`../v2/README.md`](../v2/README.md), `ADR-020`, `ADR-038`, `ADR-063`–`ADR-095`, package locks, planner/workspace tests, runtime evidence |
@@ -39,7 +35,7 @@ For the intended P100 command/sensor/reply ownership by stage, open
 | Stationary ESP32-P4 camera boundary and loopback adapter | [`integration/CAMERA_DEVICE_API.md`](integration/CAMERA_DEVICE_API.md) | `ADR-024`, `ADR-034`, `ConverterV2.Camera.Abstractions`, Waveshare routes, fixed west-side architecture, disabled-by-default Pi proxy and HMI live view |
 | Isolated plotter Ethernet | [`integration/MACHINE_NETWORK.md`](integration/MACHINE_NETWORK.md) | `ADR-029`, staged NetworkManager profile, address plan, manual activation and rollback |
 | HMI and settings OTA | [`../hmi/deploy/OTA.md`](../hmi/deploy/OTA.md) | `ADR-030`, checksummed versioned release, health gate, rollback, kiosk/unit update |
-| CMYK calibration print/scan analysis (AI handoff) | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
+| CMYK calibration print/scan analysis | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
 | Converter algorithms or historical tradeoffs | [`HANDOFF.md`](HANDOFF.md) relevant section only | Code under `software/converter_core/`; deep rationale in `HANDOFF.md` |
 | Kaleidoscope designs (image to mirrored artwork) | [`../software/README.md`](../software/README.md) | `software/qt_kaleidoscope.pyw` and `software/converter_core/kaleidoscope.py` |
 | RP23CNC/grblHAL work | [`../firmware/README.md`](../firmware/README.md) | Relevant file under `firmware/grblhal/` |

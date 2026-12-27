@@ -19,7 +19,7 @@ task rather than treated as the active production path.
 ## Phase gates
 
 - [x] **Phase 0 - Repository organization**
-  Exit: AI entry point, engineering log, interfaces, BOM, wiring table, roadmap,
+  Exit: getting-started guide, engineering log, interfaces, BOM, wiring table, roadmap,
   tests, firmware placeholders, and report structure exist.
 - [ ] **Phase 1 - Electrical characterization**
   Exit: Received components are measured and compatibility gates are resolved.
@@ -38,7 +38,7 @@ task rather than treated as the active production path.
 
 ## Phase 0: repository organization
 
-- [x] Create a single AI/contributor entry point.
+- [x] Create a single contributor guide.
 - [x] Define the system architecture and subsystem boundaries.
 - [x] Create the hardware BOM.
 - [x] Create the authoritative master wiring table.
@@ -2683,7 +2683,7 @@ ADR-100, and the dated yellow/cyan drift photo audit.
 
 - [ ] Bring the engineering log back inside its own size and index rules.
   Problem: `docs/project/ENGINEERING_LOG.md` is 6,421 lines as of 2026-09-29
-  against the roughly 1,000-line archive threshold in `AGENTS.md`, and its 88
+  against the roughly 1,000-line archive threshold, and its 88
   newest entries sit above the log's `---` separator, so the generated topic
   index does not contain them. `python tools\docs_index.py --check` still passes
   because it only compares the regenerated index against the entries below the

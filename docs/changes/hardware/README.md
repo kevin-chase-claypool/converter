@@ -191,7 +191,7 @@ Newest changes appear first.
 | 2026-09-13 | `HW-20260913-002` | implemented | [Add non-motion DRV8833 meter mode](2026/2026-09-13-add-nonmotion-drv8833-meter-mode.md) | `drv8833`, `toolhead`, `diagnostics`, `e-14c` |
 | 2026-09-13 | `HW-20260913-001` | implemented | [Correct confirmed DRV8833 sleep/fault mapping](2026/2026-09-13-correct-drv8833-sleep-fault-mapping.md) | `drv8833`, `toolhead`, `wiring`, `pen-pressure` |
 | 2026-09-12 | `RPSW-20260912-001` | verified | [Record P113 unified registration command](../rp23cnc-software/2026/2026-09-12-record-p113-unified-registration.md) | `P113`, `P100`, `P111`, `homing`, `magnetic-registration`, `G54` |
-| 2026-09-11 | `WSW-20260911-001` | implemented | [Add Ontoly investigation prompt](../windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `agent-workflow` |
+| 2026-09-11 | `WSW-20260911-001` | implemented | [Dependency analysis with the project graph](../windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) | `ontoly`, `architecture`, `impact-analysis`, `development-workflow` |
 | 2026-09-11 | `RPSW-20260911-013` | implemented | [Retune P100 Q5 Raster Density](../rp23cnc-software/2026/2026-09-11-retune-p100-q5-raster.md) | `P100`, `Q5`, `raster`, `scan-feed`, `safety` |
 | 2026-09-11 | `RPSW-20260911-012` | implemented | [Add P112 Outer-Index Survey](../rp23cnc-software/2026/2026-09-11-add-p112-outer-index-survey.md) | `P112`, `P100`, `A-axis`, `index-magnet`, `M-09`, `safety` |
 | 2026-09-11 | `RPSW-20260911-011` | implemented | [Isolate P100 System Homing](../rp23cnc-software/2026/2026-09-11-isolate-p100-system-homing.md) | `P100`, `P111`, `homing`, `grblHAL`, `safety` |
@@ -265,7 +265,7 @@ Newest changes appear first.
 | 2026-08-30 | `HW-20260830-003` | partial | [Record Preliminary Toolhead Preload Current](2026/2026-08-30-record-preliminary-toolhead-preload-current.md) | `toolhead`, `n20`, `preload`, `current`, `testing` |
 | 2026-08-30 | `HW-20260830-002` | planned | [Add Toolhead Test Stop/Go Rules](2026/2026-08-30-toolhead-test-stop-go-rules.md) | `toolhead`, `testing`, `safety`, `preload` |
 | 2026-08-30 | `HW-20260830-001` | planned | [Plan Toolhead Motor/Preload Physical-Envelope Test](2026/2026-08-30-toolhead-motor-preload-test-plan.md) | `toolhead`, `preload`, `spring`, `n20`, `force-control`, `test-plan` |
-| 2026-08-28 | `WSW-20260828-001` | implemented | [Establish sequential agent execution policy](../windows-software/2026/2026-08-28-agent-execution-policy.md) | `agent-workflow`, `token-efficiency`, `quality`, `project-policy` |
+| 2026-08-28 | `WSW-20260828-001` | implemented | [Sequential review and escalation policy](../windows-software/2026/2026-08-28-agent-execution-policy.md) | `development-workflow`, `token-efficiency`, `quality`, `project-policy` |
 | 2026-08-25 | `RPSW-20260825-001` | planned | [Plan Slow PI Toolhead Force Control](../rp23cnc-software/2026/2026-08-25-plan-slow-pi-toolhead-force-control.md) | `toolhead`, `load-cell`, `n20`, `force-control`, `pi` |
 | 2026-08-23 | `HW-20260823-009` | planned | [Plan motor-harness strain-relief CAD](2026/2026-08-23-plan-motor-harness-strain-relief-cad.md) | `cad`, `strain-relief`, `stepper`, `cable-management` |
 | 2026-08-23 | `HW-20260823-008` | verified | [Verify X sheath motor-phase isolation](2026/2026-08-23-verify-x-sheath-motor-phase-isolation.md) | `protective-earth`, `shielding`, `isolation`, `wiring`, `stepper` |
