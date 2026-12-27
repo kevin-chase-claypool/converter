@@ -1,5 +1,7 @@
 # Change Index
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
 Newest changes appear first.
 
 <!-- BEGIN GENERATED CHANGES -->

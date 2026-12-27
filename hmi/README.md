@@ -1,5 +1,9 @@
 # XY-Theta Touch Display 2 HMI — navigable frontend
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
+[Launch](#launch-on-the-pi-or-a-desktop-for-review) · [Deployed RPI4-HMI configuration](#deployed-rpi4-hmi-configuration) · [Smoke tests](#smoke-tests) · [Files](#files)
+
 > **Camera-architecture planning override (2026-12-26):** Later sections of
 > this historical November planning note request a camera CoreZB controller
 > and pose API. That gantry was removed; do not implement those fields.

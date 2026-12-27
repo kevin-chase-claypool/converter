@@ -1,5 +1,7 @@
 # XYtheta ESP32-P4 Ethernet endpoint
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../../docs/GUIDE.md) · [Lab notes](../../docs/BENCH.md)
+
 This is the first project firmware for the UeeKKoo/Waveshare ESP32-P4 PoE
 Ethernet development board. It replaces the display-oriented factory demo with
 a headless, PoE-powered service on the plotter's private Ethernet switch.

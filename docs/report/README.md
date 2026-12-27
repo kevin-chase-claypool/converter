@@ -1,5 +1,7 @@
 # System Integration in Robotics — report
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
 Working area for the end-of-semester report on this project. Drop drafts, figures,
 and exports here.
 

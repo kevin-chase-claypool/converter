@@ -1,5 +1,7 @@
 # Documentation Map
 
+[Main directory](GUIDE.md) · [Lab notes](BENCH.md) · [Design decisions](DECISIONS.md)
+
 [Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Getting started](START_HERE.md) · [Recent changes](changes/INDEX.md)
 
 For the current end-to-end system data paths (normal plotting, P100 startup
@@ -62,6 +64,8 @@ record. Search it by topic; it is not required front-to-back reading.
 append-only and will grow. Search by component, test ID, status, or error text.
 
 ## Validation
+
+The commands below also rebuild and check the directory, lab notes by month and design decisions by number. Stage new documents with Git first so they appear in the indexes. Edit the original document titles, then regenerate the indexes. A downloaded ZIP keeps the indexes that shipped with it.
 
 After documentation changes:
 

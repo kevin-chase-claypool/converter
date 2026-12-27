@@ -1,5 +1,9 @@
 # Pen pressure control
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../../docs/GUIDE.md) · [Lab notes](../../docs/BENCH.md)
+
+[Force-control strategy](#force-control-strategy) · [RP2350 implementation](#sparkfun-pro-micro-rp2350-dual-core-implementation) · [Open verification](#open-verification)
+
 Independent closed-loop control of pen contact force, on its own MCU. Driven by
 the grblHAL spindle-enable line as a **mode override**, not a position command.
 

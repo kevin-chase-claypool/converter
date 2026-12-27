@@ -1,5 +1,9 @@
 # Project Roadmap
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
+[Phase gates](#phase-gates) · [Known technical debt](#known-technical-debt) · [Next concrete task](#next-concrete-task)
+
 ## Checklist rules
 
 - `[ ]` means not completed or not yet verified.

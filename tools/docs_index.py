@@ -276,6 +276,11 @@ def expected_files(notes: list[dict[str, object]]) -> dict[Path, str]:
             CHANGE_END,
         )
     outputs[ENGINEERING_LOG] = engineering_log_output()
+    if __package__:
+        from .project_navigation import navigation
+    else:
+        from project_navigation import navigation
+    outputs.update(navigation(ROOT))
     return outputs
 
 

@@ -1,5 +1,7 @@
 # XYθ CoreZB Camera Inspection & Precision Calibration
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
 > **Historical camera design; current override (2026-12-26):** The CoreZB /
 > CoreXY camera gantry was removed. The current system is one fixed camera on
 > an upside-down 3030 L at the west side of the rotating bed. Use

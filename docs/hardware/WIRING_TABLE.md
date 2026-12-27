@@ -1,5 +1,9 @@
 # Master Wiring Table
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
+[Power distribution](#power-distribution) · [Raspberry Pi HMI UPS](#raspberry-pi-hmi-ups) · [Motion control signals](#motion-control-signals) · [Stepper motor phases](#stepper-motor-phases) · [Limits, controls, and safety](#limits-controls-and-safety) · [Bed registration](#magnetic-bed-registration-interface) · [Toolhead control and sensors](#toolhead-control-and-sensors) · [Communications](#communications)
+
 This is the authoritative wiring record for the machine. Update it whenever a
 part, pin assignment, connector, voltage, wire color, or test result changes.
 

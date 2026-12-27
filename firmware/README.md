@@ -1,5 +1,7 @@
 # Firmware - machine controller, pen pressure, and ESP32 vision endpoint
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
 Runs on the machine side, fully separate from the host `software/`. Two
 independent real-time subsystems plus the independent camera-network endpoint:
 

@@ -1,5 +1,7 @@
 # Start Here
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](GUIDE.md) · [Lab notes](BENCH.md) · [Design decisions](DECISIONS.md)
+
 For software, hardware and build notes, start with the [project index](https://github.com/kevin-chase-claypool/converter#project-index).
 
 ## Project goal

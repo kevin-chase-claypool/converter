@@ -1,5 +1,7 @@
 # Camera Calibration and Rolling Mesh Handoff
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Main directory](docs/GUIDE.md) · [Lab notes](docs/BENCH.md)
+
 This guide covers the fixed camera, the fiducial ring and the steps for
 checking bed calibration. See the [project index](README.md#project-index)
 for the rest of the machine.

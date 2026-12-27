@@ -5,6 +5,16 @@ I’m developing **Converter V2** and updating the hardware as I build and test 
 
 ## Project index
 
+[Original Converter](#run-the-converter) · [Converter V2](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/README.md) · [V2 hardware](#v2-hardware-additions) · [Plotter build](#plotter-build) · [Updates](#rolling-updates)
+
+| Find a document | Original Converter and camera | Converter V2 and Pi |
+|---|---|---|
+| Browse by topic | [Main directory](docs/GUIDE.md) | [V2 directory](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/GUIDE.md) |
+| What was tested? | [Lab notes](docs/BENCH.md) | [V2 lab notes](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/BENCH.md) |
+| Why was it designed this way? | [Design decisions](docs/DECISIONS.md) | [V2 decisions](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/DECISIONS.md) |
+
+[Wiring diagrams](docs/GUIDE.md#wiring) · [Homing and registration](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/firmware/grblhal/HOMING_AND_MAGNETIC_CALIBRATION.md) · [Camera calibration](CAMERA_CALIBRATION_HANDOFF.md) · [Research](docs/GUIDE.md#research) · [Reports](docs/GUIDE.md#reports)
+
 | Software | Setup and source code |
 |---|---|
 | **[Converter](software/)** · Original Python app | [Run Converter](#run-the-converter) · [Settings](software/README.md#settings-groups-qt-app) · [Samples](samples/) |
