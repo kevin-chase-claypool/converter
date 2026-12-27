@@ -15,12 +15,12 @@ tags:
   - ontoly
   - architecture
   - impact-analysis
-  - agent-workflow
+  - development-workflow
 related:
   - WSW-20260828-001
 ---
 
-# Add Ontoly investigation prompt
+# Dependency analysis with the project graph
 
 ## Summary
 

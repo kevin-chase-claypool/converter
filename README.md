@@ -46,21 +46,15 @@ These folders and the launch instructions below are for `main`.
 | [`docs/`](docs/) | Design/handoff notes and the System Integration in Robotics report | Markdown |
 | [`samples/`](samples/) | Example SVG inputs and generated G-code outputs | assets |
 
-New contributors and AI sessions should begin with
-[`docs/START_HERE.md`](docs/START_HERE.md). It links the hardware inventory,
-engineering log, master wiring table, architecture, interface contracts,
-roadmap, test plan, and the categorized
-[`change index`](docs/changes/INDEX.md).
+[Getting started](docs/START_HERE.md) covers the machine layout and how the
+components work together. See the [documentation map](docs/README.md) for
+wiring, parts and test procedures, or the [change index](docs/changes/INDEX.md)
+for recent updates.
 
 For the current fixed-west-camera, fiducial-ring and rolling calibration
 state, read [`CAMERA_CALIBRATION_HANDOFF.md`](CAMERA_CALIBRATION_HANDOFF.md)
 before relying on historical camera-gantry plans in `docs/HANDOFF.md` or older
 `camera-inspection/` notes.
-
-For architecture, dependency, impact, or cross-subsystem investigations using
-the local Ontoly graph, begin with the reusable
-[`ONTOLY_PROMPT.md`](ONTOLY_PROMPT.md). It pairs graph evidence with the
-authoritative interface, wiring, and commissioning records.
 
 For a quick status view, open
 [`project_management_overview.html`](project_management_overview.html) from the

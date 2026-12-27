@@ -11,7 +11,7 @@ components:
   - AGENTS.md
   - docs/START_HERE.md
 tags:
-  - agent-workflow
+  - development-workflow
   - token-efficiency
   - quality
   - project-policy
@@ -19,7 +19,7 @@ related:
   - WSW-20260607-002
 ---
 
-# Establish sequential agent execution policy
+# Sequential review and escalation policy
 
 ## Summary
 

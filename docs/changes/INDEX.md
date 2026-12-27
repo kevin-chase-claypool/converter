@@ -509,7 +509,7 @@ Newest changes appear first.
 | 2026-09-13 | `HW-20260913-002` | hardware, rp23cnc-software | implemented | [Add non-motion DRV8833 meter mode](hardware/2026/2026-09-13-add-nonmotion-drv8833-meter-mode.md) |
 | 2026-09-13 | `HW-20260913-001` | hardware, rp23cnc-software | implemented | [Correct confirmed DRV8833 sleep/fault mapping](hardware/2026/2026-09-13-correct-drv8833-sleep-fault-mapping.md) |
 | 2026-09-12 | `RPSW-20260912-001` | rp23cnc-software, hardware | verified | [Record P113 unified registration command](rp23cnc-software/2026/2026-09-12-record-p113-unified-registration.md) |
-| 2026-09-11 | `WSW-20260911-001` | windows-software, rp23cnc-software, hardware | implemented | [Add Ontoly investigation prompt](windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) |
+| 2026-09-11 | `WSW-20260911-001` | windows-software, rp23cnc-software, hardware | implemented | [Dependency analysis with the project graph](windows-software/2026/2026-09-11-add-ontoly-investigation-prompt.md) |
 | 2026-09-11 | `RPSW-20260911-013` | rp23cnc-software, hardware | implemented | [Retune P100 Q5 Raster Density](rp23cnc-software/2026/2026-09-11-retune-p100-q5-raster.md) |
 | 2026-09-11 | `RPSW-20260911-012` | rp23cnc-software, hardware | implemented | [Add P112 Outer-Index Survey](rp23cnc-software/2026/2026-09-11-add-p112-outer-index-survey.md) |
 | 2026-09-11 | `RPSW-20260911-011` | rp23cnc-software, hardware | implemented | [Isolate P100 System Homing](rp23cnc-software/2026/2026-09-11-isolate-p100-system-homing.md) |
@@ -587,7 +587,7 @@ Newest changes appear first.
 | 2026-08-30 | `HW-20260830-003` | hardware | partial | [Record Preliminary Toolhead Preload Current](hardware/2026/2026-08-30-record-preliminary-toolhead-preload-current.md) |
 | 2026-08-30 | `HW-20260830-002` | hardware | planned | [Add Toolhead Test Stop/Go Rules](hardware/2026/2026-08-30-toolhead-test-stop-go-rules.md) |
 | 2026-08-30 | `HW-20260830-001` | hardware, rp23cnc-software | planned | [Plan Toolhead Motor/Preload Physical-Envelope Test](hardware/2026/2026-08-30-toolhead-motor-preload-test-plan.md) |
-| 2026-08-28 | `WSW-20260828-001` | windows-software, rp23cnc-software, hardware | implemented | [Establish sequential agent execution policy](windows-software/2026/2026-08-28-agent-execution-policy.md) |
+| 2026-08-28 | `WSW-20260828-001` | windows-software, rp23cnc-software, hardware | implemented | [Sequential review and escalation policy](windows-software/2026/2026-08-28-agent-execution-policy.md) |
 | 2026-08-25 | `RPSW-20260825-001` | rp23cnc-software, hardware | planned | [Plan Slow PI Toolhead Force Control](rp23cnc-software/2026/2026-08-25-plan-slow-pi-toolhead-force-control.md) |
 | 2026-08-23 | `HW-20260823-009` | hardware | planned | [Plan motor-harness strain-relief CAD](hardware/2026/2026-08-23-plan-motor-harness-strain-relief-cad.md) |
 | 2026-08-23 | `HW-20260823-008` | hardware | verified | [Verify X sheath motor-phase isolation](hardware/2026/2026-08-23-verify-x-sheath-motor-phase-isolation.md) |

@@ -1,11 +1,8 @@
 # Camera Calibration and Rolling Mesh Handoff
 
-> **Purpose:** orientation for a new person or AI session continuing the
-> camera-to-bed compensation work. This file summarizes goals and current
-> state; it is not a substitute for repository authority. Re-read `AGENTS.md`,
-> every root Markdown file, `docs/START_HERE.md`, and the linked ADRs before
-> planning or editing. Inspect code, tests and Git history before relying on
-> this summary.
+This guide covers the fixed camera, the fiducial ring and the steps for
+checking bed calibration. See the [project index](README.md#project-index)
+for the rest of the machine.
 
 **Snapshot:** 2026-12-26, with the implemented software foundation through
 commit `4d71032d`. Re-run `git log`/`git status` and inspect current source
@@ -324,11 +321,11 @@ connected.
 8. **Only then evaluate spline fitting:** use ADR-023 gates and Windows-only
    experiment; reject if held-out benefit or resource bounds fail.
 
-## Authoritative reading map for a future thread
+## Related documentation
 
 Always read first:
 
-1. [`AGENTS.md`](AGENTS.md), root Markdown and [`docs/START_HERE.md`](docs/START_HERE.md).
+1. [Getting started](docs/START_HERE.md).
 2. [`README.md`](README.md) and [`docs/README.md`](docs/README.md).
 3. [ADR-020](docs/decisions/ADR-020-offline-post-print-calibration-analysis.md),
    [ADR-021](docs/decisions/ADR-021-optional-post-print-recalibration-workflow.md),

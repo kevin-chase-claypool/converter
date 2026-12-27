@@ -1,10 +1,6 @@
 # Documentation Map
 
-Use this page to find the shortest authoritative path for a task. Do not read
-the entire documentation tree before working.
-
-For a visual overview of this process, open
-[`codex-documentation-flow.html`](codex-documentation-flow.html).
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [Getting started](START_HERE.md) · [Recent changes](changes/INDEX.md)
 
 For the current end-to-end system data paths (normal plotting, P100 startup
 registration, toolhead lifecycle, faults, and commissioning), open
@@ -18,10 +14,10 @@ For the intended P100 command/sensor/reply ownership by stage, open
 
 | Task | Read first | Current source of truth |
 |---|---|---|
-| Architecture, dependency, impact, or cross-subsystem investigation | [`../ONTOLY_PROMPT.md`](../ONTOLY_PROMPT.md) | Ontoly graph for code topology; listed subsystem authorities for physical and runtime facts |
+| System architecture and subsystem dependencies | [System architecture](architecture/SYSTEM_ARCHITECTURE.md) | [Interface definitions](integration/INTERFACES.md) |
 | Camera, fiducial-ring and rolling mesh calibration handoff | [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) | Current root handoff plus ADR-020/021/023, `camera-inspection/architecture.md` and latest camera change notes |
 | Windows converter UI or behavior | [`../software/README.md`](../software/README.md) | Code under `software/`; behavior in `software/README.md` |
-| CMYK calibration print/scan analysis (AI handoff) | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
+| CMYK calibration print/scan analysis | [`testing/CMYK_CALIBRATION.md`](testing/CMYK_CALIBRATION.md) | `software/generator_tabs/cmyk_sheet.py`, `tools/cmyk_calibrate.py` |
 | Converter algorithms or historical tradeoffs | [`HANDOFF.md`](HANDOFF.md) relevant section only | Code under `software/converter_core/`; deep rationale in `HANDOFF.md` |
 | Kaleidoscope designs (image to mirrored artwork) | [`../software/README.md`](../software/README.md) | `software/qt_kaleidoscope.pyw` and `software/converter_core/kaleidoscope.py` |
 | RP23CNC/grblHAL work | [`../firmware/README.md`](../firmware/README.md) | Relevant file under `firmware/grblhal/` |

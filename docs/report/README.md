@@ -30,8 +30,8 @@ handshake timeout, outer compensation extrapolation, and incomplete loaded
 electrical and thermal characterization.
 
 Regenerate the DOCX and figure assets with
-[`build_system_integration_paper.py`](build_system_integration_paper.py) in the
-Codex workspace dependency runtime. Math blocks use standard `$$...$$` LaTeX in
+[`build_system_integration_paper.py`](build_system_integration_paper.py) with the
+project dependencies installed. Math blocks use standard `$$...$$` LaTeX in
 the Markdown source and are converted to editable Word equations through the
 bundled Node.js runtime and Microsoft Office's `MML2OMML.XSL`. Set
 `REPORT_NODE`, `REPORT_NODE_MODULES`, or `MML2OMML_XSL` when those tools are not
