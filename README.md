@@ -1,5 +1,9 @@
 # XY-Theta Pen Plotter (XYθ) · Converter
 
+<p align="center">
+  <a href="docs/images/xy-theta-plotter.png"><img src="docs/images/xy-theta-plotter.png" width="320" alt="XY-Theta pen plotter with rotating bed, overhead camera, touchscreen and extended electronics tray"></a>
+</p>
+
 **Converter** turns SVG artwork into G-code for an XY gantry and a rotating bed (θ).
 I’m developing **Converter V2** and updating the hardware as I build and test the machine.
 
