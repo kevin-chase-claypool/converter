@@ -1,5 +1,9 @@
 # Host software — SVG → G-code converter
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
+[Run](#run) · [Generator tabs](#generator-tabs) · [Settings](#settings-groups-qt-app) · [What it emits](#what-it-emits) · [ioSender configuration recovery](#iosender-configuration-recovery) · [Kaleidoscope Converter](#kaleidoscope-converter)
+
 Converts `.svg` artwork into `.gcode` for the XY + rotating-bed (theta) machine,
 with a live preview of the simulated machine motion.
 

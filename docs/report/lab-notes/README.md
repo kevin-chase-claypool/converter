@@ -1,5 +1,7 @@
 # Lab Notes
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../../GUIDE.md) · [Lab notes](../../BENCH.md) · [Design decisions](../../DECISIONS.md)
+
 Store raw bench evidence and physical test results here. Use
 [`../LAB_NOTE_TEMPLATE.md`](../LAB_NOTE_TEMPLATE.md).
 

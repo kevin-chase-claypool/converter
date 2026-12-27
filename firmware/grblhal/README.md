@@ -1,5 +1,7 @@
 # grblHAL - motion control on RP23CNC / RP23U5XBB
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../../docs/GUIDE.md) · [Lab notes](../../docs/BENCH.md)
+
 Motion firmware for the X/Y gantry plus A/theta rotating bed axis. The selected
 controller is the Brookwood Design RP23CNC / RP23U5XBB 5-axis grblHAL controller
 based on the RP2350B. The received PCB is photographically confirmed as

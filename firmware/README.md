@@ -1,5 +1,7 @@
 # Firmware - machine controller + pen pressure
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
 Runs on the machine side, fully separate from the host `software/`. Two
 independent subsystems:
 

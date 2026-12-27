@@ -1,5 +1,7 @@
 # RPi4 Sender OTA Deployment
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../../../docs/GUIDE.md) · [Lab notes](../../../docs/BENCH.md)
+
 This directory owns the repeatable Windows-to-Pi4 deployment path for the
 sender service. The installer preserves the root-owned environment file and
 accepts the configured `hasHardwareAuthority` boolean while still requiring a

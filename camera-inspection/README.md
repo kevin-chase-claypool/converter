@@ -1,5 +1,7 @@
 # XYθ Stationary Camera Inspection & Precision Calibration
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
 **Project index** · [Hardware inventory](hardware-inventory.md) · [Roadmap](roadmap.md)
 
 This subproject extends the existing XYθ pen plotter with a stationary west-side

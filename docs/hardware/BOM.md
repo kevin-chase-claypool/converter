@@ -1,5 +1,7 @@
 # Hardware Inventory
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
 Physical connections are maintained in
 [`WIRING_TABLE.md`](WIRING_TABLE.md), with the current power topology summarized
 in [`POWER_DISTRIBUTION.md`](POWER_DISTRIBUTION.md). The BOM says what parts

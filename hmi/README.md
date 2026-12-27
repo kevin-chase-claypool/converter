@@ -1,5 +1,9 @@
 # Theta Turnstone Touch Display 2 HMI — navigable frontend
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
+[Launch](#launch-on-the-pi-or-a-desktop-for-review) · [Deployed RPI4-HMI configuration](#deployed-rpi4-hmi-configuration) · [Smoke tests](#smoke-tests) · [Files](#files)
+
 **Status: touch and browser UIs deployed to RPI4-HMI with live machine status,
 phone/laptop operator controls, and an installed, disabled-by-default camera
 adapter.** The fixed touch frontend runs in a Chromium kiosk on the Raspberry

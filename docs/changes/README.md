@@ -1,5 +1,7 @@
 # Change Documentation
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
 This directory is the searchable record of what changed by subsystem. It
 complements, rather than replaces, the single chronological
 [`ENGINEERING_LOG.md`](../project/ENGINEERING_LOG.md).

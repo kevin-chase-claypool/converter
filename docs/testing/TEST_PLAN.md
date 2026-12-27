@@ -1,5 +1,9 @@
 # Test Plan
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../GUIDE.md) · [Lab notes](../BENCH.md) · [Design decisions](../DECISIONS.md)
+
+[Phase 1 bench worksheet](#phase-1-bench-worksheet) · [Firmware tests](#firmware-tests) · [Motion tests](#motion-tests) · [Toolhead tests](#toolhead-tests) · [Integrated tests](#integrated-tests)
+
 For the recommended dependency and safety order for these tests, see
 [`RECOMMENDED_TEST_SEQUENCE.md`](RECOMMENDED_TEST_SEQUENCE.md). This plan
 remains the authoritative source for individual test pass conditions and

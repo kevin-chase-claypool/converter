@@ -1,5 +1,9 @@
 # Converter V2 Desktop Skeleton
 
+[Project index](https://github.com/kevin-chase-claypool/converter#project-index) · [V2 directory](../docs/GUIDE.md) · [Lab notes](../docs/BENCH.md)
+
+[Build and test](#build-and-test) · [Run the preview](#run-the-preview) · [Typed settings and profiles](#typed-settings-and-profiles) · [Native CMYK separation](#native-cmyk-separation) · [Planned-motion playback](#planned-motion-playback) · [Current verification](#current-verification)
+
 This directory contains the production C#/WPF Converter V2 workflow shell. It
 organizes the operator sequence as OrcaSlicer does:
 

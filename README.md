@@ -1,5 +1,11 @@
 # Theta Pen Plotter — System Integration Project
 
+**Converter V2 development** · [All projects and versions](https://github.com/kevin-chase-claypool/converter#project-index) · [Build and run V2](v2/README.md#build-and-test) · [V2 documentation](docs/GUIDE.md)
+
+[Pi and networking](docs/GUIDE.md#network) · [Lab notes](docs/BENCH.md) · [Design decisions](docs/DECISIONS.md) · [Recent changes](docs/changes/INDEX.md)
+
+The Python launcher below runs the original Converter. Use the V2 build instructions for the C# desktop app.
+
 A polar (XY + rotating-bed) pen-plotting system. SVG artwork is converted on a
 host PC into G-code for a machine whose **bed rotates under an XY gantry**, with a
 force-controlled pen. This repository is split into independent components so each
