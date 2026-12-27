@@ -1,9 +1,21 @@
-# Theta Pen Plotter — System Integration Project
+# XY-Theta Pen Plotter (XYθ) — System Integration Project
 
-A polar (XY + rotating-bed) pen-plotting system. SVG artwork is converted on a
-host PC into G-code for a machine whose **bed rotates under an XY gantry**, with a
-force-controlled pen. This repository is split into independent components so each
-can be edited and iterated on its own.
+The X and Y axes move the pen. The A axis rotates the drawing bed (θ).
+That gives the machine two ways to draw a circle centered on the bed:
+move the pen around the circle, or hold it at a fixed radius and turn the bed.
+
+The **SVG-to-G-code converter** previews the toolpath and generates X/Y/A
+moves for grblHAL on RP23CNC. A separate controller regulates pen pressure.
+
+[Run the converter](#run-the-converter) · [Components](#components) · [System overview](#system-overview) · [Build photos, video and CAD](https://kevin-chase-claypool.github.io/#xytheta-pen-plotter-project)
+
+| Task | Where to start |
+|---|---|
+| Try an SVG | [Example files](samples/) · [Converter settings](software/README.md) |
+| Plan a build | [Parts list](docs/hardware/BOM.md) · [Wiring table](docs/hardware/WIRING_TABLE.md) |
+| Set up motion and pen control | [Firmware guide](firmware/README.md) · [Interface definitions](docs/integration/INTERFACES.md) |
+| Check calibration progress | [Camera and fiducial ring](CAMERA_CALIBRATION_HANDOFF.md) |
+| Contribute | [Start here](docs/START_HERE.md) · [Documentation map](docs/README.md) · [Roadmap](docs/project/ROADMAP.md) |
 
 ## Components
 
