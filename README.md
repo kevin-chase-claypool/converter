@@ -1,27 +1,39 @@
-# XY-Theta Pen Plotter (XYθ)
+# XY-Theta Pen Plotter (XYθ) · Converter
 
-I built this plotter with an XY gantry and a rotating bed. To draw a circle
-centered on the bed, I can hold the pen at a fixed radius and turn the paper
-one revolution. **Converter** turns SVG artwork into G-code for the three axes
-(X, Y and A).
+**Converter** turns SVG artwork into G-code for an XY gantry and a rotating bed (θ).
+I’m developing **Converter V2** and updating the hardware as I build and test the machine.
 
-**[Converter V2](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/v2)** is where I'm working now. I update the software
-and machine as I build and test them. The links below follow the
-`v2/csharp-desktop` branch unless marked `main`.
+## Project index
 
-[Latest changes](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/changes/INDEX.md) · [Engineering log](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/project/ENGINEERING_LOG.md) · [Open work](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/project/ROADMAP.md) · [Photos, video and CAD](https://kevin-chase-claypool.github.io/#xytheta-pen-plotter-project)
-
-| What you're looking for | Where to find it |
+| Software | Setup and source code |
 |---|---|
-| Converter V2 for Windows | [Build and test](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/README.md#build-and-test) · [Run the preview](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/README.md#run-the-preview) · [C# source](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/v2/src) |
-| Artwork and toolpaths | [Sample files](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/samples) · [SVG workflow](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/architecture/CONVERTER_V2_WORKFLOW.md) · [Motion playback](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md) |
-| Mechanical build | [Frame](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/MECHANICAL_FRAME.md) · [Toolhead](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/TOOLHEAD_MECHANICS.md) · [Parts list](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/BOM.md) |
-| Electronics | [Wiring table](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/WIRING_TABLE.md) · [Power distribution](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/POWER_DISTRIBUTION.md) |
-| Motion and pen pressure | [Firmware](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/firmware/README.md) · [Axis units and commands](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/integration/INTERFACES.md) · [Test plan](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/testing/TEST_PLAN.md) |
-| Raspberry Pi and camera | [Pi setup](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/deploy/rpi4/README.md) · [Camera interface](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/integration/CAMERA_DEVICE_API.md) · [Calibration notes on main](CAMERA_CALIBRATION_HANDOFF.md) |
-| Python version on `main` | [Run Converter](#run-the-converter) · [Settings](software/README.md) · [Source](software/) |
+| **[Converter](software/)** · Original Python app | [Run Converter](#run-the-converter) · [Settings](software/README.md#settings-groups-qt-app) · [Samples](samples/) |
+| **[Converter V2](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/v2)** · C# for Windows | [Build and test](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/README.md#build-and-test) · [Run the preview](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/README.md#run-the-preview) · [Source code](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/v2/src) |
+| V2 toolpaths | [SVG workflow](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/architecture/CONVERTER_V2_WORKFLOW.md) · [Motion playback](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/architecture/CONVERTER_V2_PLANNED_MOTION_PLAYBACK.md) · [Sample files](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/samples) |
 
-[Full V2 documentation map](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/README.md) · [Components on main](#components) · [System overview](#system-overview)
+### V2 hardware additions
+
+| Hardware | Setup and integration |
+|---|---|
+| Raspberry Pi 4 and Touch Display 2 | [Touchscreen and browser controls](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/hmi/README.md) · [Pi sender setup](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/v2/deploy/rpi4/README.md) |
+| Ethernet switch and controller | [Machine network](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/integration/MACHINE_NETWORK.md) · [RP23CNC Ethernet settings](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/firmware/grblhal/config/ethernet.md) |
+| Stationary ESP32-P4-ETH camera | [Board firmware](firmware/esp32p4_eth/README.md) · [Camera interface](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/integration/CAMERA_DEVICE_API.md) · [Bed calibration](CAMERA_CALIBRATION_HANDOFF.md) |
+
+### Plotter build
+
+| Assembly | Drawings and documentation |
+|---|---|
+| Frame and rotating bed | [Photos, video and Onshape model](https://kevin-chase-claypool.github.io/#xytheta-pen-plotter-project) · [CAD files](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop/docs/hardware/cad) · [Frame](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/MECHANICAL_FRAME.md) |
+| Electronics | [Parts list](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/BOM.md) · [Wiring table](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/WIRING_TABLE.md) · [Power distribution](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/POWER_DISTRIBUTION.md) |
+| Motion and pen pressure | [Toolhead](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/hardware/TOOLHEAD_MECHANICS.md) · [Firmware](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/firmware/README.md) · [Axis units and commands](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/integration/INTERFACES.md) · [System overview](#system-overview) |
+
+### Rolling updates
+
+The original app and camera firmware are on `main`. Converter V2 development
+is on [`v2/csharp-desktop`](https://github.com/kevin-chase-claypool/converter/tree/v2/csharp-desktop). The links above open the relevant branch directly.
+
+- **Converter V2** — [Change notes](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/changes/INDEX.md) · [Engineering log](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/project/ENGINEERING_LOG.md) · [Roadmap](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/project/ROADMAP.md) · [Test plan](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/testing/TEST_PLAN.md) · [Documentation map](https://github.com/kevin-chase-claypool/converter/blob/v2/csharp-desktop/docs/README.md)
+- **Main** — [Change notes](docs/changes/INDEX.md) · [Engineering log](docs/project/ENGINEERING_LOG.md) · [Components](#components) · [Documentation map](docs/README.md)
 
 ## Components
 
