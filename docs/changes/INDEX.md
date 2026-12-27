@@ -7,6 +7,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-27 | `HW-20261227-001` | hardware | implemented | [Reconcile the parts list with the December build](hardware/2026/2026-12-27-december-build-inventory.md) |
 | 2026-12-26 | `WSW-20261226-002` | windows-software, rp23cnc-software, hardware | implemented | [Add authoritative camera/ring calibration handoff and fix stale navigation](windows-software/2026/2026-12-26-camera-calibration-handoff.md) |
 | 2026-12-26 | `WSW-20261226-001` | windows-software, hardware | implemented | [Add planar covariance tensors and explicit vector-frame corrections](windows-software/2026/2026-12-26-covariance-vector-frames-spline-staging.md) |
 | 2026-12-25 | `WSW-20261225-004` | windows-software, rp23cnc-software, hardware | implemented | [Guided camera and fiducial-ring bring-up with acceptance bundle](windows-software/2026/2026-12-25-guided-camera-ring-bringup.md) |
