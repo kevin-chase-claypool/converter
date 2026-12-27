@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-27 | `HW-20261227-001` | implemented | [Reconcile the parts list with the December build](2026/2026-12-27-december-build-inventory.md) | `inventory`, `toolhead`, `camera`, `hmi` |
 | 2026-12-21 | `WSW-20261221-017` | verified | [Add desktop commissioning and live HMI machine status](../windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) | `converter-v2`, `hmi`, `commissioning`, `p113`, `p116`, `machine-status`, `live-position`, `sender` |
 | 2026-12-21 | `RPSW-20261221-013` | implemented | [Apply staged Sender/HMI OTA and reduce Y/A acceleration](../rp23cnc-software/2026/2026-12-21-apply-staged-ota-and-reduce-y-a-acceleration.md) | `converter-v2`, `sender`, `hmi`, `ota`, `acceleration`, `y-axis`, `a-axis`, `hardware-setting` |
 | 2026-12-21 | `RPSW-20261221-011` | verified | [Verify wireless square completion lifecycle](../rp23cnc-software/2026/2026-12-21-verify-wireless-square-completion.md) | `sender`, `grblhal`, `p113`, `p116`, `p115`, `completion`, `drawing`, `wireless` |
