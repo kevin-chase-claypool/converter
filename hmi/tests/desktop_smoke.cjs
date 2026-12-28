@@ -46,8 +46,13 @@ assert.match(
 );
 assert.match(
   desktopStyles,
-  /\.camera-stage\s+\.camera-feed\s*\{[^}]*width:\s*min\(100cqh,\s*62\.5cqw\)[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(-90deg\)/,
-  "The portrait machine-camera source must fill the stage and render 90 degrees counter-clockwise"
+  /\.camera-stage\s+\.camera-feed\s*\{[^}]*width:\s*min\(100cqh,\s*126\.3158cqw\)[^}]*height:\s*auto[^}]*transform:\s*translate\(-50%,\s*-50%\)\s*rotate\(90deg\)/,
+  "The unmirrored landscape IMX477 source must turn clockwise into the upright portrait view and fit the stage"
+);
+assert.doesNotMatch(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed[^}]*(?:scaleX\(\s*-1\s*\)|rotate\(\s*-90deg\s*\))/,
+  "The desktop machine-camera stage must not mirror or counter-rotate the unmirrored IMX477 feed"
 );
 assert.match(
   desktopStyles,

@@ -9,6 +9,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-28 | `WSW-20261228-001` | verified | [Present the unmirrored IMX477 frame upright in the desktop machine camera](../windows-software/2026/2026-12-28-desktop-camera-upright-imx477.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `rotation`, `converter-v2` |
 | 2026-12-24 | `WSW-20261224-004` | verified | [Refresh Device commissioning gates from Sender monitor updates](../windows-software/2026/2026-12-24-device-macro-gates-refresh-from-monitor.md) | `converter-v2`, `sender`, `monitor`, `stale-state`, `commissioning`, `macros`, `device` |
 | 2026-12-24 | `WSW-20261224-002` | verified | [Size live plasma and machine camera as equal responsive monitor stages](../windows-software/2026/2026-12-24-desktop-monitor-stages-responsive-equal.md) | `hmi`, `desktop`, `live-plasma`, `camera`, `responsive-layout`, `css`, `converter-v2`, `embedded-hmi` |
 | 2026-12-24 | `WSW-20261224-001` | verified | [Rotate the desktop machine camera feed counter-clockwise](../windows-software/2026/2026-12-24-hmi-camera-feed-counterclockwise-rotation.md) | `hmi`, `desktop`, `camera`, `mjpeg`, `orientation`, `rotation`, `css`, `converter-v2`, `embedded-hmi` |

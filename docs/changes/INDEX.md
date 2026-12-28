@@ -7,6 +7,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-28 | `WSW-20261228-001` | windows-software, rp23cnc-software, hardware | verified | [Present the unmirrored IMX477 frame upright in the desktop machine camera](windows-software/2026/2026-12-28-desktop-camera-upright-imx477.md) |
 | 2026-12-27 | `HW-20261227-001` | hardware | implemented | [Reconcile the parts list with the December build](hardware/2026/2026-12-27-december-build-inventory.md) |
 | 2026-12-24 | `WSW-20261224-004` | windows-software, rp23cnc-software | verified | [Refresh Device commissioning gates from Sender monitor updates](windows-software/2026/2026-12-24-device-macro-gates-refresh-from-monitor.md) |
 | 2026-12-24 | `WSW-20261224-003` | windows-software | verified | [Expose both guarded commissioning macros in Device Service Actions](windows-software/2026/2026-12-24-device-service-actions-both-commissioning-macros.md) |

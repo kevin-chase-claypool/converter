@@ -1,5 +1,41 @@
 # Engineering Log
 
+<a id="elog-20261228-desktop-imx477-upright"></a>
+### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Present the unmirrored IMX477 frame upright in the desktop HMI
+
+- Printed "Tombow ABT" text on the bed showed the operator view was mirrored.
+  Raw ESP32 inspection after firmware `0.2.29` proved the source itself was
+  unmirrored landscape, rotated 90° counter-clockwise relative to the desired
+  portrait view. The desktop CSS still carried the old OV5647
+  counter-clockwise rule, producing reversed text and a lower-right A motor.
+- Updated `hmi/desktop/desktop.css` to rotate the unmirrored landscape source
+  clockwise 90° with no reflection and size it via
+  `width:min(100cqh,126.3158cqw)` so the post-turn portrait fits the shared
+  stage. Retired the `rotate(-90deg)`/portrait-width rule. Advanced the
+  desktop stylesheet cache key to `20261228-upright-imx477`.
+- Updated `hmi/tests/desktop_smoke.cjs` to require the clockwise transform and
+  reject `scaleX(-1)`/`rotate(-90deg)` on the machine camera. The smoke test
+  passed.
+- Atomically deployed CSS SHA-256
+  `30d57c4dc88eff1084d51c3033fcf2921e8187062e6162bd4a184b08cf80e73a`
+  and index SHA-256
+  `878534d1d744824d517dac00b36ef951431792511fde6b0cb98f59921f795ef9`
+  under `/home/rpi/xytheta-hmi/desktop/`; installed hashes matched.
+- Live headless Chromium rendered the deployed embedded monitor against the
+  MJPEG stream. The camera image reported `naturalWidth=960,naturalHeight=760`
+  and computed transform `matrix(0,1,-1,0,-441.75,-349.719)`, a clockwise90°
+  rotation without reflection. The 1424x1005 capture showed the complete
+  portrait frame centered with black side bars, words upright/readable and
+  A-axis motor at lower-left/SW. Screenshot SHA-256:
+  `141c57f76f6be15662ec690c6d7d4076a56b87b853437cd4a6fc511f85c43701`.
+- Rejected: CSS mirroring would fix letters but corrupt raw chirality and put
+  the physical motor reference on the wrong side. An interim no-rotation
+  rule was replaced after the paired sensor mirror removal.
+- Evidence: `WSW-20261228-001`, `RPSW-20261228-002`,
+  `docs/report/lab-notes/2026-12-28-desktop-imx477-upright.md`.
+- Category: windows-software, hardware, hmi, camera, imx477, orientation,
+  converter-v2.
+
 <a id="elog-20261224-keep-sender-commissioning-connected-through-status-gaps"></a>
 ### 🟩 2026-12-24 - RP23CNC/SENDER/COMMISSIONING/DEPLOYED - Keep commissioning connected through status gaps
 

@@ -882,19 +882,23 @@ body.embed-monitor .topbar {
   text-align: center;
 }
 
-/* Outrank the shared theme's untransformed .camera-feed sizing in this desktop stage. */
+/*
+ * Firmware 0.2.29+ supplies unmirrored 1920x1520 landscape frames from the
+ * sideways-mounted IMX477. Turn that source clockwise into the operator's
+ * upright portrait view, which places the A-axis motor in the lower-left/SW
+ * corner. Cap pre-turn width so the post-turn height fits the shared stage.
+ */
 .camera-stage .camera-feed {
   display: block;
   position: absolute;
   left: 50%;
   top: 50%;
-  /* Turned 1280x800 is 1.6:1, so cap pre-turn width by stage height and by 1/1.6 of its width. */
-  width: min(100cqh, 62.5cqw);
+  width: min(100cqh, 126.3158cqw);
   height: auto;
   max-width: none;
   object-fit: contain;
   background: #000000;
-  transform: translate(-50%, -50%) rotate(-90deg);
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 .camera-stage-label {
