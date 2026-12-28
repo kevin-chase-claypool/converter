@@ -1,5 +1,44 @@
 # Engineering Log
 
+<a id="elog-20261228-desktop-imx477-ccw90-landscape"></a>
+### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Follow the physical CCW90 IMX477 roll with direct upright landscape
+
+- Owner physically rolled the IMX477 module 90° counter-clockwise to align its
+  wide 1920-pixel/75° axis across the west-radius corridor. A cache-busted
+  direct ESP32 frame showed upright readable words, center magnet at right and
+  no capture-side rotation required. Signed firmware remained `0.2.29` with
+  sensor HMIRROR/VFLIP off.
+- This superseded `WSW-20261228-001`: its clockwise portrait transform was
+  correct only before the physical camera roll. Updated
+  `hmi/desktop/desktop.css` to fill the stage 100%×100% with
+  `object-fit:contain` and only centering translation; removed `rotate(90deg)`
+  and the source-width cap. Advanced the stylesheet key to
+  `20261228-ccw90-landscape-imx477`.
+- Updated `hmi/tests/desktop_smoke.cjs` to require direct landscape fitting and
+  reject any camera-feed rotation or `scaleX(-1)`. Smoke test passed.
+- Deployed CSS SHA-256
+  `f36907bb2fa4cca59d5c1b0aee32d1a9d1387026d2ccb9d6dc4a8052ec7f0ac2`
+  and index SHA-256
+  `75fa88f9e5a5da8d2361a95181d1b64a1416e7ce4b69280f10749c470defec44`
+  atomically; installed hashes matched.
+- Live headless Chromium against the embedded MJPEG monitor reported preview
+  `960x760` and computed transform `matrix(1,0,0,1,-643,-441.75)`—translation
+  only, identity rotation, no reflection. The 1424x1005 live capture showed
+  the full stage upright landscape with readable text and magnet at right.
+  Screenshot SHA-256:
+  `b0d7101a00f4c1e6970fceb8f3e7d0e36777fd36bc3925ef3572550d03c2448f`.
+- Focus iteration: the first post-roll frame was soft at the smallest text.
+  After the owner's next focus-ring adjustment, headline normalized Laplacian
+  sharpness rose from `0.143` to `0.404` and small-text 99th-percentile
+  gradient rose from `20.22` to `23.71`; headline gradient p99 rose `28.93` to
+  `42.25`. The change improved focus and continued in the right direction,
+  with smaller increments recommended.
+- Evidence: `WSW-20261228-002` (supersedes `WSW-20261228-001`),
+  `docs/report/lab-notes/2026-12-28-desktop-imx477-ccw90-landscape.md`, and
+  raw captures on `2026-12-28`.
+- Category: windows-software, hardware, hmi, camera, imx477, orientation,
+  focus, converter-v2.
+
 <a id="elog-20261228-desktop-imx477-upright"></a>
 ### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Present the unmirrored IMX477 frame upright in the desktop HMI
 

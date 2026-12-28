@@ -883,22 +883,21 @@ body.embed-monitor .topbar {
 }
 
 /*
- * Firmware 0.2.29+ supplies unmirrored 1920x1520 landscape frames from the
- * sideways-mounted IMX477. Turn that source clockwise into the operator's
- * upright portrait view, which places the A-axis motor in the lower-left/SW
- * corner. Cap pre-turn width so the post-turn height fits the shared stage.
+ * The IMX477 was physically rolled 90 degrees counter-clockwise on the fixed
+ * mount. Firmware 0.2.29+ now supplies unmirrored 1920x1520 frames that are
+ * already upright landscape, so fit the source directly without rotation.
  */
 .camera-stage .camera-feed {
   display: block;
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(100cqh, 126.3158cqw);
-  height: auto;
+  width: 100%;
+  height: 100%;
   max-width: none;
   object-fit: contain;
   background: #000000;
-  transform: translate(-50%, -50%) rotate(90deg);
+  transform: translate(-50%, -50%);
 }
 
 .camera-stage-label {

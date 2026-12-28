@@ -6,7 +6,7 @@ affected_categories:
   - windows-software
   - rp23cnc-software
   - hardware
-status: verified
+status: superseded
 components:
   - hmi/desktop/desktop.css
   - hmi/desktop/index.html
@@ -22,9 +22,14 @@ tags:
 related:
   - WSW-20261224-001
   - RPSW-20261228-002
+  - WSW-20261228-002
 ---
 
 # Present the unmirrored IMX477 frame upright in the desktop machine camera
+
+> Superseded later on 2026-12-28 by `WSW-20261228-002` after the camera module
+> was physically rolled 90° counter-clockwise. The raw source is now upright
+> landscape, so the desktop stage no longer rotates it.
 
 ## Summary
 

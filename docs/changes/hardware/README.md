@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-28 | `WSW-20261228-001` | verified | [Present the unmirrored IMX477 frame upright in the desktop machine camera](../windows-software/2026/2026-12-28-desktop-camera-upright-imx477.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `rotation`, `converter-v2` |
+| 2026-12-28 | `WSW-20261228-002` | verified | [Present the physically rolled IMX477 directly as upright landscape](../windows-software/2026/2026-12-28-desktop-imx477-physical-ccw90-landscape.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `landscape`, `converter-v2` |
+| 2026-12-28 | `WSW-20261228-001` | superseded | [Present the unmirrored IMX477 frame upright in the desktop machine camera](../windows-software/2026/2026-12-28-desktop-camera-upright-imx477.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `rotation`, `converter-v2` |
 | 2026-12-27 | `HW-20261227-001` | implemented | [Reconcile the parts list with the December build](2026/2026-12-27-december-build-inventory.md) | `inventory`, `toolhead`, `camera`, `hmi` |
 | 2026-12-21 | `WSW-20261221-017` | verified | [Add desktop commissioning and live HMI machine status](../windows-software/2026/2026-12-21-desktop-commissioning-and-hmi-machine-status.md) | `converter-v2`, `hmi`, `commissioning`, `p113`, `p116`, `machine-status`, `live-position`, `sender` |
 | 2026-12-21 | `RPSW-20261221-013` | implemented | [Apply staged Sender/HMI OTA and reduce Y/A acceleration](../rp23cnc-software/2026/2026-12-21-apply-staged-ota-and-reduce-y-a-acceleration.md) | `converter-v2`, `sender`, `hmi`, `ota`, `acceleration`, `y-axis`, `a-axis`, `hardware-setting` |

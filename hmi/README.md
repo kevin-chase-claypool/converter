@@ -189,17 +189,15 @@ available card width and always have the same displayed width and height as
 the window resizes; in Converter V2's embedded `?embed=monitor` Device pane
 their two cards are also identical in size. The plasma SVG and its WebGL glow
 and gantry-cross overlay scale together across the full stage. The machine
-camera presents the installed IMX477's `1920x1520` landscape frames turned
-90° clockwise into the operator's upright portrait view in both the live
-MJPEG preview and the last still. ESP32 firmware `0.2.29` removes the sensor
-mirror, so the source frame has correct left/right chirality; the HMI rotates
-it without mirroring. Text reads normally and the A-axis motor is at the
-lower-left/SW corner. The complete turned picture is fitted inside the shared
-landscape stage without cropping, leaving wide black side bars. This applies
-to `/desktop/` and Converter V2's embedded Device pane; the separate touch HMI
-camera presentation is unchanged. Rotation is stylesheet presentation only:
-the camera service, API stills, and MJPEG bytes remain unmirrored landscape
-orientation for calibration and machine vision.
+camera presents the installed IMX477's `1920x1520` frames directly as upright
+landscape in both the live MJPEG preview and the last still. The camera module
+was physically rolled 90° counter-clockwise on its fixed mount, and firmware
+`0.2.29` keeps sensor mirror/flip disabled, so raw words already read normally.
+The HMI applies no rotation or reflection. The complete picture is fitted
+inside the shared landscape stage without cropping. This applies to
+`/desktop/` and Converter V2's embedded Device pane; the separate touch HMI
+camera presentation is unchanged. API stills, MJPEG bytes and calibration
+frames share the same unmirrored upright landscape orientation.
 
 Overview also exposes **Protected commissioning** whenever the HMI proxy and
 Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**.
