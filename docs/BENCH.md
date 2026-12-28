@@ -11,6 +11,7 @@
 <a id="month-2026-12"></a>
 ## 2026-12
 
+- 2026-12-28 · [Full-resolution capture-backed Machine camera zoom](report/lab-notes/2026-12-28-desktop-camera-hq-zoom.md)
 - 2026-12-28 · [Desktop Machine camera digital zoom](report/lab-notes/2026-12-28-desktop-camera-digital-zoom.md)
 - 2026-12-28 · [Desktop Machine camera 10× digital zoom](report/lab-notes/2026-12-28-desktop-camera-digital-zoom-10x.md)
 - 2026-12-28 · [Desktop HMI upright IMX477 presentation](report/lab-notes/2026-12-28-desktop-imx477-upright.md)

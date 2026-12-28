@@ -7,8 +7,9 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-28 | `WSW-20261228-004` | windows-software | verified | [Extend desktop Machine camera monitoring zoom to 10×](windows-software/2026/2026-12-28-desktop-camera-digital-zoom-10x.md) |
-| 2026-12-28 | `WSW-20261228-003` | windows-software | verified | [Add monitoring-only 1×/2×/4× digital zoom to the desktop Machine camera](windows-software/2026/2026-12-28-desktop-camera-digital-zoom.md) |
+| 2026-12-28 | `WSW-20261228-005` | windows-software | verified | [Use refreshed full-resolution captures for Machine camera zoom above 1×](windows-software/2026/2026-12-28-desktop-camera-hq-zoom.md) |
+| 2026-12-28 | `WSW-20261228-004` | windows-software | superseded | [Extend desktop Machine camera monitoring zoom to 10×](windows-software/2026/2026-12-28-desktop-camera-digital-zoom-10x.md) |
+| 2026-12-28 | `WSW-20261228-003` | windows-software | superseded | [Add monitoring-only 1×/2×/4× digital zoom to the desktop Machine camera](windows-software/2026/2026-12-28-desktop-camera-digital-zoom.md) |
 | 2026-12-28 | `WSW-20261228-002` | windows-software, hardware | verified | [Present the physically rolled IMX477 directly as upright landscape](windows-software/2026/2026-12-28-desktop-imx477-physical-ccw90-landscape.md) |
 | 2026-12-28 | `WSW-20261228-001` | windows-software, rp23cnc-software, hardware | superseded | [Present the unmirrored IMX477 frame upright in the desktop machine camera](windows-software/2026/2026-12-28-desktop-camera-upright-imx477.md) |
 | 2026-12-27 | `HW-20261227-001` | hardware | implemented | [Reconcile the parts list with the December build](hardware/2026/2026-12-27-december-build-inventory.md) |

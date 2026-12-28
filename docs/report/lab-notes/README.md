@@ -34,6 +34,7 @@ Newest notes appear first.
 
 | Date | Test ID | Result | Summary |
 |---|---|---|---|
+| 2026-12-28 | Full-resolution capture-backed Machine camera zoom | Passed — 2×/4×/10× use refreshed1920x1520 captures; 1× returns to MJPEG | Zoom above1× now preloads `/api/camera/still` about1 fps. Live CDP verified natural1920x1520, scale2/10, timestamp refresh after1.5s, and clicking1× restored960x760 MJPEG. Feature is temporary focus aid; zoom resets on reload. |
 | 2026-12-28 | Desktop Machine camera 10× digital zoom | Passed — 1×/2×/4×/10× live presets verified | Added shared 10× CSS monitoring scale; live CDP found all four buttons and clicking10× produced matrix scale10, aria-pressed, natural960x760. Pixelated coarse focus aid only; no Pi/network/raw impact. |
 | 2026-12-28 | Desktop Machine camera digital zoom | Passed — 1×/2×/4× live MJPEG presentation in overview and Camera page | Added monitoring-only CSS scale controls; raw APIs/bandwidth unchanged. Live Chromium CDP verified default1×, 2× matrix scale2, 4× scale4, aria state, natural960x760 and live Streaming capture. |
 | 2026-12-28 | Desktop HMI follows physical CCW90 IMX477 roll | Passed — direct upright landscape, identity transform, full stage | After the camera module was physically rolled90° CCW, firmware0.2.29 raw1920x1520 was already upright. Deployed HMI removed its old clockwise rule and mirror checks; live Chromium reported identity rotation and showed words upright/magnet right. See [`2026-12-28-desktop-imx477-ccw90-landscape.md`](2026-12-28-desktop-imx477-ccw90-landscape.md). |

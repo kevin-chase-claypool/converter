@@ -191,6 +191,27 @@
       '</div>';
   }
 
+  function refreshCameraZoomStill() {
+    if (app.camera.zoom <= 1 || app.camera.mode !== "preview" ||
+        !cameraCanStream() || typeof Image !== "function") return;
+    var image = content.querySelector && content.querySelector("[data-camera-zoom-still]");
+    if (!image || image.dataset.zoomStillBusy === "true") return;
+    image.dataset.zoomStillBusy = "true";
+    var next = new Image();
+    next.onload = function () {
+      if (image.parentNode && image.parentNode.querySelector &&
+          image.parentNode.querySelector("[data-camera-zoom-still]") === image) {
+        image.src = next.src;
+      }
+      image.dataset.zoomStillBusy = "false";
+    };
+    next.onerror = function () {
+      image.dataset.zoomStillBusy = "false";
+    };
+    next.src = "/api/camera/still?zoom=" + app.camera.zoom +
+      "&capture=" + Date.now();
+  }
+
   function cameraView() {
     var state = cameraState();
     if (state === "Loading") return cameraPlaceholder("Checking the Pi camera adapter.");
@@ -209,6 +230,12 @@
     }
     if (app.camera.mode === "overlay") {
       return cameraPlaceholder("Calibration overlay is unavailable until camera registration is commissioned.");
+    }
+    if (cameraCanStream() && app.camera.zoom > 1) {
+      return '<div class="camera-stage"><img class="' + cameraFeedClass() + '" data-camera-zoom-still alt="High-resolution zoomed view from the stationary camera" src="/api/camera/still?zoom=' +
+        encodeURIComponent(app.camera.zoom) + '&capture=' + Date.now() +
+        '"><span class="camera-stage-label">HQ capture zoom · ' + app.camera.zoom +
+        '× · ~1 fps</span></div>';
     }
     if (cameraCanStream()) {
       return '<div class="camera-stage"><img class="' + cameraFeedClass() + '" data-camera-stream alt="Live MJPEG view from the stationary camera" src="/api/camera/stream?session=' +
@@ -1894,6 +1921,9 @@
         loadCameraStatus(false);
       }
     }, 5000);
+    setInterval(function () {
+      refreshCameraZoomStill();
+    }, 1000);
     setInterval(function () {
       loadBattery();
     }, 30000);

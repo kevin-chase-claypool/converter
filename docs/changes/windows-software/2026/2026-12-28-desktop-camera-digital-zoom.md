@@ -4,7 +4,7 @@ date: 2026-12-28
 category: windows-software
 affected_categories:
   - windows-software
-status: verified
+status: superseded
 components:
   - hmi/desktop/desktop.css
   - hmi/desktop/desktop.js
@@ -20,9 +20,13 @@ tags:
   - converter-v2
 related:
   - WSW-20261228-002
+  - WSW-20261228-005
 ---
 
 # Add monitoring-only 1×/2×/4× digital zoom to the desktop Machine camera
+
+> Superseded for zoom above 1× by `WSW-20261228-005`: zoomed views now use
+> refreshed full-resolution still captures rather than enlarging MJPEG preview.
 
 ## Summary
 

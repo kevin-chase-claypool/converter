@@ -73,6 +73,12 @@ assert.match(
   "The machine camera must support 10x monitoring zoom"
 );
 assert.match(
+  source,
+  /data-camera-zoom-still/,
+  "Zoom above 1x must use refreshed full-resolution still captures instead of enlarging MJPEG preview pixels"
+);
+assert.match(source, /refreshCameraZoomStill/, "Zoomed still capture must be periodically refreshed");
+assert.match(
   desktopStyles,
   /\.live-preview\s*>\s*\.plasma-webgl\s*\{[^}]*position:\s*absolute[^}]*width:\s*100%[^}]*height:\s*100%/,
   "The plasma WebGL layer must resize with the live preview stage"

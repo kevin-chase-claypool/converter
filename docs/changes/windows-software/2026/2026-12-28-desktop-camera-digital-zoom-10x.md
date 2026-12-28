@@ -4,7 +4,7 @@ date: 2026-12-28
 category: windows-software
 affected_categories:
   - windows-software
-status: verified
+status: superseded
 components:
   - hmi/desktop/desktop.css
   - hmi/desktop/desktop.js
@@ -18,9 +18,14 @@ tags:
   - monitoring
 related:
   - WSW-20261228-003
+  - WSW-20261228-005
 ---
 
 # Extend desktop Machine camera monitoring zoom to 10×
+
+> Superseded for zoom above 1× by `WSW-20261228-005`: the 10× preset remains,
+> but now enlarges refreshed full-resolution captures rather than 960×760
+> MJPEG preview pixels.
 
 ## Summary
 

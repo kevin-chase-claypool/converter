@@ -909,7 +909,7 @@ body.embed-monitor .topbar {
   transform: translate(-50%, -50%);
 }
 
-/* Monitoring-only optical-pixel enlargement; API stills/MJPEG remain full frame. */
+/* Monitoring-only enlargement of full-resolution still snapshots used for zoom > 1. */
 .camera-stage .camera-feed.camera-zoom-2 {
   transform: translate(-50%, -50%) scale(2);
 }
@@ -918,7 +918,7 @@ body.embed-monitor .topbar {
   transform: translate(-50%, -50%) scale(4);
 }
 
-/* 10x is a coarse focus/framing aid; the 960px preview will be visibly pixelated. */
+/* 10x is a close-focus aid over refreshed 1920x1520 still captures. */
 .camera-stage .camera-feed.camera-zoom-10 {
   transform: translate(-50%, -50%) scale(10);
 }

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261228-desktop-camera-hq-zoom"></a>
+### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HMI/VERIFIED - Feed zoomed Machine camera views from full-resolution captures
+
+- CSS zoom above1× previously enlarged the960x760 MJPEG preview, making the
+  focused image look blurry/pixelated. Owner asked for capture zoom to maximize
+  manual focus. Implemented `refreshCameraZoomStill()`: 2×/4×/10× preload and
+  display `/api/camera/still` at full1920x1520 roughly once per second; 1×
+  remains low-bandwidth live MJPEG.
+- Zoomed refresh is browser-client-only, swaps after preload to avoid blank
+  flicker, and stops on return to1× or page close. No Pi service, camera,
+  raw still, MJPEG stream or metrology configuration changed.
+- Advanced CSS/JS cache key to `20261228-camera-hq-zoom`; smoke test passed.
+  Installed hashes matched:
+  JS `82277da1933e9bb6c8e711c696673175009cc1aacb5ffbf5dc0e6bb167a772af`,
+  CSS `12d0e7fcbb3e8e28cb293181c8e88cc8f8c979366487c9a772ce1b199a5b935e`,
+  index `63b76366c080b222abe1f59513c733fbf728e4482f50532f7acf9fa61f7eb241`.
+- Live CDP verified: 1× `/api/camera/stream` natural960x760 identity; 2×
+  `/api/camera/still` natural1920x1520 matrix scale2; after1.5s capture token
+  changed while size stayed1920x1520; 10× stayed full capture with scale10;
+  clicking1× restored MJPEG960x760.
+- Tradeoff: zoomed mode transfers about300–370KB per refresh at ~1fps while
+  active. Return to1× after focusing; reload resets zoom to1×. Feature is a
+  focus/monitoring aid, not metrology evidence; centered/no pan.
+- Evidence: `WSW-20261228-005`, supersedes zoom-source behavior in
+  `WSW-20261228-003`/`-004`, and
+  `docs/report/lab-notes/2026-12-28-desktop-camera-hq-zoom.md`.
+- Category: windows-software, hmi, camera, focus, digital-zoom, still-capture,
+  full-resolution.
+
 <a id="elog-20261228-desktop-camera-digital-zoom-10x"></a>
 ### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HMI/VERIFIED - Extend Machine camera monitoring zoom to 10×
 

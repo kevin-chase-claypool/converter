@@ -199,13 +199,15 @@ inside the shared landscape stage without cropping. This applies to
 camera presentation is unchanged. API stills, MJPEG bytes and calibration
 frames share the same unmirrored upright landscape orientation.
 
-The desktop Machine camera toolbar also provides **1× / 2× / 4× / 10× digital zoom**
-for close visual focus checks. This is CSS scaling of the received monitoring
-frames around the stage center; it adds no Pi CPU or network load and does not
-crop or alter `/api/camera/still`, `/api/camera/stream`, saved stills or
-metrology evidence. The default remains 1×. At 10× the `960x760` monitoring
-preview is intentionally enlarged for coarse focus/framing only and will look
-pixelated; it cannot supply metrology-level detail.
+The desktop Machine camera toolbar provides **1× / 2× / 4× / 10× digital zoom**
+for close visual focus checks. **1×** remains the low-bandwidth live MJPEG
+preview. Selecting **2×, 4× or 10×** switches that browser view to the
+full-resolution `1920x1520` `/api/camera/still` source, refreshed about once
+per second, then scales those full sensor pixels around the stage center.
+This preserves much more detail than enlarging the `960x760` MJPEG preview and
+requires only the requesting browser to poll stills while zoomed; it does not
+crop or alter raw stills, the MJPEG stream or metrology evidence. The default
+remains 1×. Higher zoom is a monitoring/focus aid, not a metrology record.
 
 Overview also exposes **Protected commissioning** whenever the HMI proxy and
 Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**.
