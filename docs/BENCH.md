@@ -12,6 +12,7 @@
 ## 2026-12
 
 - 2026-12-28 · [Desktop Machine camera digital zoom](report/lab-notes/2026-12-28-desktop-camera-digital-zoom.md)
+- 2026-12-28 · [Desktop Machine camera 10× digital zoom](report/lab-notes/2026-12-28-desktop-camera-digital-zoom-10x.md)
 - 2026-12-28 · [Desktop HMI upright IMX477 presentation](report/lab-notes/2026-12-28-desktop-imx477-upright.md)
 - 2026-12-28 · [Desktop HMI follows the physical CCW90 IMX477 roll](report/lab-notes/2026-12-28-desktop-imx477-ccw90-landscape.md)
 - 2026-12-22 · [Phone wide-viewport fill correction](report/lab-notes/2026-12-22-phone-wide-viewport-fill.md)

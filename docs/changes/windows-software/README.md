@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-28 | `WSW-20261228-004` | verified | [Extend desktop Machine camera monitoring zoom to 10×](2026/2026-12-28-desktop-camera-digital-zoom-10x.md) | `hmi`, `camera`, `mjpeg`, `digital-zoom`, `monitoring` |
 | 2026-12-28 | `WSW-20261228-003` | verified | [Add monitoring-only 1×/2×/4× digital zoom to the desktop Machine camera](2026/2026-12-28-desktop-camera-digital-zoom.md) | `hmi`, `desktop`, `camera`, `mjpeg`, `digital-zoom`, `monitoring`, `converter-v2` |
 | 2026-12-28 | `WSW-20261228-002` | verified | [Present the physically rolled IMX477 directly as upright landscape](2026/2026-12-28-desktop-imx477-physical-ccw90-landscape.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `landscape`, `converter-v2` |
 | 2026-12-28 | `WSW-20261228-001` | superseded | [Present the unmirrored IMX477 frame upright in the desktop machine camera](2026/2026-12-28-desktop-camera-upright-imx477.md) | `hmi`, `desktop`, `camera`, `imx477`, `orientation`, `rotation`, `converter-v2` |

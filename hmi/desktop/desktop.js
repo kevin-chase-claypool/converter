@@ -176,13 +176,14 @@
   }
 
   function cameraFeedClass() {
-    return app.camera.zoom === 4 ? "camera-feed camera-zoom-4" :
+    return app.camera.zoom === 10 ? "camera-feed camera-zoom-10" :
+      app.camera.zoom === 4 ? "camera-feed camera-zoom-4" :
       app.camera.zoom === 2 ? "camera-feed camera-zoom-2" : "camera-feed";
   }
 
   function cameraZoomButtons() {
     return '<div class="camera-zoom-buttons" role="group" aria-label="Machine camera digital zoom">' +
-      [1, 2, 4].map(function (zoom) {
+      [1, 2, 4, 10].map(function (zoom) {
         return '<button type="button" class="button' + (app.camera.zoom === zoom ? ' active' : '') +
           '" data-camera-zoom="' + zoom + '" aria-pressed="' + (app.camera.zoom === zoom ? 'true' : 'false') +
           '" title="Monitoring zoom only; raw stills are unchanged">' + zoom + '×</button>';

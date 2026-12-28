@@ -918,6 +918,11 @@ body.embed-monitor .topbar {
   transform: translate(-50%, -50%) scale(4);
 }
 
+/* 10x is a coarse focus/framing aid; the 960px preview will be visibly pixelated. */
+.camera-stage .camera-feed.camera-zoom-10 {
+  transform: translate(-50%, -50%) scale(10);
+}
+
 .camera-stage-label {
   position: absolute;
   left: 12px;

@@ -66,6 +66,12 @@ assert.match(
   /\.camera-stage\s+\.camera-feed\.camera-zoom-4\s*\{[^}]*scale\(4\)/,
   "The machine camera must support 4x monitoring zoom"
 );
+assert.match(source, /\[1,\s*2,\s*4,\s*10\]/, "Machine camera must expose 10x zoom");
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed\.camera-zoom-10\s*\{[^}]*scale\(10\)/,
+  "The machine camera must support 10x monitoring zoom"
+);
 assert.match(
   desktopStyles,
   /\.live-preview\s*>\s*\.plasma-webgl\s*\{[^}]*position:\s*absolute[^}]*width:\s*100%[^}]*height:\s*100%/,
