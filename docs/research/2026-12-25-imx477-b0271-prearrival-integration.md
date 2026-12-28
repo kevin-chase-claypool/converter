@@ -21,12 +21,12 @@
   sample.
 - Evidence: `RPSW-20261228-001` and
   [`2026-12-28-imx477-live-capture.md`](../report/lab-notes/2026-12-28-imx477-live-capture.md).
-- Orientation correction `0.2.29`: sensor HMIRROR/VFLIP are unset, giving
-  unmirrored landscape raw pixels from the sideways physical mount. Desktop
-  HMI change `WSW-20261228-001` rotates them clockwise 90°; printed words read
-  normally and the A-axis motor is lower-left. Evidence:
-  `RPSW-20261228-002` and
-  [`2026-12-28-imx477-unmirrored-raw.md`](../report/lab-notes/2026-12-28-imx477-unmirrored-raw.md).
+- Orientation correction `0.2.29`: sensor HMIRROR/VFLIP are unset. The camera
+  module was then physically rolled 90° counter-clockwise, giving upright
+  unmirrored landscape raw pixels. Desktop HMI change `WSW-20261228-002`
+  supersedes the earlier clockwise correction and displays the frame directly.
+  Evidence: `RPSW-20261228-002`, `HW-20261228-001`, and
+  [`2026-12-28-imx477-ccw90-safe-height.md`](../report/lab-notes/2026-12-28-imx477-ccw90-safe-height.md).
 
 ## Known hardware
 

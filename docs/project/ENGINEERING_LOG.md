@@ -1,5 +1,48 @@
 # Engineering Log
 
+<a id="elog-20261228-imx477-ccw90-safe-height"></a>
+### 🟩 2026-12-28 - HARDWARE/WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/VERIFIED - Roll fixed IMX477 CCW90, stop at pen-limited height and refocus
+
+- Owner physically rolled the IMX477 module 90° counter-clockwise on the
+  fixed west mount. With firmware `0.2.29` HMIRROR/VFLIP off, raw frames
+  became upright unmirrored landscape; desktop HMI `WSW-20261228-002`
+  superseded the earlier clockwise presentation and displays raw directly.
+- The wider1920-pixel/75° axis now crosses the west-perimeter-to-center
+  corridor. Owner lowered the fixed camera to the closest height that avoids
+  a moving pen accidentally striking it and confirmed that further lowering
+  is mechanically unsafe. Pen clearance is the hard minimum, not optics.
+- Stale Pi-adapter/browser frames initially made the pre-final height look
+  current. After restarting `xytheta-camera.service`, requesting direct
+  `no-store` images with unique query strings and moving the gantry clear, the
+  true stationary final-height frame was `254,641` bytes, SHA-256
+  `4ad43e4781706eb02e2e8337048951a21b61dcb17bfe1237825fd6030c73e1da`.
+  It was upright unmirrored landscape with the sheet larger in frame, but the
+  headline was barely readable, small text was unreadable, and white paper was
+  heavily overexposed. The earlier sharp plateau belonged to the older cached
+  height and is not valid at the final closer distance.
+- Repeated small focus movements near the wrong position had no material
+  effect. Pulling focus fully back reduced headline gradient p99 to `3.61`
+  and made the sheet nearly featureless. Turning the lens in the opposite
+  direction toward close focus produced a sharp direct stationary frame:
+  `368,831` bytes, SHA-256
+  `ab99d468b1acdbd2d9492367e58fe339ae7f9780f7d9a473c7675a9cfb6d6a0c`.
+  Headline and small body text were clearly readable.
+- On identical final-height ROIs, headline normalized Laplacian rose
+  `0.150 -> 0.624`, headline gradient p99 `8.0 -> 72.0`, body gradient p99
+  `6.0 -> 64.7`, and body Laplacian variance `3.77 -> 612.8`.
+- Live deployed HMI reported preview`960x760` with transform
+  `matrix(1,0,0,1,-643,-441.75)`—translation only, identity rotation/no
+  reflection. Screenshot SHA-256:
+  `b0d7101a00f4c1e6970fceb8f3e7d0e36777fd36bc3925ef3572550d03c2448f`.
+- White paper approaches saturation while the dark bed drives auto-exposure;
+  use a medium-gray target or reduced diffuse lighting for later contrast
+  calibration. Freeze/mark the successful focus setting and exact
+  perpendicular lens-to-bed distance.
+- Evidence: `HW-20261228-001`, `RPSW-20261228-002`, `WSW-20261228-002`,
+  `docs/report/lab-notes/2026-12-28-imx477-ccw90-safe-height.md`.
+- Category: hardware, windows-software, rp23cnc-software, camera, imx477,
+  mount, orientation, focus-verified, pen-clearance.
+
 <a id="elog-20261228-imx477-unmirrored-orientation"></a>
 ### 🟩 2026-12-28 - RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Remove IMX477 mirror and match the operator's upright text reference
 

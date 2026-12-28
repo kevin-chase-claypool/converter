@@ -23,10 +23,12 @@ describes the current architecture rather than the retired CoreZB concept.
   consecutive direct stills, the unchanged Pi full-resolution still and an
   eight-frame Pi-loopback preview sample are hardware-verified. OV5647 support
   remains compiled but was not re-tested after the swap. Sensor mirror/flip
-  are disabled so raw pixels are unmirrored; the desktop HMI turns the
-  sideways-mounted landscape source clockwise 90° into operator portrait
-  view. Focus, exposure/white balance, coverage and metrology cadence remain
-  open.
+  are disabled and the camera module was physically rolled 90°
+  counter-clockwise, so raw pixels and the desktop HMI are both upright
+  unmirrored landscape with no software rotation. The mount is at the closest
+  safe height that clears the moving pen, and the manual lens was refocused
+  there until headline and small body text were readable. Exposure/white
+  balance, exact working distance, coverage and metrology cadence remain open.
 - **Fiducial ring:** the 20-tag `tag36h11` B00–B19 outer-1-inch design is
   generated, including the east index-magnet clearance. It is not yet
   installed, physically decoded at the final mounted optics or commissioned.

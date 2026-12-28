@@ -13,6 +13,7 @@
 
 - 2026-12-28 · [Unmirror the IMX477 raw frame](report/lab-notes/2026-12-28-imx477-unmirrored-raw.md)
 - 2026-12-28 · [IMX477 live capture on the ESP32-P4 endpoint](report/lab-notes/2026-12-28-imx477-live-capture.md)
+- 2026-12-28 · [IMX477 CCW90 roll, safe height and final focus](report/lab-notes/2026-12-28-imx477-ccw90-safe-height.md)
 - 2026-12-25 · [Provisional bed tape A–D marker sweep](report/lab-notes/2026-12-25-bed-tape-provisional-marker-sweep.md)
 - 2026-12-25 · [Provisional A-D tape fine rotation sweep](report/lab-notes/2026-12-25-bed-tape-fine-rotation-sweep.md)
 - 2026-12-25 · [OV5647 temporal brightness/color stability diagnosis](report/lab-notes/2026-12-25-ov5647-temporal-brightness-color-stability.md)

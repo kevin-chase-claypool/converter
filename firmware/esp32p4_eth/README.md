@@ -191,11 +191,10 @@ Version `0.2.29` removes the IMX477 sensor mirror:
   correct left/right chirality in direct ESP32 and Pi stills. The signed
   `0.2.29` image is `1,026,240` bytes, SHA-256
   `ea8613e2c83e5a2eee21f55a6a8c46c7903567d0ca0bb551a3a658207c11adf9`.
-- Raw `1920x1520` frames remain landscape and are rotated 90°
-  counter-clockwise relative to the operator portrait frame because the
-  sensor is mounted sideways. The desktop HMI applies a clockwise 90°
-  presentation rotation and no reflection. The raw API bytes remain
-  unmirrored for calibration.
+- The camera module was subsequently physically rolled 90° counter-clockwise
+  on its fixed mount. Raw `1920x1520` frames are now upright unmirrored
+  landscape, and the desktop HMI displays them directly with no rotation or
+  reflection. Raw API bytes and operator pixels share one orientation.
 - Evidence: `RPSW-20261228-002`, `WSW-20261228-001` on `v2/csharp-desktop`,
   and
   [2026-12-28 IMX477 unmirrored raw](../../docs/report/lab-notes/2026-12-28-imx477-unmirrored-raw.md).

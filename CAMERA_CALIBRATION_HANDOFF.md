@@ -46,7 +46,7 @@ and [ADR-021](docs/decisions/ADR-021-optional-post-print-recalibration-workflow.
 |---|---|
 | Camera motion | The earlier moving CoreZB/CoreXY camera gantry was removed. Current arrangement is a fixed camera at the west side on an upside-down 3030 L, looking at the rotating bed. Do not add gantry homing/pose assumptions. |
 | Camera endpoint | ESP32-P4-POE-ETH is on the closed plotter LAN at `10.10.10.3/24`; the Pi4 is `10.10.10.1`, RP23CNC `10.10.10.2`. The endpoint serves `/health`, `/camera/status`, `/camera/frame.jpg` and signed OTA routes. |
-| Deployed camera/firmware | Signed firmware `0.2.29` runs on the ESP32-P4 at `10.10.10.3`, uses `esp_video 2.4.1` and `esp_cam_sensor 2.4.0`, and reports the installed IMX477 at SCCB `0x1a`, chip ID `0x0477`, `ready`, `1920x1520`, JPEG quality `80`. Sensor HMIRROR/VFLIP are off, so direct raw frames are unmirrored landscape pixels from the sideways mount. The desktop HMI rotates that source clockwise 90° for the operator portrait view; printed text reads normally and the A-axis motor is lower-left/SW. Ten consecutive direct requests returned valid RGB JPEGs showing the mounted bed scene. OV5647 support remains compiled but was not re-tested after the swap. |
+| Deployed camera/firmware | Signed firmware `0.2.29` runs on the ESP32-P4 at `10.10.10.3`, uses `esp_video 2.4.1` and `esp_cam_sensor 2.4.0`, and reports the installed IMX477 at SCCB `0x1a`, chip ID `0x0477`, `ready`, `1920x1520`, JPEG quality `80`. Sensor HMIRROR/VFLIP are off. The camera module was physically rolled 90° counter-clockwise and lowered to the closest safe height above the moving pen, so raw frames are unmirrored upright landscape and the desktop HMI displays them directly without rotation. The manual lens was refocused at that final height; headline and small body text are readable. OV5647 support remains compiled but was not re-tested after the swap. |
 | Installed camera | Arducam B0271 IMX477 is installed and hardware-verified for detection, ISP RGB565 output, PSRAM/JPEG capture and direct/Pi still delivery. Its listed lens is 3.9 mm M12, 75° horizontal FOV, F2.8 manual focus; primary sensor mode is `1920x1520` RAW10 2x2-binned. Focus, distortion/intrinsics, exposure and white balance, coverage at the mounted height, metrology cadence and sustained thermal/bandwidth margin remain qualification gates. |
 | Fiducial ring | Generated printable prototype: 20 tag36h11 IDs B00-B19, outer 1 inch of an 18-inch bed, 18° pitch, +9° installation tilt, east magnet centered between B19/B00. Repository evidence contains no accepted physical first article, installed-ring record or physical optical commissioning. |
 | A-D tape | Useful pre-ring/session-local markers and later independent checkpoints. They are not part of ring fitting and are not required for ring registration. |
@@ -301,8 +301,14 @@ connected.
   ID `0x0477`, `ready` at `1920x1520`, ten consecutive valid RGB JPEGs, one
   unchanged Pi still, and eight decodable transcoded preview frames in a
   four-second Pi-loopback sample. Raw pixels are unmirrored landscape; the
-  desktop HMI's clockwise quarter-turn preserves text chirality and places
-  the A-axis motor at lower-left. These are direct/Pi-adapter checks, not a
+  camera was physically rolled 90° counter-clockwise; raw pixels and the
+  desktop HMI are upright unmirrored landscape with no software rotation.
+  The final height is limited by pen clearance, not optics: the pen could
+  strike a lower camera. The true stationary final-height frame initially
+  exposed severe defocus after stale-frame cleanup; turning from the wrong
+  far-focus extreme toward close focus restored readable text (headline
+  normalized sharpness `0.150 -> 0.624`, body gradient p99 `6.0 -> 64.7`).
+  The white sheet remains bright. These are direct/Pi-adapter checks, not a
   phone/Tailscale or long-run benchmark.
 - The software/synthetic checks above do not claim an installed ring, real
   covariance, live rolling-calibration activation, optical qualification or a
