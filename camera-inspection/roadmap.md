@@ -1,6 +1,6 @@
 # Implementation roadmap and unresolved engineering questions
 
-> **Current-camera override (2026-12-26):** Early CoreZB phases and open
+> **Current-camera override (2026-12-28):** Early CoreZB phases and open
 > questions below are retained as history; the camera gantry was removed.
 > Active architecture is the fixed west-side camera with rotating bed.
 > Current end-to-end state and next priorities are in
@@ -14,6 +14,11 @@
 - [x] Verify the exact ESP32-P4-ETH, Waveshare OV5647/ribbon and driver path
   through real 800×800 and 800×1280 hardware-JPEG captures. PSRAM headroom,
   sustained thermal margin and video transports remain uncharacterized.
+- [x] Bring the installed Arducam B0271 IMX477 live on the ESP32-P4: firmware
+  `0.2.28` with `esp_video 2.4.1` detects chip `0x0477`, reports ready at
+  `1920x1520`, and returned ten consecutive valid direct JPEGs plus a
+  full-resolution Pi still and eight `960x760` preview frames. Focus,
+  exposure/white balance, coverage and metrology cadence remain open.
 - [ ] Verify network switch ports, 12 V input and PoE module compatibility.
 - [ ] Establish mechanical drawings, bed dimensions, camera field of view, working distance and lighting.
 
@@ -47,10 +52,10 @@
   angular residuals, and independent A-D checkpoints. Synthetic tests cover
   all gate outcomes, tamper-evident hashing and zero motion/mesh authority;
   provisional, ring-calibrated and fully accepted states are distinct.
-- [ ] Supply real IMX477 and installed-ring evidence to the bring-up command;
-  tune the provisional checkerboard/stability/tape gates from measured data
-  and replace the synthetic bundle with the accepted physical installation
-  record.
+- [ ] Supply real focused IMX477 framing/stability/intrinsics evidence and
+  installed-ring evidence to the bring-up command; tune the provisional
+  checkerboard/stability/tape gates from measured data and replace the
+  synthetic bundle with the accepted physical installation record.
 - [ ] Bring up camera and Ethernet streaming.
 - [ ] Implement timestamped camera gantry pose reporting.
 - [ ] Test power, EMI, cable chain and Ethernet reliability.

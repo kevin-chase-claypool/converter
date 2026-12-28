@@ -2,7 +2,25 @@
 
 - Date: 2026-12-25
 - Camera: Arducam mini IMX477, Amazon `B0B1MN721K`, model B0271
-- Status: driver/IPA compiled into firmware0.2.19; hardware bring-up pending
+- Status: installed and live in firmware `0.2.28`; detection, ISP, hardware
+  JPEG and direct/Pi still delivery verified. Optical and metrology
+  qualification remain open.
+
+## Post-arrival verification (2026-12-28)
+
+- The earlier compile-only port targeted `esp_video 2.2.0`; it detected the
+  sensor and accepted stream-on but completed no MIPI frames.
+- Firmware `0.2.28` uses `esp_video 2.4.1` with `esp_cam_sensor 2.4.0` on
+  ESP-IDF `5.5.4`, a contiguous PSRAM USERPTR arena and explicit sensor
+  test-pattern disable. `/camera/status` reports `IMX477`, chip ID `0x0477`,
+  `ready`, `1920x1520`, JPEG quality `80`, and an advancing frame count.
+- Ten consecutive direct requests returned decodable `1920x1520` RGB JPEGs
+  of `364,853-366,758` bytes. The first live frame showed the mounted bed
+  scene. Pi `/api/v1/still` returned the unchanged full frame, and the Pi
+  preview route returned eight `960x760` frames in a four-second local
+  sample.
+- Evidence: `RPSW-20261228-001` and
+  [`2026-12-28-imx477-live-capture.md`](../report/lab-notes/2026-12-28-imx477-live-capture.md).
 
 ## Known hardware
 
@@ -13,7 +31,7 @@
 - Current ESP32-P4 endpoint: GPIO7/8 SCCB,I2C100kHz after integration;
   static Ethernet/OTA unchanged.
 
-## Software now staged
+## Software foundation originally staged (now upgraded)
 
 - Local GPL-2.0-only `esp_cam_sensor_imx477` component derived from community
   commit `ac2ff97b114d9f2f240554378e3d149e49b9d1a0`, adapted to existing
@@ -53,15 +71,17 @@
 8. Commission the B00-B19 ring and recheck A-D as independent points. Keep
    any A-D checkpoint advisory rather than feeding it into the ring fit.
 
-## Unverified risks
+## Remaining unverified risks
 
-- Driver/ISP/IPA configuration is compile-verified only; actual B0271 color
-  and auto-exposure behavior may require tuning.
-- Board/CSI cable physical compatibility is not proven until fitted.
+- Detection, framing, PSRAM/JPEG operation and live delivery are verified;
+  focus, lens distortion/intrinsics, exposure and white-balance quality,
+  field coverage at bed height and metrology cadence still require the
+  guided bring-up gates.
 - GPL-2.0-only driver means combined firmware distribution must preserve the
   licence/source notices and GPL obligations.
-- Large-frame PSRAM/JPEG allocation and sustained Ethernet/stream latency are
-  unmeasured. Current HMI consumes dimensions from `/camera/status`; it does
-  not require800x1280, but preview scaling/bandwidth should be measured.
-- Optical coverage/scale cannot be inferred solely from75°H; verify on the
-  actual mounted geometry and remove lens distortion in calibration.
+- Short-run direct capture and Pi-loopback preview are measured; sustained
+  thermal, long-duration Ethernet/stream and end-to-end phone/Tailscale
+  margin remain open.
+- Optical coverage/scale cannot be inferred solely from the listed `75°H`;
+  verify on the actual mounted geometry and remove lens distortion in
+  calibration.

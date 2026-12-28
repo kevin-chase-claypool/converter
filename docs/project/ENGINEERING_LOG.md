@@ -1,5 +1,51 @@
 # Engineering Log
 
+<a id="elog-20261228-imx477-compatible-stack-live-capture"></a>
+### 🟩 2026-12-28 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Upgrade the ESP32 camera stack and bring IMX477 live at 1920x1520
+
+- Owner installed the Arducam B0271 IMX477 and required software compatibility
+  rather than further cable or orientation changes. The sensor answered SCCB
+  at `0x1a` with chip ID `0x0477` and accepted stream-on, but the compile-only
+  `esp_video 2.2.0` port completed no frames.
+- Upgraded to `esp_video 2.4.1` and `esp_cam_sensor 2.4.0` on ESP-IDF `5.5.4`;
+  kept OV5647 on MMAP and gave IMX477 a contiguous three-buffer PSRAM USERPTR
+  arena. Firmware `0.2.27` exposed the next defect: warm-up requeued buffers
+  without restoring `m.userptr` and `length`. Firmware `0.2.28` restores the
+  selected buffer pointer/length and explicitly writes `0x0600=0` on every
+  mode selection so a diagnostic colour-bar pattern cannot survive an OTA
+  reset while the sensor stays powered.
+- Signed `0.2.28` is `1,026,240` bytes, SHA-256
+  `dd09c067790a8c8d2987427e6c940118eaaa544bff2202f59b07c46f351a97ce`;
+  the production Pi OTA installed it and the board booted `ota_0` with
+  healthy 100 Mbps full-duplex Ethernet.
+- `/camera/status` reports `IMX477`, chip ID `1143`, `ready`, `1920x1520`,
+  quality `80` and `frames_encoded` advancing. The first live frame was
+  `364,310` bytes (SHA-256
+  `1f31ef34e7bd48ad7b7d1ec747d47ebd76f747a76ffb85ea802feed812b9f86b`)
+  and visibly showed the bed, tape and mounted hardware rather than a test
+  pattern. Ten consecutive requests produced decodable `1920x1520` RGB JPEGs
+  of `364,853-366,758` bytes with mean R/G/B ranges `33.30-33.90`,
+  `77.99-79.15`, `55.40-56.45`.
+- Pi `/api/v1/still` returned an unchanged `1920x1520` JPEG of `367,348`
+  bytes. A four-second Pi-loopback `/api/v1/stream` sample held eight
+  decodable `960x760` preview frames totaling `627,791` bytes (about
+  `157 KB/s`), with the final seven frames stable. This is not a phone/
+  Tailscale end-to-end benchmark.
+- Failed approaches retained as evidence: the `2.2.0` compile-only stack made
+  no frames; missing USERPTR restoration failed at warm-up; not clearing
+  `0x0600` produced neon stripes from persisted sensor state. No cable
+  reseat, orientation change, alternate camera or hardware replacement was
+  used for this fix.
+- Remaining qualification: focus, distortion/intrinsics, exposure and white
+  balance, field coverage at bed height, metrology cadence, sustained thermal
+  and bandwidth margin, real ring/covariance data and the live rolling-mesh
+  adapters. OV5647 remains compiled but was not re-tested after the swap.
+- Evidence: `RPSW-20261228-001`;
+  `docs/report/lab-notes/2026-12-28-imx477-live-capture.md`; firmware,
+  camera-handoff, architecture, hardware/BOM and roadmap updates.
+- Category: rp23cnc-software, hardware, camera, imx477, esp32-p4, mipi-csi,
+  jpeg.
+
 <a id="elog-20261226-camera-calibration-handoff"></a>
 ### 🟩 2026-12-26 - WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/HARDWARE/IMPLEMENTED - Add authoritative camera/ring calibration handoff and suppress stale CoreZB guidance
 

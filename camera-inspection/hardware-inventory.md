@@ -1,10 +1,11 @@
 # Hardware inventory — XYθ plotter and CoreZB camera inspection
 
-> **Historical procurement snapshot; current override (2026-12-26):** The
+> **Historical procurement snapshot; current override (2026-12-28):** The
 > CoreZB/CoreXY gantry rows below are canceled, not active purchases or work.
 > The present camera is fixed on an upside-down 3030 L at the west side of
-> the rotating bed. Firmware `0.2.19` includes both OV5647 (currently fitted)
-> and IMX477 (staged, not hardware-qualified). Current status is summarized in
+> the rotating bed. Firmware `0.2.28` is live with the installed Arducam B0271
+> IMX477 at `1920x1520`; detection, ISP/JPEG and direct/Pi still delivery are
+> hardware-verified. Current status is summarized in
 > [`../CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md) and
 > [`architecture.md`](architecture.md); treat old OV5647-only and CoreZB rows
 > here as historical.
@@ -46,8 +47,8 @@
 
 | Hardware | Model / details discussed | Status | Verification needed |
 |---|---|---|---|
-| Vision MCU board | UeeKKoo `ESP32-P4-POE-ETH`, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | **Owned / commissioning** | ESP32-P4 rev v3.2 and 32 MB onboard flash identified over USB; headless Ethernet/OTA foundation is bench-verified. Verify production PoE class/port, CSI pinout/driver, and camera throughput |
-| CSI camera | Waveshare Pi Camera Module Kit, 5 MP OV5647 adjustable focus (Amazon ASIN `B071VSVY5X`, confirmed by user) | **Owned, connected, detected and capturing on the ESP32-P4** | After correcting/reseating both ribbon ends and PoE cycling, SCCB address `0x36` responds. Firmware v0.2.7 returns clean 800x1280 hardware-JPEG stills through the PI4; v0.2.6 used 800x800. A 30 s unmounted 2 Hz soak and a 10 s maximum-rate HTTP loop completed without an invalid frame. Mechanical focus/lens setting, orientation and metrology quality still require downward mounting |
+| Vision MCU board | UeeKKoo `ESP32-P4-POE-ETH`, Amazon ASIN `B0FN7JQ2V8`, pre-soldered headers | **Owned / deployed and capturing** | ESP32-P4 rev v3.2 and 32 MB onboard flash identified over USB; production PoE/network, signed OTA and camera capture verified. Firmware `0.2.28` returns IMX477 `1920x1520` JPEGs directly and through the Pi still/preview adapter |
+| CSI camera | Arducam Mini 12.3MP HQ IMX477 M12, model B0271 (Amazon ASIN `B0B1MN721K`) | **Installed, detected and capturing on the ESP32-P4** | SCCB `0x1a`, chip ID `0x0477`; `esp_video 2.4.1`/`esp_cam_sensor 2.4.0` reports ready at `1920x1520`, quality 80. Ten consecutive direct stills, one Pi full still and an eight-frame Pi preview sample decoded. Historical OV5647 row below is superseded |
 | CSI cable | 200 mm 22-to-15-pin ribbon | **Selected; purchase unconfirmed** | Pinout, orientation, length suitability |
 | Network switch | Steloproad 3-port Gigabit PoE switch, 12–48 V advertised | **Selected; purchase unconfirmed** | Actual port count, 12 V input and PoE output capability |
 | Lighting | BTF-LIGHTING 12 V, 4000 K COB LED strip | **Selected; purchase unconfirmed** | Two ~500 mm stationary segments, wiring |

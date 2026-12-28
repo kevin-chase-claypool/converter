@@ -1,6 +1,6 @@
 # Camera Inspection Architecture
 
-Current as of 2026-12-26. For end-to-end project state, hardware arrivals,
+Current as of 2026-12-28. For end-to-end project state, hardware arrivals,
 rolling-calibration decisions and next work, start with
 [`CAMERA_CALIBRATION_HANDOFF.md`](../CAMERA_CALIBRATION_HANDOFF.md). This page
 describes the current architecture rather than the retired CoreZB concept.
@@ -17,11 +17,13 @@ describes the current architecture rather than the retired CoreZB concept.
 - **Vision node:** ESP32-P4-PoE-ETH at `10.10.10.3/24`, with the camera on
   MIPI-CSI, hardware-JPEG still capture, `/camera/status`,
   `/camera/frame.jpg`, and signed OTA through the Pi.
-- **Sensor state:** firmware `0.2.19` auto-detects the currently fitted
-  OV5647 (`0x36`, chip ID `0x5647`) and the Arducam B0271 IMX477 replacement
-  (`0x1a`, chip ID `0x0477`). The OV5647 path is live and stability-verified
-  at 800×1280. The IMX477 driver/IPA is compile-verified but the module is
-  not yet fitted or hardware-qualified.
+- **Sensor state:** firmware `0.2.28` uses `esp_video 2.4.1` and
+  `esp_cam_sensor 2.4.0` for the installed Arducam B0271 IMX477 (`0x1a`,
+  chip ID `0x0477`). `/camera/status` is `ready` at `1920x1520`; ten
+  consecutive direct stills, the unchanged Pi full-resolution still and an
+  eight-frame Pi-loopback preview sample are hardware-verified. OV5647 support
+  remains compiled but was not re-tested after the swap. Focus,
+  exposure/white balance, coverage and metrology cadence remain open.
 - **Fiducial ring:** the 20-tag `tag36h11` B00–B19 outer-1-inch design is
   generated, including the east index-magnet clearance. It is not yet
   installed, physically decoded at the final mounted optics or commissioned.
@@ -146,8 +148,10 @@ unchanged validation/Apply gates. No SciPy/spline runtime goes to Pi/ESP32.
 
 ## Known live-integration gaps
 
-- Mounted IMX477 PSRAM/JPEG/FOV/focus/exposure/cadence and real covariance are
-  unmeasured; ring first article, decode, retention and coordinates are pending.
+- IMX477 PSRAM/JPEG and direct/Pi delivery are verified. Mounted FOV/focus,
+  exposure/white balance, metrology cadence, sustained thermal/bandwidth
+  margin and real covariance remain unmeasured; ring first article, decode,
+  retention and coordinates are pending.
 - Pose-synchronized capture packaging, retry/resume transfer, live post-print
   ink analysis and Pi activation/rollback adapters are not connected.
 - Guided bring-up is an offline CLI, not an embedded Converter/HMI page.

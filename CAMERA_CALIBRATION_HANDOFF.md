@@ -6,9 +6,9 @@ This guide covers the fixed camera, the fiducial ring and the steps for
 checking bed calibration. See the [project index](README.md#project-index)
 for the rest of the machine.
 
-**Snapshot:** 2026-12-26, with the implemented software foundation through
-commit `4d71032d`. Re-run `git log`/`git status` and inspect current source
-before assuming this snapshot is still the latest state.
+**Snapshot:** 2026-12-28, after live IMX477 bring-up on firmware `0.2.28`.
+Re-run `git log`/`git status` and inspect current source before assuming this
+snapshot is still the latest state.
 
 ## North-star goal
 
@@ -45,8 +45,8 @@ and [ADR-021](docs/decisions/ADR-021-optional-post-print-recalibration-workflow.
 |---|---|
 | Camera motion | The earlier moving CoreZB/CoreXY camera gantry was removed. Current arrangement is a fixed camera at the west side on an upside-down 3030 L, looking at the rotating bed. Do not add gantry homing/pose assumptions. |
 | Camera endpoint | ESP32-P4-POE-ETH is on the closed plotter LAN at `10.10.10.3/24`; the Pi4 is `10.10.10.1`, RP23CNC `10.10.10.2`. The endpoint serves `/health`, `/camera/status`, `/camera/frame.jpg` and signed OTA routes. |
-| Deployed camera/firmware | Signed firmware `0.2.19` auto-detects OV5647 (`0x36`, chip ID `0x5647`) and IMX477 (`0x1a`, chip ID `0x0477`). The currently fitted/verified OV5647 is ready at `800x1280`; its post-boot brightness/color gate passes after discarding the transitional first frame. |
-| Replacement camera | Arducam B0271 IMX477 is selected/purchased and its ESP32-P4 driver/IPA is compiled into `0.2.19`, but there is no repository evidence it is installed or hardware-qualified. Detection, PSRAM/JPEG allocation, real exposure/color, focus, FOV and stability remain arrival gates. Its listed lens is 3.9 mm M12, 75° horizontal FOV, F2.8 manual focus; primary sensor mode is `1920x1520` RAW10 2x2-binned. |
+| Deployed camera/firmware | Signed firmware `0.2.28` runs on the ESP32-P4 at `10.10.10.3`, uses `esp_video 2.4.1` and `esp_cam_sensor 2.4.0`, and reports the installed IMX477 at SCCB `0x1a`, chip ID `0x0477`, `ready`, `1920x1520`, JPEG quality `80`. Ten consecutive direct requests returned valid RGB JPEGs showing the mounted bed scene. OV5647 support remains compiled but was not re-tested after the swap. |
+| Installed camera | Arducam B0271 IMX477 is installed and hardware-verified for detection, ISP RGB565 output, PSRAM/JPEG capture and direct/Pi still delivery. Its listed lens is 3.9 mm M12, 75° horizontal FOV, F2.8 manual focus; primary sensor mode is `1920x1520` RAW10 2x2-binned. Focus, distortion/intrinsics, exposure and white balance, coverage at the mounted height, metrology cadence and sustained thermal/bandwidth margin remain qualification gates. |
 | Fiducial ring | Generated printable prototype: 20 tag36h11 IDs B00-B19, outer 1 inch of an 18-inch bed, 18° pitch, +9° installation tilt, east magnet centered between B19/B00. Repository evidence contains no accepted physical first article, installed-ring record or physical optical commissioning. |
 | A-D tape | Useful pre-ring/session-local markers and later independent checkpoints. They are not part of ring fitting and are not required for ring registration. |
 | Converter/HMI integration | Core post-print and bring-up calculations live in the main Python converter tree. The deployed Turnstone camera service and Converter V2/phone UI live on the separate `v2/csharp-desktop` worktree/branch. The guided bring-up is currently an offline CLI, not a Converter or HMI page. |
@@ -196,8 +196,11 @@ The intended operational split is:
 The continuous HMI/phone preview is **monitoring only**. Current deployed
 preview downscales polling JPEGs to 960-pixel longest edge at quality 75
 (roughly 2.65 fps measured on mounted OV5647), while `/api/v1/still` preserves
-full upstream JPEG. Preview frames are never written to metrology capture
-records. IMX477 preview/CPU/cadence/bandwidth are unmeasured.
+the full upstream JPEG. Preview frames are never written to metrology capture
+records. On the installed IMX477, a four-second Pi-loopback sample returned
+eight `960x760` preview frames (`627,791` bytes, about `157 KB/s`, roughly
+2 fps). End-to-end phone/Tailscale throughput, long-run CPU/thermal behavior
+and metrology cadence remain unmeasured.
 
 ## One 360° capture: completeness and timing
 
@@ -243,8 +246,9 @@ For one continuous start-to-stop revolution, acceleration consumes
 `0.0833 s` and about `20.83 motor deg` at each end. Theoretical motion time is
 about **8.75 s**, with no settle/capture overhead. At 200 mm radius the rim is
 moving about 145 mm/s; sub-0.2 mm motion blur would need roughly a 1.4 ms
-exposure or strobe. IMX477 real exposure and cadence are unmeasured, so do
-not assume full-speed continuous capture is metrology-quality.
+exposure or strobe. IMX477 exposure and cadence during rotational capture are
+unmeasured, so do not assume full-speed continuous capture is
+metrology-quality.
 
 A safer first integration is stationary stop-and-capture. Motion-only times
 below assume equal segments, rest at every stop, and the stated limits:
@@ -260,10 +264,11 @@ startup/final validation/transfer. These are calculated estimates, not a
 measured IMX477 benchmark. Stop count must be chosen from measured horizontal
 and vertical FOV with overlap margin.
 
-Raw stills dominate package size. Current OV5647 full still measured about
-247 KB; IMX477 JPEG size is unmeasured and may be substantially larger. A
-48-frame package is therefore roughly 12 MB on current measurements and
-tens of MB for IMX; transfer happens only after manifest close.
+Raw stills dominate package size. The OV5647 full still measured about 247 KB;
+the installed IMX477 full-resolution quality-80 JPEGs measured
+`364,853-366,758` bytes in a ten-frame sample. A 48-frame package is therefore
+roughly 12 MB from the OV measurement or about 17.5 MB from the current IMX477
+sample; transfer happens only after manifest close.
 
 ## Implemented foundation and commits
 
@@ -289,11 +294,16 @@ connected.
   passed**.
 - Focused post-print + bed-compensation suite: **110 passed**, 2 optional
   OpenCV skips.
-- Documentation index check: passed for 649 change notes after this handoff
+- Documentation index check: passed for 651 change notes after this handoff
   documentation update.
-- These are software/synthetic checks. No physical IMX477, installed-ring,
-  real covariance, live rolling-calibration activation or physical speed
-  benchmark is claimed.
+- Physical IMX477 capture is verified on firmware `0.2.28`: detection at chip
+  ID `0x0477`, `ready` at `1920x1520`, ten consecutive valid RGB JPEGs, one
+  unchanged Pi still, and eight decodable transcoded preview frames in a
+  four-second Pi-loopback sample. These are direct/Pi-adapter checks, not a
+  phone/Tailscale or long-run benchmark.
+- The software/synthetic checks above do not claim an installed ring, real
+  covariance, live rolling-calibration activation, optical qualification or a
+  physical rotational speed benchmark.
 
 ## Next actions, in priority order
 
@@ -304,10 +314,11 @@ connected.
    known bed angles is the recommended first slice; close manifest with
    per-frame pose, camera/profile/calibration identities and coverage checks.
    Send only closed packages to Windows; preview remains non-metrology.
-3. **Fit IMX477 and run guided hardware gates:** verify sensor/chip,
-   PSRAM/JPEG, exposure/color, focus, real FOV from center to outer print
-   west/east, working distance, tag decode margin, stability and 1920x1520
-   production path.
+3. **Complete IMX477 guided hardware gates:** sensor/chip, PSRAM/JPEG and the
+   `1920x1520` still/preview path now pass. Measure focus and
+   distortion/intrinsics, exposure/color stability, real FOV from bed center
+   to outer print west/east, working distance and tag decode margin, then
+   record the accepted bring-up bundle.
 4. **Print/measure/install ring:** first-article dimensional/contrast checks,
    repeatable fastening, multi-angle B00-B19 capture in calibrated plane,
    orbit fit and acceptance bundle.

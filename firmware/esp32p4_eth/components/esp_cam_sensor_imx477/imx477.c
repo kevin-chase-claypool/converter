@@ -64,6 +64,16 @@
 
 static const char *TAG = "imx477";
 
+/*
+ * Optional board-integration observer.  The application may provide a strong
+ * definition to surface bring-up stages without changing the sensor driver's
+ * logging or control flow.  Standalone users link the no-op definition.
+ */
+__attribute__((weak)) void imx477_bringup_stage(const char *stage)
+{
+    (void)stage;
+}
+
 enum {
     IMX477_FMT_1920x1520_RAW10 = 0,
     IMX477_FMT_4056x3040_RAW10 = 1,
@@ -229,6 +239,15 @@ static esp_err_t imx477_set_stream(esp_cam_sensor_device_t *dev, int enable)
 {
     esp_err_t ret = imx477_write(dev->sccb_handle, IMX477_REG_MODE_SELECT, enable ? 0x01 : 0x00);
     ESP_RETURN_ON_FALSE(ret == ESP_OK, ret, TAG, "set stream failed");
+    if (enable) {
+        uint8_t stream_mode = 0;
+        if (imx477_read(dev->sccb_handle, IMX477_REG_MODE_SELECT, &stream_mode) == ESP_OK) {
+            imx477_bringup_stage(
+                stream_mode == 0x01
+                    ? "IMX477 stream-on confirmed: 0x0100=0x01"
+                    : "IMX477 stream-on readback mismatch");
+        }
+    }
     dev->stream_status = enable;
     ESP_LOGI(TAG, "stream %s", enable ? "on" : "off");
     return ret;
@@ -554,6 +573,14 @@ static esp_err_t imx477_write_mode(esp_cam_sensor_device_t *dev, const esp_cam_s
     ret = imx477_write_array(s, (const imx477_reginfo_t *)format->regs);
     ESP_RETURN_ON_FALSE(ret == ESP_OK, ret, TAG, "mode regs failed");
 
+    /*
+     * The sensor can stay powered while software resets or an OTA switches
+     * applications.  Do not inherit a diagnostic colour-bar pattern from a
+     * previous boot; capture must always begin with live pixels.
+     */
+    ret = imx477_write16(s, IMX477_REG_TEST_PATTERN_H, IMX477_TEST_PATTERN_DISABLE);
+    ESP_RETURN_ON_FALSE(ret == ESP_OK, ret, TAG, "disable test pattern failed");
+
     /* RAW10: CSI data type, pixel clock divider and AD bit mode follow bpp. */
     ret = imx477_write(s, IMX477_REG_CSI_DT_FMT_H, 10);
     if (ret == ESP_OK) ret = imx477_write(s, IMX477_REG_CSI_DT_FMT_L, 10);
@@ -739,6 +766,7 @@ esp_cam_sensor_device_t *imx477_detect(esp_cam_sensor_config_t *config)
     if (config == NULL) {
         return NULL;
     }
+    imx477_bringup_stage("IMX477 driver detect");
     esp_cam_sensor_device_t *dev = calloc(1, sizeof(esp_cam_sensor_device_t) + sizeof(imx477_para_t));
     if (dev == NULL) {
         ESP_LOGE(TAG, "no memory for camera device");
@@ -768,15 +796,18 @@ esp_cam_sensor_device_t *imx477_detect(esp_cam_sensor_config_t *config)
         ESP_LOGE(TAG, "power on failed");
         goto err;
     }
+    imx477_bringup_stage("IMX477 driver powered");
     if (imx477_get_sensor_id(dev, &dev->id) != ESP_OK) {
         ESP_LOGE(TAG, "get chip id failed");
         goto err;
     }
+    imx477_bringup_stage("IMX477 driver identified");
     if (dev->id.pid != IMX477_CHIP_ID_VALUE) {
         ESP_LOGE(TAG, "sensor is not IMX477, PID=0x%04x", dev->id.pid);
         goto err;
     }
     ESP_LOGI(TAG, "detected IMX477, PID=0x%04x", dev->id.pid);
+    imx477_bringup_stage("IMX477 driver ready");
     return dev;
 
 err:

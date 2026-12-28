@@ -11,6 +11,7 @@
 #include "driver/jpeg_encode.h"
 #include "driver/i2c_master.h"
 #include "esp_check.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_video_device.h"
 #include "esp_video_init.h"
@@ -35,6 +36,7 @@
 #define CAMERA_GOOD_LUMA_RATIO 0.82f
 #define CAMERA_MAX_REFERENCE_LUMA 110.0f
 #define CAMERA_REFERENCE_DECAY_AFTER_REJECTIONS 8
+#define CAMERA_USERPTR_ALIGN 256
 
 typedef struct {
     uint16_t reg;
@@ -75,6 +77,8 @@ static camera_status_t s_status;
 static int s_video_fd = -1;
 static uint8_t *s_video_buffers[CAMERA_BUFFER_COUNT];
 static uint32_t s_video_buffer_size;
+static uint8_t *s_userptr_arena;
+static enum v4l2_memory s_memory_type = V4L2_MEMORY_MMAP;
 static struct v4l2_format s_video_format;
 static bool s_streaming;
 
@@ -89,6 +93,8 @@ static float s_good_luma_reference;
 static uint32_t s_low_luma_rejection_streak;
 static camera_sensor_kind_t s_sensor_kind;
 
+void imx477_bringup_stage(const char *stage);
+
 static void set_state(camera_state_t state, const char *detail)
 {
     if (s_status_lock != NULL) {
@@ -99,6 +105,13 @@ static void set_state(camera_state_t state, const char *detail)
     if (s_status_lock != NULL) {
         xSemaphoreGive(s_status_lock);
     }
+}
+
+void imx477_bringup_stage(const char *stage)
+{
+    set_state(
+        CAMERA_STATE_INITIALIZING,
+        stage != NULL ? stage : "IMX477 driver stage");
 }
 
 const char *camera_state_name(camera_state_t state)
@@ -436,14 +449,39 @@ static esp_err_t initialize_camera(void)
         .csi = &csi,
     };
 
-    set_state(CAMERA_STATE_INITIALIZING, "initializing MIPI-CSI camera");
-    ret = esp_video_init(&config);
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        /*
+         * Keep the two initialization stages observable during IMX477
+         * bring-up.  Full esp_video_init() also creates H.264 and JPEG video
+         * devices that this service does not use; the camera path owns its
+         * hardware JPEG encoder directly below.  A blocking stage remains
+         * visible in /camera/status while the network/OTA tasks stay live.
+         */
+        set_state(CAMERA_STATE_INITIALIZING, "initializing IMX477 hardware ISP");
+        ret = esp_video_init_with_flags(&config, ESP_VIDEO_INIT_FLAGS_ISP);
+        if (ret != ESP_OK) {
+            char addresses[96];
+            scan_sccb(addresses, sizeof(addresses));
+            snprintf(s_failure_detail, sizeof(s_failure_detail),
+                     "IMX477 ISP initialization failed (%s); SCCB addresses: %s",
+                     esp_err_to_name(ret), addresses);
+            return ret;
+        }
+        set_state(CAMERA_STATE_INITIALIZING, "initializing IMX477 MIPI-CSI sensor");
+        ret = esp_video_init_with_flags(&config, ESP_VIDEO_INIT_FLAGS_MIPI_CSI);
+    } else {
+        set_state(CAMERA_STATE_INITIALIZING, "initializing MIPI-CSI camera");
+        ret = esp_video_init(&config);
+    }
     if (ret != ESP_OK) {
         char addresses[96];
         scan_sccb(addresses, sizeof(addresses));
         snprintf(s_failure_detail, sizeof(s_failure_detail),
                  "sensor probe failed (%s); SCCB addresses: %s", esp_err_to_name(ret), addresses);
         return ret;
+    }
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        set_state(CAMERA_STATE_INITIALIZING, "IMX477 video devices initialized");
     }
 
     if (s_sensor_kind == CAMERA_SENSOR_OV5647) {
@@ -463,6 +501,9 @@ static esp_err_t initialize_camera(void)
                  strerror(errno), errno, sccb_addresses);
         return ESP_FAIL;
     }
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        set_state(CAMERA_STATE_INITIALIZING, "IMX477 video device opened");
+    }
 
     memset(&s_video_format, 0, sizeof(s_video_format));
     s_video_format.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
@@ -473,6 +514,9 @@ static esp_err_t initialize_camera(void)
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_S_FMT, &s_video_format), fail, TAG,
                           "Select little-endian RGB565");
     }
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        set_state(CAMERA_STATE_INITIALIZING, "IMX477 video format selected");
+    }
     ESP_LOGI(TAG, "Video format %ux%u fourcc=0x%08x bytes=%u", s_video_format.fmt.pix.width,
              s_video_format.fmt.pix.height, (unsigned)s_video_format.fmt.pix.pixelformat,
              s_video_format.fmt.pix.sizeimage);
@@ -480,26 +524,60 @@ static esp_err_t initialize_camera(void)
     struct v4l2_requestbuffers request = {
         .count = CAMERA_BUFFER_COUNT,
         .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
-        .memory = V4L2_MEMORY_MMAP,
+        .memory = s_sensor_kind == CAMERA_SENSOR_IMX477
+                      ? V4L2_MEMORY_USERPTR
+                      : V4L2_MEMORY_MMAP,
     };
+    s_memory_type = request.memory;
     ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_REQBUFS, &request), fail, TAG, "Request video buffers");
     ESP_GOTO_ON_FALSE(request.count >= CAMERA_BUFFER_COUNT, ESP_ERR_NO_MEM, fail, TAG,
                       "Insufficient video buffers: %u", request.count);
 
+    if (s_memory_type == V4L2_MEMORY_USERPTR) {
+        const size_t frame_bytes =
+            (size_t)s_video_format.fmt.pix.width * s_video_format.fmt.pix.height * 2;
+        s_video_buffer_size =
+            (uint32_t)((frame_bytes + CAMERA_USERPTR_ALIGN - 1) &
+                       ~(size_t)(CAMERA_USERPTR_ALIGN - 1));
+        s_userptr_arena = heap_caps_aligned_alloc(
+            CAMERA_USERPTR_ALIGN,
+            (size_t)s_video_buffer_size * CAMERA_BUFFER_COUNT,
+            MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        ESP_GOTO_ON_FALSE(s_userptr_arena != NULL, ESP_ERR_NO_MEM, fail, TAG,
+                          "Allocate contiguous PSRAM USERPTR arena");
+        for (uint32_t i = 0; i < CAMERA_BUFFER_COUNT; ++i) {
+            s_video_buffers[i] = s_userptr_arena + (size_t)i * s_video_buffer_size;
+        }
+    } else {
+        for (uint32_t i = 0; i < CAMERA_BUFFER_COUNT; ++i) {
+            struct v4l2_buffer buffer = {
+                .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
+                .memory = V4L2_MEMORY_MMAP,
+                .index = i,
+            };
+            ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QUERYBUF, &buffer), fail, TAG,
+                              "Query video buffer %u", i);
+            s_video_buffers[i] = mmap(NULL, buffer.length, PROT_READ | PROT_WRITE, MAP_SHARED, s_video_fd,
+                                      buffer.m.offset);
+            ESP_GOTO_ON_FALSE(s_video_buffers[i] != MAP_FAILED, ESP_ERR_NO_MEM, fail, TAG,
+                              "Map video buffer %u", i);
+            s_video_buffer_size = buffer.length;
+        }
+    }
     for (uint32_t i = 0; i < CAMERA_BUFFER_COUNT; ++i) {
         struct v4l2_buffer buffer = {
             .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
-            .memory = V4L2_MEMORY_MMAP,
+            .memory = s_memory_type,
             .index = i,
         };
-        ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QUERYBUF, &buffer), fail, TAG,
-                          "Query video buffer %u", i);
-        s_video_buffers[i] = mmap(NULL, buffer.length, PROT_READ | PROT_WRITE, MAP_SHARED, s_video_fd,
-                                  buffer.m.offset);
-        ESP_GOTO_ON_FALSE(s_video_buffers[i] != MAP_FAILED, ESP_ERR_NO_MEM, fail, TAG,
-                          "Map video buffer %u", i);
-        s_video_buffer_size = buffer.length;
+        if (s_memory_type == V4L2_MEMORY_USERPTR) {
+            buffer.m.userptr = (unsigned long)s_video_buffers[i];
+            buffer.length = s_video_buffer_size;
+        }
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG, "Queue video buffer %u", i);
+    }
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        set_state(CAMERA_STATE_INITIALIZING, "IMX477 frame buffers mapped");
     }
 
     jpeg_encode_engine_cfg_t engine = {
@@ -508,6 +586,9 @@ static esp_err_t initialize_camera(void)
     ESP_GOTO_ON_ERROR(jpeg_new_encoder_engine(&engine, &s_jpeg_encoder), fail, TAG,
                       "Create hardware JPEG encoder");
     ESP_GOTO_ON_ERROR(configure_jpeg(&s_video_format), fail, TAG, "Configure hardware JPEG encoder");
+    if (s_sensor_kind == CAMERA_SENSOR_IMX477) {
+        set_state(CAMERA_STATE_INITIALIZING, "IMX477 JPEG configured");
+    }
 
     enum v4l2_buf_type type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
     ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_STREAMON, &type), fail, TAG, "Start video stream");
@@ -516,7 +597,7 @@ static esp_err_t initialize_camera(void)
     for (uint32_t i = 0; i < CAMERA_WARMUP_FRAMES; ++i) {
         struct v4l2_buffer buffer = {
             .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
-            .memory = V4L2_MEMORY_MMAP,
+            .memory = s_memory_type,
         };
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_DQBUF, &buffer), fail, TAG,
                           "Warm-up dequeue %u", i);
@@ -526,6 +607,12 @@ static esp_err_t initialize_camera(void)
                 luma <= CAMERA_MAX_REFERENCE_LUMA) {
                 s_good_luma_reference = luma;
             }
+        }
+        if (s_memory_type == V4L2_MEMORY_USERPTR) {
+            ESP_GOTO_ON_FALSE(buffer.index < CAMERA_BUFFER_COUNT, ESP_ERR_INVALID_RESPONSE, fail, TAG,
+                              "Warm-up buffer index out of range: %u", buffer.index);
+            buffer.m.userptr = (unsigned long)s_video_buffers[buffer.index];
+            buffer.length = s_video_buffer_size;
         }
         ESP_GOTO_ON_ERROR(ioctl(s_video_fd, VIDIOC_QBUF, &buffer), fail, TAG,
                           "Warm-up requeue %u", i);
@@ -554,6 +641,10 @@ fail:
         free(s_jpeg_buffer);
         s_jpeg_buffer = NULL;
     }
+    if (s_userptr_arena != NULL) {
+        free(s_userptr_arena);
+        s_userptr_arena = NULL;
+    }
     if (s_video_fd >= 0) {
         close(s_video_fd);
         s_video_fd = -1;
@@ -578,6 +669,9 @@ esp_err_t camera_service_start(void)
         char detail[160];
         if (s_failure_detail[0] != '\0') {
             strlcpy(detail, s_failure_detail, sizeof(detail));
+        } else if (s_status.detail[0] != '\0') {
+            snprintf(detail, sizeof(detail), "failed at %.110s: %.32s",
+                     s_status.detail, esp_err_to_name(err));
         } else {
             snprintf(detail, sizeof(detail), "initialization failed: %s", esp_err_to_name(err));
         }
@@ -607,8 +701,12 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
 
     struct v4l2_buffer buffer = {
         .type = V4L2_BUF_TYPE_VIDEO_CAPTURE,
-        .memory = V4L2_MEMORY_MMAP,
+        .memory = s_memory_type,
     };
+    if (s_memory_type == V4L2_MEMORY_USERPTR) {
+        buffer.m.userptr = (unsigned long)s_userptr_arena;
+        buffer.length = s_video_buffer_size;
+    }
     esp_err_t err = ESP_OK;
     bool dequeued = false;
     float mean_luma = -1.0f;
@@ -638,6 +736,10 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
         s_status.good_luma_threshold =
             s_status.low_luma_guard_enabled ? good_luma_threshold() : 0.0f;
         xSemaphoreGive(s_status_lock);
+        if (s_memory_type == V4L2_MEMORY_USERPTR) {
+            buffer.m.userptr = (unsigned long)s_video_buffers[buffer.index];
+            buffer.length = s_video_buffer_size;
+        }
         if (ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
             ESP_LOGE(TAG, "Requeue rejected frame failed");
             err = ESP_FAIL;
@@ -672,8 +774,14 @@ esp_err_t camera_service_frame_handler(httpd_req_t *request)
     }
 
 out:
-    if (dequeued && ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
-        ESP_LOGE(TAG, "Requeue frame failed");
+    if (dequeued) {
+        if (s_memory_type == V4L2_MEMORY_USERPTR) {
+            buffer.m.userptr = (unsigned long)s_video_buffers[buffer.index];
+            buffer.length = s_video_buffer_size;
+        }
+        if (ioctl(s_video_fd, VIDIOC_QBUF, &buffer) != 0) {
+            ESP_LOGE(TAG, "Requeue frame failed");
+        }
     }
     xSemaphoreGive(s_capture_lock);
     return err;

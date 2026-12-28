@@ -151,11 +151,39 @@ the IMX477 replacement:
   `good_luma_threshold=90.19`, `skipped_low_luma_frames=0`; the stability
   command passed all absolute/range gates. The first post-OTA sample was a
   transitional68.6-luma frame, followed by29 stable frames.
-- IMX477 support is compiled but **not hardware-verified**. Sensor detection,
-  FOV/focus, orientation, RGB565 ISP output, exposure/AWB stability, PSRAM/JPEG
-  allocation and cable fit remain arrival gates. Estimated capture/JPEG
-  demand for1920x1520 is about21.9MB of32MB PSRAM; USERPTR contiguous
-  allocation is the first fallback if three MMAP buffers fragment.
+- At `0.2.19`, IMX477 support was compile-only and not yet hardware-verified.
+
+Version `0.2.28` makes the installed Arducam B0271 IMX477 live:
+
+- Raised `espressif/esp_video` to `2.4.1` and the local GPL-2.0-only driver's
+  `espressif/esp_cam_sensor` dependency to `2.4.0` while retaining ESP-IDF
+  `5.5.4`. OV5647 stays on MMAP; IMX477 uses a contiguous 256-byte-aligned
+  PSRAM arena with three RGB565 USERPTR buffers. Warm-up and capture requeues
+  restore the pointer and length selected by the dequeued buffer index.
+- IMX477 startup explicitly disables the sensor test pattern on every mode
+  selection. This prevents a colour-bar pattern from an earlier diagnostic
+  firmware from surviving an OTA reset while the camera remains powered.
+- The signed `0.2.28` image is `1,026,240` bytes, SHA-256
+  `dd09c067790a8c8d2987427e6c940118eaaa544bff2202f59b07c46f351a97ce`.
+  It was deployed through the production Pi OTA and booted `ota_0`.
+- Live `/camera/status` reports `IMX477`, chip ID `1143`, `ready`,
+  `1920x1520`, JPEG quality `80`, low-luma guard off and an advancing encoded
+  frame count. Ten consecutive direct requests returned valid `1920x1520`
+  RGB JPEGs of `364,853-366,758` bytes; the first image showed the bed and its
+  mounted hardware, not a test pattern.
+- The deployed Pi `/api/v1/still` route returned an unchanged `1920x1520`
+  JPEG. Its `/api/v1/stream` route returned eight decodable `960x760`
+  transcoded frames in a four-second local sample (about `157 KB/s`). This
+  verifies the camera endpoint and Pi monitoring adapter, not an end-to-end
+  phone/Tailscale throughput benchmark.
+- Focus, lens distortion/intrinsics, exposure and white balance, field
+  coverage at bed height, metrology cadence and sustained thermal/bandwidth
+  margin remain qualification work. The OV5647 path remains compiled but was
+  not re-tested after the camera swap.
+
+The raw live-capture procedure and measurements are in the
+[2026-12-28 IMX477 lab note](../../docs/report/lab-notes/2026-12-28-imx477-live-capture.md)
+and [RPSW-20261228-001](../../docs/changes/rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md).
 
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
@@ -311,11 +339,12 @@ or watchdog reset before confirmation returns control to the previous slot.
 | `main/network.c` | ESP32 EMAC, IP101 PHY, static IPv4, link status |
 | `main/http_service.c` | Health and OTA control HTTP routes |
 | `main/ota_service.c` | Manifest parsing, signature/hash verification, dual-slot update |
+| `main/camera_service.c` | SCCB sensor selection, MIPI-CSI/ISP capture, PSRAM frame buffers and hardware JPEG |
 | `main/app_main.c` | Boot sequence and rollback confirmation boundary |
 | `partitions.csv` | Two 8 MiB OTA slots in onboard flash |
 | `pi/xytheta-esp32p4-ota.service` | Read-only PI4 release HTTP service |
 | `../../tools/ota_release.py` | Key generation, signing, and release verification |
 
-This firmware does not yet capture camera images or implement the inspection
-transport. Those functions belong on top of this reachable, updateable base,
-after the selected OV5647/CSI hardware and achievable throughput are verified.
+The firmware currently provides the transport-level camera endpoint and
+hardware-JPEG still/preview source. Post-print pose capture, archived
+metrology packaging and calibration are separate Pi/Windows responsibilities.
