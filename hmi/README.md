@@ -199,6 +199,12 @@ inside the shared landscape stage without cropping. This applies to
 camera presentation is unchanged. API stills, MJPEG bytes and calibration
 frames share the same unmirrored upright landscape orientation.
 
+The desktop Machine camera toolbar also provides **1× / 2× / 4× digital zoom**
+for close visual focus checks. This is CSS scaling of the received monitoring
+frames around the stage center; it adds no Pi CPU or network load and does not
+crop or alter `/api/camera/still`, `/api/camera/stream`, saved stills or
+metrology evidence. The default remains 1×.
+
 Overview also exposes **Protected commissioning** whenever the HMI proxy and
 Sender allow it: **Home & Register (G65 P113)** and **Pen Up & Park (G65 P116)**.
 Each requires a second confirmation click and remains disabled unless hardware

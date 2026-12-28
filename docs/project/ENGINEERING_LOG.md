@@ -1,5 +1,39 @@
 # Engineering Log
 
+<a id="elog-20261228-desktop-camera-digital-zoom"></a>
+### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HMI/VERIFIED - Add monitoring-only 1×/2×/4× digital zoom to the Machine camera
+
+- Owner requested digital zoom on the MJPEG feed for manual focus and small
+  text inspection. Implemented browser-side uniform CSS scale of the already
+  received feed; no server crop, transcoding change, Pi CPU increase,
+  bandwidth increase, raw still change or metrology change.
+- Added `app.camera.zoom` default `1`, shared `cameraZoomButtons()` controls
+  and `.camera-zoom-2/.camera-zoom-4` transforms. Controls expose
+  `aria-pressed` and are present on both the full Camera page and Converter
+  V2's embedded overview card.
+- First deploy placed controls only in `renderCamera()`; live CDP against
+  `embed=monitor` caught the missing overview buttons. Extracted one shared
+  helper and advanced CSS/JS cache key to
+  `20261228-camera-digital-zoom-2`.
+- Smoke test `node hmi/tests/desktop_smoke.cjs` passed with default/control/
+  scale assertions. Deployed hashes matched:
+  CSS `998cef5b49075c846b461e6918f2e4122e164000a9464c881cee51c31d608eae`,
+  JS `7c0d65951ba56a614ba5a9081612c5fd5ad923e30bd95cdbf49f30401c054f84`,
+  index `bfd3379f995c04210ffeead23096dd75a7e66803cee3a198ab46311970f78f06`.
+- Live headless Chromium on `/desktop/?embed=monitor` reported buttons
+  `1×,2×,4×`, default transform matrix identity, 2× transform
+  `matrix(2,0,0,2,-643,-441.75)`, 4× transform
+  `matrix(4,0,0,4,-643,-441.75)`, live natural preview `960x760` and
+  `Live MJPEG · Streaming`. Live4× screenshot SHA-256:
+  `3c919a31acb06fec95091845da900a1cbb4328a9467755616bec600026fac94b`.
+- Risks: centered zoom with no pan; cannot recover detail absent from the
+ 960x760 monitoring preview and is not metrology. Existing WebViews require
+  reload/reopen for the new cache key.
+- Evidence: `WSW-20261228-003`,
+  `docs/report/lab-notes/2026-12-28-desktop-camera-digital-zoom.md`.
+- Category: windows-software, hmi, camera, mjpeg, digital-zoom, monitoring,
+  converter-v2.
+
 <a id="elog-20261228-desktop-imx477-ccw90-landscape"></a>
 ### 🟩 2026-12-28 - WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Follow the physical CCW90 IMX477 roll with direct upright landscape
 

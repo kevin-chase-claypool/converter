@@ -54,6 +54,18 @@ assert.doesNotMatch(
   /\.camera-stage\s+\.camera-feed[^}]*(?:scaleX\(\s*-1\s*\)|rotate\()/,
   "The desktop machine-camera stage must not mirror or rotate the already-upright IMX477 feed"
 );
+assert.match(source, /zoom:\s*1/, "Machine camera zoom must default to 1x");
+assert.match(source, /data-camera-zoom/, "Machine camera must expose digital zoom controls");
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed\.camera-zoom-2\s*\{[^}]*scale\(2\)/,
+  "The machine camera must support 2x monitoring zoom"
+);
+assert.match(
+  desktopStyles,
+  /\.camera-stage\s+\.camera-feed\.camera-zoom-4\s*\{[^}]*scale\(4\)/,
+  "The machine camera must support 4x monitoring zoom"
+);
 assert.match(
   desktopStyles,
   /\.live-preview\s*>\s*\.plasma-webgl\s*\{[^}]*position:\s*absolute[^}]*width:\s*100%[^}]*height:\s*100%/,

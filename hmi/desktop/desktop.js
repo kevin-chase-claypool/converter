@@ -36,6 +36,7 @@
       error: "",
       loading: false,
       mode: "preview",
+      zoom: 1,
       stillRevision: 0,
       streamRevision: 0,
       reconnectTimer: null
@@ -174,6 +175,21 @@
       escapeHtml(message) + '</span></div></div>';
   }
 
+  function cameraFeedClass() {
+    return app.camera.zoom === 4 ? "camera-feed camera-zoom-4" :
+      app.camera.zoom === 2 ? "camera-feed camera-zoom-2" : "camera-feed";
+  }
+
+  function cameraZoomButtons() {
+    return '<div class="camera-zoom-buttons" role="group" aria-label="Machine camera digital zoom">' +
+      [1, 2, 4].map(function (zoom) {
+        return '<button type="button" class="button' + (app.camera.zoom === zoom ? ' active' : '') +
+          '" data-camera-zoom="' + zoom + '" aria-pressed="' + (app.camera.zoom === zoom ? 'true' : 'false') +
+          '" title="Monitoring zoom only; raw stills are unchanged">' + zoom + '×</button>';
+      }).join("") +
+      '</div>';
+  }
+
   function cameraView() {
     var state = cameraState();
     if (state === "Loading") return cameraPlaceholder("Checking the Pi camera adapter.");
@@ -186,7 +202,7 @@
     }
     if (app.camera.mode === "still") {
       if (!app.camera.stillRevision) return cameraPlaceholder("No still has been captured in this session.");
-      return '<div class="camera-stage"><img class="camera-feed" data-camera-still alt="Latest still from the stationary camera" src="/api/camera/still?capture=' +
+      return '<div class="camera-stage"><img class="' + cameraFeedClass() + '" data-camera-still alt="Latest still from the stationary camera" src="/api/camera/still?capture=' +
         encodeURIComponent(app.camera.stillRevision) + '"><span class="camera-stage-label">Last still · ' +
         escapeHtml(cameraStateLabel(state)) + '</span></div>';
     }
@@ -194,7 +210,7 @@
       return cameraPlaceholder("Calibration overlay is unavailable until camera registration is commissioned.");
     }
     if (cameraCanStream()) {
-      return '<div class="camera-stage"><img class="camera-feed" data-camera-stream alt="Live MJPEG view from the stationary camera" src="/api/camera/stream?session=' +
+      return '<div class="camera-stage"><img class="' + cameraFeedClass() + '" data-camera-stream alt="Live MJPEG view from the stationary camera" src="/api/camera/stream?session=' +
         encodeURIComponent(app.camera.streamRevision) + '"><span class="camera-stage-label">Live MJPEG · ' +
         escapeHtml(cameraStateLabel(state)) + '</span></div>';
     }
@@ -1206,7 +1222,10 @@
     if (!app.camera.status || !app.camera.status.enabled) return "";
     var state = cameraState();
     if (["Ready", "Streaming", "Capturing"].indexOf(state) >= 0) {
-      return card("Machine camera", cameraView(), "wide");
+      return card("Machine camera",
+        '<div class="camera-toolbar camera-overview-toolbar"><span>' +
+        escapeHtml(cameraStateLabel(state)) + '</span>' + cameraZoomButtons() +
+        '</div>' + cameraView(), "wide");
     }
     return card("Machine camera",
       '<div class="notice"><b>Camera unavailable.</b> ' +
@@ -1423,7 +1442,8 @@
             '" data-camera-action="still">Last still</button>' +
           '<button type="button" class="button' + (app.camera.mode === "overlay" ? ' active' : '') +
             '" data-camera-action="overlay">Overlay</button>' +
-          '</div></div>' +
+          '</div>' +
+          cameraZoomButtons() + '</div>' +
           cameraView() +
           (app.camera.error || status && status.lastError ?
             '<div class="notice camera-error"><b>Camera error.</b> ' +
@@ -1705,6 +1725,12 @@
   });
 
   content.addEventListener("click", function (event) {
+    var zoomButton = event.target.closest("[data-camera-zoom]");
+    if (zoomButton) {
+      app.camera.zoom = Number(zoomButton.dataset.cameraZoom);
+      render();
+      return;
+    }
     var printButton = event.target.closest("[data-print-package]");
     if (printButton) {
       if (!printButton.disabled) {

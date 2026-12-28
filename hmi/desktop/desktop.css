@@ -848,6 +848,7 @@ body.embed-monitor .topbar {
 }
 
 .camera-mode-buttons,
+.camera-zoom-buttons,
 .camera-actions {
   display: flex;
   gap: 8px;
@@ -855,6 +856,14 @@ body.embed-monitor .topbar {
 }
 
 .camera-mode-buttons {
+  margin-left: auto;
+}
+
+.camera-zoom-buttons .button {
+  min-width: 42px;
+}
+
+.camera-overview-toolbar .camera-zoom-buttons {
   margin-left: auto;
 }
 
@@ -898,6 +907,15 @@ body.embed-monitor .topbar {
   object-fit: contain;
   background: #000000;
   transform: translate(-50%, -50%);
+}
+
+/* Monitoring-only optical-pixel enlargement; API stills/MJPEG remain full frame. */
+.camera-stage .camera-feed.camera-zoom-2 {
+  transform: translate(-50%, -50%) scale(2);
+}
+
+.camera-stage .camera-feed.camera-zoom-4 {
+  transform: translate(-50%, -50%) scale(4);
 }
 
 .camera-stage-label {
