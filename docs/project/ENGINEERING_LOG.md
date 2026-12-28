@@ -1,5 +1,44 @@
 # Engineering Log
 
+<a id="elog-20261228-imx477-unmirrored-orientation"></a>
+### 🟩 2026-12-28 - RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/HARDWARE/VERIFIED - Remove IMX477 mirror and match the operator's upright text reference
+
+- Printed "Tombow ABT" lettering on the bed exposed that the IMX477 raw source
+  was mirrored, not merely rotated. The old desktop HMI counter-clockwise turn
+  placed the A-axis motor lower-right and left words reversed.
+- Firmware `0.2.29` unsets `CONFIG_CAMERA_IMX477_HMIRROR` (VFLIP remains off),
+  so ESP32 and Pi raw stills now have correct left/right chirality. The source
+  remains `1920x1520` landscape and is rotated 90° counter-clockwise relative
+  to the operator's upright portrait view because the sensor is mounted
+  sideways.
+- Paired HMI change `WSW-20261228-001` on `v2/csharp-desktop` removes the stale
+  OV5647 counter-clockwise rule and its tuning, replaces it with a clockwise
+  90° rotation and no reflection, and sizes the post-turn portrait inside the
+  shared desktop stage. Raw API and calibration bytes remain unmirrored.
+- Verification: signed `0.2.29` is `1,026,240` bytes, SHA-256
+  `ea8613e2c83e5a2eee21f55a6a8c46c7903567d0ca0bb551a3a658207c11adf9`,
+  installed through production OTA and booted `ota_1`; camera status was
+  `ready`, IMX477 chip `1143`, `1920x1520`. Raw direct JPEG was `318,916`
+  bytes, SHA-256
+  `2c3dd04bcc0af24b407f2e7328febbeed841de359493832893879f733c9570e9`;
+  inspection confirmed unmirrored words in the sideways raw frame.
+- Live deployed-HMI headless Chromium verification reported natural preview
+  size `960x760`, computed transform
+  `matrix(0, 1, -1, 0, -441.75, -349.719)` (clockwise 90°, no reflection),
+  and a screenshot matching the owner's accepted orientation: words upright,
+  A-axis motor lower-left/SW.
+- Rejected: removing HMI rotation alone left source words mirrored; adding a
+  CSS mirror would corrupt metrology chirality and put the motor on the wrong
+  side; sensor VFLIP alone cannot supply the required quarter-turn.
+- Remaining: optical focus/exposure/FOV qualification and ring commissioning.
+  Raw `1920x1520` remains the production 2×2-binned mode; `4056x3040` is
+  experimental RAW10 without an ISP/JPEG production path.
+- Evidence: `RPSW-20261228-002`, `WSW-20261228-001`,
+  `docs/report/lab-notes/2026-12-28-imx477-unmirrored-raw.md`, and the paired
+  HMI lab note on `v2/csharp-desktop`.
+- Category: rp23cnc-software, windows-software, hardware, camera, imx477,
+  orientation, hmi.
+
 <a id="elog-20261228-imx477-compatible-stack-live-capture"></a>
 ### 🟩 2026-12-28 - RP23CNC-SOFTWARE/HARDWARE/VERIFIED - Upgrade the ESP32 camera stack and bring IMX477 live at 1920x1520
 

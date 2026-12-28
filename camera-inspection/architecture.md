@@ -17,13 +17,16 @@ describes the current architecture rather than the retired CoreZB concept.
 - **Vision node:** ESP32-P4-PoE-ETH at `10.10.10.3/24`, with the camera on
   MIPI-CSI, hardware-JPEG still capture, `/camera/status`,
   `/camera/frame.jpg`, and signed OTA through the Pi.
-- **Sensor state:** firmware `0.2.28` uses `esp_video 2.4.1` and
+- **Sensor state:** firmware `0.2.29` uses `esp_video 2.4.1` and
   `esp_cam_sensor 2.4.0` for the installed Arducam B0271 IMX477 (`0x1a`,
   chip ID `0x0477`). `/camera/status` is `ready` at `1920x1520`; ten
   consecutive direct stills, the unchanged Pi full-resolution still and an
   eight-frame Pi-loopback preview sample are hardware-verified. OV5647 support
-  remains compiled but was not re-tested after the swap. Focus,
-  exposure/white balance, coverage and metrology cadence remain open.
+  remains compiled but was not re-tested after the swap. Sensor mirror/flip
+  are disabled so raw pixels are unmirrored; the desktop HMI turns the
+  sideways-mounted landscape source clockwise 90° into operator portrait
+  view. Focus, exposure/white balance, coverage and metrology cadence remain
+  open.
 - **Fiducial ring:** the 20-tag `tag36h11` B00–B19 outer-1-inch design is
   generated, including the east index-magnet clearance. It is not yet
   installed, physically decoded at the final mounted optics or commissioned.

@@ -2,9 +2,9 @@
 
 - Date: 2026-12-25
 - Camera: Arducam mini IMX477, Amazon `B0B1MN721K`, model B0271
-- Status: installed and live in firmware `0.2.28`; detection, ISP, hardware
-  JPEG and direct/Pi still delivery verified. Optical and metrology
-  qualification remain open.
+- Status: installed and live in firmware `0.2.29`; detection, unmirrored raw
+  output, ISP, hardware JPEG and direct/Pi still delivery verified. Optical
+  and metrology qualification remain open.
 
 ## Post-arrival verification (2026-12-28)
 
@@ -21,6 +21,12 @@
   sample.
 - Evidence: `RPSW-20261228-001` and
   [`2026-12-28-imx477-live-capture.md`](../report/lab-notes/2026-12-28-imx477-live-capture.md).
+- Orientation correction `0.2.29`: sensor HMIRROR/VFLIP are unset, giving
+  unmirrored landscape raw pixels from the sideways physical mount. Desktop
+  HMI change `WSW-20261228-001` rotates them clockwise 90°; printed words read
+  normally and the A-axis motor is lower-left. Evidence:
+  `RPSW-20261228-002` and
+  [`2026-12-28-imx477-unmirrored-raw.md`](../report/lab-notes/2026-12-28-imx477-unmirrored-raw.md).
 
 ## Known hardware
 

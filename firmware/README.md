@@ -33,10 +33,12 @@ it does not participate in motion or pen-force control. Its current headless
 foundation boots entirely from internal flash, joins the private plotter
 network with PoE, serves health/OTA routes, stages signed updates through the
 PI4, and captures hardware-JPEG stills from an auto-detected OV5647 or IMX477.
-Deployed `0.2.28` uses `esp_video 2.4.1` and `esp_cam_sensor 2.4.0` for the
+Deployed `0.2.29` uses `esp_video 2.4.1` and `esp_cam_sensor 2.4.0` for the
 installed Arducam B0271 IMX477. The live path is hardware-verified at
 `1920x1520` through the ESP32 JPEG endpoint and the Pi full-still/preview
-routes; focus, exposure/white balance, field coverage and metrology cadence
+routes. The raw sensor image is unmirrored landscape from the sideways mount;
+the desktop HMI applies the clockwise quarter-turn for the operator portrait
+view. Focus, exposure/white balance, field coverage and metrology cadence
 remain optical qualification work. The OV5647 path remains compiled and was
 stable on `0.2.19`, but was not re-run after the camera swap. See
 [`esp32p4_eth/README.md`](esp32p4_eth/README.md).

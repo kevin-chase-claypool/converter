@@ -185,6 +185,21 @@ The raw live-capture procedure and measurements are in the
 [2026-12-28 IMX477 lab note](../../docs/report/lab-notes/2026-12-28-imx477-live-capture.md)
 and [RPSW-20261228-001](../../docs/changes/rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md).
 
+Version `0.2.29` removes the IMX477 sensor mirror:
+
+- `CONFIG_CAMERA_IMX477_HMIRROR` and VFLIP are both unset, so printed text has
+  correct left/right chirality in direct ESP32 and Pi stills. The signed
+  `0.2.29` image is `1,026,240` bytes, SHA-256
+  `ea8613e2c83e5a2eee21f55a6a8c46c7903567d0ca0bb551a3a658207c11adf9`.
+- Raw `1920x1520` frames remain landscape and are rotated 90°
+  counter-clockwise relative to the operator portrait frame because the
+  sensor is mounted sideways. The desktop HMI applies a clockwise 90°
+  presentation rotation and no reflection. The raw API bytes remain
+  unmirrored for calibration.
+- Evidence: `RPSW-20261228-002`, `WSW-20261228-001` on `v2/csharp-desktop`,
+  and
+  [2026-12-28 IMX477 unmirrored raw](../../docs/report/lab-notes/2026-12-28-imx477-unmirrored-raw.md).
+
 Build and hardware verification results are recorded in the
 [2026-12-23 ESP32-P4 Ethernet and OTA foundation change note](../../docs/changes/rp23cnc-software/2026/2026-12-23-esp32p4-ethernet-ota-foundation.md).
 The repository status, verification evidence, and remaining risks are
