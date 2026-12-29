@@ -1,5 +1,23 @@
 # Engineering Log
 
+<a id="elog-20261229-rotate-first-bed-markings-ccw"></a>
+### 🟨 2026-12-29 - HARDWARE/IMPLEMENTED - Rotate first-release white bed markings CCW by 16.730839 degrees
+
+- Owner requested every white marking in the recovered original face-down bed
+  3MF rotated CCW by16.730839° so the index magnet lies between last and first
+  AprilTag. Original immutable archive remains unchanged.
+- Because pre-flip transform reverses Y, print-view CCW+16.730839° equals
+  original-face-up clockwise−16.730839°. All60 white solids were rotated
+  rigidly about bed Z; fixed bed retained; black cavities recut at new poses.
+- New variant preserves original dense tessellation: white4304 triangles,
+  black365242, total369546; exact BRep closure−0.000002567mm³.
+  Print-view centers B01=349.730839° and B00=7.730839°, wrap gap18° contains
+  index reference0°. File SHA-256:
+  `f2e358da7510a9947cde3b37ad199a17dabbf1d80bc37e81d5f18cd095407c74`.
+- Evidence `HW-20261229-009`; `tools.tests.test_integrated_bed` passed11/11.
+  Physical placement/print remains unverified. Category: hardware,
+  camera-inspection, integrated-bed, rotation, apriltag, index-magnet, 3mf.
+
 <a id="elog-20261229-recover-first-face-down-bed-3mf"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Preserve owner-selected first face-down integrated bed 3MF
 

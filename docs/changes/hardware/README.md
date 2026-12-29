@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-29 | `HW-20261229-009` | implemented | [Rotate all first-release white bed markings CCW by 16.730839 degrees](2026/2026-12-29-rotate-first-bed-markings-ccw.md) | `camera-inspection`, `integrated-bed`, `rotation`, `apriltag`, `index-magnet`, `3mf` |
 | 2026-12-29 | `HW-20261229-008` | verified | [Preserve the owner-selected first face-down integrated bed 3MF](2026/2026-12-29-recover-first-face-down-bed-3mf.md) | `camera-inspection`, `integrated-bed`, `3mf`, `recovery`, `first-release` |
 | 2026-12-29 | `HW-20261229-007` | verified | [Replace overlapping rim shells with one fused black bed mesh](2026/2026-12-29-fused-single-black-bed-mesh.md) | `camera-inspection`, `integrated-bed`, `manifold3d`, `mesh-union`, `roundness`, `orcaslicer`, `3mf` |
 | 2026-12-29 | `HW-20261229-006` | superseded | [Restore the round outer bed rim while preserving slicable tooth geometry](2026/2026-12-29-smooth-outer-bed-rim-overlays.md) | `camera-inspection`, `integrated-bed`, `roundness`, `gear-teeth`, `precision`, `orcaslicer`, `3mf`, `verification` |

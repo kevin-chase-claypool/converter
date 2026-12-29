@@ -329,6 +329,50 @@ class IntegratedBedTests(unittest.TestCase):
             self.assertIsNone(archive.testzip())
             self.assertIn("3D/3dmodel.model", archive.namelist())
 
+    def test_first_release_rotated_ccw_places_magnet_between_last_and_first(self):
+        stem = (
+            "plotter-bed-apriltag-two-color-first-face-down-ccw16.730839"
+        )
+        model = GEN_DIR / f"{stem}.3mf"
+        layout = json.loads(
+            (GEN_DIR / f"{stem}-layout.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(model.stat().st_size, 4289655)
+        self.assertEqual(
+            hashlib.sha256(model.read_bytes()).hexdigest(),
+            "f2e358da7510a9947cde3b37ad199a17dabbf1d80bc37e81d5f18cd095407c74",
+        )
+        self.assertEqual(
+            layout["rotation"]["white_markings_print_view_rotation_deg_ccw"],
+            16.730839,
+        )
+        self.assertEqual(
+            layout["rotation"]["equivalent_original_face_up_cad_rotation_deg"],
+            -16.730839,
+        )
+        centers = layout["geometry"][
+            "expected_tag_centers_in_delivered_print_view"
+        ]
+        self.assertEqual(centers["B00"], 7.730839)
+        self.assertEqual(centers["B01"], 349.730839)
+        self.assertEqual(centers["B19"], 25.730839)
+        self.assertEqual(
+            sorted(centers, key=lambda tag_id: centers[tag_id])[0], "B00"
+        )
+        self.assertEqual(
+            sorted(centers, key=lambda tag_id: centers[tag_id])[-1], "B01"
+        )
+        gap = layout["geometry"]["expected_index_magnet_gap"]
+        self.assertEqual(gap["between_print_order_last_first"], ["B01", "B00"])
+        self.assertTrue(gap["magnet_is_between_last_and_first"])
+        self.assertEqual(layout["mesh"]["white"]["triangles"], 4304)
+        self.assertEqual(layout["mesh"]["black"]["triangles"], 365242)
+        self.assertEqual(layout["mesh"]["total_facets"], 369546)
+        self.assertLess(
+            abs(layout["geometry"]["black_plus_white_minus_bed_mm3"]),
+            1e-3,
+        )
+
     @unittest.skipUnless(HAS_DXF_DEPS, "optional DXF dependencies absent")
     def test_dxf_interchange_has_clean_mm_layers_and_exact_circles(self):
         import ezdxf

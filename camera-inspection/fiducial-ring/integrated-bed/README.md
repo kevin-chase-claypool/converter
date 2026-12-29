@@ -47,6 +47,7 @@ snapshot.
 | File | Purpose |
 |---|---|
 | [`plotter-bed-apriltag-two-color-first-face-down.3mf`](plotter-bed-apriltag-two-color-first-face-down.3mf) | Exact recovered first release (`b208072e`): pre-flipped bed with white AprilTags/guides embedded flush; owner-selected original |
+| [`plotter-bed-apriltag-two-color-first-face-down-ccw16.730839.3mf`](plotter-bed-apriltag-two-color-first-face-down-ccw16.730839.3mf) | First dense release regenerated with the complete white pattern rotated +`16.730839°` CCW in the delivered face-down print view; bed and index-magnet geometry fixed |
 | [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) | Pre-flipped grouped two-material print mesh |
 | [`plotter-bed-apriltag-two-color-layout.json`](plotter-bed-apriltag-two-color-layout.json) | Exact source, geometry, mesh, orientation and hash record |
 | [`integrated-bed-face-preview.png`](integrated-bed-face-preview.png) | Approved face-up layout preview; illustrative only |
@@ -55,6 +56,7 @@ snapshot.
 | [`generate_integrated_bed.py`](../../../tools/cad/generate_integrated_bed.py) | Reproducible CadQuery/OpenCascade generator |
 | [`generate_integrated_bed_dxf.py`](../../../tools/cad/generate_integrated_bed_dxf.py) | Reproducible DXF boundary/centerline generator |
 | [`compare_integrated_bed_mesh.py`](../../../tools/cad/compare_integrated_bed_mesh.py) | Reproducible exact-BRep to delivered-mesh measurement tool |
+| [`rotate_first_integrated_bed_inlay.py`](../../../tools/cad/rotate_first_integrated_bed_inlay.py) | Reproducible rotation of all white markings in the original dense first-release construction |
 
 ## Integrated white geometry
 
