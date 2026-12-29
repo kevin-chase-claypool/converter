@@ -7,9 +7,10 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-29 | `HW-20261229-006` | hardware | verified | [Restore the round outer bed rim while preserving slicable tooth geometry](hardware/2026/2026-12-29-smooth-outer-bed-rim-overlays.md) |
 | 2026-12-29 | `HW-20261229-005` | hardware | verified | [Replace the bed inlay DXF with an Onshape-safe R12 LINE/CIRCLE subset](hardware/2026/2026-12-29-onshape-safe-r12-dxf.md) |
 | 2026-12-29 | `HW-20261229-004` | hardware | superseded | [Provide an exact face-up DXF for the integrated bed white inlay](hardware/2026/2026-12-29-integrated-bed-dxf-handoff.md) |
-| 2026-12-29 | `HW-20261229-003` | hardware | verified | [Restore the smooth circular paper guide without reintroducing the Orca stall](hardware/2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md) |
+| 2026-12-29 | `HW-20261229-003` | hardware | superseded | [Restore the smooth circular paper guide without reintroducing the Orca stall](hardware/2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md) |
 | 2026-12-29 | `HW-20261229-002` | hardware | superseded | [Replace the integrated-bed tessellation that stalled Orca wall generation](hardware/2026/2026-12-29-slicer-safe-integrated-bed-mesh.md) |
 | 2026-12-29 | `HW-20261229-001` | hardware | superseded | [Integrate AprilTags and paper guides into the Onshape plotter bed](hardware/2026/2026-12-29-integrated-apriltag-bed-inlay.md) |
 | 2026-12-28 | `RPSW-20261228-002` | rp23cnc-software, windows-software, hardware | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) |

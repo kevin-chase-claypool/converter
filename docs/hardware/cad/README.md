@@ -106,13 +106,16 @@ generator and delivered files are under
 - Output:
   [`plotter-bed-apriltag-two-color.3mf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf),
   pre-flipped as one grouped object with white material 1 and black material
-  2. OrcaSlicer reports `manifold = yes`, 84,296 facets and 61 parts (60 white
-  components plus one black body). The white guides use smooth
-  `0.02 mm / 0.10 rad` tessellation; each circle boundary has 126 vertices.
-  The structured black body uses `0.05 mm / 0.80 rad`. The original dense mesh
-  stalled wall generation, while an interim all-coarse mesh faceted the circle
-  to 16 sides; the released hybrid completes a full two-color headless slice
-  with the owner presets in 40.5 seconds.
+  2. OrcaSlicer reports `manifold = yes`, 88,328 facets and 63 parts (60 white
+  components, one structured black core and two contained smooth rim overlays).
+  The white guides use `0.02 mm / 0.10 rad`; each circle boundary has 126
+  vertices. The outer rim overlays use `0.02 mm / 0.05 rad`; each bed perimeter
+  has 252 segments and at most 0.018 mm chord sag. The structured black core
+  uses `0.05 mm / 0.80 rad`. The complete owner-preset two-color headless
+  slice finishes in 33.7 seconds.
+  3. Exact-source comparison preserves 720 teeth at 0.5° pitch; the delivered
+  tooth radial profile differs by 0.0085 mm RMS / 0.073 mm max. Full results are in
+  [`plotter-bed-apriltag-two-color-comparison.json`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color-comparison.json).
 - CAD interchange:
   [`plotter-bed-apriltag-guides-white-inlay.dxf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-guides-white-inlay.dxf)
   is a face-up, bed-centered, 1:1 millimetre AutoCAD R12 DXF containing only

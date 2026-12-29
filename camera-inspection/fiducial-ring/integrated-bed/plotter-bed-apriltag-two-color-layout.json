@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "plotter-bed-apriltag-two-color.3mf": "6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5"
+    "plotter-bed-apriltag-two-color.3mf": "aa07e9944fd8fec633100a2e786a3b4b6bd9419c32d65f994e147c2883447904"
   },
   "colors": {
     "black": {
@@ -92,12 +92,28 @@
     ],
     "original_overall_thickness_mm": 15.27,
     "overall_thickness_increase_mm": 0.0,
+    "rim_overlay_brep_volume_mm3": 3821.86812393312,
+    "smooth_rim_overlay_count": 2,
+    "smooth_rim_overlays_are_subsets_of_black_body": true,
     "white_brep_volume_mm3": 1435.6304627052962,
     "white_solid_count": 60
   },
   "mesh": {
     "angular_deflection_rad": 0.8,
     "black": {
+      "boundary_edges": 0,
+      "brep_volume_mm3": 1110365.6391753484,
+      "degenerate_triangles": 0,
+      "edges": 126036,
+      "is_closed_manifold": true,
+      "nonmanifold_edges": 0,
+      "signed_volume_mm3": 1112656.3074435096,
+      "triangles": 84024,
+      "vertices": 42014,
+      "volume_accounting_note": "sum of the coarse core and two rim overlays; overlays duplicate volume already inside the core, but resolve the outer silhouette",
+      "winding_conflicts": 0
+    },
+    "black_core": {
       "boundary_edges": 0,
       "brep_volume_mm3": 1106543.7710514152,
       "degenerate_triangles": 0,
@@ -110,7 +126,32 @@
       "winding_conflicts": 0
     },
     "linear_deflection_mm": 0.05,
-    "mesh_policy": "lightweight structured OCC black body for reliable wall generation plus a separate smooth fine white-guide mesh",
+    "mesh_policy": "lightweight structured OCC black core plus smooth cylindrical rim overlays wholly contained in the original bed; separate smooth fine white-guide mesh",
+    "rim_angular_deflection_rad": 0.05,
+    "rim_inner_margin_mm": 0.5,
+    "rim_linear_deflection_mm": 0.02,
+    "rim_original_z_ranges_mm": [
+      [
+        -7.5,
+        -5.5
+      ],
+      [
+        4.5,
+        7.77
+      ]
+    ],
+    "rim_overlays": {
+      "boundary_edges": 0,
+      "brep_volume_mm3": 3821.86812393312,
+      "degenerate_triangles": 0,
+      "edges": 6048,
+      "is_closed_manifold": true,
+      "nonmanifold_edges": 0,
+      "signed_volume_mm3": 3821.4721472599035,
+      "triangles": 4032,
+      "vertices": 2016,
+      "winding_conflicts": 0
+    },
     "white": {
       "boundary_edges": 0,
       "brep_volume_mm3": 1435.6304627052962,

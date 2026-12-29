@@ -73,6 +73,14 @@ BODY_MESH_LINEAR_DEFLECTION_MM = 0.05
 BODY_MESH_ANGULAR_DEFLECTION_RAD = 0.8
 WHITE_MESH_LINEAR_DEFLECTION_MM = 0.02
 WHITE_MESH_ANGULAR_DEFLECTION_RAD = 0.1
+# The coarse body silhouette is visibly faceted.  Overlay the two smooth outer
+# rim bands at high angular resolution; both are exact subsets of the original
+# solid and overlap only material already present in the black bed body.
+RIM_INNER_MARGIN_MM = 0.5
+RIM_TOP_Z_START_MM = 4.5
+RIM_BOTTOM_Z_END_MM = -5.5
+RIM_MESH_LINEAR_DEFLECTION_MM = 0.02
+RIM_MESH_ANGULAR_DEFLECTION_RAD = 0.05
 
 WHITE_RGB = (245, 245, 245)
 BLACK_RGB = (20, 20, 20)
@@ -310,6 +318,62 @@ def make_black_body(bed, white_solids: list[cq.Solid]):
     return solids[0]
 
 
+def make_smooth_rim_overlays(black_body, bed_info: dict) -> list[cq.Solid]:
+    """Return the two round outer rim bands already contained in the bed."""
+    outer_radius = bed_info["radius_mm"]
+    inner_radius = outer_radius - RIM_INNER_MARGIN_MM
+
+    def ring(z_min: float, z_max: float) -> cq.Solid:
+        height = z_max - z_min
+        outer = cq.Solid.makeCylinder(
+            outer_radius,
+            height,
+            cq.Vector(0.0, 0.0, z_min),
+            cq.Vector(0.0, 0.0, 1.0),
+        )
+        inner = cq.Solid.makeCylinder(
+            inner_radius,
+            height + 2.0,
+            cq.Vector(0.0, 0.0, z_min - 1.0),
+            cq.Vector(0.0, 0.0, 1.0),
+        )
+        solid = outer.cut(inner).clean()
+        if not solid.isValid():
+            raise ValueError("smooth rim overlay is invalid")
+        return solid
+
+    rims = [
+        ring(RIM_TOP_Z_START_MM, bed_info["z_max_mm"]),
+        ring(bed_info["z_min_mm"], RIM_BOTTOM_Z_END_MM),
+    ]
+    for index, rim in enumerate(rims):
+        overlap = black_body.intersect(rim)
+        if not overlap.isValid() or abs(overlap.Volume() - rim.Volume()) > 1e-5:
+            raise ValueError(
+                f"rim overlay {index} is not wholly contained in the black body"
+            )
+    return rims
+
+
+def combine_meshes(
+    first: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
+    second: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
+) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
+    first_vertices, first_triangles = first
+    second_vertices, second_triangles = second
+    offset = len(first_vertices)
+    return (
+        [*first_vertices, *second_vertices],
+        [
+            *first_triangles,
+            *(
+                (a + offset, b + offset, c + offset)
+                for a, b, c in second_triangles
+            ),
+        ],
+    )
+
+
 def tessellate_and_weld(shape, linear_mm: float, angular_rad: float):
     raw_vertices, raw_triangles = shape.tessellate(linear_mm, angular_rad)
     vertices = []
@@ -472,6 +536,9 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
     white_compound = cq.Compound.makeCompound(white_solids)
     white_brep_volume = white_compound.Volume()
     black_body = make_black_body(bed, white_solids)
+    rim_overlays = make_smooth_rim_overlays(black_body, bed_info)
+    rim_compound = cq.Compound.makeCompound(rim_overlays)
+    rim_brep_volume = rim_compound.Volume()
     black_brep_volume = black_body.Volume()
     volume_delta = black_brep_volume + white_brep_volume - bed_volume
     if abs(volume_delta) > 1e-3:
@@ -485,17 +552,39 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
         WHITE_MESH_LINEAR_DEFLECTION_MM,
         WHITE_MESH_ANGULAR_DEFLECTION_RAD,
     )
-    black_vertices, black_triangles = tessellate_and_weld(
+    black_core_vertices, black_core_triangles = tessellate_and_weld(
         black_body,
         BODY_MESH_LINEAR_DEFLECTION_MM,
         BODY_MESH_ANGULAR_DEFLECTION_RAD,
     )
+    rim_vertices, rim_triangles = tessellate_and_weld(
+        rim_compound,
+        RIM_MESH_LINEAR_DEFLECTION_MM,
+        RIM_MESH_ANGULAR_DEFLECTION_RAD,
+    )
     white_vertices = rot_x_180_to_build_plate(white_vertices, bed_info["z_max_mm"])
-    black_vertices = rot_x_180_to_build_plate(black_vertices, bed_info["z_max_mm"])
+    black_core_vertices = rot_x_180_to_build_plate(
+        black_core_vertices, bed_info["z_max_mm"]
+    )
+    rim_vertices = rot_x_180_to_build_plate(rim_vertices, bed_info["z_max_mm"])
+    black_vertices, black_triangles = combine_meshes(
+        (black_core_vertices, black_core_triangles),
+        (rim_vertices, rim_triangles),
+    )
     white_report = mesh_report(white_vertices, white_triangles)
+    black_core_report = mesh_report(
+        black_core_vertices, black_core_triangles
+    )
+    rim_report = mesh_report(rim_vertices, rim_triangles)
     black_report = mesh_report(black_vertices, black_triangles)
     white_report["brep_volume_mm3"] = white_brep_volume
-    black_report["brep_volume_mm3"] = black_brep_volume
+    black_core_report["brep_volume_mm3"] = black_brep_volume
+    rim_report["brep_volume_mm3"] = rim_brep_volume
+    black_report["brep_volume_mm3"] = black_brep_volume + rim_brep_volume
+    black_report["volume_accounting_note"] = (
+        "sum of the coarse core and two rim overlays; overlays duplicate "
+        "volume already inside the core, but resolve the outer silhouette"
+    )
 
     mf_path = output_dir / MF_PATH_NAME
     write_two_color_3mf(
@@ -547,6 +636,9 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
             "black_plus_white_minus_original_volume_mm3": volume_delta,
             "white_solid_count": len(white_solids),
             "black_solid_count": 1,
+            "smooth_rim_overlay_count": len(rim_overlays),
+            "smooth_rim_overlays_are_subsets_of_black_body": True,
+            "rim_overlay_brep_volume_mm3": rim_brep_volume,
         },
         "guides": guide_details,
         "fiducials": {
@@ -600,11 +692,21 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
             "angular_deflection_rad": BODY_MESH_ANGULAR_DEFLECTION_RAD,
             "white_linear_deflection_mm": WHITE_MESH_LINEAR_DEFLECTION_MM,
             "white_angular_deflection_rad": WHITE_MESH_ANGULAR_DEFLECTION_RAD,
+            "rim_linear_deflection_mm": RIM_MESH_LINEAR_DEFLECTION_MM,
+            "rim_angular_deflection_rad": RIM_MESH_ANGULAR_DEFLECTION_RAD,
+            "rim_inner_margin_mm": RIM_INNER_MARGIN_MM,
+            "rim_original_z_ranges_mm": [
+                [bed_info["z_min_mm"], RIM_BOTTOM_Z_END_MM],
+                [RIM_TOP_Z_START_MM, bed_info["z_max_mm"]],
+            ],
             "mesh_policy": (
-                "lightweight structured OCC black body for reliable wall "
-                "generation plus a separate smooth fine white-guide mesh"
+                "lightweight structured OCC black core plus smooth cylindrical "
+                "rim overlays wholly contained in the original bed; separate "
+                "smooth fine white-guide mesh"
             ),
             "white": white_report,
+            "black_core": black_core_report,
+            "rim_overlays": rim_report,
             "black": black_report,
         },
         "qualification": {

@@ -1,5 +1,34 @@
 # Engineering Log
 
+<a id="elog-20261229-smooth-outer-bed-rim-overlays"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Restore round outer bed rim with contained smooth overlays
+
+- Owner identified that the delivered black bed silhouette, not only the white
+  guide, remained polygonal. Source audit: coarse angular mesh reduced exact
+  `R=231.092202569 mm` rim to a 16-gon with22.5° vertices and4.4404mm sag.
+- Added two high-resolution smooth rim overlays for original Z ranges
+  `-7.50..-5.50` and `4.50..7.77 mm`, radial band `230.592202569..231.092202569`.
+  BRep intersection proves both are wholly contained in original black body;
+  they alter no physical geometry. Core remains structured coarse mesh.
+- Final mesh: white4304 triangles; black core79992 + smooth rims4032 =84024,
+  total88328; three black closed shells plus60 white components.
+- Orca `--info`: manifold,63 parts, envelope462.184418x462.184418x15.27mm.
+  Owner-preset two-color headless slice passed in33.72 seconds; G-code
+  69,847,119 bytes. 3MF SHA-256:
+  `aa07e9944fd8fec633100a2e786a3b4b6bd9419c32d65f994e147c2883447904`.
+- Roundness: smooth rim252 segments, angular pitch1.4286°, max chord sag/
+  radial zone error0.017968mm, diametral zone0.035917mm; source radius vertex
+  error0.000000604mm; Orca diameter delta+0.000013mm. Prior sag4.4404mm.
+- Teeth: exact BRep section versus delivered core at printZ8.0: source and mesh
+  both fundamental720 teeth at0.5° pitch; radial-profile error0.008525mm RMS,
+  0.073154mm max. Geometric closure error remains-0.000002567mm³.
+- `tools.tests.test_integrated_bed` passed9/9 including outer-rim roundness
+  and saved comparison metrics. Evidence: `HW-20261229-006`;
+  `plotter-bed-apriltag-two-color-comparison.json`.
+- Physical print/metrology and camera decode remain open. Category: hardware,
+  camera-inspection, integrated-bed, roundness, gear-teeth, precision,
+  orcaslicer, 3mf.
+
 <a id="elog-20261229-onshape-safe-r12-dxf"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace bed inlay DXF with Onshape-safe R12 LINE/CIRCLE subset
 

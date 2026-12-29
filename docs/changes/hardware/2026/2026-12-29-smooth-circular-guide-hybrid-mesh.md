@@ -4,7 +4,7 @@ date: 2026-12-29
 category: hardware
 affected_categories:
   - hardware
-status: verified
+status: superseded
 components:
   - camera-inspection/fiducial-ring/integrated-bed
   - tools/cad/generate_integrated_bed.py
@@ -22,6 +22,12 @@ related:
 ---
 
 # Restore the smooth circular paper guide without reintroducing the Orca stall
+
+> **Superseded by `HW-20261229-006` for the complete bed mesh:** The smooth
+> 126-vertex white paper guide remains correct. However, the lightweight black
+> body still used a 16-segment outer bed rim with 4.44 mm chord sag. The
+> replacement keeps this white mesh and adds exact smooth rim-band overlays
+> inside the black bed volume.
 
 ## Summary
 

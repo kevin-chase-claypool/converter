@@ -104,8 +104,13 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(orientation["black_z_range_mm"], [0.0, 15.27])
         self.assertEqual(orientation["finished_print_z_range_mm"], [0.0, 15.27])
 
-        relative_volume_tolerance = {"white": 0.001, "black": 0.003}
-        for color in ("white", "black"):
+        relative_volume_tolerance = {
+            "white": 0.001,
+            "black_core": 0.003,
+            "rim_overlays": 0.001,
+            "black": 0.003,
+        }
+        for color in ("white", "black_core", "rim_overlays", "black"):
             report = mesh[color]
             self.assertTrue(report["is_closed_manifold"])
             self.assertEqual(report["boundary_edges"], 0)
@@ -123,8 +128,17 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(mesh["angular_deflection_rad"], 0.8)
         self.assertEqual(mesh["white_linear_deflection_mm"], 0.02)
         self.assertEqual(mesh["white_angular_deflection_rad"], 0.1)
+        self.assertEqual(mesh["rim_linear_deflection_mm"], 0.02)
+        self.assertEqual(mesh["rim_angular_deflection_rad"], 0.05)
+        self.assertEqual(mesh["rim_inner_margin_mm"], 0.5)
+        self.assertEqual(
+            mesh["rim_original_z_ranges_mm"],
+            [[-7.5, -5.5], [4.5, 7.77]],
+        )
         self.assertEqual(mesh["white"]["triangles"], 4304)
-        self.assertEqual(mesh["black"]["triangles"], 79992)
+        self.assertEqual(mesh["black_core"]["triangles"], 79992)
+        self.assertEqual(mesh["rim_overlays"]["triangles"], 4032)
+        self.assertEqual(mesh["black"]["triangles"], 84024)
         self.assertEqual(self.layout["qualification"]["orca_manifold_load"], "passed")
         self.assertEqual(
             self.layout["qualification"]["orca_headless_two_color_slice"],
@@ -172,6 +186,56 @@ class IntegratedBedTests(unittest.TestCase):
             self.assertLessEqual(max(gaps), 3.0)
             sag_mm = radius * (1.0 - math.cos(math.radians(max(gaps) / 2.0)))
             self.assertLess(sag_mm, 0.065)
+
+    def test_outer_bed_rim_is_smooth_not_source_coarse_polygon(self):
+        path = GEN_DIR / f"{STEM}.3mf"
+        ns = {"core": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        with ZipFile(path) as archive:
+            model = ElementTree.fromstring(archive.read("3D/3dmodel.model"))
+        black = next(
+            obj
+            for obj in model.findall("./core:resources/core:object", ns)
+            if obj.attrib.get("name") == "black_bed_body_with_flush_cavities"
+        )
+        vertices = [
+            (
+                float(vertex.attrib["x"]),
+                float(vertex.attrib["y"]),
+                float(vertex.attrib["z"]),
+            )
+            for vertex in black.findall(
+                "core:mesh/core:vertices/core:vertex", ns
+            )
+        ]
+        rim_start = self.layout["mesh"]["black_core"]["vertices"]
+        rim_vertices = vertices[rim_start:]
+        self.assertEqual(
+            len(rim_vertices), self.layout["mesh"]["rim_overlays"]["vertices"]
+        )
+        source_radius = self.layout["original_bed"]["radius_mm"]
+        radii = [
+            math.hypot(x, y)
+            for x, y, _z in rim_vertices
+            if abs(math.hypot(x, y) - source_radius) < 0.01
+        ]
+        angles = sorted(
+            {
+                round(math.degrees(math.atan2(y, x)) % 360.0, 4)
+                for x, y, _z in rim_vertices
+                if abs(math.hypot(x, y) - source_radius) < 0.01
+            }
+        )
+        gaps = [
+            (angles[(index + 1) % len(angles)] - angles[index]) % 360.0
+            for index in range(len(angles))
+        ]
+        sag_mm = source_radius * (
+            1.0 - math.cos(math.radians(max(gaps) / 2.0))
+        )
+        self.assertGreaterEqual(len(angles), 250)
+        self.assertLessEqual(max(gaps), 1.5)
+        self.assertLess(sag_mm, 0.02)
+        self.assertLess(max(abs(radius - source_radius) for radius in radii), 0.001)
 
     def test_3mf_contains_grouped_white_and_black_meshes(self):
         path = GEN_DIR / f"{STEM}.3mf"
@@ -318,6 +382,45 @@ class IntegratedBedTests(unittest.TestCase):
         ]
         self.assertEqual(len(paper_centerlines), 8)
         self.assertTrue(all(entity.dxftype() == "LINE" for entity in paper_centerlines))
+
+    def test_source_comparison_preserves_teeth_roundness_and_scale(self):
+        report_path = (
+            GEN_DIR / "plotter-bed-apriltag-two-color-comparison.json"
+        )
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(
+            report["schema"], "xytheta-integrated-bed-mesh-comparison-v1"
+        )
+        self.assertTrue(report["source"]["valid"])
+        self.assertEqual(report["source"]["solid_count"], 1)
+        self.assertAlmostEqual(
+            report["source"]["diameter_mm"], 462.184405138, places=9
+        )
+
+        teeth = report["drive_teeth"]
+        self.assertTrue(teeth["tooth_count_preserved"])
+        self.assertEqual(teeth["source_profile"]["tooth_count_from_harmonic"], 720)
+        self.assertEqual(teeth["mesh_profile"]["tooth_count_from_harmonic"], 720)
+        self.assertEqual(teeth["source_profile"]["tooth_pitch_deg"], 0.5)
+        self.assertLess(teeth["radial_profile_error_rms_mm"], 0.01)
+        self.assertLess(teeth["radial_profile_error_max_mm"], 0.08)
+
+        roundness = report["outer_rim_roundness"]
+        self.assertEqual(roundness["outer_boundary_segments"], 252)
+        self.assertLess(roundness["angular_pitch_deg"], 1.5)
+        self.assertLess(roundness["maximum_chord_sag_mm"], 0.018)
+        self.assertLess(roundness["vertex_radius_error_mm"], 1e-5)
+        self.assertLess(roundness["diametral_roundness_zone_mm"], 0.036)
+
+        precision = report["precision"]
+        self.assertLess(
+            abs(precision["exact_brep_black_plus_white_minus_source_mm3"]),
+            1e-3,
+        )
+        self.assertLess(abs(precision["rim_overlay_volume_error_percent"]), 0.02)
+        self.assertTrue(
+            precision["rim_overlays_confirmed_subsets_of_original_black_body"]
+        )
 
 
 if __name__ == "__main__":

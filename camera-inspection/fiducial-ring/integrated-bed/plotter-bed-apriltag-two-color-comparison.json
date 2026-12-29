@@ -1,0 +1,82 @@
+{
+  "delivered_mesh": {
+    "black_combined_closed_manifold": true,
+    "black_combined_faces": 84024,
+    "black_core_faces": 79992,
+    "black_rim_overlay_faces": 4032,
+    "finished_thickness_mm": 15.27,
+    "thickness_error_mm": 0.0,
+    "total_black_white_faces": 88328,
+    "white_closed_manifold": true,
+    "white_inlay_faces": 4304
+  },
+  "drive_teeth": {
+    "angular_profile_bins": 7200,
+    "best_profile_shift_bins": 0,
+    "mesh_outer_radius_max_mm": 229.0561187016157,
+    "mesh_outer_radius_min_mm": 228.3175023639714,
+    "mesh_profile": {
+      "dominance_ratio": 517.0265807812526,
+      "dominant_component": 1505.9092254085106,
+      "dominant_harmonic": 720,
+      "strongest_other_component": 2.9126340528431007,
+      "tooth_count_from_harmonic": 720,
+      "tooth_pitch_deg": 0.5
+    },
+    "radial_profile_error_max_mm": 0.0731542860766865,
+    "radial_profile_error_rms_mm": 0.008525390310930917,
+    "sample_original_z_mm": -0.23000000000000043,
+    "sample_print_z_mm": 8.0,
+    "source_outer_radius_max_mm": 229.05611805291116,
+    "source_outer_radius_min_mm": 228.31571505431674,
+    "source_profile": {
+      "dominance_ratio": 290.31559107669835,
+      "dominant_component": 1516.617486586725,
+      "dominant_harmonic": 720,
+      "strongest_other_component": 5.224030445495607,
+      "tooth_count_from_harmonic": 720,
+      "tooth_pitch_deg": 0.5
+    },
+    "source_radial_tooth_depth_mm": 0.7404029985944192,
+    "tooth_count_preserved": true
+  },
+  "outer_rim_roundness": {
+    "angular_pitch_deg": 1.4286000000000172,
+    "diametral_roundness_zone_mm": 0.03591664005929878,
+    "maximum_chord_sag_mm": 0.01795832002964939,
+    "mesh_circumscribed_radius_mm": 231.0922031726177,
+    "minimum_zone_radial_roundness_error_mm": 0.01795832002964939,
+    "outer_boundary_segments": 252,
+    "source_radius_mm": 231.092202569,
+    "source_was_16_gon_sag_mm": 4.440371873363207,
+    "vertex_radius_error_mm": 6.036177069290716e-07
+  },
+  "precision": {
+    "black_core_exact_brep_volume_mm3": 1106543.7710514152,
+    "black_core_mesh_volume_mm3": 1108834.8352962497,
+    "black_core_volume_error_percent": 0.20704687015295845,
+    "exact_brep_black_plus_white_minus_source_mm3": -2.5674235075712204e-06,
+    "rim_overlay_exact_brep_volume_mm3": 3821.86812393312,
+    "rim_overlay_mesh_volume_mm3": 3821.4721472599035,
+    "rim_overlay_volume_error_percent": -0.010360814669055262,
+    "rim_overlays_confirmed_subsets_of_original_black_body": true,
+    "white_exact_brep_volume_mm3": 1435.6304627052962,
+    "white_mesh_signed_volume_mm3": 1435.481660454115,
+    "white_volume_error_percent": -0.010364941051809453
+  },
+  "schema": "xytheta-integrated-bed-mesh-comparison-v1",
+  "source": {
+    "diameter_mm": 462.184405138,
+    "face_count": 5333,
+    "overall_thickness_mm": 15.27,
+    "radius_mm": 231.092202569,
+    "solid_count": 1,
+    "surface_area_mm2": 503422.09521795926,
+    "valid": true,
+    "volume_mm3": 1107979.401516688,
+    "x_extent_mm": 462.184405138,
+    "y_extent_mm": 462.184405138,
+    "z_max_mm": 7.77,
+    "z_min_mm": -7.5
+  }
+}
