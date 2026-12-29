@@ -1,5 +1,21 @@
 # Engineering Log
 
+<a id="elog-20261229-recover-first-face-down-bed-3mf"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Preserve owner-selected first face-down integrated bed 3MF
+
+- Owner explicitly selected the original pre-flipped integrated-bed file with
+  white markings embedded flush, from the first release commit `b208072e`.
+- Recovered the original Git blob unchanged as
+  `plotter-bed-apriltag-two-color-first-face-down.3mf`: 4,281,267 bytes,
+  SHA-256
+  `67d48df3b9acf803c7848436ddf0442514bf836031d7e4e52c27cf04d5d9e1d5`.
+- ZIP integrity and exact byte/hash assertions pass. The archive is immutable
+  and separate from later experimental mesh filenames.
+- Evidence: `HW-20261229-008`;
+  `docs/changes/hardware/2026/2026-12-29-recover-first-face-down-bed-3mf.md`.
+- Category: hardware, camera-inspection, integrated-bed, 3mf, recovery,
+  first-release.
+
 <a id="elog-20261229-fused-single-black-bed-mesh"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace overlapping rim shells with one fused black bed mesh
 

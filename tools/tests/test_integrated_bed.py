@@ -316,6 +316,19 @@ class IntegratedBedTests(unittest.TestCase):
         width, height = struct.unpack(">II", header[16:24])
         self.assertEqual((width, height), (2400, 2250))
 
+    def test_owner_selected_first_face_down_3mf_is_recovered_exactly(self):
+        path = (
+            GEN_DIR / "plotter-bed-apriltag-two-color-first-face-down.3mf"
+        )
+        self.assertEqual(path.stat().st_size, 4281267)
+        self.assertEqual(
+            hashlib.sha256(path.read_bytes()).hexdigest(),
+            "67d48df3b9acf803c7848436ddf0442514bf836031d7e4e52c27cf04d5d9e1d5",
+        )
+        with ZipFile(path) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("3D/3dmodel.model", archive.namelist())
+
     @unittest.skipUnless(HAS_DXF_DEPS, "optional DXF dependencies absent")
     def test_dxf_interchange_has_clean_mm_layers_and_exact_circles(self):
         import ezdxf

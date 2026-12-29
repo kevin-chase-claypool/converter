@@ -8,6 +8,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
+| 2026-12-29 | `HW-20261229-008` | verified | [Preserve the owner-selected first face-down integrated bed 3MF](2026/2026-12-29-recover-first-face-down-bed-3mf.md) | `camera-inspection`, `integrated-bed`, `3mf`, `recovery`, `first-release` |
 | 2026-12-29 | `HW-20261229-007` | verified | [Replace overlapping rim shells with one fused black bed mesh](2026/2026-12-29-fused-single-black-bed-mesh.md) | `camera-inspection`, `integrated-bed`, `manifold3d`, `mesh-union`, `roundness`, `orcaslicer`, `3mf` |
 | 2026-12-29 | `HW-20261229-006` | superseded | [Restore the round outer bed rim while preserving slicable tooth geometry](2026/2026-12-29-smooth-outer-bed-rim-overlays.md) | `camera-inspection`, `integrated-bed`, `roundness`, `gear-teeth`, `precision`, `orcaslicer`, `3mf`, `verification` |
 | 2026-12-29 | `HW-20261229-005` | verified | [Replace the bed inlay DXF with an Onshape-safe R12 LINE/CIRCLE subset](2026/2026-12-29-onshape-safe-r12-dxf.md) | `camera-inspection`, `integrated-bed`, `dxf`, `onshape`, `r12`, `cad`, `interchange` |

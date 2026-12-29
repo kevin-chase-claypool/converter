@@ -19,6 +19,11 @@ pre-flipped for printing with the original bed top face on the build plate.
 > Close/restart any Orca session that already opened an older file and
 > re-import this replacement; open projects keep their old in-memory mesh.
 
+> **Owner-selected original release:** the first face-down integrated bed 3MF
+> from commit `b208072e` is preserved byte-for-byte as
+> [`plotter-bed-apriltag-two-color-first-face-down.3mf`](plotter-bed-apriltag-two-color-first-face-down.3mf).
+> Later mesh experiments do not modify that archived file.
+
 ## Source snapshot
 
 | Property | Value |
@@ -41,6 +46,7 @@ snapshot.
 
 | File | Purpose |
 |---|---|
+| [`plotter-bed-apriltag-two-color-first-face-down.3mf`](plotter-bed-apriltag-two-color-first-face-down.3mf) | Exact recovered first release (`b208072e`): pre-flipped bed with white AprilTags/guides embedded flush; owner-selected original |
 | [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) | Pre-flipped grouped two-material print mesh |
 | [`plotter-bed-apriltag-two-color-layout.json`](plotter-bed-apriltag-two-color-layout.json) | Exact source, geometry, mesh, orientation and hash record |
 | [`integrated-bed-face-preview.png`](integrated-bed-face-preview.png) | Approved face-up layout preview; illustrative only |
