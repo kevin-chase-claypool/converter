@@ -259,59 +259,65 @@ class IntegratedBedTests(unittest.TestCase):
         audit = doc.audit()
         self.assertEqual(len(audit.errors), 0)
         self.assertEqual(len(audit.fixes), 0)
-        self.assertEqual(doc.dxfversion, "AC1024")
-        self.assertEqual(doc.header["$INSUNITS"], 4)
+        self.assertEqual(doc.dxfversion, "AC1009")
 
         entities = list(doc.modelspace())
+        entity_types = {entity.dxftype() for entity in entities}
+        self.assertEqual(entity_types, {"LINE", "CIRCLE"})
+        self.assertEqual(
+            sum(entity.dxftype() == "LINE" for entity in entities), 2408
+        )
+        self.assertEqual(
+            sum(entity.dxftype() == "CIRCLE" for entity in entities), 4
+        )
         boundaries = [
             entity
             for entity in entities
             if entity.dxf.layer == "WHITE_BOUNDARIES"
         ]
-        self.assertEqual(len(boundaries), 149)
-        self.assertTrue(all(entity.dxftype() == "LWPOLYLINE" for entity in boundaries))
-        self.assertTrue(all(entity.closed for entity in boundaries))
+        self.assertEqual(len(boundaries), 2322)
+        self.assertEqual(
+            sum(entity.dxftype() == "LINE" for entity in boundaries), 2320
+        )
+        self.assertEqual(
+            sum(entity.dxftype() == "CIRCLE" for entity in boundaries), 2
+        )
 
-        circles = {
-            entity.dxf.layer: entity.dxf.radius
+        circles = sorted(
+            (entity.dxf.layer, entity.dxf.radius)
             for entity in entities
             if entity.dxftype() == "CIRCLE"
-        }
-        self.assertEqual(set(circles), {"BED_OUTER_REFERENCE", "CENTERLINE_CIRCLE"})
-        self.assertAlmostEqual(circles["BED_OUTER_REFERENCE"], 231.092202569)
-        self.assertAlmostEqual(circles["CENTERLINE_CIRCLE"], 190.5)
-
-        arc_loops = [
-            entity
-            for entity in boundaries
-            if len(list(entity.get_points("xyb"))) == 2
-            and abs(abs(list(entity.get_points("xyb"))[0][2]) - 1.0) < 1e-12
-        ]
-        self.assertEqual(len(arc_loops), 2)
-        radii = sorted(
-            math.hypot(*list(entity.get_points("xyb"))[0][:2])
-            for entity in arc_loops
         )
-        self.assertEqual(len(radii), 2)
-        self.assertAlmostEqual(radii[0], 189.75)
-        self.assertAlmostEqual(radii[1], 191.25)
+        self.assertEqual(len(circles), 4)
+        self.assertEqual(
+            [layer for layer, _radius in circles],
+            [
+                "BED_OUTER_REFERENCE",
+                "CENTERLINE_CIRCLE",
+                "WHITE_BOUNDARIES",
+                "WHITE_BOUNDARIES",
+            ],
+        )
+        self.assertAlmostEqual(circles[0][1], 231.092202569)
+        self.assertAlmostEqual(circles[1][1], 190.5)
+        self.assertAlmostEqual(circles[2][1], 189.75)
+        self.assertAlmostEqual(circles[3][1], 191.25)
 
         footprints = [
             entity
             for entity in entities
             if entity.dxf.layer == "TAG_FOOTPRINT_REFERENCE"
         ]
-        self.assertEqual(len(footprints), 20)
-        reference_points = [
+        self.assertEqual(len(footprints), 80)
+        self.assertTrue(all(entity.dxftype() == "LINE" for entity in footprints))
+        paper_centerlines = [
             entity
             for entity in entities
-            if entity.dxftype() == "POINT"
-            and entity.dxf.layer == "REFERENCE_POINTS"
+            if entity.dxf.layer
+            in {"CENTERLINE_PORTRAIT", "CENTERLINE_LANDSCAPE"}
         ]
-        self.assertEqual(len(reference_points), 2)
-        self.assertFalse(
-            any(entity.dxftype() == "HATCH" for entity in entities)
-        )
+        self.assertEqual(len(paper_centerlines), 8)
+        self.assertTrue(all(entity.dxftype() == "LINE" for entity in paper_centerlines))
 
 
 if __name__ == "__main__":

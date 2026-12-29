@@ -4,7 +4,7 @@ date: 2026-12-29
 category: hardware
 affected_categories:
   - hardware
-status: verified
+status: superseded
 components:
   - camera-inspection/fiducial-ring/integrated-bed
   - tools/cad/generate_integrated_bed_dxf.py
@@ -22,6 +22,12 @@ related:
 ---
 
 # Provide an exact face-up DXF for the integrated bed white inlay
+
+> **Superseded by `HW-20261229-005` for file format:** The geometry and
+> coordinate system were correct, but Onshape reported an unrecognized entity
+> while importing the R2010 multi-entity DXF. The replacement uses AutoCAD R12
+> with only LINE and CIRCLE entities. The format, entity counts, hash and test
+> details below describe the superseded file.
 
 ## Summary
 

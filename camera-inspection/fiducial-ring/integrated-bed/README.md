@@ -93,22 +93,24 @@ the original solid.
 
 The DXF is in the approved **face-up** coordinate system, centered on the bed
 axis, with +X toward the east index magnet. It is 1:1 millimetres and contains
-no hatches, solid fills or magnet knockout.
+no hatches, solid fills or magnet knockout. The current AutoCAD R12 file uses
+only native `LINE` and `CIRCLE` entities for Onshape compatibility. R12 has no
+unit header, so select millimetres explicitly during import.
 
 | Layer | Use |
 |---|---|
-| `WHITE_BOUNDARIES` | 149 closed white-region boundary loops: tag regions and holes, connected paper-frame network and holes, plus exact-arc circular annulus boundaries |
+| `WHITE_BOUNDARIES` | 2,320 LINE segments for tag regions/holes and the connected paper-frame network/holes, plus two analytic CIRCLE boundaries |
 | `BED_OUTER_REFERENCE` | Bed circle radius `231.092202569 mm` |
-| `TAG_FOOTPRINT_REFERENCE` | Twenty nominal 15 mm tag footprints |
+| `TAG_FOOTPRINT_REFERENCE` | 80 LINE segments forming twenty nominal 15 mm tag footprints |
 | `CENTERLINE_CIRCLE` | True circle radius `190.5 mm` |
-| `CENTERLINE_PORTRAIT` / `CENTERLINE_LANDSCAPE` | Paper-box boundary centerlines |
-| `REFERENCE_POINTS` | Origin and existing east-magnet center, plus non-geometric title text |
+| `CENTERLINE_PORTRAIT` / `CENTERLINE_LANDSCAPE` | Four LINE segments each for paper-box boundary centerlines |
 
-The circle's outer/inner white boundaries use true DXF arc bulges at
-`191.25 mm` and `189.75 mm`, not chordal polygons. Convert the boundary loops
-and holes to faces/regions in the importing CAD tool before extruding them;
-do not extrude every loop independently. The authoritative depth and two-color
-volumes remain in the 3MF.
+The circle's outer/inner white boundaries are native CIRCLE entities at
+`191.25 mm` and `189.75 mm`, not polylines or chordal polygons. There is no
+reference-point or title-text layer in the Onshape-safe file. Convert the
+boundary lines/circles and holes to faces/regions in the importing CAD tool
+before extruding; do not extrude every loop independently. The authoritative
+depth and two-color volumes remain in the 3MF.
 
 ## OrcaSlicer setup
 
@@ -177,11 +179,12 @@ until the layer-1 ordering is corrected.
   `plate_1.gcode`.
 - `tools.tests.test_integrated_bed`: **7/7 passed** with Python 3.12,
   including actual circular-boundary smoothness and native DXF read/audit,
-  units, layers, arcs and no-hatch checks.
+  R12 `LINE`/`CIRCLE`-only entity whitelist, layer counts and analytic circle
+  checks.
 - 3MF SHA-256:
   `6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5`.
 - DXF SHA-256:
-  `306baae5546714c4fae6f749d8a85788629efa49f2852a4b1dfa4b0b64b85350`.
+  `5f24f828ee64f874910bd6dd063770e8ea6ffd60ee8c2d84de63c28f5bf831d3`.
 
 The tessellated signed volumes estimate white at `1,435.482 mm³` and black at
 `1,108,835 mm³`, differences of about `-0.010%` and `+0.207%` from exact BRep

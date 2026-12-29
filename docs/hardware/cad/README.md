@@ -115,9 +115,11 @@ generator and delivered files are under
   with the owner presets in 40.5 seconds.
 - CAD interchange:
   [`plotter-bed-apriltag-guides-white-inlay.dxf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-guides-white-inlay.dxf)
-  is a face-up, bed-centered, 1:1 millimetre AutoCAD R2010 DXF. It provides
-  exact closed boundary loops, true circular arcs at the guide radii, separate
-  centerline/reference layers and no hatches or magnet knockout.
+  is a face-up, bed-centered, 1:1 millimetre AutoCAD R12 DXF containing only
+  LINE and CIRCLE entities: 2,408 lines and four exact circles. It provides
+  the white-inlay boundaries, separate centerline/reference layers and no
+  hatches, points, text, polylines, bulges or magnet knockout. R12 has no unit
+  header; import as millimetres explicitly.
 
 ### Mounted-camera qualification targets
 

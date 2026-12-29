@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-29 | `HW-20261229-004` | verified | [Provide an exact face-up DXF for the integrated bed white inlay](2026/2026-12-29-integrated-bed-dxf-handoff.md) | `camera-inspection`, `integrated-bed`, `dxf`, `cad`, `interchange`, `paper-guide`, `apriltag` |
+| 2026-12-29 | `HW-20261229-005` | verified | [Replace the bed inlay DXF with an Onshape-safe R12 LINE/CIRCLE subset](2026/2026-12-29-onshape-safe-r12-dxf.md) | `camera-inspection`, `integrated-bed`, `dxf`, `onshape`, `r12`, `cad`, `interchange` |
+| 2026-12-29 | `HW-20261229-004` | superseded | [Provide an exact face-up DXF for the integrated bed white inlay](2026/2026-12-29-integrated-bed-dxf-handoff.md) | `camera-inspection`, `integrated-bed`, `dxf`, `cad`, `interchange`, `paper-guide`, `apriltag` |
 | 2026-12-29 | `HW-20261229-003` | verified | [Restore the smooth circular paper guide without reintroducing the Orca stall](2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md) | `camera-inspection`, `integrated-bed`, `orcaslicer`, `tessellation`, `circular-guide`, `3mf`, `verification` |
 | 2026-12-29 | `HW-20261229-002` | superseded | [Replace the integrated-bed tessellation that stalled Orca wall generation](2026/2026-12-29-slicer-safe-integrated-bed-mesh.md) | `camera-inspection`, `integrated-bed`, `orcaslicer`, `slicing`, `tessellation`, `3mf`, `diagnosis` |
 | 2026-12-29 | `HW-20261229-001` | superseded | [Integrate AprilTags and paper guides into the Onshape plotter bed](2026/2026-12-29-integrated-apriltag-bed-inlay.md) | `camera-inspection`, `fiducial-ring`, `integrated-bed`, `apriltag`, `paper-guide`, `onshape`, `two-material`, `flush-inlay`, `3mf` |

@@ -15,7 +15,6 @@ import math
 from pathlib import Path
 
 import ezdxf
-from ezdxf.enums import TextEntityAlignment
 from shapely.geometry import Polygon, box
 from shapely.ops import unary_union
 
@@ -100,42 +99,29 @@ def _paper_box_network(layout: dict) -> Polygon:
     return network
 
 
-def _add_closed_polyline(modelspace, points, layer: str) -> None:
-    modelspace.add_lwpolyline(
-        _loop(points),
-        format="xy",
-        close=True,
-        dxfattribs={"layer": layer},
-    )
+def _add_closed_outline(modelspace, points, layer: str) -> int:
+    """Emit a closed polygon as plain R12 LINE entities."""
+    loop = _loop(points)
+    if loop[0] == loop[-1]:
+        loop = loop[:-1]
+    for start, end in zip(loop, loop[1:] + loop[:1]):
+        modelspace.add_line(start, end, dxfattribs={"layer": layer})
+    return len(loop)
 
 
 def _add_polygon(
     modelspace,
     polygon: Polygon,
     boundary_layer: str,
-) -> None:
-    _add_closed_polyline(modelspace, polygon.exterior.coords, boundary_layer)
-    for interior in polygon.interiors:
-        _add_closed_polyline(modelspace, interior.coords, boundary_layer)
-
-
-def _add_arc_loop(
-    modelspace,
-    radius: float,
-    layer: str,
-    *,
-    counter_clockwise: bool,
-) -> None:
-    bulge = 1.0 if counter_clockwise else -1.0
-    modelspace.add_lwpolyline(
-        [
-            (radius, 0.0, 0.0, 0.0, bulge),
-            (-radius, 0.0, 0.0, 0.0, bulge),
-        ],
-        format="xyseb",
-        close=True,
-        dxfattribs={"layer": layer},
+) -> int:
+    line_count = _add_closed_outline(
+        modelspace, polygon.exterior.coords, boundary_layer
     )
+    for interior in polygon.interiors:
+        line_count += _add_closed_outline(
+            modelspace, interior.coords, boundary_layer
+        )
+    return line_count
 
 
 def generate(output: Path = OUTPUT) -> dict:
@@ -146,9 +132,13 @@ def generate(output: Path = OUTPUT) -> dict:
 
     # Only continuous layers are used, so omit ezdxf's optional standard
     # linetype table (whose dotted-shape descriptions contain trailing spaces).
-    doc = ezdxf.new("R2010", setup=False)
-    doc.units = ezdxf.units.MM
-    doc.header["$INSUNITS"] = 4
+    # R12 LINE/CIRCLE entities are the most conservative Onshape interchange
+    # subset.  Avoid LWPOLYLINE/bulges, POINT, TEXT, HATCH and XDATA entities.
+    doc = ezdxf.new("R12", setup=False)
+    # R12 cannot serialize $INSUNITS; coordinates below are millimetres and
+    # the Onshape import dialog must be set to millimetres explicitly.
+    if "$INSUNITS" in doc.header:
+        del doc.header["$INSUNITS"]
     doc.header["$MEASUREMENT"] = 1
     doc.header["$LUNITS"] = 2
     doc.header["$LUPREC"] = 6
@@ -160,7 +150,6 @@ def generate(output: Path = OUTPUT) -> dict:
         "CENTERLINE_CIRCLE": 4,
         "CENTERLINE_PORTRAIT": 6,
         "CENTERLINE_LANDSCAPE": 2,
-        "REFERENCE_POINTS": 30,
     }
     for name, color in layer_specs.items():
         doc.layers.add(name=name, color=color)
@@ -190,21 +179,22 @@ def generate(output: Path = OUTPUT) -> dict:
                     (radius + radial) * sine - tangent * cosine,
                 )
             )
-        _add_closed_polyline(
+        _add_closed_outline(
             modelspace, points, "TAG_FOOTPRINT_REFERENCE"
         )
 
     tag_union = unary_union(_tag_white_polygons(ring_layout))
     tag_polygons = list(tag_union.geoms)
+    white_boundary_lines = 0
     for polygon in tag_polygons:
-        _add_polygon(
+        white_boundary_lines += _add_polygon(
             modelspace,
             polygon,
             "WHITE_BOUNDARIES",
         )
 
     paper_network = _paper_box_network(layout)
-    _add_polygon(
+    white_boundary_lines += _add_polygon(
         modelspace,
         paper_network,
         "WHITE_BOUNDARIES",
@@ -212,17 +202,15 @@ def generate(output: Path = OUTPUT) -> dict:
 
     outer_circle = guides["circle_outer_radius_mm"]
     inner_circle = guides["circle_inner_radius_mm"]
-    _add_arc_loop(
-        modelspace,
+    modelspace.add_circle(
+        (0.0, 0.0),
         outer_circle,
-        "WHITE_BOUNDARIES",
-        counter_clockwise=True,
+        dxfattribs={"layer": "WHITE_BOUNDARIES"},
     )
-    _add_arc_loop(
-        modelspace,
+    modelspace.add_circle(
+        (0.0, 0.0),
         inner_circle,
-        "WHITE_BOUNDARIES",
-        counter_clockwise=False,
+        dxfattribs={"layer": "WHITE_BOUNDARIES"},
     )
 
     modelspace.add_circle(
@@ -242,7 +230,7 @@ def generate(output: Path = OUTPUT) -> dict:
             guides["landscape_height_mm"],
         ),
     ):
-        _add_closed_polyline(
+        _add_closed_outline(
             modelspace,
             (
                 (-width / 2.0, -height / 2.0),
@@ -253,37 +241,12 @@ def generate(output: Path = OUTPUT) -> dict:
             layer,
         )
 
-    modelspace.add_point(
-        (0.0, 0.0), dxfattribs={"layer": "REFERENCE_POINTS"}
-    )
-    modelspace.add_point(
-        (
-            ring_layout["magnet_index"]["center_x_mm"],
-            ring_layout["magnet_index"]["center_y_mm"],
-        ),
-        dxfattribs={"layer": "REFERENCE_POINTS"},
-    )
-
-    # Small non-geometric text outside the active bed radius.
-    modelspace.add_text(
-        "XYtheta integrated bed white inlay - units mm - face-up view",
-        dxfattribs={
-            "layer": "REFERENCE_POINTS",
-            "height": 5.0,
-        },
-    ).set_placement((-140.0, -255.0), align=TextEntityAlignment.LEFT)
-
     auditor = doc.audit()
     if auditor.has_errors:
         raise ValueError(f"DXF audit errors: {auditor.errors}")
     output.parent.mkdir(parents=True, exist_ok=True)
     doc.saveas(output)
 
-    white_loops = [
-        entity
-        for entity in modelspace
-        if entity.dxf.layer == "WHITE_BOUNDARIES"
-    ]
     return {
         "output": str(output),
         "dxf_version": doc.dxfversion,
@@ -295,8 +258,10 @@ def generate(output: Path = OUTPUT) -> dict:
         ),
         "paper_box_polygons": 1,
         "paper_box_holes": len(paper_network.interiors),
-        "circle_annulus_boundaries": 2,
-        "white_boundary_loops": len(white_loops),
+        "white_boundary_circles": 2,
+        "white_boundary_logical_loops": 149,
+        "white_boundary_lines": white_boundary_lines,
+        "allowed_entity_types": ["LINE", "CIRCLE"],
         "tag_footprint_references": len(ring_layout["fiducials"]["tags"]),
     }
 

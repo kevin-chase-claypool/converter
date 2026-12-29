@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261229-onshape-safe-r12-dxf"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace bed inlay DXF with Onshape-safe R12 LINE/CIRCLE subset
+
+- Owner Onshape import of `HW-20261229-004` reported "Could not import
+  unrecognized entity." The prior R2010 file contained LWPOLYLINE/bulge arcs,
+  POINT and TEXT in addition to CIRCLE/layer metadata.
+- Replaced stable DXF with AutoCAD R12 `AC1009` containing only LINE and
+  CIRCLE: 2,408 lines and four circles, zero other entity types. R12 has no
+  `$INSUNITS`; coordinates remain millimetres and Onshape import must select
+  millimetres explicitly.
+- White boundaries are 2,320 LINE segments plus exact CIRCLE entities at
+  radii189.75/191.25 mm. Bed reference radius231.092202569 mm, guide
+  centerline190.5 mm, tag footprints80 lines, portrait/landscape centerlines
+  four lines each. Reference POINT/TEXT layer removed.
+- `ezdxf` audit passed 0 errors/fixes. `tools.tests.test_integrated_bed`
+  passed7/7 including strict `{"LINE","CIRCLE"}` whitelist and analytic circle
+  checks. DXF SHA-256:
+  `5f24f828ee64f874910bd6dd063770e8ea6ffd60ee8c2d84de63c28f5bf831d3`.
+- Evidence: `HW-20261229-005`;
+  `docs/changes/hardware/2026/2026-12-29-onshape-safe-r12-dxf.md`.
+- Onshape re-import by the owner remains the external compatibility check.
+  Category: hardware, camera-inspection, integrated-bed, dxf, onshape, r12,
+  cad, interchange.
+
 <a id="elog-20261229-integrated-bed-dxf-handoff"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Provide face-up 1:1 mm DXF for integrated-bed white inlay
 
