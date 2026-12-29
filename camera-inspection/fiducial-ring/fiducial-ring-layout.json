@@ -1,9 +1,9 @@
 {
   "artifacts": {
-    "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf": "21e79433932dec68cedb7d66841eb637f5d23cb2c6f5c1f3d90b89d8d764e6ef",
-    "fiducial-ring-18in-outer-1in.3mf": "40ab6bd7cc1108b881dace6c07fdf7fae0669f59d72bec5265eef4e97bcc415b",
-    "fiducial-ring-18in-outer-1in.step": "4a94ef910280ddd5e186c90adfbb1ab3d9424828791bbb94d222883b93ada367",
-    "fiducial-ring-preview.png": "5df0828d476d3ad9246f78f9ca276fefc929bc27fb961b0573aa738a772b6f58"
+    "fiducial-ring-18in-outer-1in-first-layer-inlay.3mf": "5ea3dabcb48573ec107bdb886feac9c6de3335ab3685a9b21320b228bd2796ba",
+    "fiducial-ring-18in-outer-1in.3mf": "278c49c9974d6c0faace032ffe9edadd1909a22360043df674e58a78eec1fb3f",
+    "fiducial-ring-18in-outer-1in.step": "41284732b68b614414f2a32f685f2f633ec192f44c88ea091217b19d406cd3e8",
+    "fiducial-ring-preview.png": "7bb39ff933baf43c18aacae9b12330e3a6cf688e2bd65fa57ea72615a93c4d5c"
   },
   "colors": {
     "background": {
@@ -28,7 +28,7 @@
     "angle_offset_deg": 9.0,
     "angle_pitch_deg": 18.0,
     "angular_station_count": 20,
-    "center_radius_mm": 215.89999999999998,
+    "center_radius_mm": 215.9,
     "coded_modules_per_side": 8,
     "coded_side_mm": 12.0,
     "count": 20,
@@ -55,7 +55,7 @@
       "B18",
       "B19"
     ],
-    "inner_radial_clearance_mm": 5.198999999999984,
+    "inner_radial_clearance_mm": 5.199000000000012,
     "local_axes": {
       "B00": "+9 deg from east magnet placement datum; row top points radially outward",
       "positive_u": "clockwise tangent (tag right when top points outward)",
@@ -65,17 +65,17 @@
       "B19",
       "B00"
     ],
-    "maximum_white_radius_mm": 223.526892793686,
-    "minimum_white_radius_mm": 208.39899999999997,
+    "maximum_white_radius_mm": 223.52689279368602,
+    "minimum_white_radius_mm": 208.399,
     "module_mm": 1.5,
     "opencv_dictionary": "DICT_APRILTAG_36h11",
-    "outer_radial_clearance_mm": 5.073107206314006,
+    "outer_radial_clearance_mm": 7.56530440631397,
     "quiet_zone_modules": 1,
     "tags": [
       {
         "angle_deg": 9.0,
-        "center_x_mm": 213.24191273449023,
-        "center_y_mm": 33.77420100218584,
+        "center_x_mm": 213.24191273449026,
+        "center_y_mm": 33.77420100218585,
         "id": "B00",
         "opencv_id": 0,
         "rows": [
@@ -93,8 +93,8 @@
       },
       {
         "angle_deg": 27.0,
-        "center_x_mm": 192.3683085722686,
-        "center_y_mm": 98.01654889376813,
+        "center_x_mm": 192.36830857226863,
+        "center_y_mm": 98.01654889376815,
         "id": "B01",
         "opencv_id": 1,
         "rows": [
@@ -112,8 +112,8 @@
       },
       {
         "angle_deg": 45.0,
-        "center_x_mm": 152.6643540581756,
-        "center_y_mm": 152.6643540581756,
+        "center_x_mm": 152.66435405817563,
+        "center_y_mm": 152.66435405817563,
         "id": "B02",
         "opencv_id": 2,
         "rows": [
@@ -131,8 +131,8 @@
       },
       {
         "angle_deg": 63.0,
-        "center_x_mm": 98.01654889376815,
-        "center_y_mm": 192.36830857226857,
+        "center_x_mm": 98.01654889376816,
+        "center_y_mm": 192.3683085722686,
         "id": "B03",
         "opencv_id": 3,
         "rows": [
@@ -151,7 +151,7 @@
       {
         "angle_deg": 81.0,
         "center_x_mm": 33.774201002185855,
-        "center_y_mm": 213.24191273449023,
+        "center_y_mm": 213.24191273449026,
         "id": "B04",
         "opencv_id": 4,
         "rows": [
@@ -169,8 +169,8 @@
       },
       {
         "angle_deg": 99.0,
-        "center_x_mm": -33.774201002185826,
-        "center_y_mm": 213.24191273449023,
+        "center_x_mm": -33.77420100218583,
+        "center_y_mm": 213.24191273449026,
         "id": "B05",
         "opencv_id": 5,
         "rows": [
@@ -188,8 +188,8 @@
       },
       {
         "angle_deg": 117.0,
-        "center_x_mm": -98.01654889376813,
-        "center_y_mm": 192.3683085722686,
+        "center_x_mm": -98.01654889376815,
+        "center_y_mm": 192.36830857226863,
         "id": "B06",
         "opencv_id": 6,
         "rows": [
@@ -207,8 +207,8 @@
       },
       {
         "angle_deg": 135.0,
-        "center_x_mm": -152.66435405817558,
-        "center_y_mm": 152.6643540581756,
+        "center_x_mm": -152.6643540581756,
+        "center_y_mm": 152.66435405817563,
         "id": "B07",
         "opencv_id": 7,
         "rows": [
@@ -226,8 +226,8 @@
       },
       {
         "angle_deg": 153.0,
-        "center_x_mm": -192.36830857226857,
-        "center_y_mm": 98.01654889376816,
+        "center_x_mm": -192.3683085722686,
+        "center_y_mm": 98.01654889376817,
         "id": "B08",
         "opencv_id": 8,
         "rows": [
@@ -245,8 +245,8 @@
       },
       {
         "angle_deg": 171.0,
-        "center_x_mm": -213.2419127344902,
-        "center_y_mm": 33.77420100218586,
+        "center_x_mm": -213.24191273449023,
+        "center_y_mm": 33.77420100218587,
         "id": "B09",
         "opencv_id": 9,
         "rows": [
@@ -264,7 +264,7 @@
       },
       {
         "angle_deg": 189.0,
-        "center_x_mm": -213.24191273449023,
+        "center_x_mm": -213.24191273449026,
         "center_y_mm": -33.77420100218581,
         "id": "B10",
         "opencv_id": 10,
@@ -283,8 +283,8 @@
       },
       {
         "angle_deg": 207.0,
-        "center_x_mm": -192.3683085722686,
-        "center_y_mm": -98.0165488937681,
+        "center_x_mm": -192.36830857226863,
+        "center_y_mm": -98.01654889376812,
         "id": "B11",
         "opencv_id": 11,
         "rows": [
@@ -302,8 +302,8 @@
       },
       {
         "angle_deg": 225.0,
-        "center_x_mm": -152.66435405817563,
-        "center_y_mm": -152.66435405817558,
+        "center_x_mm": -152.66435405817566,
+        "center_y_mm": -152.6643540581756,
         "id": "B12",
         "opencv_id": 12,
         "rows": [
@@ -321,8 +321,8 @@
       },
       {
         "angle_deg": 243.0,
-        "center_x_mm": -98.01654889376817,
-        "center_y_mm": -192.36830857226857,
+        "center_x_mm": -98.01654889376819,
+        "center_y_mm": -192.3683085722686,
         "id": "B13",
         "opencv_id": 13,
         "rows": [
@@ -340,8 +340,8 @@
       },
       {
         "angle_deg": 261.0,
-        "center_x_mm": -33.774201002185876,
-        "center_y_mm": -213.2419127344902,
+        "center_x_mm": -33.77420100218588,
+        "center_y_mm": -213.24191273449023,
         "id": "B14",
         "opencv_id": 14,
         "rows": [
@@ -359,8 +359,8 @@
       },
       {
         "angle_deg": 279.0,
-        "center_x_mm": 33.7742010021858,
-        "center_y_mm": -213.24191273449023,
+        "center_x_mm": 33.774201002185805,
+        "center_y_mm": -213.24191273449026,
         "id": "B15",
         "opencv_id": 15,
         "rows": [
@@ -378,8 +378,8 @@
       },
       {
         "angle_deg": 297.0,
-        "center_x_mm": 98.0165488937681,
-        "center_y_mm": -192.36830857226863,
+        "center_x_mm": 98.01654889376812,
+        "center_y_mm": -192.36830857226866,
         "id": "B16",
         "opencv_id": 16,
         "rows": [
@@ -397,8 +397,8 @@
       },
       {
         "angle_deg": 315.0,
-        "center_x_mm": 152.66435405817555,
-        "center_y_mm": -152.66435405817563,
+        "center_x_mm": 152.66435405817558,
+        "center_y_mm": -152.66435405817566,
         "id": "B17",
         "opencv_id": 17,
         "rows": [
@@ -416,8 +416,8 @@
       },
       {
         "angle_deg": 333.0,
-        "center_x_mm": 192.36830857226857,
-        "center_y_mm": -98.01654889376817,
+        "center_x_mm": 192.3683085722686,
+        "center_y_mm": -98.01654889376819,
         "id": "B18",
         "opencv_id": 18,
         "rows": [
@@ -435,7 +435,7 @@
       },
       {
         "angle_deg": 351.0,
-        "center_x_mm": 213.2419127344902,
+        "center_x_mm": 213.24191273449023,
         "center_y_mm": -33.77420100218589,
         "id": "B19",
         "opencv_id": 19,
@@ -460,16 +460,16 @@
   "geometry_check": {
     "base_bounds_mm": {
       "x": [
-        -228.60000010000005,
-        228.60071406215934
+        -231.09219730000007,
+        231.0929190457748
       ],
       "y": [
-        -228.60053557154984,
-        228.60053557154984
+        -231.0927386092607,
+        231.0927386092607
       ],
       "z": [
-        -0.0007140621593435727,
-        1.2007140621593435
+        -0.0007218457748120639,
+        1.2007218457748121
       ]
     },
     "black_mesh_triangles": 15088,
@@ -477,26 +477,26 @@
     "cadquery_version": "2.6.1",
     "inlay_black_triangles": 18352,
     "inlay_black_vertices": 9174,
-    "inlay_black_volume_mm3": 47713.28805996332,
-    "inlay_full_ring_volume_mm3": 48197.27448236334,
+    "inlay_black_volume_mm3": 52752.091813884705,
+    "inlay_full_ring_volume_mm3": 53236.078236284666,
     "inlay_white_triangles": 3152,
     "inlay_white_vertices": 1632,
-    "inlay_white_volume_mm3": 483.9864223999996,
+    "inlay_white_volume_mm3": 483.9864223999999,
     "opencv_version": "4.13.0",
     "print_mesh_triangles": 18352,
     "print_mesh_vertices": 9174,
     "white_bounds_mm": {
       "x": [
-        -221.82397799956115,
-        221.82397799956115
+        -221.82397799956118,
+        221.82397799956118
       ],
       "y": [
-        -221.82397799956115,
-        221.82397799956115
+        -221.82397799956118,
+        221.82397799956118
       ],
       "z": [
-        1.1989998999999414,
-        1.4000001000000588
+        1.1989998999999365,
+        1.4000001000000637
       ]
     },
     "white_mesh_triangles": 3152,
@@ -515,10 +515,11 @@
     "hole_radius_mm": 3.0635,
     "inner_ring_clearance_mm": 17.412304000000006,
     "nominal_magnet_diameter_mm": 6.0,
-    "outer_ring_clearance_mm": 1.860695999999995,
+    "outer_ring_clearance_mm": 4.352893199999988,
     "purpose": "clearance through-opening over the already embedded east perimeter index magnet; ring does not contain a magnet",
     "source": "firmware/grblhal/macros/P112.macro measured radius",
-    "through_hole": true
+    "through_hole": true,
+    "tolerance_basis": "diametral"
   },
   "print_variants": {
     "first_layer_inlay": {
@@ -560,11 +561,13 @@
       0.0,
       1.2
     ],
+    "inner_diameter_in": 16.0,
     "inner_diameter_mm": 406.4,
     "inner_radius_mm": 203.2,
-    "outer_diameter_mm": 457.2,
-    "outer_radius_mm": 228.6,
-    "radial_width_mm": 25.4,
+    "outer_diameter_in": 18.196236,
+    "outer_diameter_mm": 462.1843944,
+    "outer_radius_mm": 231.0921972,
+    "radial_width_mm": 27.8921972,
     "recommended_layer_height_mm": 0.2,
     "swap_z_mm": 1.2,
     "total_thickness_mm": 1.4,

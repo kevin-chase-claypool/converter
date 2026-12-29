@@ -174,18 +174,24 @@
 
 ## Fiducial-ring enabling deliverable
 
-- **Prototype generated (2026-12-23):** The owner directed the outer 1-inch
-  band and a single black-to-white filament swap. Generated colored STEP
-  assembly and one-mesh manifold 3MF for an 18-inch-OD / 16-inch-ID ring with
-  20 real `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone and 215.9 mm
-  center radius at 18° spacing, with the complete 20-tag pattern tilted 9°.
+- **Prototype generated and outer rim revised (2026-12-23; resized files
+  2026-12-28):** The owner directed the original outer 1-inch band and a
+  single black-to-white filament swap, then corrected the outer diameter to
+  `18.196236 in` (`462.1843944 mm`) while retaining the `16 in` inner
+  diameter. Generated colored STEP assembly and one-mesh manifold 3MF with 20
+  real `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone and the unchanged
+  215.9 mm center radius at 18° spacing, with the complete 20-tag pattern
+  tilted 9°.
   An east 6.127 mm
   through-hole at the P112-documented 223.675804 mm radius clears over the
-  embedded placement magnet; B00/B19 sit at ±9° around it. OpenCV
+  embedded placement magnet with `0.005 in` diametral allowance; B00/B19 sit
+  at ±9° around it and the revised rim leaves about `4.353 mm` outside the
+  hole. OpenCV
   self-decode resolves all IDs in the generated top
-  view. Still unchecked: mounted OV5647 physical decode at the real working
-  distance/lighting, printed dimensional/contrast first article, actual
-  tape/rim fit and repeatable mechanical retention. A second pre-flipped
+  view. The earlier `18.000 in` OD prototype decoded all 20 IDs with the
+  mounted IMX477. Still unchecked for the revised rim: printed
+  dimensional/contrast first article, actual tape/rim fit and repeatable
+  mechanical retention. A second pre-flipped
   two-material 3MF makes white and black co-planar complements on layer 1 for
   a manual mid-layer white-to-black change with no AMS; the sliced toolpath
   must group white paths first and physical first-article checks remain.

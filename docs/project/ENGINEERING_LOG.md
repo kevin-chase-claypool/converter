@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261228-fiducial-ring-widened-outer-rim"></a>
+### 🟨 2026-12-28 - HARDWARE/IMPLEMENTED - Widen fiducial-ring outside rim around magnet clearance
+
+- The owner corrected the fiducial ring OD from `18.000 in` to `18.196236 in`
+  (`462.1843944 mm`) so the east embedded-index-magnet clearance has more
+  outside-rim material. The `16 in` (`406.4 mm`) ID remains unchanged.
+- The `6.127 mm` magnet through-hole remains at the documented
+  `223.675804 mm` center radius and includes the existing `0.005 in`
+  (`0.127 mm`) diametral allowance over the nominal `6.000 mm` magnet. Its
+  outer radial extent is `226.739304 mm`; material to the revised rim rises
+  from `1.860696 mm` to `4.3528932 mm`.
+- The generator now owns the inner and outer diameters independently. Tag
+  centers remain fixed at `215.9 mm` rather than moving to the wider band's
+  midpoint. Angular layout, tag size, thickness and both two-color print
+  variants are unchanged.
+- Regenerated the colored STEP, both 3MFs, top-view preview and layout JSON.
+  The legacy `18in-outer-1in` artifact filenames remain stable references.
+- Verification: `tools.tests.test_fiducial_ring` passed 3/3 with Python 3.12;
+  OpenCV decoded all 20 IDs from the preview. OrcaSlicer loaded both variants
+  as manifold with exit 0: normal relief reported one part and volume
+  `46112.714844 mm^3`; first-layer inlay reported 59 grouped parts and volume
+  `53231.281250 mm^3`.
+- Boundary: the revised rim is not yet printed or optically requalified. The
+  2026-12-28 IMX477 all-tag decode remains evidence for the earlier `18.000 in`
+  OD prototype only. Nominal revised OD extends `2.4921972 mm` radially beyond
+  the 18-inch bed envelope.
+- Evidence: `HW-20261228-003`;
+  `docs/changes/hardware/2026/2026-12-28-fiducial-ring-widened-outer-rim.md`;
+  `camera-inspection/fiducial-ring/README.md`.
+- Category: hardware, camera-inspection, fiducial-ring, magnet-clearance,
+  tolerance, step, 3mf.
+
 <a id="elog-20261228-mounted-fiducial-ring-20-tag-sweep"></a>
 ### 🟩 2026-12-28 - HARDWARE/RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/VERIFIED - Decode all 20 temporarily mounted fiducial tags
 

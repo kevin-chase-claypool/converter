@@ -1,4 +1,4 @@
-"""Generate the printable 18-inch camera fiducial-ring prototype.
+"""Generate the printable camera fiducial-ring prototype.
 
 Requires Python 3.12 with CadQuery, OpenCV contrib, NumPy and Pillow.
 The generated geometry is a prototype for optical qualification, not a claim
@@ -25,12 +25,17 @@ SCHEMA = "xytheta-fiducial-ring-layout-v1"
 GEN_DIR = Path(__file__).resolve().parents[2] / "camera-inspection" / "fiducial-ring"
 STEM = "fiducial-ring-18in-outer-1in"
 
-RING_OUTER_DIAMETER_MM = 457.2
+MM_PER_IN = 25.4
+RING_OUTER_DIAMETER_IN = 18.196236
+RING_OUTER_DIAMETER_MM = RING_OUTER_DIAMETER_IN * MM_PER_IN
 RING_OUTER_RADIUS_MM = RING_OUTER_DIAMETER_MM / 2.0
-RING_RADIAL_WIDTH_MM = 25.4
-RING_INNER_RADIUS_MM = RING_OUTER_RADIUS_MM - RING_RADIAL_WIDTH_MM
+RING_INNER_DIAMETER_IN = 16.0
+RING_INNER_DIAMETER_MM = RING_INNER_DIAMETER_IN * MM_PER_IN
+RING_INNER_RADIUS_MM = RING_INNER_DIAMETER_MM / 2.0
+RING_RADIAL_WIDTH_MM = RING_OUTER_RADIUS_MM - RING_INNER_RADIUS_MM
 TAG_COUNT = 20
-TAG_CENTER_RADIUS_MM = (RING_OUTER_RADIUS_MM + RING_INNER_RADIUS_MM) / 2.0
+# Preserve the original optical orbit while widening only the outside rim.
+TAG_CENTER_RADIUS_MM = 215.9
 MAGNET_CENTER_RADIUS_MM = 223.675804
 MAGNET_CENTER_X_MM = MAGNET_CENTER_RADIUS_MM
 MAGNET_CENTER_Y_MM = 0.0
@@ -344,13 +349,13 @@ def write_3mf(
 ) -> None:
     model = f"""<?xml version="1.0" encoding="UTF-8"?>
 <model unit="millimeter" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">
-  <metadata name="Title">XYtheta 18-inch outer-1-inch fiducial ring prototype</metadata>
+  <metadata name="Title">XYtheta 18.196236-inch OD fiducial ring prototype</metadata>
   <metadata name="Description">{escape(description)}</metadata>
   <resources>
     <basematerials id="1">
       <base name="{escape(material_name)}" displaycolor="{display_color}"/>
     </basematerials>
-{mesh_xml(2, *print_mesh, material_index=0, name="fiducial_ring_18in_outer_1in")}
+{mesh_xml(2, *print_mesh, material_index=0, name="fiducial_ring_18_196236in_od_16in_id")}
   </resources>
   <build>
     <item objectid="2"/>
@@ -522,7 +527,7 @@ def render_preview(path: Path, masks: list[np.ndarray]) -> None:
     )
     draw.text(
         (18, size - 30),
-        "18 in OD / 16 in ID / 20 x tag36h11 / top-view prototype",
+        "18.196236 in OD / 16 in ID / 20 x tag36h11 / top-view prototype",
         fill=WHITE,
     )
     image.save(path)
@@ -631,9 +636,11 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
         "status": "prototype-printable-optically-unqualified",
         "units": "mm",
         "ring": {
+            "outer_diameter_in": RING_OUTER_DIAMETER_IN,
             "outer_diameter_mm": RING_OUTER_DIAMETER_MM,
             "outer_radius_mm": RING_OUTER_RADIUS_MM,
-            "inner_diameter_mm": 2.0 * RING_INNER_RADIUS_MM,
+            "inner_diameter_in": RING_INNER_DIAMETER_IN,
+            "inner_diameter_mm": RING_INNER_DIAMETER_MM,
             "inner_radius_mm": RING_INNER_RADIUS_MM,
             "radial_width_mm": RING_RADIAL_WIDTH_MM,
             "base_thickness_mm": BASE_THICKNESS_MM,
@@ -656,6 +663,7 @@ def generate(output_dir: Path = GEN_DIR) -> dict:
             "nominal_magnet_diameter_mm": MAGNET_NOMINAL_DIAMETER_MM,
             "diameter_tolerance_in": MAGNET_DIAMETER_TOLERANCE_IN,
             "diameter_tolerance_mm": MAGNET_DIAMETER_TOLERANCE_MM,
+            "tolerance_basis": "diametral",
             "hole_diameter_mm": MAGNET_HOLE_DIAMETER_MM,
             "hole_radius_mm": MAGNET_HOLE_RADIUS_MM,
             "through_hole": True,
@@ -798,8 +806,9 @@ def main() -> None:
     args = parser.parse_args()
     layout = generate(args.output_dir)
     print(
-        f"Generated {args.output_dir}: OD {RING_OUTER_DIAMETER_MM:g} mm, "
-        f"ID {2 * RING_INNER_RADIUS_MM:g} mm, "
+        f"Generated {args.output_dir}: "
+        f"OD {RING_OUTER_DIAMETER_IN:.6f} in / {RING_OUTER_DIAMETER_MM:.7f} mm, "
+        f"ID {RING_INNER_DIAMETER_IN:g} in / {RING_INNER_DIAMETER_MM:.1f} mm, "
         f"{TAG_COUNT} {TAG_FAMILY} tags at {TAG_ANGLE_PITCH_DEG:.6f} deg pitch, "
         f"{MAGNET_HOLE_DIAMETER_MM:.3f} mm east magnet hole"
     )

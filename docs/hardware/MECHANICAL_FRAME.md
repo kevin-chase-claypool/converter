@@ -28,21 +28,26 @@ planning radius of `183.008 mm` with a final corrected envelope no larger than
 
 ### Optical fiducial-ring envelope
 
-An owner-directed prototype ring now occupies the requested outer 1-inch
-radial band: 457.2 mm OD and 406.4 mm ID. Twenty `tag36h11` patterns are
-centered at 215.9 mm radius with 12 mm coded squares and a 1.5 mm white quiet
-zone at the original 18° spacing, with the complete 20-tag pattern tilted 9°. An east
-`6.127 mm` through-hole centered at the P112-documented `223.675804 mm`
-center-to-index-magnet radius; it locates over the already embedded magnet
-during gluing and leaves about 1.861 mm nominal material to the outer rim.
+The owner revised the prototype ring's outside rim to **462.1843944 mm
+(`18.196236 in`) OD** while retaining a 406.4 mm (`16 in`) ID. The annular
+band is 27.8921972 mm wide, so the revised ring extends 2.4921972 mm radially
+beyond the nominal 18-inch bed envelope. Twenty `tag36h11` patterns retain
+215.9 mm center radius, 12 mm coded squares and the original 18° spacing, with
+the complete 20-tag pattern tilted 9°. An east `6.127 mm` through-hole is
+centered at the P112-documented `223.675804 mm` center-to-index-magnet radius;
+it locates over the already embedded magnet during gluing and leaves about
+4.353 mm nominal material to the revised outer rim.
 The black base is 1.2 mm thick; raised white geometry continues to
-1.4 mm for one filament swap. The modeled white footprint clears the ring
-edges by about 5.1 mm, and the ring inner radius is nominally 12.7 mm outside
-the 15-inch stock edge. A colored STEP and one-mesh manifold 3MF are available,
+1.4 mm for one filament swap. The modeled white footprint clears the revised
+outer edge by about 7.565 mm and the inner edge by about 5.199 mm, and the ring
+inner radius is nominally 12.7 mm outside the 15-inch stock edge. A colored
+STEP and one-mesh manifold 3MF are available,
 plus a pre-flipped two-material variant with a co-planar flush white-in-black
 first layer for manual mid-layer change without AMS,
-but actual printed bed rim, material shrink, tape path, fastening repeatability
-and mounted-camera decode still require first-article measurement. See
+but the earlier 18.000-inch-OD print's successful mounted IMX477 tag decode
+does not qualify the revised rim; actual printed bed rim, material shrink,
+tape path, fastening repeatability and revised-rim decode still require
+first-article measurement. See
 [`camera-inspection/fiducial-ring/README.md`](../../camera-inspection/fiducial-ring/README.md).
 
 ## Y drag-chain path

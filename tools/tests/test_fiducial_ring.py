@@ -1,4 +1,4 @@
-"""Checks for the generated 18-inch outer-1-inch fiducial-ring prototype."""
+"""Checks for the generated 18.196236-inch-OD fiducial-ring prototype."""
 
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ class FiducialRingTests(unittest.TestCase):
         self.assertIsNotNone(ids)
         self.assertEqual(sorted(ids.ravel().tolist()), list(range(20)))
 
-    def test_geometry_stays_inside_outer_one_inch_annulus(self):
+    def test_geometry_stays_inside_annulus_with_fixed_tag_orbit(self):
         masks = self.generator.build_marker_masks()
         self.assertEqual(len(masks), 20)
         self.assertEqual(len({tuple(mask.ravel()) for mask in masks}), 20)
@@ -69,6 +69,21 @@ class FiducialRingTests(unittest.TestCase):
         self.assertGreater(
             geometry["minimum_white_radius_mm"],
             self.generator.RING_INNER_RADIUS_MM,
+        )
+        self.assertAlmostEqual(
+            self.generator.RING_OUTER_DIAMETER_MM,
+            462.1843944,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            self.generator.RING_INNER_DIAMETER_MM,
+            406.4,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            self.generator.TAG_CENTER_RADIUS_MM,
+            215.9,
+            places=7,
         )
 
         base_volume = self.generator.make_base_ring().val().Volume()
@@ -110,8 +125,24 @@ class FiducialRingTests(unittest.TestCase):
         self.assertEqual(
             layout["status"], "prototype-printable-optically-unqualified"
         )
-        self.assertEqual(layout["ring"]["outer_diameter_mm"], 457.2)
+        self.assertEqual(layout["ring"]["outer_diameter_in"], 18.196236)
+        self.assertAlmostEqual(
+            layout["ring"]["outer_diameter_mm"],
+            462.1843944,
+            places=7,
+        )
+        self.assertEqual(layout["ring"]["inner_diameter_in"], 16.0)
         self.assertEqual(layout["ring"]["inner_diameter_mm"], 406.4)
+        self.assertAlmostEqual(
+            layout["ring"]["outer_radius_mm"],
+            231.0921972,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            layout["ring"]["radial_width_mm"],
+            27.8921972,
+            places=7,
+        )
         self.assertEqual(layout["ring"]["swap_z_mm"], 1.2)
         self.assertEqual(layout["fiducials"]["count"], 20)
         self.assertEqual(
@@ -125,7 +156,17 @@ class FiducialRingTests(unittest.TestCase):
             places=12,
         )
         self.assertTrue(magnet["through_hole"])
-        self.assertGreater(magnet["outer_ring_clearance_mm"], 1.8)
+        self.assertEqual(magnet["tolerance_basis"], "diametral")
+        self.assertAlmostEqual(
+            magnet["outer_ring_clearance_mm"],
+            4.3528932,
+            places=7,
+        )
+        self.assertAlmostEqual(
+            layout["fiducials"]["center_radius_mm"],
+            215.9,
+            places=7,
+        )
         self.assertAlmostEqual(
             layout["fiducials"]["angle_pitch_deg"],
             18.0,

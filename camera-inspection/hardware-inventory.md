@@ -62,7 +62,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | 18-inch OD / 16-inch ID outer-1-inch ring; 20 `tag36h11` IDs at `18°` pitch, whole pattern tilted `9°`; east `6.127 mm` through-hole at `223.675804 mm` radius clears embedded index magnet | **Prototype files generated; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. Mounted OV5647 decode, printed dimension/contrast, magnet-hole fit and repeatable fastening remain qualification checks. |
+| Optical fiducial ring | Revised outside rim `18.196236 in` (`462.1843944 mm`) OD, `16 in` (`406.4 mm`) ID; 20 `tag36h11` IDs retained at `215.9 mm` radius and `18°` pitch, whole pattern tilted `9°`; east `6.127 mm` through-hole at `223.675804 mm` radius leaves about `4.353 mm` to the revised rim | **Resized prototype files generated; revised rim unprinted; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. The earlier 18.000-inch-OD print decoded all 20 IDs with mounted IMX477. Revised-rim dimensions/contrast, magnet-hole fit and repeatable fastening remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -118,13 +118,15 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 
 ## December 2026 optical-ring prototype
 
-The owner directed use of the outer 1-inch radial band with black background
-and white fiducials. The generated prototype is an
-18-inch-OD / 16-inch-ID ring with 20 unique `tag36h11` tags centered at
-215.9 mm radius at the unchanged 18° spacing, tilted 9° as a complete pattern. The
-east through-hole is 6.127 mm diameter at the documented 223.675804 mm
-center-to-index-magnet radius, has 1.861 mm nominal material to the outer rim,
-and clears over the already embedded magnet without holding a magnet itself.
+The owner directed a black background with white fiducials, then revised the
+outside rim to `18.196236 in` (`462.1843944 mm`) OD while retaining the
+`16 in` (`406.4 mm`) ID. The generated prototype has 20 unique `tag36h11` tags
+whose centers remain at 215.9 mm radius at the unchanged 18° spacing, tilted
+9° as a complete pattern. The east through-hole is 6.127 mm diameter
+(`6.000 mm` nominal plus `0.005 in` diametral allowance) at the documented
+223.675804 mm center-to-index-magnet radius, has 4.353 mm nominal material to
+the revised outer rim, and clears over the already embedded magnet without
+holding a magnet itself.
 `B00` is +9° from east and `B19` is -9° (`351°`). The black base is
 1.20 mm thick; raised white quiet-zone and
 white data-cell geometry continues to 1.40 mm for the normal relief print.
@@ -132,5 +134,6 @@ The alternative pre-flipped two-material 3MF puts white fiducials and
 complementary black background co-planar on layer 1 for a flush embedded-color
 print with manual mid-layer filament change. OpenCV decoded all 20 IDs from
 the generated top view, and OrcaSlicer loads both 3MFs.
-Physical mounted-camera decode, printed-dimension/contrast checks and a
-repeatable fastening method remain required before commissioning.
+The earlier 18.000-inch-OD print decoded all 20 IDs with the mounted IMX477.
+Revised-rim printed-dimension/contrast checks and a repeatable fastening
+method remain required before commissioning.

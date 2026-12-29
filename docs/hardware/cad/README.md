@@ -42,17 +42,22 @@ library.
 
 The first camera-ring prototype is generated under
 [`camera-inspection/fiducial-ring/`](../../../camera-inspection/fiducial-ring/README.md)
-rather than copied into this reference-CAD directory. It uses the owner-requested
-outer 1-inch radial band of the 18-inch rotating bed:
+rather than copied into this reference-CAD directory. The owner widened the
+outside rim after reviewing the east index-magnet clearance:
 
-- outer diameter `457.2 mm`, inner diameter `406.4 mm`;
+- outer diameter `18.196236 in` = `462.1843944 mm`, outer radius
+  `231.0921972 mm`; inner diameter remains `16 in` = `406.4 mm`;
+- annular band width `27.8921972 mm` (`1.098118 in`); the added rim extends
+  `2.4921972 mm` radially outside the nominal 18-inch bed envelope;
 - 20 unique AprilTag `tag36h11` IDs from OpenCV's real dictionary;
 - 12 mm coded square (`8 x 8` modules at `1.5 mm`), plus a one-module white
-  quiet zone, centered at `215.9 mm` radius with the original `18°` angular
-  spacing; the complete 20-tag pattern is tilted `9°`;
+  quiet zone, with tag centers held at the original `215.9 mm` radius and the
+  original `18°` angular spacing; the complete 20-tag pattern is tilted `9°`;
 - east `6.127 mm` through-hole at `223.675804 mm` center radius, matching the
   documented embedded index-magnet radius with `0.005 in` diametral clearance;
-  `B00` is `+9°` and `B19` is `-9°` (`351°`) around that station;
+  the hole's outer radial extent is `226.739304 mm`, leaving `4.3528932 mm`
+  nominal material to the revised rim; `B00` is `+9°` and `B19` is `-9°`
+  (`351°`) around that station;
 - `1.2 mm` black base plus `0.2 mm` raised white quiet-zone/data-cell relief
   for one black-to-white filament swap;
 - colored STEP assembly, one-manifold-mesh normal-orientation relief 3MF,
@@ -61,8 +66,9 @@ outer 1-inch radial band of the 18-inch rotating bed:
   preview.
 
 The model is a printable optical prototype, not a commissioned metrology
-reference. Physical tag decode at the real camera scale, first-article
-dimensions/contrast and a repeatable attachment remain open.
+reference. The earlier `18.000 in` OD print decoded all 20 IDs with the mounted
+IMX477; revised-rim print dimensions/contrast, magnet-hole fit and repeatable
+attachment remain open.
 
 The generator runs with Python 3.12 and CadQuery, OpenCV contrib, NumPy and
 Pillow:

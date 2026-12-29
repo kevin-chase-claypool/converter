@@ -8,19 +8,23 @@
 
 ## Permanent coded fiducial ring — selected concept
 
-> **Prototype released; qualification pending (2026-12-23):** The owner
-> directed generation of a printable ring using the outer 1 inch and one
-> black-to-white filament swap. A colored STEP, one-mesh manifold 3MF, preview
-> and machine-readable layout now exist in
+> **Resized prototype generated; revised rim qualification pending
+> (2026-12-28):** The owner originally directed a printable ring using the
+> outer 1 inch and one black-to-white filament swap, then corrected its outer
+> diameter to `18.196236 in` (`462.1843944 mm`) to add outside-rim material
+> around the east magnet clearance. The inner diameter remains `16 in`
+> (`406.4 mm`). A colored STEP, one-mesh manifold 3MF, preview and
+> machine-readable layout now exist in
 > [`fiducial-ring/`](fiducial-ring/README.md). The prototype uses 20 real
 > `tag36h11` IDs `B00`-`B19`, 12 mm coded squares, a 1.5 mm one-module quiet
-> zone and a mid-band `215.9 mm` center radius. One pre-flipped two-material
+> zone and the unchanged `215.9 mm` center radius. One pre-flipped two-material
 > 3MF embeds flush white fiducials in the complementary black first layer for
 > a manual mid-layer swap with no AMS; the normal
 > black-body-first/white-relief 3MF remains available. Each ring has an east
 > `6.127 mm` through-hole centered at the documented `223.675804 mm`
 > center-to-index-magnet radius. All 20 tags keep the 18° spacing; the pattern
-> is rotated 9° so B19/B00 sit at -9°/+9° around the east magnet. Mounted OV5647 physical decode,
+> is rotated 9° so B19/B00 sit at -9°/+9° around the east magnet. The earlier
+> `18.000 in` OD print decoded all 20 IDs with the mounted IMX477; revised-rim
 > printed dimensions, material contrast, actual tape/rim clearance and
 > repeatable fastening remain first-article checks. The owner-confirmed
 > installed geometry is an 18-inch bed, 15-inch round stock, 14.5-inch
@@ -51,11 +55,12 @@
 
 **Visibility prerequisite:** Tape, paper, clamps and other fixtures must not obscure the outer fiducial ring. CoreZB must reach the east inspection station and see enough tags at the chosen working distance. If the ring is obscured, fail safely rather than infer center or zero.
 
-The released prototype moves the tag center to the mid-radius of the requested
-outer-1-inch band (`215.9 mm`) and includes the quiet zone. Its complete
-white footprint has about `5.073 mm` nominal clearance to the outer ring edge
-and `5.199 mm` to the inner ring edge. Those are model clearances, not proof of
-fit to the physical bed rim or fastening hardware.
+The prototype retains the tag centers at `215.9 mm` and includes the quiet
+zone. Its complete white footprint has about `7.565 mm` nominal clearance to
+the revised outer ring edge and `5.199 mm` to the inner ring edge. Those are
+model clearances, not proof of fit to the physical bed rim or fastening
+hardware. The earlier `18.000 in` OD print decoded all 20 IDs with the mounted
+IMX477; the revised rim still requires first-article qualification.
 
 ## Errors to characterize
 - XY offset between nominal origin and fitted rotary center.

@@ -9,6 +9,7 @@ Newest changes appear first.
 |---|---|---|---|---|
 | 2026-12-28 | `RPSW-20261228-002` | rp23cnc-software, windows-software, hardware | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) |
 | 2026-12-28 | `RPSW-20261228-001` | rp23cnc-software, hardware | verified | [Upgrade the ESP32-P4 camera stack and verify live IMX477 capture](rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md) |
+| 2026-12-28 | `HW-20261228-003` | hardware | implemented | [Widen the fiducial ring outside rim around the magnet clearance](hardware/2026/2026-12-28-fiducial-ring-widened-outer-rim.md) |
 | 2026-12-28 | `HW-20261228-002` | hardware, rp23cnc-software, windows-software | verified | [Validate all 20 temporarily mounted fiducial tags](hardware/2026/2026-12-28-mounted-fiducial-ring-20-tag-sweep.md) |
 | 2026-12-28 | `HW-20261228-001` | hardware, windows-software, rp23cnc-software | verified | [Roll fixed IMX477 CCW90, stop at pen-limited height and refocus](hardware/2026/2026-12-28-camera-ccw90-safe-height-limit.md) |
 | 2026-12-27 | `HW-20261227-001` | hardware | implemented | [Reconcile the parts list with the December build](hardware/2026/2026-12-27-december-build-inventory.md) |

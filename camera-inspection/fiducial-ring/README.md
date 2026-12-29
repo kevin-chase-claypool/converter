@@ -1,14 +1,20 @@
-# 18-inch outer-1-inch optical fiducial ring prototype
+# Optical fiducial ring prototype — 18.196236-inch outer diameter
 
-**Status: prototype STEP/3MF generated at the owner's direction; optical and
-first-article qualification pending.**
+**Status: revised STEP/3MF generated; this resized revision is not yet printed
+or optically qualified.**
 
 The files in this directory allow a physical prototype to be printed and
-tested with the installed OV5647. They do not establish that the chosen tag
+tested with the installed IMX477. They do not establish that the chosen tag
 module size is resolvable at the real camera working distance, that one color
 swap yields reliable decode contrast, or that the unfeatured ring stays
 registered to the rotating bed. Do not treat a successful print as
 commissioning evidence without the checks below.
+
+The earlier `18.000 in` OD prototype was printed, temporarily taped to the bed
+and decoded at all 20 IDs with the final IMX477 optics. That readability result
+belongs to the earlier outside rim. The repository geometry now uses the
+owner-corrected outer diameter below; its added material has not been printed,
+fit or optically requalified.
 
 ## Released prototype files
 
@@ -21,16 +27,24 @@ commissioning evidence without the checks below.
 | [`fiducial-ring-preview.png`](fiducial-ring-preview.png) | Top-view layout proof, not a physical photograph |
 | [`generate_fiducial_ring.py`](../../tools/cad/generate_fiducial_ring.py) | Reproducible parametric generator |
 
+The `18in-outer-1in` artifact filenames are retained from the original release
+as stable references; the file contents now use the dimensions below.
+
 ## Chosen prototype geometry
 
-The owner directed use of the **outer 1 inch** and a **single color swap** with
-black background and white fiducial foreground.
+The owner initially directed the outer 1-inch band and a single color swap
+with black background and white fiducial foreground. The owner subsequently
+corrected the ring's outer diameter to **18.196236 in** so the east
+embedded-index-magnet clearance has more outside-rim material. The inner bore,
+magnet-hole allowance and tag orbit remain unchanged.
 
 | Property | Value |
 |---|---:|
-| Ring outer diameter | `18 in` = `457.2 mm` |
+| Ring outer diameter | `18.196236 in` = `462.1843944 mm` |
+| Ring outer radius | `231.0921972 mm` |
 | Ring inner diameter | `16 in` = `406.4 mm` |
-| Radial band width | `1 in` = `25.4 mm` |
+| Ring inner radius | `203.2 mm` |
+| Annular band width | `1.098118 in` = `27.8921972 mm` |
 | Black base thickness | `1.20 mm` |
 | Normal top-relief white height | `0.20 mm` above black |
 | First-layer inlay | Flush white and black complements, both at `Z=0.00-0.20 mm` |
@@ -44,7 +58,7 @@ black background and white fiducial foreground.
 | Module pitch | `1.5 mm` |
 | White quiet zone | one module = `1.5 mm` on every side |
 | Total per-tag footprint | `10 x 10` modules = `15.0 mm` square |
-| Tag center radius | `215.9 mm`, mid-band |
+| Tag center radius | `215.9 mm`, held fixed at the original orbit |
 | Tag angular pitch | `360 / 20` = `18 deg` |
 | Pattern installation tilt | `9 deg`, half the fiducial pitch |
 | `B00` datum | `+9 deg` counter-clockwise from the east magnet; the tag's top points radially outward |
@@ -53,8 +67,8 @@ black background and white fiducial foreground.
 The generated white geometry is slightly overlapped by `0.001 mm` for a valid
 OpenCascade Boolean union. This has no practical print-scale effect. The
 nominal white footprint spans radius `208.4-223.526 mm`, leaving about
-`5.199 mm` to the ring inner edge and `5.073 mm` to the outer rim after the
-overlap allowance. This clearance is to the declared ring edges only; the
+`5.199 mm` to the ring inner edge and `7.565 mm` to the revised outer rim after
+the overlap allowance. This clearance is to the declared ring edges only; the
 actual printed bed rim, tape path, fastening and material shrink still require
 first-article measurement.
 
@@ -69,10 +83,10 @@ rotating bed.
 | Authoritative center-to-index radius | `223.675804 mm` |
 | Hole center | east / `+X`, `(223.675804, 0) mm` |
 | Nominal magnet diameter | `6.000 mm` |
-| Diameter allowance | `0.005 in` = `0.127 mm` |
-| Through-hole diameter | `6.127 mm` |
+| Diametral hole allowance, already included | `0.005 in` = `0.127 mm` |
+| Through-hole diameter: `6.000 mm + 0.127 mm` | `6.127 mm` |
 | Hole outer radial extent | `226.739304 mm` |
-| Remaining nominal material to outer `228.6 mm` rim | `1.860696 mm` |
+| Remaining nominal material to revised `231.0921972 mm` rim | `4.3528932 mm` |
 | Hole inner radial extent | `220.612304 mm` |
 | Source | `firmware/grblhal/macros/P112.macro` measured radius |
 
@@ -80,6 +94,11 @@ The hole passes through the full `1.40 mm` ring thickness, so it does not
 depend on magnet thickness. The `223.675804 mm` value is the center-to-index
 radius used by P112; the P112 sensor path stops about 2 mm inboard for machine
 travel clearance and is not the magnet center radius.
+
+The hole center remains **223.675804 mm** (`8.805347 in`) from bed center. The
+outer rim grew from `228.6 mm` to `231.0921972 mm` radius, adding
+`2.4921972 mm` outside the nominal 18-inch bed envelope radially while leaving
+all fiducial centers at their original `215.9 mm` radius.
 
 All 20 tags remain present at the original 18° spacing. The complete tag
 pattern is rotated 9°, so the east magnet center is exactly halfway between
@@ -154,7 +173,7 @@ with only one manual swap.
 1. Load `fiducial-ring-18in-outer-1in.3mf`. It is one manifold object with two
    exposed Z levels: `0-1.20 mm` and `1.20-1.40 mm`.
 2. Select the printer/material profile and verify the outer footprint fits the
-   selected build plate. The model is a flat `457.2 mm` ring and contains no
+   selected build plate. The model is a flat `462.1843944 mm` ring and contains no
    generated brim, supports or attachment features.
 3. Set a `0.20 mm` layer height, including the first layer if possible, so the
    six lower layers end exactly at `1.20 mm`.
@@ -179,21 +198,25 @@ The chosen filament pair must maintain contrast and bond at the swap layer.
 - Each white relief Boolean result is a valid CadQuery solid. The print union
   tessellates as one watertight component in Trimesh.
 - The installed OrcaSlicer CLI loaded the 3MF with `--info`: exit 0,
-  `457.199 x 457.200 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`,
-  volume `41794.484375 mm^3` including the east through-hole.
+  `462.184 x 462.184 x 1.400 mm`, `manifold = yes`, `number_of_parts = 1`,
+  volume `46112.714844 mm^3` including the east through-hole.
 - The installed OrcaSlicer CLI loaded the pre-flipped first-layer-inlay 3MF
   with `--info`: exit 0, the same envelope, `manifold = yes`,
   `number_of_parts = 59` (one continuous black body plus 58 white inlay
-  volumes grouped under one colored object), volume `48179.710938 mm^3`.
+  volumes grouped under one colored object), volume `53231.281250 mm^3`.
 - `tools.tests.test_fiducial_ring` passes `3/3` with Python 3.12 and checks
-  tag decoding, annulus bounds, volumes, colors, ZIP/XML integrity and artifact
-  hashes.
+  the fixed tag orbit, revised annulus bounds, volumes, colors, ZIP/XML
+  integrity, artifact hashes and all 20 decoded tag IDs.
 
 ## Physical qualification still required
 
+The 2026-12-28 IMX477 sweep on the earlier `18.000 in` OD prototype decoded
+all 20 IDs. It does not establish dimensional fit or decode for the revised
+rim. For the resized revision:
+
 1. Measure printed OD/ID, thickness and tag module pitch with calipers and
    confirm no lift/warp prevents flat seating on the rotating bed.
-2. Decode all `B00`-`B19` with the real mounted OV5647 at its actual working
+2. Decode all `B00`-`B19` with the real mounted IMX477 at its actual working
    distance, focus, resolution, exposure and lighting while tags pass through
    the planned station orientations.
 3. Verify white/black contrast for both the flush inlay and normal relief

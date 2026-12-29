@@ -134,7 +134,7 @@ Start with the [fixed camera and bed calibration](https://github.com/kevin-chase
 - [ruler letter](../camera-inspection/camera-calibration/print-ready/ruler-letter.pdf) · PDF
 - [tags letter](../camera-inspection/camera-calibration/print-ready/tags-letter.html) · HTML
 - [tags letter](../camera-inspection/camera-calibration/print-ready/tags-letter.pdf) · PDF
-- [18-inch outer-1-inch optical fiducial ring prototype](../camera-inspection/fiducial-ring/README.md)
+- [Optical fiducial ring prototype — 18.196236-inch outer diameter](../camera-inspection/fiducial-ring/README.md)
 - [Camera inventory including retired hardware](../camera-inspection/hardware-inventory.md)
 - [Actual ink vs projected G-code inspection](../camera-inspection/inspection.md)
 - [Implementation roadmap and unresolved engineering questions](../camera-inspection/roadmap.md)
