@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "plotter-bed-apriltag-two-color.3mf": "67d48df3b9acf803c7848436ddf0442514bf836031d7e4e52c27cf04d5d9e1d5"
+    "plotter-bed-apriltag-two-color.3mf": "ca15504581c749ac9a52277cd674dfac14922f9daf08ab2b87c934a777a84c57"
   },
   "colors": {
     "black": {
@@ -96,30 +96,30 @@
     "white_solid_count": 60
   },
   "mesh": {
-    "angular_deflection_rad": 0.1,
+    "angular_deflection_rad": 0.8,
     "black": {
       "boundary_edges": 0,
       "brep_volume_mm3": 1106543.7710514152,
       "degenerate_triangles": 0,
-      "edges": 547863,
+      "edges": 118668,
       "is_closed_manifold": true,
       "nonmanifold_edges": 0,
-      "signed_volume_mm3": 1106754.3807524815,
-      "triangles": 365242,
-      "vertices": 182623,
+      "signed_volume_mm3": 1108843.8448037491,
+      "triangles": 79112,
+      "vertices": 39558,
       "winding_conflicts": 0
     },
-    "linear_deflection_mm": 0.02,
+    "linear_deflection_mm": 0.05,
     "white": {
       "boundary_edges": 0,
       "brep_volume_mm3": 1435.6304627052962,
       "degenerate_triangles": 0,
-      "edges": 6456,
+      "edges": 5136,
       "is_closed_manifold": true,
       "nonmanifold_edges": 0,
-      "signed_volume_mm3": 1435.481660454115,
-      "triangles": 4304,
-      "vertices": 2200,
+      "signed_volume_mm3": 1426.4721529546398,
+      "triangles": 3424,
+      "vertices": 1760,
       "winding_conflicts": 0
     }
   },
@@ -162,6 +162,7 @@
     "closed_manifold_mesh_checks": "passed",
     "exact_brep_and_volume_checks": "passed",
     "mounted_camera_decode": "pending",
+    "orca_headless_two_color_slice": "passed",
     "orca_manifold_load": "passed",
     "physical_print_and_fit": "pending"
   },

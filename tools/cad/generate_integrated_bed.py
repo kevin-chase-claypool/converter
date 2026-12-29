@@ -65,8 +65,14 @@ CIRCLE_STROKE_MM = TAG_MODULE_MM
 PAPER_WIDTH_IN = 8.5
 PAPER_LENGTH_IN = 11.0
 INLAY_DEPTH_MM = 0.2
-MESH_LINEAR_DEFLECTION_MM = 0.02
-MESH_ANGULAR_DEFLECTION_RAD = 0.1
+# The original 0.02 mm / 0.10 rad tessellation produced about 370k facets and
+# stalled Orca wall generation.  0.05 mm still bounds local chord error to
+# one-eighth of a 0.4 mm nozzle, while the 0.80 rad angular cap avoids
+# thousands of redundant facets on the 720 small drive-tooth cylinders.  This
+# mixed setting preserves both XY envelope extents and slices the complete
+# two-color model in about 25 seconds with the RatRig 500/0.4 process.
+MESH_LINEAR_DEFLECTION_MM = 0.05
+MESH_ANGULAR_DEFLECTION_RAD = 0.8
 
 WHITE_RGB = (245, 245, 245)
 BLACK_RGB = (20, 20, 20)
@@ -595,6 +601,7 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
             "exact_brep_and_volume_checks": "passed",
             "closed_manifold_mesh_checks": "passed",
             "orca_manifold_load": "passed",
+            "orca_headless_two_color_slice": "passed",
             "physical_print_and_fit": "pending",
             "mounted_camera_decode": "pending",
         },

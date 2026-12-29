@@ -40,8 +40,9 @@ describes the current architecture rather than the retired CoreZB concept.
 - **Integrated bed deliverable:** the approved fiducials, 15-inch paper circle
   and centered portrait/landscape paper boxes are cut as a flush `0.20 mm`
   two-color inlay into the linked Onshape bed. The pre-flipped 3MF preserves
-  the original `15.27 mm` thickness and magnet/underside geometry. It is
-  structurally verified but not yet printed or optically commissioned.
+  the original `15.27 mm` thickness and magnet/underside geometry. The
+  slicer-safe replacement mesh is structurally verified and completes a
+  two-color headless slice, but it is not yet printed or optically commissioned.
 - **Display/network:** Raspberry Pi Touch Display 2 is attached to the Pi;
   Ethernet connects Pi 4, RP23CNC and ESP32-P4. Phone/HMI access is through
   Tailscale.

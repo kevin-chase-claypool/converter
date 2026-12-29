@@ -106,8 +106,11 @@ generator and delivered files are under
 - Output:
   [`plotter-bed-apriltag-two-color.3mf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf),
   pre-flipped as one grouped object with white material 1 and black material
-  2. OrcaSlicer reports `manifold = yes` and 61 parts (60 white components
-  plus one black body).
+  2. OrcaSlicer reports `manifold = yes`, 82,536 facets and 61 parts (60 white
+  components plus one black body). The original 369,546-facet tessellation
+  stalled wall generation; the delivered mixed `0.05 mm / 0.80 rad` mesh
+  completes a full two-color headless slice with the owner presets in 24.5
+  seconds.
 
 ### Mounted-camera qualification targets
 

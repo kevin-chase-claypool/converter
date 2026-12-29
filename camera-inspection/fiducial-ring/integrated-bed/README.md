@@ -8,6 +8,12 @@ guides into the actual Onshape plotter-bed solid. The delivered
 [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) is
 pre-flipped for printing with the original bed top face on the build plate.
 
+> **Slicing compatibility update:** the initial dense mesh stalled Orca at
+> Generating walls, 15%. The current file uses a tested mixed tessellation
+> and completes the full two-color slice headlessly. Close/restart any Orca
+> session that already opened the old file and re-import this replacement;
+> open projects keep their old in-memory mesh.
+
 ## Source snapshot
 
 | Property | Value |
@@ -125,23 +131,38 @@ until the layer-1 ordering is corrected.
 - All 60 white solids are valid and lie within the original top disc.
 - Black body remains one valid solid after the exact Boolean cut.
 - White plus black volume closes to the original within `0.0000026 mm³`.
-- Print mesh deflection: `0.02 mm` linear, `0.10 rad` angular.
-- White mesh: 2,200 vertices, 4,304 triangles; zero boundary, non-manifold,
+- Print mesh deflection: `0.05 mm` local linear chord bound, `0.80 rad`
+  angular limit. The initial `0.02 mm / 0.10 rad` mesh was too dense for Orca
+  wall generation under the owner's fine process settings.
+- White mesh: 1,760 vertices, 3,424 triangles; zero boundary, non-manifold,
   winding or degenerate errors.
-- Black mesh: 182,623 vertices, 365,242 triangles; zero boundary,
-  non-manifold, winding or degenerate errors.
+- Black mesh: 39,558 vertices, 79,112 triangles; zero boundary, non-manifold,
+  winding or degenerate errors.
 - OrcaSlicer isolated CLI `--info`: exit `0`, `manifold = yes`,
-  `number_of_parts = 61`, reported print envelope
-  `462.184418 x 462.152832 x 15.270000 mm`, reported combined volume
-  `1,107,840 mm³`.
+  `number_of_facets = 82536`, `number_of_parts = 61`, reported print envelope
+  `462.184418 x 462.184418 x 15.270000 mm`, reported combined volume
+  `1,109,942.125 mm³`.
+- Headless Orca slice using copied owner presets (`RatRig V-Core 4 HYBRID 500
+  0.4 nozzle - Copy`, `RatRig Generic PETG - Copy` twice, and the selected
+  `0.20 mm` ABS-Reg process): exit `0` in **24.5 seconds**, generating a
+  `67,864,580`-byte `plate_1.gcode`.
 - `tools.tests.test_integrated_bed`: **5/5 passed**.
 - 3MF SHA-256:
-  `67d48df3b9acf803c7848436ddf0442514bf836031d7e4e52c27cf04d5d9e1d5`.
+  `ca15504581c749ac9a52277cd674dfac14922f9daf08ab2b87c934a777a84c57`.
 
-The small difference between exact BRep dimensions/volume and Orca's
-tessellated report is the expected chordal approximation at the stated mesh
-deflection. Orca's 61 parts are the 60 white inlay islands/networks plus the
-one black body grouped as one colored object.
+The tessellated signed volumes estimate white at `1,426.472 mm³` and black at
+`1,108,844 mm³`, differences of about `-0.64%` and `+0.21%` from exact BRep
+volumes at the angular limit. The exact BRep closure above, not that
+approximate polyhedral volume, owns the zero-thickness/no-material-loss claim.
+Orca's 61 parts are the 60 white inlay islands/networks plus the one black
+body grouped as one colored object.
+
+The original dense mesh and uncut bed both stalled; the black-only fine mesh
+also stalled while the white-only mesh and previous small ring sliced in about
+one second. This isolated facet density on the complex bed, not the color
+grouping, Boolean cavities or invalid topology. The `0.05 mm / 0.80 rad`
+setting reduces total facets by `77.7%` while retaining both full XY extents.
+The complete diagnosis is recorded in change note `HW-20261229-002`.
 
 ## Still requiring physical evidence
 

@@ -99,6 +99,7 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(orientation["black_z_range_mm"], [0.0, 15.27])
         self.assertEqual(orientation["finished_print_z_range_mm"], [0.0, 15.27])
 
+        relative_volume_tolerance = {"white": 0.01, "black": 0.003}
         for color in ("white", "black"):
             report = mesh[color]
             self.assertTrue(report["is_closed_manifold"])
@@ -110,12 +111,18 @@ class IntegratedBedTests(unittest.TestCase):
             self.assertLess(
                 abs(report["signed_volume_mm3"] - report["brep_volume_mm3"])
                 / report["brep_volume_mm3"],
-                0.001,
+                relative_volume_tolerance[color],
             )
 
-        self.assertEqual(mesh["white"]["triangles"], 4304)
-        self.assertEqual(mesh["black"]["triangles"], 365242)
+        self.assertEqual(mesh["linear_deflection_mm"], 0.05)
+        self.assertEqual(mesh["angular_deflection_rad"], 0.8)
+        self.assertEqual(mesh["white"]["triangles"], 3424)
+        self.assertEqual(mesh["black"]["triangles"], 79112)
         self.assertEqual(self.layout["qualification"]["orca_manifold_load"], "passed")
+        self.assertEqual(
+            self.layout["qualification"]["orca_headless_two_color_slice"],
+            "passed",
+        )
         self.assertEqual(
             self.layout["qualification"]["exact_brep_and_volume_checks"], "passed"
         )

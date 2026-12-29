@@ -4,7 +4,7 @@ date: 2026-12-29
 category: hardware
 affected_categories:
   - hardware
-status: implemented
+status: superseded
 components:
   - camera-inspection/fiducial-ring/integrated-bed
   - tools/cad/generate_integrated_bed.py
@@ -25,6 +25,13 @@ related:
 ---
 
 # Integrate AprilTags and paper guides into the Onshape plotter bed
+
+> **Superseded by `HW-20261229-002` for the delivered mesh only:** The source,
+> exact geometry and zero-thickness design remain valid. Orca stalled while
+> generating walls from the initial 369,546-facet tessellation. The replacement
+> uses the same exact BRep and a slicer-safe mixed deflection that completes a
+> full two-color slice. The artifact hash and mesh counts below describe the
+> superseded first mesh, not the current file.
 
 ## Summary
 

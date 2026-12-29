@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-29 | `HW-20261229-001` | implemented | [Integrate AprilTags and paper guides into the Onshape plotter bed](2026/2026-12-29-integrated-apriltag-bed-inlay.md) | `camera-inspection`, `fiducial-ring`, `integrated-bed`, `apriltag`, `paper-guide`, `onshape`, `two-material`, `flush-inlay`, `3mf` |
+| 2026-12-29 | `HW-20261229-002` | verified | [Replace the integrated-bed tessellation that stalled Orca wall generation](2026/2026-12-29-slicer-safe-integrated-bed-mesh.md) | `camera-inspection`, `integrated-bed`, `orcaslicer`, `slicing`, `tessellation`, `3mf`, `diagnosis` |
+| 2026-12-29 | `HW-20261229-001` | superseded | [Integrate AprilTags and paper guides into the Onshape plotter bed](2026/2026-12-29-integrated-apriltag-bed-inlay.md) | `camera-inspection`, `fiducial-ring`, `integrated-bed`, `apriltag`, `paper-guide`, `onshape`, `two-material`, `flush-inlay`, `3mf` |
 | 2026-12-28 | `RPSW-20261228-002` | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](../rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) | `camera`, `imx477`, `orientation`, `mirror`, `hmi`, `jpeg` |
 | 2026-12-28 | `RPSW-20261228-001` | verified | [Upgrade the ESP32-P4 camera stack and verify live IMX477 capture](../rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md) | `camera`, `imx477`, `arducam-b0271`, `esp32-p4`, `esp-video`, `mipi-csi`, `jpeg` |
 | 2026-12-28 | `HW-20261228-003` | implemented | [Match the print-bed diameter while widening the fiducial ring rim](2026/2026-12-28-fiducial-ring-widened-outer-rim.md) | `camera-inspection`, `fiducial-ring`, `magnet-clearance`, `tolerance`, `step`, `3mf` |

@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261229-slicer-safe-integrated-bed-mesh"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace integrated-bed mesh that stalled Orca wall generation
+
+- Owner slicing of the first integrated-bed 3MF stalled at Generating walls,
+  15%. The GUI process was non-responsive after 17 minutes, held about 1.46 GB
+  and was still consuming CPU. Orca `--info` had passed the same file as
+  manifold, so load-time validation was insufficient.
+- Headless reproduction with copied owner presets: full two-color and
+  black-only mesh stalls exceeded 45 seconds at 149-169 CPU-seconds; white-only
+  and the prior small two-color ring completed in about 1 second. The uncut
+  fine-tessellation bed also stalled, isolating facet density rather than
+  Boolean cavities, grouping or material color.
+- Rejected `0.20 mm / 0.50 rad` despite 28.1-second slicing because the Y
+  envelope shrank to 461.395 mm; rejected `0.05 mm / 0.40 rad` because the
+  complete two-color slice exceeded 90 seconds.
+- Adopted `0.05 mm` local chord tolerance plus `0.80 rad` angular limit. Mesh
+  falls from 369,546 to 82,536 total triangles, retains the exact full
+  462.184418 mm XY envelope in Orca, and slices completely with the owner's
+  RatRig 500/0.4 PETG two-material presets in 24.5 seconds (67,864,580-byte
+  G-code).
+- Exact BRep volumes, zero-thickness closure and 15.27 mm finished thickness
+  are unchanged. Evidence: `HW-20261229-002`;
+  `docs/changes/hardware/2026/2026-12-29-slicer-safe-integrated-bed-mesh.md`.
+- New 3MF SHA-256
+  `ca15504581c749ac9a52277cd674dfac14922f9daf08ab2b87c934a777a84c57`.
+  `tools.tests.test_integrated_bed` passed 5/5. Existing GUI projects retain
+  the old in-memory mesh and must close, restart and re-import the file.
+- Physical print/color order, support behavior, drive fit and camera decode
+  remain open. No converter or machine setting was changed.
+- Category: hardware, camera-inspection, integrated-bed, orcaslicer, slicing,
+  tessellation, diagnosis, 3mf.
+
 <a id="elog-20261229-integrated-apriltag-bed-inlay"></a>
 ### 🟨 2026-12-29 - HARDWARE/IMPLEMENTED - Integrate AprilTags and paper guides into the Onshape bed
 

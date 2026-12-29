@@ -203,5 +203,8 @@
   directly into the linked Onshape bed. The pre-flipped two-color 3MF
   [`plotter-bed-apriltag-two-color.3mf`](fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf)
   preserves the `15.27 mm` original thickness, adds no magnet knockout and is
-  manifold in Orca (61 grouped parts). Physical print, drive fit/rotation,
-  flushness/color order and mounted-camera decode remain open.
+  manifold in Orca (61 grouped parts). The replacement mixed mesh completes a
+  full owner-preset two-color headless slice in 24.5 seconds; the initial
+  dense mesh stalled wall generation and was superseded. Physical print,
+  drive fit/rotation, flushness/color order and mounted-camera decode remain
+  open.
