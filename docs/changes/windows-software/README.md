@@ -9,6 +9,7 @@ Newest changes appear first.
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
 | 2026-12-28 | `RPSW-20261228-002` | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](../rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) | `camera`, `imx477`, `orientation`, `mirror`, `hmi`, `jpeg` |
+| 2026-12-28 | `HW-20261228-002` | verified | [Validate all 20 temporarily mounted fiducial tags](../hardware/2026/2026-12-28-mounted-fiducial-ring-20-tag-sweep.md) | `camera`, `fiducial-ring`, `apriltag`, `tag36h11`, `imx477`, `rotation`, `validation` |
 | 2026-12-28 | `HW-20261228-001` | verified | [Roll fixed IMX477 CCW90, stop at pen-limited height and refocus](../hardware/2026/2026-12-28-camera-ccw90-safe-height-limit.md) | `camera`, `imx477`, `mount`, `orientation`, `height`, `focus`, `clearance` |
 | 2026-12-26 | `WSW-20261226-002` | implemented | [Add authoritative camera/ring calibration handoff and fix stale navigation](2026/2026-12-26-camera-calibration-handoff.md) | `handoff`, `camera`, `fiducial-ring`, `rolling-calibration` |
 | 2026-12-26 | `WSW-20261226-001` | implemented | [Add planar covariance tensors and explicit vector-frame corrections](2026/2026-12-26-covariance-vector-frames-spline-staging.md) | `covariance`, `calibration`, `frame-transform`, `spline-staging` |

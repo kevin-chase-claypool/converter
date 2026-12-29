@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261228-mounted-fiducial-ring-20-tag-sweep"></a>
+### 🟩 2026-12-28 - HARDWARE/RP23CNC-SOFTWARE/WINDOWS-SOFTWARE/VERIFIED - Decode all 20 temporarily mounted fiducial tags
+
+- Owner temporarily taped the printed outer-1-inch `tag36h11` ring to the bed
+  and explicitly approved guarded registration, pen park and A sweep. Guarded
+  P113 eventually completed and latched; Sender job store was temporarily
+  raised from64 to128 via ephemeral `/run` drop-in to support eleven jobs.
+- Ran stationary direct-capture sweep at registered A0 plus nine relative
+  `A=+433.19664` motor-degree steps (36° bed) and returned workA to0. Each job
+  used standard pen-clear/retract/park footer and completed normally.
+- Default OpenCV `DICT_APRILTAG_36h11` decoded19 IDs across sweep frames0-9.
+  `B11` decoded in frame9 with CLAHE3.0/8×8, adaptive threshold constant12,
+  min perimeter0.01. All20 IDs B00-B19 validated; complete tag sides measured
+  about67-71px (roughly6.8-7.1px/module across10-module footprint).
+- Final controller: Idle/fresh, workA0, machine X=-10,Y=-436,
+  homed=true, registered=true, penClear=true, parked=true, lastError=null.
+- This is identity readability at final optics only. Ring remains temporarily
+  taped; permanent retention, orbit center/radius/angular residuals, center
+  covariance and formal commissioning are not yet claimed.
+- Evidence: `HW-20261228-002`;
+  `docs/report/lab-notes/2026-12-28-mounted-fiducial-ring-20-tag-sweep.md`.
+- Category: hardware, rp23cnc-software, windows-software, camera,
+  fiducial-ring, apriltag, tag36h11, rotation, validation.
+
 <a id="elog-20261228-imx477-ccw90-safe-height"></a>
 ### 🟩 2026-12-28 - HARDWARE/WINDOWS-SOFTWARE/RP23CNC-SOFTWARE/VERIFIED - Roll fixed IMX477 CCW90, stop at pen-limited height and refocus
 

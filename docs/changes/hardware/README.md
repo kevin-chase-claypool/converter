@@ -10,6 +10,7 @@ Newest changes appear first.
 |---|---|---|---|---|
 | 2026-12-28 | `RPSW-20261228-002` | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](../rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) | `camera`, `imx477`, `orientation`, `mirror`, `hmi`, `jpeg` |
 | 2026-12-28 | `RPSW-20261228-001` | verified | [Upgrade the ESP32-P4 camera stack and verify live IMX477 capture](../rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md) | `camera`, `imx477`, `arducam-b0271`, `esp32-p4`, `esp-video`, `mipi-csi`, `jpeg` |
+| 2026-12-28 | `HW-20261228-002` | verified | [Validate all 20 temporarily mounted fiducial tags](2026/2026-12-28-mounted-fiducial-ring-20-tag-sweep.md) | `camera`, `fiducial-ring`, `apriltag`, `tag36h11`, `imx477`, `rotation`, `validation` |
 | 2026-12-28 | `HW-20261228-001` | verified | [Roll fixed IMX477 CCW90, stop at pen-limited height and refocus](2026/2026-12-28-camera-ccw90-safe-height-limit.md) | `camera`, `imx477`, `mount`, `orientation`, `height`, `focus`, `clearance` |
 | 2026-12-27 | `HW-20261227-001` | implemented | [Reconcile the parts list with the December build](2026/2026-12-27-december-build-inventory.md) | `inventory`, `toolhead`, `camera`, `hmi` |
 | 2026-12-26 | `WSW-20261226-002` | implemented | [Add authoritative camera/ring calibration handoff and fix stale navigation](../windows-software/2026/2026-12-26-camera-calibration-handoff.md) | `handoff`, `camera`, `fiducial-ring`, `rolling-calibration` |

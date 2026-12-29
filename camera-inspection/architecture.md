@@ -30,8 +30,9 @@ describes the current architecture rather than the retired CoreZB concept.
   there until headline and small body text were readable. Exposure/white
   balance, exact working distance, coverage and metrology cadence remain open.
 - **Fiducial ring:** the 20-tag `tag36h11` B00–B19 outer-1-inch design is
-  generated, including the east index-magnet clearance. It is not yet
-  installed, physically decoded at the final mounted optics or commissioned.
+  printed and temporarily taped, including east index-magnet clearance. A
+  full 36°-step sweep decoded all 20 IDs at the final mounted optics. Permanent
+  retention, orbit geometry/covariance and commissioning remain pending.
 - **Display/network:** Raspberry Pi Touch Display 2 is attached to the Pi;
   Ethernet connects Pi 4, RP23CNC and ESP32-P4. Phone/HMI access is through
   Tailscale.

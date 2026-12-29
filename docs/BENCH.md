@@ -12,6 +12,7 @@
 ## 2026-12
 
 - 2026-12-28 · [Unmirror the IMX477 raw frame](report/lab-notes/2026-12-28-imx477-unmirrored-raw.md)
+- 2026-12-28 · [Mounted 20-tag fiducial readability sweep](report/lab-notes/2026-12-28-mounted-fiducial-ring-20-tag-sweep.md)
 - 2026-12-28 · [IMX477 live capture on the ESP32-P4 endpoint](report/lab-notes/2026-12-28-imx477-live-capture.md)
 - 2026-12-28 · [IMX477 CCW90 roll, safe height and final focus](report/lab-notes/2026-12-28-imx477-ccw90-safe-height.md)
 - 2026-12-25 · [Provisional bed tape A–D marker sweep](report/lab-notes/2026-12-25-bed-tape-provisional-marker-sweep.md)
