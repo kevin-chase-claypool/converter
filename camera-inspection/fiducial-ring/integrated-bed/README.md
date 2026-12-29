@@ -8,13 +8,14 @@ guides into the actual Onshape plotter-bed solid. The delivered
 [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) is
 pre-flipped for printing with the original bed top face on the build plate.
 
-> **Roundness and slicing update:** the initial dense mesh stalled Orca at
+> **Roundness and fused-mesh update:** the initial dense mesh stalled Orca at
 > Generating walls, 15%. Intermediate releases fixed the white paper circle
-> but left the black bed perimeter as a visibly faceted 16-gon. The current
-> file adds two fine circular rim-band overlays wholly contained in the
-> original black body. The visible outer rim now has 252 segments, the white
-> guide retains 126 segments per circle boundary, and the full slice completes
-> headlessly.
+> but left the black perimeter faceted; a contained-overlay release produced
+> an unacceptable overlap/internal-wall sliver. The current generator
+> Boolean-unions the coarse black core and smooth rim geometry into one
+> connected closed black shell before writing the 3MF. The outer rim has a
+> maximum 1.4286° angular step, the white guide retains 126 segments per
+> circle boundary, and the complete slice finishes headlessly.
 > Close/restart any Orca session that already opened an older file and
 > re-import this replacement; open projects keep their old in-memory mesh.
 
@@ -168,41 +169,42 @@ until the layer-1 ordering is corrected.
 - Black structured core mesh: `0.05 mm` linear / `0.80 rad` angular; 39,998
   vertices, 79,992 triangles; zero boundary, non-manifold, winding or
   degenerate errors.
-- Smooth black rim-band overlays: `0.02 mm` linear / `0.05 rad` angular; 2,016
-  vertices, 4,032 triangles covering exact original top/bottom rim ranges.
-  Both are proven subsets of the black body by BRep intersection, so they add
-  no physical geometry.
-- Combined black component: 42,014 vertices, 84,024 triangles in three closed
-  same-material shells (core plus two contained overlays).
+- Smooth black rim construction input: `0.02 mm` linear / `0.05 rad` angular;
+  2,016 vertices, 4,032 triangles covering exact original top/bottom rim
+  ranges. Both are proven subsets of the black body by BRep intersection.
+- Final black component after Manifold Boolean union: 42,495 vertices, 85,186
+  triangles in **one connected closed oriented shell**. No overlay shell,
+  internal core/rim interface or overlap wall remains.
 - Actual white circle boundaries: 126 vertices at both `189.75 mm` and
   `191.25 mm` radius; maximum angular step `2.85715°`; estimated chord sag
   `0.059 mm` or less. The earlier all-coarse release had only 16 vertices per
   circle at 22.5° spacing and was visibly polygonal.
-- Actual black outer rim: 252 segments, `1.4286°` angular pitch, maximum chord
-  sag `0.017968 mm`, diametral roundness zone `0.035917 mm`. The earlier coarse
-  black rim was a 16-gon with `4.4404 mm` sag.
+- Actual fused black outer rim: 308 boundary vertices with a maximum `1.4286°`
+  angular gap, maximum chord sag `0.017968 mm`, and diametral roundness zone
+  `0.035917 mm`. The earlier coarse black rim was a 16-gon with `4.4404 mm`
+  sag.
 - OrcaSlicer isolated CLI `--info`: exit `0`, `manifold = yes`,
-  `number_of_facets = 88328`, `number_of_parts = 63`, reported print envelope
+  `number_of_facets = 89490`, `number_of_parts = 61`, reported print envelope
   `462.184418 x 462.184418 x 15.270000 mm`.
 - Headless Orca slice using copied owner presets (`RatRig V-Core 4 HYBRID 500
   0.4 nozzle - Copy`, `RatRig Generic PETG - Copy` twice, and the selected
-  `0.20 mm` ABS-Reg process): exit `0` in **33.72 seconds**, generating a
-  `69,847,119`-byte
+  `0.20 mm` ABS-Reg process): exit `0` in **33.99 seconds**, generating a
+  `69,852,264`-byte
   `plate_1.gcode`.
 - `tools.tests.test_integrated_bed`: **9/9 passed** with Python 3.12,
   including white-guide and outer-rim roundness, saved comparison metrics,
   and native DXF/R12 checks.
 - 3MF SHA-256:
-  `aa07e9944fd8fec633100a2e786a3b4b6bd9419c32d65f994e147c2883447904`.
+  `b3bc04b6d4110656c91490f4818486f3cabd1db44df216ef02242223917d3013`.
 - DXF SHA-256:
   `5f24f828ee64f874910bd6dd063770e8ea6ffd60ee8c2d84de63c28f5bf831d3`.
 
-White and smooth-rim mesh volumes each differ from their exact BRep volumes by
-about `-0.010%`; the coarse structured core differs by `+0.207%`. The exact
-BRep closure above owns the zero-thickness/no-material-loss claim. Orca's 63
-parts are 60 white components, one black core shell and two contained black
-rim overlay shells. Orca double-counts overlay volume in its aggregate report,
-so that reported volume is not used as physical union volume.
+White and smooth-rim input meshes each differ from their exact BRep volumes by
+about `-0.010%`. The coarse core alone differs by `+0.207%`; the final fused
+black mesh differs by `+0.53248%` because the union resolves the round rim
+against the full polygonal core. The exact BRep closure above owns the
+zero-thickness/no-material-loss claim. Orca's 61 parts are 60 white components
+plus one fused black bed.
 
 The original dense mesh and uncut bed both stalled; the black-only fine mesh
 also stalled while the white-only mesh and previous small ring sliced in about
@@ -211,9 +213,11 @@ grouping, Boolean cavities or invalid topology. The interim all-coarse body
 fixed slicing but faceted both circular silhouettes. Selective per-face meshing
 failed manifold closure; quadric decimation and globally smooth meshes were
 closed but exceeded 90 seconds in Orca. Touching cut rim shells also exceeded
-90 seconds. The released overlays remain wholly inside the coarse core, which
-lets Orca union the round exterior while retaining fast wall generation. The
-complete diagnosis is recorded in `HW-20261229-006`.
+90 seconds. Simply leaving the smooth rims as overlapping shells was rejected:
+Orca displayed overlap/internal-wall slivers and did not slice the GUI job.
+The final file contains the Boolean-union result, with no contained shell left
+in the delivered black mesh. Complete diagnosis is recorded in
+`HW-20261229-006` and `HW-20261229-007`.
 
 ## Source comparison
 
@@ -221,10 +225,10 @@ complete diagnosis is recorded in `HW-20261229-006`.
 |---|---:|---:|
 | Bed diameter / radius | `462.184405138` / `231.092202569 mm` | `462.184418` / `231.092209 mm` envelope |
 | Finished thickness | `15.270000 mm` | `15.270000 mm` |
-| Outer-rim segments / radial roundness error | exact circle | 252 / `0.017968 mm` max sag |
+| Outer-rim roundness | exact circle | 308 fused boundary vertices; max gap `1.4286°`; `0.017968 mm` max sag |
 | Drive teeth / pitch | 720 / `0.5°` | 720 / `0.5°` dominant harmonic |
 | Tooth-profile error | reference | `0.008525 mm` RMS / `0.073154 mm` max |
-| General signed-volume error | reference | white `-0.010%`, rims `-0.010%`, coarse core `+0.207%` |
+| General signed-volume error | reference | white `-0.010%`; fused black mesh `+0.53248%` |
 
 The tooth comparison uses an exact BRep section and delivered core mesh at a
 representative mid-tooth height, sampled in 7,200 angular bins. The full

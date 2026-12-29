@@ -122,8 +122,9 @@ the actual Onshape plotter-bed solid. The generated pre-flipped two-color
 [`integrated-bed 3MF`](fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf)
 is flush within a `0.20 mm` top-face layer, keeps the original `15.27 mm`
 thickness, adds no magnet knockout and is loaded by Orca as a 61-part
-manifold. Its structured black core keeps slicing practical; contained smooth
-rim overlays give the outer bed 252 segments with 0.018 mm max sag, while the
-separate fine white mesh retains 126-vertex guide circles. The owner-preset
-two-color headless slice completes in 33.7 seconds. Physical print and
+manifold. Its structured black core keeps slicing practical; smooth rim
+geometry is Boolean-unioned into that core so the outer bed is a single closed
+shell with 0.018 mm maximum chord sag. The separate fine white mesh retains
+126-vertex guide circles. The owner-preset two-color headless slice completes
+in 34.0 seconds. Physical print and
 mounted-camera decode remain pending.

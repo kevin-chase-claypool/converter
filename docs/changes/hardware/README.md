@@ -8,7 +8,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Status | Summary | Tags |
 |---|---|---|---|---|
-| 2026-12-29 | `HW-20261229-006` | verified | [Restore the round outer bed rim while preserving slicable tooth geometry](2026/2026-12-29-smooth-outer-bed-rim-overlays.md) | `camera-inspection`, `integrated-bed`, `roundness`, `gear-teeth`, `precision`, `orcaslicer`, `3mf`, `verification` |
+| 2026-12-29 | `HW-20261229-007` | verified | [Replace overlapping rim shells with one fused black bed mesh](2026/2026-12-29-fused-single-black-bed-mesh.md) | `camera-inspection`, `integrated-bed`, `manifold3d`, `mesh-union`, `roundness`, `orcaslicer`, `3mf` |
+| 2026-12-29 | `HW-20261229-006` | superseded | [Restore the round outer bed rim while preserving slicable tooth geometry](2026/2026-12-29-smooth-outer-bed-rim-overlays.md) | `camera-inspection`, `integrated-bed`, `roundness`, `gear-teeth`, `precision`, `orcaslicer`, `3mf`, `verification` |
 | 2026-12-29 | `HW-20261229-005` | verified | [Replace the bed inlay DXF with an Onshape-safe R12 LINE/CIRCLE subset](2026/2026-12-29-onshape-safe-r12-dxf.md) | `camera-inspection`, `integrated-bed`, `dxf`, `onshape`, `r12`, `cad`, `interchange` |
 | 2026-12-29 | `HW-20261229-004` | superseded | [Provide an exact face-up DXF for the integrated bed white inlay](2026/2026-12-29-integrated-bed-dxf-handoff.md) | `camera-inspection`, `integrated-bed`, `dxf`, `cad`, `interchange`, `paper-guide`, `apriltag` |
 | 2026-12-29 | `HW-20261229-003` | superseded | [Restore the smooth circular paper guide without reintroducing the Orca stall](2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md) | `camera-inspection`, `integrated-bed`, `orcaslicer`, `tessellation`, `circular-guide`, `3mf`, `verification` |

@@ -41,10 +41,10 @@ describes the current architecture rather than the retired CoreZB concept.
   and centered portrait/landscape paper boxes are cut as a flush `0.20 mm`
   two-color inlay into the linked Onshape bed. The pre-flipped 3MF preserves
   the original `15.27 mm` thickness and magnet/underside geometry. The current
-  mesh pairs a structured black core with contained smooth circular rim
-  overlays and a fine white-guide mesh; it is structurally verified and
-  completes a two-color headless slice, but is not yet printed or optically
-  commissioned.
+  mesh Boolean-unions the structured black core and smooth rim geometry into
+  one connected shell and uses a separate fine white-guide mesh; it is
+  structurally verified and completes a two-color headless slice, but is not
+  yet printed or optically commissioned.
 - **Display/network:** Raspberry Pi Touch Display 2 is attached to the Pi;
   Ethernet connects Pi 4, RP23CNC and ESP32-P4. Phone/HMI access is through
   Tailscale.

@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "plotter-bed-apriltag-two-color.3mf": "aa07e9944fd8fec633100a2e786a3b4b6bd9419c32d65f994e147c2883447904"
+    "plotter-bed-apriltag-two-color.3mf": "b3bc04b6d4110656c91490f4818486f3cabd1db44df216ef02242223917d3013"
   },
   "colors": {
     "black": {
@@ -102,15 +102,16 @@
     "angular_deflection_rad": 0.8,
     "black": {
       "boundary_edges": 0,
-      "brep_volume_mm3": 1110365.6391753484,
+      "brep_volume_mm3": 1106543.7710514152,
       "degenerate_triangles": 0,
-      "edges": 126036,
+      "edges": 127779,
+      "fused_mesh_connected_components": 1,
       "is_closed_manifold": true,
       "nonmanifold_edges": 0,
-      "signed_volume_mm3": 1112656.3074435096,
-      "triangles": 84024,
-      "vertices": 42014,
-      "volume_accounting_note": "sum of the coarse core and two rim overlays; overlays duplicate volume already inside the core, but resolve the outer silhouette",
+      "overlap_shells_removed_by_boolean_union": true,
+      "signed_volume_mm3": 1112435.8437783683,
+      "triangles": 85186,
+      "vertices": 42495,
       "winding_conflicts": 0
     },
     "black_core": {
@@ -126,7 +127,7 @@
       "winding_conflicts": 0
     },
     "linear_deflection_mm": 0.05,
-    "mesh_policy": "lightweight structured OCC black core plus smooth cylindrical rim overlays wholly contained in the original bed; separate smooth fine white-guide mesh",
+    "mesh_policy": "lightweight structured OCC black core plus smooth cylindrical rim geometry wholly contained in the original bed; core and rims Boolean-unioned into one connected black shell; separate smooth fine white-guide mesh",
     "rim_angular_deflection_rad": 0.05,
     "rim_inner_margin_mm": 0.5,
     "rim_linear_deflection_mm": 0.02,

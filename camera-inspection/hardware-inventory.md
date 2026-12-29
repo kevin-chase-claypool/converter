@@ -62,7 +62,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring / integrated bed | Standalone ring: revised `18.196236 in` (`462.1843944 mm`) OD, `16 in` (`406.4 mm`) ID, 20 `tag36h11` IDs on the `215.9 mm`/18° layout. Integrated bed: the linked Onshape single-solid bed receives the same tags, a `381.0 mm` circle guide and centered `8.5 x 11 in` portrait/landscape boxes as a `0.20 mm` flush inlay. Guide strokes match the `1.5 mm` tag quiet-zone lines. Original `15.27 mm` thickness and magnet/underside geometry remain; no knockout is added. | **Integrated two-color 3MF generated; Orca manifold, smooth outer rim/guide and full owner-preset slice verified; unprinted** | `camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf` is pre-flipped, grouped white material 1 plus black material 2, reports 63 parts and 88,328 facets in Orca, and headlessly slices in 33.7 seconds with the owner's copied presets. Outer rim has 252 segments/0.018 mm max chord sag; white guide circles have 126 vertices. Source comparison retains 720 teeth, with 0.0085 mm RMS/0.073 mm max radial-profile error. Physical first-layer color, drive-fit/rotation, thickness/flushness and mounted IMX477 tag decode remain qualification checks. |
+| Optical fiducial ring / integrated bed | Standalone ring: revised `18.196236 in` (`462.1843944 mm`) OD, `16 in` (`406.4 mm`) ID, 20 `tag36h11` IDs on the `215.9 mm`/18° layout. Integrated bed: the linked Onshape single-solid bed receives the same tags, a `381.0 mm` circle guide and centered `8.5 x 11 in` portrait/landscape boxes as a `0.20 mm` flush inlay. Guide strokes match the `1.5 mm` tag quiet-zone lines. Original `15.27 mm` thickness and magnet/underside geometry remain; no knockout is added. | **Integrated two-color 3MF generated; single fused black shell, Orca manifold and full owner-preset slice verified; unprinted** | `camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf` is pre-flipped, grouped white material 1 plus one fused black material 2 shell, reports 61 parts / 89,490 facets in Orca, and headlessly slices in 33.99 seconds with the owner's copied presets. Max rim angular gap is 1.4286° with 0.017968 mm chord sag; white guide circles have 126 vertices. Source comparison retains 720 teeth, with 0.0085 mm RMS / 0.073 mm max radial-profile error. Physical first-layer color, drive-fit/rotation, thickness/flushness and mounted IMX477 tag decode remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -146,7 +146,9 @@ snapshot and cuts the tags and all paper guides into the existing bed top
 layer. It is a two-color grouped 3MF with no added thickness and no magnet
 knockout. Exact BRep closure, closed-manifold checks, Orca's `manifold = yes`
 load and a complete two-color headless slice pass. The current mesh pairs a
-structured lightweight black core with two contained smooth outer-rim overlays
-and a separate smooth white-guide mesh. The original dense mesh stalled wall
-generation; simpler intermediate meshes faceted either the guide or bed
-perimeter. Only physical print/fit and optical evidence remain.
+structured lightweight black core Boolean-unioned with smooth outer-rim
+geometry into one shell, plus a separate smooth white-guide mesh. The original
+dense mesh stalled wall generation; simpler intermediate meshes faceted either
+the guide or bed perimeter, and a contained-overlay attempt was withdrawn for
+overlap/internal-wall artifacts. Only physical print/fit and optical evidence
+remain.

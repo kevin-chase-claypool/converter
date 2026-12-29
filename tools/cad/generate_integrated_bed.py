@@ -5,9 +5,10 @@ The output is a pre-flipped, two-material 3MF.  White and black geometry
 share the original bed top layer; no material is added above the original top
 face and the bed's overall thickness and underside features are unchanged.
 
-Requires Python 3.12 with CadQuery, OpenCV contrib, NumPy and Pillow.  Reading
-the Onshape STEP is slow on its first import.  ``--bed-brep`` accepts a
-CadQuery/OCC BREP cache created from that same source snapshot for repeat work.
+Requires Python 3.12 with CadQuery, OpenCV contrib, NumPy, Pillow and
+manifold3d.  Reading the Onshape STEP is slow on its first import.
+``--bed-brep`` accepts a CadQuery/OCC BREP cache created from that same source
+snapshot for repeat work.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import cadquery as cq
+import manifold3d as manifold
+import numpy as np
 
 
 TOOLS_CAD_DIR = Path(__file__).resolve().parent
@@ -355,23 +358,35 @@ def make_smooth_rim_overlays(black_body, bed_info: dict) -> list[cq.Solid]:
     return rims
 
 
-def combine_meshes(
-    first: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
-    second: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
+def fuse_closed_meshes(
+    core_mesh: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
+    overlay_mesh: tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]],
 ) -> tuple[list[tuple[float, float, float]], list[tuple[int, int, int]]]:
-    first_vertices, first_triangles = first
-    second_vertices, second_triangles = second
-    offset = len(first_vertices)
-    return (
-        [*first_vertices, *second_vertices],
-        [
-            *first_triangles,
-            *(
-                (a + offset, b + offset, c + offset)
-                for a, b, c in second_triangles
-            ),
-        ],
-    )
+    """Boolean-union contained rim geometry into one connected black shell."""
+
+    def to_manifold(mesh_data):
+        vertices, triangles = mesh_data
+        mesh = manifold.Mesh64(
+            np.ascontiguousarray(vertices, dtype=np.float64),
+            np.ascontiguousarray(triangles, dtype=np.uint32),
+        )
+        solid = manifold.Manifold(mesh)
+        if solid.status() != manifold.Error.NoError:
+            raise ValueError(f"Manifold ingest failed: {solid.status()}")
+        return solid
+
+    fused = to_manifold(core_mesh) + to_manifold(overlay_mesh)
+    if fused.status() != manifold.Error.NoError:
+        raise ValueError(f"Manifold rim union failed: {fused.status()}")
+    components = fused.decompose()
+    if len(components) != 1:
+        raise ValueError(
+            f"fused black mesh must be one connected shell, got {len(components)}"
+        )
+    output = fused.to_mesh64()
+    vertices = [tuple(map(float, row[:3])) for row in output.vert_properties]
+    triangles = [tuple(map(int, row)) for row in output.tri_verts]
+    return vertices, triangles
 
 
 def tessellate_and_weld(shape, linear_mm: float, angular_rad: float):
@@ -567,7 +582,7 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
         black_core_vertices, bed_info["z_max_mm"]
     )
     rim_vertices = rot_x_180_to_build_plate(rim_vertices, bed_info["z_max_mm"])
-    black_vertices, black_triangles = combine_meshes(
+    black_vertices, black_triangles = fuse_closed_meshes(
         (black_core_vertices, black_core_triangles),
         (rim_vertices, rim_triangles),
     )
@@ -580,11 +595,9 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
     white_report["brep_volume_mm3"] = white_brep_volume
     black_core_report["brep_volume_mm3"] = black_brep_volume
     rim_report["brep_volume_mm3"] = rim_brep_volume
-    black_report["brep_volume_mm3"] = black_brep_volume + rim_brep_volume
-    black_report["volume_accounting_note"] = (
-        "sum of the coarse core and two rim overlays; overlays duplicate "
-        "volume already inside the core, but resolve the outer silhouette"
-    )
+    black_report["brep_volume_mm3"] = black_brep_volume
+    black_report["fused_mesh_connected_components"] = 1
+    black_report["overlap_shells_removed_by_boolean_union"] = True
 
     mf_path = output_dir / MF_PATH_NAME
     write_two_color_3mf(
@@ -701,7 +714,8 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
             ],
             "mesh_policy": (
                 "lightweight structured OCC black core plus smooth cylindrical "
-                "rim overlays wholly contained in the original bed; separate "
+                "rim geometry wholly contained in the original bed; core and "
+                "rims Boolean-unioned into one connected black shell; separate "
                 "smooth fine white-guide mesh"
             ),
             "white": white_report,

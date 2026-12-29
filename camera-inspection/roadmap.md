@@ -203,11 +203,11 @@
   directly into the linked Onshape bed. The pre-flipped two-color 3MF
   [`plotter-bed-apriltag-two-color.3mf`](fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf)
   preserves the `15.27 mm` original thickness, adds no magnet knockout and is
-  manifold in Orca (63 grouped parts / 88,328 facets). The current mesh keeps
-  a structured lightweight black core, adds two contained smooth outer-rim
-  overlays and retains the separate fine white-guide mesh: the bed rim has
-  252 segments with 0.018 mm max chord sag and guide circles have 126
-  vertices. The owner-preset two-color headless slice completes in 33.7
-  seconds; source comparison retains 720 teeth with 0.0085 mm RMS tooth-profile
-  error. Physical print, drive fit/rotation, flushness/color order and
+  manifold in Orca (61 grouped parts / 89,490 facets). The current mesh keeps
+  a structured lightweight black core, Boolean-unions it with smooth rim
+  geometry into one connected shell and retains the separate fine white-guide
+  mesh: maximum rim angular gap is 1.4286° with 0.018 mm chord sag and guide
+  circles have 126 vertices. The owner-preset two-color headless slice completes
+  in 34.0 seconds; source comparison retains 720 teeth with 0.0085 mm RMS
+  tooth-profile error. Physical print, drive fit/rotation, flushness/color order and
   mounted-camera decode remain open.

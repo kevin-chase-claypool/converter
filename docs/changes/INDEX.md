@@ -7,7 +7,8 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
-| 2026-12-29 | `HW-20261229-006` | hardware | verified | [Restore the round outer bed rim while preserving slicable tooth geometry](hardware/2026/2026-12-29-smooth-outer-bed-rim-overlays.md) |
+| 2026-12-29 | `HW-20261229-007` | hardware | verified | [Replace overlapping rim shells with one fused black bed mesh](hardware/2026/2026-12-29-fused-single-black-bed-mesh.md) |
+| 2026-12-29 | `HW-20261229-006` | hardware | superseded | [Restore the round outer bed rim while preserving slicable tooth geometry](hardware/2026/2026-12-29-smooth-outer-bed-rim-overlays.md) |
 | 2026-12-29 | `HW-20261229-005` | hardware | verified | [Replace the bed inlay DXF with an Onshape-safe R12 LINE/CIRCLE subset](hardware/2026/2026-12-29-onshape-safe-r12-dxf.md) |
 | 2026-12-29 | `HW-20261229-004` | hardware | superseded | [Provide an exact face-up DXF for the integrated bed white inlay](hardware/2026/2026-12-29-integrated-bed-dxf-handoff.md) |
 | 2026-12-29 | `HW-20261229-003` | hardware | superseded | [Restore the smooth circular paper guide without reintroducing the Orca stall](hardware/2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md) |

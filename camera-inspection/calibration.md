@@ -70,8 +70,8 @@ white regions in a `0.20 mm` top-face inlay with complementary black cavities.
 The original `15.27 mm` thickness and magnet/underside geometry are preserved,
 and no knockout is added. Guide strokes are `1.5 mm`, matching the tag outer
 quiet-zone lines. The current mesh preserves smooth 126-vertex white-guide
-circles and a smooth 252-segment outer bed rim while completing the owner-
-preset two-color slice in 33.7 seconds; it is structurally verified but not
+circles and a smooth fused outer bed rim while completing the owner-preset
+two-color slice in 34.0 seconds; it is structurally verified but not
 yet physically printed or camera-qualified; see
 [`fiducial-ring/integrated-bed/`](fiducial-ring/integrated-bed/README.md).
 

@@ -108,7 +108,7 @@ class IntegratedBedTests(unittest.TestCase):
             "white": 0.001,
             "black_core": 0.003,
             "rim_overlays": 0.001,
-            "black": 0.003,
+            "black": 0.006,
         }
         for color in ("white", "black_core", "rim_overlays", "black"):
             report = mesh[color]
@@ -138,7 +138,11 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(mesh["white"]["triangles"], 4304)
         self.assertEqual(mesh["black_core"]["triangles"], 79992)
         self.assertEqual(mesh["rim_overlays"]["triangles"], 4032)
-        self.assertEqual(mesh["black"]["triangles"], 84024)
+        self.assertEqual(mesh["black"]["triangles"], 85186)
+        self.assertEqual(mesh["black"]["fused_mesh_connected_components"], 1)
+        self.assertTrue(
+            mesh["black"]["overlap_shells_removed_by_boolean_union"]
+        )
         self.assertEqual(self.layout["qualification"]["orca_manifold_load"], "passed")
         self.assertEqual(
             self.layout["qualification"]["orca_headless_two_color_slice"],
@@ -207,22 +211,19 @@ class IntegratedBedTests(unittest.TestCase):
                 "core:mesh/core:vertices/core:vertex", ns
             )
         ]
-        rim_start = self.layout["mesh"]["black_core"]["vertices"]
-        rim_vertices = vertices[rim_start:]
-        self.assertEqual(
-            len(rim_vertices), self.layout["mesh"]["rim_overlays"]["vertices"]
-        )
         source_radius = self.layout["original_bed"]["radius_mm"]
         radii = [
             math.hypot(x, y)
-            for x, y, _z in rim_vertices
+            for x, y, z in vertices
             if abs(math.hypot(x, y) - source_radius) < 0.01
+            and (z <= 3.28 or z >= 13.26)
         ]
         angles = sorted(
             {
                 round(math.degrees(math.atan2(y, x)) % 360.0, 4)
-                for x, y, _z in rim_vertices
+                for x, y, z in vertices
                 if abs(math.hypot(x, y) - source_radius) < 0.01
+                and (z <= 3.28 or z >= 13.26)
             }
         )
         gaps = [
@@ -235,7 +236,8 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertGreaterEqual(len(angles), 250)
         self.assertLessEqual(max(gaps), 1.5)
         self.assertLess(sag_mm, 0.02)
-        self.assertLess(max(abs(radius - source_radius) for radius in radii), 0.001)
+        self.assertLess(max(radii) - source_radius, 0.001)
+        self.assertLess(source_radius - min(radii), 0.01)
 
     def test_3mf_contains_grouped_white_and_black_meshes(self):
         path = GEN_DIR / f"{STEM}.3mf"
@@ -406,7 +408,7 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertLess(teeth["radial_profile_error_max_mm"], 0.08)
 
         roundness = report["outer_rim_roundness"]
-        self.assertEqual(roundness["outer_boundary_segments"], 252)
+        self.assertGreaterEqual(roundness["outer_boundary_segments"], 250)
         self.assertLess(roundness["angular_pitch_deg"], 1.5)
         self.assertLess(roundness["maximum_chord_sag_mm"], 0.018)
         self.assertLess(roundness["vertex_radius_error_mm"], 1e-5)

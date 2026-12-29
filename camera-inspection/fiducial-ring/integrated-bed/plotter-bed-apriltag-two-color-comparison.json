@@ -1,12 +1,15 @@
 {
   "delivered_mesh": {
     "black_combined_closed_manifold": true,
-    "black_combined_faces": 84024,
+    "black_combined_faces": 85186,
     "black_core_faces": 79992,
+    "black_fused_connected_components": 1,
+    "black_fused_final_vertices": 42495,
+    "black_overlap_shells_removed": true,
     "black_rim_overlay_faces": 4032,
     "finished_thickness_mm": 15.27,
     "thickness_error_mm": 0.0,
-    "total_black_white_faces": 88328,
+    "total_black_white_faces": 89490,
     "white_closed_manifold": true,
     "white_inlay_faces": 4304
   },
@@ -44,17 +47,20 @@
     "angular_pitch_deg": 1.4286000000000172,
     "diametral_roundness_zone_mm": 0.03591664005929878,
     "maximum_chord_sag_mm": 0.01795832002964939,
-    "mesh_circumscribed_radius_mm": 231.0922031726177,
+    "mesh_circumscribed_radius_mm": 231.09220325365587,
     "minimum_zone_radial_roundness_error_mm": 0.01795832002964939,
-    "outer_boundary_segments": 252,
+    "outer_boundary_segments": 308,
     "source_radius_mm": 231.092202569,
     "source_was_16_gon_sag_mm": 4.440371873363207,
-    "vertex_radius_error_mm": 6.036177069290716e-07
+    "vertex_radius_error_mm": 6.846558733286656e-07
   },
   "precision": {
     "black_core_exact_brep_volume_mm3": 1106543.7710514152,
     "black_core_mesh_volume_mm3": 1108834.8352962497,
     "black_core_volume_error_percent": 0.20704687015295845,
+    "black_fused_exact_brep_volume_mm3": 1106543.7710514152,
+    "black_fused_mesh_volume_mm3": 1112435.8437783683,
+    "black_fused_volume_error_percent": 0.5324753417891955,
     "exact_brep_black_plus_white_minus_source_mm3": -2.5674235075712204e-06,
     "rim_overlay_exact_brep_volume_mm3": 3821.86812393312,
     "rim_overlay_mesh_volume_mm3": 3821.4721472599035,

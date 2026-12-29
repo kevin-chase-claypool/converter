@@ -4,7 +4,7 @@ date: 2026-12-29
 category: hardware
 affected_categories:
   - hardware
-status: verified
+status: superseded
 components:
   - camera-inspection/fiducial-ring/integrated-bed
   - tools/cad/generate_integrated_bed.py
@@ -24,6 +24,13 @@ related:
 ---
 
 # Restore the round outer bed rim while preserving slicable tooth geometry
+
+> **Superseded by `HW-20261229-007`:** Although the contained rim overlays
+> produced the right measured silhouette and CLI exit code, Orca did not union
+> the overlapping black shells cleanly. The owner observed a visible
+> overlap/internal-wall sliver and the GUI did not slice it. The replacement
+> Boolean-unions the coarse core and smooth rims into one connected black
+> mesh; the overlay artifact is withdrawn.
 
 ## Summary
 

@@ -1,5 +1,30 @@
 # Engineering Log
 
+<a id="elog-20261229-fused-single-black-bed-mesh"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace overlapping rim shells with one fused black bed mesh
+
+- Owner found a dark overlap/internal-wall sliver in the `HW-20261229-006`
+  slice preview and reported that the GUI job did not slice. Contained overlay
+  shells are rejected and that release withdrawn despite CLI exit0.
+- Final generator now Boolean-unions the structured black core and smooth rims
+  with manifold3d Mesh64/Manifold before 3MF output. Both inputs and union
+  report NoError; decompose returns one component.
+- Final black mesh42495 vertices/85186 triangles, one closed oriented shell,
+  no internal rim shells or overlap walls. White remains2200 vertices/4304
+  triangles. Total89490 facets; Orca reports manifold,61 parts, full
+  462.184418x462.184418x15.27mm envelope.
+- Full owner-preset headless slice passed in33.99 seconds; G-code69852264
+  bytes. 3MF SHA-256:
+  `b3bc04b6d4110656c91490f4818486f3cabd1db44df216ef02242223917d3013`.
+- Roundness remains308 fused boundary vertices/max gap1.4286°/sag0.017968mm.
+  Exact-source tooth comparison remains720 teeth at0.5° pitch,0.008525mm RMS/
+  0.073154mm max profile error. Fused black mesh volume error+0.53248%;
+  exact BRep geometry closure still-0.000002567mm³.
+- `tools.tests.test_integrated_bed` passed9/9. Evidence `HW-20261229-007`,
+  refreshed comparison JSON. Physical print/camera qualification remains open.
+- Category: hardware, camera-inspection, integrated-bed, manifold3d, mesh-union,
+  roundness, orcaslicer, 3mf.
+
 <a id="elog-20261229-smooth-outer-bed-rim-overlays"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Restore round outer bed rim with contained smooth overlays
 

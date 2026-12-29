@@ -111,19 +111,15 @@ def measure(bed_brep: Path | None) -> dict:
     box = bed.BoundingBox()
 
     vertices, triangles = load_black_mesh()
-    core_count = layout["mesh"]["black_core"]["triangles"]
-    core_triangles = triangles[:core_count]
-    rim_start = layout["mesh"]["black_core"]["vertices"]
-    rim_vertices = vertices[rim_start:]
-
     source_radius = box.xlen / 2.0
-    rim_radius = np.hypot(rim_vertices[:, 0], rim_vertices[:, 1])
-    outer_mask = np.abs(rim_radius - source_radius) < 0.01
+    vertex_radii = np.hypot(vertices[:, 0], vertices[:, 1])
+    outer_mask = (
+        (np.abs(vertex_radii - source_radius) < 0.01)
+        & ((vertices[:, 2] <= 3.28) | (vertices[:, 2] >= 13.26))
+    )
     outer_angles = np.unique(
         np.round(
-            np.degrees(
-                np.arctan2(rim_vertices[outer_mask, 1], rim_vertices[outer_mask, 0])
-            )
+            np.degrees(np.arctan2(vertices[outer_mask, 1], vertices[outer_mask, 0]))
             % 360.0,
             4,
         )
@@ -148,7 +144,7 @@ def measure(bed_brep: Path | None) -> dict:
             exact_points.append((point.x, point.y))
     exact_profile = _outer_radius_profile(np.asarray(exact_points))
     mesh_profile = _outer_radius_profile(
-        _section_xy(vertices[core_triangles], print_z)
+        _section_xy(vertices[triangles], print_z)
     )
     errors = []
     for shift in range(-3, 4):
@@ -186,10 +182,17 @@ def measure(bed_brep: Path | None) -> dict:
         "delivered_mesh": {
             "black_core_faces": layout["mesh"]["black_core"]["triangles"],
             "black_rim_overlay_faces": rim["triangles"],
+            "black_fused_final_vertices": black["vertices"],
             "white_inlay_faces": white["triangles"],
             "black_combined_faces": black["triangles"],
             "total_black_white_faces": black["triangles"] + white["triangles"],
             "black_combined_closed_manifold": black["is_closed_manifold"],
+            "black_fused_connected_components": black[
+                "fused_mesh_connected_components"
+            ],
+            "black_overlap_shells_removed": black[
+                "overlap_shells_removed_by_boolean_union"
+            ],
             "white_closed_manifold": white["is_closed_manifold"],
             "finished_thickness_mm": layout["print_orientation"][
                 "finished_print_z_range_mm"
@@ -202,10 +205,10 @@ def measure(bed_brep: Path | None) -> dict:
         "outer_rim_roundness": {
             "source_radius_mm": source_radius,
             "mesh_circumscribed_radius_mm": float(
-                rim_radius[outer_mask].max()
+                vertex_radii[outer_mask].max()
             ),
             "vertex_radius_error_mm": float(
-                rim_radius[outer_mask].max() - source_radius
+                vertex_radii[outer_mask].max() - source_radius
             ),
             "outer_boundary_segments": int(len(outer_angles)),
             "angular_pitch_deg": max_gap,
@@ -262,6 +265,11 @@ def measure(bed_brep: Path | None) -> dict:
             "rim_overlay_volume_error_percent": 100.0
             * (rim["signed_volume_mm3"] - rim["brep_volume_mm3"])
             / rim["brep_volume_mm3"],
+            "black_fused_mesh_volume_mm3": black["signed_volume_mm3"],
+            "black_fused_exact_brep_volume_mm3": black["brep_volume_mm3"],
+            "black_fused_volume_error_percent": 100.0
+            * (black["signed_volume_mm3"] - black["brep_volume_mm3"])
+            / black["brep_volume_mm3"],
             "rim_overlays_confirmed_subsets_of_original_black_body": layout[
                 "inlay"
             ]["smooth_rim_overlays_are_subsets_of_black_body"],

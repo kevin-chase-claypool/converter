@@ -106,13 +106,13 @@ generator and delivered files are under
 - Output:
   [`plotter-bed-apriltag-two-color.3mf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf),
   pre-flipped as one grouped object with white material 1 and black material
-  2. OrcaSlicer reports `manifold = yes`, 88,328 facets and 63 parts (60 white
-  components, one structured black core and two contained smooth rim overlays).
-  The white guides use `0.02 mm / 0.10 rad`; each circle boundary has 126
-  vertices. The outer rim overlays use `0.02 mm / 0.05 rad`; each bed perimeter
-  has 252 segments and at most 0.018 mm chord sag. The structured black core
-  uses `0.05 mm / 0.80 rad`. The complete owner-preset two-color headless
-  slice finishes in 33.7 seconds.
+  2. OrcaSlicer reports `manifold = yes`, 89,490 facets and 61 parts (60 white
+  components plus one fused black bed shell). The white guides use
+  `0.02 mm / 0.10 rad`; each circle boundary has 126 vertices. Smooth rim
+  geometry uses `0.02 mm / 0.05 rad` and is Boolean-unioned with the structured
+  black core (`0.05 mm / 0.80 rad`) into one connected mesh before output.
+  Maximum rim angular gap is 1.4286° with 0.017968 mm chord sag. The complete
+  owner-preset two-color headless slice finishes in 33.99 seconds.
   3. Exact-source comparison preserves 720 teeth at 0.5° pitch; the delivered
   tooth radial profile differs by 0.0085 mm RMS / 0.073 mm max. Full results are in
   [`plotter-bed-apriltag-two-color-comparison.json`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color-comparison.json).
