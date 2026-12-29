@@ -7,6 +7,7 @@ Newest changes appear first.
 <!-- BEGIN GENERATED CHANGES -->
 | Date | ID | Category | Status | Summary |
 |---|---|---|---|---|
+| 2026-12-29 | `HW-20261229-001` | hardware | implemented | [Integrate AprilTags and paper guides into the Onshape plotter bed](hardware/2026/2026-12-29-integrated-apriltag-bed-inlay.md) |
 | 2026-12-28 | `RPSW-20261228-002` | rp23cnc-software, windows-software, hardware | verified | [Remove the IMX477 sensor mirror so text has the correct chirality](rp23cnc-software/2026/2026-12-28-imx477-unmirrored-raw-orientation.md) |
 | 2026-12-28 | `RPSW-20261228-001` | rp23cnc-software, hardware | verified | [Upgrade the ESP32-P4 camera stack and verify live IMX477 capture](rp23cnc-software/2026/2026-12-28-imx477-compatible-stack-live-capture.md) |
 | 2026-12-28 | `HW-20261228-003` | hardware | implemented | [Match the print-bed diameter while widening the fiducial ring rim](hardware/2026/2026-12-28-fiducial-ring-widened-outer-rim.md) |

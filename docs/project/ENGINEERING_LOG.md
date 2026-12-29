@@ -1,5 +1,37 @@
 # Engineering Log
 
+<a id="elog-20261229-integrated-apriltag-bed-inlay"></a>
+### 🟨 2026-12-29 - HARDWARE/IMPLEMENTED - Integrate AprilTags and paper guides into the Onshape bed
+
+- Imported Onshape `Part Studio 2` (`34491f6ad8ba0915baf4e9a2` /
+  `7147691261162fb5f44d7cb1` / `cb7aad28f0e6f3e275a3643e`, microversion
+  `7dbc71817bcd7d9da8e6af56`) as a committed hash-checked STEP snapshot.
+- The source is one valid `462.184405 mm` diameter solid, `Z=-7.50..7.77 mm`,
+  `15.27 mm` thick, with one unbroken circular top face.
+- Integrated the approved 20 AprilTags, `381.0 mm` centerline paper circle
+  and centered portrait/landscape `8.5 x 11 in` boxes. All guide strokes are
+  `1.5 mm`, matching the tag outer quiet-zone lines. No magnet knockout is
+  added.
+- White geometry occupies original `Z=7.57-7.77 mm`; exact subtraction creates
+  complementary black cavities. White has 60 valid components and black stays
+  one valid solid. Black plus white differs from the source volume by
+  `-0.000002567 mm³`; finished thickness remains `15.27 mm`.
+- Generated the pre-flipped two-material
+  `plotter-bed-apriltag-two-color.3mf` using `0.02 mm`/`0.10 rad` tessellation:
+  4,304 white triangles plus 365,242 black triangles, both closed manifold.
+- OrcaSlicer isolated `--info`: exit 0, manifold, 61 grouped parts, envelope
+  `462.184418 x 462.152832 x 15.270000 mm`, volume `1,107,840 mm³`.
+  The 3MF SHA-256 is
+  `67d48df3b9acf803c7848436ddf0442514bf836031d7e4e52c27cf04d5d9e1d5`.
+- `tools.tests.test_integrated_bed` passed 5/5. Physical print/color order,
+  drive fit, thickness/flatness, rotation and mounted-camera decode remain
+  open. This changes no converter or motion setting.
+- Evidence: `HW-20261229-001`;
+  `camera-inspection/fiducial-ring/integrated-bed/README.md`;
+  `docs/changes/hardware/2026/2026-12-29-integrated-apriltag-bed-inlay.md`.
+- Category: hardware, camera-inspection, fiducial-ring, integrated-bed,
+  apriltag, paper-guide, onshape, two-material, flush-inlay, 3mf.
+
 <a id="elog-20261228-fiducial-ring-widened-outer-rim"></a>
 ### 🟨 2026-12-28 - HARDWARE/IMPLEMENTED - Match print-bed diameter while widening fiducial-ring rim
 

@@ -82,6 +82,33 @@ Pillow:
 `camera-inspection/fiducial-ring/README.md` records the exact OrcaSlicer
 layer-change procedure and qualification checks.
 
+### Integrated two-color plotter bed
+
+The approved AprilTags and paper guides are integrated into the actual
+Onshape bed rather than requiring a separate ring. The source snapshot,
+generator and delivered files are under
+[`camera-inspection/fiducial-ring/integrated-bed/`](../../../camera-inspection/fiducial-ring/integrated-bed/README.md).
+
+- Source: Onshape `Part Studio 2`, document `34491f6ad8ba0915baf4e9a2`,
+  workspace `7147691261162fb5f44d7cb1`, element
+  `cb7aad28f0e6f3e275a3643e`, microversion
+  `7dbc71817bcd7d9da8e6af56`, exported 2026-12-29.
+- Original bed: one round solid `462.184405 mm` in diameter, `Z=-7.50` to
+  `7.77 mm`, overall thickness `15.27 mm`, with one unbroken circular top.
+- White inlay: 20 `tag36h11` IDs, a `381.0 mm` diameter paper circle and
+  centered portrait/landscape `8.5 x 11 in` paper boxes; every guide stroke is
+  `1.5 mm`, matching the tag quiet-zone lines.
+- The white geometry occupies a `0.20 mm` deep top-face layer. The black body
+  receives complementary cavities; black plus white closes to the original
+  Onshape volume within `0.000003 mm³`. Finished thickness stays `15.27 mm`.
+- No magnet knockout is added and the source magnet/underside geometry is
+  unchanged.
+- Output:
+  [`plotter-bed-apriltag-two-color.3mf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf),
+  pre-flipped as one grouped object with white material 1 and black material
+  2. OrcaSlicer reports `manifold = yes` and 61 parts (60 white components
+  plus one black body).
+
 ### Mounted-camera qualification targets
 
 `tools/cad/generate_camera_targets.py` writes temporary printable SVG targets

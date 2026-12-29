@@ -55,6 +55,19 @@ tape path, fastening repeatability and revised-rim decode still require
 first-article measurement. See
 [`camera-inspection/fiducial-ring/README.md`](../../camera-inspection/fiducial-ring/README.md).
 
+### Integrated inlaid bed revision
+
+The approved ring and paper guides are also integrated into the actual linked
+Onshape bed solid. The generated pre-flipped two-color 3MF retains the source
+`462.184405 mm` diameter and `15.27 mm` overall thickness. The white AprilTags,
+15-inch paper circle and centered letter-paper boxes replace `0.20 mm` of the
+existing top-face material; the black body receives complementary cavities.
+No height is added, no magnet knockout is cut and the original underside and
+magnet features remain part of the source-derived solid. See the
+[`integrated-bed`](../../camera-inspection/fiducial-ring/integrated-bed/README.md)
+record for the source snapshot, print orientation and verification. Physical
+print, drive-fit and mounted-camera checks remain open.
+
 ## Y drag-chain path
 
 Current configuration, reported by the operator on 2026-10-25:

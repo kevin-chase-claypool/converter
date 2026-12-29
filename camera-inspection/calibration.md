@@ -64,6 +64,15 @@ model clearances, not proof of fit to the physical bed rim or fastening
 hardware. The earlier `18.000 in` OD print decoded all 20 IDs with the mounted
 IMX477; the revised rim still requires first-article qualification.
 
+The approved fiducials and paper-placement guides are also integrated into the
+Onshape bed itself. The delivered two-color 3MF is pre-flipped and holds the
+white regions in a `0.20 mm` top-face inlay with complementary black cavities.
+The original `15.27 mm` thickness and magnet/underside geometry are preserved,
+and no knockout is added. Guide strokes are `1.5 mm`, matching the tag outer
+quiet-zone lines. This integrated deliverable is structurally verified but not
+yet physically printed or camera-qualified; see
+[`fiducial-ring/integrated-bed/`](fiducial-ring/integrated-bed/README.md).
+
 ## Errors to characterize
 - XY offset between nominal origin and fitted rotary center.
 - Repeatable radial/angular deviation, gear/belt periodicity, and backlash.

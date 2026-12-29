@@ -116,3 +116,10 @@ IMX477. That result does not qualify the widened rim. Revised printed
 dimensions/contrast, physical tape/rim fit, magnet-hole fit and repeatable
 mechanical attachment remain qualification checks. See the
 [`fiducial-ring prototype`](fiducial-ring/README.md).
+
+The approved fiducials and paper-placement guides are now also integrated into
+the actual Onshape plotter-bed solid. The generated pre-flipped two-color
+[`integrated-bed 3MF`](fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf)
+is flush within a `0.20 mm` top-face layer, keeps the original `15.27 mm`
+thickness, adds no magnet knockout and is loaded by Orca as a 61-part
+manifold. Physical print and mounted-camera decode remain pending.

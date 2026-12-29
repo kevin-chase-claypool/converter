@@ -30,6 +30,17 @@ fit or optically requalified.
 The `18in-outer-1in` artifact filenames are retained from the original release
 as stable references; the file contents now use the dimensions below.
 
+## Integrated two-color bed deliverable
+
+The approved fiducials and paper-placement guides are now integrated directly
+into the linked Onshape plotter-bed solid. The generated
+[`plotter-bed-apriltag-two-color.3mf`](integrated-bed/plotter-bed-apriltag-two-color.3mf)
+is pre-flipped for printing with the original bed top face on the build plate.
+It preserves the source `15.27 mm` thickness, cuts no magnet knockout and adds
+no material above the original top face. See the
+[`integrated-bed`](integrated-bed/README.md) record for the Onshape snapshot,
+geometry, print setup and verification.
+
 ## Chosen prototype geometry
 
 The owner initially directed the outer 1-inch band and a single color swap

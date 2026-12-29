@@ -1,0 +1,205 @@
+"""Checks for the two-color AprilTag inlay integrated into the Onshape bed."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+import struct
+import unittest
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+GEN_DIR = ROOT / "camera-inspection" / "fiducial-ring" / "integrated-bed"
+STEM = "plotter-bed-apriltag-two-color"
+
+
+class IntegratedBedTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.layout = json.loads(
+            (GEN_DIR / f"{STEM}-layout.json").read_text(encoding="utf-8")
+        )
+
+    def test_layout_preserves_bed_magnet_and_thickness(self):
+        layout = self.layout
+        self.assertEqual(layout["schema"], "xytheta-integrated-bed-inlay-v1")
+        self.assertEqual(
+            layout["status"], "two-material-prototype-generated-unprinted"
+        )
+
+        source = layout["source"]
+        source_path = GEN_DIR / source["snapshot_file"]
+        self.assertEqual(
+            hashlib.sha256(source_path.read_bytes()).hexdigest(),
+            source["snapshot_sha256"],
+        )
+        self.assertEqual(source["element_name"], "Part Studio 2")
+        self.assertEqual(source["solid_count"], 1)
+
+        bed = layout["original_bed"]
+        self.assertAlmostEqual(bed["diameter_mm"], 462.184405138, places=9)
+        self.assertAlmostEqual(bed["z_min_mm"], -7.5, places=9)
+        self.assertAlmostEqual(bed["z_max_mm"], 7.77, places=9)
+        self.assertAlmostEqual(bed["overall_thickness_mm"], 15.27, places=9)
+        self.assertTrue(bed["top_planar_face_is_full_unbroken_disc"])
+        self.assertEqual(bed["top_face_wire_count"], 1)
+        self.assertTrue(bed["magnet_geometry_preserved"])
+        self.assertFalse(bed["magnet_knockout_added"])
+
+        inlay = layout["inlay"]
+        self.assertEqual(inlay["depth_mm"], 0.2)
+        self.assertEqual(inlay["original_face_z_range_mm"], [7.57, 7.77])
+        self.assertEqual(inlay["material_added_above_original_top_face_mm"], 0.0)
+        self.assertEqual(
+            inlay["finished_overall_thickness_mm"],
+            inlay["original_overall_thickness_mm"],
+        )
+        self.assertEqual(inlay["overall_thickness_increase_mm"], 0.0)
+        self.assertEqual(inlay["white_solid_count"], 60)
+        self.assertEqual(inlay["black_solid_count"], 1)
+        self.assertLess(
+            abs(inlay["black_plus_white_minus_original_volume_mm3"]),
+            1e-3,
+        )
+
+    def test_guides_match_approved_dimensions_and_strokes(self):
+        guides = self.layout["guides"]
+        fiducials = self.layout["fiducials"]
+        self.assertEqual(guides["stroke_mm"], 1.5)
+        self.assertEqual(guides["stroke_mm"], fiducials["module_mm"])
+        self.assertAlmostEqual(guides["circle_diameter_mm"], 381.0, places=9)
+        self.assertAlmostEqual(guides["circle_centerline_radius_mm"], 190.5)
+        self.assertAlmostEqual(guides["circle_inner_radius_mm"], 189.75)
+        self.assertAlmostEqual(guides["circle_outer_radius_mm"], 191.25)
+        self.assertAlmostEqual(guides["portrait_width_mm"], 215.9)
+        self.assertAlmostEqual(guides["portrait_height_mm"], 279.4)
+        self.assertAlmostEqual(guides["landscape_width_mm"], 279.4)
+        self.assertAlmostEqual(guides["landscape_height_mm"], 215.9)
+        self.assertEqual(guides["tag_component_count"], 58)
+        self.assertEqual(guides["circle_component_count"], 1)
+        self.assertEqual(guides["paper_box_network_component_count"], 1)
+        self.assertEqual(guides["total_white_component_count"], 60)
+
+        self.assertEqual(fiducials["count"], 20)
+        self.assertEqual(fiducials["ids"][0], "B00")
+        self.assertEqual(fiducials["ids"][-1], "B19")
+        self.assertEqual(fiducials["center_radius_mm"], 215.9)
+        self.assertEqual(fiducials["angle_pitch_deg"], 18.0)
+        self.assertEqual(fiducials["angle_offset_deg"], 9.0)
+
+    def test_mesh_is_closed_preflipped_and_manifold(self):
+        mesh = self.layout["mesh"]
+        orientation = self.layout["print_orientation"]
+        self.assertTrue(orientation["pre_flipped_for_build_plate"])
+        self.assertTrue(orientation["original_top_face_on_build_plate"])
+        self.assertEqual(orientation["white_z_range_mm"], [0.0, 0.2])
+        self.assertEqual(orientation["black_z_range_mm"], [0.0, 15.27])
+        self.assertEqual(orientation["finished_print_z_range_mm"], [0.0, 15.27])
+
+        for color in ("white", "black"):
+            report = mesh[color]
+            self.assertTrue(report["is_closed_manifold"])
+            self.assertEqual(report["boundary_edges"], 0)
+            self.assertEqual(report["nonmanifold_edges"], 0)
+            self.assertEqual(report["winding_conflicts"], 0)
+            self.assertEqual(report["degenerate_triangles"], 0)
+            self.assertGreater(report["triangles"], 0)
+            self.assertLess(
+                abs(report["signed_volume_mm3"] - report["brep_volume_mm3"])
+                / report["brep_volume_mm3"],
+                0.001,
+            )
+
+        self.assertEqual(mesh["white"]["triangles"], 4304)
+        self.assertEqual(mesh["black"]["triangles"], 365242)
+        self.assertEqual(self.layout["qualification"]["orca_manifold_load"], "passed")
+        self.assertEqual(
+            self.layout["qualification"]["exact_brep_and_volume_checks"], "passed"
+        )
+        self.assertEqual(
+            self.layout["qualification"]["closed_manifold_mesh_checks"], "passed"
+        )
+
+    def test_3mf_contains_grouped_white_and_black_meshes(self):
+        path = GEN_DIR / f"{STEM}.3mf"
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assertEqual(
+            self.layout["artifacts"][path.name],
+            digest,
+        )
+
+        with ZipFile(path) as archive:
+            self.assertIsNone(archive.testzip())
+            self.assertIn("Metadata/README.txt", archive.namelist())
+            readme = archive.read("Metadata/README.txt").decode("utf-8")
+            model = ElementTree.fromstring(archive.read("3D/3dmodel.model"))
+
+        self.assertIn("No geometry is added", readme)
+        self.assertIn("no magnet knockout", readme.lower())
+        readme_lower = readme.lower()
+        self.assertIn("all white layer-1 paths occur before any black", readme_lower)
+
+        ns = {"core": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        bases = model.findall(".//core:base", ns)
+        self.assertEqual(
+            [base.attrib["name"] for base in bases],
+            [
+                "White fiducial and paper-guide inlay",
+                "Black plotter bed body",
+            ],
+        )
+        self.assertEqual(
+            [base.attrib["displaycolor"] for base in bases],
+            ["#F5F5F5FF", "#141414FF"],
+        )
+
+        meshes = model.findall(".//core:mesh", ns)
+        objects = model.findall("./core:resources/core:object", ns)
+        components = model.findall(".//core:component", ns)
+        items = model.findall("./core:build/core:item", ns)
+        self.assertEqual(len(meshes), 2)
+        self.assertEqual(len(objects), 3)
+        self.assertEqual(len(components), 2)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0].attrib["objectid"], "4")
+
+        vertex_counts = [len(mesh.find("core:vertices", ns)) for mesh in meshes]
+        triangle_counts = [len(mesh.find("core:triangles", ns)) for mesh in meshes]
+        self.assertEqual(
+            vertex_counts,
+            [
+                self.layout["mesh"]["white"]["vertices"],
+                self.layout["mesh"]["black"]["vertices"],
+            ],
+        )
+        self.assertEqual(
+            triangle_counts,
+            [
+                self.layout["mesh"]["white"]["triangles"],
+                self.layout["mesh"]["black"]["triangles"],
+            ],
+        )
+        by_id = {obj.attrib["id"]: obj for obj in objects}
+        self.assertEqual(by_id["4"].attrib["type"], "model")
+        self.assertEqual(
+            [obj.attrib["name"] for obj in objects if obj.attrib["id"] in {"2", "3"}],
+            [
+                "white_fiducial_and_guide_inlay",
+                "black_bed_body_with_flush_cavities",
+            ],
+        )
+
+    def test_approved_face_preview_is_present(self):
+        path = GEN_DIR / "integrated-bed-face-preview.png"
+        with path.open("rb") as stream:
+            header = stream.read(24)
+        self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+        width, height = struct.unpack(">II", header[16:24])
+        self.assertEqual((width, height), (2400, 2250))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -198,3 +198,10 @@
   must group white paths first and physical first-article checks remain.
   See
   [`fiducial-ring/README.md`](fiducial-ring/README.md).
+- **Integrated bed inlay generated (2026-12-29):** The approved 20 AprilTags,
+  15-inch circle and centered portrait/landscape paper boxes are integrated
+  directly into the linked Onshape bed. The pre-flipped two-color 3MF
+  [`plotter-bed-apriltag-two-color.3mf`](fiducial-ring/integrated-bed/plotter-bed-apriltag-two-color.3mf)
+  preserves the `15.27 mm` original thickness, adds no magnet knockout and is
+  manifold in Orca (61 grouped parts). Physical print, drive fit/rotation,
+  flushness/color order and mounted-camera decode remain open.
