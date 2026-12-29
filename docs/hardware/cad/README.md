@@ -113,6 +113,11 @@ generator and delivered files are under
   stalled wall generation, while an interim all-coarse mesh faceted the circle
   to 16 sides; the released hybrid completes a full two-color headless slice
   with the owner presets in 40.5 seconds.
+- CAD interchange:
+  [`plotter-bed-apriltag-guides-white-inlay.dxf`](../../../camera-inspection/fiducial-ring/integrated-bed/plotter-bed-apriltag-guides-white-inlay.dxf)
+  is a face-up, bed-centered, 1:1 millimetre AutoCAD R2010 DXF. It provides
+  exact closed boundary loops, true circular arcs at the guide radii, separate
+  centerline/reference layers and no hatches or magnet knockout.
 
 ### Mounted-camera qualification targets
 

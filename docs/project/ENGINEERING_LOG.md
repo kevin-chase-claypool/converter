@@ -1,5 +1,29 @@
 # Engineering Log
 
+<a id="elog-20261229-integrated-bed-dxf-handoff"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Provide face-up 1:1 mm DXF for integrated-bed white inlay
+
+- Added `plotter-bed-apriltag-guides-white-inlay.dxf`, an AutoCAD R2010 DXF
+  for direct CAD/Onshape construction, plus
+  `tools/cad/generate_integrated_bed_dxf.py`.
+- DXF is bed-centered, face-up, 1:1 millimetres, +X toward the east magnet.
+  It contains no hatches or magnet knockout. White boundaries are 149 closed
+  loops: 118 tag polygons/23 tag holes, one paper-guide network/five holes,
+  and true-arc circular annulus boundaries at radii 189.75/191.25 mm.
+- Separate layers carry the exact bed reference circle, 20 tag-footprint
+  references, true circle centerline radius 190.5 mm, portrait/landscape
+  centerline rectangles, and origin/east-magnet reference points.
+- `ezdxf` audit passed with 0 errors/fixes: 171 LWPOLYLINE, two CIRCLE, two
+  POINT, one TEXT, zero HATCH. Saved-DXF render check shows all tags, true
+  round guides and both paper rectangles.
+- `tools.tests.test_integrated_bed` passed 7/7 with Python 3.12, including
+  native DXF read/audit/layer/arc checks. DXF SHA-256:
+  `306baae5546714c4fae6f749d8a85788629efa49f2852a4b1dfa4b0b64b85350`.
+- Evidence: `HW-20261229-004`;
+  `docs/changes/hardware/2026/2026-12-29-integrated-bed-dxf-handoff.md`.
+- Category: hardware, camera-inspection, integrated-bed, dxf, cad,
+  interchange, paper-guide, apriltag.
+
 <a id="elog-20261229-smooth-circular-guide-hybrid-mesh"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Restore smooth circular paper guide without Orca wall-generation stall
 

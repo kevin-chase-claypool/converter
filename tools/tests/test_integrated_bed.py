@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import math
 from pathlib import Path
@@ -15,6 +16,9 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[2]
 GEN_DIR = ROOT / "camera-inspection" / "fiducial-ring" / "integrated-bed"
 STEM = "plotter-bed-apriltag-two-color"
+HAS_DXF_DEPS = all(
+    importlib.util.find_spec(name) for name in ("ezdxf", "shapely")
+)
 
 
 class IntegratedBedTests(unittest.TestCase):
@@ -245,6 +249,69 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
         width, height = struct.unpack(">II", header[16:24])
         self.assertEqual((width, height), (2400, 2250))
+
+    @unittest.skipUnless(HAS_DXF_DEPS, "optional DXF dependencies absent")
+    def test_dxf_interchange_has_clean_mm_layers_and_exact_circles(self):
+        import ezdxf
+
+        path = GEN_DIR / "plotter-bed-apriltag-guides-white-inlay.dxf"
+        doc = ezdxf.readfile(path)
+        audit = doc.audit()
+        self.assertEqual(len(audit.errors), 0)
+        self.assertEqual(len(audit.fixes), 0)
+        self.assertEqual(doc.dxfversion, "AC1024")
+        self.assertEqual(doc.header["$INSUNITS"], 4)
+
+        entities = list(doc.modelspace())
+        boundaries = [
+            entity
+            for entity in entities
+            if entity.dxf.layer == "WHITE_BOUNDARIES"
+        ]
+        self.assertEqual(len(boundaries), 149)
+        self.assertTrue(all(entity.dxftype() == "LWPOLYLINE" for entity in boundaries))
+        self.assertTrue(all(entity.closed for entity in boundaries))
+
+        circles = {
+            entity.dxf.layer: entity.dxf.radius
+            for entity in entities
+            if entity.dxftype() == "CIRCLE"
+        }
+        self.assertEqual(set(circles), {"BED_OUTER_REFERENCE", "CENTERLINE_CIRCLE"})
+        self.assertAlmostEqual(circles["BED_OUTER_REFERENCE"], 231.092202569)
+        self.assertAlmostEqual(circles["CENTERLINE_CIRCLE"], 190.5)
+
+        arc_loops = [
+            entity
+            for entity in boundaries
+            if len(list(entity.get_points("xyb"))) == 2
+            and abs(abs(list(entity.get_points("xyb"))[0][2]) - 1.0) < 1e-12
+        ]
+        self.assertEqual(len(arc_loops), 2)
+        radii = sorted(
+            math.hypot(*list(entity.get_points("xyb"))[0][:2])
+            for entity in arc_loops
+        )
+        self.assertEqual(len(radii), 2)
+        self.assertAlmostEqual(radii[0], 189.75)
+        self.assertAlmostEqual(radii[1], 191.25)
+
+        footprints = [
+            entity
+            for entity in entities
+            if entity.dxf.layer == "TAG_FOOTPRINT_REFERENCE"
+        ]
+        self.assertEqual(len(footprints), 20)
+        reference_points = [
+            entity
+            for entity in entities
+            if entity.dxftype() == "POINT"
+            and entity.dxf.layer == "REFERENCE_POINTS"
+        ]
+        self.assertEqual(len(reference_points), 2)
+        self.assertFalse(
+            any(entity.dxftype() == "HATCH" for entity in entities)
+        )
 
 
 if __name__ == "__main__":

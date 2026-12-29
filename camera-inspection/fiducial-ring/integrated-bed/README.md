@@ -41,7 +41,9 @@ snapshot.
 | [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) | Pre-flipped grouped two-material print mesh |
 | [`plotter-bed-apriltag-two-color-layout.json`](plotter-bed-apriltag-two-color-layout.json) | Exact source, geometry, mesh, orientation and hash record |
 | [`integrated-bed-face-preview.png`](integrated-bed-face-preview.png) | Approved face-up layout preview; illustrative only |
+| [`plotter-bed-apriltag-guides-white-inlay.dxf`](plotter-bed-apriltag-guides-white-inlay.dxf) | Face-up 1:1 millimetre CAD interchange boundaries and construction references |
 | [`generate_integrated_bed.py`](../../../tools/cad/generate_integrated_bed.py) | Reproducible CadQuery/OpenCascade generator |
+| [`generate_integrated_bed_dxf.py`](../../../tools/cad/generate_integrated_bed_dxf.py) | Reproducible DXF boundary/centerline generator |
 
 ## Integrated white geometry
 
@@ -86,6 +88,27 @@ Exact BRep checks:
 No bed material is added above `Z=7.77 mm`. The underside tooth, pocket,
 magnet and other modeled features are preserved by Boolean subtraction from
 the original solid.
+
+## DXF CAD interchange
+
+The DXF is in the approved **face-up** coordinate system, centered on the bed
+axis, with +X toward the east index magnet. It is 1:1 millimetres and contains
+no hatches, solid fills or magnet knockout.
+
+| Layer | Use |
+|---|---|
+| `WHITE_BOUNDARIES` | 149 closed white-region boundary loops: tag regions and holes, connected paper-frame network and holes, plus exact-arc circular annulus boundaries |
+| `BED_OUTER_REFERENCE` | Bed circle radius `231.092202569 mm` |
+| `TAG_FOOTPRINT_REFERENCE` | Twenty nominal 15 mm tag footprints |
+| `CENTERLINE_CIRCLE` | True circle radius `190.5 mm` |
+| `CENTERLINE_PORTRAIT` / `CENTERLINE_LANDSCAPE` | Paper-box boundary centerlines |
+| `REFERENCE_POINTS` | Origin and existing east-magnet center, plus non-geometric title text |
+
+The circle's outer/inner white boundaries use true DXF arc bulges at
+`191.25 mm` and `189.75 mm`, not chordal polygons. Convert the boundary loops
+and holes to faces/regions in the importing CAD tool before extruding them;
+do not extrude every loop independently. The authoritative depth and two-color
+volumes remain in the 3MF.
 
 ## OrcaSlicer setup
 
@@ -152,10 +175,13 @@ until the layer-1 ordering is corrected.
   `0.20 mm` ABS-Reg process): exit `0` in **40.5 seconds** on the final run
   (40.5-53.5 seconds across complete runs), generating a `67,893,232`-byte
   `plate_1.gcode`.
-- `tools.tests.test_integrated_bed`: **6/6 passed**, including actual circular
-  boundary smoothness.
+- `tools.tests.test_integrated_bed`: **7/7 passed** with Python 3.12,
+  including actual circular-boundary smoothness and native DXF read/audit,
+  units, layers, arcs and no-hatch checks.
 - 3MF SHA-256:
   `6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5`.
+- DXF SHA-256:
+  `306baae5546714c4fae6f749d8a85788629efa49f2852a4b1dfa4b0b64b85350`.
 
 The tessellated signed volumes estimate white at `1,435.482 mm³` and black at
 `1,108,835 mm³`, differences of about `-0.010%` and `+0.207%` from exact BRep
