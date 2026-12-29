@@ -26,10 +26,12 @@
 > is rotated 9° so B19/B00 sit at -9°/+9° around the east magnet. The earlier
 > `18.000 in` OD print decoded all 20 IDs with the mounted IMX477; revised-rim
 > printed dimensions, material contrast, actual tape/rim clearance and
-> repeatable fastening remain first-article checks. The owner-confirmed
-> installed geometry is an 18-inch bed, 15-inch round stock, 14.5-inch
-> requested drawing circle and 0.25-inch stock-edge tape band; the 14-inch
-> value below is the older conservative camera-planning baseline.
+> repeatable fastening remain first-article checks. The owner-reported actual
+> print-bed diameter is `18.196236 in` (`462.1843944 mm`), matching the revised
+> ring OD; `18 in` in older records is the superseded nominal estimate. The
+> other installed dimensions are 15-inch round stock, 14.5-inch requested
+> drawing circle and 0.25-inch stock-edge tape band; the 14-inch value below
+> is the older conservative camera-planning baseline.
 
 - Earlier provisional bed baseline: 18-inch diameter (457.2 mm); assumed
   central printable area: 14-inch diameter (355.6 mm); nominal residual

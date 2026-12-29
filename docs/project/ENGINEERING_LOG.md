@@ -1,11 +1,13 @@
 # Engineering Log
 
 <a id="elog-20261228-fiducial-ring-widened-outer-rim"></a>
-### 🟨 2026-12-28 - HARDWARE/IMPLEMENTED - Widen fiducial-ring outside rim around magnet clearance
+### 🟨 2026-12-28 - HARDWARE/IMPLEMENTED - Match print-bed diameter while widening fiducial-ring rim
 
-- The owner corrected the fiducial ring OD from `18.000 in` to `18.196236 in`
-  (`462.1843944 mm`) so the east embedded-index-magnet clearance has more
-  outside-rim material. The `16 in` (`406.4 mm`) ID remains unchanged.
+- The owner corrected the fiducial ring OD from the nominal `18.000 in` to
+  `18.196236 in` (`462.1843944 mm`) to match the owner-reported actual round
+  print-bed diameter. The ring perimeter is intended to seat along the bed
+  edge with the east index magnet registering it against rotation. The
+  `16 in` (`406.4 mm`) ID remains unchanged.
 - The `6.127 mm` magnet through-hole remains at the documented
   `223.675804 mm` center radius and includes the existing `0.005 in`
   (`0.127 mm`) diametral allowance over the nominal `6.000 mm` magnet. Its
@@ -22,10 +24,12 @@
   as manifold with exit 0: normal relief reported one part and volume
   `46112.714844 mm^3`; first-layer inlay reported 59 grouped parts and volume
   `53231.281250 mm^3`.
-- Boundary: the revised rim is not yet printed or optically requalified. The
-  2026-12-28 IMX477 all-tag decode remains evidence for the earlier `18.000 in`
-  OD prototype only. Nominal revised OD extends `2.4921972 mm` radially beyond
-  the 18-inch bed envelope.
+- Boundary: the owner-reported `462.1843944 mm` bed/ring diameter and
+  near-concentric seating are not physically measured here. The revised rim
+  is not yet printed or optically requalified. The 2026-12-28 IMX477 all-tag
+  decode remains evidence for the earlier `18.000 in` OD prototype only.
+  Converter defaults and preview geometry still use the earlier nominal
+  `457.2 mm` bed diameter until a separate verified configuration update.
 - Evidence: `HW-20261228-003`;
   `docs/changes/hardware/2026/2026-12-28-fiducial-ring-widened-outer-rim.md`;
   `camera-inspection/fiducial-ring/README.md`.

@@ -99,9 +99,10 @@ repeatability and explicit review. These results are software evidence only.
 The optical fiducial ring now has **prototype STEP/3MF files** for the
 owner-corrected `18.196236 in` OD / `16 in` ID geometry: a 20-tag `tag36h11`
 layout with a 1.2 mm black base and 0.2 mm raised white foreground for one
-filament swap. The outside rim was widened while the 215.9 mm tag orbit, inner
-bore and east magnet hole remained fixed. The generated view decodes all 20
-IDs and OrcaSlicer reports one manifold mesh.
+filament swap. The outside rim was widened to match the owner-reported actual
+print-bed diameter, while the 215.9 mm tag orbit, inner bore and east magnet
+hole remained fixed. The generated view decodes all 20 IDs and OrcaSlicer
+reports one manifold mesh.
 Two print variants are provided: a pre-flipped two-material first-layer inlay
 with co-planar flush white/black geometry for a manual mid-layer change with
 no AMS/MMU, and a normal-orientation black-then-white relief fallback.

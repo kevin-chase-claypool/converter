@@ -62,7 +62,7 @@
 | Network cabling | Cat6A ~10 ft, drag-chain-rated option | **Discussed; purchase unconfirmed** | Flex rating, cable routing |
 | PoE injector | Standalone PoE injector | **Considered** | May not be needed with suitable switch |
 | Power conversion | 12 V fused distribution, 5 V buck as needed | Existing distribution; additions planned | Load and protection calculations |
-| Optical fiducial ring | Revised outside rim `18.196236 in` (`462.1843944 mm`) OD, `16 in` (`406.4 mm`) ID; 20 `tag36h11` IDs retained at `215.9 mm` radius and `18°` pitch, whole pattern tilted `9°`; east `6.127 mm` through-hole at `223.675804 mm` radius leaves about `4.353 mm` to the revised rim | **Resized prototype files generated; revised rim unprinted; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. The earlier 18.000-inch-OD print decoded all 20 IDs with mounted IMX477. Revised-rim dimensions/contrast, magnet-hole fit and repeatable fastening remain qualification checks. |
+| Optical fiducial ring | Revised outside rim `18.196236 in` (`462.1843944 mm`) OD matching the owner-reported actual round print-bed diameter, `16 in` (`406.4 mm`) ID; 20 `tag36h11` IDs retained at `215.9 mm` radius and `18°` pitch, whole pattern tilted `9°`; east `6.127 mm` through-hole at `223.675804 mm` radius leaves about `4.353 mm` to the revised rim | **Resized prototype files generated; revised rim unprinted; first article pending** | Colored STEP plus normal relief and pre-flipped two-material flush-inlay 3MFs are in `camera-inspection/fiducial-ring/`. The matched bed perimeter and index magnet are intended to seat the ring. The earlier 18.000-inch-OD print decoded all 20 IDs with mounted IMX477. Revised-rim fit dimensions/contrast and repeatable fastening remain qualification checks. |
 
 ## 3. Other camera alternatives discussed
 
@@ -119,8 +119,10 @@ Check receipts or delivered parts before changing any selection to **Purchased**
 ## December 2026 optical-ring prototype
 
 The owner directed a black background with white fiducials, then revised the
-outside rim to `18.196236 in` (`462.1843944 mm`) OD while retaining the
-`16 in` (`406.4 mm`) ID. The generated prototype has 20 unique `tag36h11` tags
+outside rim to `18.196236 in` (`462.1843944 mm`) OD to match the actual round
+print-bed diameter while retaining the `16 in` (`406.4 mm`) ID. The outside
+perimeter and east index magnet are intended to seat and register the ring.
+The generated prototype has 20 unique `tag36h11` tags
 whose centers remain at 215.9 mm radius at the unchanged 18° spacing, tilted
 9° as a complete pattern. The east through-hole is 6.127 mm diameter
 (`6.000 mm` nominal plus `0.005 in` diametral allowance) at the documented

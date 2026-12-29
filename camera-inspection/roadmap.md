@@ -177,8 +177,9 @@
 - **Prototype generated and outer rim revised (2026-12-23; resized files
   2026-12-28):** The owner directed the original outer 1-inch band and a
   single black-to-white filament swap, then corrected the outer diameter to
-  `18.196236 in` (`462.1843944 mm`) while retaining the `16 in` inner
-  diameter. Generated colored STEP assembly and one-mesh manifold 3MF with 20
+  `18.196236 in` (`462.1843944 mm`) to match the actual print-bed diameter
+  while retaining the `16 in` inner diameter. Generated colored STEP assembly
+  and one-mesh manifold 3MF with 20
   real `tag36h11` IDs, 12 mm coded squares, 1.5 mm quiet zone and the unchanged
   215.9 mm center radius at 18° spacing, with the complete 20-tag pattern
   tilted 9°.

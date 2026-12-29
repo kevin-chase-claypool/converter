@@ -6,17 +6,21 @@ not replace measured drawings, photographs, or the wiring authority in
 
 ## Rotating-bed print geometry
 
-Current operator-reported and converter-configured geometry:
+Current owner-reported hardware geometry:
 
-- Physical rotating-bed diameter: `18 in` (`457.2 mm`).
+- Actual round print-bed diameter: `18.196236 in` (`462.1843944 mm`).
+  This owner correction on 2026-12-28 supersedes the earlier nominal 18-inch
+  estimate.
 - Round paper-stock diameter: `15 in` (`381.0 mm`).
 - Tape margin from every stock edge: `0.25 in` (`6.35 mm`).
 - Intended drawing diameter: `14.5 in` (`368.3 mm`).
 - Converter planning radius: `184.15 mm` (`7.25 in`).
 
 The tape band between the 15-inch stock edge and 14.5-inch drawing circle is
-`0.25 in` wide on every side. Preview draws the 18-inch bed, 15-inch stock, and
-gantry reach circle separately.
+`0.25 in` wide on every side. The converter's current default preview still
+draws the earlier nominal 18-inch bed; this hardware correction does not
+change converter defaults, motion limits or park geometry without a separate
+verified configuration update.
 
 The 14.5-inch drawn disc is an owner-specified geometry, not a completed
 physical reach verification. Recheck the current HOME + REGISTER G54 envelope,
@@ -28,10 +32,11 @@ planning radius of `183.008 mm` with a final corrected envelope no larger than
 
 ### Optical fiducial-ring envelope
 
-The owner revised the prototype ring's outside rim to **462.1843944 mm
-(`18.196236 in`) OD** while retaining a 406.4 mm (`16 in`) ID. The annular
-band is 27.8921972 mm wide, so the revised ring extends 2.4921972 mm radially
-beyond the nominal 18-inch bed envelope. Twenty `tag36h11` patterns retain
+The prototype ring's **462.1843944 mm (`18.196236 in`) OD** matches the
+owner-reported actual print-bed diameter, while its ID remains 406.4 mm
+(`16 in`). The annular band is 27.8921972 mm wide. The ring is intended to
+seat with its outside edge matching the bed perimeter, with the east
+index-magnet hole registering it in place. Twenty `tag36h11` patterns retain
 215.9 mm center radius, 12 mm coded squares and the original 18° spacing, with
 the complete 20-tag pattern tilted 9°. An east `6.127 mm` through-hole is
 centered at the P112-documented `223.675804 mm` center-to-index-magnet radius;

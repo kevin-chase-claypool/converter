@@ -32,9 +32,10 @@ describes the current architecture rather than the retired CoreZB concept.
 - **Fiducial ring:** the earlier `18.000 in` OD 20-tag `tag36h11` B00–B19
   prototype is printed and temporarily taped, including east index-magnet
   clearance. A full 36°-step sweep decoded all 20 IDs at the final mounted
-  optics. Repository geometry is now `18.196236 in` OD / `16 in` ID, retaining
-  the 215.9 mm tag orbit and adding outside-rim material around the magnet
-  clearance; that revision is not yet printed or requalified. Permanent
+  optics. Repository geometry is now `18.196236 in` OD / `16 in` ID, matching
+  the owner-reported actual print-bed diameter while retaining the 215.9 mm
+  tag orbit and adding outside-rim material around the magnet clearance; that
+  revision is not yet printed or requalified. Permanent
   retention, orbit geometry/covariance and commissioning remain pending.
 - **Display/network:** Raspberry Pi Touch Display 2 is attached to the Pi;
   Ethernet connects Pi 4, RP23CNC and ESP32-P4. Phone/HMI access is through

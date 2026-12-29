@@ -43,12 +43,13 @@ library.
 The first camera-ring prototype is generated under
 [`camera-inspection/fiducial-ring/`](../../../camera-inspection/fiducial-ring/README.md)
 rather than copied into this reference-CAD directory. The owner widened the
-outside rim after reviewing the east index-magnet clearance:
+outside rim to match the actual round print-bed diameter and improve the east
+index-magnet clearance:
 
 - outer diameter `18.196236 in` = `462.1843944 mm`, outer radius
   `231.0921972 mm`; inner diameter remains `16 in` = `406.4 mm`;
-- annular band width `27.8921972 mm` (`1.098118 in`); the added rim extends
-  `2.4921972 mm` radially outside the nominal 18-inch bed envelope;
+- annular band width `27.8921972 mm` (`1.098118 in`); the revised outside
+  radius matches the owner-reported `231.0921972 mm` print-bed radius;
 - 20 unique AprilTag `tag36h11` IDs from OpenCV's real dictionary;
 - 12 mm coded square (`8 x 8` modules at `1.5 mm`), plus a one-module white
   quiet zone, with tag centers held at the original `215.9 mm` radius and the

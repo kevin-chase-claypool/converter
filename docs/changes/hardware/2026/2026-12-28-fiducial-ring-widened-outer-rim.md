@@ -21,13 +21,16 @@ related:
   - HW-20261223-006
 ---
 
-# Widen the fiducial ring outside rim around the magnet clearance
+# Match the print-bed diameter while widening the fiducial ring rim
 
 ## Summary
 
 Corrected the printable fiducial ring's outer diameter from `18.000 in`
 (`457.2 mm`) to **`18.196236 in` (`462.1843944 mm`)**. The `16 in`
-(`406.4 mm`) inner diameter stays unchanged.
+(`406.4 mm`) inner diameter stays unchanged. The owner reports that this is
+the actual round print-bed diameter, so the revised ring outside edge matches
+the bed perimeter and is intended to seat near-concentrically with the index
+magnet registering it against rotation.
 
 The `6.127 mm` east through-hole also stays at the documented
 `223.675804 mm` center-to-index radius. The revised outer rim increases the
@@ -36,11 +39,13 @@ All 20 tag centers retain their existing `215.9 mm` orbit.
 
 ## Reason
 
-The owner corrected the outer diameter after accounting for the east embedded
-index-magnet clearance. The earlier outer 1-inch band left only `1.861 mm`
-nominal material beyond the hole's outer edge. The revised `18.196236 in` OD
-adds outside-rim material without changing the inner fit, magnet location or
-optical tag radius.
+The owner corrected the outer diameter to the actual print-bed diameter while
+accounting for the east embedded index-magnet clearance. The earlier nominal
+18-inch outer rim left only `1.861 mm` nominal material beyond the hole's
+outer edge and was undersized relative to the actual bed. The revised
+`18.196236 in` OD matches the bed perimeter, adds outside-rim material and
+lets the index magnet locate the ring, without changing the inner fit, magnet
+location or optical tag radius.
 
 The `0.005 in` (`0.127 mm`) magnet allowance remains a **diametral** clearance
 added to the nominal `6.000 mm` magnet diameter, producing the existing
@@ -50,8 +55,9 @@ added to the nominal `6.000 mm` magnet diameter, producing the existing
 
 - The generator now defines the `18.196236 in` outside diameter and `16 in`
   inside diameter independently before converting both to millimetres.
-- The resulting outer radius is `231.0921972 mm`, the inner radius remains
-  `203.2 mm`, and the annular band is `27.8921972 mm` (`1.098118 in`) wide.
+- The resulting outer radius is `231.0921972 mm`, matching the owner-reported
+  actual print-bed radius. The inner radius remains `203.2 mm`, and the
+  annular band is `27.8921972 mm` (`1.098118 in`) wide.
 - `TAG_CENTER_RADIUS_MM` is explicitly fixed at `215.9 mm`. Resizing the rim
   does not move the AprilTags or alter their radial setup.
 - Tag family, IDs, 12 mm coded square, 1.5 mm module pitch, quiet zone, 18°
@@ -105,9 +111,13 @@ and layout use the exact nominal dimension.
 - The revised rim has not been printed or measured. Verify the
   `462.1843944 mm` nominal OD, `406.4 mm` ID, thickness, flatness, warp,
   magnet-hole fit and printed contrast on the first article.
-- The revised ring extends `2.4921972 mm` radially beyond the nominal 18-inch
-  bed radius. Confirm the intended printer build-plate placement and physical
-  bed-rim clearance before printing or installing it.
+- The matching `462.1843944 mm` bed/ring diameter is owner-reported and the
+  revised print has not been measured. Confirm the physical OD, perimeter
+  seating, concentricity and combined bed-plus-index-magnet fit on the first
+  article.
+- Converter defaults and preview geometry still use the earlier nominal
+  `457.2 mm` bed diameter. This record correction does not alter motion limits,
+  park geometry or converter settings without a separate verified change.
 - The `6.000 mm` magnet diameter remains owner-reported. Measure the installed
   magnet and hole rather than treating the modeled `0.005 in` diametral
   allowance as proof of fit.

@@ -34,9 +34,12 @@ as stable references; the file contents now use the dimensions below.
 
 The owner initially directed the outer 1-inch band and a single color swap
 with black background and white fiducial foreground. The owner subsequently
-corrected the ring's outer diameter to **18.196236 in** so the east
-embedded-index-magnet clearance has more outside-rim material. The inner bore,
-magnet-hole allowance and tag orbit remain unchanged.
+corrected the ring's outer diameter to **18.196236 in** to match the actual
+round print-bed diameter and give the east embedded-index-magnet clearance
+more outside-rim material. Matching the bed perimeter is intended to seat the
+ring near-concentrically, with the magnet hole registering it against
+rotation. The inner bore, magnet-hole allowance and tag orbit remain
+unchanged.
 
 | Property | Value |
 |---|---:|
@@ -96,9 +99,11 @@ radius used by P112; the P112 sensor path stops about 2 mm inboard for machine
 travel clearance and is not the magnet center radius.
 
 The hole center remains **223.675804 mm** (`8.805347 in`) from bed center. The
-outer rim grew from `228.6 mm` to `231.0921972 mm` radius, adding
-`2.4921972 mm` outside the nominal 18-inch bed envelope radially while leaving
-all fiducial centers at their original `215.9 mm` radius.
+outer rim grew from the earlier nominal `228.6 mm` radius to `231.0921972 mm`,
+matching the owner-reported actual print-bed radius while leaving all fiducial
+centers at their original `215.9 mm` radius. The matching perimeter and index
+magnet are intended to provide mechanical rough seating; optical commissioning
+still establishes measured centers, angles and residuals.
 
 All 20 tags remain present at the original 18° spacing. The complete tag
 pattern is rotated 9°, so the east magnet center is exactly halfway between
