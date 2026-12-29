@@ -69,9 +69,9 @@ Onshape bed itself. The delivered two-color 3MF is pre-flipped and holds the
 white regions in a `0.20 mm` top-face inlay with complementary black cavities.
 The original `15.27 mm` thickness and magnet/underside geometry are preserved,
 and no knockout is added. Guide strokes are `1.5 mm`, matching the tag outer
-quiet-zone lines. The mixed replacement mesh completes the owner-preset
-two-color slice; it is structurally verified but not yet physically printed or
-camera-qualified; see
+quiet-zone lines. The current hybrid mesh preserves smooth 126-vertex circle
+boundaries while completing the owner-preset two-color slice; it is
+structurally verified but not yet physically printed or camera-qualified; see
 [`fiducial-ring/integrated-bed/`](fiducial-ring/integrated-bed/README.md).
 
 ## Errors to characterize

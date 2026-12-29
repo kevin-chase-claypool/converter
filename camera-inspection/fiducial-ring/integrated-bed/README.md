@@ -8,11 +8,13 @@ guides into the actual Onshape plotter-bed solid. The delivered
 [`plotter-bed-apriltag-two-color.3mf`](plotter-bed-apriltag-two-color.3mf) is
 pre-flipped for printing with the original bed top face on the build plate.
 
-> **Slicing compatibility update:** the initial dense mesh stalled Orca at
-> Generating walls, 15%. The current file uses a tested mixed tessellation
-> and completes the full two-color slice headlessly. Close/restart any Orca
-> session that already opened the old file and re-import this replacement;
-> open projects keep their old in-memory mesh.
+> **Slicing and circular-guide update:** the initial dense mesh stalled Orca at
+> Generating walls, 15%. An interim lightweight mesh sliced but made the
+> paper circle a visible 16-gon. The current file keeps the lightweight black
+> body and uses a separate smooth white-guide mesh. Its circle boundaries
+> have 126 vertices and the full slice still completes headlessly.
+> Close/restart any Orca session that already opened an older file and
+> re-import this replacement; open projects keep their old in-memory mesh.
 
 ## Source snapshot
 
@@ -131,28 +133,33 @@ until the layer-1 ordering is corrected.
 - All 60 white solids are valid and lie within the original top disc.
 - Black body remains one valid solid after the exact Boolean cut.
 - White plus black volume closes to the original within `0.0000026 mm³`.
-- Print mesh deflection: `0.05 mm` local linear chord bound, `0.80 rad`
-  angular limit. The initial `0.02 mm / 0.10 rad` mesh was too dense for Orca
-  wall generation under the owner's fine process settings.
-- White mesh: 1,760 vertices, 3,424 triangles; zero boundary, non-manifold,
-  winding or degenerate errors.
-- Black mesh: 39,558 vertices, 79,112 triangles; zero boundary, non-manifold,
-  winding or degenerate errors.
+- White inlay/guide mesh: `0.02 mm` linear / `0.10 rad` angular; 2,200
+  vertices, 4,304 triangles; zero boundary, non-manifold, winding or
+  degenerate errors.
+- Black structured body mesh: `0.05 mm` linear / `0.80 rad` angular; 39,998
+  vertices, 79,992 triangles; zero boundary, non-manifold, winding or
+  degenerate errors.
+- Actual white circle boundaries: 126 vertices at both `189.75 mm` and
+  `191.25 mm` radius; maximum angular step `2.85715°`; estimated chord sag
+  `0.059 mm` or less. The earlier all-coarse release had only 16 vertices per
+  circle at 22.5° spacing and was visibly polygonal.
 - OrcaSlicer isolated CLI `--info`: exit `0`, `manifold = yes`,
-  `number_of_facets = 82536`, `number_of_parts = 61`, reported print envelope
+  `number_of_facets = 84296`, `number_of_parts = 61`, reported print envelope
   `462.184418 x 462.184418 x 15.270000 mm`, reported combined volume
-  `1,109,942.125 mm³`.
+  `1,109,940.25 mm³`.
 - Headless Orca slice using copied owner presets (`RatRig V-Core 4 HYBRID 500
   0.4 nozzle - Copy`, `RatRig Generic PETG - Copy` twice, and the selected
-  `0.20 mm` ABS-Reg process): exit `0` in **24.5 seconds**, generating a
-  `67,864,580`-byte `plate_1.gcode`.
-- `tools.tests.test_integrated_bed`: **5/5 passed**.
+  `0.20 mm` ABS-Reg process): exit `0` in **40.5 seconds** on the final run
+  (40.5-53.5 seconds across complete runs), generating a `67,893,232`-byte
+  `plate_1.gcode`.
+- `tools.tests.test_integrated_bed`: **6/6 passed**, including actual circular
+  boundary smoothness.
 - 3MF SHA-256:
-  `ca15504581c749ac9a52277cd674dfac14922f9daf08ab2b87c934a777a84c57`.
+  `6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5`.
 
-The tessellated signed volumes estimate white at `1,426.472 mm³` and black at
-`1,108,844 mm³`, differences of about `-0.64%` and `+0.21%` from exact BRep
-volumes at the angular limit. The exact BRep closure above, not that
+The tessellated signed volumes estimate white at `1,435.482 mm³` and black at
+`1,108,835 mm³`, differences of about `-0.010%` and `+0.207%` from exact BRep
+volumes. The exact BRep closure above, not that
 approximate polyhedral volume, owns the zero-thickness/no-material-loss claim.
 Orca's 61 parts are the 60 white inlay islands/networks plus the one black
 body grouped as one colored object.
@@ -160,9 +167,13 @@ body grouped as one colored object.
 The original dense mesh and uncut bed both stalled; the black-only fine mesh
 also stalled while the white-only mesh and previous small ring sliced in about
 one second. This isolated facet density on the complex bed, not the color
-grouping, Boolean cavities or invalid topology. The `0.05 mm / 0.80 rad`
-setting reduces total facets by `77.7%` while retaining both full XY extents.
-The complete diagnosis is recorded in change note `HW-20261229-002`.
+grouping, Boolean cavities or invalid topology. The interim all-coarse body
+fixed slicing but faceted the circle to 16 sides. Selective per-face meshing
+failed manifold closure; quadric decimation was smooth and closed but still
+exceeded 90 seconds in Orca. The released hybrid keeps the structured body
+and smooths the separate white mesh without losing either requirement. The
+complete diagnosis is recorded in change notes `HW-20261229-002` and
+`HW-20261229-003`.
 
 ## Still requiring physical evidence
 

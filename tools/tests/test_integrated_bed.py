@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from pathlib import Path
 import struct
 import unittest
@@ -99,7 +100,7 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(orientation["black_z_range_mm"], [0.0, 15.27])
         self.assertEqual(orientation["finished_print_z_range_mm"], [0.0, 15.27])
 
-        relative_volume_tolerance = {"white": 0.01, "black": 0.003}
+        relative_volume_tolerance = {"white": 0.001, "black": 0.003}
         for color in ("white", "black"):
             report = mesh[color]
             self.assertTrue(report["is_closed_manifold"])
@@ -116,8 +117,10 @@ class IntegratedBedTests(unittest.TestCase):
 
         self.assertEqual(mesh["linear_deflection_mm"], 0.05)
         self.assertEqual(mesh["angular_deflection_rad"], 0.8)
-        self.assertEqual(mesh["white"]["triangles"], 3424)
-        self.assertEqual(mesh["black"]["triangles"], 79112)
+        self.assertEqual(mesh["white_linear_deflection_mm"], 0.02)
+        self.assertEqual(mesh["white_angular_deflection_rad"], 0.1)
+        self.assertEqual(mesh["white"]["triangles"], 4304)
+        self.assertEqual(mesh["black"]["triangles"], 79992)
         self.assertEqual(self.layout["qualification"]["orca_manifold_load"], "passed")
         self.assertEqual(
             self.layout["qualification"]["orca_headless_two_color_slice"],
@@ -129,6 +132,42 @@ class IntegratedBedTests(unittest.TestCase):
         self.assertEqual(
             self.layout["qualification"]["closed_manifold_mesh_checks"], "passed"
         )
+
+    def test_paper_circle_is_smooth_and_not_a_polygon(self):
+        path = GEN_DIR / f"{STEM}.3mf"
+        ns = {"core": "http://schemas.microsoft.com/3dmanufacturing/core/2015/02"}
+        with ZipFile(path) as archive:
+            model = ElementTree.fromstring(archive.read("3D/3dmodel.model"))
+        white = next(
+            obj
+            for obj in model.findall("./core:resources/core:object", ns)
+            if obj.attrib.get("name") == "white_fiducial_and_guide_inlay"
+        )
+        vertices = [
+            (
+                float(vertex.attrib["x"]),
+                float(vertex.attrib["y"]),
+            )
+            for vertex in white.findall("core:mesh/core:vertices/core:vertex", ns)
+        ]
+        guides = self.layout["guides"]
+        for radius_key in ("circle_inner_radius_mm", "circle_outer_radius_mm"):
+            radius = guides[radius_key]
+            angles = sorted(
+                {
+                    round(math.degrees(math.atan2(y, x)) % 360.0, 4)
+                    for x, y in vertices
+                    if abs(math.hypot(x, y) - radius) < 0.01
+                }
+            )
+            gaps = [
+                (angles[(index + 1) % len(angles)] - angles[index]) % 360.0
+                for index in range(len(angles))
+            ]
+            self.assertGreaterEqual(len(angles), 120)
+            self.assertLessEqual(max(gaps), 3.0)
+            sag_mm = radius * (1.0 - math.cos(math.radians(max(gaps) / 2.0)))
+            self.assertLess(sag_mm, 0.065)
 
     def test_3mf_contains_grouped_white_and_black_meshes(self):
         path = GEN_DIR / f"{STEM}.3mf"

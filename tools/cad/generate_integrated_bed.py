@@ -65,14 +65,14 @@ CIRCLE_STROKE_MM = TAG_MODULE_MM
 PAPER_WIDTH_IN = 8.5
 PAPER_LENGTH_IN = 11.0
 INLAY_DEPTH_MM = 0.2
-# The original 0.02 mm / 0.10 rad tessellation produced about 370k facets and
-# stalled Orca wall generation.  0.05 mm still bounds local chord error to
-# one-eighth of a 0.4 mm nozzle, while the 0.80 rad angular cap avoids
-# thousands of redundant facets on the 720 small drive-tooth cylinders.  This
-# mixed setting preserves both XY envelope extents and slices the complete
-# two-color model in about 25 seconds with the RatRig 500/0.4 process.
-MESH_LINEAR_DEFLECTION_MM = 0.05
-MESH_ANGULAR_DEFLECTION_RAD = 0.8
+# Keep the structured, lightweight OCC body mesh that Orca wall generation
+# handles reliably.  The white guides use their own smooth mesh so the paper
+# circle is not faceted by the body's angular limit.  The two material meshes
+# are separate closed components; Orca partitions their volumes at slicing.
+BODY_MESH_LINEAR_DEFLECTION_MM = 0.05
+BODY_MESH_ANGULAR_DEFLECTION_RAD = 0.8
+WHITE_MESH_LINEAR_DEFLECTION_MM = 0.02
+WHITE_MESH_ANGULAR_DEFLECTION_RAD = 0.1
 
 WHITE_RGB = (245, 245, 245)
 BLACK_RGB = (20, 20, 20)
@@ -481,10 +481,14 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
         )
 
     white_vertices, white_triangles = tessellate_and_weld(
-        white_compound, MESH_LINEAR_DEFLECTION_MM, MESH_ANGULAR_DEFLECTION_RAD
+        white_compound,
+        WHITE_MESH_LINEAR_DEFLECTION_MM,
+        WHITE_MESH_ANGULAR_DEFLECTION_RAD,
     )
     black_vertices, black_triangles = tessellate_and_weld(
-        black_body, MESH_LINEAR_DEFLECTION_MM, MESH_ANGULAR_DEFLECTION_RAD
+        black_body,
+        BODY_MESH_LINEAR_DEFLECTION_MM,
+        BODY_MESH_ANGULAR_DEFLECTION_RAD,
     )
     white_vertices = rot_x_180_to_build_plate(white_vertices, bed_info["z_max_mm"])
     black_vertices = rot_x_180_to_build_plate(black_vertices, bed_info["z_max_mm"])
@@ -592,8 +596,14 @@ def generate(output_dir: Path, bed_brep: Path | None = None) -> dict:
             "post_print": "turn the finished bed over so the flush inlaid face points upward",
         },
         "mesh": {
-            "linear_deflection_mm": MESH_LINEAR_DEFLECTION_MM,
-            "angular_deflection_rad": MESH_ANGULAR_DEFLECTION_RAD,
+            "linear_deflection_mm": BODY_MESH_LINEAR_DEFLECTION_MM,
+            "angular_deflection_rad": BODY_MESH_ANGULAR_DEFLECTION_RAD,
+            "white_linear_deflection_mm": WHITE_MESH_LINEAR_DEFLECTION_MM,
+            "white_angular_deflection_rad": WHITE_MESH_ANGULAR_DEFLECTION_RAD,
+            "mesh_policy": (
+                "lightweight structured OCC black body for reliable wall "
+                "generation plus a separate smooth fine white-guide mesh"
+            ),
             "white": white_report,
             "black": black_report,
         },

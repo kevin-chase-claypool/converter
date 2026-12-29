@@ -4,7 +4,7 @@ date: 2026-12-29
 category: hardware
 affected_categories:
   - hardware
-status: verified
+status: superseded
 components:
   - camera-inspection/fiducial-ring/integrated-bed
   - tools/cad/generate_integrated_bed.py
@@ -22,6 +22,12 @@ related:
 ---
 
 # Replace the integrated-bed tessellation that stalled Orca wall generation
+
+> **Superseded by `HW-20261229-003` for the released mesh:** The coarse
+> structured body fixed slicing but also coarsened the white paper circle to a
+> 16-sided polygon. The replacement keeps the structured black body and uses a
+> separate fine white-guide mesh. The hash, facet counts and two-color slice
+> timing below describe the superseded all-coarse mesh.
 
 ## Summary
 

@@ -1,6 +1,6 @@
 {
   "artifacts": {
-    "plotter-bed-apriltag-two-color.3mf": "ca15504581c749ac9a52277cd674dfac14922f9daf08ab2b87c934a777a84c57"
+    "plotter-bed-apriltag-two-color.3mf": "6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5"
   },
   "colors": {
     "black": {
@@ -101,27 +101,30 @@
       "boundary_edges": 0,
       "brep_volume_mm3": 1106543.7710514152,
       "degenerate_triangles": 0,
-      "edges": 118668,
+      "edges": 119988,
       "is_closed_manifold": true,
       "nonmanifold_edges": 0,
-      "signed_volume_mm3": 1108843.8448037491,
-      "triangles": 79112,
-      "vertices": 39558,
+      "signed_volume_mm3": 1108834.8352962497,
+      "triangles": 79992,
+      "vertices": 39998,
       "winding_conflicts": 0
     },
     "linear_deflection_mm": 0.05,
+    "mesh_policy": "lightweight structured OCC black body for reliable wall generation plus a separate smooth fine white-guide mesh",
     "white": {
       "boundary_edges": 0,
       "brep_volume_mm3": 1435.6304627052962,
       "degenerate_triangles": 0,
-      "edges": 5136,
+      "edges": 6456,
       "is_closed_manifold": true,
       "nonmanifold_edges": 0,
-      "signed_volume_mm3": 1426.4721529546398,
-      "triangles": 3424,
-      "vertices": 1760,
+      "signed_volume_mm3": 1435.481660454115,
+      "triangles": 4304,
+      "vertices": 2200,
       "winding_conflicts": 0
-    }
+    },
+    "white_angular_deflection_rad": 0.1,
+    "white_linear_deflection_mm": 0.02
   },
   "original_bed": {
     "diameter_mm": 462.184405138,

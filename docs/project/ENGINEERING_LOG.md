@@ -1,5 +1,36 @@
 # Engineering Log
 
+<a id="elog-20261229-smooth-circular-guide-hybrid-mesh"></a>
+### 🟩 2026-12-29 - HARDWARE/VERIFIED - Restore smooth circular paper guide without Orca wall-generation stall
+
+- Owner inspection of the slice preview found the guide was not circular.
+  Actual mesh audit of `HW-20261229-002` confirmed each white circle boundary
+  had only 16 vertices at 22.5° spacing. Manifold/load/slice checks had not
+  caught this visual faceting.
+- Rejected selective per-face OCC remeshing: smooth but 3,022 boundary-edge
+  mismatches, not manifold. Rejected fine-mesh plus VTK quadric decimation:
+  smooth closed black mesh at 80,352 triangles, but Orca exceeded 90 seconds
+  on the irregular decimated topology.
+- Released hybrid: smooth white guides use OCC `0.02 mm / 0.10 rad`; the
+  structured black body uses `0.05 mm / 0.80 rad`. Actual inner/outer circle
+  boundaries each have 126 vertices, maximum gap 2.85715°, chord sag below
+  0.060 mm. Exact BRep geometry and zero-thickness closure are unchanged.
+- Final mesh: white 4,304 triangles, black 79,992 triangles; both closed and
+  oriented manifold. Orca `--info`: manifold, 84,296 facets, 61 parts, full
+  `462.184418 x 462.184418 x 15.27 mm` envelope.
+- Final owner-preset headless two-color slice passed in 40.5 seconds and wrote
+  a 67,893,232-byte `plate_1.gcode`. Released SHA-256:
+  `6e8bb8726b84951f8921acd4da4124820d1d3ac00bca075bfa64874ddf9a0fb5`.
+- Added circular-boundary regression checks. `tools.tests.test_integrated_bed`
+  passed 6/6; documentation checks passed for 658 notes.
+- Physical circle/flushness/color-boundary appearance, drive fit, rotation and
+  camera decode remain open. Restart Orca and re-import; open projects retain
+  the prior faceted in-memory mesh.
+- Evidence: `HW-20261229-003`;
+  `docs/changes/hardware/2026/2026-12-29-smooth-circular-guide-hybrid-mesh.md`.
+- Category: hardware, camera-inspection, integrated-bed, orcaslicer,
+  tessellation, circular-guide, verification, 3mf.
+
 <a id="elog-20261229-slicer-safe-integrated-bed-mesh"></a>
 ### 🟩 2026-12-29 - HARDWARE/VERIFIED - Replace integrated-bed mesh that stalled Orca wall generation
 
